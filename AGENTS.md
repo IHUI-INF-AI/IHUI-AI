@@ -17,6 +17,7 @@
 - 5 棘轮锚点 = 该文件 HEAD 自身违规数,只拦本次新增。
 - 6 单一真相源:同类判据全仓一份,测试 import 源脚本。
 - 6.1 办公单一真相源:全项目一条 FileViewerDialog→UniversalFilePreview→FilePreview;判型/能力表只认 lib/file-preview-kind;禁在线 Office/第二套 PDF/CSV 预览回潮。
+- 6.2 按压容器单节点单 style:PressScale 唯一形态是 AnimatedPressable 同节点(唯一 style),禁 containerStyle/外层布局包裹;宫格图标+文字必须同容器 alignItems:center+gap,禁靠 Text textAlign 掩盖图标偏斜;守门 R48。
 - 7 豁免验过才免且会到期,豁免族登记存活期,腐烂判红。
 - 8 文档不写跑不通的出路;应急变量以 guardian-runner 注册条目现值为准。
 - 9 造好没装车 = 没有;已接线必须文档点名。
@@ -151,6 +152,11 @@
 - Web 守门 `scripts/check-web-dialog-outline.mjs`(门 357,AST 同判据:`Footer` 标签或任意 `footer` 属性内 `outline` 命中;Dialog/Sheet/Drawer/Modal/Alert/Popup 内取消/关闭族 `outline` 命中;成对动作行主操作旁的取消族 `outline` 命中;自测 13 例;已接 pre-commit `--staged` 与 guardian;Web 端 363 处底栏/取消键已迁 `tertiary` 清零,新增即红;逃生舱同为行上方 `cancel-outline-exempt: 原因`)。
 - 依赖完整性守门 `scripts/check-node-modules-integrity.mjs`:核对 pnpm store 与 `node_modules` 链接/包完整性,退出码 0 完整 / 1 有缺失 / 2 无法判定;支持 `--links`、`--strict`;已接 CI 与 guardian。
 - 搜索框单一源守门 `scripts/check-search-input-single-source.mjs`:全仓唯一实现 `packages/app/src/components/SearchInput.tsx` + Web 适配壳 `SearchInputWeb.tsx`,S1–S6 拦截第二出口与手写搜索框;文件级豁免 `search-box-exempt: 原因`;已接 pre-commit 与 guardian。
+### 按压容器单节点单 style 与图标/文字对齐(强制,2026-12-19 李总定规,全项目唯一要求)
+- **唯一形态**:`PressScale` 必须是一个节点——`Animated.createAnimatedComponent(Pressable)` 同时承载按压手势、缩放 transform、布局与外观,对外**只有一个 `style` 入口**。**禁止恢复 `containerStyle`、禁止在 PressScale 外包一层只负责缩放/定位的容器**;`packages/ui-native/src/press-scale.tsx` 的 `PressScaleProps` 不得再出现 `containerStyle`。
+- **为什么定死**:旧双层结构里 `containerStyle` 落在外层 `Animated.View`(只有内层 Pressable 一个子节点),`alignItems / justifyContent / gap / flexDirection` 等布局属性放进去等于失效;内层 Pressable 被标签文字宽度撑开后,固定 64 的图标盒只能贴左,4 字标签图标偏 10dp(20px)、3 字偏 7px、2 字标签比图标窄才碰巧对齐,长期掩盖问题。布局与外观必须在同一个节点上,「图标盒 + 文字」一律写进同一个 `alignItems:'center'` + `gap` 的容器,不得再用 `Text width:'100%' + textAlign:'center'` 掩盖图标偏斜。
+- **全项目同类组件同规**:任何新设计/新开发的按压、动效或带包装的容器组件一律单节点单 style;确因平台限制必须多节点时,接口名必须明确区分且内容布局属性只能落在承载子元素的内层节点,同时必须补守门与回归测试。任何 agent 设计开发都不得再引入「外层 containerStyle 看起来能写布局」的第二套入口。
+- **落地与守门**:`scripts/check-rn-ui-single-source.mjs` **R48**(`<PressScale>` 出现 `containerStyle`、`press-scale.tsx` 重新出现 `containerStyle` 或 `<Animated.View>` 内包 `<Pressable>` 双节点,新增即红,随 RN UI 单源门自动进提交链与 guardian);回归锁 `apps/mobile-rn/tests/press-scale-single-style.test.ts`。本次全量调用点已迁为唯一 `style`(含「我的」页快捷宫格与「全部功能」整行),大字号档 `quickItemLarge` 同步改为 `flexBasis:'50%'` 真正两列。
 ### Button 高度档位守门(强制)
 - `@ihui/ui-react` 的 `<Button>` 禁止 className `h-*`/`w-*` 覆盖,必须用 `size` 档(**2xs 24** / xs 28 / sm 32 / default 36 / lg 40 / icon-2xs 28 / icon-xs·icon-sm·icon 32);新高度先在 `button.tsx` size 表立档。守门 `check-button-height.mjs`(档位清单动态解析)。
 - **`2xs`(24px)是「小标签按钮」的唯一落点**(2026-12-13 立):`h-6 + px-2 + 12px 字号 + 400 字重`这一族(操作钮、行内次级动作、工具栏文字钮)一律 `size="2xs"`,不再用 className 拼 `h-6 px-2 text-label`。该档显式带 `font-normal`(基座是 500,而小标签语义是 400,不写会整体粗一号)。
