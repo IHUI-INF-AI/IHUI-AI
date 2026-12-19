@@ -40,7 +40,7 @@
 //   写面(backup/move/restore/copy 的 --apply)只写 ~/.wb-switch 侧,测试全走 fixture
 //   注入临时目录,绝不在真实 Qoder 库上跑 --apply。
 
-import { createHash } from 'node:crypto'
+import { sha256Hex as sha256Of } from '../src/utils/sha256.js'
 import {
   existsSync,
   mkdirSync,
@@ -101,10 +101,6 @@ export function defaultQoderPaths(home = homedir()): QoderPaths {
     opsLogFile: join(home, '.wb-switch', 'relay', 'qoder_move_ops.jsonl'),
     ledgerFile: join(home, '.wb-switch', 'relay', 'qoder_session_links.json'),
   }
-}
-
-function sha256Of(buf: Buffer): string {
-  return createHash('sha256').update(buf).digest('hex')
 }
 
 function sha256OfPath(p: string): string {

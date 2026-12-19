@@ -26,7 +26,7 @@
  *   --list-ops 列历史操作(id/时刻/文件数)。
  */
 
-import { createHash } from 'node:crypto'
+import { sha256Hex as sha256Of } from '../src/utils/sha256.js'
 import {
   existsSync,
   mkdirSync,
@@ -46,10 +46,6 @@ import {
   type BackupFileEntry,
   type BackupManifest,
 } from './relay-session-backup.js'
-
-function sha256Of(buf: Buffer): string {
-  return createHash('sha256').update(buf).digest('hex')
-}
 
 /** 快照内 rel → 快照侧绝对路径(manifest.json 在快照顶层,镜像树与备份腿同形) */
 function relToSnapshotAbs(rel: string, snapshotDir: string): string {

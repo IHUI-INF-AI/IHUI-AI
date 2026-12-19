@@ -27,7 +27,7 @@
  * - 会话不存在 / 台账未归属(accountId=null)→ 拒绝搬移并明说。
  */
 
-import { createHash } from 'node:crypto'
+import { sha256Hex as sha256Of } from '../src/utils/sha256.js'
 import { execFileSync } from 'node:child_process'
 import {
   existsSync,
@@ -71,10 +71,6 @@ export function defaultMovePaths(home = homedir()): MovePaths {
     opsLogFile: join(home, '.wb-switch', 'relay', 'move_ops.jsonl'),
     ledgerFile: join(home, '.wb-switch', 'relay', 'session_links.json'),
   }
-}
-
-function sha256Of(buf: Buffer): string {
-  return createHash('sha256').update(buf).digest('hex')
 }
 
 function sha256OfPath(p: string): string {

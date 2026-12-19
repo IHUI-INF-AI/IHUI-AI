@@ -19,7 +19,7 @@
  *   压缩只走新增可选参数 opts.gzip。
  */
 
-import { createHash } from 'node:crypto'
+import { sha256Hex as sha256Of } from '../src/utils/sha256.js'
 import {
   existsSync,
   mkdirSync,
@@ -62,10 +62,6 @@ export interface BackupPlan {
   totalBytes: number
   /** 源不存在时 plan 为空但仍成立(空快照合法) */
   sourcePresent: boolean
-}
-
-function sha256Of(buf: Buffer): string {
-  return createHash('sha256').update(buf).digest('hex')
 }
 
 /** 收集一个目录树下的全部文件(相对路径,POSIX 斜杠);目录不存在返回空 */
