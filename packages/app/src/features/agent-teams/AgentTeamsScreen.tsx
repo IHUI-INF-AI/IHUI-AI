@@ -14,7 +14,7 @@
  */
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { RefreshCw, Send, Users, X } from 'lucide-react-native'
+import { RefreshCw, Send, Sparkles, Users, X } from 'lucide-react-native'
 
 import {
   STROKE_WIDTH,
@@ -115,6 +115,8 @@ export interface AgentTeamsScreenProps {
 
   dissolving: boolean
   onDissolve: () => void
+  /** 列表页「让总管统一协调」：把团队总览交给总管并预填提示词；不传不显示该按钮 */
+  onCoordinateMaster?: () => void
 }
 
 const STATUS_LABEL: Record<AgentTeamsTeamRow['status'], string> = {
@@ -155,6 +157,7 @@ export function AgentTeamsScreen({
   onDiscuss,
   dissolving,
   onDissolve,
+  onCoordinateMaster,
 }: AgentTeamsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -167,6 +170,9 @@ export function AgentTeamsScreen({
   const [focusedInput, setFocusedInput] = useState<'create' | 'dispatch' | null>(null)
 
   const selected = teams.find((team) => team.id === selectedTeamId) ?? null
+  const activeTeams = teams.filter((team) => team.status === 'active')
+  const overviewMembers = activeTeams.reduce((sum, team) => sum + team.memberCount, 0)
+  const overviewDissolved = teams.length - activeTeams.length
   const dispatchTargets = members.filter((member) => member.memberKind === 'agent')
   const effectiveDispatchTo = dispatchTo || dispatchTargets[0]?.memberId || ''
 
@@ -465,6 +471,37 @@ export function AgentTeamsScreen({
             </Button>
           </View>
 
+          {!loading && teams.length > 0 ? (
+            <View style={styles.overviewCard} testID="agent-teams-overview">
+              <View style={styles.overviewStats}>
+                <View style={styles.overviewStat}>
+                  <Text style={styles.overviewNumber}>{activeTeams.length}</Text>
+                  <Text style={styles.metaText}>{t('agentTeamBoard.overviewActive')}</Text>
+                </View>
+                <View style={styles.overviewStat}>
+                  <Text style={styles.overviewNumber}>{overviewMembers}</Text>
+                  <Text style={styles.metaText}>{t('agentTeamBoard.overviewMembers')}</Text>
+                </View>
+                <View style={styles.overviewStat}>
+                  <Text style={styles.overviewNumber}>{overviewDissolved}</Text>
+                  <Text style={styles.metaText}>{t('agentTeamBoard.overviewDissolved')}</Text>
+                </View>
+              </View>
+              {onCoordinateMaster ? (
+                <Button
+                  variant="default"
+                  size="sm"
+                  onPress={onCoordinateMaster}
+                  style={[styles.primaryBtn, styles.coordinateBtn]}
+                  testID="agent-teams-coordinate"
+                >
+                  <Sparkles size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
+                  <Text style={styles.primaryBtnText}>{t('agentTeamBoard.coordinateMaster')}</Text>
+                </Button>
+              ) : null}
+            </View>
+          ) : null}
+
           {loading && teams.length === 0 ? (
             <View style={styles.center}>
               <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
@@ -569,7 +606,15 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     ghostBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
       gap: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.md,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.card,
     },
     ghostBtnText: {
       fontSize: rnType.label.size,
@@ -659,7 +704,15 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionBtn: { flex: 1 },
     primaryBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
+      paddingHorizontal: rnSpacing.md,
+      // 共享屏在 Web 上经 react-native-web 承载时，Tailwind 类名不落到 DOM，
+      // 主按钮底色必须显式给 token，否则白字落在白卡上会“消失”（2026-12-19 实测）。
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.brand.cta,
     },
     primaryBtnText: {
       fontSize: rnType.body.size,
@@ -667,6 +720,27 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     btnDisabled: { opacity: 0.5 },
+    overviewCard: {
+      ...cardSurface(tk),
+      padding: rnSpacing['md-loose'],
+      gap: rnSpacing.sm,
+    },
+    overviewStats: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+    },
+    overviewStat: { flex: 1, gap: rnSpacing['2xs'] },
+    overviewNumber: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    coordinateBtn: {
+      alignSelf: 'flex-start',
+      gap: rnSpacing['xs-loose'],
+    },
     teamCard: {
       // 2026-12-14 收编:原 line.divider 描边保留观感,走 raised 的 subtle 档
       ...cardSurface(tk),
@@ -703,7 +777,15 @@ function createStyles(tk: AppThemeTokens) {
       textAlignVertical: 'top',
     },
     dangerBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
       marginTop: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.md,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.card,
     },
     dangerBtnText: {
       fontSize: rnType.bodySm.size,

@@ -23,6 +23,7 @@ import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
 import { MasterAssistantQuickLinks } from './MasterAssistantQuickLinks'
+import { MasterAuditDialog } from './MasterAuditDialog'
 import { masterPanelApi, type MasterProfileView } from './master-assistant-panel-model'
 import { MASTER_PERSONA_CHANGED_EVENT, useMasterPersona } from '@/hooks/use-master-persona'
 import { useMasterHealth } from '@/hooks/use-master-health'
@@ -39,6 +40,7 @@ export function MasterAssistantPanel() {
   // 从跨窗口广播里取页面，侧栏里问「这页怎么办」总管还得反问。
   const pageContext = useMasterPageContext()
   const [masterName, setMasterName] = useState(() => t('defaultMasterName'))
+  const [auditOpen, setAuditOpen] = useState(false)
   const [maxLength, setMaxLength] = useState(24)
   // 2026-12-18：两个角标改读全站共享轮询源（侧栏/悬浮窗/托盘/驾驶舱同一份）：
   // 待确认走 useMasterPendingCount（压着事 2.5s 一拍、审批落地立刻刷新，超 20 条也不截断），
@@ -114,7 +116,9 @@ export function MasterAssistantPanel() {
         running={running}
         pending={pending}
         sickCount={sickCount}
+        onOpenAudit={() => setAuditOpen(true)}
       />
+      <MasterAuditDialog open={auditOpen} onClose={() => setAuditOpen(false)} />
 
       <div className="min-h-0 flex-1">
         <MasterChatPanel

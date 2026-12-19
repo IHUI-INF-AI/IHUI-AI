@@ -26,6 +26,10 @@
     "rankings": "모델 순위"
   },
   "agentTeamBoard": {
+    "overviewActive": "진행 중 팀",
+    "overviewMembers": "참여 멤버",
+    "overviewDissolved": "해체됨",
+    "coordinateMaster": "총관에게 통합 조정 맡기기",
     "title": "에이전트 협업 팀",
     "subtitle": "팀을 만들고 구성 에이전트에게 작업을 배정하세요",
     "empty": "아직 팀이 없습니다. 이름을 정해 하나 만드세요.",

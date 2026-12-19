@@ -26,6 +26,7 @@ import {
 
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 import { legacyGroupsOf, type ForgetTarget, type PanelGroup } from './master-memory-model'
+import { logMasterOperation } from './master-audit-log'
 
 export function useMasterMemory(autoLoad: boolean) {
   const t = useTranslations('masterMemory')
@@ -165,6 +166,11 @@ export function useMasterMemory(autoLoad: boolean) {
       }
       dropLocal(target.group.key, target.item)
       setForgetTarget(null)
+      logMasterOperation({
+        action: '忘记记忆',
+        detail: target.item.text,
+        tone: 'danger',
+      })
     } catch (reason) {
       setForgetError(reason instanceof Error ? reason.message : t('deleteFailedFallback'))
     } finally {
@@ -198,6 +204,11 @@ export function useMasterMemory(autoLoad: boolean) {
       ).length
       setSweepOpen(false)
       await load()
+      logMasterOperation({
+        action: '清理空话记忆',
+        detail: `清理 ${sweepTargets.length - failed} 条${failed > 0 ? `，失败 ${failed} 条` : ''}`,
+        tone: 'danger',
+      })
       if (failed > 0) setSweepError(t('sweepPartialFailed', { failed }))
     } catch (reason) {
       setSweepError(reason instanceof Error ? reason.message : t('clearFailedFallback'))
@@ -218,6 +229,7 @@ export function useMasterMemory(autoLoad: boolean) {
       }
       setPurgeOpen(false)
       await load()
+      logMasterOperation({ action: '清理评测来源记忆', tone: 'danger' })
     } catch (reason) {
       setPurgeError(reason instanceof Error ? reason.message : t('clearFailedFallback'))
     } finally {

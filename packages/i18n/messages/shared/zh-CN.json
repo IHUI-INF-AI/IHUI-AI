@@ -26,6 +26,10 @@
     "rankings": "模型排行"
   },
   "agentTeamBoard": {
+    "overviewActive": "进行中团队",
+    "overviewMembers": "在队成员",
+    "overviewDissolved": "已解散",
+    "coordinateMaster": "让总管统一协调",
     "title": "智能体协作团队",
     "subtitle": "建一支团队，把活派给成员智能体",
     "empty": "还没有团队。先起个名字建一支。",

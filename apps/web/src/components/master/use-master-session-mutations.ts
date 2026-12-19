@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { apiOrThrow } from '@ihui/api-client'
 import { toast } from '@/components/common/Toaster'
 import { describeMasterError } from './master-error-text'
+import { logMasterOperation } from './master-audit-log'
 
 /**
  * 总管会话的改名 / 删除两个写动作（2026-12-19 拆分自 master-session-bar）：
@@ -67,6 +68,11 @@ export function useMasterSessionMutations({
           method: 'DELETE',
         })
         if (sid === sessionId) onCurrentDeleted()
+        logMasterOperation({
+          action: '删除会话',
+          detail: `会话 ${sid.slice(0, 12)}`,
+          tone: 'danger',
+        })
         await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
       } catch (err) {
         // 失败保持列表原样，并给一句明确反馈。

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AgentTeamsScreen, type AgentTeamsScreenProps } from '../AgentTeamsScreen'
@@ -89,6 +89,55 @@ describe('AgentTeamsScreen 全队研讨入口', () => {
     )
     expect(screen.queryByText('agentTeamBoard.discussAction')).toBeNull()
     expect(screen.queryByText('agentTeamBoard.discussHint')).toBeNull()
+  })
+})
+
+describe('AgentTeamsScreen 协作总览', () => {
+  it('列表页汇总进行中团队、在队成员与已解散数量，并可一键交给总管协调', () => {
+    const onCoordinateMaster = vi.fn()
+    render(
+      <AgentTeamsScreen
+        {...makeProps({
+          selectedTeamId: null,
+          teams: [
+            {
+              id: 'team-1',
+              name: '增长小队',
+              status: 'active',
+              memberCount: 3,
+              createdAtText: '12-17 09:00',
+            },
+            {
+              id: 'team-2',
+              name: '投放小队',
+              status: 'active',
+              memberCount: 2,
+              createdAtText: '12-17 10:00',
+            },
+            {
+              id: 'team-3',
+              name: '旧项目',
+              status: 'dissolved',
+              memberCount: 4,
+              createdAtText: '12-16 09:00',
+            },
+          ],
+          onCoordinateMaster,
+        })}
+      />,
+    )
+
+    const overview = screen.getByTestId('agent-teams-overview')
+    const scope = within(overview)
+    expect(scope.getByText('agentTeamBoard.overviewActive')).toBeTruthy()
+    expect(scope.getByText('agentTeamBoard.overviewMembers')).toBeTruthy()
+    expect(scope.getByText('agentTeamBoard.overviewDissolved')).toBeTruthy()
+    expect(overview.textContent).toContain('2')
+    expect(overview.textContent).toContain('5')
+    expect(overview.textContent).toContain('1')
+
+    fireEvent.click(screen.getByTestId('agent-teams-coordinate'))
+    expect(onCoordinateMaster).toHaveBeenCalledTimes(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

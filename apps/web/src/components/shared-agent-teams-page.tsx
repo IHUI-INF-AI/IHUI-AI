@@ -34,6 +34,9 @@ import {
   sendTeamMessage,
 } from '@/lib/agent-team'
 import { masterApi } from '@/components/master/master-api'
+import { buildTeamCoordinationPrompt } from '@/components/master/team-coordination'
+import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
+import { useAiPanelStore } from '@/stores/ai-panel'
 
 interface AgentDefinitionLite {
   id: string
@@ -66,15 +69,28 @@ const webAgentTeamsApi: AgentTeamsApi = {
   listAgents: listTeamAgentOptions,
 }
 
-export function SharedAgentTeamsPage() {
+export function SharedAgentTeamsPage({ onAfterHandoff }: { onAfterHandoff?: () => void } = {}) {
   const t = useTranslations() as unknown as TFunction
   const { resolvedTheme } = useTheme()
   const colorScheme = resolvedTheme === 'dark' ? 'dark' : 'light'
   const dataProps = useAgentTeams(webAgentTeamsApi)
 
+  const handleCoordinateMaster = () => {
+    setPendingAiPrompt(buildTeamCoordinationPrompt(dataProps.teams))
+    useAiPanelStore.getState().openMaster()
+    // 旧布局里总管面板会被工作区抽屉的遮罩盖住，交接后先收起抽屉，
+    // 用户才能立刻看到已预填好的总管输入框。
+    onAfterHandoff?.()
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <AgentTeamsScreen t={t} colorScheme={colorScheme} {...dataProps} />
+      <AgentTeamsScreen
+        t={t}
+        colorScheme={colorScheme}
+        {...dataProps}
+        onCoordinateMaster={handleCoordinateMaster}
+      />
     </div>
   )
 }

@@ -20,6 +20,7 @@ import type { ChatAttachmentInput } from '@ihui/types'
 import { MasterComposer } from '@ihui/rn-app/components/MasterComposer'
 
 import { toast } from '@/components/common/Toaster'
+import { subscribePendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import {
   CHAT_ATTACHMENT_ACCEPT,
   canSendReferences,
@@ -69,6 +70,15 @@ export function WebMasterComposer({
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const refs = useMessageReferences()
   const { canSend: attachmentsReady, blockingReason } = canSendReferences(refs.references)
+
+  // 跨入口预填（新手引导、协作总览「让总管统一协调」、派活等）都走同一条交接槽；
+  // 面板已开时实时接收，面板首次展开时取走挂起值。旧版 MessageInput 有这层，
+  // 换用共享 MasterComposer 薄壳时漏接，导致提示词预填后输入框还是空的。
+  React.useEffect(() => {
+    const handoff = takePendingAiPrompt()
+    if (handoff) setValue(handoff)
+    return subscribePendingAiPrompt((prompt) => setValue(prompt))
+  }, [])
 
   React.useEffect(() => {
     if (!menuOpen) return

@@ -26,6 +26,10 @@
     "rankings": "Model ranking"
   },
   "agentTeamBoard": {
+    "overviewActive": "Active teams",
+    "overviewMembers": "Members in teams",
+    "overviewDissolved": "Dissolved",
+    "coordinateMaster": "Coordinate via Master",
     "title": "Agent Teams",
     "subtitle": "Build a team and dispatch work to member agents",
     "empty": "No teams yet. Name one to get started.",

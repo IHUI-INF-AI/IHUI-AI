@@ -116,7 +116,12 @@ vi.mock('@/hooks/use-master-pending-count', () => ({
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { __resetOverlayStack, pushOverlay } from '@/lib/overlay-stack'
+import { resetPendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { MasterCockpit } from '../MasterCockpit'
+import {
+  MASTER_FIRST_RUN_GUIDE_PROMPT,
+  MASTER_FIRST_RUN_GUIDE_STORAGE_KEY,
+} from '../MasterFirstRunGuide'
 
 afterEach(cleanup)
 
@@ -341,6 +346,43 @@ describe('MasterCockpit', () => {
     fireEvent.click(screen.getByRole('button', { name: /工作台/ }))
     expect(routerPushMock).not.toHaveBeenCalled()
     expect(openLoginMock).toHaveBeenCalledWith('/workspace')
+    personaGuestState.guest = false
+  })
+
+  it('登录态首次进总管显示三步新手引导，点开始会预填示例并打开总管对话', async () => {
+    window.localStorage.removeItem(MASTER_FIRST_RUN_GUIDE_STORAGE_KEY)
+    resetPendingAiPrompt()
+    render(<MasterCockpit />)
+
+    const guide = await screen.findByTestId('master-first-run-guide')
+    expect(guide.textContent).toContain('说出目标')
+    expect(guide.textContent).toContain('总管拆解派活')
+
+    fireEvent.click(screen.getByRole('button', { name: /让总管带我跑一遍/ }))
+    expect(takePendingAiPrompt()).toBe(MASTER_FIRST_RUN_GUIDE_PROMPT)
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+    expect(screen.queryByTestId('master-first-run-guide')).toBeNull()
+  })
+
+  it('新手引导点「不再提示」后写入本地记忆并收起', async () => {
+    window.localStorage.removeItem(MASTER_FIRST_RUN_GUIDE_STORAGE_KEY)
+    render(<MasterCockpit />)
+    await screen.findByTestId('master-first-run-guide')
+
+    fireEvent.click(screen.getByRole('button', { name: '不再提示' }))
+    expect(window.localStorage.getItem(MASTER_FIRST_RUN_GUIDE_STORAGE_KEY)).toBe('1')
+    expect(screen.queryByTestId('master-first-run-guide')).toBeNull()
+    window.localStorage.removeItem(MASTER_FIRST_RUN_GUIDE_STORAGE_KEY)
+  })
+
+  it('游客不显示新手引导', async () => {
+    personaGuestState.guest = true
+    window.localStorage.removeItem(MASTER_FIRST_RUN_GUIDE_STORAGE_KEY)
+    render(<MasterCockpit />)
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('master-first-run-guide')).toBeNull()
+    })
     personaGuestState.guest = false
   })
 })

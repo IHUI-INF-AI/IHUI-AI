@@ -21,13 +21,17 @@ let pendingPrompt: string | null = null
 /** 交接方写入待消费的提示词(后写覆盖前写,语义同"最后一次点击算数") */
 export function setPendingAiPrompt(prompt: string): void {
   pendingPrompt = prompt
+  let handled = false
   for (const listener of listeners) {
+    handled = true
     try {
       listener(prompt)
     } catch {
       /* 单个消费方出错不影响其余(输入框可能正处在卸载) */
     }
   }
+  // 已挂载的输入框当场收到后就清掉，避免关闭再打开面板时旧提示词又冒出来。
+  if (handled) pendingPrompt = null
 }
 
 /** 已挂载输入框订阅;返回退订函数 */

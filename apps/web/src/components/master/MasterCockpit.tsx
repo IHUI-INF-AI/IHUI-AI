@@ -29,6 +29,7 @@ import type { MasterTaskStatusGroup } from '@ihui/rn-app'
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
 import { isMasterOpsView, type MasterOpsView } from './registry-console-shared'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
+import { MasterFirstRunGuide } from './MasterFirstRunGuide'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
 import { MasterPaneHandle } from './master-pane-handle'
 import { usePaneResize } from './use-pane-resize'
@@ -178,6 +179,8 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
         onOpenOps={() => setOpsView(lastOpsTab)}
         onOpenChat={openMasterChat}
       />
+
+      <MasterFirstRunGuide guest={personaGuest} />
 
       <div
         ref={panesRef}

@@ -8,6 +8,7 @@ import { type FormEvent } from 'react'
 
 import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
+import { logMasterOperation } from './master-audit-log'
 import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
 import type { AgentDefinitionView } from './created-agents-card'
 import type { CreatedAgentsSource } from './created-agents-source'
@@ -72,6 +73,11 @@ export function createDeleteActions(src: CreatedAgentsSource, t: DeleteT) {
       })
       refreshMasterPendingCount()
       setNotice(t('delDone', { name: deleteTarget.displayName ?? '' }))
+      logMasterOperation({
+        action: '删除智能体',
+        detail: deleteTarget.displayName || deleteTarget.name || deleteTarget.id,
+        tone: 'danger',
+      })
       // 建完即派活的成功条还指着这个智能体时一起撤掉，别让「立即派活」点进已删除的定义。
       if (justCreated?.id === deleteTarget.id) setJustCreated(null)
       setDeleteTarget(null)
@@ -97,6 +103,11 @@ export function createDeleteActions(src: CreatedAgentsSource, t: DeleteT) {
         method: 'DELETE',
       })
       setNotice(t('delRoleDone', { name: roleDeleteTarget.displayName ?? '' }))
+      logMasterOperation({
+        action: '删除子智能体角色',
+        detail: roleDeleteTarget.displayName || roleDeleteTarget.id,
+        tone: 'danger',
+      })
       setRoleDeleteTarget(null)
       await loadUnified(true)
     } catch (err) {
@@ -119,6 +130,11 @@ export function createDeleteActions(src: CreatedAgentsSource, t: DeleteT) {
         method: 'DELETE',
       })
       setNotice(t('delWorkspaceDone', { name: workspaceDeleteTarget.displayName ?? '' }))
+      logMasterOperation({
+        action: '删除工作台智能体',
+        detail: workspaceDeleteTarget.displayName || workspaceDeleteTarget.id,
+        tone: 'danger',
+      })
       setWorkspaceDeleteTarget(null)
       await loadUnified(true)
     } catch (err) {

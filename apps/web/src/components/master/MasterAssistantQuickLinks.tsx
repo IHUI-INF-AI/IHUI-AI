@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { Gauge } from 'lucide-react'
+import { Gauge, ScrollText } from 'lucide-react'
 
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { moveMenuFocus } from './menu-arrow-keys'
@@ -47,11 +47,14 @@ export function MasterAssistantQuickLinks({
   running,
   pending,
   sickCount,
+  onOpenAudit,
 }: {
   modelTier?: MasterPersonaValue['modelTier']
   running: number | null
   pending: number | null
   sickCount: number | null
+  /** 打开操作记录弹窗；不传（如手机 /m/master）就不显示这颗入口。 */
+  onOpenAudit?: () => void
 }) {
   const t = useTranslations('masterQuickLinks')
   const quickNavRef = useRef<HTMLDivElement | null>(null)
@@ -241,6 +244,18 @@ export function MasterAssistantQuickLinks({
             />
           ) : null}
         </div>
+        {onOpenAudit ? (
+          <button
+            type="button"
+            data-testid="master-open-audit"
+            onClick={onOpenAudit}
+            aria-label={t('audit')}
+            title={t('audit')}
+            className={`inline-flex shrink-0 items-center justify-center self-center rounded-md px-1.5 py-1 text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+          >
+            <ScrollText className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        ) : null}
         {hasOverflow ? (
           <MasterAssistantMoreMenu
             moreRef={moreRef}

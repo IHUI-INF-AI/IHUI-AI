@@ -26,6 +26,10 @@
     "rankings": "モデルランキング"
   },
   "agentTeamBoard": {
+    "overviewActive": "進行中チーム",
+    "overviewMembers": "参加メンバー",
+    "overviewDissolved": "解散済み",
+    "coordinateMaster": "総管に統合調整を頼む",
     "title": "エージェント協働チーム",
     "subtitle": "チームを作り、メンバーエージェントに仕事を割り当てる",
     "empty": "チームはまだありません。名前を付けて作成しましょう。",

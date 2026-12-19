@@ -26,6 +26,10 @@
     "rankings": "模型排行"
   },
   "agentTeamBoard": {
+    "overviewActive": "進行中團隊",
+    "overviewMembers": "在隊成員",
+    "overviewDissolved": "已解散",
+    "coordinateMaster": "讓總管統一協調",
     "title": "智慧體協作團隊",
     "subtitle": "建一支團隊，把活派給成員智慧體",
     "empty": "還沒有團隊。先起個名字建一支。",

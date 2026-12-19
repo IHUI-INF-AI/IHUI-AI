@@ -7,6 +7,7 @@
 import { toggleSetValue } from '@/lib/toggle-set'
 import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
+import { logMasterOperation } from './master-audit-log'
 import type { AgentChatTarget } from './MasterAgentChatDrawer'
 import type { AgentDefinitionView } from './created-agents-card'
 import type {
@@ -79,6 +80,10 @@ export function createLifecycleActions(
         name: labelOf(item),
       })
       setNotice(message)
+      logMasterOperation({
+        action: `${action === 'disable' ? '停用' : '启用'}智能体`,
+        detail: labelOf(item),
+      })
       await load(true)
       // 「全部（三套）」里的系统/团队定义不在自己的清单里，统一视图要单独刷新一次，
       // 否则按钮文字和状态角标要等 15 秒轮询才变。
@@ -162,6 +167,13 @@ export function createLifecycleActions(
     }
     setBulkBusy(false)
     setBulkReceipt(receipt)
+    if (receipt.succeeded > 0) {
+      const actionText = action === 'disable' ? '停用' : action === 'enable' ? '启用' : '恢复'
+      logMasterOperation({
+        action: `批量${actionText}智能体`,
+        detail: `${receipt.succeeded}/${receipt.total} 个成功${receipt.failed > 0 ? `，${receipt.failed} 个失败` : ''}`,
+      })
+    }
     setNotice(
       receipt.failed
         ? t('bulkNoticePartial', {
@@ -225,8 +237,7 @@ export function createLifecycleActions(
     if (bulkBusy || !bulkReceipt) return
     const failedIds = new Set(bulkReceipt.items.filter((item) => !item.ok).map((item) => item.id))
     if (failedIds.size === 0) return
-    const action: 'disable' | 'enable' | 'restore' =
-      bulkReceipt.action
+    const action: 'disable' | 'enable' | 'restore' = bulkReceipt.action
     const pool =
       action === 'restore'
         ? selectableDefinitions
@@ -298,6 +309,11 @@ export function createLifecycleActions(
         body: JSON.stringify({}),
       })
       setNotice(t('restored', { name: item.displayName?.trim() || t('untitled') }))
+      logMasterOperation({
+        action: '恢复智能体',
+        detail: labelOf(item),
+        tone: 'success',
+      })
       await load(true)
     } catch (err) {
       setError(describeMasterError(err, t('restoreFailed')))
