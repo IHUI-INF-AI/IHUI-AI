@@ -30,7 +30,7 @@ import {
   type SubagentStatus,
 } from '@/hooks/use-agent-progress'
 import { formatDuration } from './foldable-section'
-import { copyTextToClipboard } from '@/lib/clipboard'
+import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
 import { formatTokenCount } from '@ihui/shared/utils'
 import { useLiveElapsed } from '@/components/chat/stream/stream-ui'
 import { TapTarget } from '@ihui/ui-react'
@@ -113,10 +113,9 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
     y: 0,
   })
   const [menuPos, setMenuPos] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 })
-  const [copied, setCopied] = React.useState<CopyFlashKey>(null)
+  const { copiedKey: copied, copy } = useKeyedCopyFeedback<Exclude<CopyFlashKey, null>>(1500)
   const containerRef = React.useRef<HTMLDivElement>(null)
   const menuRef = React.useRef<HTMLDivElement>(null)
-  const flashTimerRef = React.useRef<number | null>(null)
   // 层栈身份:同组件多实例互不相同
   const autoId = React.useId()
   const stackId = `sub-agent-task-tree-menu:${autoId}`
@@ -187,26 +186,6 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
     setMenu({ visible: false, x: 0, y: 0 })
   }, [])
 
-  // 复制并显示反馈
-  const flashCopy = React.useCallback((key: Exclude<CopyFlashKey, null>) => {
-    setCopied(key)
-    if (flashTimerRef.current !== null) {
-      window.clearTimeout(flashTimerRef.current)
-    }
-    flashTimerRef.current = window.setTimeout(() => {
-      setCopied(null)
-      flashTimerRef.current = null
-    }, 1500)
-  }, [])
-
-  React.useEffect(() => {
-    return () => {
-      if (flashTimerRef.current !== null) {
-        window.clearTimeout(flashTimerRef.current)
-      }
-    }
-  }, [])
-
   // 右键打开菜单
   const onContextMenu = React.useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -226,14 +205,13 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
       else if (action === 'handle') text = subagent.handle
       else if (action === 'nickname') text = subagent.nickname
       else text = buildSubagentDetailsText(subagent)
-      const ok = await copyTextToClipboard(text)
+      const ok = await copy(action, text)
       if (ok) {
-        flashCopy(action)
         // 复制成功后自动关闭菜单,避免误触多次
         closeMenu()
       }
     },
-    [subagent, flashCopy, closeMenu],
+    [subagent, copy, closeMenu],
   )
 
   // 菜单键盘事件:Enter / Space 触发当前聚焦项

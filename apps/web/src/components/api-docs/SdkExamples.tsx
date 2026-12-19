@@ -11,7 +11,7 @@ import { Code2, Copy, Check, Eye, EyeOff } from 'lucide-react'
 import { toast } from '@/components/common'
 
 import { fetchApi } from '@/lib/api'
-import { useClipboard } from '@/hooks/use-clipboard'
+import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
 import { Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
@@ -276,9 +276,8 @@ function maskKey(k: string): string {
 
 export function SdkExamples(): React.JSX.Element {
   const t = useTranslations('apiDocs')
-  const { copy } = useClipboard()
+  const { copiedKey: copiedId, copy: copyKey } = useKeyedCopyFeedback<string>(1500)
   const [reveal, setReveal] = React.useState(false)
-  const [copiedId, setCopiedId] = React.useState<string | null>(null)
 
   const { data: keys = [] } = useQuery({
     queryKey: ['developer', 'keys'],
@@ -293,11 +292,9 @@ export function SdkExamples(): React.JSX.Element {
   const apiKey = reveal ? realKey || 'ihui_xxx' : maskKey(realKey)
 
   async function handleCopy(id: string, code: string) {
-    const ok = await copy(code)
+    const ok = await copyKey(id, code)
     if (ok) {
-      setCopiedId(id)
       toast.success(t('codeCopied'))
-      setTimeout(() => setCopiedId(null), 1500)
     } else {
       toast.error(t('copyFailed'))
     }
@@ -359,16 +356,14 @@ export function SdkExamples(): React.JSX.Element {
                       >
                         <code className="font-mono">{code}</code>
                       </pre>
-                      <Button size="icon-3xs"
+                      <Button
+                        size="icon-3xs"
                         onClick={() => handleCopy(id, code)}
                         className="absolute right-2 top-2 bg-zinc-800 p-1.5 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100"
                         aria-label={t('copyCodeAriaLabel')}
-                       variant="icon-muted">
-                        {copied ? (
-                          <Check className="text-emerald-400" />
-                        ) : (
-                          <Copy />
-                        )}
+                        variant="icon-muted"
+                      >
+                        {copied ? <Check className="text-emerald-400" /> : <Copy />}
                       </Button>
                     </div>
                   </div>
