@@ -14,6 +14,7 @@ import {
   Check,
 } from 'lucide-react'
 import { Button, Input, SearchInput } from '@ihui/ui-react'
+import { formatMonthDayTime } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
 import type { DockBookmark, DockBrowserData } from '@/lib/tauri-bridge'
 
@@ -37,16 +38,7 @@ export interface DockLibraryModalProps {
 
 function formatTime(ms: number): string {
   if (!ms) return ''
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(ms))
-  } catch {
-    return ''
-  }
+  return formatMonthDayTime(ms, { locale: null, empty: '' })
 }
 
 /** 书签与历史管理面板：搜索、重命名、单条删除、导入系统浏览器书签。 */

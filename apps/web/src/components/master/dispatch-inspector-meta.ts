@@ -6,6 +6,7 @@
 'use client'
 
 import type { SubagentDispatch } from '@ihui/shared/subagents'
+import { formatDateTimeFields } from '@/lib/format'
 
 export type DispatchT = (key: string, values?: Record<string, string | number>) => string
 
@@ -34,15 +35,11 @@ const STATUS_STYLES: Record<string, string> = {
 const STATUS_FALLBACK = 'bg-master-soft text-master-ink-muted'
 
 function timeText(iso?: string, locale = 'zh-CN'): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString(locale, {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatDateTimeFields(
+    iso,
+    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    { locale, empty: '' },
+  )
 }
 
 function dispatchTitle(dispatch: SubagentDispatch, t: DispatchT): string {
