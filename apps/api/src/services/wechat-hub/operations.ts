@@ -9,6 +9,7 @@
  * 服务层不伪造成功，UI 直接展示原因。
  */
 
+import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
 import { and, eq, notInArray, sql } from 'drizzle-orm'
 import { wechatHubContacts, wechatHubConversations, wechatHubGroupMembers } from '@ihui/database'
@@ -62,10 +63,6 @@ function asRecord(value: unknown): JsonRecord | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as JsonRecord)
     : null
-}
-
-function asString(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null
 }
 
 function asStringArray(value: unknown): string[] {

@@ -9,6 +9,8 @@
  * 全部按 request.userId 已验过的账号行转换；metadata 出口必须脱敏（token / webhookSecret / contacts 原文不出现）。
  */
 
+import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
+export { asString }
 import type {
   WechatAccountStatus,
   WechatAccountView,
@@ -101,10 +103,6 @@ export function asRecord(value: unknown): JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as JsonRecord)
     : {}
-}
-
-export function asString(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null
 }
 
 export function asStringArray(value: unknown): string[] {

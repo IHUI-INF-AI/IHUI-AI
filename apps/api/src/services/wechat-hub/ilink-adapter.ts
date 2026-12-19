@@ -17,6 +17,7 @@
  * 保留 upstream 的能力说明与出处，遵守 MIT。
  */
 
+import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
 import { sleep } from '@ihui/shared/utils/async'
 import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
 import QRCode from 'qrcode'
@@ -65,10 +66,6 @@ function asRecord(value: unknown): JsonRecord | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as JsonRecord)
     : null
-}
-
-function asString(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null
 }
 
 /** iLink 的 message_id 是雪花数字，JSON 解析后为 number；统一转成字符串。 */
