@@ -519,21 +519,10 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
             {/* 提问自动唤起常驻挂载(2026-12-13):不渲染 DOM,只在 WS 收到 ai_question 时
                 切会话并打开面板。不能放进 AISidePanel 内容树 —— 面板收起时那棵树会卸载。 */}
             {!isLightShell && <AIQuestionAutoOpen />}
-            {/* 停靠列预占(2026-12-14 实测修 CLS 0.384):SSR 里面板 store 的 open 默认 false,
-                AISidePanel 因此渲染"关闭态手柄"(width:0),而客户端 rehydrate 的 merge 在
-                docked 档(≥1280)把 open 强制为 true —— 面板带着 480px 挤进 flex 行,把工作区
-                从 1274px 压到 794px,/pricing 网格 4 列变 2 列、卡片换行,实测 3210ms 处 0.384。
-                修法:水合完成前先按 --ai-panel-width(与 layout.tsx 内联预设、AiPanelPlaceholder
-                同源)占住这一列;真实面板一进场,globals.css 的 :has 规则立刻撤掉本占位
-                (同一帧,净变化 0),挂载后本节点由 JS 直接移除,不会留下空列。 */}
-            {!isLightShell && !mounted && !workAreaCollapsed && (
-              <div
-                aria-hidden="true"
-                data-ai-panel-slot=""
-                className="hidden h-full shrink-0 py-2 mr-1.5 min-[1280px]:block"
-                style={{ width: 'var(--ai-panel-width, 480px)' }}
-              />
-            )}
+            {/* 首帧停靠列由 AISidePanel 本体直接占据：面板初始 open=true 且持久化恢复延后到
+                挂载后（skipHydration），SSR HTML 随文档到达即有真实面板，不再先渲染一块空白
+                预占列等水合。窄屏档由面板自身的 min-[640px]:block 与 globals.css 断点隐藏，
+                水合后按真实视口切回浮窗/FAB，避免 <1280 首屏闪出停靠列。 */}
             {/* output: 'export' 模式:Sidebar 内部 useSearchParams() 需 Suspense 包裹 */}
             {/*
             AISidePanel(2026-07-30 彻底根治:从 fixed 改为 flex 流内布局)

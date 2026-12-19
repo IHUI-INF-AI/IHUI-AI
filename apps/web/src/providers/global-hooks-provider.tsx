@@ -33,6 +33,7 @@ import { CloseChoiceDialog } from '@/components/common/CloseChoiceDialog'
 import { AiAssistResumer } from '@/components/ai/ai-assist'
 import { MasterGlobalNotifier } from '@/components/master/MasterGlobalNotifier'
 import { useChatStore } from '@/stores/chat'
+import { hydrateAiPanelStore } from '@/stores/ai-panel'
 import { useNotificationStore } from '@/stores/notification'
 import { resolveDesktopBadgeCount } from '@/lib/desktop-prefs-bridge'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
@@ -109,6 +110,11 @@ const SHORTCUT_DESC_KEYS: Record<string, string> = {
 export function GlobalHooksProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const t = useTranslations('chat')
+  // 2026-12-20 首屏 0ms 显示：AI 面板 store 延迟到挂载后再恢复持久化偏好，
+  // 保证 SSR 与首次水合都渲染真实面板；这里覆盖所有路由（含独立浮窗页）。
+  React.useEffect(() => {
+    void hydrateAiPanelStore()
+  }, [])
   // 性能修复(2026-07-25):useRouteAnalytics 现在是纯副作用 hook,不再返回 currentPath,
   // 避免本 Provider 因路由变化重渲染导致 <CommandPalette> + help panel 连锁重渲染。
   useRouteAnalytics()

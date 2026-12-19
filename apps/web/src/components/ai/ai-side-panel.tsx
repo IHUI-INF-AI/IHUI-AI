@@ -117,7 +117,12 @@ const BrowserTaskTemplateEditor = dynamic(
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { useChatStore, type ChatMessage } from '@/stores/chat'
 import { PageAssistChip } from '@/components/ai/page-assist-chip'
-import { AI_PANEL_MAX_WIDTH, AI_PANEL_MIN_WIDTH, useAiPanelStore } from '@/stores/ai-panel'
+import {
+  AI_PANEL_MAX_WIDTH,
+  AI_PANEL_MIN_WIDTH,
+  hydrateAiPanelStore,
+  useAiPanelStore,
+} from '@/stores/ai-panel'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { useTerminalDockStore } from '@/stores/terminal-dock'
 import { useLoginDialogStore } from '@/stores/login-dialog'
@@ -509,6 +514,13 @@ function AISidePanelWsBridge(): null {
 export function AISidePanel() {
   const t = useTranslations('chat')
   const tc = useTranslations('aiChat')
+  // 2026-12-20 首屏 0ms 显示：store 配置了 skipHydration，SSR 与首次水合都用初始
+  // open=true 渲染真实面板；挂载后恢复持久化偏好。GlobalHooksProvider 会兜底触发，
+  // 独立浮窗路由不经过本组件时也能完成恢复。merge 按真实视口决定桌面保持展开、
+  // 窄屏切回浮窗/FAB；窄屏首帧由面板自身响应式类与 globals.css 断点隐藏停靠列。
+  React.useEffect(() => {
+    hydrateAiPanelStore()
+  }, [])
   // D181:画中画入口已并入本菜单;能力面只在客户端探测,不支持时不渲染该菜单项
   const [pipSupported, setPipSupported] = React.useState(false)
   React.useEffect(() => {
