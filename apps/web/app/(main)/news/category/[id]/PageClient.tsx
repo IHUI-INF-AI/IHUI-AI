@@ -9,18 +9,16 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
-import { apiOrThrow } from '@/lib/api'
+import { getNews, getNewsCategories } from '@ihui/api-client'
 import { NewsCategoryScreen } from '@ihui/rn-app/pilot'
 import {
   buildNewsArticlesQuery,
   NEWS_PAGE_SIZE,
-  newsArticlesQueryString,
   normalizeNewsArticleList,
   normalizeNewsCategories,
   toNewsCategoryArticle,
-  type NewsArticlesPage,
-  type NewsCategorySourceRow,
 } from '@ihui/shared/news'
+import { unwrapNewsResult } from '../../helpers'
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e) : '')
 
@@ -40,20 +38,18 @@ export default function NewsCategoryPageClient() {
 
   const categoriesQuery = useQuery({
     queryKey: ['news', 'categories'],
-    queryFn: () => apiOrThrow<{ list: NewsCategorySourceRow[] }>(`/api/news/categories`),
+    queryFn: async () => normalizeNewsCategories(unwrapNewsResult(await getNewsCategories()).list),
   })
 
   const category = useMemo(
-    () => normalizeNewsCategories(categoriesQuery.data?.list).find((c) => c.id === id) ?? null,
+    () => categoriesQuery.data?.find((c) => c.id === id) ?? null,
     [categoriesQuery.data, id],
   )
 
   const articlesQuery = useQuery({
     queryKey: ['news', 'articles', 'category', id, page],
-    queryFn: () => {
-      const query = buildNewsArticlesQuery({ page, categoryId: id })
-      return apiOrThrow<NewsArticlesPage>(`/api/news/articles?${newsArticlesQueryString(query)}`)
-    },
+    queryFn: async () =>
+      unwrapNewsResult(await getNews(buildNewsArticlesQuery({ page, categoryId: id }))),
   })
 
   const onBack = useCallback(() => router.push('/news'), [router])

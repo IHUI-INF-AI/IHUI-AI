@@ -34,6 +34,7 @@ interface CapturedProps {
 const mocks = vi.hoisted(() => ({
   captured: null as CapturedProps | null,
   pushes: [] as string[],
+  newsQueries: [] as Record<string, unknown>[],
   fail: false,
 }))
 
@@ -44,18 +45,27 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: (u: string) => mocks.pushes.push(u), back: vi.fn() }),
 }))
 
-vi.mock('@/lib/api', () => ({
-  apiOrThrow: (url: string) => {
-    if (mocks.fail) return Promise.reject(new Error('接口挂了'))
-    if (url.startsWith('/api/news/categories')) {
-      return Promise.resolve({ list: [{ id: 'CAT1', name: '行业动态', sort: 1, status: 1 }] })
-    }
-    return Promise.resolve({
-      list: [{ id: 'A21', title: '第二页第一篇', viewCount: 7 }],
-      total: 45,
-      page: 2,
-      pageSize: 20,
-    })
+vi.mock('@ihui/api-client', () => ({
+  getNewsCategories: () =>
+    mocks.fail
+      ? Promise.resolve({ success: false, error: '接口挂了' })
+      : Promise.resolve({
+          success: true,
+          data: { list: [{ id: 'CAT1', name: '行业动态', sort: 1, status: 1 }] },
+        }),
+  getNews: (query: Record<string, unknown>) => {
+    mocks.newsQueries.push(query)
+    return mocks.fail
+      ? Promise.resolve({ success: false, error: '接口挂了' })
+      : Promise.resolve({
+          success: true,
+          data: {
+            list: [{ id: 'A21', title: '第二页第一篇', viewCount: 7 }],
+            total: 45,
+            page: 2,
+            pageSize: 20,
+          },
+        })
   },
 }))
 
@@ -69,7 +79,11 @@ vi.mock('@ihui/rn-app/pilot', () => ({
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    React.createElement(QueryClientProvider, { client: qc }, React.createElement(NewsCategoryPageClient)),
+    React.createElement(
+      QueryClientProvider,
+      { client: qc },
+      React.createElement(NewsCategoryPageClient),
+    ),
   )
 }
 
@@ -82,6 +96,7 @@ afterEach(cleanup)
 beforeEach(() => {
   mocks.captured = null
   mocks.pushes = []
+  mocks.newsQueries = []
   mocks.fail = false
 })
 
@@ -96,6 +111,8 @@ describe('资讯分类页 × NewsCategoryScreen 装配', () => {
     expect(lastProps().totalPages).toBe(3)
     expect(lastProps().total).toBe(45)
     expect(lastProps().error).toBe('')
+    expect(mocks.newsQueries[0]).toMatchObject({ page: 2, pageSize: 20, categoryId: 'CAT1' })
+    expect(mocks.newsQueries[0]).not.toHaveProperty('keyword')
   })
 
   it('翻页把 page 写回地址栏(保持 ?page= 语义)', async () => {

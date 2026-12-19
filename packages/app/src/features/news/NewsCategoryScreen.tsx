@@ -129,7 +129,7 @@ export function NewsCategoryScreen({
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
-          title={t('news.prev')}
+          title={categoryName || t('news.title')}
           style={{ marginBottom: rnSpacing.sm }}
           testID="news-hero"
         />
@@ -144,7 +144,7 @@ export function NewsCategoryScreen({
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
-          title={t('news.prev')}
+          title={categoryName || t('news.title')}
           style={{ marginBottom: rnSpacing.sm }}
           testID="news-hero"
         />
@@ -164,7 +164,7 @@ export function NewsCategoryScreen({
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
-          title={t('news.prev')}
+          title={categoryName || t('news.title')}
           style={{ marginBottom: rnSpacing.sm }}
           testID="news-hero"
         />
@@ -184,7 +184,7 @@ export function NewsCategoryScreen({
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
-        title={t('news.prev')}
+        title={categoryName || t('news.title')}
         style={{ marginBottom: rnSpacing.sm }}
         testID="news-hero"
       />

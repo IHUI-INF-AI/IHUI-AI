@@ -166,6 +166,28 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
     expect(read(SCREEN)).not.toContain('getNewsArticles')
   })
 
+  it('RN 资讯分类屏取数与 Web 同源,点击条目与 Web 同跳详情路由', () => {
+    const categoryScreen = read('apps/mobile-rn/src/screens/NewsCategoryScreen.tsx')
+    expect(categoryScreen, '分类屏必须走 api-client getNewsCategories').toContain(
+      'getNewsCategories',
+    )
+    expect(categoryScreen, '请求参数必须由共享 buildNewsArticlesQuery 构造').toContain(
+      'buildNewsArticlesQuery',
+    )
+    expect(categoryScreen, '分类屏点击必须跳 NewsArticle 详情,不得留空实现只读展示').toMatch(
+      /navigation\.navigate\(\s*['"`]NewsArticle['"`]\s*,\s*\{\s*id\s*\}\s*\)/,
+    )
+    expect(categoryScreen).not.toContain('useCallback(() => {},')
+  })
+
+  it('共享分类屏 hero 标题用分类名而不是分页文案「上一页」', () => {
+    const sharedCategory = read('packages/app/src/features/news/NewsCategoryScreen.tsx')
+    expect(sharedCategory, 'BrandHero 不得再误用 news.prev(上一页)').not.toContain(
+      "title={t('news.prev')}",
+    )
+    expect(sharedCategory).toContain("title={categoryName || t('news.title')}")
+  })
+
   it('资讯详情页与 Web 共用 getNewsById + 共享归一,不各自定义裸行与标签拆分', () => {
     const detail = read('apps/mobile-rn/src/screens/NewsArticleScreen.tsx')
     expect(detail, '详情取数走 api-client 唯一出口 getNewsById').toContain('getNewsById')

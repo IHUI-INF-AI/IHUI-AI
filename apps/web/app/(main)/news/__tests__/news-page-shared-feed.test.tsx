@@ -321,4 +321,13 @@ describe('资讯页单一真相源结构锁', () => {
     )
     expect(read('packages/shared/src/news/index.ts')).toContain("export * from './detail'")
   })
+
+  it('Web 分类页同走 api-client 统一出口,不得再直连 /api/news', () => {
+    const categoryPage = readFileSync(join(NEWS_DIR, 'category', '[id]', 'PageClient.tsx'), 'utf8')
+    expect(categoryPage).toContain('getNewsCategories')
+    expect(categoryPage).toMatch(/\bgetNews\s*\(/)
+    expect(categoryPage, '分类页不得绕开 api-client 直连').not.toContain('apiOrThrow')
+    expect(categoryPage, '分类页不得再手拼 /api/news 地址').not.toContain('/api/news')
+    expect(categoryPage, '请求参数必须由共享构造器生成').toContain('buildNewsArticlesQuery')
+  })
 })

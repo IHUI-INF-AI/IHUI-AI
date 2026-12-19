@@ -36,19 +36,11 @@ type CategoryRoute = RouteProp<ShellParams, 'NewsCategory'>
  * RN 端「资讯分类」薄壳 —— 承载 web /news/category/[id]。渲染全部委托共享屏
  * (`packages/app/src/features/news/NewsCategoryScreen.tsx`),本文件只管三件事:
  *
- * 1. 分类目录(`GET /api/news/categories`)→ 只用于 id→name 解析(文章行自带 categoryName);
- * 2. 分类文章(`GET /api/news/articles?page&pageSize&categoryId`,与 web 逐字同参)
+ * 1. 分类目录(api-client `getNewsCategories`)→ 只用于 id→name 解析(文章行自带 categoryName);
+ * 2. 分类文章(api-client `getNews` + 共享 `buildNewsArticlesQuery`,与 web 同参同归一)
  *    → 归一成共享屏的 `NewsCategoryArticle`,coverImage 相对路径绝对化;
- * 3. 翻页方式换成**上拉追加**(web 是 `?page=` 翻页;RN 无地址栏,共享屏设计即为无限滚动)。
- *
- * ⚠️ 2026-10-30 契约修正:此前这里误接了 `NewsCategoryArticleRow`(community 分类屏的
- * 预格式化行类型:coverUri/pinned/dateText/viewText)并传了 page/totalPages/onPrevPage/
- * onNextPage 一套分页 props。共享屏已改为 `items/loading/error/onLoadMore/hasMore` 且
- * **自己**格式化日期与阅读数(news 屏 :212/:217)。两套契约零交集 ⇒ 属性全被忽略、
- * items 恒空,整屏只显示「共 0 篇」。现按 news 屏的真实契约接回。
- *
- * 降级说明:RN 无资讯详情路由(RootNavigator 无 NewsDetail)⇒ onSelect 为空实现,
- * 条目只读展示;要接详情需先在 manifest 注册路由,不属本文件职责。
+ * 3. 翻页方式换成**上拉追加**(web 是 `?page=` 翻页;RN 无地址栏,共享屏设计即为无限滚动),
+ *    点击条目与 web 分类页一致跳资讯详情路由 NewsArticle。
  */
 export function NewsCategoryScreen() {
   const navigation = useNavigation<NavigationProp>()
@@ -117,11 +109,14 @@ export function NewsCategoryScreen() {
     [categories, categoryId],
   )
 
-  /**
-   * RN 无资讯详情路由 ⇒ 点条目不跳转(见文件头注)。
-   * 仍传真函数而非 undefined:共享屏按 `onPress={() => onSelect(item.id)}` 直接调用。
-   */
-  const onSelect = useCallback(() => {}, [])
+  /** 与 Web 分类页一致:点条目进入资讯详情(NewsArticle 路由参数 { id })。 */
+  const onSelect = useCallback(
+    (id: string) => {
+      if (!id) return
+      navigation.navigate('NewsArticle', { id })
+    },
+    [navigation],
+  )
 
   return (
     <SharedNewsCategoryScreen
