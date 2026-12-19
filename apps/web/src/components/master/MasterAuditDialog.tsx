@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react'
 import { ScrollText, Trash2, X } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
+import { formatMonthDayTime } from '@/lib/format'
 import {
   clearMasterAuditLog,
   getMasterAuditSnapshot,
@@ -19,12 +20,6 @@ import { useMasterLayerEscape } from './use-master-layer-escape'
 const SHELL = 'fixed inset-0 z-modal flex items-center justify-center bg-black/25 p-4'
 const PANEL =
   'flex max-h-[80vh] w-full max-w-[440px] flex-col rounded-xl bg-master-canvas p-3 shadow-elevation-lg'
-const TIME_FMT = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
 
 function toneDot(tone: MasterAuditEntry['tone']): string {
   if (tone === 'danger') return 'bg-master-red'
@@ -40,7 +35,7 @@ export function MasterAuditDialog({ open, onClose }: { open: boolean; onClose: (
     <div className={SHELL} role="dialog" aria-modal="true" aria-label="操作记录" onClick={onClose}>
       <div className={PANEL} onClick={(event) => event.stopPropagation()}>
         <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-master-ink">
+          <span className="inline-flex items-center gap-1.5 text-body font-medium text-master-ink">
             <ScrollText className="h-4 w-4 text-master-ink-muted" aria-hidden />
             操作记录
           </span>
@@ -85,7 +80,7 @@ export function MasterAuditDialog({ open, onClose }: { open: boolean; onClose: (
                     className="shrink-0 text-size-badge tabular-nums text-master-ink-faint"
                     dateTime={new Date(entry.at).toISOString()}
                   >
-                    {TIME_FMT.format(entry.at)}
+                    {formatMonthDayTime(entry.at)}
                   </time>
                 </li>
               ))}
@@ -108,3 +103,4 @@ export function MasterAuditDialog({ open, onClose }: { open: boolean; onClose: (
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

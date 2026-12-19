@@ -24,6 +24,7 @@ import {
 import { MarkdownViewer } from '@/components/media/MarkdownViewer'
 // 展示货币换算(2026-11-14 立):成本按实时汇率折算
 import { formatCnyCents } from '@/lib/display-currency'
+import { formatMonthDayTime } from '@/lib/format'
 import { generateCurlCode, generateNodejsCode, generatePythonCode } from '@/lib/playground-api'
 import type {
   CodeLanguage,
@@ -226,14 +227,7 @@ export function ResponseViewer({
                     <div className="flex items-center gap-3 text-size-caption text-muted-foreground">
                       <span>{item.response.totalTokens} tokens</span>
                       <span>{item.response.latencyMs}ms</span>
-                      <span>
-                        {new Intl.DateTimeFormat('zh-CN', {
-                          month: '2-digit',
-                          day: '2-digit',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        }).format(item.timestamp)}
-                      </span>
+                      <span>{formatMonthDayTime(item.timestamp)}</span>
                     </div>
                   </div>
                 ))}

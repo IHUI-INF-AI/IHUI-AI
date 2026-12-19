@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { formatMonthDayTime } from '@/lib/format'
 import type { RegistrySyncLog, RegistrySyncStatus } from '@ihui/types'
 
 const STATUS_STYLE: Record<RegistrySyncStatus, { label: string; cls: string }> = {
@@ -26,13 +27,6 @@ const STATUS_STYLE: Record<RegistrySyncStatus, { label: string; cls: string }> =
 }
 
 const TYPE_LABEL: Record<string, string> = { mcp: 'MCP', skill: 'Skill', plugin: 'Plugin' }
-
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
 
 export interface SyncLogPanelProps {
   logs: RegistrySyncLog[]
@@ -76,7 +70,7 @@ export function SyncLogPanel({ logs, loading }: SyncLogPanelProps) {
                     )}
                     <span className="shrink-0 text-muted-foreground">{log.durationMs}ms</span>
                     <span className="shrink-0 text-muted-foreground">
-                      {timeFmt.format(new Date(log.startedAt))}
+                      {formatMonthDayTime(log.startedAt)}
                     </span>
                   </li>
                 )

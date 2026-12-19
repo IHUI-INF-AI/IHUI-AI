@@ -34,6 +34,7 @@
  * 从而支撑调用方的**幂等迁移**(恰一份、非双重包裹)。
  */
 import { isTauriRuntime } from './api-base-url'
+import { isRecord } from '@ihui/shared/utils/record-guard'
 
 /** 保险库文件(app_data_dir 下,与 auth.json / window-state.json 同级,Windows 下按用户 ACL 隔离) */
 export const VAULT_STORE_FILE = 'ihui-vault.json'
@@ -323,8 +324,7 @@ export interface VaultEnvelopeBody {
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
-  return value as Record<string, unknown>
+  return isRecord(value) ? value : null
 }
 
 /**

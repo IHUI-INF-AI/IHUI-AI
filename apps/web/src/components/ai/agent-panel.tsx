@@ -29,9 +29,9 @@ import { fetchApi, getStreamBaseUrl } from '@/lib/api'
 import { buildWsUrl } from '@/lib/ws-url'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { Tooltip } from '@/components/feedback'
 interface AgentRow {
   agentId: string
   name: string
@@ -73,7 +73,7 @@ function newId(prefix: string): string {
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  return isRecord(value) ? value : {}
 }
 
 function payloadText(payload: Record<string, unknown>, key: string): string {
@@ -522,19 +522,16 @@ export function AgentPanel() {
                           : t('closed')}
                 </span>
                 <div className="flex items-center gap-1">
-                  <Tooltip content={t('clear')}>
-                    <span className="inline-flex">
-                      <Button
-                        size="icon-3xs"
-                        onClick={handleClear}
-                        disabled={lines.length === 0}
-                        className="border border-line-container text-muted-foreground hover:text-foreground"
-                        variant="icon-muted"
-                      >
-                        <RotateCcw />
-                      </Button>
-                    </span>
-                  </Tooltip>
+                  <Button
+                    size="icon-3xs"
+                    onClick={handleClear}
+                    disabled={lines.length === 0}
+                    className="border border-line-container text-muted-foreground hover:text-foreground"
+                    title={t('clear')}
+                    variant="icon-muted"
+                  >
+                    <RotateCcw />
+                  </Button>
                   <Button
                     type="button"
                     onClick={handleSend}

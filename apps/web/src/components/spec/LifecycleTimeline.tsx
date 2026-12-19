@@ -5,6 +5,7 @@
 'use client'
 
 import { SPEC_LIFECYCLE_STAGES, type SpecLifecycleStage } from '@ihui/shared/spec/index'
+import { formatDateTimeFields } from '@/lib/format'
 
 interface LifecycleTimelineProps {
   proposedAt?: string
@@ -14,19 +15,6 @@ interface LifecycleTimelineProps {
 }
 
 const stageOrder: SpecLifecycleStage[] = ['proposed', 'approved', 'implementing', 'verified']
-
-function formatDate(iso?: string): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
-}
 
 /** 生命周期时间轴:四阶段 proposed → approved → implementing → verified */
 export function LifecycleTimeline({
@@ -88,7 +76,17 @@ export function LifecycleTimeline({
               </p>
               {stamp && (
                 <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground/70">
-                  {formatDate(stamp)}
+                  {formatDateTimeFields(
+                    stamp,
+                    {
+                      year: 'numeric',
+                      month: '2-digit',
+                      day: '2-digit',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    },
+                    { empty: '' },
+                  )}
                 </p>
               )}
             </div>

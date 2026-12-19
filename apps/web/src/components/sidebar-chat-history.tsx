@@ -51,6 +51,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
+import { formatMonthDayTime } from '@/lib/format'
 import { downloadText, slugifyForFilename, buildTimestamp } from '@/lib/download'
 import {
   archiveConversation,
@@ -463,17 +464,6 @@ export function SidebarChatHistory({
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
     },
   })
-
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
 
   // V3 #62:搜索/筛选管道必须提到条件早退之前算完 —— useConversationSelection 是
   // hook,摆在 `if (collapsed) return null` / 未登录 return 之后就违反 Rules of Hooks
@@ -1008,7 +998,7 @@ export function SidebarChatHistory({
             <span className="min-w-0 truncate">{item.model}</span>
             {item.lastMessageAt && (
               <span className="shrink-0 whitespace-nowrap tabular-nums">
-                {dateFmt.format(new Date(item.lastMessageAt))}
+                {formatMonthDayTime(item.lastMessageAt, { locale })}
               </span>
             )}
             {/* D187:手动标记未读 —— 圆点标记,悬停出项目 Tooltip(§4 禁原生提示窗) */}

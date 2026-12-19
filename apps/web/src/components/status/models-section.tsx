@@ -6,7 +6,6 @@
 
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
-
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Cpu } from 'lucide-react'
@@ -14,6 +13,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { getPublicStatusModels } from '@ihui/api-client'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { StatusBadge, type ServiceStatus } from '@/components/status/status-badge'
+import { formatDateTimeFields, formatPercent } from '@/lib/format'
 
 /**
  * 状态页「模型可用性」区块（客户端组件）
@@ -53,24 +53,6 @@ export interface StatusModelItem {
   p95LatencyMs: number
   errorRate: number
   lastIncidentAt: string | null
-}
-
-const dtf = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-})
-
-function formatDateTime(iso: string): string {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : dtf.format(d)
-}
-
-function formatPercent(rate: number): string {
-  return `${(rate * 100).toFixed(2)}%`
 }
 
 function formatLatency(ms: number): string {
@@ -163,9 +145,22 @@ export function ModelsSection({
                   </div>
                   <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 text-label text-muted-foreground">
                     <span>P95 {formatLatency(m.p95LatencyMs)}</span>
-                    <span>错误率 {formatPercent(m.errorRate)}</span>
+                    <span>错误率 {formatPercent(m.errorRate, { digits: 2 })}</span>
                     <span>
-                      最近事件 {m.lastIncidentAt ? formatDateTime(m.lastIncidentAt) : '—'}
+                      最近事件{' '}
+                      {m.lastIncidentAt
+                        ? formatDateTimeFields(
+                            m.lastIncidentAt,
+                            {
+                              year: 'numeric',
+                              month: '2-digit',
+                              day: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            },
+                            { hour12: false, empty: m.lastIncidentAt },
+                          )
+                        : '—'}
                     </span>
                     <StatusBadge status={m.status} />
                   </div>

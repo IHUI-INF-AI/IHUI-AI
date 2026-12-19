@@ -7,6 +7,7 @@
 /** 总管记忆面板的共享类型与小工具（2026-12-18 从 MasterMemoryPanel.tsx 拆出）。 */
 
 import type { MemoryEntry, MemoryLayerItem, MemoryLayerKey } from '@ihui/api-client'
+import { formatDateTimeFields } from '@/lib/format'
 
 export type MemoryT = (key: string, values?: Record<string, string | number>) => string
 
@@ -20,20 +21,13 @@ const SCOPE_KEYS: Record<string, string> = {
   global: 'scopeGlobal',
 }
 
-const MEMORY_CREATED_FORMAT = new Intl.DateTimeFormat('zh-CN', {
-  month: 'numeric',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-})
-
 /** 记忆条目显示「什么时候记住的」：缺时间或格式不对就不显示，不编造。 */
 export function memoryCreatedLabel(createdAt?: string): string {
-  if (!createdAt) return ''
-  const date = new Date(createdAt)
-  if (Number.isNaN(date.getTime())) return ''
-  return MEMORY_CREATED_FORMAT.format(date)
+  return formatDateTimeFields(
+    createdAt,
+    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    { hour12: false, empty: '' },
+  )
 }
 
 export interface PanelGroup {

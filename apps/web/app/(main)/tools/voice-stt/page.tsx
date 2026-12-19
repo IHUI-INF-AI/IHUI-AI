@@ -12,6 +12,8 @@ import { Alert } from '@/components/feedback'
 import { fetchAiServiceJson } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
+import { formatFileSize } from '@ihui/shared/utils/format'
+import { isRecord } from '@ihui/shared/utils/record-guard'
 
 const AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? 'http://localhost:8803'
 
@@ -30,19 +32,12 @@ interface STTResponse {
 }
 
 function isSTTResponse(value: unknown): value is STTResponse {
-  if (typeof value !== 'object' || value === null) return false
-  const record = value as Record<string, unknown>
+  if (!isRecord(value)) return false
   return (
-    typeof record.text === 'string' &&
-    typeof record.stub === 'boolean' &&
-    typeof record.model === 'string'
+    typeof value.text === 'string' &&
+    typeof value.stub === 'boolean' &&
+    typeof value.model === 'string'
   )
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 /**

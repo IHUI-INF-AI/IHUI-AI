@@ -8,7 +8,9 @@ import {
   formatBytes,
   formatDate,
   formatDateTime,
+  formatDateTimeFields,
   formatDurationMinute,
+  formatMonthDayTime,
   formatMoney,
   formatNumber,
   formatPercent,
@@ -107,6 +109,27 @@ describe('formatDurationMinute', () => {
     expect(formatDurationMinute(850)).toBe('850ms')
     expect(formatDurationMinute(1500)).toBe('1.5s')
     expect(formatDurationMinute(90_000)).toBe('1.5min')
+  })
+})
+
+describe('formatDateTimeFields / formatMonthDayTime', () => {
+  const stamp = '2026-12-19T12:36:00Z'
+
+  it('按字段输出并透传时区与小时制', () => {
+    expect(
+      formatDateTimeFields(
+        stamp,
+        { hour: '2-digit', minute: '2-digit', second: '2-digit' },
+        { timeZone: 'Asia/Shanghai', hour12: false },
+      ),
+    ).toBe('20:36:00')
+    expect(formatMonthDayTime(stamp, { timeZone: 'Asia/Shanghai' })).toBe('12/19 20:36')
+  })
+
+  it('非法日期返回调用方指定占位', () => {
+    expect(formatMonthDayTime('not-a-date')).toBe('')
+    expect(formatMonthDayTime(null, { empty: '-' })).toBe('-')
+    expect(formatDateTimeFields('bad', { year: 'numeric' }, { empty: '原值' })).toBe('原值')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

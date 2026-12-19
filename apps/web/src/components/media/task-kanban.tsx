@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { ExternalLink, Loader2, Music, Trash2, Video, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { formatMonthDayTime } from '@/lib/format'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
@@ -54,16 +55,9 @@ export function groupTasksByColumn(tasks: MediaTask[]): {
   return { running, waiting, completed }
 }
 
-/** 卡片时间短格式(本地时区 MM-dd HH:mm,Intl.DateTimeFormat 无库依赖)。 */
+/** 卡片时间短格式(本地时区 MM-dd HH:mm,复用全站统一 Intl 出口)。 */
 function formatShortTime(v: string, locale: string): string {
-  const d = new Date(v)
-  if (Number.isNaN(d.getTime())) return '-'
-  return new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  return formatMonthDayTime(v, { locale, empty: '-' })
 }
 
 interface TaskKanbanProps {
