@@ -164,11 +164,6 @@ export function Marquee({ items }: MarqueeProps) {
                   />
                 )}
                 <span className="font-medium">{item.text}</span>
-                {item.isNew ? (
-                  <span className="rounded-xs bg-primary px-1 py-0.5 text-size-badge font-semibold leading-none text-primary-foreground">
-                    最新
-                  </span>
-                ) : null}
                 {item.href ? (
                   <ChevronRight
                     className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
