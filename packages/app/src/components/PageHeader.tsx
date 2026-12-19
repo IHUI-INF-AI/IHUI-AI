@@ -70,6 +70,7 @@ export const HEADER_HEIGHT_PX = 56
 /** 带图标的页头标题:保留历史导出,供社区搜索历史、产物列表等页面继续复用。 */
 export interface PageHeaderTitleProps {
   icon?: ComponentType<{ color?: string; size?: number }>
+  leading?: ReactNode
   colorScheme?: 'light' | 'dark'
   style?: StyleProp<ViewStyle>
   children?: ReactNode
@@ -77,6 +78,7 @@ export interface PageHeaderTitleProps {
 
 export function PageHeaderTitle({
   icon: Icon,
+  leading,
   colorScheme,
   style,
   children,
@@ -86,6 +88,7 @@ export function PageHeaderTitle({
   const tk = getTokens(scheme)
   return (
     <View style={[styles.titleWithIcon, style]}>
+      {leading}
       {Icon ? <Icon color={tk.text.primary} size={ICON_SIZES.xl} /> : null}
       {typeof children === 'string' || typeof children === 'number' ? (
         <Text style={[styles.titleWithIconText, { color: tk.text.primary }]} numberOfLines={1}>
