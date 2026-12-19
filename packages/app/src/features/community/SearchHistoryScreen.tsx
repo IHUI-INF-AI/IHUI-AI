@@ -2,6 +2,7 @@
 // Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Clock, History, Search, Trash2 } from 'lucide-react-native'
@@ -17,11 +18,9 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { HeaderIconButton } from '../../components/HeaderIconButton'
-import { PageHeaderTitle } from '../../components/PageHeader'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -78,18 +77,26 @@ export function SearchHistoryScreen({
             label={t('searchHistoryPage.back')}
             colorScheme={colorScheme}
           />
-          <PageHeaderTitle icon={History} colorScheme={colorScheme}>
-            {t('searchHistoryPage.title')}
-          </PageHeaderTitle>
-          <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
+          <View style={styles.titleBox}>
+            <View style={styles.titleRow}>
+              <History size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.DEFAULT} />
+              <Text style={styles.title}>{t('searchHistoryPage.title')}</Text>
+            </View>
+            <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
+          </View>
           {rows.length > 0 && !loginRequiredText ? (
-            <HeaderIconButton
-              icon={Trash2}
+            // 2026-12-17 顶栏按钮统一纯图标(李总真机定规):去「清空全部」文字,语义走 accessibilityLabel
+            <Button
+              variant="outline"
+              size="regular"
+              style={styles.clearBtn}
               onPress={onClearAll}
               disabled={clearPending}
+              accessibilityRole="button"
               accessibilityLabel={t('searchHistoryPage.clearAll')}
-              colorScheme={colorScheme}
-            />
+            >
+              <Trash2 size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
+            </Button>
           ) : null}
         </PageShell.Header>
       }
@@ -107,7 +114,7 @@ export function SearchHistoryScreen({
         ) : loading ? (
           <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
         ) : error ? (
-          <ErrorState dense message={error} colorScheme={colorScheme} />
+          <Text style={styles.error}>{error}</Text>
         ) : rows.length === 0 ? (
           <EmptyState
             icon={Search}
@@ -179,6 +186,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
+    },
+    error: {
+      marginTop: rnSpacing.xl,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
     },
     listCard: {
       marginTop: rnSpacing.lg,
