@@ -28,7 +28,6 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnRadiusFor,
-  rnCssLight,
 } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
@@ -509,7 +508,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 180,
       padding: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: rnCssLight.surfaceLight,
+      backgroundColor: tk.surface.card,
     },
     qrPlaceholder: {
       fontSize: rnType.caption.size,

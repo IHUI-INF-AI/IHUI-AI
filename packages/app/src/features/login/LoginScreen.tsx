@@ -102,7 +102,6 @@ const imageStyles = StyleSheet.create({
   qrImage: {
     width: 200,
     height: 200,
-    backgroundColor: rnCssLight.surfaceLight,
   },
   qrPlatformIcon: {
     width: 20,
@@ -1144,7 +1143,11 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
           ) : isLoading ? (
             <Loading size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
           ) : qrSource ? (
-            <Image source={qrSource} style={imageStyles.qrImage} resizeMode="contain" />
+            <Image
+              source={qrSource}
+              style={[imageStyles.qrImage, { backgroundColor: tk.surface.card }]}
+              resizeMode="contain"
+            />
           ) : (
             // 占位:二维码图标(用文字模拟,避免新增依赖)
             <View style={styles.qrPlaceholderIcon}>
@@ -1195,7 +1198,11 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
         {isLoading ? (
           <Loading size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
         ) : qrSource ? (
-          <Image source={qrSource} style={imageStyles.qrImage} resizeMode="contain" />
+          <Image
+            source={qrSource}
+            style={[imageStyles.qrImage, { backgroundColor: tk.surface.card }]}
+            resizeMode="contain"
+          />
         ) : (
           <Text style={styles.qrPlaceholderText}>{t('auth.qrLoading')}</Text>
         )}

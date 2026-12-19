@@ -14,7 +14,6 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
-  rnCssLight,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -182,7 +181,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 200,
       height: 200,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: rnCssLight.card,
+      backgroundColor: tk.surface.inputBg,
       alignItems: 'center',
       justifyContent: 'center',
     },

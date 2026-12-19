@@ -12,8 +12,6 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnCssDark,
-  rnCssLight,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -52,7 +50,7 @@ export function CheckInScreen({
 }: CheckInScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
+  const masterGold = tk.vip.goldText
 
   if (loading) {
     return <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />

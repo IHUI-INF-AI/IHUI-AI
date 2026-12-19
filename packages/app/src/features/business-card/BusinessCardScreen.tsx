@@ -9,7 +9,6 @@ import type { BusinessCardItem, BusinessCardScreenProps } from '../../types'
 
 import {
   FONT_WEIGHTS,
-  rnCssLight,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -211,7 +210,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: rnCssLight.card,
+      backgroundColor: tk.surface.inputBg,
     },
     qrPlaceholder: {
       fontSize: rnType.display.size,

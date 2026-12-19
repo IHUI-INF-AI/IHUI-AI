@@ -21,3 +21,6 @@ export const PROVIDER_BRAND_COLORS: Readonly<Record<string, string>> = Object.fr
   stepfun: '#E94560',
   nvidia: '#76B900',
 })
+
+/** 厂商品牌色块上的首字母固定用白色，不随明暗主题翻转。 */
+export const PROVIDER_ICON_FOREGROUND = '#FFFFFF'

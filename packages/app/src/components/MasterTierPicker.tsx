@@ -167,6 +167,7 @@ export function MasterTierPicker({
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={close}
+            accessibilityRole="button"
             accessibilityLabel="关闭模型档位选择"
           />
           <View

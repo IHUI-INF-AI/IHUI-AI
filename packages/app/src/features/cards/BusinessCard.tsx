@@ -7,14 +7,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { cardSurface, Avatar, AppImage, Button } from '@ihui/ui-native'
 export interface BusinessCardProps {
@@ -183,9 +176,9 @@ function createStyles(tk: AppThemeTokens) {
       height: 48,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
-      backgroundColor: rnCssLight.surfaceLight,
+      backgroundColor: tk.surface.inputBg,
     },
-    qrImg: { width: 48, height: 48, backgroundColor: rnCssLight.surfaceLight },
+    qrImg: { width: 48, height: 48 },
     bio: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

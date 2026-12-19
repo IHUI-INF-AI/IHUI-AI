@@ -12,7 +12,6 @@ import {
   rnSpacingFor,
   rnType,
   rnRadius,
-  rnCssLight,
 } from '@ihui/design-tokens'
 import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared/constants'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -147,7 +146,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     qrWrap: { alignItems: 'center', marginTop: rnSpacing.lg },
-    qrImage: { width: 192, height: 192, backgroundColor: rnCssLight.surfaceLight },
+    qrImage: { width: 192, height: 192, backgroundColor: tk.surface.card },
     scanRow: {
       flexDirection: 'row',
       alignItems: 'center',

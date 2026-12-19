@@ -20,7 +20,6 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnSpacingFor,
-  rnCssLight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
@@ -28,7 +27,7 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { SearchInput } from '../../components/SearchInput'
 import { SectionHeader } from '../../components/SectionHeader'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
-import { PROVIDER_BRAND_COLORS } from './provider-colors'
+import { PROVIDER_BRAND_COLORS, PROVIDER_ICON_FOREGROUND } from './provider-colors'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -390,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.bold,
       // 品牌底为恒定色,文字必须固定白色;surface.light 会随暗色反转成深灰,压在品牌底上对比度不足
-      color: rnCssLight.primaryForeground,
+      color: PROVIDER_ICON_FOREGROUND,
       lineHeight: rnType.caption.lineHeight,
     },
     searchWrap: {

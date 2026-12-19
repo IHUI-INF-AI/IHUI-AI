@@ -27,7 +27,6 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacingFor,
-  rnCssLight,
 } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import { Clock, Image as ImageIcon, Mic, Plus, Sparkle } from 'lucide-react-native'
@@ -232,7 +231,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 88,
       borderRadius: RADIUS_FULL,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: rnCssLight.lineInverse,
+      borderColor: tk.line.inverse,
       right: -22,
       top: -26,
     },
