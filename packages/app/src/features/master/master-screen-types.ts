@@ -18,7 +18,7 @@ import type {
   MasterReportItem,
   MasterReportSuggesting,
 } from '@ihui/shared/master'
-import type { MasterMemoryDistilled } from './master-chat-types'
+import type { MasterMemoryDistilled, MasterRequest } from './master-chat-types'
 import type { MasterPulseMeta } from './use-master-pulse'
 
 /** 总管三态 + 本轮状态元信息（加载/刷新/部分失败），由宿主 useMasterPulse 提供 */
@@ -153,6 +153,12 @@ export interface MasterComposerSlotState {
  */
 export interface SharedMasterScreenProps {
   colorScheme?: 'light' | 'dark'
+  /**
+   * 总管接口请求函数（与其它总管 hook 共用同一实现）。
+   * 注入后「更多」菜单出现「操作记录」并读 GET /api/master/audit；不注入不显示。
+   */
+  request?: MasterRequest
+  operationLogLabel?: string
   /** 总管显示名;缺省「总管」(web 端默认同一个词,用户改过名则由宿主取回) */
   masterName?: string
   messages: MasterChatMessage[]

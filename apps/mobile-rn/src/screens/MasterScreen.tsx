@@ -226,6 +226,7 @@ export function MasterScreen() {
   return (
     <SharedMasterScreen
       colorScheme={resolvedTheme}
+      request={request}
       messages={chat.messages}
       sending={chat.sending}
       errorText={chat.errorText || undefined}

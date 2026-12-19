@@ -15,6 +15,7 @@ import { MasterAgentsSheet } from './master-screen-agents-sheet'
 import { MasterHistorySheet } from './master-screen-history-sheet'
 import { MasterMemorySheet } from './master-screen-memory-sheet'
 import { MasterMoreSheet } from './master-screen-more-sheet'
+import { MasterOperationLogSheet } from './MasterOperationLogSheet'
 import { MasterPersonaSheet } from './master-screen-persona-sheet'
 import { MasterReportsSheet } from './master-screen-reports-sheet'
 import { MasterAgentDeleteConfirm } from './master-screen-confirm'
@@ -41,6 +42,8 @@ export function MasterScreenOverlays({
   mode: 'light' | 'dark'
 }) {
   const {
+    request,
+    operationLogLabel = '操作记录',
     sessions,
     sessionsLoading = false,
     currentSessionId = null,
@@ -112,6 +115,8 @@ export function MasterScreenOverlays({
     setPersonaOpen,
     reportsOpen,
     setReportsOpen,
+    operationLogOpen,
+    setOperationLogOpen,
     createOpen,
     setCreateOpen,
     agentConfirmId,
@@ -128,6 +133,7 @@ export function MasterScreenOverlays({
     toggleMemory,
     togglePersona,
     openReports,
+    toggleOperationLog,
   } = ui
 
   return (
@@ -180,7 +186,22 @@ export function MasterScreenOverlays({
         onOpenMemory={memory ? toggleMemory : undefined}
         onOpenPersona={persona ? togglePersona : undefined}
         onOpenHistory={onRefreshAgents || onOpenSession ? toggleHistory : undefined}
+        operationLogLabel={operationLogLabel}
+        onOpenOperationLog={request ? toggleOperationLog : undefined}
       />
+
+      {/* 操作记录：只读服务端审计链，动作中文与摘要口径走 @ihui/shared/master */}
+      {request ? (
+        <MasterOperationLogSheet
+          open={operationLogOpen}
+          onClose={() => setOperationLogOpen(false)}
+          styles={styles as never}
+          tk={tk}
+          request={request}
+          colorScheme={mode}
+          titleLabel={operationLogLabel}
+        />
+      ) : null}
 
       {/* 记忆(2026-12-11):只读展示总管这会儿记得什么;写入/遗忘仍在对话里 */}
       {memory ? (

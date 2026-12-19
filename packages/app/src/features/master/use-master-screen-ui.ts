@@ -29,6 +29,8 @@ export interface MasterScreenUi {
   setPersonaOpen: (open: boolean) => void
   reportsOpen: boolean
   setReportsOpen: (open: boolean) => void
+  operationLogOpen: boolean
+  setOperationLogOpen: (open: boolean) => void
   createOpen: boolean
   setCreateOpen: (open: boolean) => void
   agentConfirmId: string | null
@@ -50,6 +52,7 @@ export interface MasterScreenUi {
   toggleMemory: () => void
   togglePersona: () => void
   openReports: () => void
+  toggleOperationLog: () => void
 }
 
 export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenUi {
@@ -84,6 +87,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
   const [memoryOpen, setMemoryOpen] = useState(false)
   const [personaOpen, setPersonaOpen] = useState(false)
   const [reportsOpen, setReportsOpen] = useState(false)
+  const [operationLogOpen, setOperationLogOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [agentConfirmId, setAgentConfirmId] = useState<string | null>(null)
   const [definitionConfirmId, setDefinitionConfirmId] = useState<string | null>(null)
@@ -156,6 +160,18 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     setAgentsOpen(false)
     setMemoryOpen(false)
     setPersonaOpen(false)
+    setOperationLogOpen(false)
+  }
+
+  /** 操作记录抽屉：只读服务端审计链，打开时由抽屉自己重读第一页并收起其他抽屉。 */
+  const toggleOperationLog = () => {
+    const next = !operationLogOpen
+    setOperationLogOpen(next)
+    setHistoryOpen(false)
+    setAgentsOpen(false)
+    setMemoryOpen(false)
+    setPersonaOpen(false)
+    setReportsOpen(false)
   }
 
   /** 待确认删除的那条(按 id 取,不缓存整对象,清单变化时不会用到过期名字) */
@@ -208,6 +224,8 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     setPersonaOpen,
     reportsOpen,
     setReportsOpen,
+    operationLogOpen,
+    setOperationLogOpen,
     createOpen,
     setCreateOpen,
     agentConfirmId,
@@ -229,6 +247,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     toggleMemory,
     togglePersona,
     openReports,
+    toggleOperationLog,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
