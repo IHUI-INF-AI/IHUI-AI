@@ -549,7 +549,6 @@ function createStyles(tk: AppThemeTokens) {
     promptBox: {
       ...cardSurface(tk),
       borderRadius: rnRadiusFor.card, // rounded-lg
-      borderWidth: STROKE_WIDTH.base, // border
       padding: rnSpacing.md, // p-3
     },
     promptText: {

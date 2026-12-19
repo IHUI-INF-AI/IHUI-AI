@@ -9,7 +9,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '../../types'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -239,7 +238,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     postCard: {
       ...cardSurface(tk),
-      borderWidth: STROKE_WIDTH.hairline,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

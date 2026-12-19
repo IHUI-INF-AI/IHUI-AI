@@ -7,7 +7,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import { MessageSquare, Plus, Users } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -241,7 +240,6 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
       marginBottom: rnSpacingFor.cardGap,
       overflow: 'hidden',
-      borderWidth: STROKE_WIDTH.hairline,
     },
     cardPressed: {
       opacity: 0.6,

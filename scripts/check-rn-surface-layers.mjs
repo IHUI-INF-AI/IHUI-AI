@@ -66,6 +66,10 @@
  *   R15(blocking)嵌套同底色(2026-12-19 立):沿 JSX 祖先链找最近一个真正上色的面,
  *      内层再铺同档 card / muted(卡里套同色卡、muted 里套 muted)导致边界消失即红;
  *      行内写 `nested-surface-exempt: <原因>` 豁免(如 Android elevation 投影外框)。
+ *   R16(blocking)cardSurface 卡片叠静息描边(2026-12-20 立):`...cardSurface(...)` 已承诺
+ *      无描边/无投影,块内再写非零 `borderWidth` 会因缺 borderColor 落到平台默认黑框,
+ *      与其余静息卡片不一致;需要强调的交互卡/浮卡改用 cardSurfaceRaised 或写
+ *      `card-border-exempt: <原因>`。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -689,6 +693,28 @@ export function judgeSource(src, relPath = '') {
         })
       }
     }
+    // R16(2026-12-20 立):cardSurface 静息卡片禁叠描边 —— 缺 borderColor 会落到平台默认黑框。
+    if (!isStub && !/ui-native\/src\/card-appearance\.ts$/.test(relPath || '')) {
+      const bodyNoComments = block.text.replace(/\/\/[^\n]*/g, '')
+      const bw = bodyNoComments.match(/borderWidth\s*:\s*([^,\n}]+)/)
+      const bwValue = bw ? bw[1].trim() : ''
+      const hasPositiveBorder = bwValue.length > 0 && !/^0(?:\D|$)/.test(bwValue)
+      const okR16 =
+        /card-border-exempt\s*:/.test(block.text) ||
+        /card-border-exempt\s*:/.test(block.prefix || '')
+      if (
+        /\.\.\.\s*cardSurface\s*\(/.test(bodyNoComments) &&
+        hasPositiveBorder &&
+        !okR16
+      ) {
+        blocking.push({
+          line: block.line,
+          key: block.key,
+          rule: 'R16',
+          detail: 'cardSurface 静息卡片叠描边(改为无描边或 cardSurfaceRaised;特例写 card-border-exempt: 原因)',
+        })
+      }
+    }
   }
 
   // 内联 JSX style 的 R1 补扫(与 StyleSheet 块同一把尺):`style={{ ... surface.light }}` 也是容器底。
@@ -1111,6 +1137,22 @@ function selfTest() {
       1,
       0,
     ],
+    // R16(2026-12-20):cardSurface 静息卡片叠描边应判红,显式豁免与非描边放行
+    [
+      'const styles = StyleSheet.create({\n  card: {\n    ...cardSurface(tokens),\n    borderWidth: STROKE_WIDTH.hairline,\n  },\n})',
+      1,
+      0,
+    ],
+    [
+      'const styles = StyleSheet.create({\n  card: {\n    ...cardSurface(tokens),\n    padding: rnSpacing.md,\n  },\n})',
+      0,
+      0,
+    ],
+    [
+      'const styles = StyleSheet.create({\n  // card-border-exempt: 可选卡控件\n  card: {\n    ...cardSurface(tokens),\n    borderWidth: STROKE_WIDTH.hairline,\n  },\n})',
+      0,
+      0,
+    ],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -1230,7 +1272,7 @@ function main() {
 
   if (blocking.length === 0) {
     console.log(
-      `[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带 / R10 卡片内次级块铺页底 / R11 弹层铺页底 / R12 className 静态卡描边 / R13 className 大块灰底 / R14 className 16dp 水平留白 / R15 嵌套同底色;${files.length} 个文件)`,
+      `[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带 / R10 卡片内次级块铺页底 / R11 弹层铺页底 / R12 className 静态卡描边 / R13 className 大块灰底 / R14 className 16dp 水平留白 / R15 嵌套同底色 / R16 cardSurface 静息卡描边;${files.length} 个文件)`,
     )
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)

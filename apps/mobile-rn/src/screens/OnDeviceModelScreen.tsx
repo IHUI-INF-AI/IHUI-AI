@@ -9,7 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Button, ProgressBar } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { STROKE_WIDTH, rnSpacingFor, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacingFor, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -261,7 +261,6 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     padding: rnSpacing.lg,
     gap: rnSpacing.sm,
-    borderWidth: STROKE_WIDTH.hairline,
   },
   modelName: { ...rnType.title, color: tokens.text.primary },
   meta: { ...rnType.caption, color: tokens.text.secondary, lineHeight: 20 },

@@ -724,7 +724,6 @@ const styles = StyleSheet.create({
   // 常驻在面板外的那张记录卡:card 角色 ⇒ rnRadiusFor.card(守门 150 的档名即角色)
   trayCard: {
     ...cardSurface(tokens),
-    borderWidth: STROKE_WIDTH.hairline,
     padding: rnSpacing.md,
     gap: rnSpacing.xs,
   },
