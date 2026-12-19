@@ -25,6 +25,7 @@
  * Fastify `inject` 适配器回到既有路由,保证鉴权/DB 逻辑只有一份实现。
  */
 
+import { escapeRegExp as escapeRegex } from '@ihui/shared/utils/escape-regexp'
 import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { pathToFileURL } from 'node:url'
@@ -53,8 +54,6 @@ interface RouteEntry {
   handler: McpRouteHandler
   inFlight: Set<AbortController>
 }
-
-const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 function compileRoutePattern(pattern: string): { regex: RegExp; paramNames: string[] } {
   const paramNames: string[] = []

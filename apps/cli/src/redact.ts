@@ -16,6 +16,7 @@
  *   - 不依赖外部库,纯字符串处理
  */
 
+import { escapeRegExp } from '@ihui/shared/utils/escape-regexp'
 import * as os from 'node:os';
 
 // ===================== 1. 10 类敏感正则模式 =====================
@@ -141,10 +142,6 @@ export function redactUserPaths(input: string): string {
     result = result.replace(userRe, '$1<user>');
   }
   return result;
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 // ===================== 4. 顶层脱敏函数 =====================
