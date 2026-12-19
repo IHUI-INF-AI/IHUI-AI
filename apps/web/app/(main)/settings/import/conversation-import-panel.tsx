@@ -26,6 +26,7 @@
  * 错误一律诚实上屏:解析失败带服务端原文、truncated 与 warnings 在预览区逐条列出、
  * 逐会话 commit 失败原因去重后展示 —— 不做静默吞掉。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
@@ -319,7 +320,7 @@ export function ConversationImportPanel() {
           }
         } catch (e) {
           failed += 1
-          failureReasons.push(e instanceof Error ? e.message : String(e))
+          failureReasons.push(errorMessage(e))
         }
         done += 1
         setProgress({ done, total: convs.length })
@@ -337,7 +338,7 @@ export function ConversationImportPanel() {
           }
         } catch (e) {
           failed += 1
-          failureReasons.push(e instanceof Error ? e.message : String(e))
+          failureReasons.push(errorMessage(e))
         }
       }
       return { imported, failed, committedList, failureReasons }
@@ -431,7 +432,7 @@ export function ConversationImportPanel() {
           toast.error(t('toKnowledgeFailed', { error: r.error }))
         }
       } catch (e) {
-        const reason = e instanceof Error ? e.message : String(e)
+        const reason = errorMessage(e)
         setCommitted((prev) =>
           prev.map((c) =>
             c.conversationId === conversationId

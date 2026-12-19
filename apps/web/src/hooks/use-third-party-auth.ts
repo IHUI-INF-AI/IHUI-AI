@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import { recordOAuthConsent, type OAuthPlatform } from '@ihui/api-client'
@@ -460,7 +461,7 @@ export function useThirdPartyAuth(): UseThirdPartyAuthReturn {
         }
         return true
       } catch (error: unknown) {
-        const msg = error instanceof Error ? error.message : String(error)
+        const msg = errorMessage(error)
         toast.error(`${PLATFORM_DISPLAY_NAMES[platform] ?? platform}登录启动失败`, msg)
         updateLoginState(platform, { status: 'failed', error: msg })
         return false
@@ -485,7 +486,7 @@ export function useThirdPartyAuth(): UseThirdPartyAuthReturn {
         await refreshBoundAccountsImpl(setBoundAccounts, toast)
         return true
       } catch (error: unknown) {
-        const msg = error instanceof Error ? error.message : String(error)
+        const msg = errorMessage(error)
         updateLoginState(platform, { status: 'failed', error: msg })
         toast.error(`${displayName}登录处理失败`, msg)
         return false
@@ -529,7 +530,7 @@ export function useThirdPartyAuth(): UseThirdPartyAuthReturn {
         updateLoginState(platform, { status: 'failed', error: res.error })
         return false
       } catch (error: unknown) {
-        const msg = error instanceof Error ? error.message : String(error)
+        const msg = errorMessage(error)
         toast.error(`${displayName}登录异常`, msg)
         updateLoginState(platform, { status: 'failed', error: msg })
         return false
@@ -616,7 +617,7 @@ export function useThirdPartyAuth(): UseThirdPartyAuthReturn {
         await refreshBoundAccountsImpl(setBoundAccounts, toast)
         return true
       } catch (error: unknown) {
-        const msg = error instanceof Error ? error.message : String(error)
+        const msg = errorMessage(error)
         toast.error(`${displayName}账号绑定失败`, msg)
         return false
       } finally {
@@ -650,7 +651,7 @@ export function useThirdPartyAuth(): UseThirdPartyAuthReturn {
         await refreshBoundAccountsImpl(setBoundAccounts, toast)
         return true
       } catch (error: unknown) {
-        const msg = error instanceof Error ? error.message : String(error)
+        const msg = errorMessage(error)
         toast.error(`${displayName}账号解绑失败`, msg)
         return false
       } finally {
@@ -716,7 +717,7 @@ export function useThirdPartyAuth(): UseThirdPartyAuthReturn {
         script.onerror = () => reject(new Error('GIS 加载失败'))
         document.head.appendChild(script)
       }).catch((err: unknown) => {
-        const msg = err instanceof Error ? err.message : String(err)
+        const msg = errorMessage(err)
         toast.error('Google GIS 加载失败', msg)
       })
 
@@ -816,7 +817,7 @@ async function refreshBoundAccountsImpl(
       setBoundAccounts(res.data)
     }
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error)
+    const msg = errorMessage(error)
     toast.error('刷新绑定账号列表失败', msg)
   }
 }

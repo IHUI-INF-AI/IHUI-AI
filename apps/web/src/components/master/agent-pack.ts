@@ -10,6 +10,7 @@
  * 只搬「配置」不搬「运行数据」：id、版本号、统计、内置标记、团队归属一律不导出，
  * 导入时一律在导入者名下新建（scope=personal），不覆盖别人的东西。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { finiteNumberOrUndefined as num } from '@ihui/shared/utils/number-guard'
 
 export const AGENT_PACK_KIND = 'ihui-agent-pack'
@@ -155,7 +156,7 @@ export async function importAgentPack(
   pack: AgentPack,
   create: (body: Record<string, unknown>) => Promise<unknown>,
   describeError: (err: unknown) => string = (err) =>
-    err instanceof Error ? err.message : String(err),
+    errorMessage(err),
 ): Promise<AgentPackImportReceipt> {
   const items: AgentPackImportReceiptItem[] = []
   for (const agent of pack.agents) {

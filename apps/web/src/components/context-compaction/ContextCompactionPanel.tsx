@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { rnRadius } from '@ihui/design-tokens'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 
@@ -42,7 +43,7 @@ export default function ContextCompactionPanel({ sessionId }: { sessionId: strin
       setRecords(data.compactions)
       setTotal(data.total)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
       setRecords([])
     } finally {
       setLoading(false)

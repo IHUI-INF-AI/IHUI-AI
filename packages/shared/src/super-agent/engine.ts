@@ -13,6 +13,7 @@
  * 并累计被压掉的进度出声（quietDrops），健康工单不进面板。
  */
 
+import { errorMessage } from '../utils/error-messages'
 import { executionFor, scopeFromRequest, workerAssignment, type WorkerAssignment } from './roles'
 import {
   DEFAULT_MIN_CONFIDENCE,
@@ -589,7 +590,7 @@ export class SuperAgentHost {
           ...(exhaustedCount > 0 ? { unavailable: exhaustedCount } : {}),
         },
         autoAccepted: [],
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       }
     }
     const ids = entries.map((e) => e.triggerId)

@@ -9,6 +9,7 @@
  * 增量字段探测、token 过期宽松解析、ExchangeToken 报文形状等。
  * 网络调用与错误语义全部留在 trae-adapter.ts 里。
  */
+import { asNonEmptyStringOrUndefined as nonEmptyString, asNonEmptyStringOrUndefined as str } from '@ihui/shared/utils/trim-string'
 import { createHash, randomBytes, sign as cryptoSign } from 'node:crypto'
 import type { ReadableStreamReadResult } from 'node:stream/web'
 
@@ -282,10 +283,6 @@ export function deriveBizSessionId(accountId: string, model: string): string {
 // =============================================================================
 // custom_model 描述符(线上 web 客户端 buildSendMessageRequest 实证)
 // =============================================================================
-
-function nonEmptyString(v: unknown): string | undefined {
-  return typeof v === 'string' && v !== '' ? v : undefined
-}
 
 /**
  * reasoning 等级裁决(以 model_list 的 reasoning_effort_config 为权威枚举):
@@ -691,10 +688,6 @@ export function extractEntUsage(body: unknown): TraeEntUsage | null {
 
 function num(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
-}
-
-function str(v: unknown): string | undefined {
-  return typeof v === 'string' && v !== '' ? v : undefined
 }
 
 /**

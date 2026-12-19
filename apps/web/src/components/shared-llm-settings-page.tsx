@@ -15,6 +15,7 @@
  * 共享屏是"能力探测式"的:传了哪个回调就显示哪个操作。这里传全量能力,
  * 于是 Web 得到的界面与原 `PageClient` 一致;RN 只传简版也照常跑。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -622,12 +623,12 @@ export function SharedLlmSettingsPage() {
               modelCount++
             } catch (e) {
               errors.push(
-                `${p.providerCode}/${m.modelId}: ${e instanceof Error ? e.message : String(e)}`,
+                `${p.providerCode}/${m.modelId}: ${errorMessage(e)}`,
               )
             }
           }
         } catch (e) {
-          errors.push(`${p.providerCode}: ${e instanceof Error ? e.message : String(e)}`)
+          errors.push(`${p.providerCode}: ${errorMessage(e)}`)
         }
       }
       return { providers: providerCount, models: modelCount, errors }

@@ -17,6 +17,7 @@
  *     不阻断打开设置页;无显式意图时先读上次停留分区,再让一次性意图覆盖。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 export type SettingsSectionId =
   | 'general'
   | 'appearance'
@@ -66,7 +67,7 @@ export function resolveSettingsSectionId(
 function warnStorageUnavailable(kind: string, error: unknown): void {
   // 部分容器禁用存储:分区记忆只是 UI 偏好,回退默认入口,不阻断打开设置页。
   console.warn(`[settings-intent-channel] ${kind} 不可用`, {
-    error: error instanceof Error ? error.message : String(error),
+    error: errorMessage(error),
   })
 }
 

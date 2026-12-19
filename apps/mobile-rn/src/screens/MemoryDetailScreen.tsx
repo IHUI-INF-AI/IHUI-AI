@@ -9,6 +9,7 @@
  * 取数(GET /api/memory 全量后按 id 筛条)、保存(delete + create 重建,后端无 PATCH)、
  * 删除、导航返回与 i18n / 主题注入。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { RouteProp } from '@react-navigation/native'
@@ -123,7 +124,7 @@ export function MemoryDetailScreen() {
       navigation.goBack()
       return null
     } catch (err) {
-      return err instanceof Error ? err.message : String(err)
+      return errorMessage(err)
     }
   }
 
@@ -135,7 +136,7 @@ export function MemoryDetailScreen() {
       navigation.goBack()
       return null
     } catch (err) {
-      return err instanceof Error ? err.message : String(err)
+      return errorMessage(err)
     }
   }
 

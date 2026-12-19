@@ -8,6 +8,7 @@
  * 对应 Web `/personas`:按名称/说明搜索人设,展开查看输入/输出契约。
  * 数据经 api 的 `/api/personas*` 透传 ai-service,不走 WebView。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -94,7 +95,7 @@ export function AiPersonasScreen() {
       const data = await requestJson<{ personas?: Persona[] }>('/api/personas')
       setPersonas(data.personas ?? [])
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -117,7 +118,7 @@ export function AiPersonasScreen() {
       const data = await requestJson<PersonaDetail>(`/api/personas/${encodeURIComponent(name)}`)
       setDetail(data)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     } finally {
       setDetailLoading(false)
     }

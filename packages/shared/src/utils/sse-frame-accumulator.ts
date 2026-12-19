@@ -21,6 +21,7 @@
 // 不得把 undefined 解释成"清除","查不到"与"没有"分两型)。
 
 /** 尾段处置的三态。 */
+import { errorMessage } from './error-messages'
 export type SseTailOutcome = 'drained' | 'discarded' | 'undetermined'
 
 /** 一条尾段记录:计数与点名用的两个量纲分开,免得"报了个数却找不到站点"。 */
@@ -118,7 +119,7 @@ export function createSseFrameAccumulator(options: SseFrameAccumulatorOptions): 
           // salvage 抛错 ⇒ 那一格没判成。不得折成"已丢弃"(那等于把一次故障写成一次裁决),
           // 也不得折成"没有尾帧"。
           undetermined.push(
-            tailRecord('undetermined', tail, `salvage-threw: e=${e instanceof Error ? e.message : String(e)}`),
+            tailRecord('undetermined', tail, `salvage-threw: e=${errorMessage(e)}`),
           )
           accepted = false
         }

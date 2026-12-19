@@ -14,6 +14,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { apiOrThrow } from '@/lib/api'
 import { sanitizeHttpErrorBodyForMessage } from '@ihui/api-client/raw-error-body'
 import { openGenUiSpecStream } from '@ihui/api-client/endpoints/gen-ui'
@@ -170,7 +171,7 @@ export async function consumeGenUiSse(
   if (failure) throw new GenUiSseError(failure, 'upstream', text.length)
   if (!done && !text.trim()) {
     if (readError) {
-      const message = readError instanceof Error ? readError.message : String(readError)
+      const message = errorMessage(readError)
       throw new GenUiSseError(`生成流中断：${message}`, 'network', text.length)
     }
     throw new GenUiSseError('生成流意外结束（没有收到 done 帧）', 'truncated', text.length)
@@ -207,7 +208,7 @@ export function createRemoteStreamingCompletion(
     } catch (error) {
       if (signal?.aborted) throw error
       throw new GenUiSseError(
-        `网络错误：${error instanceof Error ? error.message : String(error)}`,
+        `网络错误：${errorMessage(error)}`,
         'network',
       )
     }
@@ -238,7 +239,7 @@ export function createRemoteStreamingCompletion(
       if (signal?.aborted) throw error
       if (error instanceof GenUiSseError) throw error
       throw new GenUiSseError(
-        error instanceof Error ? error.message : String(error),
+        errorMessage(error),
         'network',
         received,
       )

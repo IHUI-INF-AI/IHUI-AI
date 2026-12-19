@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Bell, Copy, GitBranch, MessageSquare, Trash2 } from 'lucide-react'
@@ -135,7 +136,7 @@ export function IntegrationsPanel() {
       else toast.error(t('githubTestFailed'), { description: r.error || '' })
     } catch (e) {
       toast.error(t('githubTestFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setTesting(null)

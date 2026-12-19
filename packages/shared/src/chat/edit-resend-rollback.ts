@@ -25,6 +25,7 @@
  */
 
 /** 组合动作全相位(取值即 i18n 键片段 `phase.<key>`) */
+import { errorMessage as sharedErrorMessage } from '../utils/error-messages'
 export const EDIT_RESEND_PHASES = [
   'idle',
   'previewing',
@@ -340,7 +341,7 @@ export interface EditResendComposeResult {
 }
 
 function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
+  return sharedErrorMessage(e)
 }
 
 /**

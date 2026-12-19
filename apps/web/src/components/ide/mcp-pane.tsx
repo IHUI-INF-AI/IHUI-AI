@@ -11,6 +11,7 @@
  * 布局:左侧 5 个垂直分类 tab + 右侧(列表 + 详情/调用 + 结果区)。
  * 数据懒加载:切换 tab 时加载对应列表,刷新按钮强制重载当前 tab。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -177,7 +178,7 @@ export function McpPane() {
       const data = await loadTabItems(tab)
       setItems(data)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
       setItems([])
     } finally {
       setLoading(false)
@@ -320,7 +321,7 @@ export function McpPane() {
                     const res = await callTabItem(activeTab, selectedItem, args)
                     setResult(formatJson(res))
                   } catch (e) {
-                    setResult(formatJson({ error: e instanceof Error ? e.message : String(e) }))
+                    setResult(formatJson({ error: errorMessage(e) }))
                   } finally {
                     setCalling(false)
                   }

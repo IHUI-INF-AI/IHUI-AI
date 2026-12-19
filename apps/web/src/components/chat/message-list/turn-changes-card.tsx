@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RotateCcw, ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -160,7 +161,7 @@ export function TurnChangesCard({ message, conversationId }: TurnChangesCardProp
       toast.success(t('turnChanges.revert'))
       setConfirmOpen(false)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e))
+      toast.error(errorMessage(e))
     } finally {
       setRestoring(false)
     }

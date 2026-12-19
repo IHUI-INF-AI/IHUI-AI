@@ -25,6 +25,7 @@
  * WS 直连本地 API server(http://127.0.0.1:8802),不能用 useWebSocket(window.location.origin
  * 在 Tauri 下是 tauri://localhost,会连到错误端口)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import { extractAgentEnvelope } from '@/lib/agent-envelope'
@@ -355,7 +356,7 @@ async function executeAction(req: AgentActionRequest): Promise<AgentActionRespon
     return {
       requestId: req.requestId,
       success: false,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
       errorCode: 'EXECUTION_FAILED',
       durationMs: done(),
       executedBy: 'desktop',

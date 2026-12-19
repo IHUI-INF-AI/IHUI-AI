@@ -23,6 +23,7 @@
 // ③ **单一规则源**:分组名归一化仍走 @ihui/shared 的 normalizeOrgName,本文件不写第二套上限/大小写规则;
 //    分组行的形状直接复用 @ihui/api-client 的 `ConversationGroup`,不抄第二份字段表。
 
+import { errorMessage } from '../utils/error-messages'
 import { create } from 'zustand'
 
 // 包内必须走相对路径:此前写 '@ihui/shared' 根 barrel ⇒ index.ts → 本文件 → index.ts 的
@@ -124,7 +125,7 @@ export function reasonFromFields(
 
 /** 异常路径的归因(抛出来的那些,不是 ApiResult 失败分支)。 */
 export function classifyThrow(e: unknown): OrgFailureReason {
-  const msg = e instanceof Error ? e.message : String(e)
+  const msg = errorMessage(e)
   const lowered = msg.toLowerCase()
   if (
     /failed to fetch|networkerror|econnrefused|fetch failed|timeout|network request failed/.test(

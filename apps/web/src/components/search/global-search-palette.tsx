@@ -20,6 +20,7 @@
  *   这种把两种世界糊在一起的话。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -131,7 +132,7 @@ export function GlobalSearchPalette() {
           if (cancelled) return
           setItems([])
           setTotal(0)
-          setError(e instanceof Error ? e.message : String(e))
+          setError(errorMessage(e))
         })
         .finally(() => {
           if (!cancelled) setBusy(false)

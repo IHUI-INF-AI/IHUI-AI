@@ -6,6 +6,7 @@
 // 所有 state / setState 由 useSpecPanel 提供,这里只负责声明 useCallback 事件处理器,
 // 保持与原组件内联实现完全一致的行为(含 deps 数组),避免逻辑变化。
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common'
 import { fetchApi } from '@/lib/api'
@@ -256,7 +257,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       void refreshHistory()
     } catch (e) {
       toast.error(t('specGenerateFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setLoading(false)
@@ -279,7 +280,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
           toast.success(t('historyLoaded'), { description: version })
         }
       } catch (e) {
-        toast.error(t('loadFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error(t('loadFailed'), { description: errorMessage(e) })
       }
     },
     [activeWorkspacePath, buildQuery, t],
@@ -315,7 +316,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       })
     } catch (e) {
       toast.error(t('diffGenerateFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setDiffLoading(false)
@@ -346,7 +347,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       setApplyResult(r.data)
       toast.success(t('patchGenerated'), { description: r.data.summary })
     } catch (e) {
-      toast.error(t('codegenFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('codegenFailed'), { description: errorMessage(e) })
     } finally {
       setApplyLoading(false)
     }
@@ -379,7 +380,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       })
     } catch (e) {
       toast.error(t('patchApplyFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setConfirmLoading(false)
@@ -408,7 +409,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       })
     } catch (e) {
       toast.error(t('submitReviewFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setReviewLoading(false)
@@ -434,7 +435,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       }
       toast.success(t('approved'))
     } catch (e) {
-      toast.error(t('approveFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('approveFailed'), { description: errorMessage(e) })
     } finally {
       setReviewLoading(false)
     }
@@ -463,7 +464,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       }
       toast.success(t('rejected'))
     } catch (e) {
-      toast.error(t('rejectFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('rejectFailed'), { description: errorMessage(e) })
     } finally {
       setReviewLoading(false)
     }
@@ -489,7 +490,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       })
     } catch (e) {
       toast.error(t('splitTasksFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setTasksLoading(false)
@@ -532,7 +533,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       }
       toast.success(t('enhanceGenerated'))
     } catch (e) {
-      toast.error(t('enhanceFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('enhanceFailed'), { description: errorMessage(e) })
     } finally {
       setEnhanceLoading(false)
     }
@@ -574,7 +575,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       void refreshWatchStatus()
     } catch (e) {
       toast.error(t('watchStartFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setWatchLoading(false)
@@ -598,7 +599,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         void refreshWatchStatus()
       } catch (e) {
         toast.error(t('watchStopFailed'), {
-          description: e instanceof Error ? e.message : String(e),
+          description: errorMessage(e),
         })
       } finally {
         setWatchLoading(false)
@@ -644,7 +645,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
     } catch (e) {
-      toast.error(t('pipelineFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('pipelineFailed'), { description: errorMessage(e) })
     } finally {
       setPipelineLoading(false)
     }
@@ -673,7 +674,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       setPipelineStatus(r.data)
     } catch (e) {
       toast.error(t('statusQueryFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     }
   }, [activeWorkspacePath, pipelineIdInput, pipelineResult, scopeType, scopePath, t])
@@ -702,7 +703,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
           : t('noErrors'),
       })
     } catch (e) {
-      toast.error(t('rollbackFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('rollbackFailed'), { description: errorMessage(e) })
     } finally {
       setPipelineLoading(false)
     }
@@ -741,7 +742,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }),
       })
     } catch (e) {
-      toast.error(t('impactFailed'), { description: e instanceof Error ? e.message : String(e) })
+      toast.error(t('impactFailed'), { description: errorMessage(e) })
     } finally {
       setImpactLoading(false)
     }
@@ -794,7 +795,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       void refreshBranches()
     } catch (e) {
       toast.error(t('branchCreateFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setBranchLoading(false)
@@ -827,7 +828,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         }
         void refreshBranches()
       } catch (e) {
-        toast.error(t('mergeFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error(t('mergeFailed'), { description: errorMessage(e) })
       } finally {
         setBranchLoading(false)
       }
@@ -856,7 +857,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         toast.success(t('branchAbandoned'), { description: branchName })
         void refreshBranches()
       } catch (e) {
-        toast.error(t('abandonFailed'), { description: e instanceof Error ? e.message : String(e) })
+        toast.error(t('abandonFailed'), { description: errorMessage(e) })
       } finally {
         setBranchLoading(false)
       }
@@ -886,7 +887,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
         setBranchDiffResult(r.data)
       } catch (e) {
         toast.error(t('branchDiffFailed'), {
-          description: e instanceof Error ? e.message : String(e),
+          description: errorMessage(e),
         })
       } finally {
         setBranchLoading(false)
@@ -929,7 +930,7 @@ export function useSpecHandlers(deps: SpecPanelDeps) {
       })
     } catch (e) {
       toast.error(t('smartGenerateFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setGenLoading(false)

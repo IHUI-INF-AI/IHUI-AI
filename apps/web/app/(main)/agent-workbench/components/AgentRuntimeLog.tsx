@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -166,7 +167,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
         // 显示明确错误状态 + 重试按钮,避免误导用户以为 Agent 在跑
         setUsingFallback(true)
         setLogs([])
-        setConnectionError(e instanceof Error ? e.message : String(e))
+        setConnectionError(errorMessage(e))
       } finally {
         setConnected(false)
       }

@@ -23,6 +23,7 @@
  * 本文件为组合根:状态/副作用/回调集中在此,视觉区块拆分为 DesignToolbar /
  * DesignLeftPanel / HtmlSourceEditor / PreviewCanvas / InspectorPanel / TemplateDialog。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
@@ -170,7 +171,7 @@ export default function DesignPage({ onComment }: DesignPageProps) {
         setPreviewsError(res.error)
       }
     } catch (err) {
-      setPreviewsError(err instanceof Error ? err.message : String(err))
+      setPreviewsError(errorMessage(err))
     } finally {
       setPreviewsLoading(false)
     }
@@ -187,7 +188,7 @@ export default function DesignPage({ onComment }: DesignPageProps) {
       const list = await listComments(previewId)
       setComments(list)
     } catch (err) {
-      setCommentsError(err instanceof Error ? err.message : String(err))
+      setCommentsError(errorMessage(err))
     } finally {
       setCommentsLoading(false)
     }
@@ -333,7 +334,7 @@ export default function DesignPage({ onComment }: DesignPageProps) {
         setSaveMsg(t('design.saveFailed', { error: res.error }))
       }
     } catch (err) {
-      setSaveMsg(`${t('design.errorPrefix')}: ${err instanceof Error ? err.message : String(err)}`)
+      setSaveMsg(`${t('design.errorPrefix')}: ${errorMessage(err)}`)
     } finally {
       setSaving(false)
     }
@@ -388,7 +389,7 @@ export default function DesignPage({ onComment }: DesignPageProps) {
           }),
         )
       } catch (err) {
-        setCommentMsg(err instanceof Error ? err.message : String(err))
+        setCommentMsg(errorMessage(err))
       } finally {
         setCommentPosting(false)
       }
@@ -425,7 +426,7 @@ export default function DesignPage({ onComment }: DesignPageProps) {
       setAiMsg(t('design.aiGenerate.success'))
     } catch (err) {
       setAiMsg(
-        `${t('design.aiGenerate.failed')}: ${err instanceof Error ? err.message : String(err)}`,
+        `${t('design.aiGenerate.failed')}: ${errorMessage(err)}`,
       )
     } finally {
       setAiGenerating(false)
@@ -481,7 +482,7 @@ export default function DesignPage({ onComment }: DesignPageProps) {
       const { filename } = await exportCode(format, renderedHtml, name)
       setExportMsg(t('design.export.exportSuccess', { filename }))
     } catch (err) {
-      setExportMsg(err instanceof Error ? err.message : String(err))
+      setExportMsg(errorMessage(err))
     }
   }
 

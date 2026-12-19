@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { PanelLeftOpen, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -313,7 +314,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
       console.warn(
         '[desktop-shortcut] dispatchMenuAction failed:',
         id,
-        e instanceof Error ? e.message : String(e),
+        errorMessage(e),
       )
     })
   })

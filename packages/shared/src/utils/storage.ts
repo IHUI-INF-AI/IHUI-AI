@@ -40,6 +40,7 @@
  * ```
  */
 
+import { errorMessage } from './error-messages'
 import type { PersistTransport } from '../stores/transport'
 import { logger } from './logger'
 
@@ -50,7 +51,7 @@ import { logger } from './logger'
  * - 仅记日志,不改变"吞异常继续"的对外行为
  */
 function logStorageFailure(op: string, key: string | null, err: unknown, warn = false): void {
-  const message = err instanceof Error ? err.message : String(err)
+  const message = errorMessage(err)
   const detail = key === null ? message : `key=${key}: ${message}`
   if (warn) {
     logger.warn('storage', op, detail)

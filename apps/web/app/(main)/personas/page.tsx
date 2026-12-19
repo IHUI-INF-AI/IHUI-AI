@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { UserCircle, FileJson, Loader2, ChevronDown } from 'lucide-react'
@@ -144,7 +145,7 @@ export default function PersonasPage() {
       const data = await fetchAiJson<PersonaListResponse>('/api/personas')
       setPersonas(data.personas ?? [])
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -162,7 +163,7 @@ export default function PersonasPage() {
       const data = await fetchAiJson<PersonaDetail>(`/api/personas/${encodeURIComponent(name)}`)
       setDetail(data)
     } catch (e) {
-      setDetailError(e instanceof Error ? e.message : String(e))
+      setDetailError(errorMessage(e))
     } finally {
       setDetailLoading(false)
     }

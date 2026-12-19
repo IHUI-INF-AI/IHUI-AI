@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { formatIntlDate } from '@/lib/format'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -112,7 +113,7 @@ export default function MediaTasksPage() {
       await queryClient.invalidateQueries({ queryKey: ['media-tasks'] })
       await queryClient.invalidateQueries({ queryKey: ['media-tasks-stats'] })
     } catch (e) {
-      setError(`${t('cancel')}失败: ${e instanceof Error ? e.message : String(e)}`)
+      setError(`${t('cancel')}失败: ${errorMessage(e)}`)
     } finally {
       setCancelling(null)
     }
@@ -130,7 +131,7 @@ export default function MediaTasksPage() {
       await queryClient.invalidateQueries({ queryKey: ['media-tasks'] })
       await queryClient.invalidateQueries({ queryKey: ['media-tasks-stats'] })
     } catch (e) {
-      setError(`${t('delete')}失败: ${e instanceof Error ? e.message : String(e)}`)
+      setError(`${t('delete')}失败: ${errorMessage(e)}`)
     } finally {
       setDeleting(null)
     }
@@ -155,7 +156,7 @@ export default function MediaTasksPage() {
       await queryClient.invalidateQueries({ queryKey: ['media-tasks'] })
       await queryClient.invalidateQueries({ queryKey: ['media-tasks-stats'] })
     } catch (e) {
-      setError(`${t('clearDone')}失败: ${e instanceof Error ? e.message : String(e)}`)
+      setError(`${t('clearDone')}失败: ${errorMessage(e)}`)
     } finally {
       setClearing(false)
     }
@@ -192,7 +193,7 @@ export default function MediaTasksPage() {
       await queryClient.invalidateQueries({ queryKey: ['media-tasks'] })
       await queryClient.invalidateQueries({ queryKey: ['media-tasks-stats'] })
     } catch (e) {
-      setError(`${t('cancelAll')}失败: ${e instanceof Error ? e.message : String(e)}`)
+      setError(`${t('cancelAll')}失败: ${errorMessage(e)}`)
     } finally {
       setCancellingAll(false)
     }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
@@ -619,7 +620,7 @@ export function useMessageSend(params: UseMessageSendParams): UseMessageSendResu
         try {
           await answerSideQuestion(side.question, t)
         } catch (e: unknown) {
-          toast.error(t('sideAnswerFailed', { error: e instanceof Error ? e.message : String(e) }))
+          toast.error(t('sideAnswerFailed', { error: errorMessage(e) }))
           setValue(`/side ${side.question}`)
           requestAnimationFrame(() => inputCoreRef.current?.resize())
         }

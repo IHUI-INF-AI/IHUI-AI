@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -98,7 +99,7 @@ export function RepoWikiPanel() {
       toast.success(t('generated'))
     } catch (e) {
       toast.error(t('generateFailed'), {
-        description: e instanceof Error ? e.message : String(e),
+        description: errorMessage(e),
       })
     } finally {
       setGenerating(false)

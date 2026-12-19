@@ -20,6 +20,7 @@
  * 与 oauth-redirect.ts 的关系:Android web OAuth 流程复用 oauth-redirect.ts 的 openOAuthAndLogin + callOAuthCallback。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { Platform } from 'react-native'
 import { WEB_BASE_URL } from './config'
 import { callOAuthCallback, openOAuthAndLogin, type OAuthRedirectResult } from './oauth-redirect'
@@ -114,7 +115,7 @@ export async function loginWithAppleNative(): Promise<AppleNativeResult> {
       },
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     // Apple 原生错误码:1001 = ERR_CANCELED = 用户取消(非错误)
     if (msg.includes('ERR_CANCELED') || msg.includes('1001')) {
       return { success: false, error: '用户取消授权', cancelled: true }

@@ -17,6 +17,7 @@
  * - 保存后刷新目录,关闭弹窗不丢已保存内容。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -125,7 +126,7 @@ export function BrowserTaskTemplateEditor({
       }
       setTemplates(res.data?.templates ?? [])
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : String(error))
+      setLoadError(errorMessage(error))
     } finally {
       setLoading(false)
     }
@@ -212,7 +213,7 @@ export function BrowserTaskTemplateEditor({
       setDraft(null)
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      toast.error(errorMessage(error))
     } finally {
       setSaving(false)
     }
@@ -229,7 +230,7 @@ export function BrowserTaskTemplateEditor({
       if (draft?.id === template.id) setDraft(null)
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      toast.error(errorMessage(error))
     }
   }
 

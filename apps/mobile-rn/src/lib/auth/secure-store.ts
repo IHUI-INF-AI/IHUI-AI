@@ -17,6 +17,7 @@
  *
  * §9 跨端同步:web 端 token 持久化已有(IndexedDB / cookie),mobile-rn 此处独立维护。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { Platform } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { log } from '@ihui/ui-native'
@@ -67,7 +68,7 @@ async function probeSecureStore(): Promise<SecureStoreNative | null> {
     // 静默吞错会让"取不到模块"与"本该走 fallback"长得一样,排障时只能看到上层那句
     // "native module missing is a build defect"的误判文案 —— dev 下把真实原因打出来。
     if (typeof __DEV__ === 'undefined' || __DEV__) {
-      log.warn('[secure-store] probe failed:', e instanceof Error ? e.message : String(e))
+      log.warn('[secure-store] probe failed:', errorMessage(e))
     }
     return null
   }

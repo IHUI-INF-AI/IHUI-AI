@@ -10,6 +10,7 @@
  * 只消费控制面真实支持的能力：读面板、读派工/租约、停单、确认已记账请求。
  * 报工/心跳/派单是 worker 侧通道，面板不造对应按钮。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
@@ -107,7 +108,7 @@ function actionErrorLabel(error: unknown, t: Translator): string {
       ? (error as { status?: unknown }).status
       : undefined
   if (status === 401 || status === 403) return t('actionAuthFailed')
-  const message = error instanceof Error ? error.message : String(error)
+  const message = errorMessage(error)
   return t('actionFailed', { message })
 }
 
