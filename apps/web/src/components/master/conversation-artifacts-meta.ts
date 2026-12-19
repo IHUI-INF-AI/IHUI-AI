@@ -8,6 +8,7 @@
 import { FileText, Presentation, Table2, Video } from 'lucide-react'
 
 import type { ArtifactStatus, DeliverableKind } from '@ihui/shared/artifact'
+import { formatDateTimeFields } from '@/lib/format'
 
 export interface ConversationArtifact {
   id: string
@@ -58,14 +59,11 @@ export const KIND_CLASSES: Record<DeliverableKind, string> = {
 }
 
 export function timeText(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatDateTimeFields(
+    iso,
+    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    { locale: 'zh-CN', empty: '' },
+  )
 }
 
 export async function api<T>(path: string): Promise<T> {

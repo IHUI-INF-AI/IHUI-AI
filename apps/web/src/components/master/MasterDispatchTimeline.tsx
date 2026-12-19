@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import type { AgentMessage, SubagentDispatch } from '@ihui/shared/subagents'
+import { formatDateTimeFields } from '@/lib/format'
 
 /** 时间轴事件:每一条都能在数据面上找到出处 */
 export interface TimelineEvent {
@@ -101,15 +102,11 @@ export function buildTimelineEvents(
 }
 
 function clockText(iso: string, locale: string, unknownLabel: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return unknownLabel
-  return date.toLocaleString(locale, {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+  return formatDateTimeFields(
+    iso,
+    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' },
+    { locale, empty: unknownLabel },
+  )
 }
 
 interface DispatchTimelineProps {
