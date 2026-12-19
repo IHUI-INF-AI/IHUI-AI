@@ -295,4 +295,30 @@ describe('资讯页单一真相源结构锁', () => {
     expect(feed).toMatch(/sp\.set\(\s*'search'/)
     expect(feed).not.toMatch(/set\(\s*['"`]keyword['"`]/)
   })
+
+  it('Web 与 RN 资讯详情页共用 api-client 取数与共享归一,不得各自定义裸行/拆标签', () => {
+    const web = readFileSync(join(NEWS_DIR, '[id]', 'PageClient.tsx'), 'utf8')
+    expect(web).toContain('getNewsById')
+    expect(web).toContain('normalizeNewsArticleDetail')
+    expect(web, '详情页不得绕开 api-client 直连').not.toContain('apiOrThrow')
+    expect(web, '详情页不得保留本地 NewsArticle/ArticleDetail 类型').not.toContain(
+      'interface NewsArticle',
+    )
+    expect(web, '标签拆分必须由共享归一完成').not.toContain(".split(',')")
+
+    const rn = read('apps/mobile-rn/src/screens/NewsArticleScreen.tsx')
+    expect(rn).toContain('getNewsById')
+    expect(rn).toContain('normalizeNewsArticleDetail')
+    expect(rn, 'RN 详情壳不得绕开 api-client 直连').not.toContain('fetchApi')
+    expect(rn, 'RN 详情壳不得保留本地裸行类型/标签拆分/投影函数').not.toMatch(
+      /interface NewsRawArticle|function normalizeTags|function toArticle/,
+    )
+
+    const api = read('packages/api-client/src/endpoints/community.ts')
+    expect(api).toContain('interface NewsDetailRow')
+    expect(api).toMatch(
+      /getNewsById\(id: string\): Promise<ApiResult<\{ article: NewsDetailRow \}>>/,
+    )
+    expect(read('packages/shared/src/news/index.ts')).toContain("export * from './detail'")
+  })
 })

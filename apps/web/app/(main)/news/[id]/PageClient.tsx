@@ -8,9 +8,19 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, ChevronRight, Loader2, Eye, Bookmark, Heart, MessageSquare, Newspaper } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronRight,
+  Loader2,
+  Eye,
+  Bookmark,
+  Heart,
+  MessageSquare,
+  Newspaper,
+} from 'lucide-react'
 
-import { apiOrThrow } from '@/lib/api'
+import { getNewsById } from '@ihui/api-client'
+import { normalizeNewsArticleDetail } from '@ihui/shared/news'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
 import { SafeHtml, PageShell, Empty } from '@/components/common'
@@ -23,27 +33,7 @@ import { NewsComments } from '@/components/news/NewsComments'
 import { formatDateOnly } from '@/lib/date-utils'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
-
-interface NewsArticle {
-  id: string
-  title: string
-  summary?: string | null
-  content: string
-  coverImage?: string | null
-  authorName?: string | null
-  categoryId?: string | null
-  viewCount: number
-  publishedAt?: string | null
-  isPinned?: boolean
-  tags?: string | null
-  likeCount?: number
-  favoriteCount?: number
-  commentNum?: number
-}
-
-interface ArticleDetail {
-  article: NewsArticle
-}
+import { unwrapNewsResult } from '../helpers'
 
 export default function NewsDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -52,7 +42,9 @@ export default function NewsDetailPage() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['news', 'article', id],
-    queryFn: () => apiOrThrow<ArticleDetail>(`/api/news/articles/${id}`),
+    // 详情取数/裸行归一/标签拆分统一走 api-client + @ihui/shared/news,与 RN 详情屏同一份实现。
+    queryFn: async () =>
+      normalizeNewsArticleDetail(unwrapNewsResult(await getNewsById(id)).article),
   })
 
   const fmtDate = (v?: string | null) => formatDateOnly(v)
@@ -87,16 +79,11 @@ export default function NewsDetailPage() {
       </div>
     )
 
-  const article = data.article
+  const article = data
   const tags = article.tags
-    ? article.tags
-        .split(',')
-        .map((s: string) => s.trim())
-        .filter(Boolean)
-    : []
-  const likeCount = article.likeCount ?? 0
-  const favoriteCount = article.favoriteCount ?? 0
-  const commentNum = article.commentNum ?? 0
+  const likeCount = article.likeCount
+  const favoriteCount = article.favoriteCount
+  const commentCount = article.commentCount
 
   // 2026-08-02 P0-5 GEO 强化:Article JSON-LD 注入(客户端渲染,Googlebot 2024+ 可解析)
   const articleJsonLd = generateArticleSchema({
@@ -142,18 +129,24 @@ export default function NewsDetailPage() {
                     <Eye className="h-3.5 w-3.5" />
                     {t('viewCount', { count: article.viewCount })}
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Bookmark className="h-3.5 w-3.5" />
-                    {favoriteCount} {t('interaction.favorite')}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Heart className="h-3.5 w-3.5" />
-                    {likeCount} {t('interaction.like')}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    {commentNum} {t('comments.title')}
-                  </span>
+                  {typeof favoriteCount === 'number' && (
+                    <span className="inline-flex items-center gap-1">
+                      <Bookmark className="h-3.5 w-3.5" />
+                      {favoriteCount} {t('interaction.favorite')}
+                    </span>
+                  )}
+                  {typeof likeCount === 'number' && (
+                    <span className="inline-flex items-center gap-1">
+                      <Heart className="h-3.5 w-3.5" />
+                      {likeCount} {t('interaction.like')}
+                    </span>
+                  )}
+                  {typeof commentCount === 'number' && (
+                    <span className="inline-flex items-center gap-1">
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      {commentCount} {t('comments.title')}
+                    </span>
+                  )}
                 </div>
               </header>
 
@@ -193,7 +186,7 @@ export default function NewsDetailPage() {
               )}
 
               <div className="flex items-center justify-end mt-4 pt-4">
-                <NewsInteraction likeCount={likeCount} favoriteCount={favoriteCount} />
+                <NewsInteraction likeCount={likeCount ?? 0} favoriteCount={favoriteCount ?? 0} />
               </div>
             </CardContent>
           </Card>

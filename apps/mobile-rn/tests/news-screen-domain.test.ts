@@ -165,5 +165,19 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
     ).not.toMatch(/export\s+async\s+function\s+getNewsArticles/)
     expect(read(SCREEN)).not.toContain('getNewsArticles')
   })
+
+  it('资讯详情页与 Web 共用 getNewsById + 共享归一,不各自定义裸行与标签拆分', () => {
+    const detail = read('apps/mobile-rn/src/screens/NewsArticleScreen.tsx')
+    expect(detail, '详情取数走 api-client 唯一出口 getNewsById').toContain('getNewsById')
+    expect(detail, '详情裸行归一必须复用共享模型').toContain('normalizeNewsArticleDetail')
+    expect(detail, 'RN 详情壳不得再绕开 api-client 用 fetchApi 直连').not.toContain('fetchApi')
+    expect(detail, '本地裸行类型/标签拆分/投影函数不得回来').not.toMatch(
+      /interface NewsRawArticle|function normalizeTags|function toArticle/,
+    )
+    const sharedDetail = read('packages/shared/src/news/detail.ts')
+    expect(sharedDetail).toContain('normalizeNewsTags')
+    expect(sharedDetail).toContain('normalizeNewsArticleDetail')
+    expect(read('packages/shared/src/news/index.ts')).toContain("export * from './detail'")
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

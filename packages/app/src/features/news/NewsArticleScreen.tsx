@@ -55,8 +55,8 @@ function cleanMarkdownLine(line: string): string {
  * - 正文:web 用 `SafeHtml` 渲染 HTML,RN 无 markdown/HTML 渲染组件(不引新依赖),故复用
  *   `agreement-type.ts` 的 `htmlToParagraphs` 剥标签后按段落 `<Text selectable>` 直出,
  *   web 的 prose 排版能力不在本屏承诺范围内;
- * - 交互计数:web 对缺失的 like/favorite/comment 用 `viewCount * 0.05` 之类**编数值**兜底,
- *   本屏不编 —— `undefined` 就不渲染那一格(后端详情确实不回这三项);
+ * - 交互计数:两端共用 `@ihui/shared/news` 的 `normalizeNewsArticleDetail`,缺失即不保留
+ *   (`undefined` 不渲染那一格),不拿 0 冒充;web 仍保留独立的点赞/收藏按钮与评论区组件;
  * - 侧栏(热门资讯)与评论组件属 web 编排,不在共享屏范围内,由宿主按需另挂。
  *
  * 样式:getTokens(colorScheme) 语义 token,零 hex,间距走 rnSpacing/rnType/rnRadius。

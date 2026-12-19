@@ -73,6 +73,32 @@ export interface News {
   isTop?: boolean
 }
 
+/**
+ * `GET /news/articles/:id` 的 `data.article` 真实裸行(2026-12-19 按后端表与
+ * `findArticleById` 返回值对齐):表里没有 `tags/likeCount/favoriteCount/commentNum` 列,
+ * 这些字段只在历史数据或后续扩展时可能出现。消费方统一经 `@ihui/shared/news` 的
+ * `normalizeNewsArticleDetail` 归一,不得各自定义第二份裸行类型。
+ */
+export interface NewsDetailRow {
+  id: string
+  categoryId?: string | null
+  categoryName?: string | null
+  title: string
+  summary?: string | null
+  content?: string | null
+  coverImage?: string | null
+  authorName?: string | null
+  isPublished?: boolean | null
+  isPinned?: boolean | null
+  viewCount?: number | null
+  publishedAt?: string | null
+  tags?: string | string[] | null
+  likeCount?: number | null
+  favoriteCount?: number | null
+  commentCount?: number | null
+  commentNum?: number | null
+}
+
 export type CircleListQuery = {
   page?: number
   pageSize?: number
@@ -282,12 +308,13 @@ export async function getNews(query: NewsListQuery = {}): Promise<ApiResult<Page
 }
 
 /**
- * 详情回包是 `{ article }`(apps/api/src/routes/news.ts:361 的 `success({ article: row })`),
- * 不是裸 `News` —— 2026-10-28 改判:旧声明 `ApiResult<News>` 会让调用方直接读 `data.title`
- * 恒 undefined。当时全仓零消费者,故按后端实回改正;新调用方请按 `data.article` 取。
+ * 资讯详情唯一出口:`GET /news/articles/:id` 回 `{ article }`(apps/api/src/routes/news.ts
+ * `success({ article: row })`)。2026-12-19 起返回类型收紧为真实裸行 `NewsDetailRow`;
+ * Web 与 RN 详情页统一走本函数,再交给 `@ihui/shared/news` 的
+ * `normalizeNewsArticleDetail` 归一,禁止页面自己拼 URL 或另定义裸行类型。
  */
-export async function getNewsById(id: string): Promise<ApiResult<{ article: News }>> {
-  return fetchApi<{ article: News }>(`/news/articles/${encodeURIComponent(id)}`)
+export async function getNewsById(id: string): Promise<ApiResult<{ article: NewsDetailRow }>> {
+  return fetchApi<{ article: NewsDetailRow }>(`/news/articles/${encodeURIComponent(id)}`)
 }
 
 /** 批量查询资源点赞数 */

@@ -5,18 +5,14 @@
 /**
  * 资讯详情屏的形状单源(web `/news/[id]` ↔ RN `NewsArticle`)。
  *
- * 2026-10-28 立:RN 此前只有社区文章域(`ArticleDetailScreen` 走 `/api/articles/:id`,
- * `news_articles` 表是另一套后端),web 资讯详情页的字段清单只存在于
- * `apps/web/app/(main)/news/[id]/PageClient.tsx:25-40` 的内联 interface 里。
- * 这里收成一份,共享屏 `packages/app/src/features/news/NewsArticleScreen.tsx` 直取。
+ * 2026-10-28 立;2026-12-19 起 Web `/news/[id]` 与 RN `NewsArticle` 统一走
+ * `api-client getNewsById` + `@ihui/shared/news` 的 `normalizeNewsArticleDetail`,
+ * 两端详情消费同一份归一结果,本类型是共享 RN 屏的受控渲染契约。
  *
- * ⚠️ 端点实回(`apps/api/src/routes/news.ts:360-372` + `apps/api/src/db/news-queries.ts:151-161`):
- * `GET /api/news/articles/:id` 回 `success({ article })`,`article` 是 `news_articles`
- * 表行 left join `news_categories.name` 的**扁平对象** ——
- * `id/title/summary/content/coverImage/authorId/authorName/isPublished/isPinned/viewCount/
- * sort/status/publishedAt/createdAt/updatedAt/categoryName`。
- * 即:**没有** `tags` 列(web 页却按逗号串读 `tags`)、**没有** `likeCount` / `favoriteCount` /
- * `commentNum`(web 页用 `viewCount * 0.05` 之类的**编造兜底**,本屏不承诺这种假数)。
+ * ⚠️ 端点实回(`GET /api/news/articles/:id` → `success({ article })`):
+ * `article` 是 `news_articles` 表行 left join `news_categories.name` 的扁平对象,
+ * 表里**没有** `tags` 列,详情目前也不回 `likeCount/favoriteCount/commentCount`;
+ * 这些字段只在真拿到有效值时才保留,缺失时两端都不渲染,不再拿 0 或估算值冒充。
  *
  * 所以:除 `id` / `title` / `content` 外全部可选,后端没给就传 null/undefined,
  * 屏上跳过的就是真没有的;交互计数只在真拿到数字时才渲染。
@@ -41,7 +37,7 @@ export interface NewsArticleItem {
   viewCount?: number | null
   /** 发布时间 ISO 串 */
   publishedAt?: string | null
-  /** 标签(后端无此列,通常为空数组;宿主若拿到逗号串需自行拆) */
+  /** 标签(后端无此列,通常为空数组;逗号串/数组拆分统一由 @ihui/shared/news 归一) */
   tags?: string[]
   /** 点赞数(后端详情不回,缺失则不渲染) */
   likeCount?: number | null

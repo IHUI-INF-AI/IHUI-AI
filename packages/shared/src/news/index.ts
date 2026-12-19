@@ -7,3 +7,4 @@
  * 消费方一律走深路径 `@ihui/shared/news`(不经过 @ihui/shared 大桶,避免把 React 依赖带进服务端组件)。
  */
 export * from './feed'
+export * from './detail'
