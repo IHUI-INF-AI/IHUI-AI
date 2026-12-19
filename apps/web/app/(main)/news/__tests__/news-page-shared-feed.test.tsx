@@ -334,14 +334,15 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
     expect(mocks.getNewsFavorites).toHaveBeenCalledWith(['a1', 'p1'])
 
     mocks.capture.list = null
+    const listAfterSwitch = () => mocks.capture.list
     fireEvent.click(screen.getByRole('tab', { name: 'viewFavorites' }))
-    await waitFor(() => expect(mocks.capture.list?.items.map((item) => item.id)).toEqual(['a1', 'p1']))
+    await waitFor(() => expect(listAfterSwitch()?.items.map((item) => item.id)).toEqual(['a1', 'p1']))
 
-    act(() => mocks.capture.list?.onToggleFavorite?.('a1'))
+    act(() => listAfterSwitch()?.onToggleFavorite?.('a1'))
     await waitFor(() =>
       expect(JSON.parse(window.localStorage.getItem('news_favorite_ids') ?? '[]')).toEqual(['p1']),
     )
-    expect(mocks.capture.list?.favoriteIds).toEqual(['p1'])
+    expect(listAfterSwitch()?.favoriteIds).toEqual(['p1'])
   })
 })
 
