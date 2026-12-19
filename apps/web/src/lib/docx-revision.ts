@@ -15,7 +15,7 @@
  * 明确不支持:文本框(`w:txbxContent`,段落嵌套会让正则切分失真)。同样走降级。
  */
 
-import JSZip from 'jszip'
+import type JSZip from 'jszip'
 import { computeHunkDiff } from './hunk-diff'
 
 export type DocxPatchReason =
@@ -152,7 +152,9 @@ export async function patchDocxParagraphTexts(
 ): Promise<DocxPatchResult> {
   let zip: JSZip
   try {
-    zip = await JSZip.loadAsync(data)
+    // 压缩包库只在用户真正接受修订写回 Word 时才需要，按需加载避免进全站首屏包。
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
   } catch {
     return { bytes: null, reason: 'not-docx' }
   }
