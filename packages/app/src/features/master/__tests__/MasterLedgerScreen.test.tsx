@@ -79,7 +79,7 @@ describe('MasterLedgerScreen', () => {
     expect(screen.getByText('12.5')).toBeTruthy()
     expect(screen.getByText('2.3 万')).toBeTruthy()
     expect(screen.getByText('单任务')).toBeTruthy()
-    expect(screen.getByText('派 5 次 · 成功率 80% · 消耗 8 积分')).toBeTruthy()
+    expect(screen.getByText('派 5 次 · 成功率 80% · 消耗 8 智汇值')).toBeTruthy()
     expect(screen.getByText('下一次定时任务：2026-12-18 20:00')).toBeTruthy()
   })
 

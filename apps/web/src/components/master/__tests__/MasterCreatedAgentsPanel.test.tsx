@@ -658,7 +658,7 @@ describe('MasterCreatedAgentsPanel', () => {
     ]
     render(<MasterCreatedAgentsPanel />)
     await waitFor(() => expect(screen.getByText('花钱助手')).toBeTruthy())
-    expect(screen.getByText(/近 7 天用 8\.5 积分/)).toBeTruthy()
+    expect(screen.getByText(/近 7 天用 8\.5 智汇值/)).toBeTruthy()
     expect(screen.queryByText(/近 7 天用 0/)).toBeNull()
   })
 

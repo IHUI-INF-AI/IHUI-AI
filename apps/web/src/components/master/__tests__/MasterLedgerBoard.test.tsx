@@ -149,7 +149,7 @@ describe('MasterLedgerBoard', () => {
     const { container } = render(<MasterLedgerBoard onClose={() => {}} />)
     const text = container.textContent ?? ''
 
-    expect(text).toContain('派 4 次 · 成功率 75% · 消耗 12.5 积分')
+    expect(text).toContain('派 4 次 · 成功率 75% · 消耗 12.5 智汇值')
     expect(text).not.toContain('冷板凳')
     expect(text).not.toContain('成功率 0%')
     expect(text).toContain('另有 1 人在花名册里但近 7 天没派过活')
