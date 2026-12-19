@@ -17,6 +17,8 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
@@ -139,6 +141,7 @@ export function RegisterScreen({
         testID="register-hero"
       />
       <View style={styles.container}>
+        <ErrorToast message={codeSendErrorProp || codeSendError} />
         <View style={styles.card}>
           <Text style={styles.label}>{t('register.phone')}</Text>
           {renderPhonePrefix || phonePrefix ? (
@@ -197,9 +200,6 @@ export function RegisterScreen({
               </Text>
             </Button>
           </View>
-          {codeSendErrorProp || codeSendError ? (
-            <Text style={styles.error}>{codeSendErrorProp || codeSendError}</Text>
-          ) : null}
           <Text style={styles.label}>{t('register.password')}</Text>
           <PasswordField
             colorScheme={colorScheme}
@@ -226,7 +226,11 @@ export function RegisterScreen({
             hideLabel={t('a11y.hidePassword')}
             textContentType="newPassword"
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? (
+            <View style={styles.notice}>
+              <FieldError message={error} colorScheme={colorScheme} />
+            </View>
+          ) : null}
           {enableAgreement ? (
             <View style={styles.agreementRow}>
               <View style={styles.agreementRowMain}>
@@ -259,7 +263,9 @@ export function RegisterScreen({
                 </Text>
               </View>
               {showAgreeErr && !agreed ? (
-                <Text style={styles.agreementErrorText}>{t('auth.agreeRequired')}</Text>
+                <View style={styles.agreementNotice}>
+                  <FieldError message={t('auth.agreeRequired')} colorScheme={colorScheme} />
+                </View>
               ) : null}
             </View>
           ) : null}
@@ -336,12 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      marginTop: rnSpacing.md,
-    },
+    notice: { marginTop: rnSpacing.md },
     // ===== 协议同意行(对齐 LoginScreen AgreementRow 样式) =====
     agreementRow: { marginTop: rnSpacing.lg },
     agreementRowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
@@ -353,11 +354,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     agreementLink: { color: tk.brand.DEFAULT },
-    agreementErrorText: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-      marginTop: rnSpacing.sm,
-    },
+    agreementNotice: { marginTop: rnSpacing.sm },
     submitBtn: {
       marginTop: rnSpacing.lg,
     },
