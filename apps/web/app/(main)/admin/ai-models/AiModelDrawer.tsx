@@ -24,6 +24,7 @@ import type {
   RecentAiModelCall,
   TelemetryWindow,
 } from './types'
+import { Tooltip } from '@/components/feedback'
 
 interface Props {
   configId: number
@@ -228,9 +229,11 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                     width: 'min-w-[220px]',
                     render: (item) => (
                       <>
-                        <span className="block truncate font-mono text-label" title={item.model}>
-                          {item.displayName || item.model}
-                        </span>
+                        <Tooltip content={item.model}>
+                          <span className="block truncate font-mono text-label">
+                            {item.displayName || item.model}
+                          </span>
+                        </Tooltip>
                         {(item.displayName ||
                           item.isRelayPublic ||
                           item.configured === false ||
@@ -340,12 +343,11 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                     key: 'c2',
                     title: '模型',
                     render: (call) => (
-                      <span
-                        className="block max-w-[16rem] truncate font-mono text-label"
-                        title={call.model}
-                      >
-                        {call.model}
-                      </span>
+                      <Tooltip content={call.model}>
+                        <span className="block max-w-[16rem] truncate font-mono text-label">
+                          {call.model}
+                        </span>
+                      </Tooltip>
                     ),
                   },
                   {
@@ -381,12 +383,11 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                     key: 'c6',
                     title: '错误',
                     render: (call) => (
-                      <span
-                        className="block max-w-[12rem] truncate text-label text-muted-foreground"
-                        title={call.errorMessage ?? undefined}
-                      >
-                        {call.errorMessage ?? (call.retryable ? '可重试' : '—')}
-                      </span>
+                      <Tooltip content={call.errorMessage ?? undefined}>
+                        <span className="block max-w-[12rem] truncate text-label text-muted-foreground">
+                          {call.errorMessage ?? (call.retryable ? '可重试' : '—')}
+                        </span>
+                      </Tooltip>
                     ),
                   },
                 ]}

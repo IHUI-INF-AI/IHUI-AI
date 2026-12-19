@@ -48,6 +48,7 @@ import { createConversation, generateRecapHandoff } from '@ihui/api-client'
 import { plainTitleText } from '@ihui/shared'
 import { useChatStore } from '@/stores/chat'
 import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS, MENU_ITEM_LABEL_CLASS } from '@/lib/menu-item'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 交接内容生成出口可达(2026-09-30 拍板立项,后端三段与本批同枚落地,依据见文件头)。
@@ -295,17 +296,20 @@ export function TaskRecapDialog({
                   {creating ? tc('recap.creating') : tc('recap.createSession')}
                 </Button>
               )}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                data-testid="recap-reveal-file"
-                disabled
-                aria-disabled
-                title={unavailable ? tc('recap.handoffUnavailable') : undefined}
-              >
-                {tc('recap.revealFile')}
-              </Button>
+              <Tooltip content={unavailable ? tc('recap.handoffUnavailable') : undefined}>
+                <span className="inline-flex">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    data-testid="recap-reveal-file"
+                    disabled
+                    aria-disabled
+                  >
+                    {tc('recap.revealFile')}
+                  </Button>
+                </span>
+              </Tooltip>
               <Button
                 type="button"
                 size="sm"

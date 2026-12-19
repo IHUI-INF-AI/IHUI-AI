@@ -20,6 +20,7 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { buildTurnTraceRows, type TurnTraceMessageLike } from '@/lib/turn-trace'
+import { Tooltip } from '@/components/feedback'
 
 export interface TurnTraceTableProps {
   messages: readonly TurnTraceMessageLike[]
@@ -42,10 +43,7 @@ export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
   if (summary.rows.length === 0) return null
 
   return (
-    <div
-      className={cn('overflow-hidden rounded-xl', className)}
-      data-testid="turn-trace-table"
-    >
+    <div className={cn('overflow-hidden rounded-xl', className)} data-testid="turn-trace-table">
       <div className="flex flex-wrap items-center justify-between gap-1 bg-muted/30 px-3 py-2">
         <span className="text-label font-medium">{t('traceTurnTable')}</span>
         <span className="text-size-caption tabular-nums text-muted-foreground">
@@ -77,25 +75,26 @@ export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
                 <td className="px-3 py-1.5">
                   <div className="tabular-nums text-foreground/80">{row.ordinal}</div>
                   {row.label ? (
-                    <div className="max-w-[160px] truncate text-muted-foreground" title={row.label}>
-                      {row.label}
-                    </div>
+                    <Tooltip content={row.label}>
+                      <div className="max-w-[160px] truncate text-muted-foreground">
+                        {row.label}
+                      </div>
+                    </Tooltip>
                   ) : null}
                 </td>
-                <td className="max-w-[140px] truncate px-2 py-1.5" title={row.model ?? ''}>
-                  {row.model ?? '—'}
-                </td>
+                <Tooltip content={row.model ?? ''}>
+                  <td className="max-w-[140px] truncate px-2 py-1.5">{row.model ?? '—'}</td>
+                </Tooltip>
                 <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
                   {row.durationMs > 0 ? formatDuration(row.durationMs) : '—'}
                 </td>
-                <td
-                  className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums"
-                  title={`${t('tracePromptTokens')} / ${t('traceCompletionTokens')}`}
-                >
-                  {row.usage.totalTokens > 0
-                    ? `${formatNumber(row.usage.promptTokens)} / ${formatNumber(row.usage.completionTokens)}`
-                    : '—'}
-                </td>
+                <Tooltip content={`${t('tracePromptTokens')} / ${t('traceCompletionTokens')}`}>
+                  <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
+                    {row.usage.totalTokens > 0
+                      ? `${formatNumber(row.usage.promptTokens)} / ${formatNumber(row.usage.completionTokens)}`
+                      : '—'}
+                  </td>
+                </Tooltip>
                 <td className="px-2 py-1.5 text-right tabular-nums">
                   {row.toolCalls > 0 ? row.toolCalls : '—'}
                 </td>

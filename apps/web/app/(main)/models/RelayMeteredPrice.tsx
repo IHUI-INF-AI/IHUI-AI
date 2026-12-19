@@ -10,6 +10,7 @@ import { Zap } from 'lucide-react'
 
 import { formatCny, formatCnyCents } from '@/lib/display-currency'
 import type { Model } from './types'
+import { Tooltip } from '@/components/feedback'
 
 type MeteredMode = 'per_call' | 'per_image' | 'per_video' | 'dynamic_cost'
 
@@ -165,23 +166,21 @@ export function RelayMeteredInline({ model }: { model: Model }) {
   if (!mode) return null
   if (mode === 'dynamic_cost') {
     return (
-      <span
-        className="inline-flex items-center gap-0.5"
-        title={modeLabel(mode, model.relayVideoUnit, t)}
-      >
-        <Zap className="h-3 w-3" />
-        {t('relay.minChargePerCall')}
-      </span>
+      <Tooltip content={modeLabel(mode, model.relayVideoUnit, t)}>
+        <span className="inline-flex items-center gap-0.5">
+          <Zap className="h-3 w-3" />
+          {t('relay.minChargePerCall')}
+        </span>
+      </Tooltip>
     )
   }
   return (
-    <span
-      className="inline-flex items-center gap-0.5"
-      title={modeLabel(mode, model.relayVideoUnit, t)}
-    >
-      <Zap className="h-3 w-3" />
-      {unitPriceText(model, mode, t)}
-    </span>
+    <Tooltip content={modeLabel(mode, model.relayVideoUnit, t)}>
+      <span className="inline-flex items-center gap-0.5">
+        <Zap className="h-3 w-3" />
+        {unitPriceText(model, mode, t)}
+      </span>
+    </Tooltip>
   )
 }
 

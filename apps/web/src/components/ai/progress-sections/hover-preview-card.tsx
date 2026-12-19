@@ -104,6 +104,8 @@ export const HoverPreviewCard = React.memo(function HoverPreviewCard({
 
   if (!visible) return null
 
+  // tooltip-exempt: 悬浮预览卡(rich 内容,固定 240px 宽,可切 dialog 角色),非单行文字提示气泡;
+  // 描边/圆角/底色/投影与 Tooltip 同档,仅内边距按富内容取 p-2。
   return (
     <div
       ref={cardRef}

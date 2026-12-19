@@ -426,21 +426,23 @@ export function PDFViewer({
           ) : null}
           {documentId && numPages > 1 ? (
             <Tooltip content="AI 通读全文，把结论落到具体页">
-              <Button
-                variant="bare"
-                type="button"
-                onClick={() => void runFullAiReview()}
-                disabled={aiReviewBusy || aiFullReviewBusy}
-                aria-label="AI 全文预审"
-                className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
-              >
-                {aiFullReviewBusy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-                AI 全文
-              </Button>
+              <span className="inline-flex">
+                <Button
+                  variant="bare"
+                  type="button"
+                  onClick={() => void runFullAiReview()}
+                  disabled={aiReviewBusy || aiFullReviewBusy}
+                  aria-label="AI 全文预审"
+                  className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                >
+                  {aiFullReviewBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  AI 全文
+                </Button>
+              </span>
             </Tooltip>
           ) : null}
           <Tooltip content={textSelectable ? t('textSelectionOff') : t('textSelectionOn')}>
@@ -509,7 +511,6 @@ export function PDFViewer({
                       onAnnotationSelect?.(pin.id)
                     }}
                     aria-label={`${pin.label}: ${pin.body}`}
-                    title={pin.body}
                     data-testid="pdf-annotation-pin"
                     data-annotation-id={pin.id}
                     data-annotation-status={pin.status}

@@ -58,6 +58,7 @@ import { useWorkbenchConversations } from '@/components/chat/workbench/use-workb
 import { WorkbenchNewTask } from '@/components/chat/workbench/workbench-new-task'
 import { WorkbenchPaneHeader } from '@/components/chat/workbench/workbench-pane-header'
 import { WorkbenchSessionRail } from '@/components/chat/workbench/workbench-session-rail'
+import { Tooltip } from '@/components/feedback'
 
 /** 大屏模式持久键:同一浏览器记住上次选择(纯观感偏好,不进服务端偏好表) */
 const IMMERSIVE_STORAGE_KEY = 'ihui.workbench.immersive'
@@ -207,17 +208,18 @@ export function WorkbenchShell({ conversationId }: WorkbenchShellProps) {
           <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-3">
             <span className="min-w-0 truncate text-body font-medium">{t('workbenchSessions')}</span>
             <span className="flex shrink-0 items-center gap-0.5">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="gap-1 px-2"
-                onClick={handleSplit}
-                title={t('workbenchSplit')}
-                aria-label={t('workbenchSplit')}
-              >
-                <Columns2 className="h-3.5 w-3.5" aria-hidden />
-              </Button>
+              <Tooltip content={t('workbenchSplit')}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  className="gap-1 px-2"
+                  onClick={handleSplit}
+                  aria-label={t('workbenchSplit')}
+                >
+                  <Columns2 className="h-3.5 w-3.5" aria-hidden />
+                </Button>
+              </Tooltip>
               <Button
                 type="button"
                 variant="ghost"

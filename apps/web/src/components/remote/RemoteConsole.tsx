@@ -37,6 +37,7 @@ import { RemoteTuneupPanel, type TuneupState } from './RemoteTuneupPanel'
 import type { ChannelState, ProbeState, SuggestState } from './remote-types'
 import { RemoteChannelBar, StatusDot, describeAgo } from './RemoteChannelBar'
 import { useRemoteAccess } from './use-remote-access'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 远程终端控制台(2026-12-08 立,2026-12-09 升级为「配一次、任何设备一键连」)。
@@ -60,12 +61,7 @@ import { useRemoteAccess } from './use-remote-access'
  * 用户不认英文缩写,这些错误必须给出"点哪里/改哪里",而不是甩一段 stack。
  */
 type HumanizeKey =
-  | 'errRefused'
-  | 'errAuth'
-  | 'errTimeout'
-  | 'errKeyFile'
-  | 'errDns'
-  | 'errSsh2Missing'
+  'errRefused' | 'errAuth' | 'errTimeout' | 'errKeyFile' | 'errDns' | 'errSsh2Missing'
 
 function humanizeError(
   raw: string | null | undefined,
@@ -80,7 +76,8 @@ function humanizeError(
   )
     return translate('errAuth')
   if (/Timed out|handshake|ETIMEDOUT/i.test(raw)) return translate('errTimeout')
-  if (/\u79c1\u94a5\u6587\u4ef6\u8bfb\u53d6\u5931\u8d25|ENOENT/i.test(raw)) return translate('errKeyFile')
+  if (/\u79c1\u94a5\u6587\u4ef6\u8bfb\u53d6\u5931\u8d25|ENOENT/i.test(raw))
+    return translate('errKeyFile')
   if (/getaddrinfo|ENOTFOUND|EAI_AGAIN/i.test(raw)) return translate('errDns')
   if (/ssh2_not_installed/i.test(raw)) return translate('errSsh2Missing')
   return raw
@@ -236,7 +233,10 @@ export function RemoteConsole() {
 
   /** 真连探测一台主机(取握手耗时 + 主机名) */
   const probeHost = React.useCallback(async (h: RemoteHost): Promise<ProbeState> => {
-    setProbes((p) => ({ ...p, [h.id]: { ok: false, at: Date.now(), error: tRef.current('probing') } }))
+    setProbes((p) => ({
+      ...p,
+      [h.id]: { ok: false, at: Date.now(), error: tRef.current('probing') },
+    }))
     const result = await fetchApi<ProbeState>('/remote/probe', {
       method: 'POST',
       body: JSON.stringify({
@@ -613,8 +613,7 @@ export function RemoteConsole() {
                             {h.lastTuneup.warn > 0
                               ? t('tuneupWarn', { count: h.lastTuneup.warn })
                               : t('tuneupAllOk')}{' '}
-                            ·
-                            {describeAgo(h.lastTuneup.at, (key, values) => t(key, values))}
+                            ·{describeAgo(h.lastTuneup.at, (key, values) => t(key, values))}
                           </span>
                         ) : null}
                       </button>
@@ -664,7 +663,9 @@ export function RemoteConsole() {
                           pendingDeleteId === h.id &&
                             'bg-destructive/10 text-destructive opacity-100',
                         )}
-                        aria-label={pendingDeleteId === h.id ? t('confirmDeleteAgain') : t('delete')}
+                        aria-label={
+                          pendingDeleteId === h.id ? t('confirmDeleteAgain') : t('delete')
+                        }
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -732,22 +733,23 @@ export function RemoteConsole() {
                 <div className="flex flex-wrap items-center gap-1 border-b border-line-divider bg-muted/20 px-2 py-1">
                   <div className="contents">
                     {quickCommands.map((q) => (
-                      <button
-                        key={q.id}
-                        type="button"
-                        onClick={() => runQuick(q)}
-                        title={q.command}
-                        className={cn(
-                          'flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors',
-                          q.danger
-                            ? 'text-destructive hover:bg-destructive/10'
-                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                          pendingCommandId === q.id && 'bg-destructive/15 text-destructive',
-                        )}
-                      >
-                        {COMMAND_ICON_BY_ID[q.id] ?? <Command className="h-3.5 w-3.5" />}
-                        {pendingCommandId === q.id ? t('confirmAgain') : q.label}
-                      </button>
+                      <Tooltip content={q.command}>
+                        <button
+                          key={q.id}
+                          type="button"
+                          onClick={() => runQuick(q)}
+                          className={cn(
+                            'flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors',
+                            q.danger
+                              ? 'text-destructive hover:bg-destructive/10'
+                              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                            pendingCommandId === q.id && 'bg-destructive/15 text-destructive',
+                          )}
+                        >
+                          {COMMAND_ICON_BY_ID[q.id] ?? <Command className="h-3.5 w-3.5" />}
+                          {pendingCommandId === q.id ? t('confirmAgain') : q.label}
+                        </button>
+                      </Tooltip>
                     ))}
                     <button
                       type="button"
@@ -821,9 +823,7 @@ export function RemoteConsole() {
       ) : (
         <div className="flex min-h-0 flex-1 items-center justify-center rounded-xl bg-card">
           <p className="max-w-md px-6 text-center font-[weight:inherit] text-label leading-6 text-muted-foreground">
-            {accessChecked
-              ? t('accessNotEnabledHidden')
-              : t('accessUnconfirmedHidden')}
+            {accessChecked ? t('accessNotEnabledHidden') : t('accessUnconfirmedHidden')}
           </p>
         </div>
       )}

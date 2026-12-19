@@ -18,6 +18,7 @@ import { Maximize2, Minimize2 } from 'lucide-react'
 import { ContextUsageRing } from '@/components/ai/context-usage-ring'
 import { useChat } from '@/hooks/use-chat'
 import { Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 export interface WorkbenchPaneHeaderProps {
   /** 当前会话标题(新任务态由壳传 t('newConversation')) */
@@ -41,9 +42,9 @@ export function WorkbenchPaneHeader({
       className="flex h-11 shrink-0 items-center justify-between gap-3 px-4"
       data-workbench-header=""
     >
-      <span className="min-w-0 truncate text-body font-medium" title={title}>
-        {title}
-      </span>
+      <Tooltip content={title}>
+        <span className="min-w-0 truncate text-body font-medium">{title}</span>
+      </Tooltip>
       <div className="flex shrink-0 items-center gap-2">
         <ContextUsageRing model={currentModel ?? ''} isStreaming={isStreaming} />
         {onToggleImmersive && (

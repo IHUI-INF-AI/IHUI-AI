@@ -16,6 +16,7 @@ import {
 } from '@/lib/display-currency'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 展示货币一键切换(2026-11-14 立)。
@@ -58,40 +59,41 @@ export function CurrencySwitcher({ className }: { className?: string }) {
   }, [])
 
   return (
-    <div
-      role="group"
-      aria-label={t('aria')}
-      title={title}
-      className={cn(
-        'flex h-8 shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-0.5',
-        className,
-      )}
-    >
-      {OPTIONS.map(({ code, labelKey }) => {
-        const label = t(labelKey)
-        const isActive = selected === 'auto' ? active === code : selected === code
-        return (
-          <Button
-            variant="bare"
-            size="xs"
-            key={code}
-            type="button"
-            onClick={() => pick(code)}
-            aria-pressed={isActive}
-            aria-label={label}
-            className={cn(
-              '',
-              ' rounded-md px-1.5 text-size-badge font-medium tabular-nums transition-colors',
-              isActive
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {label}
-          </Button>
-        )
-      })}
-    </div>
+    <Tooltip content={title}>
+      <div
+        role="group"
+        aria-label={t('aria')}
+        className={cn(
+          'flex h-8 shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-0.5',
+          className,
+        )}
+      >
+        {OPTIONS.map(({ code, labelKey }) => {
+          const label = t(labelKey)
+          const isActive = selected === 'auto' ? active === code : selected === code
+          return (
+            <Button
+              variant="bare"
+              size="xs"
+              key={code}
+              type="button"
+              onClick={() => pick(code)}
+              aria-pressed={isActive}
+              aria-label={label}
+              className={cn(
+                '',
+                ' rounded-md px-1.5 text-size-badge font-medium tabular-nums transition-colors',
+                isActive
+                  ? 'bg-background text-foreground shadow-elevation-sm'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {label}
+            </Button>
+          )
+        })}
+      </div>
+    </Tooltip>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

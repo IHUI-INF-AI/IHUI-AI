@@ -14,6 +14,7 @@ import { RefreshCw, Loader2, ShieldCheck, ShieldAlert, KeyRound, ScanLine } from
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 export interface AcceptanceItem {
   platform: string
@@ -152,7 +153,9 @@ export function AcceptancePanel() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => setShowAll((v) => !v)}>
-            {showAll ? t('onlyWithAccounts') : t('showAll', { count: summary.totalPlatforms ?? 37 })}
+            {showAll
+              ? t('onlyWithAccounts')
+              : t('showAll', { count: summary.totalPlatforms ?? 37 })}
           </Button>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             {loading ? (
@@ -187,11 +190,15 @@ export function AcceptancePanel() {
                 <span className="text-muted-foreground">{x.nextAction}</span>
                 {x.adapter.webFallback && <span className="text-sky-700">{t('webFallback')}</span>}
                 {x.adapter.lastFailure && (
-                  <span className="text-rose-700">{t('lastFailure', { error: x.adapter.lastFailure })}</span>
+                  <span className="text-rose-700">
+                    {t('lastFailure', { error: x.adapter.lastFailure })}
+                  </span>
                 )}
                 {x.adapter.webProbeError && (
                   <span className="text-rose-700">
-                    {t('webProbeFailed', { error: x.adapter.webProbeError.replace('[WEB_PROBE]', '').trim() })}
+                    {t('webProbeFailed', {
+                      error: x.adapter.webProbeError.replace('[WEB_PROBE]', '').trim(),
+                    })}
                   </span>
                 )}
                 {x.adapter.missingFields.length > 0 && (
@@ -210,29 +217,20 @@ export function AcceptancePanel() {
                   </a>
                 )}
                 {x.publishEvidence.publicVerified ? (
-                  <span
-                    className="text-emerald-700"
-                    title={x.publishEvidence.publicDetail ?? undefined}
-                  >
-                    {t('publicVerified')}
-                  </span>
+                  <Tooltip content={x.publishEvidence.publicDetail ?? undefined}>
+                    <span className="text-emerald-700">{t('publicVerified')}</span>
+                  </Tooltip>
                 ) : x.status === 'verified' ? (
-                  <span
-                    className="text-amber-700"
-                    title={
-                      x.publishEvidence.publicDetail ?? t('platformOnlyHint')
-                    }
-                  >
-                    {t('platformOnly')}
-                  </span>
+                  <Tooltip content={x.publishEvidence.publicDetail ?? t('platformOnlyHint')}>
+                    <span className="text-amber-700">{t('platformOnly')}</span>
+                  </Tooltip>
                 ) : null}
                 {x.accounts.verifyMessage && (
-                  <span
-                    className="w-full truncate text-muted-foreground/80"
-                    title={x.accounts.verifyMessage}
-                  >
-                    {x.accounts.verifyMessage}
-                  </span>
+                  <Tooltip content={x.accounts.verifyMessage}>
+                    <span className="w-full truncate text-muted-foreground/80">
+                      {x.accounts.verifyMessage}
+                    </span>
+                  </Tooltip>
                 )}
               </div>
             )

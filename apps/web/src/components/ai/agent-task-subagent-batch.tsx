@@ -20,6 +20,7 @@ import {
 } from './progress-sections/failure-kind-meta'
 import { formatDuration } from './progress-sections/foldable-section'
 import { formatTokenCount } from '@ihui/shared/utils'
+import { Tooltip } from '@/components/feedback'
 
 export interface SubagentBatchStats {
   agentCount: number
@@ -92,7 +93,8 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
           </span>
           <span className="shrink-0 font-mono">{stats.bottleneck.handle}</span>
           <span className="shrink-0 text-muted-foreground/60">
-            {t('subagentUi.elapsed')} {formatDuration(bottleneckLiveMs ?? stats.bottleneck.elapsedMs)}
+            {t('subagentUi.elapsed')}{' '}
+            {formatDuration(bottleneckLiveMs ?? stats.bottleneck.elapsedMs)}
           </span>
         </div>
       )}
@@ -135,22 +137,29 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
               const label = t(meta.labelKey)
               const ariaLabel = t('subagentUi.failedBadgeAria', { label, count })
               return (
-                <Button
-                  variant="bare"
-                  key={kind}
-                  type="button"
-                  className={cn(
-                    'h-auto',
-                    'shrink-0 cursor-pointer rounded-md bg-muted/60 px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
-                    meta.tone,
-                  )}
-                  data-testid={`subagent-batch-failure-dist-${kind}`}
-                  title={t('subagentUi.failedBadgeTitle', { label, count, advice: t(meta.adviceKey) })}
-                  aria-label={ariaLabel}
-                  onClick={() => onJumpFailedByKind(kind)}
+                <Tooltip
+                  content={t('subagentUi.failedBadgeTitle', {
+                    label,
+                    count,
+                    advice: t(meta.adviceKey),
+                  })}
                 >
-                  {label} ×{count}
-                </Button>
+                  <Button
+                    variant="bare"
+                    key={kind}
+                    type="button"
+                    className={cn(
+                      'h-auto',
+                      'shrink-0 cursor-pointer rounded-md bg-muted/60 px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
+                      meta.tone,
+                    )}
+                    data-testid={`subagent-batch-failure-dist-${kind}`}
+                    aria-label={ariaLabel}
+                    onClick={() => onJumpFailedByKind(kind)}
+                  >
+                    {label} ×{count}
+                  </Button>
+                </Tooltip>
               )
             })}
         </div>
@@ -173,22 +182,23 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
               if (!sourceMeta) return null
               const label = t(sourceMeta.labelKey)
               return (
-                <Button
-                  variant="bare"
-                  key={source}
-                  type="button"
-                  className={cn(
-                    'h-auto',
-                    'shrink-0 cursor-pointer rounded-md border border-line-divider px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
-                    sourceMeta.tone,
-                  )}
-                  data-testid={`subagent-batch-failure-source-dist-${source}`}
-                  title={t('subagentUi.sourceBadgeTitle', { label, count })}
-                  aria-label={t('subagentUi.failedBadgeAria', { label, count })}
-                  onClick={() => onJumpFailedBySource(source)}
-                >
-                  {label} ×{count}
-                </Button>
+                <Tooltip content={t('subagentUi.sourceBadgeTitle', { label, count })}>
+                  <Button
+                    variant="bare"
+                    key={source}
+                    type="button"
+                    className={cn(
+                      'h-auto',
+                      'shrink-0 cursor-pointer rounded-md border border-line-divider px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
+                      sourceMeta.tone,
+                    )}
+                    data-testid={`subagent-batch-failure-source-dist-${source}`}
+                    aria-label={t('subagentUi.failedBadgeAria', { label, count })}
+                    onClick={() => onJumpFailedBySource(source)}
+                  >
+                    {label} ×{count}
+                  </Button>
+                </Tooltip>
               )
             })}
         </div>

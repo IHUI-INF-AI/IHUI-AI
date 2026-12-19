@@ -157,40 +157,46 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                 </span>
                 <div className="ml-auto flex items-center gap-1">
                   <Tooltip content={t('mergeToMain')}>
-                    <Button
-                      variant="bare"
-                      type="button"
-                      onClick={() => void p.handleMergeBranch(b.name)}
-                      disabled={p.branchLoading || b.status !== 'active'}
-                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
-                    >
-                      <GitMerge className="h-3 w-3" />
-                      <span>合并</span>
-                    </Button>
+                    <span className="inline-flex shrink-0">
+                      <Button
+                        variant="bare"
+                        type="button"
+                        onClick={() => void p.handleMergeBranch(b.name)}
+                        disabled={p.branchLoading || b.status !== 'active'}
+                        className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
+                      >
+                        <GitMerge className="h-3 w-3" />
+                        <span>合并</span>
+                      </Button>
+                    </span>
                   </Tooltip>
                   <Tooltip content={t('compareMain')}>
-                    <Button
-                      variant="bare"
-                      type="button"
-                      onClick={() => void p.handleDiffBranch(b.name)}
-                      disabled={p.branchLoading}
-                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
-                    >
-                      <GitCompare className="h-3 w-3" />
-                      <span>对比</span>
-                    </Button>
+                    <span className="inline-flex shrink-0">
+                      <Button
+                        variant="bare"
+                        type="button"
+                        onClick={() => void p.handleDiffBranch(b.name)}
+                        disabled={p.branchLoading}
+                        className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
+                      >
+                        <GitCompare className="h-3 w-3" />
+                        <span>对比</span>
+                      </Button>
+                    </span>
                   </Tooltip>
                   <Tooltip content={t('abandonBranch')}>
-                    <Button
-                      variant="bare"
-                      type="button"
-                      onClick={() => void p.handleAbandonBranch(b.name)}
-                      disabled={p.branchLoading || b.status !== 'active'}
-                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-red-600 hover:bg-red-500/10 disabled:opacity-60"
-                    >
-                      <Square className="h-3 w-3" />
-                      <span>废弃</span>
-                    </Button>
+                    <span className="inline-flex shrink-0">
+                      <Button
+                        variant="bare"
+                        type="button"
+                        onClick={() => void p.handleAbandonBranch(b.name)}
+                        disabled={p.branchLoading || b.status !== 'active'}
+                        className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+                      >
+                        <Square className="h-3 w-3" />
+                        <span>废弃</span>
+                      </Button>
+                    </span>
                   </Tooltip>
                 </div>
               </div>

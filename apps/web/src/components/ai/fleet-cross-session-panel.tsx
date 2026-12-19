@@ -19,6 +19,7 @@ import {
 import { BackgroundAgentsPanel } from './background-agents-panel'
 import { useBackgroundAgentNotify } from '@/hooks/use-background-agent-notify'
 import type { BackgroundAgent } from './types'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * FleetCrossSessionPanel — D08 ③「Fleet 统一仪表盘」最小可用面(2026-10-27)。
@@ -156,9 +157,9 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
         </div>
         <div className="flex items-center gap-2">
           {statsError && (
-            <span className="text-label text-destructive" title="点击刷新重试">
-              用量统计加载失败
-            </span>
+            <Tooltip content={'点击刷新重试'}>
+              <span className="text-label text-destructive">用量统计加载失败</span>
+            </Tooltip>
           )}
           {!statsError && stats?.totalTokens !== undefined && (
             <span className="text-label text-muted-foreground tabular-nums">

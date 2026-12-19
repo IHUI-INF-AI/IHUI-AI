@@ -20,6 +20,7 @@ import {
   type MasterQuickLinkDef,
 } from './master-quick-links'
 import { useMasterLayerEscape } from './use-master-layer-escape'
+import { Tooltip } from '@/components/feedback'
 
 const MORE_MENU_OVERLAY_ID = 'master-assistant-more-menu'
 
@@ -245,16 +246,17 @@ export function MasterAssistantQuickLinks({
           ) : null}
         </div>
         {onOpenAudit ? (
-          <button
-            type="button"
-            data-testid="master-open-audit"
-            onClick={onOpenAudit}
-            aria-label={t('audit')}
-            title={t('audit')}
-            className={`inline-flex shrink-0 items-center justify-center self-center rounded-md px-1.5 py-1 text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
-          >
-            <ScrollText className="h-3.5 w-3.5" aria-hidden />
-          </button>
+          <Tooltip content={t('audit')}>
+            <button
+              type="button"
+              data-testid="master-open-audit"
+              onClick={onOpenAudit}
+              aria-label={t('audit')}
+              className={`inline-flex shrink-0 items-center justify-center self-center rounded-md px-1.5 py-1 text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+            >
+              <ScrollText className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </Tooltip>
         ) : null}
         {hasOverflow ? (
           <MasterAssistantMoreMenu

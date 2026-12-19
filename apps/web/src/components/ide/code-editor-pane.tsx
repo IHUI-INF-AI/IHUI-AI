@@ -26,6 +26,7 @@ import {
 import { ChevronRight, Plus, Minus, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TapTarget, Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 const LANG_LABELS: Record<string, string> = {
   ts: 'TypeScript',
@@ -367,23 +368,24 @@ export function CodeEditorPane() {
                   <Plus className="h-3 w-3" />
                 </TapTarget>
                 {/* 行级归因开关:开启时 AI 行/改后行整行着色,关闭时清空 decoration */}
-                <Button
-                  variant="bare"
-                  onClick={() => setAttributionEnabled((v) => !v)}
-                  className={cn(
-                    'h-auto',
-                    'flex items-center gap-0.5 rounded-md px-1 py-0.5 text-label',
-                    attributionEnabled
-                      ? 'text-foreground hover:bg-muted'
-                      : 'text-muted-foreground hover:bg-muted',
-                  )}
-                  aria-pressed={attributionEnabled}
-                  aria-label={t('codeEditor.attributionToggle')}
-                  title={t('codeEditor.attributionToggle')}
-                >
-                  <Sparkles className="h-3 w-3" />
-                  AI
-                </Button>
+                <Tooltip content={t('codeEditor.attributionToggle')}>
+                  <Button
+                    variant="bare"
+                    onClick={() => setAttributionEnabled((v) => !v)}
+                    className={cn(
+                      'h-auto',
+                      'flex items-center gap-0.5 rounded-md px-1 py-0.5 text-label',
+                      attributionEnabled
+                        ? 'text-foreground hover:bg-muted'
+                        : 'text-muted-foreground hover:bg-muted',
+                    )}
+                    aria-pressed={attributionEnabled}
+                    aria-label={t('codeEditor.attributionToggle')}
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    AI
+                  </Button>
+                </Tooltip>
               </div>
             )}
           </div>

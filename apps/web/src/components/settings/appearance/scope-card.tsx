@@ -27,6 +27,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useAuthStore } from '@/stores/auth'
 
 import { SectionCard, ToggleField } from './controls'
+import { Tooltip } from '@/components/feedback'
 
 export function ScopeCard() {
   const t = useTranslations('appearanceSettings')
@@ -76,12 +77,11 @@ export function ScopeCard() {
       <div className="space-y-2 rounded-md p-3">
         <div className="flex items-center justify-between gap-3">
           <span className="text-body font-medium">{t('workspaceCurrent')}</span>
-          <span
-            className="max-w-[60%] truncate text-label text-muted-foreground"
-            title={workspacePath ?? ''}
-          >
-            {activeWorkspace?.name || workspacePath || t('workspaceNone')}
-          </span>
+          <Tooltip content={workspacePath ?? ''}>
+            <span className="max-w-[60%] truncate text-label text-muted-foreground">
+              {activeWorkspace?.name || workspacePath || t('workspaceNone')}
+            </span>
+          </Tooltip>
         </div>
         <ToggleField
           label={t('workspaceOverride')}

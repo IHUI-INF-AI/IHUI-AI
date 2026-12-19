@@ -54,6 +54,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
 import { Button, Textarea } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 /** 筛选维度。 */
 type Filter = 'all' | FreeTokenCadence
@@ -333,10 +334,7 @@ export function FreeTokenRadar() {
   )
 
   return (
-    <section
-      className="mb-8 rounded-xl bg-card p-4"
-      data-testid="free-token-radar"
-    >
+    <section className="mb-8 rounded-xl bg-card p-4" data-testid="free-token-radar">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-md bg-violet-500/10 px-2.5 py-1 text-size-badge font-medium text-violet-300">
@@ -563,9 +561,9 @@ export function FreeTokenRadar() {
                     <div className="truncate text-size-badge text-muted-foreground">
                       {offer.provider}
                     </div>
-                    <h3 className="truncate text-label font-semibold" title={offer.title}>
-                      {offer.title}
-                    </h3>
+                    <Tooltip content={offer.title}>
+                      <h3 className="truncate text-label font-semibold">{offer.title}</h3>
+                    </Tooltip>
                   </div>
                   <div className="shrink-0 text-right">
                     <div className="section-title-sm text-primary">
@@ -574,12 +572,11 @@ export function FreeTokenRadar() {
                         : t('radarAmountUnpriced')}
                     </div>
                     {offer.amountText && (
-                      <div
-                        className="max-w-[9rem] truncate text-size-badge text-muted-foreground"
-                        title={offer.amountText}
-                      >
-                        {offer.amountText}
-                      </div>
+                      <Tooltip content={offer.amountText}>
+                        <div className="max-w-[9rem] truncate text-size-badge text-muted-foreground">
+                          {offer.amountText}
+                        </div>
+                      </Tooltip>
                     )}
                   </div>
                 </div>
@@ -771,12 +768,11 @@ export function FreeTokenRadar() {
                     <div className="truncate text-size-badge text-muted-foreground">
                       {offer.provider}
                     </div>
-                    <h3
-                      className="truncate text-label font-semibold line-through"
-                      title={offer.title}
-                    >
-                      {offer.title}
-                    </h3>
+                    <Tooltip content={offer.title}>
+                      <h3 className="truncate text-label font-semibold line-through">
+                        {offer.title}
+                      </h3>
+                    </Tooltip>
                   </div>
                   <span className="shrink-0 rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {t('radarEndedTag')}

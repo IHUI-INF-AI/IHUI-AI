@@ -28,6 +28,7 @@ import { buildResultCsv } from './copy-result-csv'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
 
 const EXAMPLES = ['上周关于预算聊了什么', '最近3天客户投诉了哪些问题', '这个月谁最活跃']
 
@@ -237,14 +238,15 @@ export default function AskPanel({ accountId }: { accountId: string }) {
               )}
               提问
             </Button>
-            <Button
-              variant={useSql ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setUseSql((value) => !value)}
-              title="让模型写一条只读查询：只能读本账号消息，不能写库，最多回 50 行"
-            >
-              {useSql ? '已开启：让 AI 写查询（只读）' : '让 AI 写查询（只读）'}
-            </Button>
+            <Tooltip content={'让模型写一条只读查询：只能读本账号消息，不能写库，最多回 50 行'}>
+              <Button
+                variant={useSql ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setUseSql((value) => !value)}
+              >
+                {useSql ? '已开启：让 AI 写查询（只读）' : '让 AI 写查询（只读）'}
+              </Button>
+            </Tooltip>
             {EXAMPLES.map((example) => (
               <Button key={example} variant="ghost" size="sm" onClick={() => setQuestion(example)}>
                 {example}

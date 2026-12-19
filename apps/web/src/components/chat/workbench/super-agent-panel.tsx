@@ -18,6 +18,7 @@ import { Bot, CircleCheck, CirclePause, X } from 'lucide-react'
 import { Badge, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useSuperAgentPanel } from '@/components/chat/workbench/use-super-agent-panel'
+import { Tooltip } from '@/components/feedback'
 
 // 完整字面量键(动态拼键会被 i18n 扫描面漏判)
 const PERSON_ACTION_KEYS: Record<'delivery' | 'review' | 'answer' | 'blocked' | 'failed', string> =
@@ -78,9 +79,9 @@ export function SuperAgentPanel() {
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-label" title={row.scope}>
-                  {row.scope}
-                </p>
+                <Tooltip content={row.scope}>
+                  <p className="truncate text-label">{row.scope}</p>
+                </Tooltip>
                 <p className="truncate text-size-caption text-muted-foreground">
                   {row.stage.stage === 'person'
                     ? t(PERSON_ACTION_KEYS[row.stage.action])
@@ -88,18 +89,21 @@ export function SuperAgentPanel() {
                   {row.attention ? ` · ${row.attention}` : ''}
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                disabled={busy}
-                onClick={() => void stop(row.ticketId)}
-                className="shrink-0 gap-1 px-2"
-                title={t('superAgentStop')}
-                aria-label={t('superAgentStop')}
-              >
-                <X className="h-3.5 w-3.5" aria-hidden />
-              </Button>
+              <Tooltip content={t('superAgentStop')}>
+                <span className="inline-flex">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    disabled={busy}
+                    onClick={() => void stop(row.ticketId)}
+                    className="shrink-0 gap-1 px-2"
+                    aria-label={t('superAgentStop')}
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                  </Button>
+                </span>
+              </Tooltip>
             </div>
           ))}
 
@@ -115,9 +119,9 @@ export function SuperAgentPanel() {
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-label" title={rec.text}>
-                  {rec.text}
-                </p>
+                <Tooltip content={rec.text}>
+                  <p className="truncate text-label">{rec.text}</p>
+                </Tooltip>
                 {rec.decision ? (
                   <Badge
                     variant={rec.decision.verdict === 'act' ? 'secondary' : 'outline'}

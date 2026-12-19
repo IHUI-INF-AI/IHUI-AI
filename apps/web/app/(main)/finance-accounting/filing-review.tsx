@@ -22,6 +22,7 @@ import { FileCheck2 } from 'lucide-react'
 import { api, FIN_RESOURCE, type FinClient } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
 
 interface ReturnRow {
   id: string
@@ -153,9 +154,9 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       key: 'reviewRemark',
       title: t('filingReviewRemark'),
       render: (r) => (
-        <span className="block max-w-56 truncate" title={r.reviewRemark ?? ''}>
-          {r.reviewRemark ?? '-'}
-        </span>
+        <Tooltip content={r.reviewRemark ?? ''}>
+          <span className="block max-w-56 truncate">{r.reviewRemark ?? '-'}</span>
+        </Tooltip>
       ),
     },
     {

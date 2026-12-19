@@ -8,7 +8,23 @@ import {} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Check, Download, Edit, Input, Label, Plus, RotateCcw, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Trash2, X } from '@ihui/ui-react'
+import {
+  Button,
+  Check,
+  Download,
+  Edit,
+  Input,
+  Label,
+  Plus,
+  RotateCcw,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Trash2,
+  X,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data'
@@ -24,6 +40,7 @@ import {
 } from './types'
 import type { useWithdrawalDetail } from './useWithdrawalDetail'
 import { formatDate } from '@/lib/date-utils'
+import { Tooltip } from '@/components/feedback'
 
 type Props = ReturnType<typeof useWithdrawalDetail>
 
@@ -99,20 +116,18 @@ export function WithdrawalDetailTable(props: Props) {
             {t(STATUS_LABEL[w.status])}
           </span>
           {(w.status === 'failed' || w.status === 'rejected') && w.notes && (
-            <p
-              className="mt-1 max-w-[180px] truncate text-label text-muted-foreground"
-              title={w.notes}
-            >
-              {w.notes}
-            </p>
+            <Tooltip content={w.notes}>
+              <p className="mt-1 max-w-[180px] truncate text-label text-muted-foreground">
+                {w.notes}
+              </p>
+            </Tooltip>
           )}
           {w.returnReference && (
-            <p
-              className="mt-1 max-w-[180px] truncate text-label text-muted-foreground"
-              title={w.returnReference}
-            >
-              {t('withdrawals.detail.fail.returnReference')}: {w.returnReference}
-            </p>
+            <Tooltip content={w.returnReference}>
+              <p className="mt-1 max-w-[180px] truncate text-label text-muted-foreground">
+                {t('withdrawals.detail.fail.returnReference')}: {w.returnReference}
+              </p>
+            </Tooltip>
           )}
         </>
       ),

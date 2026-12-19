@@ -402,22 +402,24 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
           不挡字符计数(字符计数在 bottom-2)。 */}
         {text.length > 0 && (
           <Tooltip content={t('clearInputTitle')}>
-            <Button
-              size="icon-3xs"
-              aria-label={t('clearInputAriaLabel')}
-              onClick={onClear}
-              disabled={isStreaming}
-              className={cn(
-                // bg-card:悬浮在正文上时用卡片底色遮住其后的文字,避免图标和文字叠在一起
-                'absolute right-6 top-1 bg-card',
-                'transition-opacity',
-                'opacity-0 hover:bg-accent hover:text-accent-foreground',
-                'group-hover:opacity-100 touch-reveal focus-visible:opacity-100',
-              )}
-              variant="icon-muted"
-            >
-              <Brush aria-hidden="true" />
-            </Button>
+            <span className="absolute right-6 top-1 inline-flex">
+              <Button
+                size="icon-3xs"
+                aria-label={t('clearInputAriaLabel')}
+                onClick={onClear}
+                disabled={isStreaming}
+                className={cn(
+                  // bg-card:悬浮到正文上时用卡片底色遮住其后的文字,避免图标和文字叠在一起
+                  'bg-card',
+                  'transition-opacity',
+                  'opacity-0 hover:bg-accent hover:text-accent-foreground',
+                  'group-hover:opacity-100 touch-reveal focus-visible:opacity-100',
+                )}
+                variant="icon-muted"
+              >
+                <Brush aria-hidden="true" />
+              </Button>
+            </span>
           </Tooltip>
         )}
         {/* 字符计数(2026-09-30 立):空输入时不渲染 —— 对齐统一规范

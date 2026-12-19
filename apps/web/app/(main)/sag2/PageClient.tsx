@@ -36,6 +36,7 @@ import {
   type Sag2Status as Sag2StatusData,
 } from '@/api/sag2-lexical'
 import { Highlighted } from '@/components/search/highlighted'
+import { Tooltip } from '@/components/feedback'
 
 type Mode = 'quick' | 'deep'
 
@@ -272,22 +273,25 @@ export default function PageClient({
         {/* 抽取能力：栅格化与 OCR 是两件事，缺哪个报哪个（后端 原样上报，前端不改写）。 */}
         {status?.extractors ? (
           <>
-            <span
-              className={PROBE_CLASS}
-              title={status.extractors.pdf_rasterizer?.reason || 'pdfium'}
-            >
-              {t('extractRaster')}{' '}
-              {status.extractors.pdf_rasterizer?.installed
-                ? status.extractors.pdf_rasterizer.engine
-                : t('missing')}
-            </span>
-            <span className={PROBE_CLASS} title={status.extractors.ocr?.reason || ''}>
-              {t('extractOcr')}{' '}
-              {status.extractors.ocr?.installed ? status.extractors.ocr.engine : t('missing')}
-            </span>
-            <span className={PROBE_CLASS} title={status.extractors.asr?.reason || ''}>
-              {t('extractAsr')} {status.extractors.asr?.installed ? 'whisper' : t('missing')}
-            </span>
+            <Tooltip content={status.extractors.pdf_rasterizer?.reason || 'pdfium'}>
+              <span className={PROBE_CLASS}>
+                {t('extractRaster')}{' '}
+                {status.extractors.pdf_rasterizer?.installed
+                  ? status.extractors.pdf_rasterizer.engine
+                  : t('missing')}
+              </span>
+            </Tooltip>
+            <Tooltip content={status.extractors.ocr?.reason || ''}>
+              <span className={PROBE_CLASS}>
+                {t('extractOcr')}{' '}
+                {status.extractors.ocr?.installed ? status.extractors.ocr.engine : t('missing')}
+              </span>
+            </Tooltip>
+            <Tooltip content={status.extractors.asr?.reason || ''}>
+              <span className={PROBE_CLASS}>
+                {t('extractAsr')} {status.extractors.asr?.installed ? 'whisper' : t('missing')}
+              </span>
+            </Tooltip>
           </>
         ) : null}
       </header>
@@ -364,12 +368,11 @@ export default function PageClient({
                         key={folder.root}
                         className="flex flex-wrap items-center gap-1.5 rounded bg-background px-2 py-1.5"
                       >
-                        <span
-                          className="font-[weight:inherit] mr-auto truncate text-label text-foreground"
-                          title={folder.root}
-                        >
-                          {folder.root}
-                        </span>
+                        <Tooltip content={folder.root}>
+                          <span className="font-[weight:inherit] mr-auto truncate text-label text-foreground">
+                            {folder.root}
+                          </span>
+                        </Tooltip>
                         <span className={META_CLASS}>
                           {folder.last_scan.changed ?? 0}/{folder.last_scan.scanned ?? 0}
                         </span>

@@ -66,6 +66,7 @@ import {
 } from './client'
 import { cn } from '@/lib/utils'
 import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 type TabKey =
   | 'basic'
@@ -652,22 +653,25 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       {analytics.trend.map((point) => {
                         const max = Math.max(1, ...analytics.trend.map((item) => item.count))
                         return (
-                          <div
-                            key={point.date}
-                            className="flex min-w-0 flex-1 flex-col items-center gap-1"
-                            title={`${point.date}：${point.count} 条`}
-                          >
+                          <Tooltip content={`${point.date}：${point.count} 条`}>
                             <div
-                              className={cn(
-                                'w-full rounded-t-md',
-                                point.count > 0
-                                  ? 'bg-[var(--gen-primary,#0f766e)]'
-                                  : 'bg-slate-100',
-                              )}
-                              style={{ height: `${Math.max(4, (point.count / max) * 100)}%` }}
-                            />
-                            <span className="text-badge text-slate-400">{point.date.slice(5)}</span>
-                          </div>
+                              key={point.date}
+                              className="flex min-w-0 flex-1 flex-col items-center gap-1"
+                            >
+                              <div
+                                className={cn(
+                                  'w-full rounded-t-md',
+                                  point.count > 0
+                                    ? 'bg-[var(--gen-primary,#0f766e)]'
+                                    : 'bg-slate-100',
+                                )}
+                                style={{ height: `${Math.max(4, (point.count / max) * 100)}%` }}
+                              />
+                              <span className="text-badge text-slate-400">
+                                {point.date.slice(5)}
+                              </span>
+                            </div>
+                          </Tooltip>
                         )
                       })}
                     </div>

@@ -21,6 +21,7 @@ import { toast } from 'sonner'
 import { RESOURCE, api } from './helpers'
 import type { HrEmployee, ListData } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
 
 const DAILY = '/api/hr-daily'
 const field =
@@ -145,9 +146,9 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       key: 'reason',
       title: t('colReason'),
       render: (r) => (
-        <span className="block max-w-64 truncate" title={r.reason}>
-          {r.reason}
-        </span>
+        <Tooltip content={r.reason}>
+          <span className="block max-w-64 truncate">{r.reason}</span>
+        </Tooltip>
       ),
     },
     {

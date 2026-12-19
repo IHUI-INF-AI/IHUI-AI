@@ -19,6 +19,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { MessageCircle } from 'lucide-react'
+import { Tooltip } from '@/components/feedback'
 
 /** 只取本组件用得到的字段，避免把整份 store 类型拖进消息列表。 */
 export interface AgentLinkToolCall {
@@ -117,25 +118,26 @@ function MasterAgentLinksImpl({ toolCalls }: { toolCalls?: readonly AgentLinkToo
       {links.map((link) => {
         const label = link.displayName || t('fallbackAgentName')
         return (
-          <a
-            key={link.id}
-            href={`/master?talk=${encodeURIComponent(link.id)}`}
-            data-testid="master-agent-link"
-            data-agent-id={link.id}
-            title={t('talkWithAgent', { name: label })}
-            onClick={(event) => {
-              if (!onMasterPage()) return
-              // 在驾驶舱里就地叫起单聊抽屉，不整页刷新；其余页面走既有 ?talk= 直达入口。
-              event.preventDefault()
-              window.dispatchEvent(
-                new CustomEvent('master:talk-definition', { detail: { id: link.id } }),
-              )
-            }}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
-          >
-            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-            <span>{label}</span>
-          </a>
+          <Tooltip content={t('talkWithAgent', { name: label })}>
+            <a
+              key={link.id}
+              href={`/master?talk=${encodeURIComponent(link.id)}`}
+              data-testid="master-agent-link"
+              data-agent-id={link.id}
+              onClick={(event) => {
+                if (!onMasterPage()) return
+                // 在驾驶舱里就地叫起单聊抽屉，不整页刷新；其余页面走既有 ?talk= 直达入口。
+                event.preventDefault()
+                window.dispatchEvent(
+                  new CustomEvent('master:talk-definition', { detail: { id: link.id } }),
+                )
+              }}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+            >
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>{label}</span>
+            </a>
+          </Tooltip>
         )
       })}
     </div>

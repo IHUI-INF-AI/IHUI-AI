@@ -37,6 +37,7 @@ import {
 } from '../account-pool-shared'
 import { importRelayAccounts, providerFromPayload } from '../account-import'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 导入账号弹窗(2026-12-12 从 3000 行页面抽出)
@@ -185,9 +186,9 @@ export function ImportAccountDialog({
       key: 'reason',
       title: '原因',
       render: (it) => (
-        <span className="block max-w-[16rem] truncate" title={it.reason ?? undefined}>
-          {it.reason ?? '-'}
-        </span>
+        <Tooltip content={it.reason ?? undefined}>
+          <span className="block max-w-[16rem] truncate">{it.reason ?? '-'}</span>
+        </Tooltip>
       ),
     },
   ]

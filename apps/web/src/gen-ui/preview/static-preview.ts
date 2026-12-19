@@ -40,7 +40,9 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>): strin
     case 'code':
       return `<code>${esc(raw)}</code>`
     case 'truncate':
-      return `<span class="truncate" title="${esc(raw)}">${esc(raw)}</span>`
+      // 统一悬停提示:独立预览页没有 React Tooltip,用 data-tooltip + 下方同规格 CSS 气泡,
+      // 不再用浏览器原生 title(样式/延迟与站内不一致)。
+      return `<span class="truncate" data-tooltip="${esc(raw)}" tabindex="0">${esc(raw)}</span>`
     case 'badge': {
       const text = column.valueLabels?.[String(raw)] ?? String(raw)
       return `<span class="badge">${esc(text)}</span>`
@@ -95,7 +97,11 @@ code{background:var(--muted-bg);border-radius:var(--radius-xs);padding:2px 6px;f
 .badge-off{color:var(--muted-fg)}
 .muted{color:var(--muted-fg)}
 .num{font-variant-numeric:tabular-nums}
-.truncate{display:block;max-width:34ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted-fg)}
+.truncate{position:relative;display:block;max-width:34ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted-fg)}
+.truncate:hover::after,.truncate:focus-visible::after{content:attr(data-tooltip);position:absolute;left:0;bottom:calc(100% + 4px);z-index:10;
+  width:max-content;max-width:min(24rem,80vw);white-space:normal;overflow-wrap:anywhere;pointer-events:none;
+  padding:6px 12px;border:1px solid rgba(15,23,42,.2);border-radius:6px;background:#fff;color:var(--fg);
+  font-size:12px;line-height:1.4;text-align:left;box-shadow:0 4px 12px rgba(15,23,42,.12)}
 .row-actions{display:flex;gap:4px;justify-content:flex-end}
 .row-actions .btn{height:28px;padding:0 8px;font-size:12px}
 .row-actions .danger{color:var(--destructive)}

@@ -29,6 +29,7 @@ import { FileVersionHistory } from './file-version-history'
 import { UniversalFilePreview } from './universal-file-preview'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { formatFileSize } from '@ihui/shared/utils/format'
+import { Tooltip } from '@/components/feedback'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /**
@@ -202,109 +203,126 @@ export function FileViewerDialog({ target, onClose, annotations }: Props) {
                   </span>
                   {size > 0 ? <span className="tabular-nums">{formatBytes(size)}</span> : null}
                   {target.subtitle ? (
-                    <span className="max-w-[40ch] truncate" title={target.subtitle}>
-                      {target.subtitle}
-                    </span>
+                    <Tooltip content={target.subtitle}>
+                      <span className="max-w-[40ch] truncate">{target.subtitle}</span>
+                    </Tooltip>
                   ) : null}
                 </div>
               ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {aiAvailable ? (
-                <Button
-                  variant={panel === 'ai' ? 'secondary' : 'ghost'}
-                  size="sm"
-                  disabled={!blob}
-                  onClick={() => setPanel((value) => (value === 'ai' ? null : 'ai'))}
-                  aria-label={t('aiAnalyze')}
-                  title={t('aiAnalyze')}
-                  className="gap-1.5"
-                >
-                  <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="font-[weight:inherit] hidden text-label sm:inline">
-                    {t('aiAnalyze')}
+                <Tooltip content={t('aiAnalyze')}>
+                  <span className="inline-flex">
+                    <Button
+                      variant={panel === 'ai' ? 'secondary' : 'ghost'}
+                      size="sm"
+                      disabled={!blob}
+                      onClick={() => setPanel((value) => (value === 'ai' ? null : 'ai'))}
+                      aria-label={t('aiAnalyze')}
+                      className="gap-1.5"
+                    >
+                      <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                      <span className="font-[weight:inherit] hidden text-label sm:inline">
+                        {t('aiAnalyze')}
+                      </span>
+                    </Button>
                   </span>
-                </Button>
+                </Tooltip>
               ) : null}
               {aiAvailable ? (
-                <Button
-                  variant={panel === 'revision' ? 'secondary' : 'ghost'}
-                  size="sm"
-                  disabled={!blob}
-                  onClick={() => setPanel((value) => (value === 'revision' ? null : 'revision'))}
-                  aria-label={t('aiRevise')}
-                  title={t('aiRevise')}
-                  className="gap-1.5"
-                >
-                  <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="font-[weight:inherit] hidden text-label sm:inline">
-                    {t('aiRevise')}
+                <Tooltip content={t('aiRevise')}>
+                  <span className="inline-flex">
+                    <Button
+                      variant={panel === 'revision' ? 'secondary' : 'ghost'}
+                      size="sm"
+                      disabled={!blob}
+                      onClick={() =>
+                        setPanel((value) => (value === 'revision' ? null : 'revision'))
+                      }
+                      aria-label={t('aiRevise')}
+                      className="gap-1.5"
+                    >
+                      <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                      <span className="font-[weight:inherit] hidden text-label sm:inline">
+                        {t('aiRevise')}
+                      </span>
+                    </Button>
                   </span>
-                </Button>
+                </Tooltip>
               ) : null}
               {target?.fileId ? (
-                <Button
-                  variant={panel === 'versions' ? 'secondary' : 'ghost'}
-                  size="sm"
-                  onClick={() => setPanel((value) => (value === 'versions' ? null : 'versions'))}
-                  aria-label={t('versionHistory')}
-                  title={t('versionHistory')}
-                  className="gap-1.5"
-                >
-                  <History className="h-4 w-4" />
-                  <span className="font-[weight:inherit] hidden text-label sm:inline">
-                    {t('versionHistory')}
-                  </span>
-                </Button>
+                <Tooltip content={t('versionHistory')}>
+                  <Button
+                    variant={panel === 'versions' ? 'secondary' : 'ghost'}
+                    size="sm"
+                    onClick={() => setPanel((value) => (value === 'versions' ? null : 'versions'))}
+                    aria-label={t('versionHistory')}
+                    className="gap-1.5"
+                  >
+                    <History className="h-4 w-4" />
+                    <span className="font-[weight:inherit] hidden text-label sm:inline">
+                      {t('versionHistory')}
+                    </span>
+                  </Button>
+                </Tooltip>
               ) : null}
               {aiAvailable ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={!blob}
-                  onClick={continueInChat}
-                  aria-label={t('aiContinueChat')}
-                  title={t('aiContinueChat')}
-                  className="gap-1.5"
-                >
-                  <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="font-[weight:inherit] hidden text-label sm:inline">
-                    {t('aiContinueChat')}
+                <Tooltip content={t('aiContinueChat')}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={!blob}
+                      onClick={continueInChat}
+                      aria-label={t('aiContinueChat')}
+                      className="gap-1.5"
+                    >
+                      <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                      <span className="font-[weight:inherit] hidden text-label sm:inline">
+                        {t('aiContinueChat')}
+                      </span>
+                    </Button>
                   </span>
-                </Button>
+                </Tooltip>
               ) : null}
               {annotations?.onOpen ? (
+                <Tooltip content={'文档批注'}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={annotations.onOpen}
+                    aria-label="文档批注"
+                    className="gap-1.5"
+                  >
+                    <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                    <span className="font-[weight:inherit] hidden text-label sm:inline">批注</span>
+                  </Button>
+                </Tooltip>
+              ) : null}
+              <Tooltip content={t('download')}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={!url}
+                    onClick={download}
+                    aria-label={t('download')}
+                  >
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </span>
+              </Tooltip>
+              <Tooltip content={expanded ? t('exitFullscreen') : t('fullscreen')}>
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={annotations.onOpen}
-                  aria-label="文档批注"
-                  title="文档批注"
-                  className="gap-1.5"
+                  onClick={() => setExpanded((v) => !v)}
+                  aria-label={expanded ? t('exitFullscreen') : t('fullscreen')}
                 >
-                  <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="font-[weight:inherit] hidden text-label sm:inline">批注</span>
+                  {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                 </Button>
-              ) : null}
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={!url}
-                onClick={download}
-                aria-label={t('download')}
-                title={t('download')}
-              >
-                <Download className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setExpanded((v) => !v)}
-                aria-label={expanded ? t('exitFullscreen') : t('fullscreen')}
-                title={expanded ? t('exitFullscreen') : t('fullscreen')}
-              >
-                {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-              </Button>
+              </Tooltip>
             </div>
           </div>
         </DialogHeader>

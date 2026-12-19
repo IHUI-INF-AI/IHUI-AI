@@ -48,6 +48,7 @@ import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { ScanLoginDialog } from '../accounts/ScanLoginDialog'
 import { PageShell } from '@/components/common'
+import { Tooltip } from '@/components/feedback'
 
 type KeeperStatus = {
   enabled: boolean
@@ -219,7 +220,9 @@ export default function AccountPoolPage() {
       if (!r.success) throw new Error(r.error || t('probeFailed'))
       const items = r.data?.items ?? []
       const ok = items.filter((i) => i.ok).length
-      toast.success(t('probeDone', { platform: poolName(pool.platform, t), ok, total: items.length }))
+      toast.success(
+        t('probeDone', { platform: poolName(pool.platform, t), ok, total: items.length }),
+      )
       await load()
       if (expanded[pool.poolId]) {
         const d = await getPublishPool(pool.poolId)
@@ -254,18 +257,14 @@ export default function AccountPoolPage() {
         <div className="flex items-start gap-3">
           <div>
             <h1 className="text-display font-semibold tracking-tight">{t('pageTitle')}</h1>
-            <p className="font-[weight:inherit] page-subtitle">
-              {t('pageSubtitle')}
-            </p>
+            <p className="font-[weight:inherit] page-subtitle">{t('pageSubtitle')}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div
             className={cn(
               'font-[weight:inherit] flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label',
-              keeper?.active
-                ? 'bg-emerald-50 text-emerald-700'
-                : 'bg-amber-50 text-amber-700',
+              keeper?.active ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700',
             )}
           >
             <Activity className="h-3.5 w-3.5" />
@@ -340,9 +339,7 @@ export default function AccountPoolPage() {
                           </span>
                         </div>
                         <div className="font-[weight:inherit] mt-1 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
-                          <span>
-                            {t('healthyRatio', { ok: pool.healthy, total: pool.total })}
-                          </span>
+                          <span>{t('healthyRatio', { ok: pool.healthy, total: pool.total })}</span>
                           <span>{t('reauthCount', { n: pool.reauthRequired })}</span>
                           <span>{t('probeInterval', { n: pool.probeIntervalMinutes })}</span>
                           <span>
@@ -412,19 +409,26 @@ export default function AccountPoolPage() {
                                 ) : null}
                               </div>
                               <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-size-caption text-muted-foreground">
-                                <span>{t('lastOnline', { when: relative(member.session.lastOkAt, t) })}</span>
+                                <span>
+                                  {t('lastOnline', { when: relative(member.session.lastOkAt, t) })}
+                                </span>
                                 <span className="inline-flex items-center gap-1">
                                   <Clock3 className="h-3 w-3" />{' '}
-                                  {t('nextProbe', { when: fmt(member.session.nextProbeAt, locale) })}
+                                  {t('nextProbe', {
+                                    when: fmt(member.session.nextProbeAt, locale),
+                                  })}
                                 </span>
-                                <span>{t('consecutiveFailures', { n: member.session.consecutiveFailures })}</span>
+                                <span>
+                                  {t('consecutiveFailures', {
+                                    n: member.session.consecutiveFailures,
+                                  })}
+                                </span>
                                 {member.session.lastError ? (
-                                  <span
-                                    className="max-w-[420px] truncate text-rose-600"
-                                    title={member.session.lastError}
-                                  >
-                                    {member.session.lastError}
-                                  </span>
+                                  <Tooltip content={member.session.lastError}>
+                                    <span className="max-w-[420px] truncate text-rose-600">
+                                      {member.session.lastError}
+                                    </span>
+                                  </Tooltip>
                                 ) : null}
                               </div>
                             </div>
@@ -456,7 +460,9 @@ export default function AccountPoolPage() {
                                 }
                               >
                                 <QrCode className="mr-1 h-3.5 w-3.5" />
-                                {member.session.status === 'reauth_required' ? t('relogin') : t('rescan')}
+                                {member.session.status === 'reauth_required'
+                                  ? t('relogin')
+                                  : t('rescan')}
                               </Button>
                             </div>
                           </div>

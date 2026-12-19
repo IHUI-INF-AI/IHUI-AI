@@ -48,6 +48,7 @@ import {
 } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
 import { Button, TapTarget } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 const KIND_COLOR: Record<BrowserPipStatusKind, string> = {
   connecting: '#9aa3af',
@@ -795,14 +796,15 @@ export function AiPipMonitor({
             className="h-1.5 w-1.5 flex-none rounded-full"
             style={{ background: KIND_COLOR[status.kind] }}
           />
-          <span
-            data-tauri-drag-region
-            className="min-w-0 flex-1 truncate text-size-caption font-medium tracking-wide"
-            style={{ color: KIND_COLOR[status.kind] }}
-            title={statusLabel}
-          >
-            {statusLabel}
-          </span>
+          <Tooltip content={statusLabel}>
+            <span
+              data-tauri-drag-region
+              className="min-w-0 flex-1 truncate text-size-caption font-medium tracking-wide"
+              style={{ color: KIND_COLOR[status.kind] }}
+            >
+              {statusLabel}
+            </span>
+          </Tooltip>
         </div>
         <div className="flex flex-none items-center gap-0.5">
           <span className="inline-flex h-5 items-center gap-1 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.04] px-1.5 text-size-badge text-slate-300">
@@ -888,14 +890,13 @@ export function AiPipMonitor({
                   {taskView.task.goal}
                 </span>
                 {taskView.task.requirements.length > 0 && (
-                  <span
-                    className="truncate text-size-badge leading-tight text-slate-200/80"
-                    title={taskView.task.requirements.join(' · ')}
-                  >
-                    {labels.requirements}
-                    {' · '}
-                    {taskView.task.requirements.join(' · ')}
-                  </span>
+                  <Tooltip content={taskView.task.requirements.join(' · ')}>
+                    <span className="truncate text-size-badge leading-tight text-slate-200/80">
+                      {labels.requirements}
+                      {' · '}
+                      {taskView.task.requirements.join(' · ')}
+                    </span>
+                  </Tooltip>
                 )}
               </span>
               <span className="flex-none text-size-badge tabular-nums text-slate-400">
@@ -909,12 +910,11 @@ export function AiPipMonitor({
                 <span className="flex-none text-size-badge uppercase tracking-[0.18em] text-slate-500">
                   {labels.task}
                 </span>
-                <span
-                  className="min-w-0 flex-1 truncate text-size-caption font-medium leading-snug text-slate-200"
-                  title={taskView.task.goal}
-                >
-                  {taskView.task.goal}
-                </span>
+                <Tooltip content={taskView.task.goal}>
+                  <span className="min-w-0 flex-1 truncate text-size-caption font-medium leading-snug text-slate-200">
+                    {taskView.task.goal}
+                  </span>
+                </Tooltip>
                 <span className="flex-none text-size-badge tabular-nums text-slate-500">
                   {labels.checkpointProgress(taskView.done, taskView.total)}
                 </span>
@@ -930,14 +930,13 @@ export function AiPipMonitor({
                 </TapTarget>
               </div>
               {taskView.task.requirements.length > 0 && (
-                <div
-                  className="mt-0.5 truncate text-size-badge leading-snug text-slate-400"
-                  title={taskView.task.requirements.join(' · ')}
-                >
-                  <span className="text-slate-500">{labels.requirements}</span>
-                  {' · '}
-                  {taskView.task.requirements.join(' · ')}
-                </div>
+                <Tooltip content={taskView.task.requirements.join(' · ')}>
+                  <div className="mt-0.5 truncate text-size-badge leading-snug text-slate-400">
+                    <span className="text-slate-500">{labels.requirements}</span>
+                    {' · '}
+                    {taskView.task.requirements.join(' · ')}
+                  </div>
+                </Tooltip>
               )}
               <div className="mt-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap text-size-badge leading-none">
                 {taskView.task.checkpoints.map((cp) => {
@@ -982,12 +981,11 @@ export function AiPipMonitor({
                 {labels.continueLabel}
               </Button>
             )}
-            <span
-              className="min-w-0 flex-1 truncate text-size-badge text-slate-400/85"
-              title={currentUrl}
-            >
-              {currentUrl || labels.title}
-            </span>
+            <Tooltip content={currentUrl}>
+              <span className="min-w-0 flex-1 truncate text-size-badge text-slate-400/85">
+                {currentUrl || labels.title}
+              </span>
+            </Tooltip>
             <Button
               size="xs"
               variant="outline"

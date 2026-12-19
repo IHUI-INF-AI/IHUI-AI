@@ -23,6 +23,7 @@ import { Layers, Loader2, Sparkles, Stamp } from 'lucide-react'
 import { listFreeTokenCards, type FreeTokenCard, type FreeTokenCardLevel } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
+import { Tooltip } from '@/components/feedback'
 
 /** 等级 → 卡面样式（纸卡最素，闪卡紫金双环）。 */
 const LEVEL_CARD: Record<FreeTokenCardLevel, string> = {
@@ -171,12 +172,11 @@ export function FreeTokenCards() {
               )}
             >
               <div className="truncate text-size-badge text-muted-foreground">{card.provider}</div>
-              <div
-                className="mt-0.5 line-clamp-2 min-h-[2.4em] text-label font-semibold"
-                title={card.title}
-              >
-                {card.title}
-              </div>
+              <Tooltip content={card.title}>
+                <div className="mt-0.5 line-clamp-2 min-h-[2.4em] text-label font-semibold">
+                  {card.title}
+                </div>
+              </Tooltip>
               <div className="mt-2 flex items-end justify-between">
                 <span className="text-size-badge text-muted-foreground">
                   {card.amountCents > 0 ? `¥${fmtYuan(card.amountCents)}` : card.amountText || '—'}

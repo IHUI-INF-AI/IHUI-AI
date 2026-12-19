@@ -31,6 +31,7 @@ import {
   type MatchPhoneResult,
   type ModelsResult,
 } from '../account-pool-shared'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 补全手机号:掩码名账号回填官方绑定全号。
@@ -242,9 +243,9 @@ export function ModelsDialog({
               <div className="max-h-80 space-y-1 overflow-auto rounded-md p-2">
                 {view.result.models.map((m, i) => (
                   <div key={`${m.name}-${i}`} className="flex items-center gap-2 text-body">
-                    <span className="truncate" title={m.id ?? m.name}>
-                      {m.name}
-                    </span>
+                    <Tooltip content={m.id ?? m.name}>
+                      <span className="truncate">{m.name}</span>
+                    </Tooltip>
                     {m.idTruncated ? (
                       <span className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                         ID 截断

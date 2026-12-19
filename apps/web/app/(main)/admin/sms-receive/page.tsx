@@ -69,7 +69,7 @@ import type {
 } from './types'
 import { MAX_AUTO_ROUNDS, type Phase } from './constants'
 import { UsageTag } from './usage-tag'
-
+import { Tooltip } from '@/components/feedback'
 
 export default function SmsReceivePage() {
   const { confirm, ConfirmDialogRenderer } = useConfirm()
@@ -835,9 +835,9 @@ export default function SmsReceivePage() {
                         <span className="text-label text-muted-foreground">关键词:{h.keyword}</span>
                       )}
                     </div>
-                    <p className="mt-1 truncate text-label text-muted-foreground" title={h.smsRaw}>
-                      {h.smsRaw}
-                    </p>
+                    <Tooltip content={h.smsRaw}>
+                      <p className="mt-1 truncate text-label text-muted-foreground">{h.smsRaw}</p>
+                    </Tooltip>
                   </div>
                 ))}
               </div>
@@ -942,9 +942,9 @@ export default function SmsReceivePage() {
                             {u.platform && <span className="font-semibold">【{u.platform}】</span>}
                             <UsageTag kind={u.usageKind} />
                           </div>
-                          <p className="mt-1 truncate text-muted-foreground" title={u.text}>
-                            {u.text}
-                          </p>
+                          <Tooltip content={u.text}>
+                            <p className="mt-1 truncate text-muted-foreground">{u.text}</p>
+                          </Tooltip>
                         </div>
                       ))}
                     </div>
@@ -972,9 +972,9 @@ export default function SmsReceivePage() {
                                 {new Date(u.firstSeenAt).toLocaleString('zh-CN', { hour12: false })}
                               </span>
                             </div>
-                            <p className="mt-1 truncate text-muted-foreground" title={u.text}>
-                              {u.text}
-                            </p>
+                            <Tooltip content={u.text}>
+                              <p className="mt-1 truncate text-muted-foreground">{u.text}</p>
+                            </Tooltip>
                           </div>
                         ))}
                       </div>

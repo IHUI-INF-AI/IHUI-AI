@@ -20,6 +20,7 @@ import {
   type QuestEntry,
   type QuestStatus,
 } from '@/stores/quests'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * MyQuestsBoard — 票77(2026-10-18)「My Quests 跨 workspace 全局看板」前端切片。
@@ -75,12 +76,11 @@ function QuestRow({
   return (
     <div data-testid={`my-quests-row-${quest.goalId}`} className="space-y-1 rounded-md px-2 py-1.5">
       <div className="flex items-center gap-1.5">
-        <span
-          className="font-[weight:inherit] min-w-0 flex-1 truncate text-label"
-          title={quest.text}
-        >
-          {quest.text}
-        </span>
+        <Tooltip content={quest.text}>
+          <span className="font-[weight:inherit] min-w-0 flex-1 truncate text-label">
+            {quest.text}
+          </span>
+        </Tooltip>
         <span
           data-testid={`my-quests-status-${quest.goalId}`}
           className={cn(

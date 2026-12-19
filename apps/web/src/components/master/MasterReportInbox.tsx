@@ -31,6 +31,7 @@ import type { MasterReportInboxProps } from './master-report-inbox-model'
 import { useMasterReportBatch } from './use-master-report-batch'
 import { useMasterReportClipboard } from './use-master-report-clipboard'
 import { useMasterReportInbox } from './use-master-report-inbox'
+import { Tooltip } from '@/components/feedback'
 
 export type { MasterReportInboxProps }
 
@@ -75,12 +76,11 @@ export function MasterReportInbox({
             {v.unread > 99 ? '99+' : v.unread}
           </span>
         ) : v.pendingCount > 0 ? (
-          <span
-            title={`${v.pendingCount} 条待处理`}
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red"
-          >
-            {v.pendingCount > 99 ? '99+' : v.pendingCount}
-          </span>
+          <Tooltip content={`${v.pendingCount} 条待处理`}>
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red">
+              {v.pendingCount > 99 ? '99+' : v.pendingCount}
+            </span>
+          </Tooltip>
         ) : null}
       </TapTarget>
 

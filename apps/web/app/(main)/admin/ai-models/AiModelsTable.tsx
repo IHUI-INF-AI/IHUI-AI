@@ -153,14 +153,15 @@ export function AiModelsTable({
       title: '名称',
       render: (item) => (
         <>
-          <button
-            type="button"
-            className="text-left font-medium text-foreground underline-offset-2 hover:underline"
-            onClick={() => onInspect(item.id)}
-            title="打开模型级遥测与调用明细"
-          >
-            {item.name}
-          </button>
+          <Tooltip content={'打开模型级遥测与调用明细'}>
+            <button
+              type="button"
+              className="text-left font-medium text-foreground underline-offset-2 hover:underline"
+              onClick={() => onInspect(item.id)}
+            >
+              {item.name}
+            </button>
+          </Tooltip>
           {(nameCounts.get(item.name) ?? 0) > 1 && (
             <div className="mt-0.5 font-mono text-size-caption text-muted-foreground">
               {endpointHost(item.baseUrl)}

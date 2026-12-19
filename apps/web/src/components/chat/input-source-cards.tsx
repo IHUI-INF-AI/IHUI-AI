@@ -30,6 +30,7 @@ import {
   type UndoVariant,
 } from '@ihui/shared/chat/input-sources'
 import { TapTarget } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 // ---------------------------------------------------------------------------
 // ① 智能快照卡
@@ -94,11 +95,14 @@ export function SnapshotSourceCard({
         </p>
       ) : null}
       {onToggle && view.actionKey ? (
-        <Button variant="secondary" size="xs"
-  type="button"
-  onClick={onToggle}
-  data-action={view.actionKey} className="self-start"
->
+        <Button
+          variant="secondary"
+          size="xs"
+          type="button"
+          onClick={onToggle}
+          data-action={view.actionKey}
+          className="self-start"
+        >
           {t(view.actionKey)}
         </Button>
       ) : null}
@@ -214,13 +218,14 @@ export function MemoryRefCard({
     >
       <div className="flex items-center gap-1.5 text-label text-muted-foreground">
         <Bookmark className="h-3.5 w-3.5 shrink-0" />
-        <span
-          data-memory-ref-count={refs.values.count}
-          data-memory-ref-empty={refs.empty ? 'true' : 'false'}
-          title={refs.tooltipKey ? t(refs.tooltipKey) : undefined}
-        >
-          {t(refs.labelKey, { count: refs.values.count })}
-        </span>
+        <Tooltip content={refs.tooltipKey ? t(refs.tooltipKey) : undefined}>
+          <span
+            data-memory-ref-count={refs.values.count}
+            data-memory-ref-empty={refs.empty ? 'true' : 'false'}
+          >
+            {t(refs.labelKey, { count: refs.values.count })}
+          </span>
+        </Tooltip>
       </div>
       {goal ? (
         <div

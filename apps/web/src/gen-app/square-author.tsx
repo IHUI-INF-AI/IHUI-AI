@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
 import { getSquareAuthor, toggleFavorite } from './client'
 import type { GenAppSquareAuthor, GenAppSquareItem } from './types'
+import { Tooltip } from '@/components/feedback'
 
 function AuthorAppCard({
   item,
@@ -49,17 +50,18 @@ function AuthorAppCard({
           >
             {item.name}
           </Link>
-          <button
-            type="button"
-            onClick={() => onToggleFavorite(item)}
-            className={cn(
-              'shrink-0 rounded-md p-1.5 transition',
-              item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
-            )}
-            title={item.favorited ? '取消收藏' : '收藏'}
-          >
-            <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
-          </button>
+          <Tooltip content={item.favorited ? '取消收藏' : '收藏'}>
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(item)}
+              className={cn(
+                'shrink-0 rounded-md p-1.5 transition',
+                item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
+              )}
+            >
+              <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
+            </button>
+          </Tooltip>
         </div>
         {item.shortDescription && (
           <p className="font-[weight:inherit] mt-2 line-clamp-2 text-body text-slate-500">

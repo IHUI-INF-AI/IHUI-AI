@@ -22,14 +22,13 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 vi.mock('@/components/data', () => ({
   Badge: ({
     children,
-    title,
     className,
   }: {
     children: React.ReactNode
     title?: string
     className?: string
   }) => (
-    <span data-testid="mock-badge" title={title} className={className}>
+    <span data-testid="mock-badge" className={className}>
       {children}
     </span>
   ),

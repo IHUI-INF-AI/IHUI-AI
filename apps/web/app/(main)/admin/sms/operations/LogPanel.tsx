@@ -34,6 +34,7 @@ import {
 } from './helpers'
 import type { SmsDeliveryLog, SmsLogsResponse } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
 
 const PAGE_SIZE = 20
 const EXPORT_LIMIT = 200
@@ -127,18 +128,20 @@ export function LogPanel() {
       key: 'reason',
       title: t('field.reason'),
       render: (row) => (
-        <span className="block max-w-56 truncate" title={row.reason ?? ''}>
-          {row.reason ?? '-'}
-        </span>
+        <Tooltip content={row.reason ?? ''}>
+          <span className="block max-w-56 truncate">{row.reason ?? '-'}</span>
+        </Tooltip>
       ),
     },
     {
       key: 'request_id',
       title: 'RequestId',
       render: (row) => (
-        <span className="block max-w-40 truncate font-mono text-label" title={row.request_id ?? ''}>
-          {row.request_id ?? '-'}
-        </span>
+        <Tooltip content={row.request_id ?? ''}>
+          <span className="block max-w-40 truncate font-mono text-label">
+            {row.request_id ?? '-'}
+          </span>
+        </Tooltip>
       ),
     },
   ]

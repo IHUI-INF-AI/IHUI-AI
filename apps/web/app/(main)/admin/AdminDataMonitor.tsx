@@ -23,6 +23,7 @@ import {
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 interface VisitSummary {
   summary?: { totalPv: number; totalUv: number; ipCount?: number; memberCount?: number }
@@ -183,9 +184,9 @@ export function AdminDataMonitor() {
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="text-label font-semibold text-muted-foreground">{i + 1}</span>
-                  <span className="truncate" title={p.url}>
-                    {hotPageLabel(p.url)}
-                  </span>
+                  <Tooltip content={p.url}>
+                    <span className="truncate">{hotPageLabel(p.url)}</span>
+                  </Tooltip>
                 </span>
                 <span className="shrink-0 text-muted-foreground">{numFmt.format(p.pv)} 次</span>
               </div>

@@ -426,40 +426,42 @@ export function VoiceNote({
   return (
     <div className="relative" data-testid="voice-note" ref={rootRef}>
       {variant === 'row' ? (
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          data-testid="voice-note-trigger"
-          data-variant="row"
-          aria-label={t('title')}
-          title={t('title')}
-          aria-expanded={open}
-          className={COMPOSER_MENU_ROW_CLASS}
-        >
-          <Mic className={COMPOSER_MENU_ROW_ICON_CLASS} />
-          <span className="min-w-0 flex-1 truncate">{t('title')}</span>
-          <ChevronDown
-            className={cn(
-              COMPOSER_MENU_ROW_CHEVRON_CLASS,
-              open && 'rotate-180 transition-transform',
-            )}
-            aria-hidden
-          />
-        </button>
+        <Tooltip content={t('title')}>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            data-testid="voice-note-trigger"
+            data-variant="row"
+            aria-label={t('title')}
+            aria-expanded={open}
+            className={COMPOSER_MENU_ROW_CLASS}
+          >
+            <Mic className={COMPOSER_MENU_ROW_ICON_CLASS} />
+            <span className="min-w-0 flex-1 truncate">{t('title')}</span>
+            <ChevronDown
+              className={cn(
+                COMPOSER_MENU_ROW_CHEVRON_CLASS,
+                open && 'rotate-180 transition-transform',
+              )}
+              aria-hidden
+            />
+          </button>
+        </Tooltip>
       ) : (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setOpen((v) => !v)}
-          data-testid="voice-note-trigger"
-          aria-label={t('title')}
-          title={t('title')}
-        >
-          <Mic className="h-4 w-4" />
-          {/* 底栏窄档由 globals.css @container 隐藏本标签(仅留麦克风图标),
+        <Tooltip content={t('title')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setOpen((v) => !v)}
+            data-testid="voice-note-trigger"
+            aria-label={t('title')}
+          >
+            <Mic className="h-4 w-4" />
+            {/* 底栏窄档由 globals.css @container 隐藏本标签(仅留麦克风图标),
               无障碍名称不降级:aria-label/title 已提到触发按钮上 */}
-          <span className="voice-note-label">{t('title')}</span>
-        </Button>
+            <span className="voice-note-label">{t('title')}</span>
+          </Button>
+        </Tooltip>
       )}
 
       {open &&

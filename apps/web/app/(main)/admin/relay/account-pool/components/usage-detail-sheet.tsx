@@ -20,6 +20,7 @@ import {
   type UsageData,
 } from '../account-pool-shared'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 调用日志侧滑(2026-12-12 从 3000 行页面抽出)
@@ -78,9 +79,9 @@ export function UsageDetailSheet({
         render: (row) => {
           const text = fmtDetailValue(row[c], fmt)
           return (
-            <span className="block max-w-[12rem] truncate" title={text}>
-              {text}
-            </span>
+            <Tooltip content={text}>
+              <span className="block max-w-[12rem] truncate">{text}</span>
+            </Tooltip>
           )
         },
       })),

@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, Code, FileText, Loader2, Newspaper, Plus, RefreshCw } from 'lucide-react'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { type ChatSkill, type ChatSkillCategory, type ChatSkillInput, createChatSkill, deleteChatSkill, listChatSkills, updateChatSkill } from '@ihui/api-client/endpoints/chat-skills'
 import { type AiSkillMeta, type AiSkillInvokeResponse, type AiSkillsReloadResult, listAiSkills, reloadAiSkills } from '@ihui/api-client/endpoints/ai-skills'
@@ -396,41 +397,47 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         </div>
         <div className="flex items-center gap-0.5">
           {/* 控制帧 `reload_skills`:运行时热重载磁盘上的 SKILL.md(用户改完不必重启服务) */}
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => void handleReloadSkills()}
-            disabled={reloading}
-            title={t('reloadSkillsHint')}
-            aria-label={t('reloadSkills')}
-            data-testid="skill-library-reload"
-            className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
-          >
-            {reloading ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <RefreshCw className="h-3 w-3" />
-            )}
-            <span>{reloading ? t('reloadSkillsRunning') : t('reloadSkills')}</span>
-          </Button>
+          <Tooltip content={t('reloadSkillsHint')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => void handleReloadSkills()}
+                disabled={reloading}
+                aria-label={t('reloadSkills')}
+                data-testid="skill-library-reload"
+                className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
+              >
+                {reloading ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3 w-3" />
+                )}
+                <span>{reloading ? t('reloadSkillsRunning') : t('reloadSkills')}</span>
+              </Button>
+            </span>
+          </Tooltip>
           {/* 控制帧 `reload_plugins`:重扫插件面 + 回灌最新命令列表(与上面「重载技能」分工不同) */}
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => void handleReloadPlugins()}
-            disabled={pluginsReloading}
-            title={t('reloadPluginsHint')}
-            aria-label={t('reloadPlugins')}
-            data-testid="skill-library-reload-plugins"
-            className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
-          >
-            {pluginsReloading ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <RefreshCw className="h-3 w-3" />
-            )}
-            <span>{pluginsReloading ? t('reloadPluginsRunning') : t('reloadPlugins')}</span>
-          </Button>
+          <Tooltip content={t('reloadPluginsHint')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => void handleReloadPlugins()}
+                disabled={pluginsReloading}
+                aria-label={t('reloadPlugins')}
+                data-testid="skill-library-reload-plugins"
+                className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
+              >
+                {pluginsReloading ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3 w-3" />
+                )}
+                <span>{pluginsReloading ? t('reloadPluginsRunning') : t('reloadPlugins')}</span>
+              </Button>
+            </span>
+          </Tooltip>
           {isAuthenticated && (
             <Button
               variant="ghost"

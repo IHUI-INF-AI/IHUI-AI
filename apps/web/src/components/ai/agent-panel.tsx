@@ -31,6 +31,7 @@ import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { Tooltip } from '@/components/feedback'
 interface AgentRow {
   agentId: string
   name: string
@@ -521,16 +522,19 @@ export function AgentPanel() {
                           : t('closed')}
                 </span>
                 <div className="flex items-center gap-1">
-                  <Button
-                    size="icon-3xs"
-                    onClick={handleClear}
-                    disabled={lines.length === 0}
-                    className="border border-line-container text-muted-foreground hover:text-foreground"
-                    title={t('clear')}
-                    variant="icon-muted"
-                  >
-                    <RotateCcw />
-                  </Button>
+                  <Tooltip content={t('clear')}>
+                    <span className="inline-flex">
+                      <Button
+                        size="icon-3xs"
+                        onClick={handleClear}
+                        disabled={lines.length === 0}
+                        className="border border-line-container text-muted-foreground hover:text-foreground"
+                        variant="icon-muted"
+                      >
+                        <RotateCcw />
+                      </Button>
+                    </span>
+                  </Tooltip>
                   <Button
                     type="button"
                     onClick={handleSend}

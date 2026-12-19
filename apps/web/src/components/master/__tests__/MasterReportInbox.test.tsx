@@ -149,10 +149,16 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
         fetchMock.mock.calls.some((call) => String(call[0]).includes('/chat/reports/read')),
       ).toBe(true),
     )
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /值班汇报，1 条待处理/ })).toBeTruthy(),
-    )
-    expect(screen.getByTitle('1 条待处理')).toBeTruthy()
+    const pendingTrigger = await screen.findByRole('button', {
+      name: /值班汇报，1 条待处理/,
+    })
+    // 待处理角标走统一 Tooltip(不再用原生 title):键盘聚焦后气泡展开,无原生 title。
+    const badge = within(pendingTrigger).getByText('1')
+    expect(badge.getAttribute('title')).toBeNull()
+    fireEvent.keyDown(window, { key: 'Tab' })
+    fireEvent.focus(badge)
+    expect(screen.getByRole('tooltip').textContent).toContain('1 条待处理')
+    fireEvent.blur(badge)
 
     fireEvent.click(screen.getByRole('button', { name: '打开完整记录' }))
     expect(onOpenSession).toHaveBeenCalledWith('master-notify')

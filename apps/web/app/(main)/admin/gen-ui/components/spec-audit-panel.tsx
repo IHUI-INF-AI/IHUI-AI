@@ -11,6 +11,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import type { SpecEventAudit } from '@/gen-ui/spec/events'
 import { formatMetaTime, SPEC_SOURCE_KEYS } from '../gen-ui-shared'
+import { Tooltip } from '@/components/feedback'
 
 export interface AuditVerifyState {
   status: 'idle' | 'checking' | 'valid' | 'invalid'
@@ -79,7 +80,9 @@ export function SpecAuditPanel({
     <div data-testid="gen-ui-audit-panel" className="space-y-2 rounded-xl p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-label font-medium">
-          {audit ? t('auditTitleCount', { shown: filteredEvents.length, total: audit.list.length }) : t('auditTitle')}
+          {audit
+            ? t('auditTitleCount', { shown: filteredEvents.length, total: audit.list.length })
+            : t('auditTitle')}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
@@ -146,9 +149,7 @@ export function SpecAuditPanel({
               {verify.message}
             </span>
           )}
-          <span className="text-size-caption text-muted-foreground">
-            {t('auditChainHint')}
-          </span>
+          <span className="text-size-caption text-muted-foreground">{t('auditChainHint')}</span>
         </div>
       </div>
 
@@ -194,7 +195,9 @@ export function SpecAuditPanel({
       {isLoading ? (
         <p className="text-size-caption text-muted-foreground">{t('loadingAuditEvents')}</p>
       ) : isError ? (
-        <p className="text-size-caption text-destructive">{t('auditReadFailed', { error: errorMessage ?? '' })}</p>
+        <p className="text-size-caption text-destructive">
+          {t('auditReadFailed', { error: errorMessage ?? '' })}
+        </p>
       ) : audit ? (
         filteredEvents.length > 0 ? (
           <ul className="max-h-44 space-y-1 overflow-y-auto pr-1">
@@ -231,12 +234,11 @@ export function SpecAuditPanel({
                   </span>
                 </div>
                 {(event.instruction || event.note) && (
-                  <div
-                    className="mt-0.5 truncate text-muted-foreground"
-                    title={event.instruction || event.note || ''}
-                  >
-                    {event.instruction || event.note}
-                  </div>
+                  <Tooltip content={event.instruction || event.note || ''}>
+                    <div className="mt-0.5 truncate text-muted-foreground">
+                      {event.instruction || event.note}
+                    </div>
+                  </Tooltip>
                 )}
                 <div className="mt-0.5 font-mono text-size-badge text-muted-foreground">
                   {t('contentHash', { hash: event.specHash.slice(0, 12), bytes: event.specBytes })}
@@ -248,9 +250,7 @@ export function SpecAuditPanel({
           <p className="text-size-caption text-muted-foreground">{t('noMatchingAudit')}</p>
         )
       ) : (
-        <p className="text-size-caption text-muted-foreground">
-          {t('noServerEvents')}
-        </p>
+        <p className="text-size-caption text-muted-foreground">{t('noServerEvents')}</p>
       )}
     </div>
   )

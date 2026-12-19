@@ -14,6 +14,7 @@ import { FlaskConical, MessageSquare, Trash2 } from 'lucide-react'
 import type { MemoryLayerItem } from '@ihui/api-client'
 import { TapTarget } from '@ihui/ui-react'
 import { memoryCreatedLabel } from './master-memory-model'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 一条记忆的「来自哪次对话」入口（2026-12-13 立）。
@@ -61,18 +62,17 @@ export function MasterMemoryItemRow({
       <span className="min-w-0 flex-1 break-words">
         {item.text}
         {item.createdAt && memoryCreatedLabel(item.createdAt) ? (
-          <time
-            dateTime={item.createdAt}
-            title={`记住时间：${item.createdAt}`}
-            suppressHydrationWarning
-            className="ml-1 whitespace-nowrap text-size-badge tabular-nums text-master-ink-subtle"
-          >
-            记住于 {memoryCreatedLabel(item.createdAt)}
-          </time>
+          <Tooltip content={`记住时间：${item.createdAt}`}>
+            <time
+              dateTime={item.createdAt}
+              suppressHydrationWarning
+              className="ml-1 whitespace-nowrap text-size-badge tabular-nums text-master-ink-subtle"
+            >
+              记住于 {memoryCreatedLabel(item.createdAt)}
+            </time>
+          </Tooltip>
         ) : null}
-        {item.toolName ? (
-          <span className="text-master-ink-subtle"> · {item.toolName}</span>
-        ) : null}
+        {item.toolName ? <span className="text-master-ink-subtle"> · {item.toolName}</span> : null}
         {typeof item.successCount === 'number' || typeof item.failureCount === 'number' ? (
           <span className="ml-1 tabular-nums text-master-ink-subtle">
             成功 {item.successCount ?? 0} / 失败 {item.failureCount ?? 0}

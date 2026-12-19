@@ -56,6 +56,7 @@ import { formatRelativeTimeCompact } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { isRailRowSelected } from '@ihui/shared/ui/chat-workbench-shell-spec'
 import { PANE_CONVERSATION_DRAG_TYPE } from '@ihui/shared/chat/multi-pane'
+import { Tooltip } from '@/components/feedback'
 
 export interface WorkbenchSessionRailProps {
   items: readonly Conversation[]
@@ -163,33 +164,34 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                       <span className="h-6 w-6 shrink-0" aria-hidden />
                     </TapTarget>
                     {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 菜单锚点容器只做事件隔离(stopPropagation),不承载交互;真实交互由内部 RailRowMenu 的原生 button 提供(键盘可达,Tab 序在行 button 之后) */}
-                    <span
-                      // 常挂载 + 透明度淡入:Radix popper 的锚点不能处于 display:none,
-                      // hidden/group-hover 会让右键直开时定位塌到原点(可见性只做视觉层)
-                      // 绝对定位行右侧、垂直居中,与原行内菜单按钮同位;组 hover 由 li.group 提供
-                      className="absolute right-1 top-1/2 inline-flex -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 data-[menu-open]:opacity-100"
-                      data-menu-open={menuOpenId === item.id ? '' : undefined}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={(e) => e.stopPropagation()}
-                      onContextMenu={(e) => e.stopPropagation()}
-                      title={tg('actions.menu')}
-                    >
-                      <RailRowMenu
-                        item={item}
-                        open={menuOpenId === item.id}
-                        onOpenChange={(o) => setMenuOpenId(o ? item.id : null)}
-                        onRename={() => {
-                          setRenaming(item)
-                          setRenameValue(item.title)
-                        }}
-                        onDelete={() => setDeleting(item)}
-                        onToggleFavorite={() => favMutation.mutate(item.id)}
-                        onTogglePin={() =>
-                          pinMutation.mutate({ id: item.id, pinned: !item.pinned })
-                        }
-                        onArchive={() => archiveMutation.mutate(item.id)}
-                      />
-                    </span>
+                    <Tooltip content={tg('actions.menu')}>
+                      <span
+                        // 常挂载 + 透明度淡入:Radix popper 的锚点不能处于 display:none,
+                        // hidden/group-hover 会让右键直开时定位塌到原点(可见性只做视觉层)
+                        // 绝对定位行右侧、垂直居中,与原行内菜单按钮同位;组 hover 由 li.group 提供
+                        className="absolute right-1 top-1/2 inline-flex -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 data-[menu-open]:opacity-100"
+                        data-menu-open={menuOpenId === item.id ? '' : undefined}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
+                        onContextMenu={(e) => e.stopPropagation()}
+                      >
+                        <RailRowMenu
+                          item={item}
+                          open={menuOpenId === item.id}
+                          onOpenChange={(o) => setMenuOpenId(o ? item.id : null)}
+                          onRename={() => {
+                            setRenaming(item)
+                            setRenameValue(item.title)
+                          }}
+                          onDelete={() => setDeleting(item)}
+                          onToggleFavorite={() => favMutation.mutate(item.id)}
+                          onTogglePin={() =>
+                            pinMutation.mutate({ id: item.id, pinned: !item.pinned })
+                          }
+                          onArchive={() => archiveMutation.mutate(item.id)}
+                        />
+                      </span>
+                    </Tooltip>
                   </li>
                 )
               })}

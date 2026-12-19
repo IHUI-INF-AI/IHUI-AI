@@ -37,6 +37,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { startChangeRequestPolling, useChangeRequestsStore } from '@/stores/change-requests'
 import { Button, TapTarget } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 const SUMMARY_TONE: Record<ChangeRequestChecksSummary, string> = {
   failing: 'text-destructive',
@@ -306,15 +307,16 @@ function ChangeRequestRow({
         <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
           #{item.number}
         </span>
-        <a
-          href={item.url}
-          target="_blank"
-          rel="noreferrer"
-          className="truncate text-size-caption hover:underline"
-          title={item.title}
-        >
-          {item.title}
-        </a>
+        <Tooltip content={item.title}>
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            className="truncate text-size-caption hover:underline"
+          >
+            {item.title}
+          </a>
+        </Tooltip>
         <span
           className={cn('shrink-0 rounded-md px-1 py-0.5 text-size-badge', STATE_TONE[item.state])}
         >
@@ -341,15 +343,16 @@ function ChangeRequestRow({
           </span>
         ) : null}
         {checks ? (
-          <span
-            className={cn('ml-auto shrink-0 tabular-nums', SUMMARY_TONE[checks.summary])}
-            data-check-summary={checks.summary}
-            title={summaryTitle[checks.summary]}
-          >
-            {checks.total > 0
-              ? tPr('countLabel', { passed: checks.passed, total: checks.total })
-              : tPr('summary.none')}
-          </span>
+          <Tooltip content={summaryTitle[checks.summary]}>
+            <span
+              className={cn('ml-auto shrink-0 tabular-nums', SUMMARY_TONE[checks.summary])}
+              data-check-summary={checks.summary}
+            >
+              {checks.total > 0
+                ? tPr('countLabel', { passed: checks.passed, total: checks.total })
+                : tPr('summary.none')}
+            </span>
+          </Tooltip>
         ) : null}
       </div>
     </li>

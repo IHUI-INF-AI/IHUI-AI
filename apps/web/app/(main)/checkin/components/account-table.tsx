@@ -24,6 +24,7 @@ import {
 } from '@ihui/ui-react'
 import type { CheckinAccount } from '@ihui/api-client'
 import { TruncatedText } from '@/components/common/TruncatedText'
+import { Tooltip } from '@/components/feedback'
 
 const DAY_MS = 86_400_000
 
@@ -307,15 +308,16 @@ export function AccountTable({
                       className="h-7 max-w-[420px] text-body"
                     />
                   ) : (
-                    <button
-                      type="button"
-                      title={t('rename')}
-                      aria-label={t('rename')}
-                      onClick={() => onStartRename(account)}
-                      className="block max-w-full cursor-text text-left"
-                    >
-                      <TruncatedText value={account.name} className="max-w-[420px] font-medium" />
-                    </button>
+                    <Tooltip content={t('rename')}>
+                      <button
+                        type="button"
+                        aria-label={t('rename')}
+                        onClick={() => onStartRename(account)}
+                        className="block max-w-full cursor-text text-left"
+                      >
+                        <TruncatedText value={account.name} className="max-w-[420px] font-medium" />
+                      </button>
+                    </Tooltip>
                   )}
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     {renderPlatformBadge(account.platform)}

@@ -21,6 +21,11 @@
       "import": "./src/components/search-input.tsx",
       "default": "./src/components/search-input.tsx"
     },
+    "./tooltip": {
+      "types": "./src/components/tooltip.tsx",
+      "import": "./src/components/tooltip.tsx",
+      "default": "./src/components/tooltip.tsx"
+    },
     "./styles/*": "./src/styles/*"
   },
   "scripts": {

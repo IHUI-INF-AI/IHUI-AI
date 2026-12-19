@@ -9,6 +9,7 @@ import { ShieldCheck, TriangleAlert, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AiModelGovernance, GovernanceIssue } from './types'
+import { Tooltip } from '@/components/feedback'
 
 const SEVERITY_STYLE: Record<GovernanceIssue['severity'], { chip: string; icon: React.ReactNode }> =
   {
@@ -66,22 +67,27 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
       <CardContent className="px-4 pb-3 pt-1">
         <div className="flex flex-wrap gap-1.5">
           {issues.map((issue) => (
-            <span
-              key={issue.code}
-              className={cn(
-                'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-caption',
-                SEVERITY_STYLE[issue.severity].chip,
-              )}
-              title={
+            <Tooltip
+              content={
                 issue.configIds.length > 0
                   ? `配置 ID: ${issue.configIds.slice(0, 8).join(', ')}`
                   : undefined
               }
             >
-              {SEVERITY_STYLE[issue.severity].icon}
-              {issue.title}
-              {issue.count > 0 && <span className="font-semibold tabular-nums">{issue.count}</span>}
-            </span>
+              <span
+                key={issue.code}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-caption',
+                  SEVERITY_STYLE[issue.severity].chip,
+                )}
+              >
+                {SEVERITY_STYLE[issue.severity].icon}
+                {issue.title}
+                {issue.count > 0 && (
+                  <span className="font-semibold tabular-nums">{issue.count}</span>
+                )}
+              </span>
+            </Tooltip>
           ))}
           {issues.length === 0 && (
             <span className="text-label text-muted-foreground">

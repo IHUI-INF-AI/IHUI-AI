@@ -19,7 +19,17 @@ import {
   RefreshCw,
   Timer,
 } from 'lucide-react'
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, SelectableCard, NativeSelect } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  SelectableCard,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -42,6 +52,7 @@ import {
   type FxQuote,
 } from './helpers'
 import { HistoryChart } from './history-chart'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 汇率参考与换算（2026-12-12 立）。
@@ -338,23 +349,24 @@ export default function ExchangeRatesToolPage() {
         </div>
         <div className="min-w-0">
           <h1 className="page-title">{t('pageTitle')}</h1>
-          <p className="text-label text-muted-foreground">
-            {t('pageSubtitle')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('pageSubtitle')}</p>
         </div>
         <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={exportRates}
-            disabled={!live?.usdPer || currencies.length === 0}
-            aria-label={t('exportAria')}
-            title={t('exportTitle')}
-          >
-            <Download className="h-4 w-4" />
-            {t('export')}
-          </Button>
+          <Tooltip content={t('exportTitle')}>
+            <span className="inline-flex">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={exportRates}
+                disabled={!live?.usdPer || currencies.length === 0}
+                aria-label={t('exportAria')}
+              >
+                <Download className="h-4 w-4" />
+                {t('export')}
+              </Button>
+            </span>
+          </Tooltip>
           <Button
             type="button"
             variant="outline"
@@ -367,22 +379,23 @@ export default function ExchangeRatesToolPage() {
             {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
             {copied ? t('copied') : t('copyLink')}
           </Button>
-          <Button
-            type="button"
-            variant={autoRefresh ? 'secondary' : 'outline'}
-            size="sm"
-            onClick={() => {
-              const next = !autoRefresh
-              setAutoRefresh(next)
-              if (next) refreshAll()
-            }}
-            aria-pressed={autoRefresh}
-            aria-label={t('autoRefreshAria')}
-            title={t('autoRefreshTitle')}
-          >
-            <Timer className="h-4 w-4" />
-            {t('autoRefresh')}
-          </Button>
+          <Tooltip content={t('autoRefreshTitle')}>
+            <Button
+              type="button"
+              variant={autoRefresh ? 'secondary' : 'outline'}
+              size="sm"
+              onClick={() => {
+                const next = !autoRefresh
+                setAutoRefresh(next)
+                if (next) refreshAll()
+              }}
+              aria-pressed={autoRefresh}
+              aria-label={t('autoRefreshAria')}
+            >
+              <Timer className="h-4 w-4" />
+              {t('autoRefresh')}
+            </Button>
+          </Tooltip>
           <Button
             type="button"
             variant="outline"
@@ -449,16 +462,17 @@ export default function ExchangeRatesToolPage() {
                 </div>
               </label>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={swap}
-                aria-label={t('swapAria')}
-                title={t('swapAria')}
-              >
-                <ArrowLeftRight className="h-4 w-4" />
-              </Button>
+              <Tooltip content={t('swapAria')}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={swap}
+                  aria-label={t('swapAria')}
+                >
+                  <ArrowLeftRight className="h-4 w-4" />
+                </Button>
+              </Tooltip>
 
               <label className="space-y-1.5">
                 <span className="text-label text-muted-foreground">{t('to')}</span>
@@ -493,14 +507,10 @@ export default function ExchangeRatesToolPage() {
               </div>
               <div className="mt-2 text-label text-muted-foreground">
                 1 {from} = {formatRate(quote?.rate, locale)} {to}
-                {quote?.inverse
-                  ? ` · 1 ${to} = ${formatRate(quote.inverse, locale)} ${from}`
-                  : ''}
+                {quote?.inverse ? ` · 1 ${to} = ${formatRate(quote.inverse, locale)} ${from}` : ''}
               </div>
               {convertQuery.isError ? (
-                <p className="mt-2 text-label text-destructive">
-                  {t('rateUnavailable')}
-                </p>
+                <p className="mt-2 text-label text-destructive">{t('rateUnavailable')}</p>
               ) : null}
             </div>
 
@@ -509,7 +519,11 @@ export default function ExchangeRatesToolPage() {
                 <Info className="h-3.5 w-3.5" />
                 {status}
               </span>
-              <span>{t('effectiveAt', { time: formatDateTime(quote?.effectiveAt ?? live?.effectiveAt, locale) })}</span>
+              <span>
+                {t('effectiveAt', {
+                  time: formatDateTime(quote?.effectiveAt ?? live?.effectiveAt, locale),
+                })}
+              </span>
               <span>{t('sourcePrefix', { source: sourceLabel(quote?.source, t) })}</span>
             </div>
           </CardContent>
@@ -538,7 +552,10 @@ export default function ExchangeRatesToolPage() {
             <div className="space-y-1 text-label text-muted-foreground">
               <p>
                 {t('marketStatus', {
-                  status: t(STATUS_KEYS[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? 'statusReference'),
+                  status: t(
+                    STATUS_KEYS[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ??
+                      'statusReference',
+                  ),
                 })}
               </p>
               <p>{t('snapshotTime', { time: formatDateTime(live?.fetchedAt, locale) })}</p>
@@ -574,9 +591,7 @@ export default function ExchangeRatesToolPage() {
         </CardHeader>
         <CardContent>
           {quickRows.length === 0 ? (
-            <p className="py-4 text-center text-label text-muted-foreground">
-              {t('noQuick')}
-            </p>
+            <p className="py-4 text-center text-label text-muted-foreground">{t('noQuick')}</p>
           ) : (
             <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-4 min-[900px]:grid-cols-8">
               {quickRows.map((row) => (
@@ -605,9 +620,7 @@ export default function ExchangeRatesToolPage() {
               ))}
             </div>
           )}
-          <p className="mt-2 text-label text-muted-foreground">
-            {t('quickNote')}
-          </p>
+          <p className="mt-2 text-label text-muted-foreground">{t('quickNote')}</p>
         </CardContent>
       </Card>
 
@@ -620,9 +633,7 @@ export default function ExchangeRatesToolPage() {
               })}
             </CardTitle>
             <CardDescription>
-              {historyEnabled
-                ? t('historyDescActive', { from, to })
-                : t('historyDescDisabled')}
+              {historyEnabled ? t('historyDescActive', { from, to }) : t('historyDescDisabled')}
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-1" role="group" aria-label={t('historyRangeAria')}>
@@ -650,7 +661,9 @@ export default function ExchangeRatesToolPage() {
               {t('noHistoryPair')}
             </p>
           ) : historyQuery.isLoading ? (
-            <p className="py-6 text-center text-label text-muted-foreground">{t('historyLoading')}</p>
+            <p className="py-6 text-center text-label text-muted-foreground">
+              {t('historyLoading')}
+            </p>
           ) : historyQuery.isError && historyErrorStatus === 404 ? (
             <p className="py-6 text-center text-label text-muted-foreground">
               {t('noFreeHistory')}
@@ -685,9 +698,7 @@ export default function ExchangeRatesToolPage() {
         <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
           <div>
             <CardTitle>{t('allCurrenciesTitle')}</CardTitle>
-            <CardDescription>
-              {t('allCurrenciesDesc')}
-            </CardDescription>
+            <CardDescription>{t('allCurrenciesDesc')}</CardDescription>
           </div>
           <SearchInput
             value={keyword}
@@ -699,7 +710,9 @@ export default function ExchangeRatesToolPage() {
         </CardHeader>
         <CardContent>
           {currenciesQuery.isLoading ? (
-            <p className="py-8 text-center text-label text-muted-foreground">{t('loadingCurrencies')}</p>
+            <p className="py-8 text-center text-label text-muted-foreground">
+              {t('loadingCurrencies')}
+            </p>
           ) : currenciesQuery.isError ? (
             <div className="py-8 text-center">
               <p className="text-label text-destructive">{t('currenciesUnavailable')}</p>
@@ -756,9 +769,7 @@ export default function ExchangeRatesToolPage() {
         </CardContent>
       </Card>
 
-      <p className="text-center text-label text-muted-foreground">
-        {t('footer')}
-      </p>
+      <p className="text-center text-label text-muted-foreground">{t('footer')}</p>
     </div>
   )
 }

@@ -124,24 +124,26 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
       )}
       {/* 对比当前 */}
       <Tooltip content={t('regenCompare')}>
-        <Button
-          variant="bare"
-          type="button"
-          onClick={p.handleDiff}
-          disabled={p.diffLoading}
-          className={cn(
-            'h-auto',
-            'flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
-            p.diffLoading && 'cursor-not-allowed opacity-60',
-          )}
-        >
-          {p.diffLoading ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
-          ) : (
-            <GitCompare className="h-3 w-3" />
-          )}
-          <span>对比当前</span>
-        </Button>
+        <span className="inline-flex">
+          <Button
+            variant="bare"
+            type="button"
+            onClick={p.handleDiff}
+            disabled={p.diffLoading}
+            className={cn(
+              'h-auto',
+              'flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
+              p.diffLoading && 'cursor-not-allowed opacity-60',
+            )}
+          >
+            {p.diffLoading ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : (
+              <GitCompare className="h-3 w-3" />
+            )}
+            <span>对比当前</span>
+          </Button>
+        </span>
       </Tooltip>
       {/* 导出 */}
       <Button

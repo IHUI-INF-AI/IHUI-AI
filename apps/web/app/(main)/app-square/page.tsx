@@ -29,6 +29,7 @@ import { usePrompt } from '@/hooks/use-confirm'
 import { Button, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from 'sonner'
+import { Tooltip } from '@/components/feedback'
 
 const SORTS = [
   { key: 'recommend', label: '推荐', icon: Sparkles },
@@ -77,25 +78,27 @@ function AppCard({
           >
             {item.name}
           </Link>
-          <button
-            type="button"
-            onClick={() => onFavorite(item)}
-            className={cn(
-              'shrink-0 rounded-md p-1.5 transition',
-              item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
-            )}
-            title={item.favorited ? '取消收藏' : '收藏'}
-          >
-            <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onReport(item)}
-            className="shrink-0 rounded-md p-1.5 text-slate-300 transition hover:text-amber-500"
-            title="举报应用"
-          >
-            <Flag className="h-4 w-4" />
-          </button>
+          <Tooltip content={item.favorited ? '取消收藏' : '收藏'}>
+            <button
+              type="button"
+              onClick={() => onFavorite(item)}
+              className={cn(
+                'shrink-0 rounded-md p-1.5 transition',
+                item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
+              )}
+            >
+              <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
+            </button>
+          </Tooltip>
+          <Tooltip content={'举报应用'}>
+            <button
+              type="button"
+              onClick={() => onReport(item)}
+              className="shrink-0 rounded-md p-1.5 text-slate-300 transition hover:text-amber-500"
+            >
+              <Flag className="h-4 w-4" />
+            </button>
+          </Tooltip>
         </div>
         {item.shortDescription && (
           <p className="font-[weight:inherit] mt-2 line-clamp-2 text-body leading-6 text-slate-500">

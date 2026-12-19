@@ -516,7 +516,7 @@ export function renderVerificationEmail(
     ${para(`您正在${sceneText}。输入以下验证码完成操作:`)}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px dashed ${t.accent};margin:0 0 24px;"><tr><td align="center" style="padding:26px 10px 24px;">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;"><tr>
-        <td align="center" valign="middle" style="padding-right:14px;"><div style="font-family:Consolas,'Courier New',monospace;font-size:40px;font-weight:bold;letter-spacing:10px;text-indent:10px;color:${t.ink};user-select:all;-webkit-user-select:all;-moz-user-select:all;-ms-user-select:all;-webkit-touch-callout:default;cursor:pointer;" title="单击全选验证码">${escapeHtml(code)}</div></td>
+        <td align="center" valign="middle" style="padding-right:14px;"><div style="font-family:Consolas,'Courier New',monospace;font-size:40px;font-weight:bold;letter-spacing:10px;text-indent:10px;color:${t.ink};user-select:all;-webkit-user-select:all;-moz-user-select:all;-ms-user-select:all;-webkit-touch-callout:default;cursor:pointer;">${escapeHtml(code)}</div></td>
         <td align="left" valign="middle">${copyButton}</td>
       </tr></table>
       <div style="font-family:Consolas,monospace;font-size:14px;color:${t.dim};letter-spacing:2px;margin-top:16px;">手机可长按数字复制 · ${expiresInMinutes} 分钟内有效</div>

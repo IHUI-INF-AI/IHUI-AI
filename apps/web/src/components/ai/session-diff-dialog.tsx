@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronRight, FilePlus2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
 import { useSessionDiffStore } from '@/stores/session-diff'
+import { Tooltip } from '@/components/feedback'
 
 /** 同文件多次编辑的次数徽章上限(超过显示 N+) */
 const CHANGED_COUNT_CAP = 9
@@ -65,9 +66,9 @@ export function SessionDiffDialog() {
                     ) : (
                       <span className="h-4 w-4 shrink-0" aria-hidden />
                     )}
-                    <span className="truncate font-medium" title={c.filePath}>
-                      {c.filePath}
-                    </span>
+                    <Tooltip content={c.filePath}>
+                      <span className="truncate font-medium">{c.filePath}</span>
+                    </Tooltip>
                     {c.changedCount > 1 && (
                       <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums">
                         {t('changedTimes', {

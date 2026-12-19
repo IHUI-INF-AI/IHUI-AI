@@ -65,15 +65,17 @@ export function ProfileAvatar({ avatar, nickname, uploading, fileInputRef, onCro
           className="hidden"
         />
         <Tooltip content={t('avatar')}>
-          <Button
-            size="icon-3xs"
-            disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
-            className="absolute -bottom-0.5 -right-0.5 border border-line-container bg-background shadow-elevation-sm hover:bg-accent"
-            variant="icon-muted"
-          >
-            {uploading ? <Loader2 className="animate-spin" /> : <Camera />}
-          </Button>
+          <span className="absolute -bottom-0.5 -right-0.5 inline-flex">
+            <Button
+              size="icon-3xs"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="border border-line-container bg-background shadow-elevation-sm hover:bg-accent"
+              variant="icon-muted"
+            >
+              {uploading ? <Loader2 className="animate-spin" /> : <Camera />}
+            </Button>
+          </span>
         </Tooltip>
       </div>
       <p className="text-label text-muted-foreground">{t('avatarHint')}</p>

@@ -8,6 +8,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import type { ReactNode } from 'react'
 import type { WechatAnalysisResult } from '@ihui/types'
 import { buildBarRows, type BarRow } from './analysis-chart'
+import { Tooltip } from '@/components/feedback'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -26,9 +27,9 @@ function Bars({ rows }: { rows: BarRow[] }) {
     <div className="space-y-1.5">
       {rows.map((row) => (
         <div key={row.key} className="font-[weight:inherit] flex items-center gap-2 text-label">
-          <span className="w-28 shrink-0 truncate text-muted-foreground" title={row.label}>
-            {row.label}
-          </span>
+          <Tooltip content={row.label}>
+            <span className="w-28 shrink-0 truncate text-muted-foreground">{row.label}</span>
+          </Tooltip>
           <div className="relative h-1.5 min-w-0 flex-1 rounded-xs bg-muted">
             <div
               className="absolute inset-y-0 left-0 rounded-xs bg-primary"

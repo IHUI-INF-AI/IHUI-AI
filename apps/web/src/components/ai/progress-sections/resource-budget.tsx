@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { Sparkles, Loader2 } from 'lucide-react'
+import { TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import { cn } from '@/lib/utils'
 
 export type ResourceBudgetVariant = 'inline' | 'block'
@@ -73,7 +74,12 @@ export const ResourceBudget = React.memo(function ResourceBudget({
             />
           </div>
           <div
-            className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 rounded-md bg-popover px-2 py-1 text-size-badge text-popover-foreground opacity-0 shadow-elevation-md transition-opacity group-hover/budget:opacity-100"
+            className={cn(
+              // 外观复用全站 Tooltip 统一表面(描边/底色/圆角/内边距/字号/投影同一串类),
+              // 仅这里是自绘 hover 定位,不是第二套外观。
+              'pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 transition-opacity group-hover/budget:opacity-100',
+              TOOLTIP_SURFACE_CLASS,
+            )}
             role="tooltip"
             aria-hidden
             data-testid="resource-budget-tooltip"

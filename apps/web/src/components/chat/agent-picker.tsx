@@ -15,6 +15,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
 import { MENU_ITEM_CLASS, MENU_ITEM_SECTION_CLASS } from '@/lib/menu-item'
@@ -62,66 +63,69 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="bare"
-          size="sm"
-          type="button"
-          disabled={isLoading}
-          aria-label={
-            variant === 'row'
-              ? `${t('agentPicker.label')} · ${selectedLabel}`
-              : t('agentPicker.triggerAria')
-          }
-          title={selectedLabel}
-          data-testid="agent-picker-trigger"
-          data-selected-agent={selectedAgentId ?? ''}
-          data-variant={variant}
-          className={cn(
-            '',
-            variant === 'row'
-              ? COMPOSER_MENU_ROW_CLASS
-              : cn(
-                  'inline-flex min-w-0 items-center gap-1 rounded-md border border-line-container bg-card px-2 text-body font-medium transition-colors',
-                  'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
-                  // 选中专家时主色描边,让"当前不是默认助手"在底栏一眼可见
-                  selectedAgentId && 'border-line-selected text-primary',
-                ),
-          )}
-        >
-          {variant === 'row' ? (
-            <>
-              <Users className={COMPOSER_MENU_ROW_ICON_CLASS} />
-              <span className="min-w-0 flex-1 truncate">{t('agentPicker.label')}</span>
-              {isLoading ? (
-                <Loader2 className="agent-picker-loading h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-              ) : (
-                <span
-                  className={cn(
-                    COMPOSER_MENU_ROW_VALUE_CLASS,
-                    selectedAgentId && 'font-medium text-primary',
+      <Tooltip content={selectedLabel}>
+        <span className="inline-flex min-w-0">
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="bare"
+              size="sm"
+              type="button"
+              disabled={isLoading}
+              aria-label={
+                variant === 'row'
+                  ? `${t('agentPicker.label')} · ${selectedLabel}`
+                  : t('agentPicker.triggerAria')
+              }
+              data-testid="agent-picker-trigger"
+              data-selected-agent={selectedAgentId ?? ''}
+              data-variant={variant}
+              className={cn(
+                '',
+                variant === 'row'
+                  ? COMPOSER_MENU_ROW_CLASS
+                  : cn(
+                      'inline-flex min-w-0 items-center gap-1 rounded-md border border-line-container bg-card px-2 text-body font-medium transition-colors',
+                      'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
+                      // 选中专家时主色描边,让"当前不是默认助手"在底栏一眼可见
+                      selectedAgentId && 'border-line-selected text-primary',
+                    ),
+              )}
+            >
+              {variant === 'row' ? (
+                <>
+                  <Users className={COMPOSER_MENU_ROW_ICON_CLASS} />
+                  <span className="min-w-0 flex-1 truncate">{t('agentPicker.label')}</span>
+                  {isLoading ? (
+                    <Loader2 className="agent-picker-loading h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                  ) : (
+                    <span
+                      className={cn(
+                        COMPOSER_MENU_ROW_VALUE_CLASS,
+                        selectedAgentId && 'font-medium text-primary',
+                      )}
+                    >
+                      {selectedLabel}
+                    </span>
                   )}
-                >
-                  {selectedLabel}
-                </span>
-              )}
-              <ChevronDown className={COMPOSER_MENU_ROW_CHEVRON_CLASS} aria-hidden />
-            </>
-          ) : (
-            <>
-              <Users className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              {isLoading ? (
-                <Loader2 className="agent-picker-loading h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                  <ChevronDown className={COMPOSER_MENU_ROW_CHEVRON_CLASS} aria-hidden />
+                </>
               ) : (
-                <span className="agent-picker-label min-w-0 max-w-[6rem] truncate">
-                  {selectedLabel}
-                </span>
+                <>
+                  <Users className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  {isLoading ? (
+                    <Loader2 className="agent-picker-loading h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                  ) : (
+                    <span className="agent-picker-label min-w-0 max-w-[6rem] truncate">
+                      {selectedLabel}
+                    </span>
+                  )}
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                </>
               )}
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            </>
-          )}
-        </Button>
-      </DropdownMenuTrigger>
+            </Button>
+          </DropdownMenuTrigger>
+        </span>
+      </Tooltip>
       <DropdownMenuContent
         align="center"
         sideOffset={6}

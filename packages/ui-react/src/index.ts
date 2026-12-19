@@ -86,7 +86,14 @@ export {
 export { Tabs, TabsList, TabsTrigger, TabsContent } from './components/tabs'
 export { Checkbox } from './components/checkbox'
 export { Switch } from './components/switch'
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './components/tooltip'
+export {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+  TOOLTIP_SURFACE_CLASS,
+} from './components/tooltip'
+export type { TooltipWithContentProps } from './components/tooltip'
 export { TreeSelect } from './components/tree-select'
 export type { TreeNode, TreeSelectLabels } from './components/tree-select'
 export { ThemeLogo } from './components/theme-logo'

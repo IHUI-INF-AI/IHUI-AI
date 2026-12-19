@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { SNAPSHOT_STATES, UNDO_RESTORE_PHASES } from '@ihui/shared/chat/input-sources'
@@ -134,13 +134,17 @@ describe('D89 ③ MemoryRefCard / 计数空态 + goal 耗时', () => {
     expect(node?.textContent).toContain('memoryRefs.empty')
   })
 
-  it('count>0 → 计数键 + tooltip(title=「引用的记忆」键)', () => {
+  it('count>0 → 计数键 + 统一 Tooltip(键盘聚焦展开「引用的记忆」键,无原生 title)', () => {
     const { container } = render(<MemoryRefCard count={5} />)
-    const node = container.querySelector('[data-memory-ref-count="5"]')
+    const node = container.querySelector('[data-memory-ref-count="5"]') as HTMLElement
     expect(node).not.toBeNull()
     expect(node?.getAttribute('data-memory-ref-empty')).toBe('false')
-    expect(node?.getAttribute('title')).toContain('memoryRefs.tooltip')
+    expect(node?.getAttribute('title')).toBeNull()
     expect(node?.textContent).toContain('memoryRefs.count')
+    fireEvent.keyDown(window, { key: 'Tab' })
+    fireEvent.focus(node)
+    expect(screen.getByRole('tooltip').textContent).toContain('memoryRefs.tooltip')
+    fireEvent.blur(node)
   })
 
   it('不传 totalTimeMs → 不渲染 goal 耗时行;传了 → 渲染并带插值', () => {

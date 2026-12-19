@@ -17,6 +17,7 @@ import {
 } from './helpers'
 import type { SmsStatus } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
 
 function Flag({ ok, label }: { ok: boolean; label: string }) {
   const t = useTranslations('admin.smsOperations')
@@ -101,12 +102,11 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
       key: 'reviewReply',
       title: t('status.colReviewReply'),
       render: (row) => (
-        <span
-          className="block max-w-72 truncate text-label text-muted-foreground"
-          title={row.reviewReply ?? ''}
-        >
-          {row.reviewReply ?? '-'}
-        </span>
+        <Tooltip content={row.reviewReply ?? ''}>
+          <span className="block max-w-72 truncate text-label text-muted-foreground">
+            {row.reviewReply ?? '-'}
+          </span>
+        </Tooltip>
       ),
     },
   ]
@@ -147,12 +147,11 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
               value={<Badge variant={signReviewBadge.tone}>{t(signReviewBadge.key)}</Badge>}
             />
             {tencent.signReview?.reply && (
-              <p
-                className="break-all text-label text-muted-foreground"
-                title={tencent.signReview.reply}
-              >
-                {tencent.signReview.reply}
-              </p>
+              <Tooltip content={tencent.signReview.reply}>
+                <p className="break-all text-label text-muted-foreground">
+                  {tencent.signReview.reply}
+                </p>
+              </Tooltip>
             )}
             <Row label={t('status.signId')} value={tencent.signId} />
             <Row label="SDKAppId" value={tencent.sdkAppId} />

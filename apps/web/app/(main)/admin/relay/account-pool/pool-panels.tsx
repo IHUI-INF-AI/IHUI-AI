@@ -173,12 +173,11 @@ export function ProxyPoolPanel() {
       key: 'proxyUrl',
       title: '代理地址',
       render: (p) => (
-        <span
-          className="block max-w-[18rem] truncate font-mono text-label"
-          title={p.proxyUrl ? maskProxyDisplay(p.proxyUrl) : undefined}
-        >
-          {maskProxyDisplay(p.proxyUrl)}
-        </span>
+        <Tooltip content={p.proxyUrl ? maskProxyDisplay(p.proxyUrl) : undefined}>
+          <span className="block max-w-[18rem] truncate font-mono text-label">
+            {maskProxyDisplay(p.proxyUrl)}
+          </span>
+        </Tooltip>
       ),
     },
     {
@@ -190,12 +189,11 @@ export function ProxyPoolPanel() {
       key: 'boundAccountId',
       title: '绑定账号',
       render: (p) => (
-        <span
-          className="block max-w-[12rem] truncate font-mono text-label"
-          title={p.boundAccountId ?? undefined}
-        >
-          {p.boundAccountId ?? '-'}
-        </span>
+        <Tooltip content={p.boundAccountId ?? undefined}>
+          <span className="block max-w-[12rem] truncate font-mono text-label">
+            {p.boundAccountId ?? '-'}
+          </span>
+        </Tooltip>
       ),
     },
     {
@@ -509,36 +507,31 @@ export function ModelCatalogPanel() {
       key: 'alias',
       title: '别名',
       render: (m) => (
-        <span
-          className="block max-w-[14rem] truncate font-mono text-label"
-          title={m.alias ?? undefined}
-        >
-          {m.alias ?? '-'}
-        </span>
+        <Tooltip content={m.alias ?? undefined}>
+          <span className="block max-w-[14rem] truncate font-mono text-label">
+            {m.alias ?? '-'}
+          </span>
+        </Tooltip>
       ),
     },
     {
       key: 'upstreamModel',
       title: '上游模型',
       render: (m) => (
-        <span
-          className="block max-w-[16rem] truncate font-mono text-label"
-          title={m.upstreamModel ?? undefined}
-        >
-          {m.upstreamModel ?? '-'}
-        </span>
+        <Tooltip content={m.upstreamModel ?? undefined}>
+          <span className="block max-w-[16rem] truncate font-mono text-label">
+            {m.upstreamModel ?? '-'}
+          </span>
+        </Tooltip>
       ),
     },
     {
       key: 'displayName',
       title: '显示名',
       render: (m) => (
-        <span
-          className="block max-w-[14rem] truncate text-label"
-          title={m.displayName ?? undefined}
-        >
-          {m.displayName ?? '-'}
-        </span>
+        <Tooltip content={m.displayName ?? undefined}>
+          <span className="block max-w-[14rem] truncate text-label">{m.displayName ?? '-'}</span>
+        </Tooltip>
       ),
     },
     {

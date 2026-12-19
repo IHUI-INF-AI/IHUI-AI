@@ -64,6 +64,7 @@ import { useChatStore } from '@/stores/chat'
 import { formatSpeakerList, readImportProvenance } from '@ihui/shared/import-analysis'
 import { formatSize } from './helpers'
 import { cn } from '@/lib/utils'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 「用场景分析」弹窗按需加载(D28 补齐层)。
@@ -748,16 +749,17 @@ export function ConversationImportPanel() {
                         {c.knowledge.chunks > 0 ? ` · ${c.knowledge.chunks}` : ''}
                       </span>
                     ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        data-testid="import-result-knowledge"
-                        title={t('toKnowledgeHint')}
-                        onClick={() => addToKnowledge(c.conversationId)}
-                      >
-                        <BookOpen className="mr-1.5 h-3.5 w-3.5" />
-                        <span>{t('toKnowledge')}</span>
-                      </Button>
+                      <Tooltip content={t('toKnowledgeHint')}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          data-testid="import-result-knowledge"
+                          onClick={() => addToKnowledge(c.conversationId)}
+                        >
+                          <BookOpen className="mr-1.5 h-3.5 w-3.5" />
+                          <span>{t('toKnowledge')}</span>
+                        </Button>
+                      </Tooltip>
                     )}
                   </div>{' '}
                 </div>

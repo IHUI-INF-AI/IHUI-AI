@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -35,6 +35,15 @@ const here = dirname(fileURLToPath(import.meta.url))
 // __tests__ → chat → components → src → web(apps/web) → apps → 仓库根,共 6 级
 const MESSAGES_ROOT = join(here, '../../../../../../packages/i18n/messages/web')
 const LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
+
+/** 键盘 Tab 聚焦后,统一 Tooltip 应展开并显示拒因(原生 title 已全量迁移)。 */
+function expectBlockedTooltipOnFocus(el: HTMLElement, expectedKey: string) {
+  expect(el.getAttribute('title')).toBeNull()
+  fireEvent.keyDown(window, { key: 'Tab' })
+  fireEvent.focus(el)
+  expect(screen.getByRole('tooltip').textContent).toContain(expectedKey)
+  fireEvent.blur(el)
+}
 
 const items: QueuedItemView[] = [{ id: 'q1', text: '第一条排队消息' }]
 
@@ -68,7 +77,9 @@ const baseProps = (overrides?: Partial<Parameters<typeof QueueInteractionBar>[0]
 
 describe('D162 QueueInteractionBar / 按钮不可用态展示具体拒因(非笼统)', () => {
   it('队列并发变更:undo/edit/reorder 被六格拦下 → 拒因串 blocked.queueChanged(非笼统 denied.*)', () => {
-    const { container } = render(<QueueInteractionBar {...baseProps({ blockCtx: queueChangedCtx })} />)
+    const { container } = render(
+      <QueueInteractionBar {...baseProps({ blockCtx: queueChangedCtx })} />,
+    )
     for (const kind of ['undo', 'edit', 'reorder'] as const) {
       const hint = container.querySelector(`[data-queue-denied="${kind}"]`)
       expect(hint, kind).not.toBeNull()
@@ -79,7 +90,7 @@ describe('D162 QueueInteractionBar / 按钮不可用态展示具体拒因(非笼
     }
   })
 
-  it('队列并发变更:被拦按钮挂具体拒因 tooltip(title)与 data-blocked-reason;点击不上抛', () => {
+  it('队列并发变更:被拦按钮挂具体拒因统一 Tooltip 与 data-blocked-reason;点击不上抛', () => {
     const onUndo = vi.fn()
     const onEdit = vi.fn()
     const onReorder = vi.fn()
@@ -90,12 +101,12 @@ describe('D162 QueueInteractionBar / 按钮不可用态展示具体拒因(非笼
     )
     const undo = container.querySelector('[data-queue-op="undo"]') as HTMLButtonElement
     expect(undo.getAttribute('aria-disabled')).toBe('true')
-    expect(undo.getAttribute('title')).toBe('queue.blocked.queueChanged')
     expect(undo.getAttribute('data-blocked-reason')).toBe('queueChanged')
+    expectBlockedTooltipOnFocus(undo, 'queue.blocked.queueChanged')
     const edit = container.querySelector('[data-queue-op="edit"]') as HTMLButtonElement
-    expect(edit.getAttribute('title')).toBe('queue.blocked.queueChanged')
+    expectBlockedTooltipOnFocus(edit, 'queue.blocked.queueChanged')
     const handle = container.querySelector('[data-queue-op="reorderHandle"]') as HTMLElement
-    expect(handle.getAttribute('title')).toBe('queue.blocked.queueChanged')
+    expectBlockedTooltipOnFocus(handle, 'queue.blocked.queueChanged')
     fireEvent.click(undo)
     fireEvent.click(edit)
     fireEvent.keyDown(handle, { key: 'ArrowDown' })
@@ -122,12 +133,12 @@ describe('D162 QueueInteractionBar / 按钮不可用态展示具体拒因(非笼
     )
     const hint = container.querySelector('[data-queue-denied="interruptAndRun"]')
     expect(hint).not.toBeNull()
-    expect(hint?.querySelector('[data-queue-blocked-reason]')?.getAttribute('data-blocked-key')).toBe(
-      'blocked.runtimeNoInterject',
-    )
+    expect(
+      hint?.querySelector('[data-queue-blocked-reason]')?.getAttribute('data-blocked-key'),
+    ).toBe('blocked.runtimeNoInterject')
     const btn = container.querySelector('[data-queue-op="interruptAndRun"]') as HTMLButtonElement
     expect(btn.getAttribute('aria-disabled')).toBe('true')
-    expect(btn.getAttribute('title')).toBe('queue.blocked.runtimeNoInterject')
+    expectBlockedTooltipOnFocus(btn, 'queue.blocked.runtimeNoInterject')
     fireEvent.click(btn)
     expect(onInterruptAndRun).not.toHaveBeenCalled()
   })
@@ -173,7 +184,9 @@ describe('D162 QueueInteractionBar / 队列并发变更走 queueChanged 分支�
     const view = render(<QueueInteractionBar {...props} blockCtx={allClearCtx} />)
     // 队列未变更时进入编辑态并输入草稿
     fireEvent.click(
-      view.container.querySelector('[data-queue-op="edit"][data-item-id="q1"]') as HTMLButtonElement,
+      view.container.querySelector(
+        '[data-queue-op="edit"][data-item-id="q1"]',
+      ) as HTMLButtonElement,
     )
     const input = view.container.querySelector('[data-queue-op="editInput"]') as HTMLInputElement
     expect(input).not.toBeNull()
@@ -186,7 +199,9 @@ describe('D162 QueueInteractionBar / 队列并发变更走 queueChanged 分支�
     )
     expect(onEdit).not.toHaveBeenCalled()
     // 输入框内容保留(草稿不被清空,不得让用户以为编辑已落到过期队列上)
-    const inputAfter = view.container.querySelector('[data-queue-op="editInput"]') as HTMLInputElement
+    const inputAfter = view.container.querySelector(
+      '[data-queue-op="editInput"]',
+    ) as HTMLInputElement
     expect(inputAfter).not.toBeNull()
     expect(inputAfter.value).toBe('我要改的内容')
     view.unmount()
@@ -206,10 +221,26 @@ describe('D162 InputNoticeBanner / 六格具体拒因面 + 终态面', () => {
     readonly ctx: QueueActionBlockContext
     readonly expected: (typeof QUEUE_ACTION_BLOCK_REASONS)[number]
   }> = [
-    { action: 'interject', ctx: { ...allClearCtx, runtimeSupportsInterjection: false }, expected: 'runtimeNoInterject' },
-    { action: 'interject', ctx: { ...allClearCtx, hasRunningTurn: false }, expected: 'noRunningTurn' },
-    { action: 'interject', ctx: { ...allClearCtx, isControlCommand: true }, expected: 'controlCommandNoInterject' },
-    { action: 'steer', ctx: { ...allClearCtx, hasWaitingRequests: true }, expected: 'waitingRequestFirst' },
+    {
+      action: 'interject',
+      ctx: { ...allClearCtx, runtimeSupportsInterjection: false },
+      expected: 'runtimeNoInterject',
+    },
+    {
+      action: 'interject',
+      ctx: { ...allClearCtx, hasRunningTurn: false },
+      expected: 'noRunningTurn',
+    },
+    {
+      action: 'interject',
+      ctx: { ...allClearCtx, isControlCommand: true },
+      expected: 'controlCommandNoInterject',
+    },
+    {
+      action: 'steer',
+      ctx: { ...allClearCtx, hasWaitingRequests: true },
+      expected: 'waitingRequestFirst',
+    },
     { action: 'reorder', ctx: { ...allClearCtx, queueChanged: true }, expected: 'queueChanged' },
     { action: 'steer', ctx: { ...allClearCtx, sourceMatches: false }, expected: 'sourceMismatch' },
   ]
@@ -235,9 +266,9 @@ describe('D162 InputNoticeBanner / 六格具体拒因面 + 终态面', () => {
 
   it('deferred(未发送)与 failed(发送失败)两条终态键互不相同;未给终态不渲染', () => {
     const deferred = render(<InputNoticeBanner sendOutcome="deferred" />)
-    expect(deferred.container.querySelector('[data-queue-send-outcome="deferred"]')?.textContent).toBe(
-      'queue.outcome.deferred',
-    )
+    expect(
+      deferred.container.querySelector('[data-queue-send-outcome="deferred"]')?.textContent,
+    ).toBe('queue.outcome.deferred')
     deferred.unmount()
     const failed = render(<InputNoticeBanner sendOutcome="failed" />)
     expect(failed.container.querySelector('[data-queue-send-outcome="failed"]')?.textContent).toBe(
@@ -296,7 +327,10 @@ describe('D162 词包覆盖(读真实词包,不 mock)', () => {
     }
     const base = keysOf('zh-CN')
     expect(base).toEqual(
-      [...QUEUE_ACTION_BLOCK_REASONS.map((r) => `blocked.${r}`), ...QUEUE_SEND_OUTCOMES.map((o) => `outcome.${o}`)].sort(),
+      [
+        ...QUEUE_ACTION_BLOCK_REASONS.map((r) => `blocked.${r}`),
+        ...QUEUE_SEND_OUTCOMES.map((o) => `outcome.${o}`),
+      ].sort(),
     )
     for (const locale of LOCALES) {
       expect(keysOf(locale), locale).toEqual(base)

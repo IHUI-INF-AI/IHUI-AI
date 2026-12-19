@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import type { PipSessionRef } from '@ihui/types'
 
 import { AiPipMonitor } from '@/components/browser-pip/ai-pip-monitor'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 多会话同屏监看 —— 2026-11-26 立。
@@ -44,9 +45,9 @@ export function PipWall({
         <span className="rounded-md border border-line-inverse dark:border-line-container bg-white/[0.04] px-1.5 py-0.5 text-size-badge">
           {t('monitorWallCount', { count })}
         </span>
-        <span className="hidden truncate text-slate-500 md:inline" title={t('monitorWallHint')}>
-          {t('monitorWallHint')}
-        </span>
+        <Tooltip content={t('monitorWallHint')}>
+          <span className="hidden truncate text-slate-500 md:inline">{t('monitorWallHint')}</span>
+        </Tooltip>
         <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.04] px-1.5 py-0.5 text-size-badge text-slate-300">
           <Lock className="h-2.5 w-2.5" />
           {t('readOnly')}
@@ -65,9 +66,9 @@ export function PipWall({
                 <span className="font-mono text-size-badge text-slate-500">
                   {String(index + 1).padStart(2, '0')}
                 </span>
-                <span className="truncate" title={session.title || session.url}>
-                  {session.title || session.url}
-                </span>
+                <Tooltip content={session.title || session.url}>
+                  <span className="truncate">{session.title || session.url}</span>
+                </Tooltip>
               </div>
               <div className="min-h-0 flex-1">
                 <AiPipMonitor

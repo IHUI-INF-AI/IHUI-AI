@@ -54,6 +54,7 @@ import {
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
 import { Input } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 /** 队列项展示视图(调用方从 sideQueueByConversation 桶映射;不携带元数据以外职责) */
 export interface QueuedItemView {
@@ -309,26 +310,27 @@ export function QueueInteractionBar({
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => handleDrop(event, index)}
           >
-            <span
-              role="button"
-              tabIndex={0}
-              draggable={actionAllowed('reorder')}
-              aria-label={t('reorderAria')}
-              aria-disabled={!actionAllowed('reorder')}
-              title={blockedTitleOf('reorder')}
-              data-blocked-reason={blockedReasonOf('reorder')}
-              className={cn(
-                'cursor-grab select-none text-label text-muted-foreground',
-                !actionAllowed('reorder') && 'cursor-not-allowed opacity-40',
-              )}
-              data-queue-op="reorderHandle"
-              data-item-id={item.id}
-              data-index={index}
-              onDragStart={() => actionAllowed('reorder') && setDragIndex(index)}
-              onKeyDown={(event) => handleReorderKey(event, index)}
-            >
-              <GripVertical className="h-3.5 w-3.5" aria-hidden />
-            </span>
+            <Tooltip content={blockedTitleOf('reorder')}>
+              <span
+                role="button"
+                tabIndex={0}
+                draggable={actionAllowed('reorder')}
+                aria-label={t('reorderAria')}
+                aria-disabled={!actionAllowed('reorder')}
+                data-blocked-reason={blockedReasonOf('reorder')}
+                className={cn(
+                  'cursor-grab select-none text-label text-muted-foreground',
+                  !actionAllowed('reorder') && 'cursor-not-allowed opacity-40',
+                )}
+                data-queue-op="reorderHandle"
+                data-item-id={item.id}
+                data-index={index}
+                onDragStart={() => actionAllowed('reorder') && setDragIndex(index)}
+                onKeyDown={(event) => handleReorderKey(event, index)}
+              >
+                <GripVertical className="h-3.5 w-3.5" aria-hidden />
+              </span>
+            </Tooltip>
             {editing ? (
               <>
                 <Input
@@ -343,18 +345,19 @@ export function QueueInteractionBar({
                     else if (event.key === 'Escape') cancelEdit()
                   }}
                 />
-                <button
-                  type="button"
-                  className="text-label text-primary"
-                  aria-disabled={!actionAllowed('edit')}
-                  title={blockedTitleOf('edit')}
-                  data-blocked-reason={blockedReasonOf('edit')}
-                  data-queue-op="editConfirm"
-                  data-item-id={item.id}
-                  onClick={confirmEdit}
-                >
-                  {t('editConfirm')}
-                </button>
+                <Tooltip content={blockedTitleOf('edit')}>
+                  <button
+                    type="button"
+                    className="text-label text-primary"
+                    aria-disabled={!actionAllowed('edit')}
+                    data-blocked-reason={blockedReasonOf('edit')}
+                    data-queue-op="editConfirm"
+                    data-item-id={item.id}
+                    onClick={confirmEdit}
+                  >
+                    {t('editConfirm')}
+                  </button>
+                </Tooltip>
                 <button
                   type="button"
                   className="text-label text-muted-foreground"
@@ -371,44 +374,47 @@ export function QueueInteractionBar({
                   {item.text}
                 </span>
                 {index > 0 ? (
+                  <Tooltip content={blockedTitleOf('undo')}>
+                    <button
+                      type="button"
+                      className="text-label text-primary/80 hover:text-primary"
+                      aria-label={t('sendNowAria')}
+                      aria-disabled={!actionAllowed('undo')}
+                      data-blocked-reason={blockedReasonOf('undo')}
+                      data-queue-op="sendNow"
+                      data-item-id={item.id}
+                      onClick={() => tryMoveToFront(index)}
+                    >
+                      {t('sendNow')}
+                    </button>
+                  </Tooltip>
+                ) : null}
+                <Tooltip content={blockedTitleOf('undo')}>
                   <button
                     type="button"
-                    className="text-label text-primary/80 hover:text-primary"
-                    aria-label={t('sendNowAria')}
+                    className="text-label text-muted-foreground hover:text-foreground"
                     aria-disabled={!actionAllowed('undo')}
-                    title={blockedTitleOf('undo')}
                     data-blocked-reason={blockedReasonOf('undo')}
-                    data-queue-op="sendNow"
+                    data-queue-op="undo"
                     data-item-id={item.id}
-                    onClick={() => tryMoveToFront(index)}
+                    onClick={() => actionAllowed('undo') && onUndo?.(item.id)}
                   >
-                    {t('sendNow')}
+                    {t('undo')}
                   </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="text-label text-muted-foreground hover:text-foreground"
-                  aria-disabled={!actionAllowed('undo')}
-                  title={blockedTitleOf('undo')}
-                  data-blocked-reason={blockedReasonOf('undo')}
-                  data-queue-op="undo"
-                  data-item-id={item.id}
-                  onClick={() => actionAllowed('undo') && onUndo?.(item.id)}
-                >
-                  {t('undo')}
-                </button>
-                <button
-                  type="button"
-                  className="text-label text-muted-foreground hover:text-foreground"
-                  aria-disabled={!actionAllowed('edit')}
-                  title={blockedTitleOf('edit')}
-                  data-blocked-reason={blockedReasonOf('edit')}
-                  data-queue-op="edit"
-                  data-item-id={item.id}
-                  onClick={() => startEdit(item.id, item.text)}
-                >
-                  {t('edit')}
-                </button>
+                </Tooltip>
+                <Tooltip content={blockedTitleOf('edit')}>
+                  <button
+                    type="button"
+                    className="text-label text-muted-foreground hover:text-foreground"
+                    aria-disabled={!actionAllowed('edit')}
+                    data-blocked-reason={blockedReasonOf('edit')}
+                    data-queue-op="edit"
+                    data-item-id={item.id}
+                    onClick={() => startEdit(item.id, item.text)}
+                  >
+                    {t('edit')}
+                  </button>
+                </Tooltip>
               </>
             )}
           </div>
@@ -416,17 +422,18 @@ export function QueueInteractionBar({
       })}
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          className="text-label text-primary"
-          aria-disabled={!actionAllowed('interruptAndRun')}
-          title={blockedTitleOf('interruptAndRun')}
-          data-blocked-reason={blockedReasonOf('interruptAndRun')}
-          data-queue-op="interruptAndRun"
-          onClick={handleInterrupt}
-        >
-          {t('interruptAndRun')}
-        </button>
+        <Tooltip content={blockedTitleOf('interruptAndRun')}>
+          <button
+            type="button"
+            className="text-label text-primary"
+            aria-disabled={!actionAllowed('interruptAndRun')}
+            data-blocked-reason={blockedReasonOf('interruptAndRun')}
+            data-queue-op="interruptAndRun"
+            onClick={handleInterrupt}
+          >
+            {t('interruptAndRun')}
+          </button>
+        </Tooltip>
         <span className="text-size-caption text-muted-foreground" data-queue-mode-label>
           {t('mode.label')}
         </span>

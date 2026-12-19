@@ -50,6 +50,7 @@ import { AppDataManager } from './data-manager'
 import { parseGenAppPath, genAppHref } from './routes'
 import { GEN_APP_MAX_TABS, useGenAppWorkspace, type GenAppTab } from './workspace-store'
 import { TapTarget, NativeSelect } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 const WORKSPACE_FULLSCREEN_OVERLAY_ID = 'gen-app-workspace-fullscreen'
 
@@ -382,16 +383,17 @@ export function GenAppWorkspaceHost() {
               </div>
             )
           })}
-          <span
-            className={cn(
-              'ml-1 inline-flex shrink-0 items-center gap-1 text-size-caption',
-              tabs.length >= GEN_APP_MAX_TABS ? 'text-amber-600' : 'text-slate-400',
-            )}
-            title={t('maxTabsTitle', { max: GEN_APP_MAX_TABS })}
-          >
-            <Lock className="h-3 w-3" />
-            {tabs.length}/{GEN_APP_MAX_TABS}
-          </span>
+          <Tooltip content={t('maxTabsTitle', { max: GEN_APP_MAX_TABS })}>
+            <span
+              className={cn(
+                'ml-1 inline-flex shrink-0 items-center gap-1 text-size-caption',
+                tabs.length >= GEN_APP_MAX_TABS ? 'text-amber-600' : 'text-slate-400',
+              )}
+            >
+              <Lock className="h-3 w-3" />
+              {tabs.length}/{GEN_APP_MAX_TABS}
+            </span>
+          </Tooltip>
         </div>
         <TapTarget
           type="button"
@@ -498,18 +500,19 @@ export function GenAppWorkspaceHost() {
             )}
             {copied ? t('copied') : t('share')}
           </button>
-          <button
-            type="button"
-            onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
-            className="inline-flex items-center gap-1 rounded-lg border border-line-container p-1.5 text-slate-600 hover:bg-slate-50"
-            title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
-          >
-            {isFullscreen ? (
-              <Minimize2 className="h-3.5 w-3.5" />
-            ) : (
-              <Maximize2 className="h-3.5 w-3.5" />
-            )}
-          </button>
+          <Tooltip content={isFullscreen ? t('exitFullscreen') : t('fullscreen')}>
+            <button
+              type="button"
+              onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
+              className="inline-flex items-center gap-1 rounded-lg border border-line-container p-1.5 text-slate-600 hover:bg-slate-50"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </Tooltip>
         </div>
       </div>
 

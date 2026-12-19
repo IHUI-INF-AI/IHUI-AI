@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data'
 import { PAGE_SIZE, STATUS_CLS, STATUS_LABEL, fmtYuan } from './types'
 import type { Order } from './types'
+import { Tooltip } from '@/components/feedback'
 
 interface Props {
   items: Order[]
@@ -31,9 +32,9 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
       render: (it) => {
         const name = it.userNickname ?? it.userId ?? '-'
         return (
-          <span className="block max-w-[140px] truncate text-muted-foreground" title={String(name)}>
-            {name}
-          </span>
+          <Tooltip content={String(name)}>
+            <span className="block max-w-[140px] truncate text-muted-foreground">{name}</span>
+          </Tooltip>
         )
       },
     },
@@ -41,12 +42,11 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
       key: 'product',
       title: '商品',
       render: (it) => (
-        <span
-          className="block max-w-[160px] truncate text-muted-foreground"
-          title={it.productName ?? ''}
-        >
-          {it.productName ?? '-'}
-        </span>
+        <Tooltip content={it.productName ?? ''}>
+          <span className="block max-w-[160px] truncate text-muted-foreground">
+            {it.productName ?? '-'}
+          </span>
+        </Tooltip>
       ),
     },
     {

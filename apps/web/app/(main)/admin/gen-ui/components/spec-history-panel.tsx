@@ -10,6 +10,7 @@ import { Loader2, Upload } from 'lucide-react'
 import { summarizeDiff, type SpecDiffSummary } from '@/gen-ui/spec/diff'
 import type { PageSpecHistoryEntry, PageSpecHistoryState, PageSpecMeta } from '@/gen-ui/spec/store'
 import { formatMetaTime, SPEC_SOURCE_KEYS } from '../gen-ui-shared'
+import { Tooltip } from '@/components/feedback'
 
 interface SpecHistoryPanelProps {
   history?: PageSpecHistoryState
@@ -50,9 +51,7 @@ export function SpecHistoryPanel({
         <span className="text-label font-medium">
           {history ? t('historyTitleCount', { count: history.entries.length }) : t('historyTitle')}
         </span>
-        <span className="text-size-caption text-muted-foreground">
-          {t('historyArchiveHint')}
-        </span>
+        <span className="text-size-caption text-muted-foreground">{t('historyArchiveHint')}</span>
       </div>
 
       {published && (
@@ -65,20 +64,24 @@ export function SpecHistoryPanel({
           ) : meta ? (
             <>
               <div>
-                {t('currentSource', { source: t(SPEC_SOURCE_KEYS[meta.source]), actor: meta.actor, time: formatMetaTime(meta.at, locale) })}
+                {t('currentSource', {
+                  source: t(SPEC_SOURCE_KEYS[meta.source]),
+                  actor: meta.actor,
+                  time: formatMetaTime(meta.at, locale),
+                })}
               </div>
               {meta.model && <div>{t('modelPrefix', { model: meta.model })}</div>}
               {meta.instruction && (
-                <div className="truncate" title={meta.instruction}>
-                  {t('instructionPrefix', { instruction: meta.instruction })}
-                </div>
+                <Tooltip content={meta.instruction}>
+                  <div className="truncate">
+                    {t('instructionPrefix', { instruction: meta.instruction })}
+                  </div>
+                </Tooltip>
               )}
               {meta.note && <div>{t('notePrefix', { note: meta.note })}</div>}
             </>
           ) : (
-            <div className="text-muted-foreground">
-              {t('currentSourceUnrecorded')}
-            </div>
+            <div className="text-muted-foreground">{t('currentSourceUnrecorded')}</div>
           )}
         </div>
       )}
@@ -108,7 +111,9 @@ export function SpecHistoryPanel({
                       : t('timeUnknown')}
                   </span>
                   <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
-                    {entry.action === 'rollback' ? t('overwrittenByRollback') : t('overwrittenByPublish')}
+                    {entry.action === 'rollback'
+                      ? t('overwrittenByRollback')
+                      : t('overwrittenByPublish')}
                   </span>
                   <Button
                     variant="outline"
@@ -121,9 +126,9 @@ export function SpecHistoryPanel({
                     {t('rollback')}
                   </Button>
                 </div>
-                <div className="font-[weight:inherit] break-all text-label" title={title}>
-                  {title}
-                </div>
+                <Tooltip content={title}>
+                  <div className="font-[weight:inherit] break-all text-label">{title}</div>
+                </Tooltip>
                 <div
                   data-testid={`gen-ui-history-meta-${entry.version}`}
                   className="space-y-0.5 text-size-caption text-muted-foreground"
@@ -131,13 +136,20 @@ export function SpecHistoryPanel({
                   {entry.meta ? (
                     <>
                       <div>
-                        {t('sourceLine', { source: t(SPEC_SOURCE_KEYS[entry.meta.source]), actor: entry.meta.actor })}
-                        {entry.meta.model ? ` · ${t('modelPrefix', { model: entry.meta.model })}` : ''}
+                        {t('sourceLine', {
+                          source: t(SPEC_SOURCE_KEYS[entry.meta.source]),
+                          actor: entry.meta.actor,
+                        })}
+                        {entry.meta.model
+                          ? ` · ${t('modelPrefix', { model: entry.meta.model })}`
+                          : ''}
                       </div>
                       {entry.meta.instruction && (
-                        <div className="truncate" title={entry.meta.instruction}>
-                          {t('instructionPrefix', { instruction: entry.meta.instruction })}
-                        </div>
+                        <Tooltip content={entry.meta.instruction}>
+                          <div className="truncate">
+                            {t('instructionPrefix', { instruction: entry.meta.instruction })}
+                          </div>
+                        </Tooltip>
                       )}
                       {entry.meta.note && <div>{t('notePrefix', { note: entry.meta.note })}</div>}
                     </>
@@ -151,14 +163,14 @@ export function SpecHistoryPanel({
         </ul>
       ) : (
         <p className="text-size-caption text-muted-foreground">
-          {published
-            ? t('noHistoryPublished')
-            : t('noHistoryUnpublished')}
+          {published ? t('noHistoryPublished') : t('noHistoryUnpublished')}
         </p>
       )}
 
       {historyError && (
-        <p className="text-size-caption text-destructive">{t('historyLoadFailed', { error: historyError })}</p>
+        <p className="text-size-caption text-destructive">
+          {t('historyLoadFailed', { error: historyError })}
+        </p>
       )}
       {history && history.errors.length > 0 && (
         <p className="text-size-caption text-destructive">
@@ -172,7 +184,10 @@ export function SpecHistoryPanel({
           className="space-y-2 rounded-md bg-amber-500/5 p-2"
         >
           <p className="text-size-caption">
-            {t('confirmRollback', { version: pendingRollback.version, title: pendingRollback.spec.title?.fallback || pendingRollback.spec.id })}
+            {t('confirmRollback', {
+              version: pendingRollback.version,
+              title: pendingRollback.spec.title?.fallback || pendingRollback.spec.id,
+            })}
           </p>
           <div
             data-testid="gen-ui-history-confirm-meta"
@@ -180,12 +195,20 @@ export function SpecHistoryPanel({
           >
             {pendingRollback.meta ? (
               <>
-                {t('targetSource', { source: t(SPEC_SOURCE_KEYS[pendingRollback.meta.source]), actor: pendingRollback.meta.actor, time: formatMetaTime(pendingRollback.meta.at, locale) })}
-                {pendingRollback.meta.model ? ` · ${t('modelPrefix', { model: pendingRollback.meta.model })}` : ''}
+                {t('targetSource', {
+                  source: t(SPEC_SOURCE_KEYS[pendingRollback.meta.source]),
+                  actor: pendingRollback.meta.actor,
+                  time: formatMetaTime(pendingRollback.meta.at, locale),
+                })}
+                {pendingRollback.meta.model
+                  ? ` · ${t('modelPrefix', { model: pendingRollback.meta.model })}`
+                  : ''}
                 {pendingRollback.meta.instruction && (
-                  <span className="block truncate" title={pendingRollback.meta.instruction}>
-                    {t('instructionPrefix', { instruction: pendingRollback.meta.instruction })}
-                  </span>
+                  <Tooltip content={pendingRollback.meta.instruction}>
+                    <span className="block truncate">
+                      {t('instructionPrefix', { instruction: pendingRollback.meta.instruction })}
+                    </span>
+                  </Tooltip>
                 )}
               </>
             ) : (
@@ -212,15 +235,11 @@ export function SpecHistoryPanel({
                   </ul>
                 )}
                 {rollbackDiff.status === 'same' && (
-                  <p className="text-muted-foreground">
-                    {t('rollbackSameLive')}
-                  </p>
+                  <p className="text-muted-foreground">{t('rollbackSameLive')}</p>
                 )}
               </>
             ) : (
-              <p className="text-muted-foreground">
-                {t('rollbackNoLive')}
-              </p>
+              <p className="text-muted-foreground">{t('rollbackNoLive')}</p>
             )}
           </div>
           <div className="flex flex-wrap gap-2">

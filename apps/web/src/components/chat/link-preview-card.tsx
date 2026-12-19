@@ -24,6 +24,7 @@ import { Globe, Loader2, ShieldQuestion, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { LinkPreviewState } from '@/hooks/use-link-preview'
 import { TapTarget } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 export interface LinkPreviewCardProps {
   /** 当前预览态;null ⇒ 不渲染(零占位)。 */
@@ -163,47 +164,48 @@ export function LinkPreviewCard({
   }
 
   return (
-    <div
-      data-testid={testId ?? 'link-preview-card'}
-      data-preview-status={preview.status}
-      role="status"
-      title={preview.status === 'ok' ? preview.url : undefined}
-      className={cn(
-        'mx-1 mb-1.5 flex items-center gap-2.5 rounded-lg border border-line-container bg-card px-2 py-1.5 text-label shadow-elevation-sm transition-colors hover:border-line-container-strong',
-        className,
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-lg', tileTone)}
-      >
-        {preview.status === 'ok' && iconSrc && failedIcon !== preview.icon ? (
-          // eslint-disable-next-line @next/next/no-img-element -- 20px 固定尺寸的 data URL 图标,无需 next/image 管线
-          <img
-            src={iconSrc}
-            alt=""
-            aria-hidden
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={() => setFailedIcon(preview.icon ?? null)}
-            className="h-5 w-5 rounded-xs object-contain"
-          />
-        ) : preview.status === 'ok' && monogram ? (
-          <span className="text-body-sm font-semibold tracking-tight">{monogram}</span>
-        ) : (
-          icon
+    <Tooltip content={preview.status === 'ok' ? preview.url : undefined}>
+      <div
+        data-testid={testId ?? 'link-preview-card'}
+        data-preview-status={preview.status}
+        role="status"
+        className={cn(
+          'mx-1 mb-1.5 flex items-center gap-2.5 rounded-lg border border-line-container bg-card px-2 py-1.5 text-label shadow-elevation-sm transition-colors hover:border-line-container-strong',
+          className,
         )}
-      </span>
-      <div className="min-w-0 flex-1">{body}</div>
-      <TapTarget
-        type="button"
-        onClick={onDismiss}
-        aria-label={t('dismiss')}
-        className="-mr-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
       >
-        <X className="h-3.5 w-3.5" aria-hidden />
-      </TapTarget>
-    </div>
+        <span
+          aria-hidden
+          className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-lg', tileTone)}
+        >
+          {preview.status === 'ok' && iconSrc && failedIcon !== preview.icon ? (
+            // eslint-disable-next-line @next/next/no-img-element -- 20px 固定尺寸的 data URL 图标,无需 next/image 管线
+            <img
+              src={iconSrc}
+              alt=""
+              aria-hidden
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setFailedIcon(preview.icon ?? null)}
+              className="h-5 w-5 rounded-xs object-contain"
+            />
+          ) : preview.status === 'ok' && monogram ? (
+            <span className="text-body-sm font-semibold tracking-tight">{monogram}</span>
+          ) : (
+            icon
+          )}
+        </span>
+        <div className="min-w-0 flex-1">{body}</div>
+        <TapTarget
+          type="button"
+          onClick={onDismiss}
+          aria-label={t('dismiss')}
+          className="-mr-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden />
+        </TapTarget>
+      </div>
+    </Tooltip>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

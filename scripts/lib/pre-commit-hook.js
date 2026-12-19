@@ -516,6 +516,27 @@ if (!process.env.HUSKY_SKIP_RN_PAGE_SPACING_ROLES) {
   }
 }
 
+// 0e3b. RN 顶栏统一规范(2026-12-19 立)──────────────────────────────────
+// 立因:顶栏混用纯文字钮 / 自绘 Tappable / 不同尺寸墨色的图标按钮 / 各页自定义标题容器。
+// 判据单源 scripts/check-rn-header-actions.mjs(AST,零存量,新增即红)。
+// 应急:HUSKY_SKIP_RN_HEADER_ACTIONS=1(须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_RN_HEADER_ACTIONS) {
+  try {
+    execSync('node scripts/check-rn-header-actions.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit RN 顶栏规范守门失败:顶栏动作/标题形态回潮。' +
+        '动作按钮统一 HeaderIconButton(icon + accessibilityLabel);标题装饰用 PageHeaderTitle;' +
+        '标题/副标题直接平铺 <Text>;NavBar 图标动作放 leftActions/rightActions 数组。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e4. Web 端表单控件单源(2026-12-15 立)──────────────────────────────
 // 立因:裸 <textarea> 242 文件 / 裸 <select> 135 文件,而 form/ 族早就在,Textarea 只有 17 个文件在用。
 // 与 RN 端「33 处手搓搜索框」同一型病,规模大 7 倍;设闸只拦新增。
@@ -555,6 +576,28 @@ if (!process.env.HUSKY_SKIP_SEARCH_INPUT_SINGLE_SOURCE) {
       '❌ Pre-commit 搜索框单源守门失败:本次改动新增了第二套搜索框实现/手写搜索框/非统一出口。' +
         "Web/扩展只允许 import { SearchInput } from '@ihui/ui-react/search-input'(包内深出口,转出唯一共享实现 packages/app/src/components/SearchInput.tsx);" +
         '确需豁免行内写 search-box-exempt: <原因>。逐条出口见门脚本 RULES.fix。',
+    )
+    process.exit(1)
+  }
+}
+
+// 0e4c. 提示气泡(Tooltip)单源(2026-12-19 立,李总定规「提示窗全项目只允许一套样式」)
+// 立因:feedback/Tooltip 与 ui-react tooltip 两套 Radix 实现样式/动画不一致,另有手写
+// role="tooltip" 气泡各写外观。唯一实现 = packages/ui-react/src/components/tooltip.tsx,
+// apps/web/src/components/feedback/Tooltip.tsx 只转出;自定位气泡复用 TOOLTIP_SURFACE_CLASS。
+// 判据单源 scripts/check-tooltip-single-source.mjs。
+if (!process.env.HUSKY_SKIP_TOOLTIP_SINGLE_SOURCE) {
+  try {
+    execSync('node scripts/check-tooltip-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 提示气泡单源守门失败:本次改动新增了第二套 Tooltip 实现/直连 Radix/手写气泡外观。' +
+        "统一从 '@ihui/ui-react/tooltip'(或 @/components/feedback)导入;自定位气泡复用 TOOLTIP_SURFACE_CLASS," +
+        '确属特例行内写 tooltip-exempt: <原因>。逐条出口见门脚本。',
     )
     process.exit(1)
   }

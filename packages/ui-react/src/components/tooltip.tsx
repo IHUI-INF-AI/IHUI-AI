@@ -29,6 +29,14 @@ import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spe
  *  - 类名字面量:必须留在本文件 —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
  *    拼串产不出规则;且必须是标准类,调用方的 className 覆盖才能经 cn 正常生效。
  *  ⇒ 取值档一律取自 tooltip-spec,本文件只做"档 → 本端承载类"的映射。
+ *
+ * 2026-12-19 李总定规「提示窗全项目只允许一套样式」收口:
+ *  - 本文件是 Web 端唯一实现(同时也是全端 tooltip-spec 的 web 薄壳);
+ *  - apps/web/src/components/feedback/Tooltip.tsx 只做转出(历史 400+ 处导入不搬家);
+ *  - 特殊定位的提示气泡(拓扑图/进度条等)必须复用 TOOLTIP_SURFACE_CLASS,禁止另写外观;
+ *  - 守门 scripts/check-tooltip-single-source.mjs。
+ *  - `Tooltip` 同时吃两种调用形态:常用单行 `<Tooltip content="..."><触发件/></Tooltip>`
+ *    与 Radix 原语四件套 `<Tooltip><TooltipTrigger/><TooltipContent/></Tooltip>`(共用同一套样式)。
  */
 const RADIUS_CLASS: Record<typeof TOOLTIP_RADIUS_TIER, string> = { md: 'rounded-md' }
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
@@ -36,9 +44,64 @@ const PADDING_Y_CLASS: Record<number, string> = { 6: 'py-1.5' }
 const TEXT_CLASS: Record<typeof TOOLTIP_TEXT_TIER, string> = { xs: 'text-xs' }
 const SHADOW_CLASS: Record<typeof TOOLTIP_SHADOW_TIER, string> = { md: 'shadow-elevation-md' }
 
-const TooltipProvider = TooltipPrimitive.Provider
-const Tooltip = TooltipPrimitive.Root
+/**
+ * 提示气泡的统一外观(自全端 tooltip-spec 的取值档映射来的承载类)。
+ * 自带外观的 TooltipContent 与需要自绘定位的提示气泡(如 SVG 拓扑图节点、进度条)共用这一串,
+ * 保证全站气泡的描边/底色/圆角/内边距/字号/投影完全一致。
+ */
+const TOOLTIP_SURFACE_CLASS = cn(
+  'border border-line-container-strong bg-popover text-popover-foreground',
+  RADIUS_CLASS[TOOLTIP_RADIUS_TIER],
+  PADDING_X_CLASS[TOOLTIP_PADDING_X_PX],
+  PADDING_Y_CLASS[TOOLTIP_PADDING_Y_PX],
+  TEXT_CLASS[TOOLTIP_TEXT_TIER],
+  SHADOW_CLASS[TOOLTIP_SHADOW_TIER],
+)
+
+/**
+ * 标记当前树里是否已有 TooltipProvider。
+ * 生产环境的根布局有 Provider;单测/独立渲染的组件树常常没有 —— Radix 的 Root 缺 Provider 会直接抛错,
+ * 所以没有外层 Provider 时自动补一个本地 Provider(延迟仍走统一默认 300ms),组件不再挑渲染环境。
+ */
+const TooltipProviderPresenceContext = React.createContext(false)
+
+/** 全局 Provider:默认延迟 300ms(与旧 feedback 壳一致);调用点可传 delayDuration 覆盖。 */
+function TooltipProvider({
+  delayDuration = 300,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Provider>) {
+  return (
+    <TooltipProviderPresenceContext.Provider value={true}>
+      <TooltipPrimitive.Provider delayDuration={delayDuration} {...props} />
+    </TooltipProviderPresenceContext.Provider>
+  )
+}
+
 const TooltipTrigger = TooltipPrimitive.Trigger
+
+/**
+ * 输入方式追踪:只有键盘 Tab 聚焦才允许「聚焦即展开」。
+ * 指针/程序化聚焦(弹层打开自动聚焦首个按钮)不展开 —— 否则 Radix 提示图层会压在弹层之上,
+ * 把第一次 Esc 吞掉只关提示、不关弹层,还会在弹层刚打开时莫名冒出一个气泡。
+ */
+let keyboardNavigation = false
+let inputModalityBound = false
+function bindInputModality() {
+  if (inputModalityBound || typeof window === 'undefined') return
+  inputModalityBound = true
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Tab') keyboardNavigation = true
+    },
+    true,
+  )
+  const reset = () => {
+    keyboardNavigation = false
+  }
+  window.addEventListener('pointerdown', reset, true)
+  window.addEventListener('mousedown', reset, true)
+}
 
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
@@ -47,18 +110,23 @@ const TooltipContent = React.forwardRef<
   <TooltipPrimitive.Portal>
     <TooltipPrimitive.Content
       ref={ref}
+      // 2026-11-04:Radix 会在内容外再包一层 div[data-radix-popper-content-wrapper],
+      // 只给内容加 pointer-events-none 拦不住那层包装(CI 实测点击仍被 wrapper 吞)。
+      // 该标记让 globals.css 精确定位"含提示气泡的 wrapper"并关掉其指针事件。
+      data-ihui-tooltip=""
       sideOffset={sideOffset}
+      // 2026-11-16 立:与视口边缘留统一安全间距(单一源),否则贴左/贴右边缘时 left 直接为 0
       collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
       className={cn(
         // 不带 overflow-hidden:Radix 把 Arrow 包在 translateY(100%) 的外溢 wrapper 里,
         // 裁剪会把箭头整枚切掉。本机无头实测 8801 现网构建:7/7 个悬停样本箭头落在
         // 气泡盒外被判裁(bottom 6 / right 1),气泡与目标之间留一段空白。
-        'z-popover border border-line-container-strong bg-popover text-popover-foreground',
-        RADIUS_CLASS[TOOLTIP_RADIUS_TIER],
-        PADDING_X_CLASS[TOOLTIP_PADDING_X_PX],
-        PADDING_Y_CLASS[TOOLTIP_PADDING_Y_PX],
-        TEXT_CLASS[TOOLTIP_TEXT_TIER],
-        SHADOW_CLASS[TOOLTIP_SHADOW_TIER],
+        // pointer-events-none(2026-11-04):提示气泡纯展示、不承载交互;缺省 pointer-events
+        // 会让悬停出现的 tooltip 盖住被指向的按钮,吞掉用户的真实点击。
+        'pointer-events-none z-popover',
+        // 长路径 / 报错信息等无空格长串不能把气泡撑出视口:统一限宽并在气泡内换行。
+        'max-w-[min(24rem,calc(100vw-2rem))] break-words',
+        TOOLTIP_SURFACE_CLASS,
         'animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
         className,
       )}
@@ -71,5 +139,112 @@ const TooltipContent = React.forwardRef<
 ))
 TooltipContent.displayName = TooltipPrimitive.Content.displayName
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+interface TooltipWithContentProps {
+  /** 气泡内容 */
+  content: React.ReactNode
+  /** 触发元素(必须能接收 ref) */
+  children: React.ReactElement
+  side?: 'top' | 'right' | 'bottom' | 'left'
+  align?: 'start' | 'center' | 'end'
+  delayDuration?: number
+  className?: string
+}
+
+type TooltipRootProps = React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Root>
+
+/**
+ * 常用单行形态(原 @/components/feedback 的 Tooltip API)。
+ * 独立成件保证 useId 只在真正需要时调用(不破坏 Radix 原语形态的 hooks 顺序)。
+ */
+function TooltipWithContent({
+  content,
+  children,
+  side = 'top',
+  align = 'center',
+  delayDuration,
+  className,
+}: TooltipWithContentProps) {
+  const tipId = React.useId()
+  const hasProvider = React.useContext(TooltipProviderPresenceContext)
+  const [open, setOpen] = React.useState(false)
+  const allowOpenRef = React.useRef(false)
+  React.useEffect(() => {
+    bindInputModality()
+  }, [])
+  const handleOpenChange = React.useCallback((next: boolean) => {
+    // 只拦截「非指针/非键盘导航」触发的展开(focus 自动聚焦);关闭永远放行。
+    if (next && !allowOpenRef.current) return
+    setOpen(next)
+  }, [])
+  // 空内容(条件提示里的 undefined / 空串 / null / false)直接不挂气泡,避免悬停冒出空白小框。
+  if (content === null || content === undefined || content === '' || content === false) {
+    return children
+  }
+  const root = (
+    <TooltipPrimitive.Root
+      open={open}
+      onOpenChange={handleOpenChange}
+      delayDuration={delayDuration}
+    >
+      {/* suppressHydrationWarning(2026-07-19 根因修复):
+          Radix UI 内部 TooltipPrimitive.Trigger 会再生成一个自己的 useId 作为 aria-describedby 指向 TooltipContent。
+          当同一个 Sidebar 在桌面/移动两个 aside 树内各渲染一次 TooltipProvider 时,useId 的 SSR/CSR 序号会发生漂移:
+            SSR: 桌面 aside 树先调用 useId → _R_8vbabmiplb_,移动 aside 后调用 → _R_13td9eqplb_
+            CSR (hydration): React 调和器按组件实例顺序重新算 useId → 序号可能反转
+          结果就是 Radix 注入的 aria-describedby 在 SSR/CSR 字节级不一致,React 报 hydration mismatch warning。
+          该属性是 Radix 内部 a11y 增强,不影响功能,只在这一行压制 hydration 检查即可彻底根除 warning。 */}
+      <TooltipPrimitive.Trigger
+        asChild
+        aria-describedby={open ? tipId : undefined}
+        onPointerMove={() => {
+          allowOpenRef.current = true
+        }}
+        onPointerLeave={() => {
+          allowOpenRef.current = false
+        }}
+        onFocus={() => {
+          allowOpenRef.current = keyboardNavigation
+        }}
+        onBlur={() => {
+          allowOpenRef.current = false
+        }}
+      >
+        {React.cloneElement(children, {
+          suppressHydrationWarning: true,
+        } as React.HTMLAttributes<HTMLElement>)}
+      </TooltipPrimitive.Trigger>
+      <TooltipContent id={tipId} role="tooltip" side={side} align={align} className={className}>
+        {content}
+      </TooltipContent>
+    </TooltipPrimitive.Root>
+  )
+  return hasProvider ? (
+    root
+  ) : (
+    <TooltipPrimitive.Provider delayDuration={delayDuration ?? 300} skipDelayDuration={0}>
+      {root}
+    </TooltipPrimitive.Provider>
+  )
+}
+
+/**
+ * Tooltip:两种调用形态共用同一实现与同一样式(Web 端唯一实现)。
+ *  - `<Tooltip content="说明"><Button /></Tooltip>`:全仓绝大多数调用点用的单行形态;
+ *  - `<Tooltip><TooltipTrigger asChild/><TooltipContent/></Tooltip>`:Radix 原语形态。
+ */
+function Tooltip(props: TooltipWithContentProps | TooltipRootProps): React.ReactElement {
+  const hasProvider = React.useContext(TooltipProviderPresenceContext)
+  if ('content' in props) return <TooltipWithContent {...props} />
+  const root = <TooltipPrimitive.Root {...props} />
+  return hasProvider ? (
+    root
+  ) : (
+    <TooltipPrimitive.Provider delayDuration={300} skipDelayDuration={0}>
+      {root}
+    </TooltipPrimitive.Provider>
+  )
+}
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, TOOLTIP_SURFACE_CLASS }
+export type { TooltipWithContentProps }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -31,6 +31,7 @@ import { useOptionalPaneId } from '@/stores/chat-pane-context'
 import type { AnnotationAnchor } from '@ihui/shared/chat/annotation-anchors'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common/Empty'
+import { Tooltip } from '@/components/feedback'
 
 export type { DocumentAnnotationRecord } from '@/lib/document-annotations'
 
@@ -235,12 +236,11 @@ export function DocumentAnnotationsPanel({
             </span>
           </div>
           {documentTitle ? (
-            <p
+            <Tooltip content={documentTitle}><p
               className="mt-0.5 truncate text-size-caption text-muted-foreground"
-              title={documentTitle}
             >
               {documentTitle}
-            </p>
+            </p></Tooltip>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -281,26 +281,28 @@ export function DocumentAnnotationsPanel({
               全部交给主 AI
             </Button>
           ) : null}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => void load()}
-            disabled={loading}
-            aria-label="刷新批注"
-            title="刷新批注"
-          >
-            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-          </Button>
+          <Tooltip content="刷新批注">
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void load()}
+                disabled={loading}
+                aria-label="刷新批注"
+              >
+                <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+              </Button>
+            </span>
+          </Tooltip>
           {onClose ? (
-            <Button
+            <Tooltip content={"关闭批注面板"}><Button
               variant="ghost"
               size="sm"
               onClick={onClose}
               aria-label="关闭批注面板"
-              title="关闭批注面板"
             >
               <X className="h-4 w-4" />
-            </Button>
+            </Button></Tooltip>
           ) : null}
         </div>
       </div>
@@ -520,16 +522,15 @@ export function DocumentAnnotationsPanel({
                       </>
                     )}
                   </Button>
-                  <Button
+                  <Tooltip content={"删除批注"}><Button
                     variant="ghost"
                     size="sm"
                     className="ml-auto h-6 gap-1 px-1.5 text-size-badge text-muted-foreground hover:text-rose-600"
                     onClick={() => void removeRoot(root)}
                     aria-label="删除批注"
-                    title="删除批注"
                   >
                     <Trash2 className="h-3 w-3" />
-                  </Button>
+                  </Button></Tooltip>
                 </div>
               </article>
             )

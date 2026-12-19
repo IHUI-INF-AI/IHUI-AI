@@ -647,49 +647,50 @@ export function TagsView() {
               )
             })}
             {hasBrowserTab && (
-              <div
-                role="button"
-                tabIndex={0}
-                data-testid="tagsview-browser-tag"
-                aria-current={browserActive ? 'page' : undefined}
-                title={dockBrowserTab?.title || nativeDock?.title || tTagsView('browser')}
-                onClick={handleBrowserTagClick}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    handleBrowserTagClick(e as unknown as React.MouseEvent)
-                  }
-                }}
-                className={cn(
-                  TOPBAR_BTN_BASE,
-                  'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
-                  browserActive
-                    ? 'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-line-container'
-                    : 'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <span className="truncate">{tTagsView('browser')}</span>
-                <span
+              <Tooltip content={dockBrowserTab?.title || nativeDock?.title || tTagsView('browser')}>
+                <div
                   role="button"
                   tabIndex={0}
-                  onClick={handleCloseBrowserTag}
+                  data-testid="tagsview-browser-tag"
+                  aria-current={browserActive ? 'page' : undefined}
+                  onClick={handleBrowserTagClick}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      handleCloseBrowserTag(e as unknown as React.MouseEvent)
+                      handleBrowserTagClick(e as unknown as React.MouseEvent)
                     }
                   }}
                   className={cn(
-                    'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
-                    'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
-                    'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
-                    'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                    TOPBAR_BTN_BASE,
+                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
+                    browserActive
+                      ? 'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-line-container'
+                      : 'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
                   )}
-                  aria-label={tCommon('close')}
                 >
-                  <X className="h-4 w-4" />
-                </span>
-              </div>
+                  <span className="truncate">{tTagsView('browser')}</span>
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={handleCloseBrowserTag}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleCloseBrowserTag(e as unknown as React.MouseEvent)
+                      }
+                    }}
+                    className={cn(
+                      'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
+                      'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
+                      'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
+                      'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                    )}
+                    aria-label={tCommon('close')}
+                  >
+                    <X className="h-4 w-4" />
+                  </span>
+                </div>
+              </Tooltip>
             )}
           </>
         )}

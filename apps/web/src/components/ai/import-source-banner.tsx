@@ -28,6 +28,7 @@ import { Download, MessagesSquare, Sparkles, Users } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatSpeakerList, type ImportProvenance } from '@ihui/shared/import-analysis'
+import { Tooltip } from '@/components/feedback'
 
 /** i18n key → 来源枚举(wechat 之外的六源标签在 conversationImport 命名空间里已有,复用不重复造) */
 const SOURCE_LABEL_KEY: Record<ImportProvenance['source'], string> = {
@@ -89,9 +90,9 @@ export function ImportSourceBanner({
         {provenance.fileName && (
           <>
             <span aria-hidden>·</span>
-            <span className="min-w-0 truncate" title={provenance.fileName}>
-              {provenance.fileName}
-            </span>
+            <Tooltip content={provenance.fileName}>
+              <span className="min-w-0 truncate">{provenance.fileName}</span>
+            </Tooltip>
           </>
         )}
       </div>
@@ -130,9 +131,9 @@ export function ImportSourceBanner({
       )}
 
       {/* 导入通道(网页面板 / CLI):绝大多数用户不需要,收进 title 只在 hover 时可见 */}
-      <span className="sr-only" title={t('bannerVia', { via: provenance.via })}>
-        {t('bannerVia', { via: provenance.via })}
-      </span>
+      <Tooltip content={t('bannerVia', { via: provenance.via })}>
+        <span className="sr-only">{t('bannerVia', { via: provenance.via })}</span>
+      </Tooltip>
     </div>
   )
 }

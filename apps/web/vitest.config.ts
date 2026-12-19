@@ -26,6 +26,12 @@ export default defineConfig({
         find: /^@ihui\/ui-react$/,
         replacement: path.resolve(__dirname, '../../packages/ui-react/src/index.ts'),
       },
+      // 2026-12-19:tooltip 深出口(单一实现 + TOOLTIP_SURFACE_CLASS),避免为取一个类名
+      // 把整个 ui-react 桶(含 lucide 图标表)拉进单测/页面;与 package.json exports 同源。
+      {
+        find: /^@ihui\/ui-react\/tooltip$/,
+        replacement: path.resolve(__dirname, '../../packages/ui-react/src/components/tooltip.tsx'),
+      },
       {
         find: /^@ihui\/design-tokens$/,
         replacement: path.resolve(__dirname, '../../packages/design-tokens/src/index.ts'),

@@ -9,6 +9,7 @@ import { RotateCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { UPDATE_PROMPT } from '@ihui/design-tokens'
 import { useUpdateMini } from '@ihui/shared/stores/update-mini-store'
+import { Tooltip } from '@/components/feedback'
 
 /**
  * 更新就绪后点「一会再说」保留的重启胶囊（桌面侧边栏底部用户行内右侧）。
@@ -49,28 +50,29 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
   }
 
   return (
-    <button
-      type="button"
-      data-testid="update-ready-mini"
-      data-collapsed={collapsed ? 'true' : undefined}
-      data-compact={compact ? 'true' : undefined}
-      onClick={onRestart}
-      aria-label={t('readyRestart')}
-      title={t('readyRestart')}
-      className="update-mini-restart inline-flex shrink-0 items-center justify-center align-middle focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-      style={buttonStyle}
-    >
-      <span className="update-mini-content inline-flex items-center justify-center">
-        <RotateCw
-          width={mini.iconSize}
-          height={mini.iconSize}
-          strokeWidth={mini.iconStroke}
-          className="pointer-events-none block shrink-0"
-          aria-hidden
-        />
-        {!iconOnly && <span>{t('readyRestart')}</span>}
-      </span>
-    </button>
+    <Tooltip content={t('readyRestart')}>
+      <button
+        type="button"
+        data-testid="update-ready-mini"
+        data-collapsed={collapsed ? 'true' : undefined}
+        data-compact={compact ? 'true' : undefined}
+        onClick={onRestart}
+        aria-label={t('readyRestart')}
+        className="update-mini-restart inline-flex shrink-0 items-center justify-center align-middle focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+        style={buttonStyle}
+      >
+        <span className="update-mini-content inline-flex items-center justify-center">
+          <RotateCw
+            width={mini.iconSize}
+            height={mini.iconSize}
+            strokeWidth={mini.iconStroke}
+            className="pointer-events-none block shrink-0"
+            aria-hidden
+          />
+          {!iconOnly && <span>{t('readyRestart')}</span>}
+        </span>
+      </button>
+    </Tooltip>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

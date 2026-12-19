@@ -31,6 +31,7 @@ import {
 } from '@/stores/appearance-presets'
 
 import { SectionCard } from './controls'
+import { Tooltip } from '@/components/feedback'
 
 export function PresetCard() {
   const t = useTranslations('appearanceSettings')
@@ -109,9 +110,9 @@ export function PresetCard() {
                 key={preset.id}
                 className="flex items-center justify-between gap-2 rounded-md border border-line-container px-2.5 py-1.5"
               >
-                <span className="min-w-0 flex-1 truncate text-body" title={preset.name}>
-                  {preset.name}
-                </span>
+                <Tooltip content={preset.name}>
+                  <span className="min-w-0 flex-1 truncate text-body">{preset.name}</span>
+                </Tooltip>
                 <span className="flex shrink-0 items-center gap-1">
                   <Button
                     type="button"

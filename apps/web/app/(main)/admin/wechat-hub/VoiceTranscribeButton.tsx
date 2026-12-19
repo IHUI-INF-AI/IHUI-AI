@@ -8,11 +8,8 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
-import type {
-  WechatVoiceTranscribeBatchResult,
-  WechatVoiceTranscribeResult,
-} from '@ihui/types'
+import { Alert, Tooltip } from '@/components/feedback'
+import type { WechatVoiceTranscribeBatchResult, WechatVoiceTranscribeResult } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 
 /** 单轮扫描条数；单轮后端最长可能跑 180s，分批节奏由前端控制。 */
@@ -172,9 +169,7 @@ export default function VoiceTranscribeButton({ accountId }: { accountId: string
       const errMsg = e instanceof Error ? e.message : '语音转写失败'
       const done = progressRef.current.transcribed
       setNotice(null)
-      setWarning(
-        done > 0 ? `已转写 ${done} 条后中断：${errMsg}；再点一次继续` : errMsg,
-      )
+      setWarning(done > 0 ? `已转写 ${done} 条后中断：${errMsg}；再点一次继续` : errMsg)
       // 中断前成功写库的条目也要刷新到 UI，不能让列表停在旧数据上。
       void qc.invalidateQueries({ queryKey: ['wechat-hub', 'messages', accountId] })
     },
@@ -182,20 +177,23 @@ export default function VoiceTranscribeButton({ accountId }: { accountId: string
 
   return (
     <div className="flex flex-col gap-1">
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => mutation.mutate()}
-        disabled={mutation.isPending}
-        title="把未转写的语音消息批量转成文本；转完就能被问数、分析、导出与自动回复历史引用（知识库 RAG 需另行导入文档）"
-      >
-        {mutation.isPending ? (
-          <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-        ) : (
-          <AudioLines className="mr-1 h-3 w-3" />
-        )}
-        {mutation.isPending ? `转写中 ${round}/${MAX_ROUNDS}` : '转写语音'}
-      </Button>
+      <Tooltip content="把未转写的语音消息批量转成文本；转完就能被问数、分析、导出与自动回复历史引用（知识库 RAG 需另行导入文档）">
+        <span className="inline-flex">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => mutation.mutate()}
+            disabled={mutation.isPending}
+          >
+            {mutation.isPending ? (
+              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+            ) : (
+              <AudioLines className="mr-1 h-3 w-3" />
+            )}
+            {mutation.isPending ? `转写中 ${round}/${MAX_ROUNDS}` : '转写语音'}
+          </Button>
+        </span>
+      </Tooltip>
       {notice ? <Alert variant="info" title="转写结果" description={notice} /> : null}
       {warning ? <Alert variant="warning" title="注意" description={warning} /> : null}
     </div>

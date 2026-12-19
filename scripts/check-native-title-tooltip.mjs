@@ -40,6 +40,19 @@ import { gitRaw, stagedAddedLines } from './lib/face-reader.mjs'
 const ROOT = process.cwd()
 const isStaged = process.argv.includes('--staged')
 
+/**
+ * 并发会话会在扫描期间自建自删临时文件/构建临时目录(dist.__building__ 等),
+ * 枚举后文件消失(ENOENT)不应让整次扫描崩溃:读不到就当本轮不存在,其余文件照扫。
+ */
+function readScannedFile(file) {
+  try {
+    return readFileSync(file, 'utf8')
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return null
+    throw error
+  }
+}
+
 const C = {
   red: '\x1b[31m',
   green: '\x1b[32m',
@@ -51,34 +64,84 @@ const C = {
 }
 
 const EXCLUDE_DIRS = new Set([
-  'node_modules', '.git', '.next', '.turbo', 'dist', 'build',
-  '.worktrees', '.venv', 'tests', '__tests__', '.ihui-agent',
-  '.output', '.wxt', 'coverage', 'out',
+  'node_modules',
+  '.git',
+  '.next',
+  '.turbo',
+  'dist',
+  'build',
+  '.worktrees',
+  '.venv',
+  'tests',
+  '__tests__',
+  '.ihui-agent',
+  '.output',
+  '.wxt',
+  'coverage',
+  'out',
   'target', // Rust/Cargo 构建输出(rustdoc 生成的 JS 含 HTML 模板字符串,非 JSX,gitignored)
   'public', // Next.js 静态资源目录(内含 monaco editor minified JS,含 'title=' 字面量但非 JSX)
-  'playwright-report', 'test-results', // Playwright 产物(编译后 React bundle 含 title= 字面量误报,gitignored,2026-09-02 立)
+  'playwright-report',
+  'test-results', // Playwright 产物(编译后 React bundle 含 title= 字面量误报,gitignored,2026-09-02 立)
 ])
 
 const SCAN_EXTS = ['.ts', '.tsx', '.js', '.jsx']
 
 /** Component prop 形式的 title 豁免清单(这些 component 自己的 prop,不是 HTML title 属性) */
 const COMPONENT_TITLE_EXEMPT = new Set([
-  'Modal', 'Alert', 'StatCard', 'StatChart', 'ToolHeader', 'Section',
-  'ResultGroup', 'Empty', 'Card', 'CardHeader', 'CardTitle', 'CardDescription',
-  'Accordion', 'AccordionItem', 'Drawer', 'ConfirmDialog', 'Toast',
-  'Dialog', 'DialogContent', 'DialogHeader', 'DialogTitle', 'DialogDescription',
-  'Popover', 'Dropdown', 'Tabs', 'TabsList', 'TabsTrigger', 'TabsContent',
-  'FeatureCenterHeader', 'ToolCard', 'Stat', 'Chart',
-  'Skeleton', 'Tooltip', 'TooltipContent',
+  'Modal',
+  'Alert',
+  'StatCard',
+  'StatChart',
+  'ToolHeader',
+  'Section',
+  'ResultGroup',
+  'Empty',
+  'Card',
+  'CardHeader',
+  'CardTitle',
+  'CardDescription',
+  'Accordion',
+  'AccordionItem',
+  'Drawer',
+  'ConfirmDialog',
+  'Toast',
+  'Dialog',
+  'DialogContent',
+  'DialogHeader',
+  'DialogTitle',
+  'DialogDescription',
+  'Popover',
+  'Dropdown',
+  'Tabs',
+  'TabsList',
+  'TabsTrigger',
+  'TabsContent',
+  'FeatureCenterHeader',
+  'ToolCard',
+  'Stat',
+  'Chart',
+  'Skeleton',
+  'Tooltip',
+  'TooltipContent',
   // iframe/embed 包装组件:title prop 透传给底层 iframe (WCAG a11y 必需)
   // 这些组件的 title prop 最终落到 iframe.title,等价于 <iframe title> 豁免
-  'GrafanaFrame', 'AiSkillEditor', 'DesignPreview', 'LiveEmbed',
-  'SkillCard', 'OfficeViewer', 'WebviewFrame', 'AiSkillViewer',
-  'EmbedFrame', 'PreviewFrame', 'IframeWrapper',
+  'GrafanaFrame',
+  'AiSkillEditor',
+  'DesignPreview',
+  'LiveEmbed',
+  'SkillCard',
+  'OfficeViewer',
+  'WebviewFrame',
+  'AiSkillViewer',
+  'EmbedFrame',
+  'PreviewFrame',
+  'IframeWrapper',
 ])
 
 /** HTML 原生元素 + 项目 Button 组件,凡是 title= 都视为违规 */
-const HTML_ELEMENTS_WITH_TITLE = /^(button|Button|td|div|span|p|a|img|svg|label|input|textarea|select|option|li|h[1-6]|form|fieldset|legend|table|thead|tbody|tfoot|tr|caption|dl|dt|dd|nav|header|footer|main|section|article|aside|figure|figcaption|video|audio|source|track|canvas|iframe|embed|object|param|map|area|details|summary|dialog|progress|meter|time|mark|abbr|address|cite|blockquote|q|pre|code|kbd|samp|var|wbr|bdi|bdo|dfn|ruby|rt|rp|b|strong|i|em|u|s|strike|del|ins|sub|sup|small|big|font|basefont|center|tt|marquee|blink|nobr|spacer|multicol|layer|ilayer|nolayer|bgsound)$/
+const HTML_ELEMENTS_WITH_TITLE =
+  /^(button|Button|td|div|span|p|a|img|svg|label|input|textarea|select|option|li|h[1-6]|form|fieldset|legend|table|thead|tbody|tfoot|tr|caption|dl|dt|dd|nav|header|footer|main|section|article|aside|figure|figcaption|video|audio|source|track|canvas|iframe|embed|object|param|map|area|details|summary|dialog|progress|meter|time|mark|abbr|address|cite|blockquote|q|pre|code|kbd|samp|var|wbr|bdi|bdo|dfn|ruby|rt|rp|b|strong|i|em|u|s|strike|del|ins|sub|sup|small|big|font|basefont|center|tt|marquee|blink|nobr|spacer|multicol|layer|ilayer|nolayer|bgsound)$/
 
 /**
  * 违规判定 — 返回 true 表示该行违规(应使用 Tooltip 替代)。
@@ -94,28 +157,28 @@ function isViolation(line, inJsxTag) {
   if (/^\s*(\/\/|\/\*|\*)/.test(trimmed)) return false
 
   // 豁免 1: <Button asChild title=...>(asChild 透传,不在本守门范围)
-  if (/<Button\b[^>]*\basChild\b[^>]*\btitle=/.test(trimmed)) return false
+  if (/<Button\b[^>]*\basChild\b[^>]*(?<![\w-])title=/.test(trimmed)) return false
 
   // 豁免 2: iframe title=...(a11y 必需,WCAG)
-  if (/<iframe\b[^>]*\btitle=/.test(trimmed)) return false
+  if (/<iframe\b[^>]*(?<![\w-])title=/.test(trimmed)) return false
 
   // 豁免 3: <Document title=...> / <html title=...> / <head title=...>(SEO 元数据)
-  if (/<(?:Document|html|head|title)\b[^>]*\btitle=/.test(trimmed)) return false
+  if (/<(?:Document|html|head|title)\b[^>]*(?<![\w-])title=/.test(trimmed)) return false
 
   // 豁免 4: component 自己的 prop(<Modal title=...> 等,即使跨多行)
   if (inJsxTag && COMPONENT_TITLE_EXEMPT.has(inJsxTag.tagName)) return false
 
   // 违规 1: <Button title=...>(非 asChild,单行)
-  if (/<Button\b[^>]*\btitle=/.test(trimmed)) {
+  if (/<Button\b[^>]*(?<![\w-])title=/.test(trimmed)) {
     // 已经被豁免 1 排除 asChild,此处直接违规
     return true
   }
 
   // 违规 2: <button title=...>(单行)
-  if (/<button\b[^>]*\btitle=/.test(trimmed)) return true
+  if (/<button\b[^>]*(?<![\w-])title=/.test(trimmed)) return true
 
   // 违规 3: 单行 <TagName ... title=...>(HTML 原生元素)
-  const m = trimmed.match(/<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*\btitle=/)
+  const m = trimmed.match(/<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*(?<![\w-])title=/)
   if (m) {
     const tag = m[1]
     if (HTML_ELEMENTS_WITH_TITLE.test(tag)) return true
@@ -129,9 +192,9 @@ function isViolation(line, inJsxTag) {
   //   >                             (line N+3, tag 关闭)
   if (inJsxTag) {
     // 多行 <iframe title=...>(a11y 必需,WCAG) — 等价于单行豁免 2
-    if (inJsxTag.tagName === 'iframe' && /\btitle=/.test(trimmed)) return false
+    if (inJsxTag.tagName === 'iframe' && /(?<![\w-])title=/.test(trimmed)) return false
     if (
-      /\btitle=/.test(trimmed) &&
+      /(?<![\w-])title=/.test(trimmed) &&
       (inJsxTag.tagName === 'Button' || HTML_ELEMENTS_WITH_TITLE.test(inJsxTag.tagName)) &&
       !inJsxTag.hasAsChild
     ) {
@@ -167,7 +230,7 @@ function scanFile(src) {
 
     // 1. 检测违规(利用当前 inJsxTag 状态)
     if (isViolation(line, inJsxTag)) {
-      const m = line.match(/\btitle=/)
+      const m = line.match(/(?<![\w-])title=/)
       findings.push({
         line: lineNumber,
         col: m ? m.index + 1 : 0,
@@ -176,33 +239,33 @@ function scanFile(src) {
     }
 
     // 2. 更新 inJsxTag 状态
-  // 2a. 检测"开启新 tag 但未在同一行关闭"
-  //   - 模式 A:单行 <TagName ... > (tag 完整,无未关闭)
-  //   - 模式 B:多行 <TagName ... \n  (tag 跨行,设置 inJsxTag)
-  // 2026-08-12 修复:小写 HTML 元素(<button/<div/<span/<p 等)跨行 title= 也需跟踪
-  //   原版仅匹配大写组件,导致 <button\n  ...\n  title=...> 多行模式漏检,
-  //   用户 hover 时仍显示浏览器原生 tooltip,触发"彻底禁用自带样式"用户规则。
-  const hasOpening = /<([a-zA-Z][a-zA-Z0-9]*)\b/.exec(trimmed) // 大写组件 + 小写 HTML 元素
-  if (hasOpening) {
-    // 找该行最后一个 > 位置
-    const lastGt = trimmed.lastIndexOf('>')
-    const firstLt = trimmed.indexOf('<')
-    if (lastGt === -1 || lastGt < firstLt) {
-      // tag 未在本行关闭(只有开 tag,没有 >)
-      inJsxTag = {
-        tagName: hasOpening[1],
-        hasAsChild: /\basChild\b/.test(trimmed),
-        startLine: lineNumber,
+    // 2a. 检测"开启新 tag 但未在同一行关闭"
+    //   - 模式 A:单行 <TagName ... > (tag 完整,无未关闭)
+    //   - 模式 B:多行 <TagName ... \n  (tag 跨行,设置 inJsxTag)
+    // 2026-08-12 修复:小写 HTML 元素(<button/<div/<span/<p 等)跨行 title= 也需跟踪
+    //   原版仅匹配大写组件,导致 <button\n  ...\n  title=...> 多行模式漏检,
+    //   用户 hover 时仍显示浏览器原生 tooltip,触发"彻底禁用自带样式"用户规则。
+    const hasOpening = /<([a-zA-Z][a-zA-Z0-9]*)\b/.exec(trimmed) // 大写组件 + 小写 HTML 元素
+    if (hasOpening) {
+      // 找该行最后一个 > 位置
+      const lastGt = trimmed.lastIndexOf('>')
+      const firstLt = trimmed.indexOf('<')
+      if (lastGt === -1 || lastGt < firstLt) {
+        // tag 未在本行关闭(只有开 tag,没有 >)
+        inJsxTag = {
+          tagName: hasOpening[1],
+          hasAsChild: /\basChild\b/.test(trimmed),
+          startLine: lineNumber,
+        }
+      } else {
+        // tag 完整关闭
+        inJsxTag = null
       }
-    } else {
-      // tag 完整关闭
+    } else if (inJsxTag && /^\s*\/?>\s*$/.test(line)) {
+      // 2b. 之前有未关闭 tag,本行是纯关闭标记 `>` 或 `/>`
+      // 严格匹配:整行只有 `>`(避免箭头函数 `=>` 误判)
       inJsxTag = null
     }
-  } else if (inJsxTag && /^\s*\/?>\s*$/.test(line)) {
-    // 2b. 之前有未关闭 tag,本行是纯关闭标记 `>` 或 `/>`
-    // 严格匹配:整行只有 `>`(避免箭头函数 `=>` 误判)
-    inJsxTag = null
-  }
   }
   return findings
 }
@@ -255,9 +318,7 @@ function getStagedFiles() {
   }
 }
 
-console.log(
-  `${C.cyan}${C.bold}[原生 title tooltip 守门] 扫描 HTML title= 违规...${C.reset}`,
-)
+console.log(`${C.cyan}${C.bold}[原生 title tooltip 守门] 扫描 HTML title= 违规...${C.reset}`)
 console.log(
   `${C.dim}规则: hover 提示必须用项目 <Tooltip>(@/components/feedback), 禁用原生 HTML title 属性${C.reset}`,
 )
@@ -293,8 +354,12 @@ if (isStaged) {
 // 根因:Radix UI TooltipTrigger 对 disabled 元素不触发 pointer 事件,
 // 必须用 <span className="inline-flex"> 包裹 disabled Button。
 // ============================================================
-console.log(`${C.cyan}${C.bold}[Tooltip + disabled 检测] 扫描 Tooltip 直接包裹 disabled Button...${C.reset}`)
-console.log(`${C.dim}规则: <Tooltip> 内 <Button disabled> 必须用 <span className="inline-flex"> 包裹${C.reset}`)
+console.log(
+  `${C.cyan}${C.bold}[Tooltip + disabled 检测] 扫描 Tooltip 直接包裹 disabled Button...${C.reset}`,
+)
+console.log(
+  `${C.dim}规则: <Tooltip> 内 <Button disabled> 必须用 <span className="inline-flex"> 包裹${C.reset}`,
+)
 console.log('')
 
 /**
@@ -334,7 +399,8 @@ let dtViolations = 0
 const dtFileReports = []
 
 for (const file of files) {
-  const src = readFileSync(file, 'utf8')
+  const src = readScannedFile(file)
+  if (src === null) continue
   if (!src.includes('Tooltip') || !src.includes('disabled=')) continue
   const findings = checkDisabledTooltip(src)
   // staged 模式只保留 added 行
@@ -352,14 +418,14 @@ for (const file of files) {
 }
 
 if (dtViolations > 0) {
-  console.log(`${C.red}${C.bold}❌ 发现 ${dtViolations} 处 Tooltip + disabled Button 违规:${C.reset}`)
+  console.log(
+    `${C.red}${C.bold}❌ 发现 ${dtViolations} 处 Tooltip + disabled Button 违规:${C.reset}`,
+  )
   console.log('')
   for (const { file, findings } of dtFileReports) {
     console.log(`${C.red}${file}${C.reset}`)
     for (const f of findings) {
-      console.log(
-        `  ${C.dim}行 ${f.line}${C.reset} ${C.red}[disabled]${C.reset} ${f.snippet}`,
-      )
+      console.log(`  ${C.dim}行 ${f.line}${C.reset} ${C.red}[disabled]${C.reset} ${f.snippet}`)
     }
     console.log('')
   }
@@ -387,7 +453,8 @@ let totalViolations = 0
 const fileReports = []
 
 for (const file of files) {
-  const src = readFileSync(file, 'utf8')
+  const src = readScannedFile(file)
+  if (src === null) continue
   // 2026-08-07:改为文件级扫描,支持多行 JSX title= 检测
   const allFindings = scanFile(src)
   // staged 模式只保留 added 行;全量模式保留全部
@@ -422,18 +489,14 @@ if (totalViolations > 0) {
     console.log('')
   }
   console.log(`${C.dim}修复方法:${C.reset}`)
-  console.log(
-    `  1. <Button title="编辑"> → <Tooltip content="编辑"><Button>...</Button></Tooltip>`,
-  )
+  console.log(`  1. <Button title="编辑"> → <Tooltip content="编辑"><Button>...</Button></Tooltip>`)
   console.log(
     `  2. <td className="truncate" title={value}>{value}</td> → <td><TruncatedText value={value} /></td>`,
   )
   console.log(
     `  3. <div title={value}>...</div> → <Tooltip content={value}><div>...</div></Tooltip>`,
   )
-  console.log(
-    `  4. component prop(如 <Modal title=...>) 不算违规,无需修改`,
-  )
+  console.log(`  4. component prop(如 <Modal title=...>) 不算违规,无需修改`)
   console.log('')
 }
 

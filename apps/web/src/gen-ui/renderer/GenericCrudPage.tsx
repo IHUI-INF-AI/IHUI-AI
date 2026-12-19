@@ -21,7 +21,26 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TapTarget,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
@@ -39,6 +58,7 @@ import {
 import { resolveCapabilityRequest } from '../spec/capabilities'
 import { validateSpec, type ValidateResult } from '../spec/validate'
 import { FieldRow } from './fields'
+import { Tooltip } from '@/components/feedback'
 
 /** 选项值兜底显示:导出包只带值时不至于渲染空标签。 */
 function localizeOptionLabel(value: string, fallback: string): string {
@@ -94,12 +114,11 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
 
     case 'truncate':
       return (
-        <span
-          className="font-[weight:inherit] line-clamp-2 text-body text-muted-foreground"
-          title={String(raw)}
-        >
-          {String(raw)}
-        </span>
+        <Tooltip content={String(raw)}>
+          <span className="font-[weight:inherit] line-clamp-2 text-body text-muted-foreground">
+            {String(raw)}
+          </span>
+        </Tooltip>
       )
 
     case 'badge': {

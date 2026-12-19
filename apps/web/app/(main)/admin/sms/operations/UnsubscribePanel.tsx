@@ -15,6 +15,7 @@ import { apiOrThrow } from '@/lib/api'
 import { BASE, PHONE_RE, codeLabel, fmtTime, maskPhone, normalizePhoneInput } from './helpers'
 import type { SmsUnsubscribesResponse } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
 
 const PAGE_SIZE = 20
 
@@ -58,18 +59,18 @@ export function UnsubscribePanel() {
       key: 'reason',
       title: t('field.reason'),
       render: (row) => (
-        <span className="block max-w-64 truncate" title={row.reason ?? ''}>
-          {row.reason ?? '-'}
-        </span>
+        <Tooltip content={row.reason ?? ''}>
+          <span className="block max-w-64 truncate">{row.reason ?? '-'}</span>
+        </Tooltip>
       ),
     },
     {
       key: 'rawContent',
       title: t('field.rawReply'),
       render: (row) => (
-        <span className="block max-w-32 truncate" title={row.raw_content ?? ''}>
-          {row.raw_content ?? '-'}
-        </span>
+        <Tooltip content={row.raw_content ?? ''}>
+          <span className="block max-w-32 truncate">{row.raw_content ?? '-'}</span>
+        </Tooltip>
       ),
     },
     {
