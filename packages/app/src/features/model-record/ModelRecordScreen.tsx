@@ -16,7 +16,6 @@ import type { ModelRecordItem, ModelRecordScreenProps } from '@ihui/types'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -44,7 +43,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, Loading, Dialog, openExternal } from '@ihui/ui-native'
+import { cardSurface, Button, Loading, Dialog, openExternal, Tappable } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
 
@@ -423,32 +422,29 @@ export function ModelRecordScreen({
         {images.length > 0 ? (
           <View style={styles.imageCard}>
             {images.map((src, index) => (
-              <Pressable
+              <Tappable
                 key={index}
                 onPress={() => onPreviewIndexChange?.(index)}
                 accessibilityRole="imagebutton"
                 accessibilityLabel={`${t('modelRecord.title')} ${index + 1}`}
               >
-                {({ pressed }) => (
-                  <View
+                <View
+                  style={[
+                    styles.imageWrap,
+                    index === images.length - 1 ? styles.imageWrapLast : null,
+                  ]}
+                >
+                  <Image
+                    source={src}
                     style={[
-                      styles.imageWrap,
-                      index === images.length - 1 ? styles.imageWrapLast : null,
-                      pressed ? styles.pressedSoft : null,
+                      styles.imageBase,
+                      aspects[index] ? { aspectRatio: aspects[index] } : styles.imageFallback,
                     ]}
-                  >
-                    <Image
-                      source={src}
-                      style={[
-                        styles.imageBase,
-                        aspects[index] ? { aspectRatio: aspects[index] } : styles.imageFallback,
-                      ]}
-                      resizeMode="contain"
-                      onLoad={handleImageLoad(index)}
-                    />
-                  </View>
-                )}
-              </Pressable>
+                    resizeMode="contain"
+                    onLoad={handleImageLoad(index)}
+                  />
+                </View>
+              </Tappable>
             ))}
           </View>
         ) : null}
@@ -623,7 +619,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    pressedSoft: { opacity: 0.7 },
     countLine: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
