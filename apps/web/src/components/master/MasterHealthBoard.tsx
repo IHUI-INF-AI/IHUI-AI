@@ -20,10 +20,11 @@
  */
 
 import * as React from 'react'
-import { ChevronRight, RefreshCw, Stethoscope, X } from 'lucide-react'
+import { ChevronRight, LogIn, RefreshCw, Stethoscope, X } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { refreshMasterHealth, useMasterHealth, type HealthVerdict } from '@/hooks/use-master-health'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
@@ -40,6 +41,7 @@ export function MasterHealthBoard({
 }) {
   const health = useMasterHealth()
   const [filter, setFilter] = React.useState<HealthVerdict | 'all'>('all')
+  const guest = health.guest === true
 
   const rows = health.rows
   const visible = filter === 'all' ? rows : rows.filter((row) => row.verdict === filter)
@@ -75,16 +77,18 @@ export function MasterHealthBoard({
           ) : null}
         </span>
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="2xs"
-            onClick={refreshMasterHealth}
-            aria-label="重新体检"
-            className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
-          >
-            <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
-            刷新
-          </Button>
+          {guest ? null : (
+            <Button
+              variant="ghost"
+              size="2xs"
+              onClick={refreshMasterHealth}
+              aria-label="重新体检"
+              className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            >
+              <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
+              刷新
+            </Button>
+          )}
           <TapTarget
             type="button"
             onClick={onClose}
@@ -96,113 +100,131 @@ export function MasterHealthBoard({
         </div>
       </div>
 
-      {/* 四档数字块本身就是筛选器：点一下只看这一档，再点一下回到全部。
+      {guest ? (
+        <div className="min-h-0 flex-1 px-3 pb-3">
+          <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
+            <p className="text-size-label leading-5 text-master-ink-muted">
+              登录后查看全员体检：谁在正常跑、谁需要处置、谁还没派过活。
+            </p>
+            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
+              <LogIn className="h-3 w-3" aria-hidden />
+              登录查看
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* 四档数字块本身就是筛选器：点一下只看这一档，再点一下回到全部。
           原先它下面还压着一行同样内容的「全部/需处置/留意/未参战/正常」，
           右栏本来就窄，两套筛选器并列纯属占地方，也让人不知道该点哪一排。 */}
-      <div className="grid shrink-0 grid-cols-4 gap-1.5 px-3 pb-2">
-        {tiles.map((tile) => {
-          const meta = VERDICT_META[tile.key]
-          const active = filter === tile.key
-          const Icon = meta.icon
-          return (
-            <TapTarget
-              key={tile.key}
-              type="button"
-              onClick={() => setFilter(active ? 'all' : tile.key)}
-              aria-pressed={active}
-              aria-label={
-                active
-                  ? `${meta.label} ${tile.value ?? '未取到'} 个，再点一次看全部`
-                  : `只看${meta.label}的智能体，共 ${tile.value ?? '未取到'} 个`
-              }
-              className={cn(
-                'flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90',
-                meta.soft,
-                active && 'ring-1 ring-inset ring-line-selected',
-              )}
-            >
-              <span className={cn('inline-flex items-center gap-1 text-size-caption', meta.text)}>
-                <Icon className="h-3 w-3" aria-hidden />
-                {meta.label}
-              </span>
-              <span className={cn('text-base font-semibold tabular-nums', meta.text)}>
-                {tile.value === null ? (loading ? '…' : '—') : tile.value}
-              </span>
-            </TapTarget>
-          )
-        })}
-      </div>
+          <div className="grid shrink-0 grid-cols-4 gap-1.5 px-3 pb-2">
+            {tiles.map((tile) => {
+              const meta = VERDICT_META[tile.key]
+              const active = filter === tile.key
+              const Icon = meta.icon
+              return (
+                <TapTarget
+                  key={tile.key}
+                  type="button"
+                  onClick={() => setFilter(active ? 'all' : tile.key)}
+                  aria-pressed={active}
+                  aria-label={
+                    active
+                      ? `${meta.label} ${tile.value ?? '未取到'} 个，再点一次看全部`
+                      : `只看${meta.label}的智能体，共 ${tile.value ?? '未取到'} 个`
+                  }
+                  className={cn(
+                    'flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90',
+                    meta.soft,
+                    active && 'ring-1 ring-inset ring-line-selected',
+                  )}
+                >
+                  <span
+                    className={cn('inline-flex items-center gap-1 text-size-caption', meta.text)}
+                  >
+                    <Icon className="h-3 w-3" aria-hidden />
+                    {meta.label}
+                  </span>
+                  <span className={cn('text-base font-semibold tabular-nums', meta.text)}>
+                    {tile.value === null ? (loading ? '…' : '—') : tile.value}
+                  </span>
+                </TapTarget>
+              )
+            })}
+          </div>
 
-      <div className="flex shrink-0 items-center gap-1 px-3 pb-1.5">
-        <span className="text-size-badge leading-4 text-master-ink-faint">
-          {filter === 'all'
-            ? '全员都在这里，点任意一档可只看那一档'
-            : `只看「${VERDICT_META[filter].label}」· 共 ${visible.length} 只`}
-        </span>
-        {filter === 'all' ? null : (
-          <Button
-            variant="ghost"
-            size="2xs"
-            onClick={() => setFilter('all')}
-            className="px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
-          >
-            看全部
-          </Button>
-        )}
-      </div>
+          <div className="flex shrink-0 items-center gap-1 px-3 pb-1.5">
+            <span className="text-size-badge leading-4 text-master-ink-faint">
+              {filter === 'all'
+                ? '全员都在这里，点任意一档可只看那一档'
+                : `只看「${VERDICT_META[filter].label}」· 共 ${visible.length} 只`}
+            </span>
+            {filter === 'all' ? null : (
+              <Button
+                variant="ghost"
+                size="2xs"
+                onClick={() => setFilter('all')}
+                className="px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
+              >
+                看全部
+              </Button>
+            )}
+          </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        {loading ? (
-          <p className="mt-4 text-size-label text-master-ink-subtle">正在给全员体检…</p>
-        ) : health.unavailable ? (
-          <div className="mt-4 rounded-lg bg-master-soft px-3 py-2.5">
-            <p className="text-size-label leading-5 text-master-ink-muted">
-              体检数据暂时读不到，这不是「一切正常」，只是没读到。
-            </p>
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+            {loading ? (
+              <p className="mt-4 text-size-label text-master-ink-subtle">正在给全员体检…</p>
+            ) : health.unavailable ? (
+              <div className="mt-4 rounded-lg bg-master-soft px-3 py-2.5">
+                <p className="text-size-label leading-5 text-master-ink-muted">
+                  体检数据暂时读不到，这不是「一切正常」，只是没读到。
+                </p>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={refreshMasterHealth}
+                  className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden />
+                  再试一次
+                </Button>
+              </div>
+            ) : visible.length === 0 ? (
+              <p className="mt-4 text-size-label leading-5 text-master-ink-subtle">
+                {rows.length === 0
+                  ? '还没有智能体。先在左边建一个，或者让总管替你建。'
+                  : '这一档暂时没有智能体。'}
+              </p>
+            ) : (
+              <MasterHealthRowList
+                rows={visible}
+                windowDays={health.windowDays}
+                askMaster={askMaster}
+              />
+            )}
+          </div>
+
+          {/* 底部动作条用一层浅底跟列表分开，不画单边分割线（本仓禁纯分隔线）。 */}
+          <div className="shrink-0 bg-master-soft px-2 py-2">
             <Button
               variant="ghost"
               size="xs"
-              onClick={refreshMasterHealth}
-              className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
+              onClick={() =>
+                askMaster(
+                  '给全部智能体做一次体检复盘：用 run_summary 的真实数字说清这几天的成功率，把需处置的几个逐个讲清错在哪、原因归成哪几类，最后给最多三条能当场执行的建议。取不到就直说取不到，不要编。',
+                )
+              }
+              className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             >
-              <RefreshCw className="h-3 w-3" aria-hidden />
-              再试一次
+              <span className="inline-flex items-center gap-1.5">
+                <Stethoscope className="h-3 w-3" aria-hidden />
+                让总管把体检结果讲一遍
+              </span>
+              <ChevronRight className="h-3 w-3" aria-hidden />
             </Button>
           </div>
-        ) : visible.length === 0 ? (
-          <p className="mt-4 text-size-label leading-5 text-master-ink-subtle">
-            {rows.length === 0
-              ? '还没有智能体。先在左边建一个，或者让总管替你建。'
-              : '这一档暂时没有智能体。'}
-          </p>
-        ) : (
-          <MasterHealthRowList
-            rows={visible}
-            windowDays={health.windowDays}
-            askMaster={askMaster}
-          />
-        )}
-      </div>
-
-      {/* 底部动作条用一层浅底跟列表分开，不画单边分割线（本仓禁纯分隔线）。 */}
-      <div className="shrink-0 bg-master-soft px-2 py-2">
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() =>
-            askMaster(
-              '给全部智能体做一次体检复盘：用 run_summary 的真实数字说清这几天的成功率，把需处置的几个逐个讲清错在哪、原因归成哪几类，最后给最多三条能当场执行的建议。取不到就直说取不到，不要编。',
-            )
-          }
-          className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Stethoscope className="h-3 w-3" aria-hidden />
-            让总管把体检结果讲一遍
-          </span>
-          <ChevronRight className="h-3 w-3" aria-hidden />
-        </Button>
-      </div>
+        </>
+      )}
     </div>
   )
 }

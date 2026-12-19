@@ -33618,7 +33618,9 @@
     "wakeLabel": "叫醒空閒員工派第一單（{count} 人）",
     "expandMasterAria": "讓總管按目標擴編數字員工",
     "expandMasterLabel": "讓總管按目標給我配一套班子（擴編）",
-    "ledgerMasterLabel": "讓總管把帳本讀一遍並給下一步"
+    "ledgerMasterLabel": "讓總管把帳本讀一遍並給下一步",
+    "guestDesc": "登入後查看經營帳本：這 7 天派了多少活、成功率、消耗積分與 Token，以及每位智慧體的產出。",
+    "guestAction": "登入查看帳本"
   },
   "masterPersona": {
     "styleBrief": "簡短",

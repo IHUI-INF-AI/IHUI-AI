@@ -35,12 +35,16 @@ const ledgerState = {
   schedule: { total: 2, enabled: 2, nextRunAt: '2026-12-17T09:00:00+08:00' },
   unavailable: false,
   settled: true,
+  guest: false,
   refresh,
 }
 
 vi.mock('@/hooks/use-master-ledger', () => ({
   useMasterLedger: () => ledgerState,
 }))
+vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
+
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 
 const enqueue = vi.fn()
 const openMaster = vi.fn()
@@ -102,6 +106,8 @@ beforeEach(() => {
   ledgerState.employees = [employee()]
   ledgerState.unavailable = false
   ledgerState.settled = true
+  ledgerState.guest = false
+  vi.mocked(openLoginDialogOnce).mockClear()
   refresh.mockClear()
   enqueue.mockClear()
   openMaster.mockClear()
@@ -277,6 +283,19 @@ describe('MasterLedgerBoard', () => {
   it('全员都在产出时不出「叫醒空闲员工」按钮', () => {
     render(<MasterLedgerBoard onClose={() => {}} />)
     expect(screen.queryByRole('button', { name: /叫醒.*空闲员工/ })).toBeNull()
+  })
+
+  it('游客不报「读不到」，改为引导登录查看经营账本', () => {
+    ledgerState.guest = true
+    ledgerState.unavailable = true
+    ledgerState.summary = null
+    const { container } = render(<MasterLedgerBoard onClose={() => {}} />)
+
+    expect(container.textContent).toContain('登录后查看经营账本')
+    expect(container.textContent).not.toContain('暂时读不到')
+    expect(screen.queryByRole('button', { name: '刷新经营账本' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '登录查看账本' }))
+    expect(vi.mocked(openLoginDialogOnce)).toHaveBeenCalledWith('/master')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

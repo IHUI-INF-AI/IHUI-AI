@@ -19,12 +19,13 @@
  */
 
 import * as React from 'react'
-import { BookOpen, CircleCheck, Coins, Gauge, RefreshCw, Timer, X } from 'lucide-react'
+import { BookOpen, CircleCheck, Coins, Gauge, LogIn, RefreshCw, Timer, X } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import {
   buildWakeIdlePrompt,
   costText,
@@ -65,6 +66,7 @@ export function MasterLedgerBoard({
 }) {
   const t = useTranslations('masterLedger')
   const ledger = useMasterLedger()
+  const guest = ledger.guest === true
   const loading = !ledger.settled
   const summary = ledger.summary
 
@@ -136,16 +138,18 @@ export function MasterLedgerBoard({
           ) : null}
         </span>
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="2xs"
-            onClick={ledger.refresh}
-            aria-label={t('refreshAria')}
-            className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
-          >
-            <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
-            {t('refresh')}
-          </Button>
+          {guest ? null : (
+            <Button
+              variant="ghost"
+              size="2xs"
+              onClick={ledger.refresh}
+              aria-label={t('refreshAria')}
+              className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            >
+              <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
+              {t('refresh')}
+            </Button>
+          )}
           <TapTarget
             type="button"
             onClick={onClose}
@@ -169,7 +173,15 @@ export function MasterLedgerBoard({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        {loading ? (
+        {guest ? (
+          <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
+            <p className="text-size-label leading-5 text-master-ink-muted">{t('guestDesc')}</p>
+            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
+              <LogIn className="h-3 w-3" aria-hidden />
+              {t('guestAction')}
+            </Button>
+          </div>
+        ) : loading ? (
           <p className="mt-4 text-size-label text-master-ink-subtle">{t('loading')}</p>
         ) : ledger.unavailable ? (
           <div className="mt-4 rounded-lg bg-master-soft px-3 py-2.5">
@@ -202,16 +214,18 @@ export function MasterLedgerBoard({
         )}
       </div>
 
-      <LedgerFooterActions
-        onOpenExpand={onOpenExpand}
-        onOpenMonetize={onOpenMonetize}
-        wakePrompt={wakePrompt}
-        idleCount={idleCount}
-        askMaster={askMaster}
-        expandPrompt={EXPAND_PROMPT}
-        ledgerPrompt={LEDGER_PROMPT}
-        t={t}
-      />
+      {guest ? null : (
+        <LedgerFooterActions
+          onOpenExpand={onOpenExpand}
+          onOpenMonetize={onOpenMonetize}
+          wakePrompt={wakePrompt}
+          idleCount={idleCount}
+          askMaster={askMaster}
+          expandPrompt={EXPAND_PROMPT}
+          ledgerPrompt={LEDGER_PROMPT}
+          t={t}
+        />
+      )}
     </div>
   )
 }

@@ -33456,7 +33456,9 @@
     "wakeLabel": "空き社員を起こして初回割り当て（{count} 人）",
     "expandMasterAria": "目標に合わせてデジタル社員を増員するようスーパーバイザーに依頼",
     "expandMasterLabel": "目標に合わせてチームを組んでもらう（増員）",
-    "ledgerMasterLabel": "スーパーバイザーに帳簿を読んで次の一手を出してもらう"
+    "ledgerMasterLabel": "スーパーバイザーに帳簿を読んで次の一手を出してもらう",
+    "guestDesc": "ログインすると経営台帳（過去7日間の実行数、成功率、消費ポイント、トークン、各エージェントの成果）を確認できます。",
+    "guestAction": "ログインして台帳を見る"
   },
   "masterPersona": {
     "styleBrief": "簡潔",
