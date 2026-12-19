@@ -21,6 +21,9 @@ export function useAgentEditorModel(
   knownSkills: string[],
 ) {
   const t = useTranslations('agentEditor')
+  // 只把文案字符串放进依赖：t 若每次渲染都变，详情/版本会反复重读，界面一直卡在「正在读取…」。
+  const loadFailedText = t('loadFailed')
+  const versionsLoadFailedText = t('versionsLoadFailed')
   const [detail, setDetail] = useState<AgentDefinitionDetail | null>(null)
   const [tab, setTab] = useState<'edit' | 'versions'>('edit')
   const [loading, setLoading] = useState(true)
@@ -79,7 +82,7 @@ export function useAgentEditorModel(
         )
         if (alive) fill(view)
       } catch (err) {
-        if (alive) setError(describeMasterError(err, t('loadFailed')))
+        if (alive) setError(describeMasterError(err, loadFailedText))
       } finally {
         if (alive) setLoading(false)
       }
@@ -87,7 +90,7 @@ export function useAgentEditorModel(
     return () => {
       alive = false
     }
-  }, [definitionId, detailReloadKey, fill, t])
+  }, [definitionId, detailReloadKey, fill, loadFailedText])
 
   const loadVersions = useCallback(async () => {
     setVersionsLoading(true)
@@ -97,11 +100,11 @@ export function useAgentEditorModel(
       )
       setVersions(body.items ?? [])
     } catch (err) {
-      setError(describeMasterError(err, t('versionsLoadFailed')))
+      setError(describeMasterError(err, versionsLoadFailedText))
     } finally {
       setVersionsLoading(false)
     }
-  }, [definitionId, t])
+  }, [definitionId, versionsLoadFailedText])
 
   useEffect(() => {
     if (tab === 'versions' && versions.length === 0) void loadVersions()

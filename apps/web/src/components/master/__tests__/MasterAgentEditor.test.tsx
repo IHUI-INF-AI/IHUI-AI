@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', async () => {
@@ -259,6 +259,74 @@ describe('MasterAgentEditor 只读查看（内置定义）', () => {
    * 上面再压一层（如履历抽屉）按 Esc 只退最上面那层，
    * 不能一次把编辑器和底下的工作区一起关掉。
    */
+  it('打开即聚焦抽屉内关闭按钮，卸载后焦点归还触发元素', async () => {
+    mockFetch([])
+    const trigger = document.createElement('button')
+    trigger.textContent = '打开编辑'
+    document.body.appendChild(trigger)
+    trigger.focus()
+
+    const view = renderEditor()
+    await screen.findByDisplayValue('评审员')
+    const close = screen.getByRole('button', { name: '关闭' })
+    await waitFor(() => expect(document.activeElement).toBe(close))
+
+    view.unmount()
+    expect(document.activeElement).toBe(trigger)
+    trigger.remove()
+  })
+
+  it('版本回滚确认自己进栈：Esc 只关确认框，再按一次才关编辑器', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/versions')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            code: 0,
+            message: 'ok',
+            data: {
+              items: [{ version: 2, changeSummary: '旧版', createdAt: '2026-12-08T00:00:00Z' }],
+            },
+          }),
+        } as Response
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ code: 0, message: 'ok', data: detailView() }),
+      } as Response
+    })
+    const onClose = vi.fn()
+    render(
+      <MasterAgentEditor
+        definitionId="def-1"
+        knownTools={[]}
+        knownSkills={[]}
+        onClose={onClose}
+        onSaved={vi.fn()}
+      />,
+    )
+    await screen.findByDisplayValue('评审员')
+    fireEvent.click(screen.getByRole('button', { name: '版本历史' }))
+    const back = await screen.findByRole('button', { name: /回到这版/ })
+    back.focus()
+    fireEvent.click(back)
+
+    const dialog = await screen.findByRole('dialog', { name: '回到 v2？' })
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: '取消' })),
+    )
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: '回到 v2？' })).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(back)
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('上面还压着一层时 Esc 不关自己', async () => {
     mockFetch([], { name: 'frontend-dev', displayName: '前端开发专家' })
     const onClose = vi.fn()

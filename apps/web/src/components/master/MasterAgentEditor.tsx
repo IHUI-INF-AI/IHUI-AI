@@ -16,7 +16,7 @@
 'use client'
 
 import { History, Loader2, Save, X } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 
@@ -27,7 +27,7 @@ import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog
 import { AgentEditorVersions } from './master-agent-editor-versions'
 import { unifiedRowLabel } from './created-agents-unified-label'
 import { TapTarget, Button } from '@ihui/ui-react'
-import { useMasterLayerEscape } from './use-master-layer-escape'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { MasterButton } from '@/components/master/master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 
@@ -58,17 +58,12 @@ export function MasterAgentEditor({
   // 2026-12-14：接入浮层层栈 —— 编辑器常叠在驾驶舱工作区之上，两个监听器
   // 各自收 Esc 会把编辑器和底下的工作区一起关掉；只有栈顶这层才配消费。
   const stackId = `agent-editor:${useId()}`
-  // 2026-12-18：改用共享捕获钩子，Esc 在 window 捕获阶段就截断，
-  // 关编辑器不会再穿到底层 AI 面板；嵌套的 alertdialog（版本回滚确认）自己先吃。
-  useMasterLayerEscape(
-    true,
-    stackId,
-    () => {
-      if (document.querySelector('[role="alertdialog"]')) return
-      onClose()
-    },
-    !saving,
-  )
+  const panelRef = useRef<HTMLElement>(null)
+  // 2026-12-20：改走共享焦点陷阱 —— Tab 圈在抽屉里、打开即聚焦关闭按钮、
+  // 关闭后焦点归还触发元素；嵌套的回滚确认自己进栈并优先消费 Esc（保存中不打断）。
+  useMasterOverlayTrap(stackId, panelRef, () => {
+    if (!saving) onClose()
+  })
   // 内置定义常把「名字:技术栈」整段塞在 name/displayName 里；抽屉头只留前半段，
   // 否则 560px 宽会被截成“……React/Next.js/Tailwi…”，看不清到底在看哪个智能体。
   const titleLabel = detail
@@ -89,6 +84,7 @@ export function MasterAgentEditor({
         }}
       />
       <section
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="agent-editor-title"
@@ -172,7 +168,9 @@ export function MasterAgentEditor({
           className="m-0 min-h-0 flex-1 overflow-y-auto border-0 px-5 py-4"
         >
           {loading ? (
-            <p className="py-16 text-center text-size-label text-master-ink-faint">{t('loading')}</p>
+            <p className="py-16 text-center text-size-label text-master-ink-faint">
+              {t('loading')}
+            </p>
           ) : tab === 'edit' && detail ? (
             // 2026-12-13：只读查看只做展示 —— TokenListField 在 disabled 态不再画叉、不再给输入框。
             <AgentEditorEditForm src={src} readOnly={readOnly} />

@@ -33,9 +33,10 @@ export function useMasterOverlayTrap<T extends HTMLElement>(
     pushOverlay(stackId)
     triggerRef.current = document.activeElement as HTMLElement | null
     const onKeyDown = (event: KeyboardEvent) => {
+      // 只有栈顶这一层负责键盘：嵌套弹层（例如编辑器里的回滚确认）开着时，
+      // 底层陷阱不能抢 Tab 循环，否则会把焦点从内层弹层拽回外层抽屉。
+      if (!isTopOverlay(stackId)) return
       if (event.key === 'Escape') {
-        // 只让栈顶那一层消费 Esc：同时开着别的浮层时，一次 Esc 只退最上面这层。
-        if (!isTopOverlay(stackId)) return
         if (event.isComposing) return
         event.preventDefault()
         event.stopImmediatePropagation()
