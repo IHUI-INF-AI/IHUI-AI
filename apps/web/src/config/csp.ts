@@ -72,14 +72,13 @@ export function buildCsp({ nonce, dev }: BuildCspOptions): string {
     // 的运行时 <style> 与组件内联 style 依赖它;上 nonce 需要全链路改造(样式属性无法带 nonce),
     // 收益与成本不成比例。这是一处**明确接受**的残余风险,不是遗漏。
     "style-src 'self' 'unsafe-inline'",
-    // 2026-10-30 收口(沿用当日已落地的收紧,不得回退成 `https:` 通配):
-    // AI 对话 / 文章 / 用户附件里的图现在全部经同源代理 /api/media/image 加载
-    // (浏览器同源、自动带 httpOnly auth cookie,源站 CDN 不再被直连),
-    // 于是外部域名不再进入 CSP 评估面 —— 原先"https 图片可当数据外泄信道"的残余风险就此清零。
-    // 保留的 7 个域名与 `images.remotePatterns` 完全一致:那是 next/image 已约束的
-    // 头像/图标信任边界,同尺收窄,不引入新信任面。
-    // ⚠️ 有人把这行改回 `https:` 就等于把上面那次收口推翻,且不会报错 —— 只会静默放开外泄面。
-    "img-src 'self' data: blob: https://www.aizhs.top https://*.aizhs.top https://api.dicebear.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com https://platform-lookaside.fbsx.com https://test-for-dp.oss-cn-guangzhou.aliyuncs.com",
+    // 2026-10-30 收口:AI 对话 / 文章 / 用户附件里的图经同源代理 /api/media/image 加载,
+    // 保留 7 个头像/图标信任域名(与 images.remotePatterns 一致)。
+    // 2026-12-19 增补:资讯封面按李总要求直连原文原图地址,不落自有磁盘;新闻来源覆盖
+    // 数十家外部站点,域名无法事先枚举,故 img-src 额外放行 `https:` 通配。仅放宽图片
+    // 加载(图片字节不执行脚本),script-src/connect-src 等其余指令保持收口不放宽;
+    // 远程封面在入库前已探测可用,前端 NewsCoverImage 加载失败还会回退站内默认封面。
+    "img-src 'self' data: blob: https: https://www.aizhs.top https://*.aizhs.top https://api.dicebear.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com https://platform-lookaside.fbsx.com https://test-for-dp.oss-cn-guangzhou.aliyuncs.com",
     "font-src 'self' data:",
     dev
       ? "connect-src 'self' blob: https: wss: ws: http://localhost:* http://127.0.0.1:* http://ipc.localhost https://ipc.localhost"

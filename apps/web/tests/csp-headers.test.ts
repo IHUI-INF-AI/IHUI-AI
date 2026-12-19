@@ -91,13 +91,13 @@ describe('生产 CSP(NODE_ENV=production)', () => {
     expect(frameAncestors).not.toContain("'none'")
   })
 
-  it('img-src 保持 https: 通配(AI 返回的图片域名不可枚举,收窄会裂图)', async () => {
+  it('img-src 放行 https: 通配(资讯封面直连原文原图,来源域名不可枚举)', async () => {
     const csp = await readCsp({ NODE_ENV: 'production' })
     const imgSrc = directive(csp, 'img-src')
     expect(imgSrc).toContain("'self'")
     expect(imgSrc).toContain('data:')
     expect(imgSrc).toContain('blob:')
-    expect(imgSrc).toContain('https:')
+    expect(imgSrc.split(/\s+/)).toContain('https:')
   })
 })
 
