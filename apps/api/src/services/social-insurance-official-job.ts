@@ -29,6 +29,7 @@ import {
   type OfficialProfileHints,
 } from './official-channel/profile-hints.js'
 import { inspectOfficialEvidence } from './official-channel/evidence-guard.js'
+import { triageOfficialFailure } from './official-channel/failure-triage.js'
 import {
   generateStopApplicationMaterial,
   shouldAutoGenerateStopMaterial,
@@ -60,6 +61,7 @@ import {
   StepError,
   validateSteps,
   type OfficialStep,
+  type StepRunResult,
 } from './official-channel/step-runner.js'
 import {
   socialInsuranceEmployee,
@@ -901,10 +903,11 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
   }
 
   let session: CdpSession | null = null
+  let autoRetried = false
   try {
     session = await CdpSession.open(target)
     const materialPaths = (job.materials ?? []).map((item) => item.path)
-    const vars: Record<string, string> = {
+    const baseVars: Record<string, string> = {
       period: job.periodMonth,
       jobType: job.jobType,
       subjectName: job.subjectName ?? '',
@@ -916,7 +919,27 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
       material2: materialPaths[1] ?? '',
       material3: materialPaths[2] ?? '',
     }
-    const result = await runSteps(session, script.steps, vars)
+    // 只有进入提交步骤之前的临时波动才自动重试一次；进入提交步骤后绝不重试，避免重复申报
+    let result: StepRunResult | null = null
+    for (let attempt = 1; attempt <= 2 && !result; attempt += 1) {
+      try {
+        result = await runSteps(session, script.steps, { ...baseVars })
+      } catch (err) {
+        const canRetry =
+          attempt === 1 &&
+          err instanceof StepError &&
+          !err.committed &&
+          triageOfficialFailure(err.message, { committed: err.committed }).autoRetry
+        if (canRetry) {
+          autoRetried = true
+          await new Promise((resolve) => setTimeout(resolve, 1500))
+          continue
+        }
+        throw err
+      }
+    }
+    if (!result) throw new Error('代办执行没有返回结果')
+    if (autoRetried) result.log.unshift('官方页面临时波动，已自动重试一次并继续办理')
     if (materialLog) result.log.unshift(materialLog)
 
     let evidence: { path: string; sha256: string; sourceUrl: string } | null = null
@@ -1022,12 +1045,17 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
       logLines: result.log,
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : '代办执行失败'
+    const rawMessage = err instanceof Error ? err.message : '代办执行失败'
+    const triage = triageOfficialFailure(rawMessage, {
+      committed: err instanceof StepError ? err.committed : false,
+      autoRetried,
+    })
+    const message = triage.displayMessage
     const partialLog = err instanceof StepError ? err.partialLog : []
     await writeJobLog(jobId, {
       status: 'failed',
       message,
-      logLines: partialLog,
+      logLines: [...partialLog, `${triage.label}：${triage.guidance}`],
       finishedAt: new Date(),
     })
     if (err instanceof Error && (err as Error & { code?: string }).code) throw err
