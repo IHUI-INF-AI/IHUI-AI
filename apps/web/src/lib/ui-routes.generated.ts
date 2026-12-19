@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: a19eb211d4041dec902d174c7993831336a6e05b
-// inputsSha256: ed483808673e9940505097843fbc501546c61c34f45b48f2f949255303b02d40
+// sourceCommit: face89651edff8fc9ac5f3abd521014bb3c53404
+// inputsSha256: 20373f49be70c833a310f7ce79143e7ea866d497728ac6f33c5bee47369f3dc8
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -367,7 +367,7 @@
 // input: apps/web/app/(main)/context/mentions/page.tsx 8a7484a69a100ef6181e7f11659210607355f7105c27a01f0ecbaa68a091bf41
 // input: apps/web/app/(main)/context/page.tsx 3167bed6936d0ba6f7a9ddc3566b2fbce413651c1fbd8f8d73c3aa7f19a19431
 // input: apps/web/app/(main)/context/visualization/page.tsx 2016fe2eb514a05f0f50dead78b50eb2e536fc6f2fff8a6f0a8e7c0addbcb4ff
-// input: apps/web/app/(main)/dashboard/page.tsx 7637b067d7984e2e62a46350d90b12b00193a7462e9ca727f341768dde4854e2
+// input: apps/web/app/(main)/dashboard/page.tsx ba537bdbdd04530d3f0652cfbef020aea8144c895bdcd2b09aa02b136c52525f
 // input: apps/web/app/(main)/deep-research/page.tsx 061e6f0298e996822b40e4d0e908ce634b25dd710c7b7db7325d8e2bb739dfc6
 // input: apps/web/app/(main)/design/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
 // input: apps/web/app/(main)/developer/api-docs/page.tsx ffa9d0c875f4c6a46be9e978e1cbcc44532a8ba12f92bf32be143549a6ce286a
@@ -763,7 +763,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-19T09:33:16.348Z
+// generatedAt: 2026-12-19T10:37:48.976Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [

@@ -47,7 +47,7 @@ export interface FiatRechargeChannel {
 
 /**
  * 真钱充值渠道：微信/支付宝复用已配置商户；USDT 复用项目已配置的链上收款地址与汇率配置。
- * USDT 是否可用以既有 fail-closed 配置检查为准；ERC20 还需 Etherscan 查询密钥（无密钥时自动轮询无法确认到账）。
+ * USDT 是否可用以既有 fail-closed 配置检查为准；ERC20 需要配置免费公共节点 ERC20_RPC_URL 或 Etherscan 查询密钥。
  */
 export async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> {
   let alipayAvailable = false
@@ -77,9 +77,8 @@ export async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> 
     },
   ]
   try {
-    const { getUsdtPaymentConfig, isTronAddress, isErc20Address } = await import(
-      './payment-usdt-service.js'
-    )
+    const { getUsdtPaymentConfig, isTronAddress, isErc20Address, isErc20ChainQueryConfigured } =
+      await import('./payment-usdt-service.js')
     const cfg = await getUsdtPaymentConfig()
     const trcAvailable =
       cfg.supportedNetworks.includes('TRC20') &&
@@ -89,7 +88,7 @@ export async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> 
       cfg.supportedNetworks.includes('ERC20') &&
       Boolean(cfg.erc20Address) &&
       isErc20Address(cfg.erc20Address as string) &&
-      Boolean(process.env.ETHERSCAN_API_KEY)
+      isErc20ChainQueryConfigured()
     const rate = Number.isFinite(cfg.rate) ? cfg.rate.toFixed(2) : String(cfg.rate)
     const note = `按当前 1 USDT = ${rate} 元折算，链上确认到账后进入真钱账户本金`
     channels.push({
