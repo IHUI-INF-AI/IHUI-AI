@@ -350,7 +350,7 @@ export default function FiatAccountView() {
               {busy === 'recharge' ? '正在创建支付订单…' : `用${payMethod === 'wechat' ? '微信支付' : '支付宝'}充值`}
             </Button>
             <p className="text-label text-muted-foreground">
-              银行卡/信用卡收单：已确认有商户号，待提供收单通道资料后开通；PayPal、USDT 属跨境/链上渠道，后续单独接入。
+              银行卡、信用卡可直接在微信支付或支付宝收银台选择付款；PayPal、USDT 属跨境/链上渠道，后续单独接入。
             </p>
           </CardContent>
         </Card>
