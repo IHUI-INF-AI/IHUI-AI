@@ -534,8 +534,8 @@ export function UnitOfficialPanel({
         <p className="text-label text-muted-foreground">
           已自动保存登录会话：税务 {session.savedSessions?.tax ?? 0} 个、人社{' '}
           {session.savedSessions?.hrss ?? 0} 个、医保 {session.savedSessions?.medical ?? 0}{' '}
-          个；已自动识别官方数据接口：税务 {session.discoveredApis?.tax ?? 0} 个、人社{' '}
-          {session.discoveredApis?.hrss ?? 0} 个、医保 {session.discoveredApis?.medical ?? 0} 个。
+          个；已自动识别网厅数据接口：人社 {session.discoveredApis?.hrss ?? 0} 个、医保{' '}
+          {session.discoveredApis?.medical ?? 0} 个。
         </p>
       ) : null}
 

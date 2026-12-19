@@ -39,6 +39,7 @@ import {
   type OfficialJobResultState,
 } from './official-channel/official-portal-ledger.js'
 import { readOfficialApiCatalog } from './official-channel/official-api-catalog.js'
+import { listTaxSessions } from './tax-session-vault.js'
 import {
   ensureOfficialChannelTarget,
   listOfficialSessions,
@@ -617,7 +618,7 @@ export async function inspectOfficialChannelTarget(
 }
 
 export async function probeOfficialSession() {
-  const [entries, savedSessions, discoveredApis] = await Promise.all([
+  const [entries, savedSessions, discoveredApis, taxSessions] = await Promise.all([
     Promise.all(
       OFFICIAL_CHANNELS.map(async (channel) => {
         const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
@@ -627,13 +628,16 @@ export async function probeOfficialSession() {
     ),
     listOfficialSessions(),
     readOfficialApiCatalog(),
+    listTaxSessions().catch(() => []),
   ])
   const channels = Object.fromEntries(entries) as Record<OfficialChannel, OfficialChannelSession>
   const tax = channels.tax
   const savedCounts = Object.fromEntries(
     OFFICIAL_CHANNELS.map((channel) => [
       channel,
-      savedSessions.filter((item) => item.channel === channel && !item.expired).length,
+      channel === 'tax'
+        ? taxSessions.filter((item) => item.hasToken).length
+        : savedSessions.filter((item) => item.channel === channel && !item.expired).length,
     ]),
   )
   const apiCounts = Object.fromEntries(
