@@ -16,6 +16,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Smartphone, Monitor } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { escapeHtml } from '@ihui/shared/artifact/render'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import DOMPurify from 'dompurify'
@@ -34,16 +35,6 @@ type ViewMode = 'mobile' | 'desktop'
 type PreviewPlatform = 'wechat' | 'zhihu' | 'xiaohongshu' | 'csdn'
 
 const PLATFORM_OPTIONS: readonly PreviewPlatform[] = ['wechat', 'zhihu', 'xiaohongshu', 'csdn']
-
-/** HTML 文本转义(OWASP 推荐 5 字符: & < > " '),防止 XSS 注入 */
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
 
 /** 链接 URL 协议白名单(http/https/mailto/相对路径/锚点),非白名单协议替换为 # 防 XSS */
 const SAFE_HREF_RE = /^(https?:|mailto:|#|\/)/i

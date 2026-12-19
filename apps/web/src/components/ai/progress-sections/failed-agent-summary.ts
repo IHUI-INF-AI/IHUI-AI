@@ -9,6 +9,7 @@
 // 单一真相源:提取规则只在本文件;活跃渲染(批次失败概览)import 使用。
 // 设计:每条最多 1 行(handle + 已知归因标签 + 截断原因),超过 N 条折叠成"还有 X 个失败"。
 
+import { truncateText } from '@ihui/shared/utils/truncate'
 import type { Subagent } from '@/hooks/use-agent-progress'
 import { FAILURE_KIND_META } from './failure-kind-meta'
 
@@ -28,11 +29,6 @@ const REASON_MAX = 60
 /** 折叠态最多直显条数;超过则前 N 条 + "还有 X 个失败" */
 export const FAILED_SUMMARY_MAX = 3
 
-/** 截断长文本(单行放得下) */
-function truncate(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max)}…` : text
-}
-
 /**
  * 从失败子代理列表提取折叠态归因概览。
  * 只取 status=failed/dead 的;每个一条,handle + 已知归因标签 + 截断原因。
@@ -44,9 +40,9 @@ export function extractFailedAgentSummaries(subagents: readonly Subagent[]): Fai
     .map((s) => {
       const kindKey =
         s.failureKind && s.failureKind in FAILURE_KIND_META
-          ? FAILURE_KIND_META[s.failureKind]?.labelKey ?? null
+          ? (FAILURE_KIND_META[s.failureKind]?.labelKey ?? null)
           : null
-      const reason = s.failureReason ? truncate(s.failureReason, REASON_MAX) : null
+      const reason = s.failureReason ? truncateText(s.failureReason, REASON_MAX) : null
       return {
         id: s.id,
         handle: s.handle,

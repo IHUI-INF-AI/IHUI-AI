@@ -9,6 +9,7 @@
  * 时间格式也只在这里写一次 —— 抽屉和它对同一批运行记录不能出现两种写法。
  */
 import { humanizeRunError } from '@ihui/shared'
+import { truncateText } from '@ihui/shared/utils/truncate'
 import { formatDateTimeFields } from '@/lib/format'
 
 /** 后端落库的终态里，这几种算「跑砸了」，值得让人复盘。 */
@@ -62,8 +63,7 @@ export function durationText(
 }
 
 function clip(text: string, max: number): string {
-  const one = text.replace(/\s+/g, ' ').trim()
-  return one.length > max ? `${one.slice(0, max)}…` : one
+  return truncateText(text, max, { collapseWhitespace: true })
 }
 
 /**

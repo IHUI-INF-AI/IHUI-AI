@@ -18,6 +18,7 @@
  */
 
 import type { SubagentSpawnEvent, SubagentEndEvent, SubagentProgressEvent } from '@ihui/api-client'
+import { truncateText as truncateSharedText } from '@ihui/shared/utils/truncate'
 import type { TimelineEvent } from '@/stores/timeline-store'
 
 /** description 最大长度(避免 Timeline 行溢出) */
@@ -26,10 +27,9 @@ const MAX_DESC_LEN = 80
 /** i18n key 命名空间前缀(渲染层 strip 后传给 useTranslations('ai.pane')) */
 const I18N_NS = 'ai.pane.'
 
-/** 把字符串截断到 maxLen,超出加省略号 */
+/** 把字符串截断到 maxLen,超出加省略号(省略号计入上限) */
 function truncate(text: string, maxLen: number = MAX_DESC_LEN): string {
-  if (text.length <= maxLen) return text
-  return `${text.slice(0, maxLen - 1)}…`
+  return truncateSharedText(text, maxLen, { reserveEllipsis: true })
 }
 
 /**

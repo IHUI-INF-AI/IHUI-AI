@@ -21,6 +21,7 @@
 
 import { buildPageAssistPrompt as buildSharedPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { entityIdFromPath, pageNameFromPath } from '@ihui/shared/chat/page-names'
+import { truncateText } from '@ihui/shared/utils/truncate'
 
 export { entityIdFromPath, pageNameFromPath } from '@ihui/shared/chat/page-names'
 
@@ -68,12 +69,6 @@ const SENSITIVE_QUERY_KEYS = new Set([
   'ticket',
 ])
 
-function truncate(input: string, max: number): string {
-  const text = input.replace(/\s+/g, ' ').trim()
-  if (text.length <= max) return text
-  return `${text.slice(0, max)}…`
-}
-
 function readQuery(search: string): Record<string, string> {
   const out: Record<string, string> = {}
   if (!search) return out
@@ -81,7 +76,7 @@ function readQuery(search: string): Record<string, string> {
   params.forEach((value, key) => {
     if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) return
     if (!value) return
-    out[key] = truncate(value, MAX_QUERY_VALUE)
+    out[key] = truncateText(value, MAX_QUERY_VALUE, { collapseWhitespace: true })
   })
   return out
 }
@@ -90,9 +85,13 @@ function readDocument(doc: Document | undefined): { heading: string | null; aler
   if (!doc) return { heading: null, alert: null }
   const mainHeading =
     doc.querySelector('main h1')?.textContent ?? doc.querySelector('h1')?.textContent
-  const heading = mainHeading ? truncate(mainHeading, MAX_HEADING) : null
+  const heading = mainHeading
+    ? truncateText(mainHeading, MAX_HEADING, { collapseWhitespace: true })
+    : null
   const alertEl = doc.querySelector('[role="alert"], [data-ai-error]')
-  const alert = alertEl?.textContent ? truncate(alertEl.textContent, MAX_ALERT) : null
+  const alert = alertEl?.textContent
+    ? truncateText(alertEl.textContent, MAX_ALERT, { collapseWhitespace: true })
+    : null
   return { heading: heading || null, alert }
 }
 

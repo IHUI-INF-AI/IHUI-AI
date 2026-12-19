@@ -9,6 +9,7 @@ import { Tag, Hash } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { truncateText } from '@ihui/shared/utils/truncate'
 import { cn } from '@/lib/utils'
 
 interface KnowledgeItem {
@@ -31,11 +32,6 @@ function scoreColor(score?: number): string {
   if (score >= 0.8) return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
   if (score >= 0.5) return 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
   return 'bg-muted text-muted-foreground'
-}
-
-function truncate(text: string, max: number): string {
-  if (text.length <= max) return text
-  return text.slice(0, max) + '...'
 }
 
 function MetadataTags({ metadata }: { metadata?: Record<string, unknown> }) {
@@ -132,7 +128,9 @@ export function KnowledgeList({
               className="rounded-lg bg-card p-3 transition-colors hover:bg-accent/30"
             >
               <div className="flex items-start justify-between gap-3">
-                <p className="text-body leading-relaxed">{truncate(item.content, 200)}</p>
+                <p className="text-body leading-relaxed">
+                  {truncateText(item.content, 200, { ellipsis: '...' })}
+                </p>
                 {item.score !== undefined && (
                   <span
                     className={cn(
