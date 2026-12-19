@@ -208,7 +208,7 @@ export default function LearnTopicPage() {
                           )}
                         </span>
                       </TooltipTrigger>
-                      <TooltipContent side="bottom" className="max-w-xs text-left leading-relaxed">
+                      <TooltipContent side="bottom" className="max-w-xs text-left">
                         {tTip(TYPE_TIP_KEY[topic.type])}
                       </TooltipContent>
                     </Tooltip>

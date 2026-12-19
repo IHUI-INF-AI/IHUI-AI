@@ -31,6 +31,9 @@
  *   T8 禁止在 JSX 中写 SVG 原生 <title>(浏览器原生提示,样式不统一;改用统一 <Tooltip>)
  *   T9 手写 role="tooltip" 气泡必须复用统一动效常量(TOOLTIP_MOTION_CLASS /
  *      TOOLTIP_HOVER_MOTION_CLASS),或经 PortalPanel(role="tooltip") 统一补动效
+ *   T10 直接使用 <TooltipContent className="..."> 只允许调宽度/换行/对齐,禁止覆盖
+ *      统一外观与排版(leading/text 字号/font/bg/border/rounded/shadow/padding 等),
+ *      防止局部 className 把全站提示气泡改回另一套样式
  * 原生 HTML title 提示窗由 scripts/check-native-title-tooltip.mjs 另门看管。
  *
  * 取材纪律:--staged 判索引面(pre-commit)、默认判 HEAD、--worktree 仅本地人工自检。
@@ -67,6 +70,10 @@ const RECHARTS_TOOLTIP_IMPORT_RE = /import\s*\{[^}]*\bTooltip\b[^}]*\}\s*from\s*
 const ECHARTS_REACT_IMPORT_RE =
   /from\s*['"]echarts-for-react['"]|require\(\s*['"]echarts-for-react['"]\s*\)|import\(\s*['"]echarts-for-react['"]\s*\)/
 const NATIVE_SVG_TITLE_RE = /^<title(?:\s|>)/
+const TOOLTIP_CONTENT_TAG_RE = /<TooltipContent\b[^>]*>/g
+const TOOLTIP_CONTENT_CLASS_RE = /\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)')/
+const TOOLTIP_CLASS_OVERRIDE_RE =
+  /^(?:leading-|tracking-|font-|text-(?:xs|sm|base|lg|xl|[2-9]xl|label|title|body|caption|micro|\[)|bg-|border(?:-|$)|rounded(?:-|$)|shadow(?:-|$)|ring(?:-|$)|outline(?:-|$)|opacity-|p[xytblr]?-|m[xytblr]?-|gap-|animate-|duration-|ease-|transition|backdrop-|blur(?:-|$))/
 
 function git(args) {
   return execFileSync('git', args, {
@@ -193,6 +200,26 @@ function nativeSvgTitleProblems(src, file = 'x.tsx') {
   return hits
 }
 
+function tooltipContentOverrideProblems(src) {
+  const code = stripLineComments(src)
+  const hits = []
+  for (const match of code.matchAll(TOOLTIP_CONTENT_TAG_RE)) {
+    const tag = match[0]
+    const classMatch = tag.match(TOOLTIP_CONTENT_CLASS_RE)
+    if (!classMatch) continue
+    const raw = classMatch[1] ?? classMatch[2] ?? ''
+    const forbidden = raw
+      .split(/\s+/)
+      .filter((token) => token && TOOLTIP_CLASS_OVERRIDE_RE.test(token))
+    if (forbidden.length > 0) {
+      hits.push(
+        `TooltipContent 的 className 覆盖了统一外观/排版(${forbidden.join(' ')}):只允许调宽度、换行与对齐,样式一律由 TOOLTIP_SURFACE_CLASS 决定`,
+      )
+    }
+  }
+  return hits
+}
+
 // ─── 自检 ─────────────────────────────────────────────────────
 function selfTest() {
   const cases = [
@@ -298,6 +325,24 @@ function selfTest() {
         'apps/web/x.tsx',
       ).length > 0,
     ],
+    [
+      'T10 正例:TooltipContent 只调宽度/对齐/换行',
+      tooltipContentOverrideProblems(
+        '<TooltipContent side="bottom" className="max-w-xs text-left break-words">说明</TooltipContent>',
+      ).length === 0,
+    ],
+    [
+      'T10 反例:TooltipContent 覆盖行高',
+      tooltipContentOverrideProblems(
+        '<TooltipContent className="max-w-xs text-left leading-relaxed">说明</TooltipContent>',
+      ).length > 0,
+    ],
+    [
+      'T10 反例:TooltipContent 覆盖底色与圆角',
+      tooltipContentOverrideProblems(
+        '<TooltipContent className="bg-card rounded-xl">说明</TooltipContent>',
+      ).length > 0,
+    ],
   ]
   let failed = 0
   for (const [name, ok] of cases) {
@@ -348,7 +393,7 @@ function listCandidateFiles() {
       'grep',
       '-l',
       '-E',
-      'role[[:space:]]*=[[:space:]]*["\x27]tooltip["\x27]|@radix-ui/react-tooltip|TOOLTIP_SURFACE_CLASS|tooltip-exempt:|(function|const|let|var)[[:space:]]+Tooltip|from[[:space:]]*[{][^}]*recharts|echarts-for-react',
+      'role[[:space:]]*=[[:space:]]*["\x27]tooltip["\x27]|@radix-ui/react-tooltip|TOOLTIP_SURFACE_CLASS|tooltip-exempt:|(function|const|let|var)[[:space:]]+Tooltip|TooltipContent|from[[:space:]]*[{][^}]*recharts|echarts-for-react',
       'HEAD',
       '--',
       ...SCAN_ROOTS,
@@ -409,6 +454,7 @@ for (const file of files) {
   for (const detail of echartsReactProblems(src, file)) add('T7', file, detail)
   for (const detail of nativeSvgTitleProblems(src, file)) add('T8', file, detail)
   for (const detail of handwrittenMotionProblems(src, file)) add('T9', file, detail)
+  for (const detail of tooltipContentOverrideProblems(src)) add('T10', file, detail)
 }
 
 // ─── 报告 ─────────────────────────────────────────────────────
@@ -426,7 +472,7 @@ for (const v of violations) {
 }
 if (REPORT) process.exit(0)
 console.error(
-  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形;T9 复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS 或改走 PortalPanel',
+  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形;T9 复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS 或改走 PortalPanel;T10 删除 TooltipContent 上覆盖外观/排版的 className,只保留宽度、换行与对齐',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -126,7 +126,7 @@ export default function LearnTopicDetailPage() {
                   )}
                 </span>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="max-w-xs text-left leading-relaxed">
+              <TooltipContent side="bottom" className="max-w-xs text-left">
                 {source === 'premium' ? t('premiumTip') : t('courseTip')}
               </TooltipContent>
             </Tooltip>

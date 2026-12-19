@@ -217,7 +217,7 @@ export function TaskStatusBar({
                 )}
               </button>
             </TooltipTrigger>
-            <TooltipContent side="top" className="max-w-[260px] break-words text-xs">
+            <TooltipContent side="top" className="max-w-[260px] break-words">
               {headline}
             </TooltipContent>
           </Tooltip>
