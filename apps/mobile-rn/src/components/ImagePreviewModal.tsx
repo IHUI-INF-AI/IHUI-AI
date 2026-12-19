@@ -46,7 +46,7 @@ import {
 } from '@ihui/shared/utils/image-preview-offset'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Button, CloseButton } from '@ihui/ui-native'
+import { Button, CloseButton, ShareButton } from '@ihui/ui-native'
 import { ICON_SIZES, rnCssLight, rnSpacing, rnType } from '@ihui/design-tokens'
 /** 盒尺寸(dp)。RN 的 onLayout / onLoad 给的都是这个量纲,与平移量同一坐标系。 */
 export interface ImagePreviewBox {
@@ -232,15 +232,15 @@ export default function ImagePreviewModal({
       <Pressable style={styles.overlay} onPress={onClose}>
         {onShare ? (
           <View style={styles.shareBtn}>
-            <Button
+            <ShareButton
+              label={shareLabel ?? t('profile.shareBtn')}
               variant="overlay-soft"
               size="mini"
+              iconSize={ICON_SIZES.sm}
               onPress={() => onShare(current)}
               hitSlop={8}
               accessibilityLabel={shareAccessibilityLabel ?? shareLabel ?? t('profile.shareImage')}
-            >
-              {shareLabel ?? t('profile.shareBtn')}
-            </Button>
+            />
           </View>
         ) : null}
         <View style={styles.closeBtn}>

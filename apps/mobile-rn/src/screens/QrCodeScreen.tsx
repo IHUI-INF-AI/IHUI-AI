@@ -14,8 +14,8 @@ import { useI18n } from '../i18n'
 import { useHostPorts } from '../host/use-host-ports'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { shareContent } from '@ihui/ui-native/share'
 import { copyText } from '../lib/clipboard-copy'
+import { useShare } from '../share/share-service'
 
 /** 站内邀请链接补全为可分享的绝对地址(服务端下发站内相对路径) */
 const INVITE_ORIGIN = 'https://www.aizhs.top'
@@ -25,6 +25,7 @@ export function QrCodeScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const { onToast } = useHostPorts()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const [info, setInfo] = useState<QrCodeItem | null>(null)
   const [loading, setLoading] = useState(true)
@@ -59,11 +60,7 @@ export function QrCodeScreen() {
     const url = /^https?:\/\//i.test(info.url)
       ? info.url
       : `${INVITE_ORIGIN}${info.url.startsWith('/') ? '' : '/'}${info.url}`
-    try {
-      await shareContent({ message: url })
-    } catch {
-      // ignore
-    }
+    await share({ title: t('qrCode.share'), url })
   }
 
   const onCopyCode = () => {

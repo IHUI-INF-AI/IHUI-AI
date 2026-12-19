@@ -58,7 +58,7 @@ const ICON_KF = require('../../assets/images/common/kf.png')
 const ICON_FANKUI = require('../../assets/images/common/yijianfankui.png')
 
 const FLOAT_BOX_WIDTH = 59 // 118rpx
-const ARROW_WIDTH = 32 // 2026-12-14:双箭头 24dp + gap + 竖线 3dp(原 30dp/2.75 描边偏重于全端 2.0 线稿基调)
+const ARROW_WIDTH = 24 // 2026-12-20:宽度=双箭头 24dp 盒本身,不再靠 paddingLeft 把可见组右移;收起态命中框从 32dp 收到 24dp,让出右侧卡片操作图标
 const ARROW_HEIGHT = 50 // 100rpx
 const BORDER_RADIUS = rnRadius['2xl'] // 原 30rpx(15),吸附 16dp 档位
 const ICON_SIZE = 36 // 72rpx
@@ -121,7 +121,7 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
         size="icon-sm"
         style={styles.arrow}
         onPress={toggleBox}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ top: 8, bottom: 8, right: 8 }}
         accessibilityLabel={isOpen ? t('globalBox.collapse') : t('globalBox.expand')}
       >
         {isOpen ? (
@@ -192,10 +192,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rnSpacing.none,
-    // 图标盒自带约 5.8 的右侧死空(lucide viewBox),居中排布会把可见墨迹整体往左带;
-    // 用左内边距把整组(箭头+竖线)往右推 5.0,让竖线右缘离竖条右缘 0.4(2026-11-24 对齐 sm-loose 档)。
-    // 宽度仍是 ARROW_WIDTH,命中区不变。
-    paddingLeft: rnSpacing['sm-loose'],
   } as ViewStyle,
   // lucide 图标 viewBox 自带内边距,负 margin 抵消,让双箭头紧贴竖线
   // -6 → -7.8(2026-09-29 用户定档):图标盒右缘离竖条右缘从 1.5 收到 0.6

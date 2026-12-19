@@ -118,7 +118,7 @@ import { KnowledgePlanet, type KnowledgePlanetItem } from '../components/Knowled
 import PopularCourses, { type PopularCourse } from '../components/PopularCourses'
 import { FunctionBlockColumn, type FunctionBlock } from '../components/FunctionBlockColumn'
 import { ShareRewardDialog } from '../components/ShareRewardDialog'
-import { ShareSheet } from '../components/ShareSheet'
+import { useShare } from '../share/share-service'
 import { SearchOverlay } from '../components/SearchOverlay'
 import { BottomFigure, type BottomFigureItem } from '../components/BottomFigure'
 import { MoreTitles } from '../components/MoreTitles'
@@ -631,6 +631,7 @@ export function HomeScreen() {
   /** 模型弹窗只需「数值上限」:内容短时自适应收高,内容长时封顶后内部滚动 */
   const dialogMaxHeightStyle = useDialogMaxHeightStyle()
   const { t } = useI18n()
+  const share = useShare()
   // ── i18n 消费侧(§19 端内禁硬编码文案,2026-10-24):以下三组替代原模块顶层
   //    FUNCTION_BLOCKS / MODEL_TYPES / MATERIAL_CATEGORIES 写死中文数组 ──
   const functionBlocks = useMemo<FunctionBlock[]>(
@@ -712,9 +713,7 @@ export function HomeScreen() {
   const [drawerVisible, setDrawerVisible] = useState(false)
   // ── 二维码弹窗(对齐 Uniapp ai_index showQrCodeModal;图片 assets/images/common/qewm.png) ──
   const [qrCodeVisible, setQrCodeVisible] = useState(false)
-  // 分享面板(2026-10-15:导航栏「分享」从跳我的页改为弹微信分享面板,产品定)
-  const [shareSheetVisible, setShareSheetVisible] = useState(false)
-  // 搜索弹层(2026-10-15 用户定:顶栏搜索按钮与 web 端一致 —— 弹窗形态,弹窗内直接出结果;
+    // 搜索弹层(2026-10-15 用户定:顶栏搜索按钮与 web 端一致 —— 弹窗形态,弹窗内直接出结果;
   // 三处入口(NavBar 搜索钮 / 九宫格「搜索」/ AgentScreen 顶栏钮)统一开同一个 SearchOverlay)
   const [searchOverlayVisible, setSearchOverlayVisible] = useState(false)
   // ── FloatBox toast(对齐 Uniapp uni.showToast 顶部悬浮提示,替代阻塞式 Alert) ──
@@ -1384,8 +1383,7 @@ export function HomeScreen() {
 
   // ── AiModelCard 交互接线(2026-10-15:收藏接真后端 / 警告跳反馈页 / 分享用 ShareSheet) ──
   const [assistantFavorited, setAssistantFavorited] = useState(false)
-  const [assistantShareVisible, setAssistantShareVisible] = useState(false)
-
+  
   // 已登录时同步收藏状态(GET /favorites/check)
   useEffect(() => {
     if (!token) return
@@ -1450,10 +1448,14 @@ export function HomeScreen() {
     showToast('info', t('home.assistantAbout'))
   }, [showToast, t])
 
-  /** 分享 → ShareSheet(品牌卡:固定品牌文案) */
+  /** 分享 → 统一分享服务(品牌卡固定文案 + 官网链接) */
   const handleAssistantShare = useCallback(() => {
-    setAssistantShareVisible(true)
-  }, [])
+    void share({
+      title: t('home.shareDefaultTitle'),
+      text: t('home.shareDefaultDesc'),
+      url: 'https://aizhs.top',
+    })
+  }, [share, t])
 
   /** FunctionBlockColumn 点击路由映射 */
   const onFunctionBlockPress = (id: string) => {
@@ -1643,7 +1645,13 @@ export function HomeScreen() {
           rightActions={navRightActions}
           rightAction={
             <NavShareImageButton
-              onPress={() => setShareSheetVisible(true)}
+              onPress={() =>
+                void share({
+                  title: t('home.shareDefaultTitle'),
+                  text: t('home.shareDefaultDesc'),
+                  url: 'https://aizhs.top',
+                })
+              }
               a11yLabel={t('home.navShare')}
             />
           }
@@ -2133,20 +2141,6 @@ export function HomeScreen() {
         onClaim={handleClaimShareReward}
         onClose={closeRewardDialog}
         secondaryLabel={t('home.shareRewardLater')}
-      />
-      {/* AiModelCard 分享面板(2026-10-15 接线;品牌卡固定文案,与组件内部缺省不同键) */}
-      <ShareSheet
-        visible={assistantShareVisible}
-        onClose={() => setAssistantShareVisible(false)}
-        shareTitle={t('home.shareDefaultTitle')}
-        shareDescription={t('home.shareDefaultDesc')}
-        onNotify={(type, message) => showToast(type, message)}
-      />
-      {/* 分享面板(导航栏「分享」触发;微信原生分享 + web 复制链接降级,见组件头注释) */}
-      <ShareSheet
-        visible={shareSheetVisible}
-        onClose={() => setShareSheetVisible(false)}
-        onNotify={showToast}
       />
       {/* 搜索弹窗(2026-10-15 与 web 端一致:NavBar 搜索钮 + 九宫格「搜索」统一开此弹层,
        *  遮罩 + 三段面板(历史/热门/联想),弹窗内直接出结果) */}

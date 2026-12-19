@@ -27,7 +27,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { shareContent } from '@ihui/ui-native/share'
+import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type BusinessCardRoute = RouteProp<RootStackParamList, 'BusinessCard'>
 
@@ -90,6 +90,7 @@ export default function BusinessCardScreen() {
 function BusinessCardManage() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const [cards, setCards] = useState<BusinessCardManageItem[]>([])
   const [favorites, setFavorites] = useState<BusinessCardManageItem[]>([])
@@ -149,13 +150,15 @@ function BusinessCardManage() {
     if (res.success) setFavorites((prev) => prev.filter((c) => c.id !== id))
   }, [])
 
-  const onShare = useCallback(async (id: string) => {
-    try {
-      await shareContent({ message: `${CARD_BASE_URL}/business-card/share/${id}` })
-    } catch {
-      // 用户取消分享不提示
-    }
-  }, [])
+  const onShare = useCallback(
+    async (id: string) => {
+      await share({
+        title: t('businesscard.title'),
+        url: `${CARD_BASE_URL}/business-card/share/${id}`,
+      })
+    },
+    [share, t],
+  )
 
   return (
     <BusinessCardManageScreen
@@ -181,6 +184,7 @@ function BusinessCardManage() {
 function BusinessCardDetail({ userId }: { userId: string }) {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const [card, setCard] = useState<BusinessCardItem | null>(null)
   const [loading, setLoading] = useState(true)
@@ -238,37 +242,31 @@ function BusinessCardDetail({ userId }: { userId: string }) {
     }
   }, [t, reloadKey, userId])
 
-  const onShare = async () => {
-    if (!card) return
-    try {
-      await shareContent({ message: buildShareMessage(card, t) })
-    } catch {
-      // ignore
+  const cardPayload = () => {
+    if (!card) return null
+    return {
+      title: t('businesscard.title'),
+      text: buildShareMessage(card, t),
+      url: card.id ? `${CARD_BASE_URL}/business-card/share/${card.id}` : undefined,
     }
+  }
+
+  const onShare = async () => {
+    const payload = cardPayload()
+    if (!payload) return
+    await share(payload)
   }
 
   const onShareWechat = async () => {
-    if (!card) return
-    try {
-      await shareContent({
-        title: t('businesscard.shareWechat'),
-        message: buildShareMessage(card, t),
-      })
-    } catch {
-      // ignore
-    }
+    const payload = cardPayload()
+    if (!payload) return
+    await share(payload, { channel: 'wechat-session' })
   }
 
   const onShareMoments = async () => {
-    if (!card) return
-    try {
-      await shareContent({
-        title: t('businesscard.shareMoments'),
-        message: buildShareMessage(card, t),
-      })
-    } catch {
-      // ignore
-    }
+    const payload = cardPayload()
+    if (!payload) return
+    await share(payload, { channel: 'wechat-timeline' })
   }
 
   const onCustomize = async () => {

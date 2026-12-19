@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type ImageStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { Heart, MessageSquare, Share2, Star } from 'lucide-react-native'
+import { Heart, MessageSquare, Star } from 'lucide-react-native'
 import type { PostActionHandlers, PostActionId } from '@ihui/shared/social/post-actions'
 import { projectPostActions } from '@ihui/shared/social/post-actions'
 
@@ -24,7 +24,7 @@ function actionIcon(id: PostActionId) {
     case 'favorite':
       return Star
     case 'share':
-      return Share2
+      return ShareGlyph
     default:
       return Heart
   }
@@ -46,7 +46,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppImage, Button } from '@ihui/ui-native'
+import { AppImage, Button, ShareButton, ShareGlyph } from '@ihui/ui-native'
 /**
  * 动态详情共享屏 — props 注入式跨端组件
  *
@@ -198,6 +198,22 @@ export function PostDetailScreen({
                 <Text style={styles.statText}>{action.count}</Text>
               </>
             )
+            if (action.interactive && action.id === 'share') {
+              return (
+                <ShareButton
+                  key={action.id}
+                  label={String(action.count)}
+                  variant="secondary"
+                  size="sm"
+                  style={styles.statBtn}
+                  iconSize={ICON_SIZES.xs}
+                  iconColor={action.active ? tk.brand.DEFAULT : tk.text.medium}
+                  textStyle={styles.statText}
+                  onPress={action.onPress}
+                  accessibilityLabel={t('postDetail.action.share')}
+                />
+              )
+            }
             // 可点性由契约唯一判定:interactive=false 一律渲染只读 View
             return action.interactive ? (
               <Button

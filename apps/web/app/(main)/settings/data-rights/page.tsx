@@ -9,7 +9,6 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   Download,
-  Share2,
   Trash2,
   Loader2,
   AlertTriangle,
@@ -27,6 +26,7 @@ import {
   Button,
   Input,
   Label,
+  ShareGlyph,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -37,7 +37,6 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
 import { exportGdprData, getGdprPortabilityData, eraseGdprAccount } from '@ihui/api-client'
-import { formatLocaleDateTimeSecondsOrRaw as formatDate } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAuthStore } from '@/stores/auth'
 
@@ -137,6 +136,11 @@ function formatValue(value: string | number | null | undefined): string {
 }
 
 /** ISO 时间 → 本地可读格式。 */
+function formatDate(value: string): string {
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleString()
+}
+
 /** 将对象序列化为 JSON 并触发浏览器下载。 */
 function downloadJson<T>(data: T, filename = 'my-data.json'): void {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
@@ -359,7 +363,7 @@ export default function DataRightsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base text-emerald-600 dark:text-emerald-400">
-                <Share2 className="h-4 w-4" />
+                <ShareGlyph className="h-4 w-4" />
                 {t('portabilityCard')}
               </CardTitle>
             </CardHeader>
@@ -374,7 +378,7 @@ export default function DataRightsPage() {
                 {portabilityLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Share2 className="h-4 w-4" />
+                  <ShareGlyph className="h-4 w-4" />
                 )}
                 {t('portabilityBtn')}
               </Button>

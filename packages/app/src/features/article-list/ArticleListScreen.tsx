@@ -31,7 +31,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeTextStyle, badgeBox, Button, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Button, cardSurface, Loading, Refreshable, ShareButton } from '@ihui/ui-native'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
 
@@ -131,6 +131,7 @@ export function ArticleListScreen({
   contentTopPadding = 0,
   noMore = false,
   listHeader,
+  onShareItem,
   favoriteIds,
   onToggleFavorite,
   emptyTitle,
@@ -186,6 +187,20 @@ export function ArticleListScreen({
     )
   }
 
+  /** 每条资讯各自的分享按钮(置顶卡与普通卡共用);未注入回调时不渲染,保持通用列表形态 */
+  const renderShareButton = (item: ArticleListItem) =>
+    onShareItem ? (
+      <ShareButton
+        variant="icon-muted"
+        size="icon-xs"
+        iconSize={ICON_SIZES.md}
+        hitSlop={6}
+        onPress={() => onShareItem(item)}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('share.title')}：${item.title}`}
+        testID={`article-share-${item.id}`}
+      />
+    ) : null
 
   return (
     <PageShell
@@ -294,6 +309,7 @@ export function ArticleListScreen({
                             {formatArticleDate(pinned.publishedAt)}
                           </Text>
                           {renderFavoriteButton(pinned)}
+                          {renderShareButton(pinned)}
                         </View>
                       </View>
                     </PressableCard>
@@ -380,6 +396,7 @@ export function ArticleListScreen({
                         {t('articleList.views')} {item.views} · {formatArticleDate(item.publishedAt)}
                       </Text>
                       {renderFavoriteButton(item)}
+                      {renderShareButton(item)}
                     </View>
                   </View>
                   {item.source ? <Text style={styles.sourceText}>{item.source}</Text> : null}

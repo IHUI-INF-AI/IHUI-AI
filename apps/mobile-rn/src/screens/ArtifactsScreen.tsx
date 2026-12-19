@@ -14,7 +14,7 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { appAlert } from '../components/BottomPops'
 
-import { shareContent } from '@ihui/ui-native/share'
+import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const PAGE_SIZE = 50
@@ -32,6 +32,7 @@ export function ArtifactsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
+  const share = useShare()
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
   /**
@@ -67,7 +68,7 @@ export function ArtifactsScreen() {
       setDownloadingId(item.id)
       try {
         const body = await getArtifactDownload(item.id, fmt)
-        await shareContent({ title: `${item.name}.v${item.version}.${fmt}`, message: body })
+        await share({ title: `${item.name}.v${item.version}.${fmt}`, text: body })
       } catch {
         // 下载失败不再借用列表 error(那会把整屏内容换成错误页),单独弹一次提示
         appAlert(t('artifacts.loadFailed'))
@@ -75,7 +76,7 @@ export function ArtifactsScreen() {
         setDownloadingId(null)
       }
     },
-    [t],
+    [share, t],
   )
 
   const handlePreview = useCallback(

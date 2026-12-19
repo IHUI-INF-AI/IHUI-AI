@@ -23,7 +23,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
-import { Button } from '@ihui/ui-native'
+import { Button, ShareButton } from '@ihui/ui-native'
 /** 分享共享屏 — props 注入式跨端组件(平台侧 onShare 注入原生 Share API) */
 export type { ShareScreenProps }
 
@@ -113,9 +113,11 @@ export function ShareScreen({
         renderFooter()
       ) : result ? (
         <View style={styles.shareBtnWrap}>
-          <Button onPress={onShare}>
-            <Text style={styles.shareText}>{t('share.shareNow')}</Text>
-          </Button>
+          <ShareButton
+            label={t('share.shareNow')}
+            textStyle={styles.shareText}
+            onPress={onShare}
+          />
         </View>
       ) : null}
     </PageShell>

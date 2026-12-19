@@ -10,9 +10,9 @@
  */
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Gift, Share2, UserPlus } from 'lucide-react'
+import { Gift, UserPlus } from 'lucide-react'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import type { ReferralChannelCode, ReferralChannelStat } from '@/hooks/use-earnings'
 
 interface Props {
@@ -25,7 +25,7 @@ const CHANNEL_META: Record<
   { icon: React.ComponentType<{ className?: string }>; cls: string }
 > = {
   'free-model': { icon: Gift, cls: 'bg-emerald-500 dark:bg-emerald-400' },
-  publish: { icon: Share2, cls: 'bg-sky-500 dark:bg-sky-400' },
+  publish: { icon: ShareGlyph, cls: 'bg-sky-500 dark:bg-sky-400' },
   direct: { icon: UserPlus, cls: 'bg-amber-500 dark:bg-amber-400' },
 }
 

@@ -4,7 +4,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, getInviteInfo } from '@ihui/api-client'
@@ -15,6 +14,9 @@ import {
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { useShare } from '../share/share-service'
+import { copyText } from '../lib/clipboard-copy'
+import { showHostToast } from '@ihui/shared/utils/host-toast'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -42,6 +44,7 @@ const centsToYuan = (cents: number) => cents / 100
 export function PromoteScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const [info, setInfo] = useState<PromoteInfo | null>(null)
   const [records, setRecords] = useState<PromoteInviteRecord[]>([])
@@ -111,8 +114,13 @@ export function PromoteScreen() {
   }, [])
 
   const handleCopy = async () => {
-    if (!info) return
-    appAlert(t('promote.copyLink'), info.referralLink)
+    const link = info?.referralLink
+    if (!link) return
+    const copiedOk = copyText(link)
+    showHostToast(copiedOk ? t('promote.copySuccess') : t('promote.copyLink'), {
+      kind: copiedOk ? 'success' : 'error',
+    })
+    if (!copiedOk) return
     setCopied(true)
     if (copiedTimerRef.current) {
       clearTimeout(copiedTimerRef.current)
@@ -124,7 +132,11 @@ export function PromoteScreen() {
   }
 
   const handleShare = () => {
-    appAlert(t('promote.shareBtn'), info?.referralLink ?? '')
+    void share({
+      title: t('promote.title'),
+      text: t('promote.subtitle'),
+      url: info?.referralLink || undefined,
+    })
   }
 
   return (

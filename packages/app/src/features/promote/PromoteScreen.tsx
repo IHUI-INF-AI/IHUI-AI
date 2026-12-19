@@ -19,7 +19,7 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable, ShareButton } from '@ihui/ui-native'
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
 const STATUS_KEYS: Record<PromoteStatus, string> = {
@@ -128,9 +128,14 @@ export function PromoteScreen({
                     {copied ? t('promote.copySuccess') : t('promote.copyLink')}
                   </Text>
                 </Button>
-                <Button variant="secondary" style={styles.linkBtn} onPress={onShare}>
-                  <Text style={styles.linkBtnText}>{t('promote.shareBtn')}</Text>
-                </Button>
+                <ShareButton
+                  label={t('promote.shareBtn')}
+                  hideIcon
+                  variant="secondary"
+                  style={styles.linkBtn}
+                  textStyle={styles.linkBtnText}
+                  onPress={onShare}
+                />
               </View>
               <Text style={styles.codeText}>
                 {t('promote.referralCode')}: {info.referralCode}

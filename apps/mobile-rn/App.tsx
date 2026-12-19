@@ -84,6 +84,7 @@ import { GlobalFloatBox } from './src/components/GlobalFloatBox'
 import { shouldHideGlobalFloatBox } from './src/lib/float-box-visibility'
 import { InkBackdrop } from './src/components/InkBackdrop'
 import { HostToastLayer } from './src/host/HostToastLayer'
+import { ShareHost } from './src/share/share-service'
 import { PrivacyPolicyModal } from './src/components/PrivacyPolicyModal'
 import { AppConfirmHost } from './src/components/BottomPops'
 import { PRIVACY_POLICY_STORAGE_KEY } from './src/constants/privacyPolicy'
@@ -486,8 +487,6 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
           <RootNavigator />
         </NavigationContainer>
       ) : null}
-      {/* 同窗口弹层宿主:压在导航树之上 */}
-      <SameWindowModalHost />
     </View>
   )
 }
@@ -638,6 +637,9 @@ function AppInner({
           的 FloatBox 同一坐标系(同为 top 80),两者从同一个位置滑下;留在 SafeAreaView 内会多算
           一个状态栏 inset,位置对不上。absolute 元素也不参与本层布局。 */}
       <OfflineBanner banner={banner} reason={reason} />
+      {/* 同窗口弹层宿主(2026-12-20):必须与 GlobalFloatBox 同级挂载、靠 zIndex 1001 压过它;
+          留在 SafeAreaView 内时 zIndex 跳不出父级堆叠,ShareSheet 会被右下浮窗箭头压住。 */}
+      <SameWindowModalHost />
     </>
   )
 }
@@ -822,6 +824,7 @@ function AppContent({
             />
           )}
           <HostToastLayer />
+          <ShareHost />
           {/* 首启隐私政策弹窗(RN Modal 恒在最顶层):未同意不可继续使用(对齐历史 App.vue privacy-modal);
               同样吃 useI18n,必须留在 Provider 子树内(与 GlobalFloatBox 同批修)。
               启动屏未到淡出时机时先不挂(2026-12-12 模拟器终验):RN Modal 是独立原生窗口,

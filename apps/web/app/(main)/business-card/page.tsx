@@ -8,13 +8,13 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { CreditCard, Plus, Star, Share2, Loader2, Pencil, Trash2 } from 'lucide-react'
+import { CreditCard, Plus, Star, Loader2, Pencil, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent, ShareGlyph, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { Avatar } from '@/components/data/Avatar'
 
@@ -168,20 +168,24 @@ export default function BusinessCardPage() {
                   <div className="flex items-center gap-2 pt-1.5 text-label">
                     <span className="text-muted-foreground">{fmt(card.createdAt)}</span>
                     <div className="flex flex-1 justify-end gap-1">
-                      <Link
-                        href={`/business-card/share/${card.id}`}
-                        className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                        title={t('share')}
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                      </Link>
-                      <Link
-                        href={`/business-card/edit?id=${card.id}`}
-                        className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                        title={t('edit')}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Link>
+                      <Tooltip content={t('share')}>
+                        <Link
+                          href={`/business-card/share/${card.id}`}
+                          aria-label={t('share')}
+                          className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                        >
+                          <ShareGlyph className="h-3.5 w-3.5" />
+                        </Link>
+                      </Tooltip>
+                      <Tooltip content={t('edit')}>
+                        <Link
+                          href={`/business-card/edit?id=${card.id}`}
+                          aria-label={t('edit')}
+                          className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Link>
+                      </Tooltip>
                       <Tooltip content={t('delete')}>
                         <TapTarget
                           type="button"

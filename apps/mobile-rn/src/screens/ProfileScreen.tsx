@@ -173,8 +173,9 @@ import {
   PressScale,
   ProgressBar,
   Tappable,
-  shareContent,
 } from '@ihui/ui-native'
+import { isHttpShareUrl } from '@ihui/shared/share'
+import { useShare } from '../share/share-service'
 
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
@@ -2077,6 +2078,7 @@ interface ImageSharePopupProps {
  */
 function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): React.JSX.Element {
   const { t } = useI18n()
+  const share = useShare()
   const shareViewRef = useRef<View>(null)
   const [saving, setSaving] = useState(false)
   const [toastVisible, setToastVisible] = useState(false)
@@ -2095,16 +2097,13 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
       showToast('warning', t('profile.noShareImage'))
       return
     }
-    try {
-      // 说明:android 的系统分享只认 message(会把 imageUrl 当文本发出去),
-      // 要"发图片本体"必须先把图落成本地文件再传 url —— 那是产品决定,此处不改语义。
-      await shareContent({ message: imageUrl, url: imageUrl, title: t('profile.shareImage') }, () =>
-        showToast('warning', t('profile.shareFailRetry')),
-      )
-    } catch {
-      showToast('warning', t('profile.shareFailRetry'))
-    }
-  }, [imageUrl, showToast, t])
+    // 统一分享:链接走 url(可复制链接/微信卡片),其余走文本;系统分享仍按 Android 语义发文本
+    await share(
+      isHttpShareUrl(imageUrl)
+        ? { title: t('profile.shareImage'), url: imageUrl }
+        : { title: t('profile.shareImage'), text: imageUrl },
+    )
+  }, [imageUrl, share, showToast, t])
 
   const onSaveToAlbum = useCallback(async () => {
     if (saving) return

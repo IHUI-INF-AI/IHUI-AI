@@ -36,7 +36,7 @@ import { useTheme } from '../context/ThemeContext'
 import { SelfMediaChannelPanel } from '../components/SelfMediaChannelPanel'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { shareContent } from '@ihui/ui-native/share'
+import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
@@ -48,6 +48,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 export function SelfMediaScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   // 2026-12-15：公司能力库的「公众号 / 口播」两卡要能一键落到对应页签。
   // 此前本屏固定从技能页起，深链进来只能再手点一次 —— 参数读不到就是错页。
@@ -140,7 +141,7 @@ export function SelfMediaScreen() {
   }
 
   const onShare = () => {
-    if (result?.output) void shareContent({ message: result.output })
+    if (result?.output) void share({ title: t('selfMedia.title'), text: result.output })
   }
 
   return (

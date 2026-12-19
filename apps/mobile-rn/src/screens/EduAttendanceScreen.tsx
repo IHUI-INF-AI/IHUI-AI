@@ -44,7 +44,8 @@ import { ConsoleTableScreen, type ConsoleColumn, type ConsoleRowView } from '@ih
 import { getTokens } from '@ihui/rn-app'
 import { AppModal } from '../components/common/AppModal'
 import { createAttendanceActionStyles } from './edu-attendance-action-styles'
-import { Button, Input, Switch, shareContent } from '@ihui/ui-native'
+import { Button, Input, Switch } from '@ihui/ui-native'
+import { useShare } from '../share/share-service'
 import { appAlert } from '../components/BottomPops'
 import { File, Paths } from '../platform/fs'
 import { AttendanceStatsPanel } from '../components/AttendanceStatsPanel'
@@ -110,6 +111,7 @@ const HH_MM_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 function EduAttendanceScreen() {
   const dialogMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.stats)
   const { t } = useI18n()
+  const share = useShare()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp<RootStackParamList>>()
   const [rows, setRows] = useState<ConsoleRowView[]>([])
@@ -360,10 +362,8 @@ function EduAttendanceScreen() {
         if (file.exists) file.delete()
         file.create()
         file.write(text)
-        // 系统分享：iOS 走文件，Android 部分机型忽略 url ⇒ 退化成纯文本分享（内容一样全）
-        // 2026-12-14 收编:直取 react-native Share 改走 ui-native 的 shareContent
-        // (统一结果语义、Android 自动只发 message、从不抛异常)
-        await shareContent({ title: name, message: text, url: file.uri })
+        // 统一分享:导出属于独立文件动作,直达系统渠道;iOS 走文件,Android 退化成纯文本
+        await share({ title: name, text, fileUri: file.uri }, { channel: 'system' })
       } catch (e) {
         appAlert(
           t('eduAttendance.exportTitle'),
@@ -371,7 +371,7 @@ function EduAttendanceScreen() {
         )
       }
     },
-    [t],
+    [share, t],
   )
 
   const openExport = useCallback(() => {

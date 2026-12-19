@@ -17,8 +17,8 @@ import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
-import { Button } from '@ihui/ui-native'
-import { shareContent } from '@ihui/ui-native/share'
+import { Button, ShareButton } from '@ihui/ui-native'
+import { useShare } from '../share/share-service'
 import {
   FONT_WEIGHTS,
 
@@ -60,6 +60,7 @@ export function ChatShareScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
+  const share = useShare()
   const route = useRoute<ChatShareRoute>()
   const token = route.params?.id ?? ''
   const tk = getTokens(resolvedTheme)
@@ -97,11 +98,11 @@ export function ChatShareScreen() {
   const title = detail?.conversation?.title || t('share.creation.title')
 
   const onShare = useCallback(() => {
-    void shareContent({
+    void share({
       title,
-      message: `https://aizhs.top/chat/share/${token}`,
-    }).catch(() => undefined)
-  }, [title, token])
+      url: `https://aizhs.top/chat/share/${token}`,
+    })
+  }, [share, title, token])
 
   return (
     <PageShell
@@ -150,9 +151,12 @@ export function ChatShareScreen() {
               </View>
             )
           })}
-          <Button variant="tertiary" onPress={onShare}>
-            <Text style={styles.buttonText}>{t('share.creation.shareFriend')}</Text>
-          </Button>
+          <ShareButton
+            label={t('share.creation.shareFriend')}
+            variant="tertiary"
+            size="md"
+            onPress={onShare}
+          />
         </ScrollView>
       )}
     </PageShell>

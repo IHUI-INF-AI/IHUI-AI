@@ -11,10 +11,11 @@ import {
   buttonForeground,
   Loading as Spinner,
   openExternal,
+  ShareGlyph,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Download, FileJson, Share2, Trash2 } from 'lucide-react-native'
+import { Download, FileJson, Trash2 } from 'lucide-react-native'
 import {
   exportGdprData,
   getGdprPortabilityData,
@@ -359,7 +360,7 @@ export default function DataRightsScreen() {
             </View>
             <View style={styles.card}>
               <View style={styles.cardTitleRow}>
-                <Share2 size={ICON_SIZES.md} color={tokens.text.secondary} />
+                <ShareGlyph size={ICON_SIZES.md} color={tokens.text.secondary} />
                 <Text style={styles.cardTitle}>{t('dataRights.portabilityCard')}</Text>
               </View>
               <Text style={styles.muted}>{t('dataRights.portabilityDesc')}</Text>

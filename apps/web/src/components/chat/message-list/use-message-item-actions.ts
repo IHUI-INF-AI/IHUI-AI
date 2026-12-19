@@ -8,8 +8,7 @@ import type { ChatMessage } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
 import { plainTextForClipboard } from '@/components/ai/progress-sections/message-context-menu'
 import { fetchApi } from '@/lib/api'
-import { copyTextToClipboard } from '@/lib/clipboard'
-import { triggerAnchorDownload } from '@/lib/download'
+import { shareOnWeb } from '@/lib/share'
 import { buildTurnDeepLinkUrl } from '@/lib/turn-deeplink'
 import { toast } from '@/components/common'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -176,19 +175,13 @@ export function useMessageItemActions({
         return
       }
 
-      try {
-        const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
-        const shareUrl = `${baseUrl}/chat/share/${shareToken}`
-        const bodyLines = [plainTextForClipboard(m.content).trimEnd(), '', shareUrl]
-        const finalText = bodyLines.join('\n')
-
-        if (!(await copyTextToClipboard(finalText))) {
-          throw new Error('copy failed')
-        }
-        toast.success(t('message.shareLinkCopied'))
-      } catch {
-        toast.error(t('copyFailed'))
-      }
+      const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
+      const shareUrl = `${baseUrl}/chat/share/${shareToken}`
+      const shareText = plainTextForClipboard(m.content).trimEnd()
+      await shareOnWeb(
+        { text: shareText, url: shareUrl },
+        { copiedMessage: t('message.shareLinkCopied'), failedMessage: t('copyFailed') },
+      )
     },
     [m.content, t, chatStore],
   )
@@ -200,15 +193,11 @@ export function useMessageItemActions({
       const convId = chatStore.getState().conversationId
       if (!convId) return
 
-      try {
-        const turnUrl = buildTurnDeepLinkUrl(window.location.origin, convId, turnOrdinal as number)
-        if (!(await copyTextToClipboard(turnUrl))) {
-          throw new Error('copy failed')
-        }
-        toast.success(t('message.shareTurnCopied'))
-      } catch {
-        toast.error(t('copyFailed'))
-      }
+      const turnUrl = buildTurnDeepLinkUrl(window.location.origin, convId, turnOrdinal as number)
+      await shareOnWeb(
+        { url: turnUrl },
+        { copiedMessage: t('message.shareTurnCopied'), failedMessage: t('copyFailed') },
+      )
     },
     [turnOrdinal, t, chatStore],
   )
@@ -290,10 +279,14 @@ export function useMessageItemActions({
   const handleDownloadImages = React.useCallback(() => {
     if (messageImages.length === 0) return
     messageImages.forEach((url, idx) => {
-      triggerAnchorDownload(url, `ai-image-${m.id}-${idx + 1}`, {
-        target: '_blank',
-        rel: 'noopener noreferrer',
-      })
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `ai-image-${m.id}-${idx + 1}`
+      a.target = '_blank'
+      a.rel = 'noopener noreferrer'
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
     })
     toast.success(
       t('downloadStarted') === 'downloadStarted' ? 'Download started' : t('downloadStarted'),

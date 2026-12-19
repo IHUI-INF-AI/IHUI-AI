@@ -16,7 +16,6 @@ import {
   Pin,
   PinOff,
   RefreshCw,
-  Share2,
   ThumbsDown,
   ThumbsUp,
 } from 'lucide-react-native'
@@ -64,7 +63,8 @@ import { SelectionAnnotationBar } from './SelectionAnnotationBar'
 import { ActionAnchorChip, extractActionAnchors, type ActionAnchor } from './action-anchor'
 import { type FloatBoxType } from '../../components/FloatBox'
 import type { MessageRating } from '@ihui/api-client'
-import { AppImage, Button, Tappable, shareContent } from '@ihui/ui-native'
+import { AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native'
+import { useShare } from '../../share/share-service'
 
 import { copyText } from '../../lib/clipboard-copy'
 /**
@@ -386,6 +386,7 @@ export function ChatMessageItem({
   workspaceTier,
   onActionAnchor,
 }: ChatMessageItemProps): ReactNode {
+  const share = useShare()
   const isUser = item.role === 'user'
   const isLastMessage = messages.length > 0 && item.id === messages[messages.length - 1]?.id
   const showActions = !isUser && item.content.trim() !== '' && !(isStreaming && isLastMessage)
@@ -705,24 +706,22 @@ export function ChatMessageItem({
             {flagButtons}
             {/* 失败轮不给"分享"(它不是内容);复制保留 —— 报错排查要用那段文字 */}
             {isFailed ? null : (
-              <Button
+              <ShareButton
                 variant="icon-muted"
                 size="icon-3xs"
+                iconSize={ICON_SIZES.sm}
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => {
-                  void shareContent({
-                    message: prepareOutbound(item.content, { maskPhone: true }).text,
+                  void share({
+                    text: prepareOutbound(item.content, { maskPhone: true }).text,
                   }).then((outcome) => {
-                    // 只有真的分享出去才计首次分享奖励;用户取消不算
+                    // 只有真的分享出去才计首次分享奖励;用户取消/仅复制不算
                     if (outcome === 'shared') void maybeTriggerFirstShareReward()
                   })
                 }}
-
                 accessibilityLabel={t('chat.msg.share2')}
-              >
-                <Share2 size={ICON_SIZES.sm} color={tokens.text.secondary} />
-              </Button>
+              />
             )}
             {isFailed ? null : (
               <Button

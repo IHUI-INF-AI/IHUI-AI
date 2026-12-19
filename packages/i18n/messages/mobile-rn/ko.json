@@ -1746,7 +1746,12 @@
     "okSent": "공유됨",
     "cancelled": "공유 취소됨",
     "fail": "공유 실패",
-    "courseTitle": "추천 강의: {title}"
+    "courseTitle": "추천 강의: {title}",
+    "systemShare": "시스템 공유",
+    "systemShareA11y": "시스템 공유 열기",
+    "copyText": "텍스트 복사",
+    "copyTextA11y": "공유 텍스트 복사",
+    "textCopied": "텍스트가 복사되었습니다"
   },
   "vipScreen": {
     "plans": {

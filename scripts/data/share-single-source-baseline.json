@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "note": "2026-12-20 建门:存量已在统一分享收口中清零,基线为 0,新增即红。更新:node scripts/check-share-single-source.mjs --update-baseline",
+  "generatedAt": "2026-12-20T00:00:00.000Z",
+  "fileCount": 0,
+  "rules": [
+    {
+      "id": "S1",
+      "label": "Web 直调系统分享",
+      "fix": "分享动作统一走 apps/web/src/lib/share.ts 的 shareOnWeb(),按钮统一用 @ihui/ui-react 的 <ShareButton>"
+    },
+    {
+      "id": "S2",
+      "label": "直接引用 lucide Share2 图标",
+      "fix": "分享按钮用 <ShareButton>,只读/菜单/统计位置用 <ShareGlyph>(RN 来自 @ihui/ui-native,Web 来自 @ihui/ui-react)"
+    },
+    {
+      "id": "S3",
+      "label": "RN/共享屏直调系统分享",
+      "fix": "页面统一 const share = useShare(); share(payload, options),独立文件导出用 { channel: 'system' };禁止直调 shareContent / Share.share"
+    },
+    {
+      "id": "S4",
+      "label": "RN/共享屏直接导入 ShareSheet",
+      "fix": "ShareSheet 只允许由 apps/mobile-rn/src/share/share-service.tsx 渲染;页面统一走 useShare()/share()"
+    },
+    {
+      "id": "S5",
+      "label": "RN/共享屏直调微信原生分享",
+      "fix": "微信分享只允许在 apps/mobile-rn/src/share/share-service.tsx 内调用;页面统一走 useShare()/share()"
+    }
+  ],
+  "totals": {
+    "S1": 0,
+    "S2": 0,
+    "S3": 0,
+    "S4": 0,
+    "S5": 0
+  },
+  "files": {
+    "S1": {},
+    "S2": {},
+    "S3": {},
+    "S4": {},
+    "S5": {}
+  }
+}

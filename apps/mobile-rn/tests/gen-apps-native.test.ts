@@ -1574,8 +1574,9 @@ describe('考勤台残余缺口清零（导出 CSV + 轮换扫码密钥）', () 
     expect(SCREEN).toContain("format: 'csv'")
     expect(SCREEN).toContain('startDate: day')
     expect(SCREEN).toContain('File(Paths.cache, name)')
-    // 2026-12-14 收编：分享统一走 ui-native 的 shareContent，不再直取 RN Share
-    expect(SCREEN).toContain('shareContent')
+    // 2026-12-20 收编：导出属于独立文件动作，统一走 useShare + 系统渠道，不再直取 RN Share
+    expect(SCREEN).toContain('useShare')
+    expect(SCREEN).toContain("channel: 'system'")
   })
 
   it('规则只读投影 + 轮换密钥（二次确认后才发）', () => {

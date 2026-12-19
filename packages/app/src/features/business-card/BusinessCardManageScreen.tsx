@@ -13,7 +13,7 @@ import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, ShareButton } from '@ihui/ui-native'
 /** 名片管理列表行(与 web business-card 页同一数据面:mine/favorites 都是 DB 行) */
 export interface BusinessCardManageItem {
   id: string
@@ -124,9 +124,12 @@ export function BusinessCardManageScreen({
                   ) : null}
                 </View>
                 <View style={styles.cardActions}>
-                  <Button variant="ghost" size="mini" onPress={() => onShare(card.id)}>
-                    <Text style={styles.actionText}>{t('businessCardManage.share')}</Text>
-                  </Button>
+                  <ShareButton
+                    label={t('businessCardManage.share')}
+                    variant="ghost"
+                    size="mini"
+                    onPress={() => onShare(card.id)}
+                  />
                   <Button variant="ghost" size="mini" onPress={() => onEdit(card.id)}>
                     <Text style={styles.actionText}>{t('businessCardManage.edit')}</Text>
                   </Button>

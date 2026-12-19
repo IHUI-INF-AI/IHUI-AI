@@ -117,6 +117,7 @@ export {
   type OpenAppSettingsFailureHandler,
   type OpenExternalFailureHandler,
 } from './open-external'
+export { ShareButton, ShareGlyph, type ShareButtonProps, type ShareGlyphProps } from './share-button'
 export { shareContent, type ShareContent, type ShareOutcome } from './share'
 export { Tooltip, type TooltipProps } from './tooltip'
 export { Sheet, type SheetProps } from './sheet'

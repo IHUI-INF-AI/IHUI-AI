@@ -1313,6 +1313,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;逐文件对基线 search-input-single-source-baseline.json 棘轮只拦新增;2026-12-18 建门,搜索框全项目唯一实现+唯一出口"
     },
+    "scripts/check-share-single-source.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;逐文件对基线 share-single-source-baseline.json 棘轮只拦新增;2026-12-20 建门,分享按钮/图标/系统分享/微信分享/ShareSheet 全项目唯一实现(存量已清零,基线为 0)"
+    },
     "scripts/check-tooltip-single-source.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;2026-12-19 建门,Web 提示气泡全项目唯一实现+统一外观(T1-T4)"

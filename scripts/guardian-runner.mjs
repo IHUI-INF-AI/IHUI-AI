@@ -7099,6 +7099,36 @@ const checks = [
       '     应急放行：HUSKY_SKIP_WEB_DIALOG_OUTLINE=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
+  // 359 分享单一真相源(2026-12-20):分享按钮/图标/系统分享/微信分享/ShareSheet 全项目一份。
+  // 唯一实现:shared/share-core + RN share-service + Web shareOnWeb + 两端 ShareButton/ShareGlyph。
+  // 基线 share-single-source-baseline.json 已清零,新增即红。
+  {
+    id: '359',
+    label: '🎯 分享单一真相源(ShareButton/ShareGlyph/shareOnWeb/useShare)',
+    script: 'check-share-single-source.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/',
+      'apps/extension/',
+      'apps/mobile-rn/src/',
+      'packages/app/src/',
+      'packages/ui-native/src/',
+      'packages/ui-react/src/',
+      'packages/shared/src/share/',
+      'scripts/check-share-single-source.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_SHARE_SINGLE_SOURCE',
+    onFailHint: [
+      '  💡 红 = 分享按钮/分享图标/系统分享/微信分享/ShareSheet 又出现了第二套实现或旁路调用。',
+      '     分享按钮:<ShareButton>(RN 来自 @ihui/ui-native,Web 来自 @ihui/ui-react);',
+      '     只读/菜单/统计位置图标:<ShareGlyph>;RN 分享统一 useShare()/share(),Web 统一 shareOnWeb();',
+      '     微信/系统分享底层只允许在 apps/mobile-rn/src/share/share-service.tsx 内调用。',
+      '     自检:node scripts/check-share-single-source.mjs --self-test',
+      '     复跑:node scripts/check-share-single-source.mjs(HEAD 面) / --worktree(含未提交改动)',
+      '     应急放行:HUSKY_SKIP_SHARE_SINGLE_SOURCE=1 git commit ...(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
   // 334:AI Super App 验收清单(AGENTS §0b 第 5 条)。射程 = docs/acceptance 的交付报告
   // (目录即约定;存量 0 份 ⇒ 不恒红,§12e)。判据数据单源 scripts/data/ai-super-app-acceptance.json。
   {

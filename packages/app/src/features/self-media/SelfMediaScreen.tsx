@@ -19,7 +19,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { badgeTextStyle, badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, Button, ShareButton, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -248,9 +248,15 @@ export function SelfMediaScreen({
                               <Text style={styles.resultDuration}>
                                 {t('selfMedia.duration', { ms: result.duration_ms })}
                               </Text>
-                              <Tappable onPress={onShare} hitSlop={6}>
-                                <Text style={styles.resultShare}>{t('selfMedia.share')}</Text>
-                              </Tappable>
+                              <ShareButton
+                                label={t('selfMedia.share')}
+                                hideIcon
+                                variant="ghost"
+                                size="mini"
+                                textStyle={styles.resultShare}
+                                onPress={onShare}
+                                hitSlop={6}
+                              />
                             </View>
                             <Text selectable style={styles.resultOutput}>
                               {result.output || result.error}

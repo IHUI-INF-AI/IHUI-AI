@@ -247,6 +247,7 @@
     "check-sanitizer-bypass.mjs",
     "check-selftest-registrant-evaluates.mjs",
     "check-service-binary-paths.mjs",
+    "check-share-single-source.mjs",
     "check-shared-nonde-node-purity.mjs",
     "check-shared-type-not-redeclared.mjs",
     "check-sheet-flex-contract.mjs",

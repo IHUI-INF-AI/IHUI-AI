@@ -1746,7 +1746,12 @@
     "okSent": "分享成功",
     "cancelled": "已取消分享",
     "fail": "分享失敗",
-    "courseTitle": "推薦課程:{title}"
+    "courseTitle": "推薦課程:{title}",
+    "systemShare": "系統分享",
+    "systemShareA11y": "使用系統分享",
+    "copyText": "複製文字",
+    "copyTextA11y": "複製分享文字",
+    "textCopied": "文字已複製"
   },
   "vipScreen": {
     "plans": {

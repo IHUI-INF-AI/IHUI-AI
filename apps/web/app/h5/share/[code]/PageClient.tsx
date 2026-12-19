@@ -8,7 +8,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useTheme } from '@/hooks/use-theme'
-import { Check, Link2, Share2 } from 'lucide-react'
+import { Check, Link2 } from 'lucide-react'
 import { fetchShareContent, type ShareContent } from '@ihui/api-client'
 import {
   ShareLandingScreen,
@@ -19,8 +19,9 @@ import {
 import type { TFunction } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { shareOnWeb } from '@/lib/share'
 import { formatDate } from '@/lib/date-utils'
-import { Button } from '@ihui/ui-react'
+import { Button, ShareButton } from '@ihui/ui-react'
 import { TraceReplay } from '@/components/ai/trace-replay'
 import { ExportAuditReport } from './export-audit-report'
 import { ShareText } from './ShareText'
@@ -97,34 +98,25 @@ export default function H5SharePage(): React.JSX.Element {
   }
 
   const copyLink = async () => {
-    if (await copyTextToClipboard(window.location.href)) {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } else {
+    const ok = await copyTextToClipboard(window.location.href)
+    if (!ok) {
       setShareTip(th('copyFail'))
       setTimeout(() => setShareTip(''), 2000)
+      return
     }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   const wechatShare = async () => {
     if (!data) return
-    const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> }
-    if (nav.share) {
-      try {
-        await nav.share({
-          title: data.userName
-            ? th('shareTitleWithUser', { user: data.userName })
-            : th('shareTitleDefault'),
-          text: data.question,
-          url: window.location.href,
-        })
-        return
-      } catch {
-        // 用户取消或失败，回退到复制链接
-      }
-    }
-    setShareTip(th('wechatShareTip'))
-    setTimeout(() => setShareTip(''), 2500)
+    await shareOnWeb({
+      title: data.userName
+        ? th('shareTitleWithUser', { user: data.userName })
+        : th('shareTitleDefault'),
+      text: data.question,
+      url: window.location.href,
+    })
   }
 
   const footer = (
@@ -142,15 +134,13 @@ export default function H5SharePage(): React.JSX.Element {
         {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
         {copied ? th('copied') : th('copyLink')}
       </Button>
-      <Button
+      <ShareButton
         variant="bare"
-        type="button"
+        label={th('wechatShare')}
+        iconClassName="h-4 w-4"
         onClick={wechatShare}
         className="h-auto flex flex-1 items-center justify-center gap-1.5 rounded-md bg-[#07c160] px-4 py-2.5 text-body text-white transition-opacity hover:opacity-90"
-      >
-        <Share2 className="h-4 w-4" />
-        {th('wechatShare')}
-      </Button>
+      />
     </div>
   )
 

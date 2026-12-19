@@ -44,7 +44,8 @@ import { useAuth } from '../context/AuthContext'
 import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { Button, shareContent } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
+import { useShare } from '../share/share-service'
 
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
@@ -68,6 +69,7 @@ export function DistributionScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const { user } = useAuth()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const [info, setInfo] = useState<DistributionInfo | null>(null)
   const [loading, setLoading] = useState(true)
@@ -121,20 +123,15 @@ export function DistributionScreen() {
       showFloat(t('dist.noInviteCode'), 'warning')
       return
     }
-    try {
-      const outcome = await shareContent({
-        title: t('dist.inviteTitle'),
-        message: inviteLink,
-      })
-      if (outcome === 'shared') {
-        showFloat(t('dist.shared'), 'success')
-      } else if (outcome === 'failed') {
-        showFloat(t('dist.shareFail'), 'warning')
-      }
-    } catch {
-      showFloat(t('dist.shareFail'), 'warning')
+    const outcome = await share({
+      title: t('dist.inviteTitle'),
+      text: t('invite.shareText'),
+      url: inviteLink,
+    })
+    if (outcome === 'shared') {
+      showFloat(t('dist.shared'), 'success')
     }
-  }, [inviteLink, showFloat, t])
+  }, [inviteLink, share, showFloat, t])
 
   /** 保存二维码到相册(view-shot 截图 → expo-media-library 保存) */
   const handleSaveQrToAlbum = useCallback(async () => {

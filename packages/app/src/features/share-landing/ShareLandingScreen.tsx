@@ -17,7 +17,7 @@ import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
-import { Avatar, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, cardSurface, AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -319,9 +319,13 @@ export function ShareLandingScreen({
               <Button style={styles.actionSlot} onPress={onRegenerate}>
                 <Text style={styles.actionPrimaryText}>{t('share.creation.regenerate')}</Text>
               </Button>
-              <Button variant="tertiary" style={styles.actionButton} onPress={onShareFriend}>
-                <Text style={styles.actionSecondaryText}>{t('share.creation.shareFriend')}</Text>
-              </Button>
+              <ShareButton
+                label={t('share.creation.shareFriend')}
+                variant="tertiary"
+                style={styles.actionButton}
+                textStyle={styles.actionSecondaryText}
+                onPress={onShareFriend}
+              />
             </View>
           )}
         </ScrollView>

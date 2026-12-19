@@ -15,11 +15,10 @@ import {
   MessageSquareWarning,
   RefreshCw,
   Search,
-  Share2,
   Trash2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
+import { Button, CloseButton, ShareGlyph, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -66,7 +65,7 @@ function buildIcon(action?: ContextMenuAction): React.ReactNode {
     case 'feedback':
       return <MessageSquareWarning className="h-3 w-3" aria-hidden />
     case 'share':
-      return <Share2 className="h-3 w-3" aria-hidden />
+      return <ShareGlyph className="h-3 w-3" aria-hidden />
     case 'delete':
       return <Trash2 className="h-3 w-3" aria-hidden />
     case 'collapseToPlan':

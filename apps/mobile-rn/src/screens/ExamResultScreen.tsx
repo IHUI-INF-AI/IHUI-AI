@@ -22,13 +22,14 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
 
-import { shareContent } from '@ihui/ui-native/share'
+import { useShare } from '../share/share-service'
 type Route = RouteProp<RootStackParamList, 'ExamResult'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 export function ExamResultScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  const share = useShare()
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
   const { id } = route.params
@@ -103,7 +104,7 @@ export function ExamResultScreen() {
       }}
       onViewList={() => navigation.navigate('Exam')}
       onShare={() => {
-        void shareContent({ message: t('examResult.shareTitle', { n: result?.score ?? 0 }) })
+        void share({ text: t('examResult.shareTitle', { n: result?.score ?? 0 }) })
       }}
     />
   )

@@ -18,9 +18,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   ArrowLeft,
-  Check,
   ChevronDown,
-  Copy,
   Database,
   ExternalLink,
   LayoutGrid,
@@ -37,12 +35,12 @@ import {
 
 import type { GenAppSpec } from '@ihui/shared/gen-app'
 import { cn } from '@/lib/utils'
-import { copyTextToClipboard } from '@/lib/clipboard'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
+import { ShareButton } from '@ihui/ui-react'
+import { shareOnWeb } from '@/lib/share'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { useCopyFeedback } from '@/hooks/use-copy-feedback'
-import { usePrompt } from '@/hooks/use-confirm'
 import type { GenAppApiCollection, GenAppDetail, GenAppPublicPayload } from './types'
 import { getGenApp, getPublicGenApp, listCollections } from './client'
 import { AppRenderer, AppNotFound } from './app-renderer'
@@ -131,9 +129,8 @@ export function GenAppWorkspaceHost() {
   const [role, setRole] = React.useState<'owner' | 'data_manager' | 'visitor'>('owner')
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
-  const { copied, markCopied } = useCopyFeedback(1800)
+  const [copied, setCopied] = React.useState(false)
   const [refreshKey, setRefreshKey] = React.useState(0)
-  const { prompt, PromptDialogRenderer } = usePrompt()
 
   const tabs = useGenAppWorkspace((state) => state.tabs)
   const activeKey = useGenAppWorkspace((state) => state.activeKey)
@@ -230,20 +227,15 @@ export function GenAppWorkspaceHost() {
     setRefreshKey((key) => key + 1)
   }, [])
 
-  const copyShareLink = React.useCallback(async () => {
+  const shareApp = React.useCallback(async () => {
     if (!app) return
     const url = `${window.location.origin}/s/${app.shortCode}`
-    const ok = await copyTextToClipboard(url)
-    if (!ok) {
-      await prompt({
-        title: '复制公开链接',
-        description: '浏览器未能自动复制，请选中下面这段链接手动复制。',
-        defaultValue: url,
-        confirmText: '知道了',
-      })
+    const outcome = await shareOnWeb({ title: app.name, url }, { copiedMessage: t('copied') })
+    if (outcome === 'copied') {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
     }
-    markCopied()
-  }, [app, markCopied, prompt])
+  }, [app, t])
 
   if (!mounted) {
     return null
@@ -326,7 +318,6 @@ export function GenAppWorkspaceHost() {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-slate-100">
-      <PromptDialogRenderer />
       {isFullscreen && (
         <button
           type="button"
@@ -334,7 +325,14 @@ export function GenAppWorkspaceHost() {
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
           className="group fixed inset-x-0 top-0 z-[9999] flex h-2 items-center justify-center bg-transparent hover:h-9 hover:bg-slate-950/85"
         >
-          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-md bg-slate-950/90 px-3 py-1 text-size-caption font-medium text-white opacity-0 transition group-hover:opacity-100">
+          <span
+            className={cn(
+              // 退出全屏提示:直接复用全站 Tooltip 表面与悬浮动效,不再自带暗色皮肤。
+              'pointer-events-none inline-flex translate-y-1 scale-95 items-center gap-1.5 opacity-0 group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100',
+              TOOLTIP_HOVER_MOTION_CLASS,
+              TOOLTIP_SURFACE_CLASS,
+            )}
+          >
             <Minimize2 className="h-3 w-3" />
             {t('exitFullscreenEsc')}
           </span>
@@ -488,18 +486,14 @@ export function GenAppWorkspaceHost() {
               </button>
             </>
           )}
-          <button
-            type="button"
-            onClick={() => void copyShareLink()}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-line-container px-2.5 py-1.5 text-label text-slate-600 hover:bg-slate-50"
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-600" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            {copied ? t('copied') : t('share')}
-          </button>
+          <ShareButton
+            label={copied ? t('copied') : t('share')}
+            variant="outline"
+            size="sm"
+            iconClassName="h-3.5 w-3.5"
+            onClick={() => void shareApp()}
+            className="font-[weight:inherit] inline-flex h-auto items-center gap-1 rounded-lg border-line-container px-2.5 py-1.5 text-label text-slate-600 hover:bg-slate-50"
+          />
           <Tooltip content={isFullscreen ? t('exitFullscreen') : t('fullscreen')}>
             <button
               type="button"

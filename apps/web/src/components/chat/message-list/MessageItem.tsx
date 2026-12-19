@@ -3,9 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import * as React from 'react'
-import dynamic from 'next/dynamic'
 import {
-  Share2,
   Pencil,
   Trash2,
   MessageCircle,
@@ -25,11 +23,13 @@ import {
 } from 'lucide-react'
 import { type MessageMoreMenuItem } from './message-more-menu'
 import { useTranslations } from 'next-intl'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, ShareGlyph } from '@ihui/ui-react'
 import type { ChatMessage } from '@/stores/chat'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import { resolveRegistryInspectTarget } from '@/components/ai/tool-call-card'
 import { MasterAgentLinks } from './master-agent-links'
+import { CommunityPublishDialog } from '@/components/chat/community-publish-dialog'
+import CheckpointRewindPanel from '@/components/checkpoint/CheckpointRewindPanel'
 import { type FileMention } from '@/components/ai/markdown-stream'
 import { useAppearanceStore } from '@/stores/appearance-settings'
 import { extractRefs } from './file-chips'
@@ -45,6 +45,8 @@ import { SelectionActions } from './message-item-selection-actions'
 import { MessageMetadata } from './message-item-metadata'
 import { MessageStepSections } from './message-item-step-sections'
 import { MessageActionsBar } from './message-item-actions'
+import { MessageEditDialog } from './message-edit-dialog'
+import { MessageAiEditDialog } from './message-ai-edit-dialog'
 import { MessageAnswerBody } from './message-answer-body'
 import { useMessageItemActions } from './use-message-item-actions'
 // D87(2026-09-23 立):AI 回复文本批注双向锚点(圈选回复选区 → 持久锚点 + 失效态 + 再编辑/删除)
@@ -76,11 +78,21 @@ import {
   buildFixDispatchPreset,
   type ReviewFinding,
 } from '@/components/chat/message-list/review-findings-card'
+// D06(G-229,2026-10-25 立):「派发修复」复用既有派发对话框(提交即 /api/subagents/dispatch),
+// 不新造第二套派发入口;对话框成功面板 + toast 即本动作的可见反馈。
+import { DispatchSubagentDialog } from '@/components/ai/dispatch-subagent-dialog'
 // 2026-09-19 立:上下文压缩分隔线(compaction 命名帧 → onCompaction → store setMessageCompaction)
 import { CompressionDivider } from '@/components/ai/progress-sections/compression-divider'
+// P3 #36(2026-09-16 立):消息流内 best-of 并排对比卡(按 meta.bestOfRunId 关联)
+import { BestOfCompare } from '@/components/ai/best-of-compare'
 import { plainTextForClipboard } from '@/components/ai/progress-sections/message-context-menu'
 import { MessageFileChips } from '@/components/chat/message-list/file-chips'
 import { TurnChangesCard } from '@/components/chat/message-list/turn-changes-card'
+// D64 ⑤(2026-09-26 挂载):反馈问卷卡 —— 2026-09-24 立卡后一直零消费点,本票接线
+import { FeedbackSurveyCard } from '@/components/chat/feedback-survey-card'
+// 2026-10-28 reaction 档:操作行常驻轻评分(直连 D49①/D64⑤ 现成端点,本件零新判据)
+// P3 #39(2026-09-16 立):执行轨迹回放(toolCalls 时序重演)
+import { TraceReplay } from '@/components/ai/trace-replay'
 import { matchesPaneEvent, useOptionalPaneId, usePaneChatStore } from '@/stores/chat-pane-context'
 import { useTts } from '@/hooks/use-tts'
 // D35(2026-10-31 接线):metadata 九类在列表读面只回摘要,展开时按消息懒取全文;
@@ -118,47 +130,12 @@ import {
 // 选段生成带序号批注清单(可选评论/悬停查看/单条/全部移除),状态 persist 于
 // stores/d180-selection-annotations(conversationId+messageId 归属,刷新可重放)。
 import { SelectionAnnotationBar } from './d180-selection-annotations'
-// D125(2026-10-23 立):逐消息评论面板 —— 协作会话最小纵向切片的 web 消费面(按需加载)
+// D125(2026-10-23 立):逐消息评论面板 —— 协作会话最小纵向切片的 web 消费面
+import { MessageCommentPanel } from './MessageCommentPanel'
 // G-87(2026-10-29 装车):hook 执行失败的六态卡 —— 判定层 `@ihui/shared/chat/hook-failures`
 // 交付时 14/14 导出零消费(hook 挂了界面上完全不存在),本件补的就是那个渲染位。
 // 渲染门由卡片自己把住(`records` 为空 ⇒ 返回 null),本文件只负责把数据递进去。
 import { HookFailureCard, hookFailureRecordsFromMeta } from './hook-failure-card'
-// 消息级低频弹窗/回放/对比卡/评论面板只在用户触发时出现，按需加载，避免拖累首屏核心包。
-const CommunityPublishDialog = dynamic(
-  () => import('@/components/chat/community-publish-dialog').then((m) => m.CommunityPublishDialog),
-  { ssr: false },
-)
-const CheckpointRewindPanel = dynamic(() => import('@/components/checkpoint/CheckpointRewindPanel'), {
-  ssr: false,
-})
-const MessageEditDialog = dynamic(
-  () => import('./message-edit-dialog').then((m) => m.MessageEditDialog),
-  { ssr: false },
-)
-const MessageAiEditDialog = dynamic(
-  () => import('./message-ai-edit-dialog').then((m) => m.MessageAiEditDialog),
-  { ssr: false },
-)
-const DispatchSubagentDialog = dynamic(
-  () => import('@/components/ai/dispatch-subagent-dialog').then((m) => m.DispatchSubagentDialog),
-  { ssr: false },
-)
-const BestOfCompare = dynamic(
-  () => import('@/components/ai/best-of-compare').then((m) => m.BestOfCompare),
-  { ssr: false },
-)
-const TraceReplay = dynamic(
-  () => import('@/components/ai/trace-replay').then((m) => m.TraceReplay),
-  { ssr: false },
-)
-const FeedbackSurveyCard = dynamic(
-  () => import('@/components/chat/feedback-survey-card').then((m) => m.FeedbackSurveyCard),
-  { ssr: false },
-)
-const MessageCommentPanel = dynamic(
-  () => import('./MessageCommentPanel').then((m) => m.MessageCommentPanel),
-  { ssr: false },
-)
 
 // D64 ⑤:点踩触发的问卷是用户显式动作,免打扰三反例(已答/已问过/失败轮次)恒不成立;
 // 失败消息在渲染位另行拦截(m.error 不挂卡),不在此造第二套判定。
@@ -910,7 +887,7 @@ const MessageItem = React.memo(function MessageItem({
   if (!isUser) {
     moreItems.push({
       key: 'share',
-      icon: Share2,
+      icon: ShareGlyph,
       label: t('message.share'),
       onSelect: () => void handleShare(),
       testId: `message-share-${m.id}`,
@@ -1445,8 +1422,8 @@ const MessageItem = React.memo(function MessageItem({
       )}
       {/* 2026-09-12 立(修复 D9):Checkpoint/Rewind 面板(RotateCcw 按钮触发)。
           面板为纯内容组件 + 自带网络调用,故用项目既有 Dialog 包裹;无 checkpoint 时面板显示空态。 */}
-      {!isUser && rewindDialogOpen && (
-        <Dialog open onOpenChange={setRewindDialogOpen}>
+      {!isUser && (
+        <Dialog open={rewindDialogOpen} onOpenChange={setRewindDialogOpen}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>{tAiChat('checkpoint.title')}</DialogTitle>

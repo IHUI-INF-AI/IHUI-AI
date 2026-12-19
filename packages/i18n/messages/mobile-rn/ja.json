@@ -1746,7 +1746,12 @@
     "okSent": "共有完了",
     "cancelled": "共有をキャンセル",
     "fail": "共有失敗",
-    "courseTitle": "おすすめコース: {title}"
+    "courseTitle": "おすすめコース: {title}",
+    "systemShare": "システム共有",
+    "systemShareA11y": "システム共有を開く",
+    "copyText": "テキストをコピー",
+    "copyTextA11y": "共有テキストをコピー",
+    "textCopied": "テキストをコピーしました"
   },
   "vipScreen": {
     "plans": {

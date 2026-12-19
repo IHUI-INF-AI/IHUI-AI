@@ -13,7 +13,7 @@ import type { InviteInfo, InviteRecordItem } from '@ihui/types'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { shareContent } from '@ihui/ui-native/share'
+import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 与 DistributionScreen 同源的邀请落地页(对齐 Uniapp 分销页分享链接的拼法) */
@@ -43,6 +43,7 @@ function formatInvitedAt(iso: string): string {
 export function InviteScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [records, setRecords] = useState<InviteRecordItem[]>([])
@@ -101,11 +102,11 @@ export function InviteScreen() {
   const onShare = async () => {
     // 无真实链接就不发 Share(避免 '…: undefined')
     if (!info?.inviteUrl) return
-    try {
-      await shareContent({ message: `${t('invite.shareText')}: ${info.inviteUrl}` })
-    } catch {
-      // ignore
-    }
+    await share({
+      title: t('invite.title'),
+      text: t('invite.shareText'),
+      url: info.inviteUrl,
+    })
   }
 
   return (

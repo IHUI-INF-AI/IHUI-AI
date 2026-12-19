@@ -10,12 +10,12 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Loader2, ArrowLeft, Share2, Copy, Eye, Calendar, Sparkles } from 'lucide-react'
+import { Loader2, ArrowLeft, Copy, Eye, Calendar, Sparkles } from 'lucide-react'
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, ShareGlyph } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -60,16 +60,17 @@ export default function AiWorldSharePage() {
   const shareUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/news/ai-world/${params.id}` : ''
 
-  async function copyLink() {
+  function copyLink() {
     if (!shareUrl) return
-    const ok = await copyTextToClipboard(shareUrl)
-    if (!ok) {
-      toast.error(t('copyFailed'))
-      return
-    }
-    setCopied(true)
-    toast.success(t('linkCopied'))
-    setTimeout(() => setCopied(false), 2000)
+    void copyTextToClipboard(shareUrl).then((ok) => {
+      if (!ok) {
+        toast.error(t('copyFailed'))
+        return
+      }
+      setCopied(true)
+      toast.success(t('linkCopied'))
+      setTimeout(() => setCopied(false), 2000)
+    })
   }
 
   if (isLoading) {
@@ -116,7 +117,7 @@ export default function AiWorldSharePage() {
 
       <div>
         <h1 className="flex items-center gap-2 page-title">
-          <Share2 className="h-6 w-6 text-primary" />
+          <ShareGlyph className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
         <p className="page-subtitle">{t('subtitle')}</p>
@@ -171,7 +172,7 @@ export default function AiWorldSharePage() {
 
           <div className="flex flex-col items-center gap-2 rounded-lg p-3">
             <div className="flex h-32 w-32 items-center justify-center rounded-lg bg-muted">
-              <Share2 className="h-12 w-12 text-muted-foreground/40" />
+              <ShareGlyph className="h-12 w-12 text-muted-foreground/40" />
             </div>
             <p className="text-label text-muted-foreground">{t('scanShare')}</p>
           </div>

@@ -34,7 +34,8 @@ import {
   type RawStreamFrame,
 } from '@ihui/api-client'
 import { Copy, Download, Play, Square, Trash2 } from 'lucide-react-native'
-import { CloseButton, Button, Tappable, shareContent } from '@ihui/ui-native'
+import { CloseButton, Button, Tappable } from '@ihui/ui-native'
+import { useShare } from '../../share/share-service'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu, EmptyState } from '@ihui/rn-app'
@@ -60,6 +61,7 @@ export interface StreamInspectorSheetProps {
 
 export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamInspectorSheetProps) {
   const { resolvedTheme } = useTheme()
+  const share = useShare()
   // 弹层高度单一出口(R12):不在 StyleSheet 里写 Dimensions.get —— 那个值取一次就定死
   // 限高档(nearFull)由 BottomPops 底座按 heightRatio 承接,件内不再自持 hook
   const [on, setOn] = useState(false)
@@ -132,9 +134,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
       onToast?.(t('chat.streamInspectorExportEmpty'), 'info')
       return
     }
-    void shareContent({ message: text, title: 'ihui-sse-frames.jsonl' }, () =>
-      onToast?.(t('chat.streamInspectorExportFailed'), 'error'),
-    ).then((outcome) => {
+    void share({ title: 'ihui-sse-frames.jsonl', text }).then((outcome) => {
       if (outcome === 'shared') onToast?.(t('chat.streamInspectorExported'), 'success')
     })
   }

@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { t as tStatic } from '../i18n'
-import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -33,7 +32,7 @@ import {
  * - 浅色优雅风,
   getRnTokens 支持暗色模式;圆角守门(无胶囊/正圆);无分割线(gap 间距)
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ScrollView,
   StyleSheet,
@@ -46,7 +45,6 @@ import {
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useNavigation } from '@react-navigation/native'
 import * as ImagePicker from '@/platform/image-picker'
-import { deleteConversation, listConversations } from '@ihui/api-client'
 import { getRnTokens, type RnThemeTokens, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { ShareScreen as SharedShareScreen } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
@@ -54,20 +52,14 @@ import { AgentRuntimePanel } from '../components/AgentRuntimePanel'
 import { VoiceInput } from '../components/VoiceInput'
 import { PrivacyPolicyModal } from '../components/PrivacyPolicyModal'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
-// 对齐 Uniapp share/index.vue float-box:悬浮导航(赚米/客服/反馈),补齐 ShareScreen
-import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
-import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { useAuth } from '../context/AuthContext'
-import { navigateDrawerTab } from '../navigation/tab-utils'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { FREE_RESOURCE_URL } from '../constants/links'
 import { NavChrome } from '../components/NavChrome'
 import { buildSharePayload } from './share-payload'
-import { AppImage, Button, Loading, Tappable, shareContent } from '@ihui/ui-native'
+import { AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native'
+import { useShare } from '../share/share-service'
 
-import { copyText } from '../lib/clipboard-copy'
 import { X as CloseIcon } from 'lucide-react-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -82,7 +74,7 @@ const FLOAT_BOX_DEFAULT: FloatBoxState = { visible: false, type: 'info', message
 export function ShareScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
-  const { user } = useAuth()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const tk = getRnTokens(resolvedTheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -95,106 +87,6 @@ export function ShareScreen() {
   const [voiceText, setVoiceText] = useState('')
   /** 分享备注(对齐 Uniapp share remark 字段,用于分享内容附带说明) */
   const [remark, setRemark] = useState('')
-  // Drawer 侧滑抽屉(对齐 Uniapp share/index.vue 行 5 DrawerComponentall,
-  // 由 NavBar 菜单按钮触发;历史对话懒加载,对齐 ProfileScreen/AgentScreen drawerConversations 模式)
-  const [drawerVisible, setDrawerVisible] = useState(false)
-  const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
-  const [drawerConversationsLoaded, setDrawerConversationsLoaded] = useState(false)
-
-  // ── Drawer 回调(对齐 AgentScreen 接入惯例) ──
-  const closeDrawer = (): void => setDrawerVisible(false)
-
-  /** 懒加载历史对话(对齐 ProfileScreen loadDrawerConversations,抽屉打开且未加载过才拉取) */
-  const loadDrawerConversations = useCallback(async () => {
-    if (!user) return
-    try {
-      const res = await listConversations({ page: 1, pageSize: 50 })
-      if (res.success) {
-        const list: DrawerConversationItem[] = res.data.conversations.map((c) =>
-          toDrawerConversationItem(c, t('plaza.index.untitledConv')),
-        )
-        setDrawerConversations(list)
-      } else {
-        setDrawerConversations([])
-      }
-    } catch {
-      setDrawerConversations([])
-    } finally {
-      setDrawerConversationsLoaded(true)
-    }
-  }, [user, t])
-
-  useEffect(() => {
-    if (drawerVisible && !drawerConversationsLoaded && user) {
-      void loadDrawerConversations()
-    }
-  }, [drawerVisible, drawerConversationsLoaded, user, loadDrawerConversations])
-  const handleDrawerNavigate = (tab: DrawerTab): void => {
-    setDrawerVisible(false)
-    if (tab === 'square') {
-      navigation.navigate('Plaza')
-      return
-    }
-    if (tab === 'share') {
-      navigation.navigate('Main', { screen: 'NewsMain' })
-      return
-    }
-    navigateDrawerTab(navigation, tab)
-  }
-  const handleDrawerNavigateCompany = (): void => {
-    setDrawerVisible(false)
-    navigation.navigate('Distribution')
-  }
-  const handleDrawerClaimFree = (): void => {
-    setDrawerVisible(false)
-    try {
-      copyText(FREE_RESOURCE_URL)
-      setFloatBox({ visible: true, type: 'success', message: t('aiAssistant.copyOkToast') })
-    } catch {
-      setFloatBox({ visible: true, type: 'error', message: t('profile.copyFailRetry') })
-    }
-  }
-  const handleDrawerCreateNewChat = (): void => {
-    setDrawerVisible(false)
-    // 新建对话进入通用聊天页
-    navigation.navigate('Chat', {})
-  }
-  const handleDrawerSelectConversation = (id: string): void => {
-    setDrawerVisible(false)
-    const conv = drawerConversations.find((c) => c.id === id)
-    navigation.navigate('AgentChat', { agentId: id, name: conv?.title ?? '' })
-  }
-  const handleDrawerDeleteConversation = (id: string): void => {
-    const snapshot = drawerConversations
-    setDrawerConversations((prev) => prev.filter((c) => c.id !== id))
-    void (async () => {
-      const res = await deleteConversation(id)
-      if (!res.success) {
-        setDrawerConversations(snapshot)
-        setFloatBox({ visible: true, type: 'warning', message: t('profile.delFailedRetry') })
-      } else {
-        setFloatBox({ visible: true, type: 'success', message: t('plaza.index.delOk') })
-      }
-    })()
-  }
-  const handleDrawerOpenSettings = (): void => {
-    setDrawerVisible(false)
-    navigation.navigate('Settings')
-  }
-  const handleDrawerOpenMessages = (): void => {
-    setDrawerVisible(false)
-    navigation.navigate('MessageCenter')
-  }
-  const handleDrawerGoHome = (): void => {
-    setDrawerVisible(false)
-    navigation.navigate('Main', { screen: 'HomeMain' })
-  }
-
-  const drawerUser = {
-    avatar: user?.avatar,
-    nickname: user?.nickname ?? user?.username ?? t('profile.notLoggedIn'),
-    level: (user?.isVip === 1 ? 'vip' : 'normal') as 'vip' | 'normal',
-  }
 
   const doShare = async (): Promise<void> => {
     // XUI-045:图片 URI 走 Share 的 url 字段,不再拼进文本消息。
@@ -206,13 +98,15 @@ export function ShareScreen() {
     })
     setSharing(true)
     try {
-      const outcome = await shareContent({ title: t('share.title'), ...payload })
+      const outcome = await share({
+        title: t('share.title'),
+        text: payload.message,
+        fileUri: payload.url,
+      })
       if (outcome === 'shared') {
         setFloatBox({ visible: true, type: 'success', message: t('share.okSent') })
       } else if (outcome === 'dismissed') {
         setFloatBox({ visible: true, type: 'info', message: t('share.cancelled') })
-      } else {
-        setFloatBox({ visible: true, type: 'error', message: t('share.fail') })
       }
     } catch (err) {
       setFloatBox({
@@ -288,17 +182,7 @@ export function ShareScreen() {
         }}
         renderHeader={() => (
           <NavChrome>
-            <NavBar
-              title={t('share.title')}
-              onBack={() => navigation.goBack()}
-              leftActions={[
-                {
-                  icon: PanelLeftRounded,
-                  a11yLabel: t('common.menu'),
-                  onPress: () => setDrawerVisible(true),
-                },
-              ]}
-            />
+            <NavBar title={t('share.title')} onBack={() => navigation.goBack()} />
           </NavChrome>
         )}
         renderContent={() => (
@@ -365,20 +249,16 @@ export function ShareScreen() {
           <View style={styles.bottomBar}>
             {/* 守门 131 改型:shareBtn 定高无边距 ⇒ 外层不设 style(父 bottomBar 默认拉伸,
                 命中盒与原 Pressable 全等),品牌底 + pressed 淡出落内层。 */}
-            <Button
+            <ShareButton
+              label={t('share.submit')}
               variant="default"
               size="touch"
               style={styles.shareBtn}
+              loading={sharing}
               onPress={handleShare}
               disabled={sharing}
               accessibilityLabel={t('share.submit')}
-            >
-              {sharing ? (
-                <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-              ) : (
-                <Text style={styles.shareBtnText}>{t('share.submit')}</Text>
-              )}
-            </Button>
+            />
           </View>
         )}
       />
@@ -397,23 +277,8 @@ export function ShareScreen() {
       {/* 悬浮栏(赚米/客服/反馈)由 App.tsx 的 GlobalFloatBox 单点渲染;
           此处曾另挂一份,两份同屏叠出双栏,且这份的「反馈」错跳 Settings。 */}
 
-      {/* Drawer 侧滑抽屉(对齐 Uniapp share/index.vue 行 5 DrawerComponentall:
-          主菜单导航/一人公司/领取资料/创建新对话/历史对话/设置/消息/回主页) */}
-      <Drawer
-        visible={drawerVisible}
-        onClose={closeDrawer}
-        user={drawerUser}
-        conversations={drawerConversations}
-        onNavigate={handleDrawerNavigate}
-        onNavigateCompany={handleDrawerNavigateCompany}
-        onClaimFree={handleDrawerClaimFree}
-        onCreateNewChat={handleDrawerCreateNewChat}
-        onSelectConversation={handleDrawerSelectConversation}
-        onDeleteConversation={handleDrawerDeleteConversation}
-        onOpenSettings={handleDrawerOpenSettings}
-        onOpenMessages={handleDrawerOpenMessages}
-        onGoHome={handleDrawerGoHome}
-      />
+      {/* 2026-12-19:本屏是带返回键的二级分享页,原 Drawer 与返回键重复占用左槽,
+          已移除抽屉入口(全站导航由主 Tab 抽屉承担),保留唯一返回键。 */}
     </>
   )
 }

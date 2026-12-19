@@ -46,8 +46,9 @@ describe('XUI-045 RN 分享:图片 URI 不得混进文本消息', () => {
     expect(payload.url).toBe('file:///tmp/a.png')
   })
 
-  it('ShareScreen 用 payload 展开调用 Share.share,不再手工拼 imageUri', () => {
-    expect(SHARE_SCREEN).toContain('...payload')
+  it('ShareScreen 用 payload 结果走统一 useShare,不再手工拼 imageUri', () => {
+    expect(SHARE_SCREEN).toContain('useShare')
+    expect(SHARE_SCREEN).toContain('buildSharePayload')
     expect(SHARE_SCREEN).not.toContain('[remark, voiceText, imageUri]')
   })
 })

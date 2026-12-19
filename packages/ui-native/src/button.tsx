@@ -327,6 +327,16 @@ function themeButtonVariantStyle(variant: string, tk: RnThemeTokens): ButtonThem
   }
 }
 
+/** 按钮档位对应文字/图标颜色(与 Button 内部同一份主题表,供包装组件复用) */
+export function buttonLabelColor(tk: RnThemeTokens, variant?: string): string {
+  const key = variant ?? 'default'
+  const raw =
+    themeButtonVariantStyle(key, tk).label?.color ??
+    BUTTON_VARIANT_LABEL_STYLE[key]?.color ??
+    tk.text.primary
+  return typeof raw === 'string' ? raw : tk.text.primary
+}
+
 const BUTTON_PADDING_X: Record<string, number> = {
   mini: rnSpacing.sm,
   sm: rnSpacing.md,

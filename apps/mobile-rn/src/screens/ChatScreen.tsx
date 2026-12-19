@@ -32,7 +32,6 @@
  *
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
@@ -87,7 +86,6 @@ import {
   QrCode,
   RefreshCw,
   Search,
-  Share2,
   Star,
   Trash2,
   Video,
@@ -183,6 +181,7 @@ import {
   ChatCompactionBanner,
   ContextUsagePanel,
   ErrorState,
+  HeaderIconButton,
   type ChatScreenMessage,
   type ChatScreenModel,
 } from '@ihui/rn-app'
@@ -325,9 +324,11 @@ import {
   log,
   Tappable,
   openExternal,
-  shareContent,
+  ShareGlyph,
 } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
+import { useShare } from '../share/share-service'
+import { isHttpShareUrl } from '@ihui/shared/share'
 
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
@@ -371,7 +372,7 @@ interface ModelTypeConfig {
 interface PanelItem {
   key: string
   label: string
-  Icon: LucideIcon
+  Icon: LucideIcon | typeof ShareGlyph
   onPress: () => void
 }
 
@@ -808,6 +809,7 @@ export function ChatScreen() {
   }, [])
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const { onNavigate, onToast } = useHostPorts()
+  const share = useShare()
   const route = useRoute<RouteProp<RootStackParamList, 'Chat'>>()
   const rootNav = navigation.getParent<RootNav>()
   const { user: authUser, token: authToken } = useAuth()
@@ -2853,32 +2855,24 @@ export function ChatScreen() {
     }
   }, [])
 
-  /** 导出对话(对齐 Uniapp handleExport,调 shareContent 分享对话文本) */
+  /** 导出对话(对齐 Uniapp handleExport,统一走分享服务) */
   const handleExportMessages = async (): Promise<void> => {
     setFunctionPanelVisible(false)
-    try {
-      const outcome = await shareContent({
-        message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text,
-      })
-      // 只有真的分享出去才计首次分享奖励;用户取消不算
-      if (outcome === 'shared') void maybeTriggerFirstShareReward()
-    } catch {
-      // 用户取消分享,静默处理
-    }
+    const outcome = await share({
+      text: prepareOutbound(formatMessagesText(), { maskPhone: true }).text,
+    })
+    // 只有真的分享出去才计首次分享奖励;用户取消不算
+    if (outcome === 'shared') void maybeTriggerFirstShareReward()
   }
 
-  /** 分享对话(对齐 Uniapp handleShareChat,与导出共用 shareContent,语义独立) */
+  /** 分享对话(对齐 Uniapp handleShareChat,与导出共用统一分享,语义独立) */
   const handleShareChat = async (): Promise<void> => {
     setFunctionPanelVisible(false)
-    try {
-      const outcome = await shareContent({
-        message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text,
-      })
-      // 只有真的分享出去才计首次分享奖励;用户取消不算
-      if (outcome === 'shared') void maybeTriggerFirstShareReward()
-    } catch {
-      // 用户取消分享,静默处理
-    }
+    const outcome = await share({
+      text: prepareOutbound(formatMessagesText(), { maskPhone: true }).text,
+    })
+    // 只有真的分享出去才计首次分享奖励;用户取消不算
+    if (outcome === 'shared') void maybeTriggerFirstShareReward()
   }
 
   /**
@@ -2917,7 +2911,7 @@ export function ChatScreen() {
     {
       key: 'share',
       label: t('chat.menuShare'),
-      Icon: Share2,
+      Icon: ShareGlyph,
       onPress: () => {
         void handleShareChat()
       },
@@ -3106,12 +3100,16 @@ export function ChatScreen() {
       const title =
         msg.role === 'user' ? t('chatAlert.longPress.myTitle') : t('chatAlert.longPress.aiTitle')
       const outboundText = prepareOutbound(msg.content, { maskPhone: true }).text
-      const shareText = uri ? { url: uri, message: outboundText } : { message: outboundText }
+      const shareText = uri
+        ? isHttpShareUrl(uri)
+          ? { url: uri, text: outboundText }
+          : { fileUri: uri, text: outboundText }
+        : { text: outboundText }
       appAlert(title, t('chatAlert.longPress.message'), [
         {
           text: t('chatAlert.longPress.shareBtn'),
           onPress: () => {
-            void shareContent(shareText).catch(() => undefined)
+            void share(shareText)
           },
         },
         {
@@ -3448,9 +3446,7 @@ export function ChatScreen() {
   }
 
   const handleShareClick = async (): Promise<void> => {
-    await shareContent({ message: t('chat.inviteShareBody') }, () =>
-      showToast('error', t('common.shareFailed')),
-    )
+    await share({ text: t('chat.inviteShareBody') })
   }
 
   // ── Material 卡片操作(对齐 Uniapp handleMaterialItemClick / removeMaterialCard) ──
@@ -3885,9 +3881,7 @@ export function ChatScreen() {
         const message = res.data.webLink
           ? `电脑打开：${res.data.webLink}\n手机打开：${res.data.deepLink}`
           : res.data.deepLink
-        await shareContent({ message, title: t('drawer.handoffToDevice') }, () =>
-          showToast('error', t('drawer.handoffFailed')),
-        )
+        await share({ title: t('drawer.handoffToDevice'), text: message })
       } catch {
         showToast('error', t('drawer.handoffFailed'))
       }
@@ -4043,47 +4037,32 @@ export function ChatScreen() {
       <NavChrome>
         <NavBar
           title="智汇AI"
+          leftActions={[
+            {
+              icon: PanelLeftRounded,
+              a11yLabel: t('chat.topBarMenu'),
+              onPress: () => setDrawerVisible(true),
+            },
+          ]}
           rightAction={
             <View style={styles.navRight}>
-              <Button
-                variant="icon-muted"
-                size="icon-lg"
-                hitSlop={8}
+              <HeaderIconButton
+                icon={Search}
                 onPress={() => setChatSearchVisible(true)}
                 accessibilityLabel={t('chat.searchMessages')}
-              >
-                <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
-              </Button>
-              <Button
-                variant="icon-muted"
-                size="icon-lg"
-                hitSlop={8}
-                onPress={() => setDrawerVisible(true)}
-                accessibilityLabel={t('chat.topBarMenu')}
-              >
-                <PanelLeftRounded size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
-              </Button>
-              <Button
-                variant="icon-muted"
-                size="icon-lg"
-                hitSlop={8}
+              />
+              <HeaderIconButton
+                icon={Bot}
                 onPress={showAgentList}
                 accessibilityLabel={t('chat.topBarAgent')}
-              >
-                <Bot size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
-              </Button>
-              {/* 2026-12-16 真机 v382:「我的」按钮(Share2→goToMyPage)从顶栏撤掉 —— 5 枚 20dp 图标
-                  (间隔 16dp=164dp 宽)在 360dp 屏上从屏心 180dp 起排,把绝对居中的「智汇AI」标题压住。
-                  个人中心入口侧边抽屉与底部「我的」Tab 都有,不丢入口;4 枚后宽 116dp,左缘 228dp 不再碰标题。 */}
-              <Button
-                variant="icon-muted"
-                size="icon-lg"
-                hitSlop={8}
+              />
+              {/* 2026-12-16 真机 v382:「我的」按钮从顶栏撤掉;2026-12-19 抽屉菜单归左侧
+                  (与其余主 Tab 一致),右槽只留 3 枚 = 116dp,不再压住绝对居中的「智汇AI」标题。 */}
+              <HeaderIconButton
+                icon={QrCode}
                 onPress={showQrCode}
                 accessibilityLabel={t('chat.topBarCommunity')}
-              >
-                <QrCode size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
-              </Button>
+              />
             </View>
           }
         />
@@ -4915,8 +4894,8 @@ const styles = StyleSheet.create({
   navRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    // 2026-12-16:16 → 12(剩 4 枚图标时整组宽 116dp,与居中标题留出气口)
-    gap: rnSpacing.md,
+    // 动作组间距统一 rnSpacing.xs = 4dp(与 NavBar 槽、PageHeader trailing 同档)。
+    gap: rnSpacing.xs,
   },
   // ── 对话页顶部「查看卡片」折叠区(对齐 Uniapp ai_index2.vue tishi_block) ──
   // ── 上下文自动压缩提示条(chatAlert.compaction.*) ──

@@ -15,12 +15,12 @@ import {
   BarChart3,
   Download,
   Link2,
-  Share2,
   FileText,
 } from 'lucide-react'
 import { getArtifactToken, fetchMediaDownload } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { downloadBlob } from '@/lib/download'
+import { shareOnWeb } from '@/lib/share'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
 import { useClipboard } from '@/hooks/use-clipboard'
@@ -31,7 +31,7 @@ import { ActivitySourcesButton } from './tool-activity-line'
 import { StreamLabel } from '@/components/chat/stream/stream-ui'
 import { type ImagePreviewItem } from '@/components/media'
 import type { InlineDiffInfo } from './types'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, ShareButton, TapTarget } from '@ihui/ui-react'
 import {
   COMMAND_TOOL_NAMES,
   DELETE_TOOL_NAMES,
@@ -374,26 +374,26 @@ export function PresentedFilesBlock({ files }: { files: PresentedFileEntry[] }) 
       <StreamLabel>{t('presentedTitle', { count: files.length })}</StreamLabel>
       <div className="overflow-hidden rounded-md space-y-2">
         {files.map((file) => (
-          <TapTarget
-            key={file.path}
-            type="button"
-            title={file.path}
-            data-testid="presented-file-row"
-            className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-muted/40"
-            onClick={() => openWorkspaceFileInIde(file.path)}
-          >
-            <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-mono text-size-caption">
-                {fileMentionBasename(file.path)}
-              </span>
-              {file.description ? (
-                <span className="block truncate text-size-badge text-muted-foreground">
-                  {file.description}
+          <Tooltip key={file.path} content={file.path}>
+            <TapTarget
+              type="button"
+              data-testid="presented-file-row"
+              className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-muted/40"
+              onClick={() => openWorkspaceFileInIde(file.path)}
+            >
+              <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-mono text-size-caption">
+                  {fileMentionBasename(file.path)}
                 </span>
-              ) : null}
-            </span>
-          </TapTarget>
+                {file.description ? (
+                  <span className="block truncate text-size-badge text-muted-foreground">
+                    {file.description}
+                  </span>
+                ) : null}
+              </span>
+            </TapTarget>
+          </Tooltip>
         ))}
       </div>
     </div>
@@ -459,7 +459,6 @@ export function ImageResultBlock({
   const { copy, copied } = useClipboard()
   const [saving, setSaving] = React.useState(false)
   const [saved, setSaved] = React.useState(false)
-  const [shareCopied, setShareCopied] = React.useState(false)
   // 从直链取文件名(agnes 返回 task_xxx.png);取不到给通用名
   const fileName = React.useMemo(() => {
     try {
@@ -500,20 +499,10 @@ export function ImageResultBlock({
     }
   }, [imageUrl, fileName, saving])
 
-  // 分享:支持系统分享面板则调用;否则降级为复制链接 + 提示。
+  // 统一分享:支持系统分享面板则拉起,否则自动复制链接并 toast
   const handleShare = React.useCallback(async () => {
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: fileName, url: imageUrl })
-      } catch {
-        /* 用户取消分享面板,不算错误 */
-      }
-      return
-    }
-    await copy(imageUrl)
-    setShareCopied(true)
-    setTimeout(() => setShareCopied(false), 2000)
-  }, [imageUrl, fileName, copy])
+    await shareOnWeb({ title: fileName, url: imageUrl })
+  }, [imageUrl, fileName])
 
   const actionBtn =
     'inline-flex items-center gap-1 rounded-md border border-line-divider bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
@@ -600,19 +589,15 @@ export function ImageResultBlock({
             {saving ? t('imageDownloading') : saved ? t('imageDownloaded') : t('downloadImage')}
           </span>
         </button>
-        <button
-          type="button"
+        <ShareButton
           onClick={() => void handleShare()}
           data-testid="tool-media-image-share"
-          className={actionBtn}
-        >
-          {shareCopied ? (
-            <Check className="h-3.5 w-3.5 text-green-600" />
-          ) : (
-            <Share2 className="h-3.5 w-3.5" />
-          )}
-          <span>{shareCopied ? t('imageLinkCopied') : t('shareImage')}</span>
-        </button>
+          label={t('shareImage')}
+          variant="outline"
+          size="sm"
+          iconClassName="h-3.5 w-3.5"
+          className={cn(actionBtn, 'h-auto')}
+        />
         <a
           href={imageUrl}
           target="_blank"
@@ -716,23 +701,10 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
     }
   }, [videoUrl, fileName, saving])
 
-  // 分享:支持系统分享面板(navigator.share)则调用;否则降级为复制链接 + 提示,
-  // 确保分享按钮在所有浏览器都可用,不留死按钮也不隐藏。
-  const [shareMsg, setShareMsg] = React.useState(false)
+  // 统一分享:支持系统分享面板(navigator.share)则拉起;否则自动复制链接并 toast
   const handleShare = React.useCallback(async () => {
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: fileName, url: videoUrl })
-      } catch {
-        /* 用户取消分享面板,不算错误 */
-      }
-      return
-    }
-    // 降级:复制直链并提示已复制
-    await copy(videoUrl)
-    setShareMsg(true)
-    setTimeout(() => setShareMsg(false), 2000)
-  }, [videoUrl, fileName, copy])
+    await shareOnWeb({ title: fileName, url: videoUrl })
+  }, [videoUrl, fileName])
 
   const actionBtn =
     'inline-flex items-center gap-1 rounded-md border border-line-divider bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
@@ -783,19 +755,15 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
             {saving ? t('videoDownloading') : saved ? t('videoDownloaded') : t('downloadVideo')}
           </span>
         </button>
-        <button
-          type="button"
+        <ShareButton
           onClick={() => void handleShare()}
           data-testid="tool-media-video-share"
-          className={actionBtn}
-        >
-          {shareMsg ? (
-            <Check className="h-3.5 w-3.5 text-green-600" />
-          ) : (
-            <Share2 className="h-3.5 w-3.5" />
-          )}
-          <span>{shareMsg ? t('videoLinkCopied') : t('shareVideo')}</span>
-        </button>
+          label={t('shareVideo')}
+          variant="outline"
+          size="sm"
+          iconClassName="h-3.5 w-3.5"
+          className={cn(actionBtn, 'h-auto')}
+        />
         <a
           href={videoUrl}
           target="_blank"

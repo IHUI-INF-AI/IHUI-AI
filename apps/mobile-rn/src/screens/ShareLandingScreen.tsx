@@ -25,7 +25,7 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
-import { shareContent } from '@ihui/ui-native/share'
+import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type ShareLandingRoute = RouteProp<RootStackParamList, 'ShareLanding'>
 
@@ -46,6 +46,7 @@ function toShareLandingContent(record: ShareContent): ShareLandingContent {
 export function ShareLandingScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<ShareLandingRoute>()
   const code = route.params?.code ?? ''
@@ -79,11 +80,12 @@ export function ShareLandingScreen() {
   }, [load])
 
   const onShareFriend = useCallback(() => {
-    void shareContent({
+    void share({
       title: content?.question || content?.modelName || t('share.creation.title'),
-      message: `${content?.question || ''}\nhttps://aizhs.top/h5/share/${code}`.trim(),
-    }).catch(() => undefined)
-  }, [content, code, t])
+      text: content?.question || undefined,
+      url: `https://aizhs.top/h5/share/${code}`,
+    })
+  }, [content, code, share, t])
 
   return (
     <>

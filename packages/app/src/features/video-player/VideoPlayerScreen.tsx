@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Check, Heart, Share2, Star } from 'lucide-react-native'
+import { Check, Heart, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VideoPlayerProgress, VideoPlayerScreenProps } from '../../types'
 
@@ -26,10 +26,10 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppModal, Button, ProgressBar, Tappable, cardSurface } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
+import { AppModal, Button, ProgressBar, ShareButton, Tappable, cardSurface } from '@ihui/ui-native'
 export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
 /**
@@ -243,15 +243,14 @@ export function VideoPlayerScreen({
                     {info.title}
                   </Text>
                   {info.onPressShare ? (
-                    <Button
+                    <ShareButton
                       variant="icon-muted"
                       size="icon-sm"
+                      iconSize={ICON_SIZES.md}
                       style={styles.infoShareBtn}
                       accessibilityLabel={t('chat.menuShare')}
                       onPress={info.onPressShare}
-                    >
-                      <Share2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                    </Button>
+                    />
                   ) : null}
                 </View>
                 {infoMeta ? <Text style={styles.infoMeta}>{infoMeta}</Text> : null}
@@ -300,16 +299,22 @@ export function VideoPlayerScreen({
                   />
                   {renderActionText(actions.favoriteCount)}
                 </Tappable>
-                <Tappable
+                <ShareButton
+                  variant="icon-muted"
+                  size="icon-3xs"
+                  stacked
+                  label={
+                    actions.shareCount && actions.shareCount > 0
+                      ? String(actions.shareCount)
+                      : undefined
+                  }
+                  iconSize={ICON_SIZES.xl}
+                  textStyle={[styles.actionCount, { fontWeight: FONT_WEIGHTS.regular }]}
                   style={styles.actionItem}
                   hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onShare}
-                  accessibilityRole="button"
                   accessibilityLabel={t('ai.video.share')}
-                >
-                  <Share2 size={ICON_SIZES.xl} strokeWidth={2} color={tk.text.secondary} />
-                  {renderActionText(actions.shareCount)}
-                </Tappable>
+                />
               </View>
             ) : null}
 
@@ -336,7 +341,7 @@ export function VideoPlayerScreen({
               </View>
             ) : null}
 
-            {error ? <ErrorToast message={error} /> : null}
+            <ErrorToast message={error} />
 
             {showProgressArea ? (
               <View style={styles.completeWrap}>
@@ -482,7 +487,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-around',
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,

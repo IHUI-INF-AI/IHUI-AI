@@ -18,6 +18,8 @@ export { useEscStackId, mergeEscStackRef, guardEscKeyDown } from './lib/use-esc-
 // 不能用 `export * from 'lucide-react'`:lucide 也有 Table 图标,与下方 Table 组件同名,
 // Next 的 barrel 优化器会把 <Table> 解析成图标,渲染成非法 HTML 并触发 React #418。
 export { Button, buttonVariants } from './components/button'
+export { ShareButton, ShareGlyph } from './components/share-button'
+export type { ShareButtonProps, ShareGlyphProps } from './components/share-button'
 export { Input, InputShell, InputShellProvider } from './components/input'
 // Textarea 与 Input 同源几何(input-spec),多行字段唯一基座出口(2026-12-15 补)。
 // 2026-12-18 起处于 InputShell/InputShellProvider 内时自动去描边,双圈在结构上不可能出现。

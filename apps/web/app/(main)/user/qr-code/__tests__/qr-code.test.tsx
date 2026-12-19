@@ -64,6 +64,14 @@ vi.mock('@/hooks/use-toast', () => ({
   }),
 }))
 
+// shareOnWeb 走 sonner 统一提示;jsdom 没有 navigator.share,自动降级复制并落这里
+vi.mock('sonner', () => ({
+  toast: {
+    success: (m: string) => mocks.toasts.push(`success:${m}`),
+    error: (m: string) => mocks.toasts.push(`error:${m}`),
+  },
+}))
+
 vi.mock('@/components/common', () => ({
   AuthGatePrompt: () => React.createElement('div', { 'data-testid': 'auth-gate' }),
 }))

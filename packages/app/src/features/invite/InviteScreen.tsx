@@ -14,7 +14,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { Gift } from 'lucide-react-native'
 
-import { cardSurface, Button, buttonForeground, Refreshable } from '@ihui/ui-native'
+import { cardSurface, buttonForeground, Refreshable, ShareButton } from '@ihui/ui-native'
 /** 邀请记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { InviteInfo, InviteRecordItem, InviteScreenProps }
 
@@ -92,14 +92,14 @@ export function InviteScreen({
                       <Text style={styles.statLabel}>{t('invite.totalReward')}</Text>
                     </View>
                   </View>
-                  <Button
+                  <ShareButton
+                    label={t('invite.share')}
                     variant="default"
                     onPress={onShare}
                     style={styles.shareBtn}
+                    textStyle={styles.shareBtnText}
                     hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                  >
-                    <Text style={styles.shareBtnText}>{t('invite.share')}</Text>
-                  </Button>
+                  />
                 </View>
                 <Text style={styles.sectionTitle}>{t('invite.sectionTitle')}</Text>
               </View>

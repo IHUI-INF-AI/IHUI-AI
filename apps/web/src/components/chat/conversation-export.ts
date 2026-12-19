@@ -11,11 +11,10 @@
 // 消息来源按会话 ID 分页拉全量,不依赖前端当前加载的会话。
 
 import { getMessages, exportConversationZip } from '@ihui/api-client'
-import { escapeHtml } from '@ihui/shared/artifact/render'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { shareOnWeb } from '@/lib/share'
 import { downloadBlob, downloadText } from '@/lib/download'
-import { formatDateTimeWithSeconds } from '@/lib/format'
 import {
   buildConversationMarkdown,
   buildConversationMessagesJson,
@@ -191,11 +190,7 @@ function renderSnapshotBlob(
   }
   ctx.font = '12px system-ui, sans-serif'
   ctx.fillStyle = '#8a8a8a'
-  ctx.fillText(
-    formatDateTimeWithSeconds(new Date(), { locale: null }) + ' · IHUI AI',
-    SNAPSHOT.padding,
-    y + 14,
-  )
+  ctx.fillText(new Date().toLocaleString() + ' · IHUI AI', SNAPSHOT.padding, y + 14)
   y = SNAPSHOT.headerHeight + titleLines.length * 28 + 16
 
   // 消息块:角色徽章色条 + 正文
@@ -312,7 +307,7 @@ export async function downloadConversationShareCard(
     title: sanitizeText(title) || 'ai-chat',
     firstUser: (firstUser?.content ?? '').slice(0, 80),
     firstAi: (firstAi?.content ?? '').slice(0, 200),
-    time: formatDateTimeWithSeconds(new Date(), { locale: null }),
+    time: new Date().toLocaleString(),
     model: firstAi?.model ?? 'IHUI AI',
     brandColor: SHARE_CARD_BRAND_COLOR,
     userLabel,
@@ -341,18 +336,29 @@ export async function downloadConversationShareCard(
   return true
 }
 
-/** 创建分享链接并写入剪贴板,返回分享 URL。失败抛错(消息已本地化由调用方兜底)。 */
-export async function copyConversationShareLink(
+/**
+ * 创建会话分享链接并走统一分享:支持系统分享则拉起,否则自动复制链接并 toast。
+ * 获取分享令牌失败会抛错(消息文案由调用方兜底)。
+ */
+export async function shareConversationLink(
   id: string,
-  fallbackError: string,
-): Promise<string> {
+  title: string,
+  options?: { copiedMessage?: string; failedMessage?: string },
+): Promise<void> {
   const r = await fetchApi<{ token: string }>(`/api/chat/conversations/${id}/share`, {
     method: 'POST',
   })
-  if (!r.success || !r.data?.token) throw new Error(r.error || fallbackError)
+  if (!r.success || !r.data?.token) throw new Error(r.error || options?.failedMessage || '分享失败')
   const shareUrl = `${window.location.origin}/chat/share/${r.data.token}`
-  if (!(await copyTextToClipboard(shareUrl))) throw new Error(fallbackError)
-  return shareUrl
+  await shareOnWeb({ title, url: shareUrl }, options)
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
 }
 
 /** D20(G-11):打印通道导出 PDF —— 隐藏 iframe 装载打印版 HTML,调起系统打印(用户选"另存为 PDF") */

@@ -626,6 +626,29 @@ if (!process.env.HUSKY_SKIP_WEB_EMPTY_STATE) {
   }
 }
 
+// 0e3a. 分享单一真相源(2026-12-20 立,李总拍板全项目分享按钮/行为收口)──────────
+// 立因:分享按钮/lucide Share2/系统分享/微信原生分享/ShareSheet 此前散落在页面里,
+// 外观、热区、无障碍与降级行为各写各的。唯一实现:packages/shared/src/share/share-core.ts
+// + apps/mobile-rn/src/share/share-service.tsx + apps/web/src/lib/share.ts
+// + packages/ui-native/src/share-button.tsx + packages/ui-react/src/components/share-button.tsx。
+// 判据单源 scripts/check-share-single-source.mjs(基线 share-single-source-baseline.json,存量已清零)。
+if (!process.env.HUSKY_SKIP_SHARE_SINGLE_SOURCE) {
+  try {
+    execSync('node scripts/check-share-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 分享单一真相源守门失败:本次改动新增了第二套分享按钮/图标或旁路分享调用。' +
+        '分享按钮统一用 <ShareButton>,只读/菜单图标用 <ShareGlyph>;RN 走 useShare()/share(),Web 走 shareOnWeb();' +
+        '微信/系统分享底层只允许在 share-service 内调用。确属特例写 share-single-source-exempt: <原因>。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e2. 收编屏行数回涨(2026-12-13 立)──────────────────────────────
 // 立因(真实事故):`41bf6dfc5` 基于早于 `a38587ae0` 的旧基线合并,把设备屏整块盖回
 // 916 行自包含屏、删掉共享屏的 renderTopSlot 插槽、削掉端内 7 例测试与 5 语言词条;

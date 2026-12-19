@@ -35,13 +35,12 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
-  Share2,
   ThumbsDown,
   type LucideIcon,
 } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -91,7 +90,7 @@ const USER_TYPE_LABEL: Record<AiModelUserType, string> = {
 // group 底部操作栏 5 图标(对齐原版 warning/unlike/unstore/uninfo/unshare)
 // label 存 i18n 键:顶层表调用 t() 在模块求值期执行,I18nProvider 尚未挂载 ⇒ 运行必炸;消费处解析
 const GROUP_ACTIONS: Array<{
-  key: 'warning' | 'dislike' | 'favorite' | 'info' | 'share'
+  key: 'warning' | 'dislike' | 'favorite' | 'info'
   glyph: LucideIcon
   label: string
 }> = [
@@ -99,7 +98,6 @@ const GROUP_ACTIONS: Array<{
   { key: 'dislike', glyph: ThumbsDown, label: 'aiCard.btnDislike' },
   { key: 'favorite', glyph: Bookmark, label: 'aiCard.btnFav' },
   { key: 'info', glyph: Info, label: 'aiCard.btnInfo' },
-  { key: 'share', glyph: Share2, label: 'aiCard.btnShare' },
 ]
 
 export default function AiModelCard({
@@ -239,6 +237,13 @@ export default function AiModelCard({
                 />
               </Button>
             ))}
+            <ShareButton
+              variant="icon-muted"
+              size="icon-3xs"
+              iconSize={ICON_SIZES.md}
+              onPress={stopBubble(() => actionCallbacks.share?.(data))}
+              accessibilityLabel={t('aiCard.btnShare')}
+            />
             {type === 'buy' ? (
               <Button
                 style={{ marginLeft: rnSpacing.md }}

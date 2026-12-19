@@ -27,8 +27,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { appAlert } from '../components/BottomPops'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-
-import { shareContent } from '@ihui/ui-native/share'
+import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RouteProps = RouteProp<RootStackParamList, 'AiSkillDetail'>
 
@@ -63,6 +62,7 @@ function toData(skill: AiSkillMeta): AiSkillDetailData {
  */
 export function AiSkillDetailScreen() {
   const { t } = useI18n()
+  const share = useShare()
   const { resolvedTheme } = useTheme()
   const { user } = useAuth()
   const navigation = useNavigation<NavigationProp>()
@@ -176,7 +176,7 @@ export function AiSkillDetailScreen() {
       const file = new File(Paths.cache, `${safeId}.json`)
       file.write(JSON.stringify(res.data, null, 2))
       if (Platform.OS === 'ios') {
-        await shareContent({ url: file.uri, title: `${safeId}.json` })
+        await share({ title: `${safeId}.json`, fileUri: file.uri }, { channel: 'system' })
       } else {
         // Android 内置 Share 不支持 file url(无 expo-sharing),明确降级并给出落盘路径
         appAlert(t('aiSkillDetail.exportBlocked'), file.uri)
@@ -186,7 +186,7 @@ export function AiSkillDetailScreen() {
     } finally {
       setExporting(false)
     }
-  }, [exporting, skill, t])
+  }, [exporting, share, skill, t])
 
   /** P1-3c:提交体严格 {rating, comment};1-5 越界直接拒绝 */
   const handleRate = useCallback(

@@ -30,7 +30,8 @@ import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { MoreLink, SegmentedTabs, scaleText } from '@ihui/rn-app'
 import Empty from './common/Empty'
 import { formatRelativeTime } from '@ihui/shared'
-import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
+import type { ComponentType } from 'react'
+import { Eye, MessageCircle, ThumbsUp } from 'lucide-react-native'
 
 import {
   ICON_SIZES,
@@ -42,7 +43,7 @@ import {
 } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
-import { badgeBox, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, ShareGlyph, Tappable, Refreshable } from '@ihui/ui-native'
 
 export interface KnowledgePlanetItem {
   id: string
@@ -110,7 +111,7 @@ function formatCount(
 }
 
 interface StatProps {
-  icon: LucideIcon
+  icon: ComponentType<{ size?: number; color?: string; strokeWidth?: number }>
   value?: number
 }
 
@@ -215,7 +216,7 @@ export function KnowledgePlanet({
                 <View style={styles.socialRight}>
                   <Stat icon={MessageCircle} value={item.comments} />
                   <Stat icon={ThumbsUp} value={item.likes} />
-                  <Stat icon={Share2} value={item.forwards} />
+                  <Stat icon={ShareGlyph} value={item.forwards} />
                 </View>
               </View>
             ) : null}

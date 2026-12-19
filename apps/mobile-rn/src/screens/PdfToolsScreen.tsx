@@ -6,7 +6,8 @@
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, Tappable, shareContent } from '@ihui/ui-native'
+import { Button, ShareButton } from '@ihui/ui-native'
+import { useShare } from '../share/share-service'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -44,6 +45,7 @@ const MAX_SIZE = 10 * 1024 * 1024
 export function PdfToolsScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const [fileName, setFileName] = useState('')
   const [converting, setConverting] = useState(false)
@@ -96,7 +98,7 @@ export function PdfToolsScreen() {
   }
 
   const onShare = () => {
-    if (markdown) void shareContent({ message: markdown })
+    if (markdown) void share({ title: outName || undefined, text: markdown })
   }
 
   return (
@@ -138,9 +140,12 @@ export function PdfToolsScreen() {
               <Text className="text-xs font-medium text-muted-foreground" numberOfLines={1}>
                 {outName}
               </Text>
-              <Tappable onPress={onShare} hitSlop={{ top: 6, bottom: 6 }}>
-                <Text className="text-xs font-medium text-foreground">{t('pdfTools.share')}</Text>
-              </Tappable>
+              <ShareButton
+                label={t('pdfTools.share')}
+                variant="ghost"
+                size="mini"
+                onPress={onShare}
+              />
             </View>
             <View className="mt-2 border-t border-line-divider pt-2">
               <Text selectable className="text-xs leading-4 text-foreground">

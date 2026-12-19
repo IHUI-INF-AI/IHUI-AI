@@ -32,7 +32,7 @@ import { useI18n, t as tStatic } from '../i18n'
 import { useRefreshOnFocus } from '../hooks'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Heart, MessageCircle, Share2 } from 'lucide-react-native'
+import { Heart, MessageCircle } from 'lucide-react-native'
 
 import {
   STROKE_WIDTH,
@@ -42,7 +42,8 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Avatar, Button, Loading, Tappable, shareContent } from '@ihui/ui-native'
+import { Avatar, Button, Loading, ShareButton, Tappable } from '@ihui/ui-native'
+import { useShare } from '../share/share-service'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -50,6 +51,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 export function ArticleDetailScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  const share = useShare()
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
   const id = typeof route.params?.id === 'string' && route.params.id ? route.params.id : ''
@@ -164,14 +166,15 @@ export function ArticleDetailScreen() {
     }
   }, [commentText, id, t])
 
-  /** 分享(对齐 handleShare:uni.share → RN Share API) */
+  /** 分享:统一走全局分享服务(有链接时弹微信/复制/系统分享统一面板) */
   const handleShare = useCallback((): void => {
     if (!article) return
-    void shareContent({
+    void share({
       title: article.title,
-      message: `${article.title}\n${article.content.slice(0, 100)}${article.content.length > 100 ? '…' : ''}`,
+      text: article.content.slice(0, 100) + (article.content.length > 100 ? '…' : ''),
+      url: `https://www.aizhs.top/news/${id}`,
     })
-  }, [article])
+  }, [article, id, share])
 
   return (
     <View style={styles.shell}>
@@ -213,16 +216,14 @@ export function ArticleDetailScreen() {
             {/* 评论数:原 article.comments 字段未在后端 ArticleDetailItem 契约中,暂展示 0 */}
             <Text style={styles.actionCount}>0</Text>
           </Tappable>
-          <Button
+          <ShareButton
             variant="icon-muted"
             size="icon-3xs"
+            iconSize={ICON_SIZES.sm}
             style={styles.actionItem}
             onPress={handleShare}
-
             accessibilityLabel={tStatic('chat.msg.share2')}
-          >
-            <Share2 size={ICON_SIZES.sm} color={tokens.text.secondary} />
-          </Button>
+          />
         </View>
       ) : null}
 

@@ -17,7 +17,7 @@
  */
 
 import * as React from 'react'
-import { MoreHorizontal, type LucideIcon } from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -25,10 +25,16 @@ import { PortalPanel } from '@/components/feedback/portal-panel'
 import { ACTION_BTN_CLASS } from './message-item-parts'
 import { TapTarget } from '@ihui/ui-react'
 
+/** 菜单图标:lucide 图标或共享 ShareGlyph 均可 */
+export type MessageMoreMenuIcon = React.ComponentType<{
+  className?: string
+  'aria-hidden'?: boolean | 'true' | 'false'
+}>
+
 export interface MessageMoreMenuItem {
   /** 稳定 key(同一消息内唯一) */
   key: string
-  icon: LucideIcon
+  icon: MessageMoreMenuIcon
   label: string
   onSelect: () => void
   /** 沿用原按钮的测试锚点,收纳不改变断言入口 */

@@ -28,7 +28,7 @@ import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { NavBar, type NavBarAction } from '../components/NavBar'
-import { ExternalLink } from 'lucide-react-native'
+import { LayoutGrid } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 // 底部导航(对齐三端统一 5 主 Tab,NewsScreen 对应「资讯」Tab)
 import TabBar, { type TabBarKey } from '../components/TabBar'
@@ -66,6 +66,7 @@ import {
 } from '@ihui/rn-app'
 import type { ArticleListItem, CategoryItem } from '@ihui/types'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
+import { useShare } from '../share/share-service'
 import { NEWS_LOCAL_STORAGE } from '../lib/news-storage'
 
 import { copyText } from '../lib/clipboard-copy'
@@ -95,6 +96,7 @@ export default function NewsScreenWrapper() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const { user } = useAuth()
+  const share = useShare()
   const navigation = useNavigation<NavigationProp>()
   const rootNav = navigation.getParent<RootNav>()
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
@@ -126,6 +128,8 @@ export default function NewsScreenWrapper() {
   const [pinnedArticles, setPinnedArticles] = useState<NewsListArticle[]>([])
 
   const [floatBox, setFloatBox] = useState<FloatBoxState>(FLOAT_BOX_DEFAULT)
+  /** 顶栏分类呼出钮弹层显隐:复用项目统一 CategoryMenu 面板,顶栏只留 LayoutGrid 图标。 */
+  const [categoryVisible, setCategoryVisible] = useState(false)
   const [drawerVisible, setDrawerVisible] = useState(false)
   const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
   const [drawerConversationsLoaded, setDrawerConversationsLoaded] = useState(false)
@@ -268,20 +272,16 @@ export default function NewsScreenWrapper() {
     [t],
   )
 
-  // 分享入口(孤儿路由修复:Share 注册无入口,资讯/动态页补挂)
+  // 顶栏动作只留统一的 LayoutGrid 分类呼出图标;分享入口下放到每条资讯卡片各自承担
   const rightActions = useMemo<ReadonlyArray<NavBarAction>>(
     () => [
       {
-        icon: ExternalLink,
-        // 页头右侧同时承载分类菜单,分享入口收为图标 + 无障碍语义,避免 4 字标题与右侧按钮叠印
-        a11yLabel: t('share.title'),
-        onPress: () => {
-          const nav = navigation.getParent<RootNav>() ?? navigation
-          nav.navigate('Share')
-        },
+        icon: LayoutGrid,
+        a11yLabel: t('plaza.index.navCategory'),
+        onPress: () => setCategoryVisible(true),
       },
     ],
-    [navigation, t],
+    [t],
   )
 
   /**
@@ -416,11 +416,6 @@ export default function NewsScreenWrapper() {
     [rootNav],
   )
 
-  const refreshNewsAndIntel = useCallback(() => {
-    list.refresh()
-    intel.refresh()
-  }, [list, intel])
-
   return (
     <View style={styles.container}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
@@ -428,7 +423,10 @@ export default function NewsScreenWrapper() {
         {deskView === 'feed' ? (
           <SharedArticleListScreen
             t={t}
-            onRetry={refreshNewsAndIntel}
+            onRetry={() => {
+              list.refresh()
+              intel.refresh()
+            }}
           onToast={(msg) => showFloat(msg, 'error')}
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
           items={list.items}
@@ -444,9 +442,19 @@ export default function NewsScreenWrapper() {
           onSelectCategory={feed.selectCategory}
           pinnedItem={pinnedItem}
           readIds={readIds}
-          onRefresh={refreshNewsAndIntel}
+          onRefresh={() => {
+            list.refresh()
+            intel.refresh()
+          }}
           onEndReached={list.loadMore}
           onPressItem={handleItemClick}
+          onShareItem={(item) => {
+            void share({
+              title: item.title,
+              text: item.summary || undefined,
+              url: `https://www.aizhs.top/news/${encodeURIComponent(String(item.id))}`,
+            })
+          }}
           favoriteIds={favorites.favoriteIds}
           onToggleFavorite={(item) => favorites.toggleFavorite(String(item.id))}
           onBack={() => navigation.goBack()}
@@ -538,19 +546,21 @@ export default function NewsScreenWrapper() {
           title={t('news.title')}
           leftActions={leftActions}
           rightActions={rightActions}
-          rightAction={
-            /* 页面级单轴分类筛选统一放顶部标题栏右侧动作槽;hideHeader 共享列表不再重复渲染 */
-            <CategoryMenu
-              items={categoriesForShared.map((c) => ({ id: c.id, label: c.label }))}
-              selectedId={feed.categoryId}
-              onSelect={feed.selectCategory}
-              colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-              testID="news-category-bar"
-            />
-          }
           // 同 PlazaScreen:根 tab 传 onBack 会与抽屉菜单键并列成两条返回键
         />
       </NavChrome>
+      {/* 项目统一分类面板:由顶栏 LayoutGrid 图标受控呼出,不再在顶栏塞「全部」胶囊。 */}
+      <CategoryMenu
+        items={categoriesForShared}
+        selectedId={feed.categoryId}
+        onSelect={feed.selectCategory}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+        visible={categoryVisible}
+        onVisibleChange={setCategoryVisible}
+        hideTrigger
+        panelTitle={t('plaza.index.navCategory')}
+        testID="news-category-bar"
+      />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
       <TabBar
         activeTab="news"
@@ -559,7 +569,7 @@ export default function NewsScreenWrapper() {
         blurTarget={blurRef}
         blurVersion={blurVersion}
       />
-    </View>
+      </View>
   )
 }
 

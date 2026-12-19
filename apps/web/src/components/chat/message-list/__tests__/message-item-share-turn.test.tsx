@@ -25,6 +25,10 @@ const { toastSuccess, toastError } = vi.hoisted(() => ({
 vi.mock('@/components/common', () => ({
   toast: { success: toastSuccess, error: toastError },
 }))
+// 分享统一走 shareOnWeb,提示由 sonner 管道吐出
+vi.mock('sonner', () => ({
+  toast: { success: toastSuccess, error: toastError },
+}))
 
 import { MessageItem } from '@/components/chat/message-list/MessageItem'
 import { TooltipProvider } from '@/components/feedback'

@@ -9,11 +9,11 @@ import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { ArrowLeft, Loader2, Radio, Share2, Bell } from 'lucide-react'
+import { ArrowLeft, Loader2, Radio, Bell } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { copyTextToClipboard } from '@/lib/clipboard'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { shareOnWeb } from '@/lib/share'
+import { Card, CardContent, Button, ShareButton } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -92,19 +92,10 @@ export default function LivePlayPage() {
   }
 
   const handleShare = async () => {
-    const url = window.location.href
-    try {
-      if (typeof navigator.share === 'function') {
-        await navigator.share({ title: channel?.title, url })
-        return
-      }
-      const ok = await copyTextToClipboard(url)
-      if (ok) toast.success(t('shareCopied'))
-      else toast.error(t('shareFailed'))
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return
-      toast.error(t('shareFailed'))
-    }
+    await shareOnWeb(
+      { title: channel?.title, url: window.location.href },
+      { copiedMessage: t('shareCopied'), failedMessage: t('shareFailed') },
+    )
   }
 
   const dateFmt = new Intl.DateTimeFormat(locale, {
@@ -198,10 +189,13 @@ export default function LivePlayPage() {
             </Button>
           </div>
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" onClick={handleShare}>
-              <Share2 className="mr-1 h-3.5 w-3.5" />
-              {t('share')}
-            </Button>
+            <ShareButton
+              size="sm"
+              variant="outline"
+              label={t('share')}
+              iconClassName="mr-1 h-3.5 w-3.5"
+              onClick={handleShare}
+            />
           </div>
         </CardContent>
       </Card>

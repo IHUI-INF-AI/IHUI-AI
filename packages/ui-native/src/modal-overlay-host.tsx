@@ -80,8 +80,9 @@ export function SameWindowModalHost() {
     }
   }, [])
   if (list.length === 0) return null
+  // 1001:必须高于 GlobalFloatBox 的 zIndex 1000,否则同窗弹层会被右下浮窗箭头压住并抢触摸
   return (
-    <View pointerEvents="box-none" style={[OVERLAY, { zIndex: 999 }]}>
+    <View pointerEvents="box-none" style={[OVERLAY, { zIndex: 1001 }]}>
       {list.map((e) => (
         <View key={e.key} pointerEvents="auto" style={OVERLAY}>
           {e.node}

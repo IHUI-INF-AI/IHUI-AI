@@ -10,11 +10,11 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Loader2, ArrowLeft, Share2, Copy, User, Bot } from 'lucide-react'
+import { Loader2, ArrowLeft, Copy, User, Bot } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { plainTitleText } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
@@ -84,16 +84,17 @@ export default function ChatSharePage() {
   const shareUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/chat/share/${params.id}` : ''
 
-  async function copyLink() {
+  function copyLink() {
     if (!shareUrl) return
-    const ok = await copyTextToClipboard(shareUrl)
-    if (!ok) {
-      toast.error(t('copyFailed'))
-      return
-    }
-    setCopied(true)
-    toast.success(t('shareCopied'))
-    setTimeout(() => setCopied(false), 2000)
+    void copyTextToClipboard(shareUrl).then((ok) => {
+      if (!ok) {
+        toast.error(t('copyFailed'))
+        return
+      }
+      setCopied(true)
+      toast.success(t('shareCopied'))
+      setTimeout(() => setCopied(false), 2000)
+    })
   }
 
   const conversation = data?.conversation
@@ -112,7 +113,7 @@ export default function ChatSharePage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 page-title">
-            <Share2 className="h-6 w-6 text-primary" />
+            <ShareGlyph className="h-6 w-6 text-primary" />
             {plainTitleText(conversation?.title ?? '') ?? t('shareConversation')}
           </h1>
           {conversation && <p className="page-subtitle">{fmt(conversation.createdAt)}</p>}
@@ -135,7 +136,7 @@ export default function ChatSharePage() {
           retryLabel={tc('retry')}
         />
       ) : messages.length === 0 ? (
-        <Empty icon={Share2} title={t('noContent')} />
+        <Empty icon={ShareGlyph} title={t('noContent')} />
       ) : (
         <div className="space-y-4">
           {messages.map((msg: Message) => {

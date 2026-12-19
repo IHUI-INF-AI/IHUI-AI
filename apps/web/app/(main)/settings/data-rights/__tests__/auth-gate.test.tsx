@@ -70,6 +70,7 @@ vi.mock('@ihui/ui-react', () => ({
   Card: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CardHeader: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CardTitle: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  ShareGlyph: () => <svg />,
   CardContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Button: ({
     children,

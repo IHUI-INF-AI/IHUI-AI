@@ -20,7 +20,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Avatar, Button } from '@ihui/ui-native'
+import { cardSurface, Avatar, Button, ShareButton } from '@ihui/ui-native'
 /** 电子名片共享屏 — props 注入式跨端组件 */
 export type { BusinessCardItem, BusinessCardScreenProps }
 
@@ -107,9 +107,15 @@ export function BusinessCardScreen({
       ) : null}
 
       <View style={styles.actionRow}>
-        <Button variant="outline" size="lg" style={styles.actionBtn} onPress={onShare}>
-          <Text style={styles.actionBtnText}>{t('businesscard.sendFriend')}</Text>
-        </Button>
+        <ShareButton
+          label={t('businesscard.sendFriend')}
+          hideIcon
+          variant="outline"
+          size="lg"
+          style={styles.actionBtn}
+          textStyle={styles.actionBtnText}
+          onPress={onShare}
+        />
         <Button variant="outline" size="lg" style={styles.actionBtn} onPress={onSave}>
           <Text style={styles.actionBtnText}>
             {saved ? t('businesscard.saved') : t('businesscard.saveAlbum')}
@@ -125,12 +131,24 @@ export function BusinessCardScreen({
         <Button variant="brand-outline" size="lg" style={styles.customizeBtn} onPress={onCustomize}>
           <Text style={styles.customizeBtnText}>{t('businesscard.customize')}</Text>
         </Button>
-        <Button variant="outline" size="lg" style={styles.actionBtn} onPress={onShareWechat}>
-          <Text style={styles.actionBtnText}>{t('businesscard.shareWechat')}</Text>
-        </Button>
-        <Button variant="outline" size="lg" style={styles.actionBtn} onPress={onShareMoments}>
-          <Text style={styles.actionBtnText}>{t('businesscard.shareMoments')}</Text>
-        </Button>
+        <ShareButton
+          label={t('businesscard.shareWechat')}
+          hideIcon
+          variant="outline"
+          size="lg"
+          style={styles.actionBtn}
+          textStyle={styles.actionBtnText}
+          onPress={onShareWechat}
+        />
+        <ShareButton
+          label={t('businesscard.shareMoments')}
+          hideIcon
+          variant="outline"
+          size="lg"
+          style={styles.actionBtn}
+          textStyle={styles.actionBtnText}
+          onPress={onShareMoments}
+        />
       </View>
     </PageShell>
   )

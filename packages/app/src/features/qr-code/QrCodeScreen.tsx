@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { buttonForeground, cardSurface, Button } from '@ihui/ui-native'
+import { buttonForeground, cardSurface, Button, ShareButton } from '@ihui/ui-native'
 /** 二维码共享屏 — props 注入式跨端组件 */
 export type { QrCodeItem, QrCodeScreenProps }
 
@@ -154,9 +154,12 @@ export function QrCodeScreen({
               </Button>
             ) : null}
           </View>
-          <Button style={styles.shareBtn} onPress={onShare}>
-            <Text style={styles.shareText}>{t('qrCode.share')}</Text>
-          </Button>
+          <ShareButton
+            label={t('qrCode.share')}
+            style={styles.shareBtn}
+            textStyle={styles.shareText}
+            onPress={onShare}
+          />
         </View>
       </View>
     </PageShell>

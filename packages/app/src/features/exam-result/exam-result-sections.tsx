@@ -18,7 +18,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/d
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import type { ExamResultItem, ExamResultReviewItem, TFunction } from '../../types'
-import { cardSurface, Button } from '@ihui/ui-native'
+import { cardSurface, Button, ShareButton } from '@ihui/ui-native'
 
 /** 跨端答案文本口径 —— web/mobile-rn 共用,禁止在任一端另写一份 */
 export function normalizeExamAnswer(value?: string | string[] | null): string {
@@ -178,15 +178,16 @@ export function ExamResultActions({
   const shareSlot =
     shareAction ??
     (onShare ? (
-      <Button
+      <ShareButton
+        key="share"
+        label={t('examResult.share')}
+        hideIcon
         variant="secondary"
         size="regular"
-        key="share"
         onPress={onShare}
         style={styles.actionButton}
-      >
-        <Text style={styles.actionGhostText}>{t('examResult.share')}</Text>
-      </Button>
+        textStyle={styles.actionGhostText}
+      />
     ) : null)
 
   if (actions.length === 0 && !shareSlot) return null
