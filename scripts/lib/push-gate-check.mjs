@@ -228,9 +228,12 @@ function stripQuery(spec) {
 }
 
 function isAssetLike(spec) {
+  const raw = spec.toLowerCase();
   const clean = stripQuery(spec).toLowerCase();
+  const ext = path.posix.extname(clean);
+  if (ext && !CODE_EXT.has(ext) && ext !== '.json') return true;
   return /\.(css|scss|sass|less|styl|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|mp4|webm|mp3|wav|pdf)$/.test(clean)
-    || clean.includes('?raw') || clean.includes('?url');
+    || raw.includes('?raw') || raw.includes('?url');
 }
 
 function isProdCodeFile(file) {
