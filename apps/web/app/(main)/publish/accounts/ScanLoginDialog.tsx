@@ -33,21 +33,24 @@ import {
   RefreshCw,
   Import as ImportIcon,
 } from 'lucide-react'
+
 import { useTranslations } from 'next-intl'
+
 import {
   cancelScanLogin,
   fetchScanLoginQr,
   getScanLoginStatus,
-  importChromeFromCdp,
-  importCookiesManually,
-  launchChromeForImport,
   listScanLoginPlatforms,
   startScanLogin,
   type ScanLoginPlatform,
 } from '@ihui/api-client'
+
 import { useToast } from '@/hooks/use-toast'
+
 import { openExternalUrl } from '@/lib/tauri-bridge'
+
 import { Textarea } from '@/components/form/Textarea'
+
 import {
   Button,
   Dialog,
@@ -63,9 +66,17 @@ import {
   SelectItem,
   QrImage,
 } from '@ihui/ui-react'
+
 import { CountdownTimer } from '@/components/publish/CountdownTimer'
+
 import { PlatformIcon } from '@/components/publish/platform-icon'
+
 import { apiFailureToError } from '@ihui/shared/utils'
+
+import { useScanLoginImports } from './use-scan-login-imports'
+
+import { COMMON_PLATFORM_KEYS, HIDDEN_PLATFORM_KEYS, SISTER_CHANNEL, platformDisplayName } from './scan-login-platforms'
+
 
 export interface ScanLoginDialogProps {
   open: boolean
@@ -105,42 +116,6 @@ type Phase =
 
 /** 连续多少次"根本没拿到应答"(网络层失败)才判失败。有状态码的应答一律当场点名,不拖到超时。 */
 const MAX_NETWORK_RETRIES = 3
-
-/**
- * 头条双通道姊妹映射(2026-09-29):同一个头条账号有两条出码通道 ——
- * `toutiao` 是纯 HTTP 的微信网页扫码码,`toutiao_app` 是头条 App 原生码。
- * 两码不互通(网页端首登还强制手机验证),但用户不必回平台下拉重开:
- * 弹窗 polling 态一键互切 = 取消当前任务 + 用姊妹通道重新出码。
- * 微信通道每次 start 都拿新鲜 state,后端零改动。
- */
-const SISTER_CHANNEL: Record<string, string> = {
-  toutiao: 'toutiao_app',
-  toutiao_app: 'toutiao',
-}
-
-/**
- * 2026-09-30 用户规则:平台选择面只留一个「今日头条」= App 扫码(toutiao_app)。
- * 微信网页码(toutiao)被头条 need_bind_mobile 策略拦截,不再出现在下拉/网格里,
- * 仅经 polling 态「切换到微信码」按钮(SISTER_CHANNEL)可达。
- */
-const HIDDEN_PLATFORM_KEYS = new Set(['toutiao'])
-
-/** 常用平台 pill 网格(按此顺序取与后端列表的交集),其余平台收进「更多平台」下拉 */
-const COMMON_PLATFORM_KEYS = [
-  'toutiao_app',
-  'douyin',
-  'bilibili',
-  'xiaohongshu',
-  'zhihu',
-  'wechat',
-  'weibo',
-  'kuaishou',
-]
-
-/** pill 显示名净化:「今日头条(App扫码)」→「今日头条」(通道语义对用户是内部细节) */
-function platformDisplayName(name: string): string {
-  return name.replace(/\(App扫码\)$/, '').replace(/（App扫码）$/, '')
-}
 
 export function ScanLoginDialog({
   open,
@@ -635,122 +610,32 @@ export function ScanLoginDialog({
   const restPlatforms = visiblePlatforms.filter((p) => !COMMON_PLATFORM_KEYS.includes(p.platform))
   const restPlatformSet = new Set(restPlatforms.map((p) => p.platform))
 
-  /** 手动导入 cookies(2026-09-16):系统默认浏览器登录闭环的最后一步。 */
-  async function handleImportCookies() {
-    if (!cookiesInput.trim() || importing) return
-    setImporting(true)
-    setImportError('')
-    try {
-      const r = await importCookiesManually(platform, cookiesInput)
-      if (!r.success) throw apiFailureToError(r, '导入失败')
-      if (!r.data?.account_id) throw new Error('导入失败')
-      setPhase('success')
-      toast.success(`${t('accounts.importCookiesSuccess')} (${r.data.cookies_count} cookies)`)
-      onSuccess?.()
-    } catch (e) {
-      setImportError((e as Error).message)
-    } finally {
-      setImporting(false)
-    }
-  }
-
   const platformName = platforms.find((p) => p.platform === platform)?.name ?? platform
   const isBusy = phase === 'starting'
 
-  // ===========================================================================
-  // 「从我的 Chrome 导入」模式(2026-09-30 新增,chrome_import 消费端闭环)
-  //
-  // 与"手动粘贴"互补:后端用临时 profile 拉起一个带 CDP 调试端口的 Chrome/Edge
-  // (规避 Chrome 136+ 默认 profile 禁 CDP 的限制),用户在**那个独立窗口**里正常
-  // 登录,前端每 3s 轮询 import-chrome → 后端经 CDP 提 cookie/检测/自动入库,
-  // 全程无需粘贴 Cookie。
-  // ===========================================================================
-  const [chromeLaunching, setChromeLaunching] = React.useState<boolean>(false)
-  /** 本轮导入用的 CDP 端口与平台(handleChromeImport 成功时盖章,轮询闭包读 ref 不读 state) */
-  const chromePortRef = React.useRef<number>(0)
-  const chromePlatformRef = React.useRef<string>('')
-  /** 轮询活动开关:返回/取消/成功/超时都要先翻 false,再清计时器,闭包自然停摆 */
-  const chromeActiveRef = React.useRef<boolean>(false)
-  const chromeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const chromeStartRef = React.useRef<number>(0)
-  /** Chrome 导入模式的轮询间隔:登录动作发生在用户那边,3s 足够跟手且不压后端 */
-  const CHROME_POLL_INTERVAL_MS = 3000
-
-  function stopChromePolling() {
-    if (chromeTimerRef.current) {
-      clearTimeout(chromeTimerRef.current)
-      chromeTimerRef.current = null
-    }
-  }
-
-  async function handleChromeImport() {
-    if (!platform || chromeLaunching) return
-    setChromeLaunching(true)
-    setErrorMsg('')
-    try {
-      const r = await launchChromeForImport(platform)
-      if (!r.success) throw apiFailureToError(r, t('accounts.chromeImportFailed'))
-      const d = r.data
-      if (!d?.launched || !d.port) throw new Error(d?.error || t('accounts.chromeImportFailed'))
-      chromePortRef.current = d.port
-      chromePlatformRef.current = platform
-      chromeStartRef.current = Date.now()
-      startTimeRef.current = Date.now()
-      setElapsedSeconds(0)
-      setCountdownSeconds(TIMEOUT_SECONDS)
-      setPhase('chrome-import')
-      chromeActiveRef.current = true
-      startChromePolling()
-    } catch (e) {
-      const msg = (e as Error).message
-      setErrorMsg(msg)
-      toast.error(msg)
-    } finally {
-      setChromeLaunching(false)
-    }
-  }
-
-  function cancelChromeImport() {
-    chromeActiveRef.current = false
-    stopChromePolling()
-    chromePortRef.current = 0
-    setPhase('idle')
-  }
-
-  function startChromePolling() {
-    stopChromePolling()
-    const tick = async () => {
-      chromeTimerRef.current = null
-      if (!chromeActiveRef.current || !chromePortRef.current) return
-      const plat = chromePlatformRef.current
-      if (Date.now() - chromeStartRef.current > TIMEOUT_MS) {
-        chromeActiveRef.current = false
-        failTask(t('accounts.scanLoginTimeout'))
-        return
-      }
-      try {
-        const r = await importChromeFromCdp(chromePortRef.current, plat)
-        if (!chromeActiveRef.current) return
-        if (r.success && r.data?.detected) {
-          chromeActiveRef.current = false
-          setPhase('success')
-          toast.success(
-            `${t('accounts.scanLoginSuccess')}${r.data.cookies_count ? ` (${r.data.cookies_count})` : ''}`,
-          )
-          onSuccess?.()
-          return
-        }
-        // detected=false(error=null 未登录 / error 非空 端口未就绪等)都继续轮询,
-        // 由总超时兜底——用户登录动作耗时不可控,不该把一次探测失败当成失败。
-        chromeTimerRef.current = setTimeout(() => void tick(), CHROME_POLL_INTERVAL_MS)
-      } catch {
-        // 网络层异常同样只重试,不提前终止(与扫码轮询口径一致)
-        if (!chromeActiveRef.current) return
-        chromeTimerRef.current = setTimeout(() => void tick(), CHROME_POLL_INTERVAL_MS)
-      }
-    }
-    chromeTimerRef.current = setTimeout(() => void tick(), 0)
-  }
+  const {
+    chromeLaunching,
+    handleChromeImport,
+    cancelChromeImport,
+    stopChromePolling,
+    chromeActiveRef,
+    handleImportCookies,
+  } = useScanLoginImports({
+    platform,
+    t,
+    toast,
+    startTimeRef,
+    setElapsedSeconds,
+    setCountdownSeconds,
+    setPhase,
+    setErrorMsg,
+    failTask,
+    onSuccess,
+    cookiesInput,
+    importing,
+    setImporting,
+    setImportError,
+  })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
