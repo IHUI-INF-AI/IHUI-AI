@@ -90,6 +90,34 @@ const DETECT_PAGE_SIZE = 100
 const DETECT_MAX_PAGES = 8
 
 /**
+ * ERC20 公共 JSON-RPC 节点配置(2026-12-19 立,零成本方案)。
+ * 未购买 Etherscan 密钥时用免费公共节点做链上查询与取证:
+ * - ERC20_RPC_URL 支持逗号/空白分隔多个节点,前一个失败自动换下一个;
+ * - 每片 eth_getLogs 最多查 2000 个区块(公共节点普遍有此限制);
+ * - 从最新区块向前分片扫描,最多 40 片(约 8 万区块,>11 天),覆盖订单创建时间即停。
+ */
+const ERC20_TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+const ERC20_RPC_LOG_BLOCK_SPAN = 2_000
+const ERC20_RPC_MAX_LOG_CHUNKS = 40
+
+
+/** 读取配置的 ERC20 JSON-RPC 节点列表(仅 http/https) */
+function getErc20RpcUrls(): string[] {
+  return (process.env.ERC20_RPC_URL ?? '')
+    .split(/[\s,]+/)
+    .map((u) => u.trim())
+    .filter((u) => /^https?:\/\//i.test(u))
+}
+
+/**
+ * ERC20 链上确认能力是否已配置:
+ * 配了公共节点 ERC20_RPC_URL(推荐,零成本)或 Etherscan 密钥均可。
+ */
+export function isErc20ChainQueryConfigured(): boolean {
+  return getErc20RpcUrls().length > 0 || Boolean(process.env.ETHERSCAN_API_KEY)
+}
+
+/**
  * SDB-28:ERC20 链上复核(按 txHash 定位一笔历史交易)的翻页参数。
  * 复核方向必须与「查最新交易」一致(sort=desc),否则地址累计超一页后
  * 新交易永远落在后面的页里、订单永不入账;同时必须有上界,
@@ -788,6 +816,9 @@ async function checkErc20Payment(
   expectedAmount: number,
   sinceTimestamp: number,
 ): Promise<BlockchainDetection | null> {
+  if (getErc20RpcUrls().length > 0) {
+    return checkErc20PaymentViaRpc(address, expectedAmount, sinceTimestamp)
+  }
   const apiKey = process.env.ETHERSCAN_API_KEY
   const candidates: BlockchainDetection[] = []
   let covered = false
@@ -896,6 +927,12 @@ async function fetchTrc20LatestBlock(): Promise<number> {
  * 获取 ERC20(Etherscan)链当前最新区块高度(确认数计算用)。
  */
 async function fetchErc20LatestBlock(): Promise<number> {
+  if (getErc20RpcUrls().length > 0) {
+    const hex = await erc20RpcCall<string>('eth_blockNumber', [])
+    const n = parseHexQuantity(hex)
+    if (n === null) throw new Error('ERC20 RPC eth_blockNumber 响应异常')
+    return n
+  }
   const apiKey = process.env.ETHERSCAN_API_KEY
   let url = 'https://api.etherscan.io/api?module=proxy&action=eth_blockNumber'
   if (apiKey) url += `&apikey=${apiKey}`
@@ -1043,6 +1080,10 @@ async function verifyErc20OnChain(
   // 故在此复用同一断言 fail-closed:抛错被 verifyUsdtOnChain 的 try 捕获 →
   // verified=false,订单保持 pending,永不入账,也不会把畸形地址继续拼进链上查询。
   assertUsdtAddressFormat('ERC20', address)
+
+  if (getErc20RpcUrls().length > 0) {
+    return verifyErc20OnChainViaRpc(txHash, expectedAmount, address)
+  }
 
   const apiKey = process.env.ETHERSCAN_API_KEY
   const notFoundReason = '未在平台地址转入记录中找到该交易(可能绑定他人或地址错误)'
@@ -1682,6 +1723,257 @@ export async function listAllUsdtPayments(filter: ListAllFilter): Promise<ListRe
   ])
 
   return { records, total: totalRows[0]?.c ?? 0 }
+}
+
+// =============================================================================
+// 3.6 ERC20 公共 JSON-RPC 链上查询/取证(零成本方案,2026-12-19)
+// =============================================================================
+
+interface JsonRpcResponse<T> {
+  result?: T
+  error?: { code?: number; message?: string }
+}
+
+interface EthLog {
+  address?: string
+  topics?: string[]
+  data?: string
+  blockNumber?: string
+  transactionHash?: string
+}
+
+interface EthReceipt {
+  status?: string
+  blockNumber?: string
+  logs?: EthLog[]
+}
+
+interface EthBlockHeader {
+  timestamp?: string
+}
+
+/** 调用 ERC20 JSON-RPC 节点,按配置顺序自动切换备选节点 */
+async function erc20RpcCall<T>(method: string, params: unknown[]): Promise<T> {
+  const urls = getErc20RpcUrls()
+  if (urls.length === 0) throw new Error('ERC20 节点地址未配置')
+  let lastErr: unknown = null
+  for (const url of urls) {
+    try {
+      const response = await rpcFetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+      })
+      if (!response.ok) throw new Error(`ERC20 RPC 返回 ${response.status}`)
+      const payload = (await response.json()) as JsonRpcResponse<T>
+      if (payload.error) {
+        throw new Error(`ERC20 RPC 错误: ${payload.error.message ?? 'unknown'}`)
+      }
+      if (payload.result === undefined) throw new Error('ERC20 RPC 响应异常')
+      return payload.result
+    } catch (err) {
+      lastErr = err
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('ERC20 RPC 请求失败')
+}
+
+/** 解析 JSON-RPC 十六进制数量(0x…) */
+function parseHexQuantity(hex: string | null | undefined): number | null {
+  if (typeof hex !== 'string' || !/^0x[0-9a-fA-F]+$/.test(hex)) return null
+  const n = Number.parseInt(hex, 16)
+  return Number.isSafeInteger(n) ? n : null
+}
+
+/** 十进制区块号转十六进制数量 */
+function toHexQuantity(n: number): string {
+  return `0x${n.toString(16)}`
+}
+
+/** 收款地址转为 Transfer 事件的 topics[2] 32 字节定长格式 */
+function erc20AddressTopic(address: string): string {
+  return `0x${address.slice(2).toLowerCase().padStart(64, '0')}`
+}
+
+/** 解析一条 USDT Transfer 日志的实收金额(USDT);不是转入平台的 USDT 日志返回 null */
+function parseUsdtTransferLog(log: EthLog, toTopic: string): number | null {
+  if ((log.address ?? '').toLowerCase() !== ERC20_USDT_CONTRACT.toLowerCase()) return null
+  const topics = log.topics ?? []
+  if (topics.length < 3) return null
+  if ((topics[0] ?? '').toLowerCase() !== ERC20_TRANSFER_TOPIC) return null
+  if ((topics[2] ?? '').toLowerCase() !== toTopic) return null
+  const data = log.data ?? ''
+  if (!/^0x[0-9a-fA-F]{1,64}$/.test(data)) return null
+  return Number(BigInt(data)) / Math.pow(10, USDT_DECIMALS)
+}
+
+/** 读取指定区块号的时间戳(毫秒) */
+async function fetchErc20BlockTimestampMs(blockNumber: number): Promise<number> {
+  const header = await erc20RpcCall<EthBlockHeader | null>('eth_getBlockByNumber', [
+    toHexQuantity(blockNumber),
+    false,
+  ])
+  const ts = parseHexQuantity(header?.timestamp)
+  if (ts === null) throw new Error('ERC20 区块时间查询失败')
+  return ts * 1000
+}
+
+/**
+ * 用公共 JSON-RPC 扫描 eth_getLogs,匹配「下单后转入平台地址且金额精确相等」的 USDT 交易。
+ * 从最新区块向前分片(每片 2000 块),覆盖到订单创建时间即停;候选交易再按区块时间复核,
+ * 排除同一分片里早于下单时间的旧转账。逻辑与 Etherscan 版保持一致:精确金额 + 跳过已占用 txHash。
+ */
+async function checkErc20PaymentViaRpc(
+  address: string,
+  expectedAmount: number,
+  sinceTimestamp: number,
+): Promise<BlockchainDetection | null> {
+  const latest = parseHexQuantity(await erc20RpcCall<string>('eth_blockNumber', []))
+  if (latest === null) throw new Error('ERC20 RPC eth_blockNumber 响应异常')
+
+  const toTopic = erc20AddressTopic(address)
+  const totals = new Map<string, { txHash: string; amount: number; blockNumber: number }>()
+  let covered = false
+  let toBlock = latest
+
+  for (let chunk = 0; chunk < ERC20_RPC_MAX_LOG_CHUNKS && toBlock >= 0; chunk++) {
+    const fromBlock = Math.max(0, toBlock - ERC20_RPC_LOG_BLOCK_SPAN + 1)
+    const logs = await erc20RpcCall<EthLog[]>('eth_getLogs', [
+      {
+        address: ERC20_USDT_CONTRACT,
+        fromBlock: toHexQuantity(fromBlock),
+        toBlock: toHexQuantity(toBlock),
+        topics: [ERC20_TRANSFER_TOPIC, null, toTopic],
+      },
+    ])
+    if (!Array.isArray(logs)) throw new Error('ERC20 日志响应异常')
+
+    for (const log of logs) {
+      const amount = parseUsdtTransferLog(log, toTopic)
+      if (amount === null) continue
+      const bn = parseHexQuantity(log.blockNumber)
+      const txHash = log.transactionHash ?? ''
+      if (bn === null || !txHash) continue
+      const key = txHash.toLowerCase()
+      const existing = totals.get(key)
+      if (existing) existing.amount += amount
+      else totals.set(key, { txHash, amount, blockNumber: bn })
+    }
+
+    if (fromBlock === 0) {
+      covered = true
+      break
+    }
+    if ((await fetchErc20BlockTimestampMs(fromBlock)) <= sinceTimestamp) {
+      covered = true
+      break
+    }
+    toBlock = fromBlock - 1
+  }
+
+  if (!covered) {
+    throw new Error(
+      `ERC20 日志超过 ${ERC20_RPC_MAX_LOG_CHUNKS} 个分片仍未覆盖订单创建时间,存在漏单风险,需人工核对`,
+    )
+  }
+
+  const exactMatches = [...totals.values()]
+    .filter((item) => isExactAmount(item.amount, expectedAmount))
+    .sort((a, b) => b.blockNumber - a.blockNumber)
+
+  const candidates: BlockchainDetection[] = []
+  const tsCache = new Map<number, number>()
+  for (const item of exactMatches) {
+    let tsMs = tsCache.get(item.blockNumber)
+    if (tsMs === undefined) {
+      tsMs = await fetchErc20BlockTimestampMs(item.blockNumber)
+      tsCache.set(item.blockNumber, tsMs)
+    }
+    if (tsMs < sinceTimestamp) continue
+    candidates.push({ txHash: item.txHash, amountPaid: item.amount, blockNumber: item.blockNumber })
+  }
+
+  return pickUnclaimedCandidate(candidates)
+}
+
+/**
+ * 用公共 JSON-RPC 复核一笔 ERC20 USDT 交易:
+ * eth_getTransactionReceipt 取交易回执,校验执行成功、USDT 合约 Transfer 日志收款地址与金额,
+ * eth_blockNumber 算确认数;标准与 Etherscan 版完全一致。
+ */
+async function verifyErc20OnChainViaRpc(
+  txHash: string,
+  expectedAmount: number,
+  address: string,
+): Promise<OnChainVerification> {
+  const minConf = config.USDT_CONFIRM_ERC20_MIN
+  const notFoundReason = '未在平台地址转入记录中找到该交易(可能绑定他人或地址错误)'
+  const fail = (
+    reason: string,
+    amountOnChain: number | null,
+    to: string | null,
+    confirmations: number | null,
+  ) => ({ verified: false, reason, network: 'ERC20', txHash, amountOnChain, to, confirmations })
+
+  const receipt = await erc20RpcCall<EthReceipt | null>('eth_getTransactionReceipt', [txHash])
+  if (!receipt) return fail(notFoundReason, null, null, null)
+  if (receipt.status === '0x0') {
+    return fail('链上交易执行失败(已回滚),未入账', null, null, null)
+  }
+  const blockNumber = parseHexQuantity(receipt.blockNumber)
+  if (blockNumber === null) {
+    return fail('交易尚未上链确认,请等待轮询确认', null, null, null)
+  }
+
+  const toTopic = erc20AddressTopic(address)
+  let totalRaw = 0n
+  let found = false
+  for (const log of receipt.logs ?? []) {
+    if ((log.address ?? '').toLowerCase() !== ERC20_USDT_CONTRACT.toLowerCase()) continue
+    const topics = log.topics ?? []
+    if (topics.length < 3) continue
+    if ((topics[0] ?? '').toLowerCase() !== ERC20_TRANSFER_TOPIC) continue
+    if ((topics[2] ?? '').toLowerCase() !== toTopic) continue
+    const data = log.data ?? ''
+    if (!/^0x[0-9a-fA-F]{1,64}$/.test(data)) continue
+    totalRaw += BigInt(data)
+    found = true
+  }
+  if (!found) return fail(notFoundReason, null, null, null)
+
+  const amountOnChain = Number(totalRaw) / Math.pow(10, USDT_DECIMALS)
+  if (Math.abs(amountOnChain - expectedAmount) > AMOUNT_EPS) {
+    return fail(
+      '链上实收金额与订单金额不一致(超付/少付),拒绝按客户端金额入账',
+      amountOnChain,
+      address,
+      null,
+    )
+  }
+
+  const latest = parseHexQuantity(await erc20RpcCall<string>('eth_blockNumber', []))
+  const confirmations = latest !== null && latest >= blockNumber ? latest - blockNumber + 1 : null
+  if (minConf > 0 && (confirmations === null || confirmations < minConf)) {
+    if (confirmations === null) {
+      return fail('无法获取交易确认数,请等待轮询确认', amountOnChain, address, null)
+    }
+    return fail(
+      `确认数不足(当前 ${confirmations},要求 ≥ ${minConf}),待确认后入账`,
+      amountOnChain,
+      address,
+      confirmations,
+    )
+  }
+
+  return {
+    verified: true,
+    reason: '链上取证校验通过',
+    network: 'ERC20',
+    txHash,
+    amountOnChain,
+    to: address,
+    confirmations,
+  }
 }
 
 // =============================================================================
