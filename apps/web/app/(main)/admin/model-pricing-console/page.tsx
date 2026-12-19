@@ -31,7 +31,6 @@ import { DataTable } from '@/components/data/DataTable'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import {
   BASE,
-  fmt,
   tierLabel,
   fmtYuan,
   fmtPct,
