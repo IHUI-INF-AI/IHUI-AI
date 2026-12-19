@@ -10,6 +10,7 @@ import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'l
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchApi, fetchRaw } from '@/lib/api'
+import { localDayKey } from '@/lib/date-utils'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
@@ -102,8 +103,7 @@ interface RunResult {
 const MATERIAL_EXT = ['pdf', 'png', 'jpg', 'jpeg']
 
 function todayLocal(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return localDayKey(new Date()) ?? ''
 }
 
 function statusText(value: string | undefined): string {

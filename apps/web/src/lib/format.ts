@@ -164,6 +164,16 @@ export function formatMonthDayTime(value: unknown, options: DateTimeFieldsOption
   )
 }
 
+/** 本地时间转 `datetime-local` 控件值：`YYYY-MM-DDTHH:mm`，空值或非法日期返回空串。 */
+export function formatDateTimeLocalInput(value: unknown): string {
+  const date = toValidDate(value)
+  if (!date) return ''
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`
+}
+
 /** 仅日期。 */
 export function formatDate(
   value: unknown,

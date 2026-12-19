@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { firstTriggerConfigValue } from '@ihui/shared/master'
+import { formatDateTimeLocalInput } from '@/lib/format'
 
 import { ALWAYS_ON_INTERVAL_MINUTES } from './master-expand-kits'
 import { MASTER_FOCUS_RING } from './master-form-fields'
@@ -20,16 +21,6 @@ export interface ScheduleDraft {
   text: string
   triggerType: string
   triggerConfig: Record<string, unknown>
-}
-
-/** ISO 时刻 → `datetime-local` 认的本地 `YYYY-MM-DDTHH:mm`。 */
-function toLocalInput(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(
-    date.getMinutes(),
-  )}`
 }
 
 /** 把一条现有任务还原成表单初值（改一条时要看得见原来是什么）。 */
@@ -63,7 +54,7 @@ export function draftOf(initial: ScheduleDraft) {
       'iso',
       'scheduledAt',
     )
-    at = iso ? toLocalInput(iso) : ''
+    at = iso ? formatDateTimeLocalInput(iso) : ''
   } else {
     const hour = Number(firstTriggerConfigValue(config, 'hour') || 9)
     const minute = Number(firstTriggerConfigValue(config, 'minute') || 0)
