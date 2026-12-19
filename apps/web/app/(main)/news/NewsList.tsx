@@ -12,6 +12,7 @@ import { NEWS_PAGE_SIZE, newsTopicLabel } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { ListPager, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { Tooltip } from '@/components/feedback'
 
 interface Props {
   items: NewsListArticle[]
@@ -163,15 +164,16 @@ export function NewsList({
                               </span>
                             )}
                             {typeof item.aiScore === 'number' && (
-                              <span
-                                className={cn(
-                                  'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold tabular-nums',
-                                  scoreTone(item.aiScore),
-                                )}
-                                title="AI 精选评分（0-100）"
-                              >
-                                AI {item.aiScore}
-                              </span>
+                              <Tooltip content="AI 精选评分（0-100）">
+                                <span
+                                  className={cn(
+                                    'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold tabular-nums',
+                                    scoreTone(item.aiScore),
+                                  )}
+                                >
+                                  AI {item.aiScore}
+                                </span>
+                              </Tooltip>
                             )}
                             {item.isSelected && (
                               <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 font-medium text-indigo-700 dark:text-indigo-300">
