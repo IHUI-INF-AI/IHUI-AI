@@ -307,7 +307,7 @@ export default function FiatAccountView() {
           <Card key={String(label)}>
             <CardContent className="p-4">
               <div className="text-label text-muted-foreground">{label}</div>
-              <div className="mt-1.5 text-2xl font-semibold tabular-nums">{fmt(Number(cents))}</div>
+              <div className="mt-1.5 text-display font-semibold tabular-nums">{fmt(Number(cents))}</div>
             </CardContent>
           </Card>
         ))}

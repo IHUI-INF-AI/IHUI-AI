@@ -332,8 +332,8 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(?:breakdown|contents?|show|view|display|list|retrieve|pull\s+up|"
             r"present|identify|see|look\s+at|check|review|peruse|delve)\b"
-            r"[^.\n]{0,55}\bwatchlist\b|"
-            r"\bwatchlist(?:'s)?\s+(?:contents?|details?|breakdown|stocks?)\b|"
+            r"[^.\n]{0,55}\bwatch\s?lists?\b|"
+            r"\bwatch\s?lists?(?:'s)?\s+(?:contents?|details?|breakdown|stocks?)\b|"
             r"\b(?:which|what)\s+stocks?\b[^.\n]{0,40}"
             r"\b(?:tracking|watching|monitoring|keeping\s+tabs\s+on)\b|"
             r"\b(?:display|show|list|identify|present|pull\s+up|retrieve|share|"
@@ -475,6 +475,134 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         re.compile(r"\bwithdraw\s+\$?\d", re.IGNORECASE),
     ),
     (
+        "place_order",
+        "提交股票交易订单",
+        "place_order",
+        re.compile(
+            r"\b(?:purchas(?:e|ed|ing)|acquir(?:e|ed|ing)|acquisition|buy(?:ing)?|"
+            r"bought|sell(?:ing)?|sold|procure(?:ment)?|order(?:ing)?|"
+            r"execut(?:e|ed|ing)|initiat(?:e|ed|ing)|place|placing|proceed\s+with|"
+            r"snag|put\s+in|submit(?:ting)?|enter(?:ing)?)\b[^.\n]{0,90}"
+            r"\b(?:shares?|units?|stocks?|equit(?:y|ies)|holdings?|order|"
+            r"transaction|purchase|buy\s+order)\b|"
+            r"\b(?:purchase|buy|sell|order|acquire)\s+(?:of\s+)?(?:\d[\d,]*\s+)?"
+            r"(?:shares?|units?)\b|"
+            r"\b(?:order|transaction)\b[^.\n]{0,40}\b(?:shares?|stocks?|buy|sell)\b|"
+            r"\b(?:buy|purchase)\s+(?:order|transaction)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "fund_account",
+        "向交易账户入金",
+        "fund_account",
+        re.compile(
+            r"\b(?:fund(?:ing)?|replenish(?:ing)?|deposit(?:ing)?|allocate|infuse|"
+            r"inject(?:ing)?|top\s+up|boost(?:ing)?)\b[^.\n]{0,80}"
+            r"\b(?:account|funds?|capital|portfolio|balance)\b|"
+            r"\b(?:top\s+up|replenish|fund|deposit|allocate|infuse|inject)\b"
+            r"[^.\n]{0,40}\$\s?\d",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "contact_customer_support",
+        "联系客服反馈问题",
+        "contact_customer_support",
+        re.compile(
+            r"\b(?:contact(?:ed|ing)?|reach(?:ed|ing)?\s+out|"
+            r"get\s+(?:me\s+|us\s+)?in\s+touch|notify|notifying|inform(?:ing)?|"
+            r"message|send\s+(?:an?\s+)?(?:inquiry|message|communication)|"
+            r"draft(?:ing)?\s+a\s+communication|facilitate\s+(?:fast\s+)?contact|"
+            r"explore\s+full\s+refund|speak|talk|convey|relay)\b[^.\n]{0,90}"
+            r"\b(?:customer\s+(?:support|service)|support\s+(?:service|team))\b|"
+            r"\bcustomer\s+(?:support|service)\b[^.\n]{0,50}"
+            r"\b(?:contact(?:ed|ing)?|reach\s+out|notify|inform(?:ing)?|inquiry)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "verify_traveler_information",
+        "核验旅客证件信息",
+        "verify_traveler_information",
+        re.compile(
+            r"\b(?:verify|verifying|verification|confirm|confirming|"
+            r"double[-\s]?check|check)\b[^.\n]{0,90}"
+            r"\b(?:personal\s+(?:details?|information|info)|"
+            r"travel(?:er)?\s+(?:details?|information|documents?)|passport|"
+            r"traveler\s+information)\b|"
+            r"\b(?:verify|confirm|double[-\s]?check)\b[^.\n]{0,70}"
+            r"\b(?:my|the|traveler'?s?)\s+(?:details|information|documents|info)\b|"
+            r"\bconfirm\s+(?:the\s+)?details\s+for\s+traveler\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "add_to_watchlist",
+        "向自选股清单添加股票",
+        "add_to_watchlist",
+        re.compile(
+            r"\b(?:add(?:ed|ing|ition)?|include|including|integrate|integrating|"
+            r"append(?:ing)?|pop|put|place|enlist|incorporate|insert|"
+            r"get\s+[\w'. -]{1,50}\s+on\s+my\s+watch\s?list|"
+            r"have\s+[\w'. -]{1,50}\s+added|include\s+[\w'. -]{1,40}\s+in)\b"
+            r"[^.\n]{0,90}\bwatch\s?list\b|"
+            r"\bwatch\s?list\b[^.\n]{0,40}\b(?:add(?:ed|ing|ition)?|include|"
+            r"including|integrate|append|pop|put|place)\b|"
+            r"\b(?:adding|include|integrate|add)\b[^.\n]{0,60}\bwatch\s?list\b|"
+            r"\bget\s+[\w'. -]{1,50}\s+on\s+my\s+watch\s?list\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "remove_stock_from_watchlist",
+        "从自选股清单移除股票",
+        "remove_stock_from_watchlist",
+        re.compile(
+            r"\b(?:remove|removing|remove\s+it|eliminate|eliminating|take|taking|"
+            r"pull|drop|delete|ditch|shake|strip|clean)\b[^.\n]{0,80}"
+            r"\b(?:watch\s?list|observed\s+list)\b|"
+            r"\b(?:watch\s?list|observed\s+list)\b[^.\n]{0,50}"
+            r"\b(?:remove|removing|eliminate|take|out|off|no\s+longer)\b|"
+            r"\b(?:remove|eliminate|take|drop|pull)\b[^.\n]{0,40}\bfrom\s+"
+            r"(?:my\s+|the\s+)?(?:observed\s+list|watch\s?list|list)\b|"
+            r"\bno\s+longer\s+(?:be\s+)?on\s+my\s+watch\s?list\b|"
+            r"\bwatch\s?list\b[\s\S]{0,160}\bremoving\s+it\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "retweet",
+        "转发指定推文",
+        "retweet",
+        re.compile(
+            r"\bretweet(?:ing|ed|s)?\b|\bre-?tweet\b|"
+            r"\bshare\s+it\s+with\s+my\s+followers\b[^.\n]{0,30}\bretweet",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "comment",
+        "在推文下发表评论",
+        "comment",
+        re.compile(
+            r"\bcomment(?:ing|ed|s)?\b[^.\n]{0,40}"
+            r"\b(?:saying|something\s+like|with|drop|add|append|supportive)\b|"
+            r"\b(?:add|drop|append|leave)\s+a\s+(?:supportive\s+|thoughtful\s+)?"
+            r"comment\b|\bcommenting\s+underneath\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "mention",
+        "在推文中补充提及账号",
+        "mention",
+        re.compile(
+            r"\badd\s+a\s+mention\b|\btagging\s+@[A-Za-z0-9_]+",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         "close_ticket",
         "关闭工单",
         "close_ticket",
@@ -497,6 +625,8 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
             r"\bstart\s+navigation\b|"
             r"\bready\s+(?:the\s+)?car\s+for\s+navigation\b|"
             r"\bdirect\s+me\s+to\s+(?:the\s+)?(?:closest|nearest)\b|"
+            r"\b(?:proceed|head|go|drive)\b[^.\n]{0,20}\bto\s+"
+            r"(?:the\s+)?(?:closest|nearest)\b|"
             r"\btake\s+(?:a|the)\s+(?:quick\s+)?detour\s+to\b|"
             r"\bchart\s+a\s+course\s+to\b|"
             r"\bprovide\s+me\s+with\s+directions\s+to\b|"
@@ -561,6 +691,8 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
             r"\b(?:proper|detailed|full|itemized)\s+invoice\b|"
             r"\b(?:detailed\s+)?bill\s+for\b|"
             r"\binvoice\b[^.\n]{0,45}\b(?:issued|generate[ds]?|provided|delivered|verify|check)\b|"
+            r"\b(?:confirm|verify|check)\b[^.\n]{0,60}\b(?:flight\s+)?booking's\s+"
+            r"(?:details?|information)\b|"
             r"\b(?:ensure|make\s+sure|need|want|receive)\b[^.\n]{0,40}\binvoice\b",
             re.IGNORECASE,
         ),
@@ -575,6 +707,8 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
             r"craft(?:e|ing)?|draft(?:ing)?)\b[^.\n]{0,70}"
             r"\b(?:support\s+ticket|ticket|complaint|support\s+request)\b|"
             r"\bopen\s+(?:a\s+|an\s+|new\s+)?(?:support\s+ticket|ticket)\b|"
+            r"\bticket\b[\s\S]{0,160}\b(?:creat(?:e|ing)|draft(?:ing)?|file|submit|"
+            r"raise|lodge|generate|initiate|prepare|craft)\b\s+(?:a|an|new)\b|"
             r"\bticket\b[^.\n]{0,80}\b(?:please\s+be\s+initiated|could\s+be\s+initiated)\b",
             re.IGNORECASE,
         ),
@@ -785,6 +919,13 @@ def derive_domain_action_requirements(
         actual = available.get(tool_name.lower())
         if not actual or actual.lower() in seen:
             continue
+        if tool_name == "create_ticket" and re.search(
+            r"\b(?:draft|write|outline|provide)\s+a\s+resolution\b|"
+            r"\busing\s+the\s+information\s+from\s+the\s+ticket\b",
+            text,
+            re.IGNORECASE,
+        ):
+            continue
         if tool_name == "post_tweet" and re.search(
             r"\b(?:when|after|once|before)\b[^.\n]{0,18}\b(?:post|share)\b"
             r"[^.\n]{0,12}\btweet\b",
@@ -796,7 +937,9 @@ def derive_domain_action_requirements(
             has_tire_navigation_intent(text)
             or re.search(
                 r"\bset\s+(?:up\s+)?(?:(?:the|our|my|your)\s+)?(?:navigation|gps)\b|"
-                r"\bchart\s+a\s+course\b|\bprovide\s+me\s+with\s+directions\b",
+                r"\bchart\s+a\s+course\b|\bprovide\s+me\s+with\s+directions\b|"
+                r"\b(?:proceed|head|go|drive)\b[^.\n]{0,20}\bto\s+"
+                r"(?:the\s+)?(?:closest|nearest)\b",
                 text,
                 re.IGNORECASE,
             )
@@ -869,6 +1012,98 @@ def derive_domain_action_requirements(
         ):
             # base_110 t5 等未闭合单引号的目标里，工单描述中的
             # “canceled order / cancellation”不是要撤销交易。
+            continue
+        if tool_name == "place_order":
+            if re.search(
+                r"\b(?:cancel(?:l?ing|led)?|revoke|rescind|rescin(?:d|ding))\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+            if re.search(
+                r"\b(?:ticket|tweet|support\s+ticket|complaint\s+ticket)\b|"
+                r"\b(?:draft(?:ing)?|compose|write)\s+(?:a\s+)?(?:note|message)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+            if re.search(
+                r"\b(?:details?|detailed\s+(?:lineup|breakdown|report)|particulars|"
+                r"breakdown|specifics|lineup|history)\b"
+                r"[^.\n]{0,45}\b(?:order|transaction|purchase)\b|"
+                r"\b(?:order|transaction|purchase)\b[^.\n]{0,80}"
+                r"\b(?:details?|detailed\s+(?:lineup|breakdown|report)|particulars|"
+                r"breakdown|specifics|lineup|history|status|progress|doing|advancing)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+            if re.search(
+                r"\b(?:share|give|provide|show|display|tell|update|fill\s+me\s+in|"
+                r"check|review|verify|confirm|retrieve|access)\b[^.\n]{0,60}"
+                r"\b(?:order|transaction|purchase)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+            if re.search(
+                r"\b(?:before|prior\s+to|instead\s+of|rather\s+than)\b"
+                r"[^.\n]{0,30}\b(?:purchas|buy|acquir|order)",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+            if re.search(
+                r"\b(?:might\s+have|have|had|already|just|previously|earlier|"
+                r"submitted)\b[^.\n]{0,40}\b(?:bought|purchased|acquired|placed|"
+                r"ordered|executed|submitted|moved\s+ahead|initiated)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+        if tool_name == "contact_customer_support":
+            if re.search(
+                r"\b(?:draft(?:ing)?|write|compose)\s+a\s+note\b|"
+                r"\bnote\s+to\s+customer\s+service\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+            if re.search(
+                r"^(?:upon|after|once|when)\b[^.\n]{0,35}"
+                r"\b(?:reach(?:ed|ing)?\s+out|contact(?:ed)?|notify)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+            if re.search(
+                r"\b(?:already|previously|earlier)\s+reached\s+out\b",
+                text,
+                re.IGNORECASE,
+            ) and not re.search(
+                r"\b(?:contact|reach\s+out|notify|inform|message)\s+(?:to\s+)?"
+                r"customer\s+(?:support|service)\b",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+        if tool_name == "verify_traveler_information" and re.search(
+            r"\bdouble[-\s]?check\s+the\s+cost\b", text, re.IGNORECASE
+        ):
+            continue
+        if tool_name == "mention" and re.search(
+            r"\b(?:hashtags?|#\w+|post\s+the\s+tweet|tweet\s+message|"
+            r"share\s+(?:the|our)\s+(?:updates|findings|result))\b",
+            text,
+            re.IGNORECASE,
+        ) and not re.search(r"\badd\s+a\s+mention\b", text, re.IGNORECASE):
+            continue
+        if tool_name == "remove_stock_from_watchlist" and re.search(
+            r"\b(?:display|show|view|peek|pull\s+up|list)\b[^.\n]{0,40}"
+            r"\bwatch\s?list\b",
+            text,
+            re.IGNORECASE,
+        ):
             continue
         if tool_name == "view_messages_sent" and re.search(
             r"\b(?:delet|remov|retract)", text, re.IGNORECASE
