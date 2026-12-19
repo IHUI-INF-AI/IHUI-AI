@@ -14,7 +14,11 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
-import { Tooltip } from '@/components/feedback'
+import {
+  fiatTxSourceLabel,
+  fiatTxTypeLabel,
+  fiatWithdrawStatusLabel,
+} from '@/lib/fiat-labels'
 
 interface FiatSummary {
   account: {
@@ -93,27 +97,6 @@ interface UsdtCreateData {
 }
 
 type FiatPayMethod = 'wechat' | 'alipay' | 'usdt_trc20' | 'usdt_erc20'
-
-const SOURCE_LABELS: Record<string, string> = {
-  recharge: '充值本金到账',
-  exchange_zhihui: '兑换智汇值',
-  withdrawal_principal: '本金原路退回申请',
-  withdrawal_profit: '收益提现申请',
-  withdrawal_refund: '提现驳回退回',
-  withdrawal_complete: '提现完成',
-  recharge_reversal: '充值撤销',
-  commission: '收益入账',
-  gift: '赠金入账',
-  admin_adjust: '后台调整',
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  pending: '待审核',
-  approved: '审核通过，待打款',
-  rejected: '已驳回',
-  completed: '已完成',
-  failed: '失败',
-}
 
 const fmt = (cents: number) => `¥${(cents / 100).toFixed(2)}`
 const toCents = (raw: string) => {
@@ -211,8 +194,8 @@ export default function FiatAccountView() {
       const lines = r.data.list.map((tx) =>
         [
           tx.createdAt.slice(0, 19).replace('T', ' '),
-          tx.type,
-          SOURCE_LABELS[tx.source] || tx.source,
+          fiatTxTypeLabel(tx.type),
+          fiatTxSourceLabel(tx.source),
           (tx.amountCents / 100).toFixed(2),
           (tx.balanceAfterCents / 100).toFixed(2),
           tx.description || '',
@@ -451,20 +434,18 @@ export default function FiatAccountView() {
             </div>
             <div className="flex flex-wrap gap-2">
               {summary.channels.map((c) => (
-                <Tooltip key={c.code} content={c.note}>
-                  <span className="inline-flex">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={c.available && payMethod === c.code ? 'default' : 'outline'}
-                      disabled={!c.available}
-                      onClick={() => c.available && setPayMethod(c.code as FiatPayMethod)}
-                    >
-                      {c.name}
-                      {!c.available ? '（待开通）' : ''}
-                    </Button>
-                  </span>
-                </Tooltip>
+                <Button
+                  key={c.code}
+                  type="button"
+                  size="sm"
+                  variant={c.available && payMethod === c.code ? 'default' : 'outline'}
+                  disabled={!c.available}
+                  onClick={() => c.available && setPayMethod(c.code as FiatPayMethod)}
+                  title={c.note}
+                >
+                  {c.name}
+                  {!c.available ? '（待开通）' : ''}
+                </Button>
               ))}
             </div>
             <div className="space-y-1.5">
@@ -722,7 +703,7 @@ export default function FiatAccountView() {
                     ) : null}
                   </div>
                   <span className="text-muted-foreground">
-                    {STATUS_LABELS[w.status] || w.status}
+                    {fiatWithdrawStatusLabel(w.status)}
                   </span>
                 </div>
               ))}
@@ -780,7 +761,7 @@ export default function FiatAccountView() {
                 className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider py-2 text-label last:border-b-0"
               >
                 <div>
-                  <div>{SOURCE_LABELS[tx.source] || tx.type}</div>
+                  <div>{fiatTxSourceLabel(tx.source)}</div>
                   <div className="text-muted-foreground">
                     {tx.description || tx.createdAt.slice(0, 16).replace('T', ' ')}
                   </div>

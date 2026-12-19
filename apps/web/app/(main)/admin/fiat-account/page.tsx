@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -10,6 +11,12 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
+import {
+  fiatPaymentMethodLabel,
+  fiatRechargeStatusLabel,
+  fiatTxSourceLabel,
+  fiatTxTypeLabel,
+} from '@/lib/fiat-labels'
 import { FiatWithdrawalsTab } from '../orders/FiatWithdrawalsTab'
 
 type TabKey = 'overview' | 'accounts' | 'recharges' | 'transactions' | 'withdrawals' | 'adjust'
@@ -280,10 +287,10 @@ export default function AdminFiatAccountPage() {
                   {recharges.map((o) => (
                     <div key={o.orderNo} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label">
                       <div>
-                        <div className="font-medium">{o.orderNo} · {fmt(o.amountCents)} · {o.status}</div>
+                        <div className="font-medium">{o.orderNo} · {fmt(o.amountCents)} · {fiatRechargeStatusLabel(o.status)}</div>
                         <div className="text-muted-foreground">{o.userLabel} · {o.userEmail || '-'} · {timeText(o.createdAt)}</div>
                       </div>
-                      <div className="text-muted-foreground">{o.paymentMethod || '-'} · 支付 {timeText(o.paidAt)}</div>
+                      <div className="text-muted-foreground">{fiatPaymentMethodLabel(o.paymentMethod)} · 支付 {timeText(o.paidAt)}</div>
                     </div>
                   ))}
                 </div>
@@ -298,8 +305,8 @@ export default function AdminFiatAccountPage() {
                   {transactions.map((t) => (
                     <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label">
                       <div>
-                        <div className="font-medium">{t.userLabel} · {t.description || t.type}</div>
-                        <div className="text-muted-foreground">{t.type} / {t.source} · {timeText(t.createdAt)}</div>
+                        <div className="font-medium">{t.userLabel} · {t.description || fiatTxTypeLabel(t.type)}</div>
+                        <div className="text-muted-foreground">{fiatTxTypeLabel(t.type)} / {fiatTxSourceLabel(t.source)} · {timeText(t.createdAt)}</div>
                       </div>
                       <div className={t.amountCents >= 0 ? 'tabular-nums text-emerald-600' : 'tabular-nums'}>
                         {t.amountCents >= 0 ? '+' : ''}{fmt(t.amountCents)}
@@ -315,7 +322,7 @@ export default function AdminFiatAccountPage() {
               <div className="grid max-w-2xl gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="fiat-adjust-user">用户编号</Label>
-                  <Input id="fiat-adjust-user" value={adjustUserId} onChange={(e) => setAdjustUserId(e.target.value)} placeholder="UUID 或从用户账户点「调账」带入" />
+                  <Input id="fiat-adjust-user" value={adjustUserId} onChange={(e) => setAdjustUserId(e.target.value)} placeholder="从用户账户点「调账」自动带入" />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {(['principal', 'profit', 'gift'] as const).map((b) => (
@@ -343,3 +350,4 @@ export default function AdminFiatAccountPage() {
     </AdminPageContainer>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
