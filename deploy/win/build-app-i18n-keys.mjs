@@ -88,7 +88,12 @@ const ROUTES = [
 // 第五轮：把站点其余 327 条可直出页一并纳入（清单与单包构建器共用同一份文件）。
 const EXTRA_ROUTE_FILE = join(HERE, 'edge-bundle-app-routes.json')
 const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE) ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8')) : []
-const ALL_ROUTES = Array.from(new Set([...ROUTES, ...EXTRA_ROUTES]))
+// 第八轮：动态详情模板（源目录带 [id]/[slug]）的白名单同样按模板键生成，边缘命中正则后按模板键取词库。
+const PATTERN_ROUTE_FILE = join(HERE, 'edge-bundle-pattern-routes.json')
+const PATTERN_KEYS = existsSync(PATTERN_ROUTE_FILE)
+  ? JSON.parse(readFileSync(PATTERN_ROUTE_FILE, 'utf8')).map((p) => p && p.key).filter((k) => typeof k === 'string')
+  : []
+const ALL_ROUTES = Array.from(new Set([...ROUTES, ...EXTRA_ROUTES, ...PATTERN_KEYS]))
 // 全局壳/AI 侧栏/模型选择器/用户菜单常驻组件会取词的小命名空间，统一保留避免首屏缺词。
 const GLOBAL_APP_NS = ['ai', 'models', 'user', 'llmSettings']
 
@@ -180,7 +185,7 @@ function indexAppDir(dir, segs) {
   for (const e of entries) {
     if (!e.isDirectory()) continue
     const name = e.name
-    if (name.startsWith('.') || name.startsWith('_') || name.startsWith('@') || name.startsWith('[')) continue
+    if (name.startsWith('.') || name.startsWith('_') || name.startsWith('@')) continue
     if (name.startsWith('(')) {
       indexAppDir(join(dir, name), segs)
       continue

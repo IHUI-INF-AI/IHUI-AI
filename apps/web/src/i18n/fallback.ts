@@ -44,6 +44,20 @@ export function makeMessageFallback(messages: AbstractIntlMessages) {
   return () => text
 }
 
+/**
+ * 从 next-intl 的 MISSING_MESSAGE 报错文本里取顶层命名空间。
+ *
+ * 两种报错形态（2026-12-19 补第二种）：
+ * - 键缺失：`Could not resolve \`masterPulse.title\` in messages ...` → 取点号前一段；
+ * - 整个命名空间缺失：`Could not resolve \`fxStatus\` in messages ...` → 没有点号，
+ *   旧正则 `/ns.key/` 直接失配，定向补丁永远不会发，首屏只能一直显示「文案暂不可用」。
+ */
+export function missingNamespaceOf(message: string): string | null {
+  const dotted = /([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+/.exec(message)?.[1]
+  if (dotted) return dotted
+  return /Could not resolve [`'"]?([A-Za-z0-9_-]+)[`'"]?(?=\s|$|[.,;])/.exec(message)?.[1] ?? null
+}
+
 const seen = new Set<string>()
 
 /**

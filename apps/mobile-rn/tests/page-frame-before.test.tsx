@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { ScrollView, View, Text } from 'react-native'
+import { rnSpacingFor } from '@ihui/design-tokens'
 
 vi.mock('react-native', () => {
   const flatten = (value: unknown): Record<string, unknown> => {
@@ -99,9 +100,10 @@ describe('PageFrame 夹层布局', () => {
     renderScreen(
       createElement(ScrollView, { testID: 'list', contentContainerStyle: { paddingTop: 4 } }),
     )
-    // 让位 = 实测页头高度(56) + 补足到 headerGap(20):自带 4dp 时补 16,合计 76。
-    // 旧口径「自带 paddingTop 就完全不补」会让 12dp 的屏只剩 2dp 呼吸(设置页真机实测)。
-    expect(screen.getByTestId('list').getAttribute('data-padding-top')).toBe('76')
+    // 有页头且无夹层时统一锁死为页头高 + pagePadTop:屏内自带 4dp 不再放大顶部呼吸。
+    expect(screen.getByTestId('list').getAttribute('data-padding-top')).toBe(
+      String(56 + rnSpacingFor.pagePadTop),
+    )
   })
 
   it('header 显式传 null 时不画页头层,也不给正文预留高度', () => {

@@ -7,7 +7,7 @@
  *
  * 页面只该认 PageShell:标准页头由 title/subtitle/onBack/actions 生成,
  * 自定义头走 header,无头页走 header={null}/hideHeader。这里钉住三条:
- * 1) 标准页头真的渲染标题/副标题,并给正文留 56+20(页头高度 + 页头下沿呼吸,2026-12-15);
+ * 1) 标准页头真的渲染标题/副标题,并给正文留 `56 + rnSpacingFor.pagePadTop`(页头高度 + 页头下沿呼吸);
  * 2) header=null 不画头也不留白;
  * 3) Header/Surface 是同一枚 PageHeader/HeaderSurface,页面不用再 import 旧组件。
  */
@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { ScrollView, View } from 'react-native'
+import { rnSpacingFor } from '@ihui/design-tokens'
 
 vi.mock('lucide-react-native', () => ({
   ChevronLeft: () => createElement('i', { 'data-icon': 'chevron-left' }),
@@ -92,7 +93,9 @@ describe('PageShell 统一入口', () => {
     )
     expect(screen.getByText('统一标题')).toBeTruthy()
     expect(screen.getByText('统一副标题')).toBeTruthy()
-    expect(screen.getByTestId('body').getAttribute('data-padding-top')).toBe('76')
+    expect(screen.getByTestId('body').getAttribute('data-padding-top')).toBe(
+      String(56 + rnSpacingFor.pagePadTop),
+    )
   })
 
   it('header=null 与 hideHeader 都不画头、不留白', () => {

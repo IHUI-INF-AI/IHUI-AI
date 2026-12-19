@@ -50,6 +50,10 @@ const BASE_ROUTES = [
 const EXTRA_ROUTE_FILE = join(HERE, 'edge-bundle-app-routes.json')
 const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE) ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8')) : []
 const ROUTES = Array.from(new Set([...BASE_ROUTES, ...EXTRA_ROUTES]))
+// 2026-12-19 第八轮：动态详情模板（/news/[id]、/tags/[slug]、/help/[slug] 等）用真实样例页
+// 生成同一份 head/tail/extra 单包，边缘按正则匹配具体地址下发，覆盖无穷多详情页。
+const PATTERN_ROUTE_FILE = join(HERE, 'edge-bundle-pattern-routes.json')
+const PATTERN_SPECS = existsSync(PATTERN_ROUTE_FILE) ? JSON.parse(readFileSync(PATTERN_ROUTE_FILE, 'utf8')) : []
 // 2026-12-19：构建器同时支持 Turbopack 与 webpack 两种运行时。生产 Next 目前在 Turbopack
 // 构建不可用时回退 webpack（chunk 为 webpackChunk_N_E JSONP 注册、运行时文件叫 webpack-<hash>.js，
 // 且运行时天然排在 HTML 脚本序最后）。旧版只认 /turbopack-*.js 运行时，遇到 webpack 构建直接
@@ -248,6 +252,40 @@ async function main() {
     }
   }
 
+  // 动态模板样例不参与核心包交集计算（避免样例缺块导致全站 head/tail 重新拆分），
+  // 只要求它完整包含现有 85 个核心脚本；缺少核心脚本的模板直接跳过，边缘仍回退原始 HTML。
+  const patternMeta = []
+  const coreUrlSet = new Set(core)
+  for (const spec of PATTERN_SPECS) {
+    if (!spec || typeof spec.key !== 'string' || typeof spec.regex !== 'string' || typeof spec.sample !== 'string') continue
+    try {
+      new RegExp(spec.regex)
+      const res = await request(null, spec.sample, {
+        cookie: 'locale=zh-CN',
+        'accept-language': 'zh-CN,zh;q=0.9',
+        'accept-encoding': 'br',
+        accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+      })
+      if (res.status !== 200) {
+        console.log(`SKIP pattern ${spec.key} (sample status ${res.status})`)
+        continue
+      }
+      const scripts = externalChunkScripts(res.body.toString('utf8'))
+      const set = new Set(scripts)
+      const missing = core.filter((u) => !set.has(u))
+      if (scripts.length === 0 || missing.length > 0) {
+        console.log(`SKIP pattern ${spec.key} (scripts ${scripts.length}, missing core ${missing.length})`)
+        continue
+      }
+      scriptsByRoute.set(spec.key, scripts)
+      builtRoutes.push(spec.key)
+      patternMeta.push({ key: spec.key, regex: spec.regex })
+      console.log(`PATTERN ${spec.key} sample=${spec.sample} scripts=${scripts.length} extra=${scripts.filter((u) => !coreUrlSet.has(u)).length}`)
+    } catch (err) {
+      console.log(`SKIP pattern ${spec.key} (${err.message})`)
+    }
+  }
+
   const chunkCache = new Map()
   async function rawChunk(url) {
     if (chunkCache.has(url)) return chunkCache.get(url)
@@ -348,6 +386,7 @@ async function main() {
     idle: idleName,
     idleChunks: deferred,
     routes: routeMeta,
+    patterns: patternMeta,
   }
 
   const queue = []

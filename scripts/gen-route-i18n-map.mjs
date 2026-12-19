@@ -74,6 +74,9 @@ function collectNamespaces(entryFiles, depth = 3) {
   return ns
 }
 
+// 需要整目录收词的嵌套功能目录（路由段同名）。只登记已证实会漏词的功能，别把大目录加进来。
+const DEEP_FEATURE_DIRS = new Set(['master'])
+
 function routeFromPage(pageFile) {
   const rel = path.relative(APP_DIR, pageFile).replace(/\\/g, '/')
   const dir = rel.split('/').slice(0, -1)
@@ -90,6 +93,17 @@ for (const page of pages) {
   const dirFiles = walk(path.dirname(page))
   // 目录内文件全收（PageClient / layout / 同目录组件），再顺着 import 走 2 层
   const ns = collectNamespaces([page, ...dirFiles.filter((f) => f !== page)], 2)
+  // 深层功能目录全收（2026-12-19 补）：嵌套面板的取词常在第 3~5 层 import 之外，
+  // 固定 2 层扫描会漏命名空间，首屏整块退化成「文案暂不可用」。
+  // 仅对登记的功能目录做全收，避免像 components/admin 这种大目录把无关命名空间灌进所有路由。
+  for (const seg of route.split('/').filter(Boolean)) {
+    if (!DEEP_FEATURE_DIRS.has(seg)) continue
+    const dir = path.join(SRC_DIR, 'components', seg)
+    if (!fs.existsSync(dir)) continue
+    for (const f of walk(dir)) {
+      for (const m of fs.readFileSync(f, 'utf8').matchAll(NS_RE)) ns.add(m[1])
+    }
+  }
   if (map[route]) {
     const merged = new Set([...map[route], ...ns])
     map[route] = [...merged].sort()
