@@ -29,7 +29,7 @@ export interface UseNewsReadIdsResult {
   isRead: (id: string) => boolean
 }
 
-export function useNewsReadIds(storage: NewsReadIdStorage): UseNewsReadIdsResult {
+export function useNewsReadIds(adapter: NewsReadIdStorage): UseNewsReadIdsResult {
   const [readIds, setReadIds] = React.useState<string[]>([])
   const readIdsRef = React.useRef<string[]>([])
 
@@ -42,7 +42,7 @@ export function useNewsReadIds(storage: NewsReadIdStorage): UseNewsReadIdsResult
     let cancelled = false
     void (async () => {
       try {
-        const raw = await storage.getItem(NEWS_READ_IDS_STORAGE_KEY)
+        const raw = await adapter.getItem(NEWS_READ_IDS_STORAGE_KEY)
         if (cancelled || !raw) return
         const loaded = parseNewsReadIds(raw)
         if (loaded.length === 0) return
@@ -64,7 +64,7 @@ export function useNewsReadIds(storage: NewsReadIdStorage): UseNewsReadIdsResult
     return () => {
       cancelled = true
     }
-  }, [apply, storage])
+  }, [apply, adapter])
 
   const markRead = React.useCallback(
     (id: string) => {
@@ -74,7 +74,7 @@ export function useNewsReadIds(storage: NewsReadIdStorage): UseNewsReadIdsResult
       apply(next)
       try {
         void Promise.resolve(
-          storage.setItem(NEWS_READ_IDS_STORAGE_KEY, JSON.stringify(next)),
+          adapter.setItem(NEWS_READ_IDS_STORAGE_KEY, JSON.stringify(next)),
         ).catch(() => {
           // 写入失败不阻断阅读(已读态非关键路径)
         })
@@ -82,7 +82,7 @@ export function useNewsReadIds(storage: NewsReadIdStorage): UseNewsReadIdsResult
         // 同步存储异常(如隐私模式禁用)同样不阻断阅读
       }
     },
-    [apply, storage],
+    [apply, adapter],
   )
 
   const isRead = React.useCallback((id: string) => readIds.includes(id), [readIds])
