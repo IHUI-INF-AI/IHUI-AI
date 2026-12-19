@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { ChevronDown, Lock, TriangleAlert } from 'lucide-react'
 import { Button, Badge } from '@ihui/ui-react'
@@ -43,12 +44,18 @@ export function unusableReasonOf(opt: ModelOption): 'quota' | 'auth' | 'offline'
 }
 
 /**
- * 厂商图标的懒加载边界(形态与 ai-side-panel.tsx:170 的 BrandIconLazy 一致):
- * React.lazy 只出现在动态 import 里,图标全集因此不进入本路由组的初始编译图;
- * fallback 按同一 size 占位 ⇒ 加载完成不跳动。
+ * 厂商图标的懒加载边界(与 ai-side-panel.helpers.tsx 同口径):
+ * 只用 next/dynamic({ ssr: false }) —— 服务端直接给同尺寸占位,不抛挂起 Promise。
+ * 2026-12-20 首屏 0ms 显示根治:此前用 React.lazy,面板展开态 SSR 渲染 ModelSelector 时
+ * 挂起会把整个 AISidePanel 所在 Suspense 边界推成 hidden 补流段,首屏只能先看到骨架,
+ * 必须等客户端 JS 执行 $RC/$RV 才出现真实面板。
  */
-export const BrandIconLazy = React.lazy(() =>
-  import('@/components/ai/brand-icon').then((m) => ({ default: m.BrandIcon })),
+export const BrandIconLazy = dynamic(
+  () => import('@/components/ai/brand-icon').then((m) => m.BrandIcon),
+  {
+    ssr: false,
+    loading: () => null,
+  },
 )
 
 export function BrandIconDeferred({ size = 16, className, ...rest }: BrandIconProps) {

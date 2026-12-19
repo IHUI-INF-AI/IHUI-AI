@@ -126,6 +126,18 @@ describe('首屏性能修复不得回潮', () => {
     expect(panel).toMatch(/hydrateAiPanelStore\(\)/)
   })
 
+  it('AI 面板展开态的图标懒加载不把整块面板推入 hidden 流式分块', () => {
+    // 旧写法:React.lazy 在 SSR 推挂起,整个 AISidePanel 被推进 hidden 分块,
+    // 首屏先看到骨架,必须等客户端执行 $RC/$RV 才显示真实面板。
+    const parts = read('src/components/chat/model-selector-parts.tsx')
+    expect(parts).not.toMatch(/React\.lazy\s*\(/)
+    expect(parts).toMatch(/dynamic\([\s\S]*brand-icon[\s\S]*ssr:\s*false/)
+    // 内置浏览器/后台标签页 rAF 暂停时,Next 流式替换仍需由低频定时器兜底完成
+    const layout = read('app/layout.tsx')
+    expect(layout).toMatch(/window\.\$RB/)
+    expect(layout).toMatch(/window\.\$RV\(b\)/)
+  })
+
   it('正文字体必须按 unicode-range 分片,不得回潮成单面单文件', () => {
     // 旧写法:Regular 单文件 988KB,页面出现一个汉字就整份下载(实测占切页新增下载的 72%)
     const css = read('app/globals.css')
