@@ -162,7 +162,7 @@ export function AiOrchestrationScreen() {
               },
             ]}
           >
-            <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
+            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
         {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}

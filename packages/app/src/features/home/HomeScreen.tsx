@@ -206,7 +206,7 @@ export function HomeScreen({
                   <ProgressBar
                     value={Math.round((firstProgress.progress ?? 0) * 100)}
                     height={HOME_PROGRESS_BAR_HEIGHT_PX}
-                    fillColor={tk.success.DEFAULT}
+                    fillColor={tk.success.deep}
                     style={styles.progressSpacing}
                   />
                   <Text style={styles.metaText}>

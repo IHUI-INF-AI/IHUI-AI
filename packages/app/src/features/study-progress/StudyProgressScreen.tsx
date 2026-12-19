@@ -101,7 +101,7 @@ export function StudyProgressScreen({
               <ProgressBar
                 value={c.progress}
                 radius={rnRadiusFor.panel}
-                fillColor={tk.success.DEFAULT}
+                fillColor={tk.success.deep}
                 style={styles.bar}
               />
               <Text style={styles.meta}>{c.progress}%</Text>

@@ -114,6 +114,7 @@ export function StudyPlanScreen({
               return (
                 <PressableCard
                   key={item.id}
+                  accessibilityRole="button"
                   style={styles.card}
                   onPress={() => onPressItem(item)}
                   colorScheme={colorScheme}
@@ -132,7 +133,7 @@ export function StudyPlanScreen({
                   <ProgressBar
                     value={clamped}
                     radius={rnRadiusFor.panel}
-                    fillColor={tk.success.DEFAULT}
+                    fillColor={tk.success.deep}
                     style={styles.progressBar}
                   />
                   <View style={styles.cardFoot}>
