@@ -64,6 +64,9 @@ const JS_BUNDLE_RE = /^(?:app|core|route|idle|head|tail)-[0-9a-f]{12}\.js$/
 const jsBundleCache = new Map()
 let jsBundleManifest = null
 let jsBundleCoreChunks = null
+// R46：蓝绿切换后到哨兵重建合并包前的空窗期内，旧清单仍保留路由键与动态模板，
+// 只用于给应用页做不依赖合并包的 HTML 瘦身（词库裁剪 + flight 外置），不再退回 933KB 原始页。
+let staleBundleRouteIndex = null
 // 第十轮：公开页关键 CSS 合并 + 剔除公开页字体覆盖后永远不会命中的纯 HarmonyOS 切片 @font-face 文件。
 const CSS_BUNDLE_DIR = process.env.IHUI_LOCAL_EDGE_CSS_BUNDLE_DIR || join(HERE, 'public-edge', 'css-bundles')
 const CSS_BUNDLE_PREFIX = '/__edge/css/'
@@ -435,6 +438,29 @@ function resolveBundleRouteKey(pathname) {
     for (const item of resolvers) {
       if (item && item.regex && item.regex.test(pathname)) return item.key
     }
+  }
+  return null
+}
+
+function captureStaleBundleRouteIndex(manifest) {
+  if (!manifest || !manifest.routes || typeof manifest.routes !== 'object') return
+  staleBundleRouteIndex = {
+    keys: new Set(Object.keys(manifest.routes)),
+    patterns: Array.isArray(manifest.patternResolvers) ? manifest.patternResolvers : [],
+  }
+}
+
+// 合并包清单因活跃构建刚切换而被判过期时，按旧清单的已知应用路由继续走 HTML 瘦身；
+// 单包改写函数本身在 jsBundleManifest 为空时都是原样返回，所以不会把脚本改坏。
+function staleAppBundleRoutePath(req) {
+  if (jsBundleManifest || !staleBundleRouteIndex) return null
+  if (req.method !== 'GET') return null
+  if (req.headers.authorization || req.headers.rsc || req.headers['next-router-state-tree'] ||
+      req.headers['next-router-prefetch'] || req.headers.purpose) return null
+  const pathname = String(req.url || '').split('?')[0]
+  if (staleBundleRouteIndex.keys.has(pathname)) return { pathname, key: pathname }
+  for (const item of staleBundleRouteIndex.patterns) {
+    if (item && item.regex && item.regex.test(pathname)) return { pathname, key: item.key }
   }
   return null
 }
@@ -1173,6 +1199,7 @@ function reloadEdgeManifestsForBuild() {
       if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
         console.log(`${new Date().toISOString()} js bundle manifest stale (builtAt=${jsBundleManifest.builtAt}) -> raw chunks until watcher rebuilds`)
       }
+      captureStaleBundleRouteIndex(jsBundleManifest)
       jsBundleCache.clear()
       jsBundleCoreChunks = null
       jsBundleManifest = null
@@ -3532,7 +3559,7 @@ function handle(req, res) {
     serveLogin(req, res, cacheKey, started)
     return
   }
-  const dynamicRoute = dynamicBundleRoutePath(req)
+  const dynamicRoute = dynamicBundleRoutePath(req) || staleAppBundleRoutePath(req)
   if (dynamicRoute) {
     serveDynamicBundleHtml(req, res, started, dynamicRoute)
     return

@@ -19200,7 +19200,16 @@
         "🎨 主題中心 50+ 套主題,一鍵切換視覺風格",
         "📚 知識庫 RAG 上線,文檔秒變智能問答"
       ],
-      "label": "公告"
+      "label": "最新動態",
+      "ariaLabel": "最新動態：公告、活動與產品上新",
+      "kinds": {
+        "update": "上新",
+        "activityLive": "活動",
+        "activitySoon": "預告",
+        "notice": "公告",
+        "warning": "提醒",
+        "maintenance": "維護"
+      }
     },
     "miniappModal": {
       "brand": "品牌",

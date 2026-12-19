@@ -19199,7 +19199,16 @@
         "🎨 Theme Center With 50+ Themes, One-Click Visual Style Switching",
         "📚 Knowledge Base RAG Launched: Instant Smart Q&A from Documents"
       ],
-      "label": "Announcement"
+      "label": "What's New",
+      "ariaLabel": "What's new: announcements, events and product updates",
+      "kinds": {
+        "update": "New",
+        "activityLive": "Event",
+        "activitySoon": "Soon",
+        "notice": "Notice",
+        "warning": "Alert",
+        "maintenance": "Maintenance"
+      }
     },
     "miniappModal": {
       "brand": "Brand",

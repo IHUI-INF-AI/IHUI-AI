@@ -19210,7 +19210,16 @@
         "🎨 主题中心 50+ 套主题，一键切换视觉风格",
         "📚 知识库 RAG 上线，文档秒变智能问答"
       ],
-      "label": "公告"
+      "label": "最新动态",
+      "ariaLabel": "最新动态：公告、活动与产品上新",
+      "kinds": {
+        "update": "上新",
+        "activityLive": "活动",
+        "activitySoon": "预告",
+        "notice": "公告",
+        "warning": "提醒",
+        "maintenance": "维护"
+      }
     },
     "miniappModal": {
       "brand": "品牌",

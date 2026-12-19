@@ -3145,6 +3145,15 @@
   animation: marquee-scroll 12s linear infinite;
 }
 
+/* 2026-12-19 首页「最新动态」播报条(公告/活动/上新):悬停暂停滚动,方便点开条目查看详情;
+   同一条目仍为 12s 一圈,与主跑马灯节奏一致。 */
+.animate-marquee-pausable {
+  animation: marquee-scroll 12s linear infinite;
+}
+.animate-marquee-pausable:hover {
+  animation-play-state: paused;
+}
+
 /* 营销首页:Hero 轮播底部进度条 */
 @keyframes hero-progress {
   from {

@@ -208,6 +208,7 @@
   - [ ] `USDT_ERC20_ADDRESS=`
   - [ ] `TRONGRID_API_KEY=`（可选，链上查询）
   - [ ] `ETHERSCAN_API_KEY=`（可选，链上查询）
+  - [ ] `ERC20_RPC_URL=`（推荐，免费公共节点，逗号分隔多个节点自动切换；配置后无需 Etherscan 密钥）
 
 ### 测试
 
