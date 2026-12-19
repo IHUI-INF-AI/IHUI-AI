@@ -140,6 +140,7 @@ export function HeaderSurface({
         inset > 0 && { marginHorizontal: inset },
       ]}
     >
+      {/* nested-surface-exempt: Android elevation 投影外框需自身铺卡面,内层为描边与裁剪同卡面 */}
       <View
         style={[
           styles.surface,

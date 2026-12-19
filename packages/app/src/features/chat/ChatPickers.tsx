@@ -170,11 +170,17 @@ export function ChatPickers({
                     {model.iconSrc ? (
                       <AppImage
                         source={{ uri: model.iconSrc }}
-                        style={styles.icon}
+                        style={[styles.icon, active ? styles.iconActive : null]}
                         resizeMode="cover"
                       />
                     ) : (
-                      <View style={[styles.icon, styles.iconFallback]}>
+                      <View
+                        style={[
+                          styles.icon,
+                          styles.iconFallback,
+                          active ? styles.iconActive : null,
+                        ]}
+                      >
                         <Text style={styles.iconGlyph}>{glyphFor(model.name || model.id)}</Text>
                       </View>
                     )}
@@ -185,7 +191,11 @@ export function ChatPickers({
                       >
                         {model.name || model.id}
                       </Text>
-                      {model.badge ? <Text style={styles.badge}>{model.badge}</Text> : null}
+                      {model.badge ? (
+                        <Text style={[styles.badge, active ? styles.badgeActive : null]}>
+                          {model.badge}
+                        </Text>
+                      ) : null}
                     </View>
                   </Tappable>
                 )
@@ -208,11 +218,17 @@ export function ChatPickers({
                     {agent.iconSrc ? (
                       <AppImage
                         source={{ uri: agent.iconSrc }}
-                        style={styles.icon}
+                        style={[styles.icon, active ? styles.iconActive : null]}
                         resizeMode="cover"
                       />
                     ) : (
-                      <View style={[styles.icon, styles.iconFallback]}>
+                      <View
+                        style={[
+                          styles.icon,
+                          styles.iconFallback,
+                          active ? styles.iconActive : null,
+                        ]}
+                      >
                         <Text style={styles.iconGlyph}>{glyphFor(agent.name)}</Text>
                       </View>
                     )}
@@ -359,6 +375,9 @@ function createStyles(tokens: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    iconActive: {
+      backgroundColor: tokens.surface.card,
+    },
     iconGlyph: {
       fontSize: ICON_SIZES.sm,
       lineHeight: rnType.body.lineHeight,
@@ -395,6 +414,9 @@ function createStyles(tokens: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tokens.text.medium,
+    },
+    badgeActive: {
+      backgroundColor: tokens.surface.card,
     },
     materialWrap: {
       flexGrow: 0,

@@ -63,6 +63,9 @@
  *      `bg-muted` 只许小块标签/头像底(px-2 py-0.5 档);确需保留写 `region-bg-exempt: <原因>`。
  *   R14(blocking)NativeWind 屏的水平留白统一走 `rnSpacingFor.pagePadX`(8dp),className 禁写
  *      `mx-4` / `px-4`(16dp)与页面内容容器错位;确需特例写 `page-gutter-exempt: <原因>`。
+ *   R15(blocking)嵌套同底色(2026-12-19 立):沿 JSX 祖先链找最近一个真正上色的面,
+ *      内层再铺同档 card / muted(卡里套同色卡、muted 里套 muted)导致边界消失即红;
+ *      行内写 `nested-surface-exempt: <原因>` 豁免(如 Android elevation 投影外框)。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -75,6 +78,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { selectFace, listFaceFiles, catBatch } from './lib/face-reader.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -265,6 +269,218 @@ export function extractInlineStyleObjects(src) {
     from = end + 1
   }
   return out
+}
+
+/**
+ * R15:嵌套同底色(2026-12-19 立)。
+ * 四层契约里 card 与 muted 是相邻两层,同一个面内再铺同档底色 ⇒ 边界直接消失
+ * (卡里再套一张同色卡、muted 块里再套 muted 块),看着就像"容器没边界/脏了一坨"。
+ * 判据:沿 JSX 祖先链找最近一个真正上色的面(transparent 不遮住更外层,不重置),
+ * 内层若铺了与最近祖先相同的 card/muted 即红;行内写 `nested-surface-exempt: <原因>` 豁免。
+ * 只认静态可判的 StyleSheet / 内联对象 / 三元分支;未知动态色按非令牌面截断,不猜。
+ */
+const NESTED_SURFACE_WAIVER_RE = /nested-surface-exempt\s*:/
+const NESTED_BASE_CARD_COMPONENTS = new Set(['BottomPops', 'Card'])
+const SURFACE_CLASSES = ['card', 'muted', 'bg', 'input', 'other', 'transparent']
+
+function nestedSurfaceSetOfText(text) {
+  const t = text.trim()
+  const out = new Set()
+  if (/^['"]transparent['"]$/.test(t) || /^['"]none['"]$/.test(t)) {
+    out.add('transparent')
+    return out
+  }
+  if (/cardSurface\s*\(/.test(t)) {
+    out.add('card')
+    return out
+  }
+  if (/\.surface\.card\b/.test(t)) out.add('card')
+  if (/\.surface\.muted\b/.test(t)) out.add('muted')
+  if (/\.surface\.bg\b/.test(t)) out.add('bg')
+  if (/\.surface\.inputBg\b/.test(t)) out.add('input')
+  if (out.size === 0) out.add('other')
+  return out
+}
+
+/**
+ * 返回 JSX 节点自身背景档集合;返回 null 表示这个 style 没写 backgroundColor(沿用祖先)。
+ * 集合里可能同时有 transparent(条件分支透明) ⇒ 由调用方决定是否与更外层祖先求并。
+ */
+function nestedSurfaceSetOfExpr(expr, sf, styleMap) {
+  if (!expr) return null
+  if (ts.isParenthesizedExpression(expr))
+    return nestedSurfaceSetOfExpr(expr.expression, sf, styleMap)
+  if (ts.isAsExpression(expr) || ts.isSatisfiesExpression(expr)) {
+    return nestedSurfaceSetOfExpr(expr.expression, sf, styleMap)
+  }
+  if (ts.isConditionalExpression(expr)) {
+    const a = nestedSurfaceSetOfExpr(expr.whenTrue, sf, styleMap)
+    const b = nestedSurfaceSetOfExpr(expr.whenFalse, sf, styleMap)
+    if (!a && !b) return null
+    const out = new Set()
+    for (const c of a || []) out.add(c)
+    for (const c of b || []) out.add(c)
+    return out
+  }
+  if (ts.isArrayLiteralExpression(expr)) {
+    let current = null
+    for (const el of expr.elements) {
+      if (ts.isSpreadElement(el)) continue
+      const c = nestedSurfaceSetOfExpr(el, sf, styleMap)
+      if (c) current = c
+    }
+    return current
+  }
+  if (ts.isPropertyAccessExpression(expr) && expr.expression.getText(sf) === 'styles') {
+    return styleMap.get(expr.name.text) || null
+  }
+  if (ts.isIdentifier(expr)) return styleMap.get(expr.text) || null
+  if (ts.isCallExpression(expr) && /cardSurface\s*$/.test(expr.expression.getText(sf))) {
+    return new Set(['card'])
+  }
+  if (ts.isObjectLiteralExpression(expr)) {
+    let found = false
+    let current = null
+    for (const p of expr.properties) {
+      if (ts.isSpreadAssignment(p)) {
+        if (/cardSurface\s*\(/.test(p.expression.getText(sf))) {
+          found = true
+          current = new Set(['card'])
+        }
+        continue
+      }
+      if (!ts.isPropertyAssignment(p)) continue
+      const name = ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : ''
+      if (name !== 'backgroundColor') continue
+      found = true
+      current = nestedSurfaceSetOfText(p.initializer.getText(sf))
+    }
+    return found ? current : null
+  }
+  if (ts.isStringLiteral(expr)) return nestedSurfaceSetOfText(expr.getText(sf))
+  return new Set(['other'])
+}
+
+function judgeNestedSurfaces(src, relPath = '') {
+  const findings = []
+  if (relPath && /\.ts$/i.test(relPath)) return findings
+  if (!/[<]/.test(src)) return findings
+  const sf = ts.createSourceFile(
+    'rn-surface.tsx',
+    src,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  )
+  const styleMap = new Map()
+  function visitStyles(n) {
+    if (
+      ts.isCallExpression(n) &&
+      /StyleSheet\.create$/.test(n.expression.getText(sf)) &&
+      n.arguments[0] &&
+      ts.isObjectLiteralExpression(n.arguments[0])
+    ) {
+      for (const p of n.arguments[0].properties) {
+        if (ts.isPropertyAssignment(p) && ts.isObjectLiteralExpression(p.initializer)) {
+          const key = p.name.getText(sf).replace(/^['"]|['"]$/g, '')
+          const c = nestedSurfaceSetOfExpr(p.initializer, sf, styleMap)
+          if (c) styleMap.set(key, c)
+        }
+      }
+    }
+    ts.forEachChild(n, visitStyles)
+  }
+  visitStyles(sf)
+  // 两遍:第二遍补上前面引用后定义/相互引用的样式键(函数返回的样式对象不在 StyleSheet.create 里时也能识别)
+  function collectPlainStyleObjects(n) {
+    if (
+      ts.isVariableDeclaration(n) &&
+      n.initializer &&
+      ts.isObjectLiteralExpression(n.initializer)
+    ) {
+      const c = nestedSurfaceSetOfExpr(n.initializer, sf, styleMap)
+      if (c) styleMap.set(n.name.getText(sf), c)
+    }
+    ts.forEachChild(n, collectPlainStyleObjects)
+  }
+  collectPlainStyleObjects(sf)
+
+  const lines = src.split('\n')
+  function walk(node, nearest, inAbsolute) {
+    let nextNearest = nearest
+    let nextAbsolute = inAbsolute
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const opening = ts.isJsxElement(node) ? node.openingElement : node
+      const tag = opening.tagName.getText(sf)
+      let own = null
+      let styleExpr = null
+      let hasSurfaceProp = false
+      for (const a of opening.attributes.properties) {
+        if (!ts.isJsxAttribute(a)) continue
+        if (a.name.getText(sf) === 'style' && a.initializer && ts.isJsxExpression(a.initializer)) {
+          styleExpr = a.initializer.expression
+        }
+        if (
+          a.name.getText(sf) === 'surface' &&
+          a.initializer &&
+          ts.isStringLiteral(a.initializer)
+        ) {
+          hasSurfaceProp = true
+          own = a.initializer.text === 'muted' ? new Set(['muted']) : null
+        }
+      }
+      if (styleExpr) own = nestedSurfaceSetOfExpr(styleExpr, sf, styleMap)
+      if (!own && !styleExpr && NESTED_BASE_CARD_COMPONENTS.has(tag.split('.')[0])) {
+        own = new Set(['card'])
+      }
+      if (styleExpr && /\bposition\s*:\s*['"]absolute['"]/.test(styleExpr.getText(sf))) {
+        nextAbsolute = true
+      }
+      if (hasSurfaceProp && /\bposition\s*:\s*['"]absolute['"]/.test(opening.getText(sf))) {
+        nextAbsolute = true
+      }
+      const ownPainted = own ? new Set([...own].filter((c) => c !== 'transparent')) : null
+      if (own) {
+        if (own.size === 0) {
+          nextNearest = nearest
+        } else if (own.has('transparent') && ownPainted.size > 0) {
+          nextNearest = new Set([...(nearest || []), ...ownPainted])
+        } else if (ownPainted.size > 0) {
+          nextNearest = ownPainted
+        } else {
+          nextNearest = nearest
+        }
+      }
+      if (
+        ownPainted &&
+        nearest &&
+        ownPainted.size > 0 &&
+        [...ownPainted].some((c) => (c === 'card' || c === 'muted') && nearest.has(c))
+      ) {
+        const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
+        const windowText = lines
+          .slice(Math.max(0, line - 4), Math.min(lines.length, line + 3))
+          .join('\n')
+        const waived = NESTED_SURFACE_WAIVER_RE.test(windowText)
+        if (!waived && !nextAbsolute) {
+          const same = [...ownPainted].find((c) => nearest.has(c))
+          findings.push({
+            line,
+            key: `<${tag}>`,
+            rule: 'R15',
+            detail: `同底色嵌套(${same} 里再铺 ${same}),内层容器应透明或换相邻层档`,
+          })
+        }
+      }
+    }
+    ts.forEachChild(node, (child) => {
+      if (ts.isJsxAttribute(child)) return
+      if (ts.isJsxExpression(child) && child.parent && ts.isJsxAttribute(child.parent)) return
+      walk(child, nextNearest, nextAbsolute)
+    })
+  }
+  walk(sf, null, false)
+  return findings
 }
 
 export function judgeSource(src, relPath = '') {
@@ -603,7 +819,8 @@ export function judgeSource(src, relPath = '') {
       const hasToken = (t) => tokens.includes(t)
       const hasCardBg = hasToken('bg-card')
       const hasCardBorder =
-        hasToken('border') && tokens.some((t) => /^border-line-(?:container|container-strong)$/.test(t))
+        hasToken('border') &&
+        tokens.some((t) => /^border-line-(?:container|container-strong)$/.test(t))
       if (hasCardBg && hasCardBorder && !/card-border-exempt\s*:/.test(windowText)) {
         blocking.push({
           line: i + 1,
@@ -632,6 +849,10 @@ export function judgeSource(src, relPath = '') {
         })
       }
     }
+  }
+
+  if (!isStub) {
+    for (const f of judgeNestedSurfaces(src, relPath)) blocking.push(f)
   }
 
   return { blocking, warn }
@@ -864,6 +1085,32 @@ function selfTest() {
     ['<Text className="px-4 pb-2 text-xs">x</Text>', 1, 0],
     ['<View className="px-2 pb-2" style={{ paddingHorizontal: rnSpacingFor.pagePadX }} />', 0, 0],
     ['<View className="px-4" /> // page-gutter-exempt: 全宽画布', 0, 0],
+    // R15(2026-12-19):嵌套同底色(最近绘底祖先 card/muted 同档)
+    [
+      'const x = (<View style={{ backgroundColor: tokens.surface.card }}><View style={{ backgroundColor: tokens.surface.card }} /></View>)',
+      1,
+      0,
+    ],
+    [
+      'const x = (<View style={{ backgroundColor: tokens.surface.muted }}><View style={{ backgroundColor: tokens.surface.muted }} /></View>)',
+      1,
+      0,
+    ],
+    [
+      'const x = (<View style={{ backgroundColor: tokens.surface.card }}><View style={{ backgroundColor: tokens.surface.muted }} /></View>)',
+      0,
+      0,
+    ],
+    [
+      'const x = (<View style={{ backgroundColor: tokens.surface.card }}><View style={{ backgroundColor: tokens.surface.card }} // nested-surface-exempt: 投影外框与裁剪内层同面\n /></View>)',
+      0,
+      0,
+    ],
+    [
+      'const x = (<BottomPops><View style={{ backgroundColor: tokens.surface.card }} /></BottomPops>)',
+      1,
+      0,
+    ],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -983,7 +1230,7 @@ function main() {
 
   if (blocking.length === 0) {
     console.log(
-      `[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带 / R10 卡片内次级块铺页底 / R11 弹层铺页底 / R12 className 静态卡描边 / R13 className 大块灰底 / R14 className 16dp 水平留白;${files.length} 个文件)`,
+      `[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带 / R10 卡片内次级块铺页底 / R11 弹层铺页底 / R12 className 静态卡描边 / R13 className 大块灰底 / R14 className 16dp 水平留白 / R15 嵌套同底色;${files.length} 个文件)`,
     )
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)

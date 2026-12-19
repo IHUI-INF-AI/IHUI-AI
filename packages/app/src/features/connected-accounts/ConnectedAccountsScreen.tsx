@@ -299,9 +299,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
-      // 列表行是卡片面(L2):原写 surface.bg 与页底同色,行在页面上等于没底,
-      // 圆角和内边距都白给;R6 立后这条会判红,按卡面收口。
-      backgroundColor: tk.surface.card,
+      // 行位于 card 卡面内:内部容器透明由外层卡面承载,不再同色叠 card。
+      backgroundColor: 'transparent',
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     platformName: {

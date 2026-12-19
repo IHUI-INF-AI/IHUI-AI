@@ -215,8 +215,8 @@ const styles = StyleSheet.create({
     width: rnGeometry.tapBox,
     height: rnGeometry.tapBox,
     borderRadius: rnRadiusFor.popover,
-    // 底弹底座已是 card 卡面:图标托取 muted 弱底,不再与弹层同色。
-    backgroundColor: tokens.surface.muted,
+    // 主入口行 heroItem 本身是 muted 弱底:图标托改用 card 反衬,不与外层同色。
+    backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',
   },

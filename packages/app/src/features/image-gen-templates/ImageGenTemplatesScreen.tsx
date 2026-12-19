@@ -359,7 +359,7 @@ function createStyles(tk: AppThemeTokens) {
     sheetContentBox: {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.muted,
       maxHeight: 260,
     },
     sheetContent: {

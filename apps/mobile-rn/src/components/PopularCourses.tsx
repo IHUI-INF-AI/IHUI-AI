@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 
 /**
@@ -25,7 +25,7 @@ import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
  *   - 禁止硬编码颜色/尺寸,类型零 any
  */
 import { tokens, currentRnTheme } from '../theme/active-tokens'
-import { MoreLink, SegmentedTabs } from '@ihui/rn-app'
+import { CourseCard, MoreLink, SegmentedTabs } from '@ihui/rn-app'
 import { useTabSelection } from '../hooks/use-tab-selection'
 import {
   FlatList,
@@ -36,8 +36,6 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { Avatar, badgeTextStyle, badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
-import { BookOpen } from 'lucide-react-native'
 // 卡宽按应用框架实际宽(430 壳)取而非视口宽(2026-10-15 修溢出):web 预览 #root 被壳约束
 // 430,useWindowDimensions 返回整窗 ~586 → 双卡行按 562 算总宽超壳被 #root 裁掉右侧一张;
 // 原生无 #root 回退窗口宽行为不变(与 SearchOverlay/ProfileScreen 同轨)。
@@ -81,7 +79,6 @@ const CONTAINER_PADDING = rnSpacing.none
 const PAGE_GUTTER = HOME_PAGE_GUTTER_X_PX
 const GRID_GAP = rnSpacingFor.cardGap
 const THUMB_HEIGHT = 100
-const DEFAULT_BOOK_ICON = BookOpen
 
 /** 双 Tab(对齐原项目 popular-courses-tab:爆款入门 / 爆款精选) */
 const COURSE_TAB_KEYS: ReadonlyArray<string> = [
@@ -91,62 +88,6 @@ const COURSE_TAB_KEYS: ReadonlyArray<string> = [
 
 function keyExtractor(item: PopularCourse): string {
   return item.id
-}
-
-interface CourseCardProps {
-  item: PopularCourse
-  width: number
-  onPress?: (id: string) => void
-}
-
-function CourseCard({ item, width, onPress }: CourseCardProps): React.JSX.Element {
-  const { t } = useI18n()
-  const showFree = item.isFree
-  const showVip = item.isVip
-
-  return (
-    <Tappable onPress={() => onPress?.(item.id)} style={[styles.card, { width }]}>
-      {/* 缩略图区 + VIP 角标 */}
-      <View style={styles.thumb}>
-        <DEFAULT_BOOK_ICON size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
-        {showVip ? (
-          <View style={styles.vipBadge}>
-            <Text style={styles.vipBadgeText}>VIP</Text>
-          </View>
-        ) : null}
-      </View>
-
-      {/* 文字区 */}
-      <View style={styles.info}>
-        <Text style={styles.title} numberOfLines={2}>
-          {item.title}
-        </Text>
-
-        {/* 讲师行:头像 + 讲师名 + 课时数 */}
-        <View style={styles.instructorRow}>
-          <Avatar size={'xs'} name={item.instructor} textColor={tokens.text.primary} />
-          <Text style={styles.instructorName} numberOfLines={1}>
-            {item.instructor}
-          </Text>
-          <Text style={styles.lessonCount} numberOfLines={1}>
-            {t('popularCourses.lessonsCount', { n: item.lessons })}
-          </Text>
-        </View>
-
-        {/* 价格行:价格 + 学习人数 */}
-        <View style={styles.priceRow}>
-          {showFree ? (
-            <Text style={styles.priceFree}>{t('common.free')}</Text>
-          ) : (
-            <Text style={styles.pricePaid}>¥{item.price}</Text>
-          )}
-          <Text style={styles.studentCount} numberOfLines={1}>
-            {t('popularCourses.enrolled', { n: item.studentCount })}
-          </Text>
-        </View>
-      </View>
-    </Tappable>
-  )
 }
 
 export default function PopularCourses({
@@ -169,7 +110,21 @@ export default function PopularCourses({
   const activeCourses = selectedTab === 0 ? courses : (featuredCourses ?? courses)
 
   const renderItem: ListRenderItem<PopularCourse> = ({ item }) => (
-    <CourseCard item={item} width={cardWidth} onPress={onPress} />
+    <CourseCard
+      coverHeight={THUMB_HEIGHT}
+      title={item.title}
+      lecturer={item.instructor}
+      lecturerMeta={t('popularCourses.lessonsCount', { n: item.lessons })}
+      showLecturerAvatar
+      price={item.isFree ? 0 : Math.round(item.price * 100)}
+      enrollCount={item.studentCount}
+      enrollText={t('popularCourses.enrolled', { n: item.studentCount })}
+      isFree={item.isFree}
+      isVip={item.isVip}
+      colorScheme={currentRnTheme()}
+      style={{ width: cardWidth }}
+      onPress={onPress ? () => onPress(item.id) : undefined}
+    />
   )
 
   return (
@@ -259,71 +214,6 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: rnSpacingFor.cardGap,
-  },
-  card: {
-    ...cardSurface(tokens),
-    overflow: 'hidden',
-  },
-  thumb: {
-    width: '100%',
-    height: THUMB_HEIGHT,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  vipBadge: {
-    ...badgeBox,
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    backgroundColor: tokens.brand.cta,
-  },
-  vipBadgeText: {
-    ...badgeTextStyle,
-    color: tokens.brand.ctaForeground,
-  },
-  info: {
-    paddingTop: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.none,
-  },
-  title: {
-    fontSize: rnType.body.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
-  instructorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    marginTop: rnSpacing.xs,
-  },
-  instructorName: {
-    fontSize: rnType.label.size,
-    color: tokens.text.secondary,
-  },
-  lessonCount: {
-    fontSize: rnType.label.size,
-    color: tokens.text.medium,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: rnSpacing.sm,
-  },
-  pricePaid: {
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.success.deepText,
-  },
-  priceFree: {
-    fontSize: rnType.body.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.secondary,
-  },
-  studentCount: {
-    fontSize: rnType.caption.size,
-    color: tokens.text.medium,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -5,6 +5,7 @@
 import { formatRating } from './card-rating'
 import {
   FONT_WEIGHTS,
+  ICON_SIZES,
   rnHue,
   rnHueTintOnly,
   rnSpacing,
@@ -15,35 +16,47 @@ import {
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { BookOpen } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
 import { formatCompactCount, formatPriceCny } from '@ihui/shared/utils/format'
 export interface CourseCardProps {
-  /** 封面 URL */
-  cover: string
+  /** 封面 URL(缺省渲染课程占位底色 + 图标) */
+  cover?: string
   title: string
   /** 讲师 */
   lecturer: string
+  /** 讲师名后的补充信息(课时数等,可选) */
+  lecturerMeta?: string
+  /** 讲师行显示头像(默认 false,沿用「讲师 · 姓名」) */
+  showLecturerAvatar?: boolean
   /** 价格(单位:分) */
   price: number
   /** 报名人数 */
   enrollCount: number
+  /** 报名人数文案覆盖(调用方本地化时使用) */
+  enrollText?: string
   /** 课程描述(2 行截断) */
   description?: string
   /** 难度等级 */
   level?: 'beginner' | 'intermediate' | 'advanced'
   /** 是否免费(若 true 显示"免费"标签,优先于 price) */
   isFree?: boolean
+  /** 是否 VIP 课程(封面右上角显示 VIP 角标) */
+  isVip?: boolean
   /** 评分 */
   rating?: number
   /** 标签 */
   tags?: string[]
+  /** 封面高度(默认 128) */
+  coverHeight?: number
   /** 底部 slot(用于报名按钮等) */
   footer?: ReactNode
   onPress?: () => void
   colorScheme?: 'light' | 'dark'
+  style?: StyleProp<ViewStyle>
 }
 
 const FREE_TINT = rnHueTintOnly.green.tintStrong
@@ -66,16 +79,22 @@ export function CourseCard({
   cover,
   title,
   lecturer,
+  lecturerMeta,
+  showLecturerAvatar,
   price,
   enrollCount,
+  enrollText,
   description,
   level,
   isFree,
+  isVip,
   rating,
   tags,
+  coverHeight = 128,
   footer,
   onPress,
   colorScheme = 'light',
+  style,
 }: CourseCardProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -92,12 +111,25 @@ export function CourseCard({
 
   const inner = (
     <Fragment>
-      <AppImage
-        source={{ uri: cover }}
-        style={styles.cover}
-        resizeMode="cover"
-        accessibilityLabel={title}
-      />
+      <View style={[styles.coverBox, { height: coverHeight }]}>
+        {cover ? (
+          <AppImage
+            source={{ uri: cover }}
+            style={styles.cover}
+            resizeMode="cover"
+            accessibilityLabel={title}
+          />
+        ) : (
+          <View style={styles.coverPlaceholder}>
+            <BookOpen size={ICON_SIZES['4xl']} color={tk.text.secondary} />
+          </View>
+        )}
+        {isVip ? (
+          <View style={styles.vipBadge}>
+            <Text style={styles.vipBadgeText}>VIP</Text>
+          </View>
+        ) : null}
+      </View>
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={2}>
           {title}
@@ -108,7 +140,13 @@ export function CourseCard({
           </Text>
         ) : null}
         <View style={styles.metaRow}>
-          <Text style={styles.lecturer}>讲师 · {lecturer}</Text>
+          {showLecturerAvatar ? (
+            <Avatar size="xs" name={lecturer} textColor={tk.text.primary} />
+          ) : null}
+          <Text style={styles.lecturer} numberOfLines={1}>
+            {showLecturerAvatar ? lecturer : `讲师 · ${lecturer}`}
+          </Text>
+          {lecturerMeta ? <Text style={styles.lecturerMeta}>{lecturerMeta}</Text> : null}
           {level ? (
             <View style={styles.levelBadge}>
               <Text style={styles.levelText}>{levelLabel(level)}</Text>
@@ -129,7 +167,9 @@ export function CourseCard({
         ) : null}
         <View style={styles.footerRow}>
           {priceNode}
-          <Text style={styles.enroll}>{formatCompactCount(enrollCount)} 报名</Text>
+          <Text style={styles.enroll} numberOfLines={1}>
+            {enrollText ?? `${formatCompactCount(enrollCount)} 报名`}
+          </Text>
         </View>
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </View>
@@ -145,12 +185,12 @@ export function CourseCard({
       // 相同的盒子 —— 两条分支本来就同用 styles.card。
       <Pressable accessibilityRole="button" onPress={onPress}>
         {({ pressed }) => (
-          <View style={[styles.card, pressed ? styles.pressed : null]}>{inner}</View>
+          <View style={[styles.card, style, pressed ? styles.pressed : null]}>{inner}</View>
         )}
       </Pressable>
     )
   }
-  return <View style={styles.card}>{inner}</View>
+  return <View style={[styles.card, style]}>{inner}</View>
 }
 
 function createStyles(tk: AppThemeTokens) {
@@ -160,7 +200,21 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     pressed: { opacity: 0.6 },
-    cover: { width: '100%', height: 128, backgroundColor: tk.surface.muted },
+    coverBox: { width: '100%', backgroundColor: tk.surface.muted, overflow: 'hidden' },
+    cover: { width: '100%', height: '100%' },
+    coverPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    vipBadge: {
+      ...badgeBox,
+      position: 'absolute',
+      top: rnSpacing.xs,
+      right: rnSpacing.xs,
+      backgroundColor: tk.brand.cta,
+    },
+    vipBadgeText: {
+      ...rnType.badge,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.ctaForeground,
+    },
     body: { padding: rnSpacingFor.cardPad, gap: rnSpacing.sm },
     title: {
       fontSize: rnType.subtitle.size,
@@ -175,9 +229,15 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexWrap: 'wrap' },
     lecturer: {
+      flexShrink: 1,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
+    },
+    lecturerMeta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
     },
     levelBadge: {
       ...badgeBox,

@@ -207,6 +207,7 @@ function createStyles(tk: AppThemeTokens) {
     statsRow: { flexDirection: 'row', gap: rnSpacing.md },
     statCard: {
       ...cardSurface(tk),
+      backgroundColor: tk.surface.muted,
       flex: 1,
       alignItems: 'center',
       paddingHorizontal: rnSpacing.md,

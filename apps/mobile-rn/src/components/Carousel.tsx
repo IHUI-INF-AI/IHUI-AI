@@ -356,7 +356,12 @@ export default function Carousel({
                 }
                 markSourceLoaded(slideKey(item.img))
               }}
-              style={{ width: slideWidth, height, resizeMode: 'cover', backgroundColor: tokens.surface.card }}
+              style={{
+                width: slideWidth,
+                height,
+                resizeMode: 'cover',
+                backgroundColor: tokens.surface.muted,
+              }}
             />
             {/* course 变体:底部叠加课程标题 + 价格/免费(与小程序端同一语义槽位) */}
             {variant === 'course' && courseMeta?.[index] ? (

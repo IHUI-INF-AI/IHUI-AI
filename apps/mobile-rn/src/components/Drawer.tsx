@@ -436,7 +436,8 @@ function SwipeableConversationItem({
         <Tappable
           className="flex-row items-center rounded-md active:opacity-60"
           style={{
-            backgroundColor: selected ? tokens.surface.muted : tokens.surface.card,
+            // 外层行壳已是 card 卡面:静息透明,选中态用 muted 反衬,不再同色叠 card。
+            backgroundColor: selected ? tokens.surface.muted : 'transparent',
             // 圆角必须与容器同值:NativeWind 的 rounded-md 在 RN 端是 5.25dp,
             // 比容器 6dp 小,底层红/粉删除键的底色就会从四个角漏出来(1.31.0 实拍可见粉边)
             borderRadius: rnRadiusFor.control,
@@ -1431,7 +1432,10 @@ export function Drawer(props: DrawerProps) {
                     {batchMode ? (
                       <View
                         className="mx-2.5 mt-2 rounded-md p-2"
-                        style={{ backgroundColor: tokens.surface.card }}
+                        style={{
+                          backgroundColor:
+                            tokens.surface.muted /* region-bg-exempt: 历史对话卡内批处理工具条 */,
+                        }}
                       >
                         <Text
                           style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}

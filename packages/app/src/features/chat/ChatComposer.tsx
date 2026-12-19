@@ -611,7 +611,6 @@ function createStyles(tk: AppThemeTokens) {
     filePlaceholder: {
       width: '100%',
       height: '100%',
-      backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
       padding: rnSpacing.xs,

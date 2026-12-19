@@ -424,7 +424,6 @@ function createStyles(tk: AppThemeTokens) {
     fileVideoPlaceholder: {
       width: '100%',
       height: '100%',
-      backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
       padding: rnSpacing.xs,
@@ -437,7 +436,6 @@ function createStyles(tk: AppThemeTokens) {
     fileDocPlaceholder: {
       width: '100%',
       height: '100%',
-      backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
       padding: rnSpacing.xs,

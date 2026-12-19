@@ -630,7 +630,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    pressedSoft: { backgroundColor: tk.surface.muted },
+    pressedSoft: { opacity: 0.7 },
     countLine: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

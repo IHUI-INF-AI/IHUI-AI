@@ -268,7 +268,7 @@ function makeStyles() {
       ...badgeBox,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.line.danger,
-      backgroundColor: tokens.surface.card,
+      backgroundColor: tokens.surface.muted,
     },
     overdueText: {
       fontSize: rnType.badge.size,
