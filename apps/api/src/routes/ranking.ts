@@ -142,7 +142,7 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
   // GET /lists — 榜单列表（返回各榜单元信息，供前端选择展示）
   server.get('/lists', async (_request, reply) => {
     const lists = [
-      { key: 'users', name: '用户积分榜', periods: ['day', 'week', 'month', 'total'] },
+      { key: 'users', name: '用户智汇值榜', periods: ['day', 'week', 'month', 'total'] },
       { key: 'agents', name: '智能体热度榜', periods: ['total'] },
       { key: 'courses', name: '课程人气榜', periods: ['total'] },
     ]

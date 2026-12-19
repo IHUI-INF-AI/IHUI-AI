@@ -576,7 +576,7 @@ export function renderWelcomeEmail(input: WelcomeEmailInput): DispatchEmail {
       bodyHtml: body,
       button: { href: `${origin}/dashboard`, label: '进入控制台 →' },
     }),
-    text: `欢迎入列,${input.nickname}。账号已创建,初始积分 +${input.initCredits}。进入控制台:${origin}/dashboard`,
+    text: `欢迎入列,${input.nickname}。账号已创建,初始智汇值 +${input.initCredits}。进入控制台:${origin}/dashboard`,
   }
 }
 
