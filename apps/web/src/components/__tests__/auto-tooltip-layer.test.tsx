@@ -216,5 +216,40 @@ describe('AutoTooltipLayer 全局自动提示', () => {
     })
     expect(screen.getByRole('tooltip').textContent).toContain('这是一个被截断的完整标题文本')
   })
+
+  it('无 aria-label 的纯图标按钮按 lucide 图标类名兜底提示', () => {
+    const { container } = render(
+      <div>
+        <button type="button">
+          <svg className="lucide lucide-trash-2" aria-hidden="true" />
+        </button>
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const button = container.querySelector('button') as HTMLButtonElement
+    mockRect(button)
+    fireEvent.pointerOver(button, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(screen.getByRole('tooltip').textContent).toContain('删除')
+  })
+
+  it('显式 aria-label 优先于图标类名兜底', () => {
+    render(
+      <div>
+        <button type="button" aria-label="删除备份记录">
+          <svg className="lucide lucide-trash-2" aria-hidden="true" />
+        </button>
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const button = screen.getByRole('button', { name: '删除备份记录' })
+    mockRect(button)
+    fireEvent.pointerOver(button, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(screen.getByRole('tooltip').textContent).toContain('删除备份记录')
+  })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -10,7 +10,19 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useConfirm } from '@/hooks/use-confirm'
 import { Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
-import { Card, CardContent, Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, TapTarget, Textarea } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  Button,
+  Input,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  TapTarget,
+  Textarea,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ListPager, PageShell } from '@/components/common'
@@ -417,7 +429,14 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
         <div className="space-y-3">
           <div className="flex items-center gap-1">
             {Array.from({ length: 5 }).map((_, i) => (
-              <button key={i} type="button" onClick={() => setScore(i + 1)} className="p-0.5">
+              <button
+                key={i}
+                type="button"
+                aria-label={`评分 ${i + 1} 星`}
+                aria-pressed={score === i + 1}
+                onClick={() => setScore(i + 1)}
+                className="p-0.5"
+              >
                 <Star
                   className={cn(
                     'h-6 w-6',

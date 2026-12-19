@@ -366,6 +366,109 @@ function explicitAriaLabelOf(element: Element): string {
   return ''
 }
 
+/**
+ * 纯图标控件没有显式 aria-label 时的兜底文案:按 lucide 图标类名映射到常见中文动作,
+ * 让全站未手写可访问名的图标按钮也能出现统一提示(显式 aria-label / 可见文字始终优先)。
+ */
+const AUTO_TOOLTIP_ICON_LABELS: Record<string, string> = {
+  send: '发送',
+  trash: '删除',
+  'trash-2': '删除',
+  pencil: '编辑',
+  edit: '编辑',
+  'edit-2': '编辑',
+  'edit-3': '编辑',
+  'square-pen': '编辑',
+  plus: '新增',
+  'refresh-cw': '刷新',
+  'refresh-ccw': '刷新',
+  reply: '回复',
+  search: '搜索',
+  copy: '复制',
+  x: '关闭',
+  power: '切换启用状态',
+  'chevron-left': '上一页',
+  'chevron-right': '下一页',
+  'chevron-up': '上一项',
+  'chevron-down': '下一项',
+  'arrow-left': '返回',
+  'arrow-right': '前往',
+  star: '收藏',
+  eye: '预览',
+  'eye-off': '隐藏',
+  image: '查看图片',
+  ellipsis: '更多',
+  'more-horizontal': '更多',
+  'more-vertical': '更多',
+  settings: '设置',
+  filter: '筛选',
+  download: '下载',
+  upload: '上传',
+  'external-link': '在新窗口打开',
+  check: '确认',
+  'check-circle': '已完成',
+  'circle-alert': '警告',
+  'triangle-alert': '警告',
+  info: '信息',
+  'circle-help': '帮助',
+  play: '开始',
+  pause: '暂停',
+  square: '停止',
+  calendar: '日历',
+  clock: '时间',
+  link: '复制链接',
+  folder: '文件夹',
+  'folder-open': '打开文件夹',
+  'file-text': '文件',
+  user: '用户',
+  users: '成员',
+  bell: '通知',
+  lock: '锁定',
+  unlock: '解锁',
+  save: '保存',
+  'share-2': '分享',
+  'maximize-2': '全屏',
+  'minimize-2': '退出全屏',
+  'zoom-in': '放大',
+  'zoom-out': '缩小',
+  'rotate-cw': '旋转',
+  'rotate-ccw': '旋转',
+  menu: '菜单',
+  'grip-vertical': '拖动排序',
+  pin: '置顶',
+  tag: '标签',
+  bookmark: '收藏',
+  paperclip: '附件',
+  mic: '语音输入',
+  'volume-2': '音量',
+  'volume-x': '静音',
+  wifi: '网络',
+  globe: '语言',
+  code: '代码',
+  terminal: '终端',
+  bug: '调试',
+  wrench: '工具',
+  'sliders-horizontal': '调节',
+  'layout-grid': '网格视图',
+  list: '列表视图',
+  'columns-2': '分栏视图',
+  'book-open': '文档',
+  'message-square': '消息',
+}
+
+/** 从控件内 lucide 图标的 class 推断提示文案;识别不到返回空串 */
+function iconClassLabelOf(element: Element): string {
+  const svg = element.matches('svg') ? element : element.querySelector('svg')
+  if (!svg) return ''
+  const className = svg.getAttribute('class') ?? ''
+  for (const token of className.split(/\s+/)) {
+    if (!token.startsWith('lucide-')) continue
+    const label = AUTO_TOOLTIP_ICON_LABELS[token.slice('lucide-'.length)]
+    if (label) return label
+  }
+  return ''
+}
+
 /** 给 sr-only / 图片 alt 等视觉隐藏但语义存在的文本兜底(交互控件的可访问名) */
 function accessibleLabelOf(element: Element): string {
   const explicit = explicitAriaLabelOf(element)
@@ -376,7 +479,9 @@ function accessibleLabelOf(element: Element): string {
     element.querySelector('img[alt]')?.getAttribute('alt') ?? '',
   )
   if (imageAlt) return imageAlt
-  return collapseAutoTooltipText(element.textContent ?? '')
+  const semanticText = collapseAutoTooltipText(element.textContent ?? '')
+  if (semanticText) return semanticText
+  return iconClassLabelOf(element)
 }
 
 /**
