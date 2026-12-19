@@ -4,10 +4,27 @@
 
 'use client'
 
-import { Copy, Layers, Trash2, X } from 'lucide-react'
+import { Copy, Layers, Lock, Palette, Trash2, Unlock, X } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
-import { getCanvasNodeSpec, useCanvasStoreState, type CanvasNode } from '@ihui/shared/canvas'
+import {
+  canvasInputPortsOf,
+  canvasOutputPortsOf,
+  getCanvasNodeSpec,
+  useCanvasStoreState,
+  type CanvasNode,
+  type CanvasNodeAccent,
+} from '@ihui/shared/canvas'
 import { useCanvasWorkbench } from './canvas-context'
+import { Tooltip } from '@/components/feedback'
+
+const ACCENT_OPTIONS: readonly { value: CanvasNodeAccent; label: string; dot: string }[] = [
+  { value: 'neutral', label: '中性', dot: 'bg-muted-foreground' },
+  { value: 'blue', label: '蓝色', dot: 'bg-sky-500' },
+  { value: 'green', label: '绿色', dot: 'bg-emerald-500' },
+  { value: 'amber', label: '琥珀', dot: 'bg-amber-500' },
+  { value: 'red', label: '红色', dot: 'bg-rose-500' },
+  { value: 'purple', label: '紫色', dot: 'bg-violet-500' },
+]
 
 export interface CanvasInspectorProps {
   node: CanvasNode
@@ -31,6 +48,9 @@ export function CanvasInspector({
   const edges = state.doc.edges
   const inCount = edges.filter((edge) => edge.target === node.id).length
   const outCount = edges.filter((edge) => edge.source === node.id).length
+  const inputPorts = canvasInputPortsOf(node.type)
+  const outputPorts = canvasOutputPortsOf(node.type)
+  const locked = Boolean(node.locked)
 
   return (
     <aside
@@ -39,7 +59,13 @@ export function CanvasInspector({
     >
       <div className="mb-2 flex items-center justify-between">
         <span className="text-label font-medium">节点属性</span>
-        <Button type="button" size="icon-sm" variant="icon-muted" aria-label="关闭属性面板" onClick={onClose}>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="icon-muted"
+          aria-label="关闭属性面板"
+          onClick={onClose}
+        >
           <X className="h-4 w-4" />
         </Button>
       </div>
@@ -62,6 +88,7 @@ export function CanvasInspector({
           <Input
             type="number"
             min={spec.minWidth}
+            disabled={locked}
             value={Math.round(node.width)}
             onFocus={beginEdit}
             onBlur={endEdit}
@@ -76,6 +103,7 @@ export function CanvasInspector({
           <Input
             type="number"
             min={spec.minHeight}
+            disabled={locked}
             value={Math.round(node.height)}
             onFocus={beginEdit}
             onBlur={endEdit}
@@ -93,6 +121,63 @@ export function CanvasInspector({
         <div>上游连线: {inCount}</div>
         <div>下游连线: {outCount}</div>
       </div>
+
+      <div className="mb-3 rounded-md bg-muted/30 p-2 text-size-caption text-muted-foreground">
+        <div className="mb-1 flex items-center gap-1 text-foreground">
+          <Palette className="h-3.5 w-3.5" />
+          强化标识
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="节点强调色">
+          {ACCENT_OPTIONS.map((option) => {
+            const active = (node.accent ?? 'neutral') === option.value
+            return (
+              <Tooltip key={option.value} content={option.label}>
+                <button
+                  type="button"
+                  aria-label={`强调色 ${option.label}`}
+                  aria-pressed={active}
+                  onClick={() =>
+                    store.updateNode(node.id, { accent: option.value }, { history: true })
+                  }
+                  className={`inline-flex h-5 w-5 items-center justify-center rounded-md border ${
+                    active ? 'border-line-focus' : 'border-line-container'
+                  }`}
+                >
+                  <span className={`h-2.5 w-2.5 rounded-full ${option.dot}`} />
+                </button>
+              </Tooltip>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="mb-3 rounded-md bg-muted/30 p-2 text-size-caption text-muted-foreground">
+        <div className="mb-1 text-foreground">端口</div>
+        <div>
+          输入:{' '}
+          {inputPorts.length === 0
+            ? '无'
+            : inputPorts.map((port) => `${port.label}(${port.dataType})`).join('、')}
+        </div>
+        <div>
+          输出:{' '}
+          {outputPorts.length === 0
+            ? '无'
+            : outputPorts.map((port) => `${port.label}(${port.dataType})`).join('、')}
+        </div>
+      </div>
+
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="mb-3 w-full"
+        aria-pressed={locked}
+        onClick={() => store.updateNode(node.id, { locked: !locked }, { history: true })}
+      >
+        {locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+        <span>{locked ? '解除锁定' : '锁定节点位置'}</span>
+      </Button>
 
       <div className="grid grid-cols-2 gap-1.5">
         <Button type="button" size="sm" variant="outline" onClick={onDuplicate}>
