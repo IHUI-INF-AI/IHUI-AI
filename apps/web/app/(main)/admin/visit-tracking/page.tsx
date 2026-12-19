@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { bizDaysAgoKey } from '@/lib/biz-day'
+import { bizDaysAgoKey as daysAgo } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, Eye, Loader2, MapPin, RefreshCw, Search, Users } from 'lucide-react'
 import { eduApi, buildQs } from '@/lib/edu'
@@ -93,11 +93,6 @@ const PLATFORM_BADGE_CLASS: Record<PageUsageRow['platform'], string> = {
   rn: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
   mp: 'bg-green-500/10 text-green-700 dark:text-green-400',
   ex: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
-}
-
-function daysAgo(n: number): string {
-  // 业务日(Asia/Shanghai):与后端聚合同口径,见 lib/biz-day。
-  return bizDaysAgoKey(n)
 }
 
 const inputCls =
