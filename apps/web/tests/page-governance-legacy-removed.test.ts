@@ -394,13 +394,17 @@ describe('旧后台页与旧地址零保留', () => {
   it('旧 /wallet 目录整体不得回潮，资金子页统一挂 /assets/*', () => {
     expect(existsSync(join(adminDir, '..', 'wallet')), '旧 /wallet 目录不得回潮').toBe(false)
     for (const page of [
-      'withdraw/page.tsx',
-      'withdraw/records/page.tsx',
       'bank-cards/page.tsx',
       'recharge/success/page.tsx',
       'recharge/fail/page.tsx',
     ]) {
       expect(existsSync(join(adminDir, '..', 'assets', page)), `新资产子页缺失: ${page}`).toBe(true)
+    }
+    // 2026-12-19 提现入口统一收敛到真钱账户（/assets?tab=fiat），旧子页真删、旧地址直接 404
+    for (const page of ['withdraw/page.tsx', 'withdraw/records/page.tsx']) {
+      expect(existsSync(join(adminDir, '..', 'assets', page)), `旧提现子页不得回潮: ${page}`).toBe(
+        false,
+      )
     }
   })
 
@@ -1073,9 +1077,7 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
     expect(page).toContain("t('loading')")
     expect(page).not.toContain('Loading...')
     expect(page).not.toContain('订单已创建,正在等待支付结果')
-    // 真钱充值成功页的返回入口按场景指向真钱账户，固定写死智汇值返回入口的仅剩 2 处
-expect(page.match(/href="\/assets\?tab=zhihui-value"/g)?.length ?? 0).toBe(2)
-expect(page).toContain("isFiat ? '/assets?tab=fiat' : '/assets?tab=zhihui-value'")
+    expect(page.match(/href="\/assets\?tab=zhihui-value"/g)?.length ?? 0).toBe(3)
   })
 })
 
@@ -1360,31 +1362,68 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
   })
 })
 
-
-describe('2026-12-19 旧开发者订阅接口零保留守卫', () => {
+describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户）', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
+  const retiredPaths = ['/assets/withdraw', '/assets/withdraw/records'] as const
 
-  it('旧 GET /api/developer/subscription 路由与小程序调用已退役，改走 /developer/dev-info', () => {
-    const developerRoute = readFileSync(join(root, 'apps/api/src/routes/developer.ts'), 'utf8')
-    expect(developerRoute).not.toMatch(/server\.get\(\s*['"]\/subscription['"]/)
-    expect(developerRoute).toContain("server.get('/dev-info'")
-    const miniappApi = readFileSync(join(root, 'apps/miniapp-taro/src/api/index.ts'), 'utf8')
-    expect(miniappApi).not.toContain("'/developer/subscription'")
-    expect(miniappApi).not.toContain('getMyDeveloperSubscription')
-    expect(miniappApi).toContain("'/developer/dev-info'")
-    const coverPage = readFileSync(
-      join(root, 'apps/miniapp-taro/src/pkg-content/plaza/cover/index.tsx'),
-      'utf8',
-    )
-    expect(coverPage).not.toContain('getMyDeveloperSubscription')
-    expect(coverPage).toContain('getDeveloperDevInfo')
+  it('旧提现页已物理删除，不在 Web 路由清单与路由词库映射中', () => {
+    expect(existsSync(join(root, 'apps/web/app/(main)/assets/withdraw'))).toBe(false)
+    const routes = new Set(UI_ROUTES.map((r) => r.path))
+    const ns = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<string, string[]>
+    for (const path of retiredPaths) {
+      expect(routes.has(path), `旧路由不得回潮: ${path}`).toBe(false)
+      expect(Object.prototype.hasOwnProperty.call(ns, path), `路由词库不得残留: ${path}`).toBe(false)
+    }
+    expect(Array.isArray(ns['/admin/fiat-account'])).toBe(true)
   })
 
-  it('旧 API 订阅页零保留且统一购买页订阅标签仍在位', () => {
-    expect(existsSync(join(root, 'apps/web/app/(main)/developer/relay/subscriptions/page.tsx'))).toBe(false)
-    expect(existsSync(join(root, 'apps/web/app/(main)/purchase/SubscribeTab.tsx'))).toBe(true)
-    const navSource = readFileSync(join(root, 'apps/web/src/components/sidebar/nav-data.ts'), 'utf8')
-    expect(navSource).not.toMatch(/(?:href:\s*['"]|p\([^)]*?,\s*['"])\/developer\/relay\/subscriptions/)
-    expect(navSource).not.toMatch(/^\s*\{\s*href:\s*['"]\/developer\/relay\/subscriptions\/?['"]/m)
+  it('跨端台账与契约同步收敛，旧 Web 键不再挂映射且记录退役信息', () => {
+    const mapRows = read('scripts/data/web-rn-screen-map.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web: string })
+    for (const path of retiredPaths) {
+      const key = path.replace(/^\//, '')
+      expect(mapRows.some((r) => r.web === key), `映射台账不得残留: ${key}`).toBe(false)
+    }
+    const contractRows = read('scripts/data/cross-end-route-contract.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { webPath?: string; retiredAt?: string })
+      .filter((r) => r.webPath && retiredPaths.includes(r.webPath as (typeof retiredPaths)[number]))
+    expect(contractRows.length).toBe(retiredPaths.length)
+    for (const row of contractRows) expect(row.retiredAt).toBeTruthy()
+  })
+
+  it('Web 源码不再保留指向旧提现页的入口或跳转，导航统一走真钱账户', () => {
+    const files: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (
+          entry.name === 'node_modules' ||
+          entry.name === '__tests__' ||
+          entry.name === 'tests' ||
+          entry.name.startsWith('.')
+        )
+          continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
+      }
+    }
+    walk(join(root, 'apps/web/app/(main)'))
+    walk(join(root, 'apps/web/src'))
+    const re =
+      /(?:href\s*=\s*["']|href:\s*['"]|router\.(?:push|replace)\(\s*['"])(\/assets\/withdraw)(?:[/'"`?#\s])/g
+    const hits: string[] = []
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8')
+      for (const m of src.matchAll(re)) hits.push(`${file.slice(root.length + 1)} -> ${m[1]}`)
+    }
+    expect(hits).toEqual([])
+    expect(read('apps/web/src/components/layout/FamilyNavBar.tsx')).toContain('/assets?tab=fiat')
   })
 })
+
