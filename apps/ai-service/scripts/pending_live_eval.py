@@ -46,6 +46,7 @@ BUCKET_STATS = AI_SERVICE / "scripts" / "golden_bucket_stats.py"
 CASES_DIR = AI_SERVICE / "tests" / "golden"
 HALLUCINATION_CASES = CASES_DIR / "hallucination_golden.jsonl"
 OFFICE_HIDDEN_CASES = CASES_DIR / "chinese_office_hidden_golden.jsonl"
+AI_SERVICE_ENV_FILE = AI_SERVICE / ".env"
 STATE_PATH = DATA / ".pending-live-state.json"
 ATTEMPT_EPOCH_PATH = TMP / ".pending-live-last-attempt"
 RETRY_GAP_SECONDS = 3 * 3600
@@ -171,6 +172,9 @@ def _agentic_cmd(
     memory_backend: str = "kv",
     result_dir: Path | None = None,
 ) -> list[str]:
+    # 仅 workbuddy/ 前缀走 workbuddy 标记；doubao/trae/qoder 等 admin 号池句柄
+    # 走产品同源通路(--provider product)，不能硬编码 workbuddy 把元数据也写错。
+    provider = "workbuddy" if MODEL.startswith("workbuddy/") else "product"
     cmd = [
         str(PYTHON),
         str(AGENTIC_RUNNER),
@@ -179,7 +183,7 @@ def _agentic_cmd(
         "--model",
         MODEL,
         "--provider",
-        "workbuddy",
+        provider,
         "--abort-on-supply",
         "3",
         "--out",
@@ -326,8 +330,13 @@ def _agentic_undetermined(payload: Any, min_graded: int) -> str:
     if executed < min_graded or (total and total < min_graded):
         return f"执行用例不足 executed={executed} total={total} < {min_graded}"
     for item in payload.get("results") or []:
-        if isinstance(item, dict) and item.get("supply_error"):
+        if not isinstance(item, dict):
+            continue
+        if item.get("supply_error"):
             return f"用例 {item.get('id')} 供给失败未熔断"
+        if item.get("error"):
+            detail = str(item.get("error"))[:120]
+            return f"用例 {item.get('id')} 执行失败未熔断: {detail}"
     return ""
 
 
@@ -388,8 +397,25 @@ def _eval_env(base_env: dict[str, str]) -> dict[str, str]:
     2026-12-17 实测:ai-service .env 的 API_SERVICE_URL=8805 会让 CLI 打错网关;
     `raccoon/...`、`doubao/...` 等 admin 号池渠道句柄要经 8802/8815 的 /v1 账号
     池反代。可用 IHUI_EVAL_ACCOUNT_POOL_BASE 指向专用评测网关(如 8815)。
+
+    2026-12-20:守护进程启动时进程环境里没有 ai-service/.env 的键,旧实现只复制
+    os.environ,导致 Agentic 子进程缺 ACCOUNT_POOL_RELAY_API_KEY/LLM_PROVIDERS,
+    全部用例静默失败成空回复。这里先加载 .env,再让调用方显式环境覆盖。
     """
     env = dict(base_env)
+    try:
+        from dotenv import dotenv_values
+
+        file_env = {
+            str(k): str(v)
+            for k, v in dotenv_values(AI_SERVICE_ENV_FILE).items()
+            if v is not None
+        }
+        for k, v in env.items():
+            file_env[k] = v
+        env = file_env
+    except Exception:  # noqa: BLE001 - 缺 dotenv 时退回原环境
+        pass
     base = (
         env.get("IHUI_EVAL_ACCOUNT_POOL_BASE")
         or env.get("ACCOUNT_POOL_GATEWAY_BASE")

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 from pathlib import Path
 
@@ -333,6 +334,9 @@ def test_supply_error_detector_matches_workbuddy_cooldown_message():
     assert ab._is_supply_error("WorkBuddy 未配置上游渠道(该模型没有可用账号/渠道)")
     assert ab._is_supply_error("upstream 422 MODEL_NOT_CONFIGURED")
     assert ab._is_supply_error("cursor 流异常: The pending stream has been canceled")
+    assert ab._is_supply_error("agent_loop_failed(error): httpx.ConnectError: All connection attempts failed")
+    assert ab._is_supply_error("RuntimeError: 模型返回空回复")
+    assert ab._is_supply_error("抱歉,未能生成有效回复。请换个说法重试一下。")
     assert not ab._is_supply_error("")
     assert not ab._is_supply_error("agentic:answer_not_found")
     placeholder = {
@@ -343,6 +347,49 @@ def test_supply_error_detector_matches_workbuddy_cooldown_message():
     }
     assert "未配置上游渠道" in ab._supply_error_of_result(placeholder)
     assert ab._supply_error_of_result({"error": "", "final_text": "normal answer"}) == ""
+
+
+def test_load_ai_service_env_fills_missing_keys_without_overriding(tmp_path, monkeypatch):
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "IHUI_DOTENV_PROBE=loaded-from-file\nIHUI_DOTENV_KEEP=file\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(ab, "AI_SERVICE_ENV_FILE", env_file)
+    monkeypatch.delenv("IHUI_DOTENV_PROBE", raising=False)
+    monkeypatch.setenv("IHUI_DOTENV_KEEP", "explicit")
+    ab._load_ai_service_env()
+    assert os.environ["IHUI_DOTENV_PROBE"] == "loaded-from-file"
+    assert os.environ["IHUI_DOTENV_KEEP"] == "explicit"
+
+
+def test_run_agent_messages_surfaces_agent_loop_failure(monkeypatch):
+    from types import SimpleNamespace
+
+    import app.services.agent_loop_v2 as alv2
+
+    class _FailedLoop:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def run(self, messages):
+            return SimpleNamespace(
+                success=False,
+                stop_reason="error",
+                error="模型返回空回复",
+                final_response="",
+                iterations=[],
+            )
+
+    monkeypatch.setattr(alv2, "AgentLoopV2", _FailedLoop)
+    with pytest.raises(RuntimeError, match="agent_loop_failed"):
+        asyncio.run(
+            ab.run_agent_messages(
+                object(),
+                [],
+                [[{"role": "user", "content": "hello"}]],
+                turn_timeout=5.0,
+            )
+        )
 
 
 def test_web_search_suite_aborts_after_consecutive_supply_failures(tmp_path, monkeypatch):

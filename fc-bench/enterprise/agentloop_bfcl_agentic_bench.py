@@ -1004,6 +1004,15 @@ async def run_agent_messages(
                 }
             )
         result = await asyncio.wait_for(loop.run(messages), timeout=turn_timeout)
+        # AgentLoopV2 把网关/模型异常收口成 success=False + error，而不是抛异常；
+        # 旧实现只看 final_response，会把“主模型和 auto 兜底全部失败”记成空答复普通答错，
+        # 既触发不了供给熔断，还会让全 0 报告冒充真实分数。
+        if not bool(getattr(result, "success", True)):
+            reason = str(getattr(result, "stop_reason", "") or "unknown").strip()
+            detail = str(getattr(result, "error", "") or "").strip()
+            raise RuntimeError(
+                f"agent_loop_failed({reason}): {detail or '无有效回复'}"
+            )
         calls.extend(_result_tool_calls(result))
         final_text = str(getattr(result, "final_response", "") or "")
     return {"final_text": final_text, "calls": calls}
@@ -1232,6 +1241,18 @@ def _is_supply_error(text: str) -> bool:
         "流中断",
         "流异常",
         "半包",
+        # 2026-12-20:AgentLoopV2 现在会把 success=False 的失败显式抛出；网关不可达/
+        # 连接被拒/模型连续空回复同样属于供给故障，不能算成模型答错。
+        "agent_loop_failed",
+        "connecterror",
+        "connection error",
+        "connection refused",
+        "all connection attempts failed",
+        "bad gateway",
+        "service unavailable",
+        "模型返回空回复",
+        "兜底返回空回复",
+        "未能生成有效回复",
     )
     return any(n in low for n in needles)
 
@@ -1265,10 +1286,30 @@ def _load_provider_credentials(provider: str) -> tuple[str, str]:
     return _load_provider(provider)
 
 
+AI_SERVICE_ENV_FILE = HERE.parents[1] / "apps" / "ai-service" / ".env"
+
+
+def _load_ai_service_env() -> None:
+    """加载 ai-service/.env(不覆盖进程已有环境变量)。
+
+    Agentic CLI 在独立进程里直接调 llm_gateway,不像 8814 HTTP 服务那样会由
+    app 配置层读 .env；不加载就会缺 ACCOUNT_POOL_RELAY_API_KEY / LLM_PROVIDERS，
+    全部用例静默失败成空回复。显式传入的环境变量优先级更高。
+    """
+    if not AI_SERVICE_ENV_FILE.exists():
+        return
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(AI_SERVICE_ENV_FILE, override=False)
+    except Exception:  # noqa: BLE001 - 缺依赖时保留进程原环境
+        pass
+
+
 def _build_live_llm(args: argparse.Namespace) -> Any:
     """按 --model/--provider 构造 live 模型客户端。
 
-    - 空 provider / workbuddy / 模型名以 workbuddy/ 开头:走生产
+    - 空 provider / workbuddy / product / 模型名以 workbuddy/ 开头:走生产
       `_make_loop_v2_llm`,即 llm_gateway + 零付费账号池,与产品同一条链路;
     - 其它 provider:按 `--base-url + --api-key-env` 或 LLM_PROVIDERS 配置构造
       OpenAICompatLLM(与 fs bench 同源适配器)。
@@ -1279,6 +1320,7 @@ def _build_live_llm(args: argparse.Namespace) -> Any:
     if provider in ("", "workbuddy", "product", "local") or args.model.startswith(
         "workbuddy/"
     ):
+        _load_ai_service_env()
         from app.routers.agents import _make_loop_v2_llm
 
         return _make_loop_v2_llm(args.model)

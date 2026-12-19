@@ -61,6 +61,8 @@ def test_agentic_stage_commands_set_backend_and_provider(tmp_path: Path) -> None
     assert cmd[cmd.index("--suite") + 1] == "memory"
     assert cmd[cmd.index("--memory-backend") + 1] == "vector"
     assert cmd[cmd.index("--model") + 1] == pending.MODEL
+    expected_provider = "workbuddy" if pending.MODEL.startswith("workbuddy/") else "product"
+    assert cmd[cmd.index("--provider") + 1] == expected_provider
     assert pending.MODEL.startswith("doubao/"), "2026-12-17 起默认走 admin 号池 doubao"
     assert not memory.needs_agent_token
 
@@ -72,6 +74,19 @@ def test_eval_env_forces_admin_pool_gateway_and_relay_transport() -> None:
     env2 = pending._eval_env({"ACCOUNT_POOL_GATEWAY_BASE": "http://127.0.0.1:8802/v1"})
     assert env2["ACCOUNT_POOL_GATEWAY_BASE"] == "http://127.0.0.1:8802/v1"
     assert env2["ACCOUNT_POOL_TRANSPORT"] == "relay"
+
+
+def test_eval_env_loads_ai_service_dotenv_for_agentic_subprocess(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "ACCOUNT_POOL_RELAY_API_KEY=from-file\nIHUI_EVAL_OVERRIDE=file\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(pending, "AI_SERVICE_ENV_FILE", env_file)
+    env = pending._eval_env({"IHUI_EVAL_OVERRIDE": "explicit"})
+    assert env["ACCOUNT_POOL_RELAY_API_KEY"] == "from-file"
+    assert env["IHUI_EVAL_OVERRIDE"] == "explicit"
 
 
 def test_report_undetermined_rejects_supply_abort_and_short_graded() -> None:
@@ -93,6 +108,10 @@ def test_agentic_undetermined_rejects_partial_and_supply_error() -> None:
         {"executed": 100, "total_cases": 100, "results": [{"id": "x", "supply_error": "429"}]},
         100,
     )
+    assert "执行失败" in pending._agentic_undetermined(
+        {"executed": 100, "total_cases": 100, "results": [{"id": "x", "error": "RuntimeError: boom"}]},
+        100,
+    )
     assert (
         pending._agentic_undetermined(
             {"executed": 100, "total_cases": 100, "results": [{"id": "x", "ok": True}]},
@@ -102,7 +121,10 @@ def test_agentic_undetermined_rejects_partial_and_supply_error() -> None:
     )
 
 
-def test_should_attempt_respects_backoff_window() -> None:
+def test_should_attempt_respects_backoff_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pending, "ATTEMPT_EPOCH_PATH", tmp_path / "no-attempt")
     now = dt.datetime(2026, 12, 18, 0, 30, tzinfo=dt.timezone.utc)
     assert pending.should_attempt(now, gap_seconds=3600, last_attempt=None) is True
     assert (
