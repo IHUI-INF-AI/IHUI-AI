@@ -21,6 +21,7 @@ import { ApiError } from '@ihui/api-client'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { WechatFriendRequestKind } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { downloadBlob } from '@/lib/download'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 const MIN_LIMIT = 1
@@ -169,12 +170,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
     try {
       const blob = await wechatHubApi.friendsAuditCsv(accountId)
       const stamp = new Date().toISOString().slice(0, 10)
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = `friends-audit-${stamp}.csv`
-      anchor.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(blob, `friends-audit-${stamp}.csv`)
     } catch (e) {
       setExportError(e instanceof Error ? e.message : '导出审计失败')
     } finally {

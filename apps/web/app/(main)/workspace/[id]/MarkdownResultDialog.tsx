@@ -11,6 +11,8 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { extractFileAssets, type ExtractedFileAsset } from '@ihui/api-client'
+import { copyTextToClipboard } from '@/lib/clipboard'
+import { downloadText } from '@/lib/download'
 
 export interface MarkdownResult {
   fileName: string
@@ -109,51 +111,18 @@ export function MarkdownResultDialog({ result, onClose }: Props) {
 
   const handleCopy = async () => {
     if (!result) return
-    // 双通道复制:async Clipboard API 优先;失败(窗口非聚焦/权限受限 webview/旧浏览器)
-    // 降级 execCommand('copy') 临时 textarea,最大化复制成功率。
-    const legacyCopy = (): boolean => {
-      try {
-        const ta = document.createElement('textarea')
-        ta.value = result.markdown
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.focus()
-        ta.select()
-        const ok = document.execCommand('copy')
-        document.body.removeChild(ta)
-        return ok
-      } catch {
-        return false
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(result.markdown)
+    if (await copyTextToClipboard(result.markdown)) {
       setCopied(true)
       setCopyFailed(false)
       setTimeout(() => setCopied(false), 2000)
-    } catch {
-      if (legacyCopy()) {
-        setCopied(true)
-        setCopyFailed(false)
-        setTimeout(() => setCopied(false), 2000)
-      } else {
-        setCopyFailed(true)
-      }
+    } else {
+      setCopyFailed(true)
     }
   }
 
   const handleDownload = () => {
     if (!result) return
-    const blob = new Blob([result.markdown], { type: 'text/markdown;charset=utf-8' })
-    const url = window.URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${result.fileName.replace(/\.[^.]+$/, '')}.md`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.URL.revokeObjectURL(url)
+    downloadText(result.markdown, `${result.fileName.replace(/\.[^.]+$/, '')}.md`, 'text/markdown')
   }
 
   return (

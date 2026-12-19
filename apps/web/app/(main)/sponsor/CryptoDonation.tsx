@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import { Button, Card } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 /**
  * G-944 fail-closed:USDT 收款方式的可用性以服务端 env 为权威。
@@ -66,26 +67,9 @@ const WALLETS = [
 function useCopyAddress() {
   const [copiedId, setCopiedId] = React.useState<string | null>(null)
   const copy = React.useCallback(async (id: string, address: string) => {
-    try {
-      await navigator.clipboard.writeText(address)
-      setCopiedId(id)
-      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800)
-    } catch {
-      // clipboard may be unavailable (insecure context); fall back to select+execCommand
-      const ta = document.createElement('textarea')
-      ta.value = address
-      ta.style.position = 'fixed'
-      ta.style.opacity = '0'
-      document.body.appendChild(ta)
-      ta.select()
-      try {
-        document.execCommand('copy')
-        setCopiedId(id)
-        window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800)
-      } finally {
-        document.body.removeChild(ta)
-      }
-    }
+    if (!(await copyTextToClipboard(address))) return
+    setCopiedId(id)
+    window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800)
   }, [])
   return { copiedId, copy }
 }

@@ -26,6 +26,8 @@ import {
 import type { WechatReportKind, WechatReportResult } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { copyTextToClipboard } from '@/lib/clipboard'
+import { downloadText } from '@/lib/download'
 
 const KIND_OPTIONS: Array<{ value: WechatReportKind; label: string }> = [
   { value: 'annual', label: '年度报告（全账号）' },
@@ -34,13 +36,7 @@ const KIND_OPTIONS: Array<{ value: WechatReportKind; label: string }> = [
 ]
 
 function downloadMarkdown(report: WechatReportResult) {
-  const blob = new Blob([report.markdown], { type: 'text/markdown;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `${report.title.replace(/[\\/:*?"<>|]/g, '-')}.md`
-  anchor.click()
-  URL.revokeObjectURL(url)
+  downloadText(report.markdown, `${report.title.replace(/[\\/:*?"<>|]/g, '-')}.md`, 'text/markdown')
 }
 
 export default function ReportPanel({ accountId }: { accountId: string }) {
@@ -183,11 +179,11 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(report.markdown).then(() => {
+                  onClick={async () => {
+                    if (await copyTextToClipboard(report.markdown)) {
                       setCopied(true)
                       setTimeout(() => setCopied(false), 1_500)
-                    })
+                    }
                   }}
                 >
                   <Copy className="mr-1.5 h-3.5 w-3.5" />

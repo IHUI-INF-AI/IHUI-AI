@@ -9,6 +9,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Download, Loader2 } from 'lucide-react'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import type { WechatExportFormat } from '@ihui/types'
+import { downloadBlob } from '@/lib/download'
 import { wechatHubApi } from './wechat-hub-api'
 
 const FORMATS: Array<{ value: WechatExportFormat; label: string }> = [
@@ -37,14 +38,7 @@ function downloadExport(
   } else {
     blob = new Blob([content], { type: mimeType })
   }
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  downloadBlob(blob, filename, { revokeDelayMs: 0 })
 }
 
 export default function ConversationExportButton({
