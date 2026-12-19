@@ -122,7 +122,7 @@ export function Marquee({ items }: MarqueeProps) {
     // (父容器已无 max-w-7xl 限制,撑满营销区域 1962/2449px;
     // marquee 容器之前无 w-full,按内容收缩,导致右侧 25% 黑地)
     <div
-      className="relative flex w-full items-center gap-2 overflow-hidden rounded-lg bg-card px-2 py-1.5 text-card-foreground sm:gap-2.5 sm:px-2.5"
+      className="relative flex w-full items-center gap-2 overflow-hidden rounded-lg bg-card px-2.5 py-2 text-card-foreground shadow-elevation-md ring-1 ring-line-divider sm:gap-2.5 sm:px-3"
       aria-label={t('ariaLabel')}
     >
       <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-2 py-1 text-label font-semibold text-primary-foreground">
