@@ -31,6 +31,7 @@
  * 退出码:0 全部处理完(含 skip)/ 1 有行写入失败 / 2 参数·输入·环境未判定。
  * 任何输出面不得含凭据明文。
  */
+import { readStdin } from './relay-stdin.js'
 import { resolve as resolvePath, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -190,12 +191,6 @@ export function buildTraeAutoImportInput(acc: SyncCandidate): ImportAccountInput
     if (typeof v === 'string' && v) input[k] = v
   }
   return input as ImportAccountInput
-}
-
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = []
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
-  return Buffer.concat(chunks).toString('utf8')
 }
 
 /**

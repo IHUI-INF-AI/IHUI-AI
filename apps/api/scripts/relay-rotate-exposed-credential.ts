@@ -32,6 +32,7 @@
  *   {"mode":"rotate","dryRun":bool,"entries":[{id,provider,kind,fp}]}
  * 退出码:0 全部判定为已死/无命中 / 1 假轮换或换票失败 / 2 未判定(输入取不到、旧值无法自证、库连不上)。
  */
+import { readStdin } from './relay-stdin.js'
 import { resolve as resolvePath, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -401,12 +402,6 @@ export function exitCodeOf(summary: RotateSummary): number {
   if (summary.aliveSuspect > 0 || summary.failed > 0) return 1
   if (summary.unjudged > 0) return 2
   return 0
-}
-
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = []
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
-  return Buffer.concat(chunks).toString('utf8')
 }
 
 export async function main(argv: string[]): Promise<number> {
