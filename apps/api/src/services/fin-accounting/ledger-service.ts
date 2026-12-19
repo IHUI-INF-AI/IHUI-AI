@@ -11,6 +11,8 @@
  *   · 所有金额出口走 cents 工具,写库值一律 fromCents() 的两位小数字符串。
  */
 
+import { isUniqueViolation } from '../../utils/db-errors.js'
+export { isUniqueViolation }
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
@@ -581,15 +583,6 @@ export async function summarizeOpening(ledgerId: string, period?: string) {
       bucket.asset + bucket.cost - bucket.liability - bucket.equity - bucket.pnl,
     ),
   }
-}
-
-export function isUniqueViolation(err: unknown): boolean {
-  return (
-    typeof err === 'object' &&
-    err !== null &&
-    'code' in err &&
-    (err as { code?: string }).code === '23505'
-  )
 }
 
 export { assertPeriod, nextPeriodOf as nextPeriod, prevPeriod } from './period.js'

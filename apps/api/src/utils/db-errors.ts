@@ -37,6 +37,11 @@ export function findUniqueViolation(error: unknown): UniqueViolationInfo | null 
   return null
 }
 
+/** 是否为 PostgreSQL 唯一约束冲突（23505，沿 cause 链识别）。 */
+export function isUniqueViolation(error: unknown): boolean {
+  return findUniqueViolation(error) !== null
+}
+
 /**
  * 是否命中指定列的唯一约束。
  *
