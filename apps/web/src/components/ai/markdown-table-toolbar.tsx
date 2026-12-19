@@ -15,6 +15,7 @@ import { Tooltip } from '@/components/feedback'
 // 另写一份前缀中和 —— 那正是 G-823 判定"第四份转义实现"的形态。
 import { neutralizeFormulaCell } from '@/lib/export-utils'
 import { canWriteTextToClipboard, copyTextToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { OverflowShadow } from './overflow-shadow'
 
 /**
@@ -156,33 +157,20 @@ export interface MarkdownTableToolbarProps {
 
 export function MarkdownTableToolbar({ tableRef }: MarkdownTableToolbarProps) {
   const t = useTranslations('chat')
-  const [copied, setCopied] = React.useState(false)
+  const { copied, markCopied } = useCopyFeedback(1500)
   const [notice, setNotice] = React.useState('')
   const [fullscreen, setFullscreen] = React.useState(false)
-  const copyTimerRef = React.useRef<number | null>(null)
   const noticeTimerRef = React.useRef<number | null>(null)
   const [dialogTable, setDialogTable] = React.useState<HTMLTableElement | null>(null)
 
   React.useEffect(() => {
-    const timers = [copyTimerRef, noticeTimerRef]
     return () => {
-      for (const ref of timers) {
-        if (ref.current !== null) {
-          window.clearTimeout(ref.current)
-          ref.current = null
-        }
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current)
+        noticeTimerRef.current = null
       }
     }
   }, [])
-
-  const flash = React.useCallback(
-    (setter: (v: boolean) => void, timerRef: React.RefObject<number | null>) => {
-      setter(true)
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-      timerRef.current = window.setTimeout(() => setter(false), 1500)
-    },
-    [],
-  )
 
   const flashNotice = React.useCallback((key: string) => {
     setNotice(key)
@@ -204,10 +192,10 @@ export function MarkdownTableToolbar({ tableRef }: MarkdownTableToolbarProps) {
       return
     }
     void copyTextToClipboard(markdown).then((ok) => {
-      if (ok) flash(setCopied, copyTimerRef)
+      if (ok) markCopied()
       else flashNotice('markdownTable.copyFailed')
     })
-  }, [flash, flashNotice, tableRef])
+  }, [flashNotice, markCopied, tableRef])
 
   const handleDownload = React.useCallback(() => {
     const rows = readRowsFromTable(tableRef.current)
