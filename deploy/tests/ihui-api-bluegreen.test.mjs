@@ -21,7 +21,7 @@ const SAVED_ARGV = process.argv.slice()
 process.argv = [SAVED_ARGV[0], 'ihui-api-bluegreen.import-guard.mjs']
 const mod = await import('../win/ihui-api-bluegreen.mjs')
 process.argv = SAVED_ARGV
-const { makeProbe } = mod.__test__
+const { makeProbe, parseArgs } = mod.__test__
 
 const WATCHDOG_MS = 1200
 const probe = (opts) => makeProbe({ watchdogMs: WATCHDOG_MS, timeoutMs: 600, ...opts })
@@ -209,5 +209,14 @@ test('C7 形状锁:源脚本第 2 步走 decideColorStart,不得再有"端口健
   )
   assert.match(src, /decideColorStart\(\{/, '第 2 步必须由 decideColorStart 判定')
   assert.match(src, /writeRuntime\(/, '过门禁后必须落运行记录,否则下一轮永远判"记录缺失"')
+})
+
+test('C8 --code-sha 显式传入本次实际部署 SHA 时优先于当前 HEAD(防运行记录把旧产物误标成新提交)', () => {
+  const sha = 'a'.repeat(40)
+  assert.equal(parseArgs(['--code-sha', sha]).codeSha, sha)
+  assert.equal(parseArgs(['--code-sha', 'not-a-sha']).codeSha, '')
+  assert.equal(parseArgs([]).codeSha, '')
+  const src = fs.readFileSync(new URL('../win/ihui-api-bluegreen.mjs', import.meta.url), 'utf8')
+  assert.match(src, /if \(\/\^\[0-9a-f\]\{40,64\}\$\/\.test\(args\.codeSha\)\) return args\.codeSha/, 'currentCodeSha 必须先认显式 codeSha')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

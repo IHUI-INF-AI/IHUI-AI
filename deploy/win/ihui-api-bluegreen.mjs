@@ -92,6 +92,8 @@ function parseArgs(argv) {
     gateCmd: '',
     // 闸超时上界(秒)。闸命令是一条判定,不是常驻任务;给一个有限上界,超时按未判定收口。
     gateTimeoutSec: 300,
+    // 本次实际部署的代码 SHA(由部署脚本传入)。缺省空 = 回落读当前 HEAD。
+    codeSha: '',
   }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -109,6 +111,10 @@ function parseArgs(argv) {
     else if (a === '--health-match') out.healthMatch = String(next() || out.healthMatch)
     else if (a === '--gate-cmd') out.gateCmd = String(next() || '')
     else if (a === '--gate-timeout') out.gateTimeoutSec = Number(next()) || out.gateTimeoutSec
+    else if (a === '--code-sha') {
+      const v = String(next() || '').trim().toLowerCase()
+      if (/^[0-9a-f]{40,64}$/.test(v)) out.codeSha = v
+    }
     else if (a === '--dry-run') out.dryRun = true
   }
   if (!['auto', 'blue', 'green'].includes(out.target)) out.target = 'auto'
@@ -356,6 +362,9 @@ const RUNTIME_FILE = args.stateFile.replace(/\.json$/i, '') + '-runtime.json'
 
 /** 本次代码的 sha(判不出就是空串 —— 调用方必须把它当"未判定",失效方向是多一次冷启动)。 */
 function currentCodeSha() {
+  // 部署脚本显式传入本次实际构建/上线的 sha:优先用它,避免构建期间并行提交推进 HEAD 后,
+  // 运行记录把旧产物误标成新 HEAD(以及下一轮误判/重复冷启动)。
+  if (/^[0-9a-f]{40,64}$/.test(args.codeSha)) return args.codeSha
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
   // 候选顺序:显式覆盖 → PATH 里的 git → 本机安装位的绝对路径。nssm 以 SYSTEM 起服务,
   // PATH 未必带 Git\cmd;这一层不是"猜 sha",只是换一个 bin 去问同一个问题。

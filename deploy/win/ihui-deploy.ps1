@@ -5914,7 +5914,7 @@ if ($webBg) {
         $apiPreSvcOk = ($null -ne (Get-Service -Name 'IHUI-API-BLUE' -ErrorAction SilentlyContinue)) -and ($null -ne (Get-Service -Name 'IHUI-API-GREEN' -ErrorAction SilentlyContinue))
         if ($apiPreNode -and (Test-Path -LiteralPath $apiPreScript) -and $apiPreSvcOk) {
             $apiPreState = Join-Path $Root 'deploy\run\api-bluegreen.json'
-            $apiPreSha = ((& git -C $Root rev-parse HEAD 2>$null | Out-String).Trim().ToLowerInvariant())
+            $apiPreSha = if ($buildSha -match '^[0-9a-f]{40,64}$') { $buildSha.ToLowerInvariant() } else { ((& git -C $Root rev-parse HEAD 2>$null | Out-String).Trim().ToLowerInvariant()) }
             if ($apiPreSha -match '^[0-9a-f]{40,64}$') { $script:ApiPrewarmCodeSha = $apiPreSha }
             $script:ApiPrewarmOut = Join-Path $DevEnvRoot "logs\api-prewarm-$PID.out"
             $script:ApiPrewarmErr = Join-Path $DevEnvRoot "logs\api-prewarm-$PID.err"
@@ -5932,7 +5932,9 @@ if ($webBg) {
     $bgErrFile = Join-Path $DevEnvRoot "logs\web-bg-$PID.err"
     Remove-Item -LiteralPath $bgOutFile, $bgErrFile -Force -ErrorAction SilentlyContinue
     # 注意:本行必须保留 `--target $webTarget` 连续字面量 —— 灰度对照顺序判据 readContrastOrder 静态扫描非注释行定位换流点。
-    $bgArgLine = "$(ConvertTo-IhuiWinArg $bgMjs) --target $webTarget --svc-blue IHUI-WEB-BLUE --svc-green IHUI-WEB-GREEN --port-blue 8851 --port-green 8852 --health-path / --health-match `"<!DOCTYPE html`" --state-file $(ConvertTo-IhuiWinArg $WebBgStateFile) --log-file $(ConvertTo-IhuiWinArg $WebBgLogFile)"
+    # 记录本轮实际构建产物对应的 sha(不能用并行提交推进后的 HEAD,否则 runtime 会把旧产物标成新提交)。
+    $webCodeShaArg = if ($buildSha -match '^[0-9a-f]{40,64}$') { " --code-sha $buildSha" } else { '' }
+    $bgArgLine = "$(ConvertTo-IhuiWinArg $bgMjs) --target $webTarget --svc-blue IHUI-WEB-BLUE --svc-green IHUI-WEB-GREEN --port-blue 8851 --port-green 8852 --health-path / --health-match `"<!DOCTYPE html`" --state-file $(ConvertTo-IhuiWinArg $WebBgStateFile) --log-file $(ConvertTo-IhuiWinArg $WebBgLogFile)$webCodeShaArg"
     if ($bgGate) { $bgArgLine += " --gate-cmd $(ConvertTo-IhuiWinArg $bgGate) --gate-timeout 300" }
     $webBgProc = Start-Process -FilePath $bgNode -ArgumentList $bgArgLine -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $bgOutFile -RedirectStandardError $bgErrFile
     $webBgSw = [Diagnostics.Stopwatch]::StartNew()
