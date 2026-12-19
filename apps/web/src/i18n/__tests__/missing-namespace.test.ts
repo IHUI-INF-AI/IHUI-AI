@@ -23,6 +23,15 @@ describe('missingNamespaceOf', () => {
     ).toBe('masterPulse')
   })
 
+  it('生产紧凑形态整命名空间缺失也能取出命名空间名', () => {
+    expect(missingNamespaceOf('MISSING_MESSAGE: fxStatus (zh-CN)')).toBe('fxStatus')
+    expect(missingNamespaceOf('MISSING_MESSAGE: papers (zh-CN)')).toBe('papers')
+  })
+
+  it('生产紧凑形态键缺失取点号前的顶层命名空间', () => {
+    expect(missingNamespaceOf('MISSING_MESSAGE: student.title (zh-CN)')).toBe('student')
+  })
+
   it('无关报错不误判', () => {
     expect(missingNamespaceOf('INSUFFICIENT_PARAMS: Missing parameter')).toBeNull()
   })
