@@ -65,12 +65,21 @@ const NAME_CAP = 25
 class Undetermined extends Error {}
 
 function parseArgs(argv) {
-  const o = { dsn: '', dsnFile: 'apps/api/.env', json: false, selfTest: false, error: null }
+  const o = { dsn: '', dsnFile: 'apps/api/.env', json: false, selfTest: false, ref: '', error: null }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
     if (a === '--json') o.json = true
     else if (a === '--self-test') o.selfTest = true
-    else if (a === '--dsn') {
+    else if (a === '--ref') {
+      const v = argv[i + 1] ?? ''
+      if (!v || v.startsWith('--')) { o.error = '--ref 需要取值(如 HEAD 或提交 SHA)'; return o }
+      o.ref = v
+      i += 1
+    } else if (a.startsWith('--ref=')) {
+      const v = a.slice(6)
+      if (!v) { o.error = '--ref 需要取值(如 HEAD 或提交 SHA)'; return o }
+      o.ref = v
+    } else if (a === '--dsn') {
       const v = argv[i + 1] ?? ''
       if (!v || v.startsWith('--')) { o.error = '--dsn 需要取值(URL)'; return o }
       o.dsn = v
@@ -164,6 +173,27 @@ export function readJournalWorktree() {
     throw new Undetermined(`journal 文件读不到:${p}`)
   }
   return journalEntriesOf(text, '工作树').entries
+}
+
+/** 从 Git 提交面取文件正文(只读对象库,不碰工作树);取不到返回 null。 */
+function gitShowText(ref, relPosix) {
+  const r = spawnSync('git', ['-C', ROOT, 'show', `${ref}:${relPosix}`], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  return r.status === 0 ? String(r.stdout ?? '') : null
+}
+
+export function readJournalAtRef(ref) {
+  const text = gitShowText(ref, 'packages/database/drizzle/meta/_journal.json')
+  if (text === null) throw new Undetermined(`git show ${ref}:journal 失败(取不到提交面)`)
+  return journalEntriesOf(text, `git:${ref}`).entries
+}
+
+export function sqlTextOfRef(ref) {
+  return (tag) => gitShowText(ref, `packages/database/drizzle/${tag}.sql`)
 }
 
 /** 真查询(仅部署机使用;测试一律走注入替身,绝不连库)。 */
@@ -286,6 +316,9 @@ function runSelfTest() {
   ok('T9 parseDsnLine 剥引号且取首个赋值', parseDsnLine('A=1\nDATABASE_URL="postgresql://u:p@h/db"\nDATABASE_URL=x') === 'postgresql://u:p@h/db')
   const a = parseArgs(['--dsn-file', 'other.env', '--dsn', 'postgresql://a'])
   ok('T9b 参数解析无歧义', a.dsn === 'postgresql://a' && a.dsnFile === 'other.env' && !a.error)
+  const aRef = parseArgs(['--ref', 'HEAD', '--json'])
+  const aRefBad = parseArgs(['--ref'])
+  ok('T9c --ref 可指定提交面且缺值报参数错', aRef.ref === 'HEAD' && aRef.json === true && Boolean(aRefBad.error))
   console.log(out.join('\n'))
   console.log(`SELF-TEST ${failed === 0 ? '通过' : '失败'}(${out.length} 条,失败 ${failed};全程替身注入,未发起任何真实连接/写盘)`)
   process.exit(failed === 0 ? 0 : 1)
@@ -324,7 +357,18 @@ function main() {
     console.log('⚠️ 未判定:取不到 DATABASE_URL(--dsn / env / apps/api/.env 三面皆空)⇒ 不记绿,fail-closed 不放行')
     process.exit(2)
   }
-  const r = evaluate({ dsn })
+  let entries
+  let sqlTextOf
+  if (opts.ref) {
+    try {
+      entries = readJournalAtRef(opts.ref)
+      sqlTextOf = sqlTextOfRef(opts.ref)
+    } catch (e) {
+      console.log(`⚠️ 未判定(--ref ${opts.ref} 读取失败):${e?.message ?? e}`)
+      process.exit(2)
+    }
+  }
+  const r = evaluate({ dsn, entries, sqlTextOf })
   report(r, opts.json)
   process.exit(exitCodeOf(r))
 }

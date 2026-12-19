@@ -68,14 +68,21 @@ function forward(update) {
   const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
   const isMain = update.ref === 'refs/heads/main';
   // 双远端同源：主远端转发前先确认对端也能快进接收，避免 Gitee/GitHub 各自接受并发提交后分叉。
+  // 对端网络不可达/鉴权异常属于暂时性未判定：先推主远端并尝试补推对端，留 PEER-DEFER 待恢复后补齐；
+  // 只有对端明确快进拒绝（已有未合并提交）才拦截，防止把历史推成分叉。
   if (isMain && peerUrl && !/^0+$/.test(update.newrev)) {
     const pre = pushTo(peerUrl, refspec, ['--dry-run']);
     if (!pre.ok) {
-      log(`PEER-PRECHECK-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${pre.ms}ms :: ${(pre.detail || '').replace(/\n/g, ' | ').slice(0, 600)}`);
-      return {
-        ok: false,
-        error: `对端远端(${peerUrl})不能快进接收本次提交，为避免双远端分叉已拦截。请先 git fetch 合并最新 main 后再推：\n${pre.detail}`,
-      };
+      const detail = pre.detail || '';
+      const nonFastForward = /non-fast-forward|\[rejected\].*(fetch first|non-fast-forward)|Updates were rejected because the tip|cannot fast-forward|is behind/i.test(detail);
+      if (nonFastForward) {
+        log(`PEER-PRECHECK-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${pre.ms}ms :: ${detail.replace(/\n/g, ' | ').slice(0, 600)}`);
+        return {
+          ok: false,
+          error: `对端远端(${peerUrl})有未合并提交，不能快进接收本次提交，为避免双远端分叉已拦截。请先 git fetch 合并最新 main 后再推：\n${detail}`,
+        };
+      }
+      log(`PEER-PRECHECK-DEFER ${update.ref} ${update.newrev.slice(0, 10)} ${pre.ms}ms :: ${detail.replace(/\n/g, ' | ').slice(0, 600)}`);
     }
   }
   const r = pushTo(url, refspec);
@@ -93,11 +100,8 @@ function forward(update) {
     if (peer.ok) {
       log(`PEER-OK ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms -> ${peerUrl}`);
     } else {
-      log(`PEER-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms :: ${peer.detail.replace(/\n/g, ' | ').slice(0, 600)}`);
-      return {
-        ok: false,
-        error: `已转发到 ${url}，但对端远端同步失败(${peerUrl})，双远端可能暂时不一致；请 fetch 后基于最新 main 重新推送以补齐：\n${peer.detail}`,
-      };
+      log(`PEER-DEFER ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms :: ${peer.detail.replace(/\n/g, ' | ').slice(0, 600)}`);
+      process.stderr.write(`\n[主干推送门] 提示：主远端已更新为 ${update.newrev.slice(0, 10)}，但对端远端暂时未同步（${peerUrl}）。下次成功推送会自动补齐同源，无需重复提交。\n`);
     }
   }
   return { ok: true };

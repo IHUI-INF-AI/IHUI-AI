@@ -4547,7 +4547,9 @@ function Invoke-MigrationsLandedAudit {
     if (-not (Test-Path $gate)) { return @{ Code = 2; Out = "落地审计闸文件缺失:$gate" } }
     Push-Location $Root
     try {
-        $out = & node scripts\check-migrations-landed.mjs --json 2>&1 | Out-String
+        # 取材面固定为已提交 HEAD(AGENTS §0.4):主工作树常被并行会话带着未提交改动(如水印),
+        # 若读工作树会把他人半成品 SQL 当成本次要上线的迁移,造成 0 pending 却审计误红、整轮白退避。
+        $out = & node scripts\check-migrations-landed.mjs --json --ref HEAD 2>&1 | Out-String
         $code = [int]$LASTEXITCODE
     } catch {
         return @{ Code = 2; Out = "落地审计闸调用异常:$_" }
