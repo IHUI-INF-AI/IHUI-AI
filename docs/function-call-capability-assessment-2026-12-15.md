@@ -1252,3 +1252,17 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   - `fc-bench/enterprise/agentloop_multiturn_bench.py` 的 `OpenAICompatLLM.__call__`：捕获 `httpx.ConnectError / ConnectTimeout / RemoteProtocolError` 时在 attempts 内按 `3s*(attempt+1)` 退避重试，读超时不重试，抵御网关重启造成的连接瞬断。
   - 回归测试：`pytest apps/ai-service/tests/test_precondition_repair.py apps/ai-service/tests/test_action_coverage.py -p no:cacheprovider -q` 现读 **27 passed in 65.27s**（含真实 `AgentLoopV2 + mock LLM` 集成测试，确认 `cd` 失败后路径提示注入且随后可调用 `ls`）。
 - **⑤ 边界与遗留**：Trae 在 8805 并发 2 下仍高比例 300s 读超时/空回合，需要更低并发或更稳的号池供给；Agentic web_search 100 题与 memory 155×3 尚无有效全量分数，零成本检索源质量瓶颈未改；Trae 4 个新小写模型被数据库定价准入触发器拦截，Minimax/Zcode/Codex 三类上游不可取的问题仍在 §13.36 记录中。
+
+## 13.38 账号池网关全自动解析（2026-12-20）
+
+- **为什么之前要切网关**：本机有两个 `@ihui/api` 入口——`8805` 是长期在线的生产 API，`8802` 是开发 API / 端口转发入口，会被并发会话的 dev-stack 重启打断。此前评测命令手写 `--base-url http://127.0.0.1:8802/v1` 或 `8805/v1`，所以出现「手动切网关」；根因是评测侧没有统一解析器、把端口写死。
+- **单一真相源 `apps/ai-service/app/core/account_pool_gateway.py`**：
+  - 首选长期在线的 `http://127.0.0.1:8805/v1`，探测失败自动按候选顺序兜底到 `8802`；可用 `ACCOUNT_POOL_GATEWAY_CANDIDATES` 覆盖候选，`ACCOUNT_POOL_GATEWAY_BASE=auto` 等价自动。
+  - 不只测端口存活：同时验证 `/api/health` 返回 `service="@ihui/api"`、`status="ok"`，并用 `ACCOUNT_POOL_RELAY_API_KEY` 实测 `/v1/models` 返回 200 且含模型列表。
+  - 选中结果短时缓存 15 秒；连接类瞬断时 `force=True` 重新探测并自动切换；全部候选不可用时返回空并明确报错，不猜测端点。
+- **接入位置**：
+  - `deploy/local-prod/run-ai-eval.ps1`：不再写死 8802；启动前调用共享解析器确认至少一个健康网关，通过后给评测实例设置 `ACCOUNT_POOL_GATEWAY_BASE=auto`，运行中可自动重探切换。
+  - `apps/ai-service/scripts/pending_live_eval.py`：未显式配置或配置为 `auto` 时自动解析；`ACCOUNT_POOL_GATEWAY_BASE`/`IHUI_EVAL_ACCOUNT_POOL_BASE` 显式值仍可强制指定。
+  - `fc-bench/enterprise/agentloop_bfcl_full_bench.py` 与 `agentloop_bfcl_agentic_bench.py`：`--base-url auto`（或只给 `--api-key-env` 不给 base）自动解析；`OpenAICompatLLM` 连接瞬断后调用解析器自动切换并重试，无需人工改端口。
+  - `apps/ai-service/app/core/account_pool_route.py`：`ACCOUNT_POOL_GATEWAY_BASE=auto` 使用同一解析器；`is_account_pool_base` 认可当前候选集合，避免切换瞬间漏掉账号池请求头。
+- **实测**：共享 CLI 默认输出 `http://127.0.0.1:8805/v1`；把首候选改成不可达端口后自动切换到 `http://127.0.0.1:8802/v1`；全部不可用时退出码 3 并明确报错。回归测试 `tests/test_account_pool_gateway.py tests/test_pending_live_eval.py tests/test_account_pool_route.py` 现读 **40 passed in 29.41s**；`run-ai-eval.ps1` 语法解析 0 错误。

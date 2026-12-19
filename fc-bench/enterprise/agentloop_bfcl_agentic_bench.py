@@ -1326,9 +1326,36 @@ def _build_live_llm(args: argparse.Namespace) -> Any:
         return _make_loop_v2_llm(args.model)
     base_url = str(getattr(args, "base_url", "") or "").strip().rstrip("/")
     api_key_env = str(getattr(args, "api_key_env", "") or "").strip()
-    api_key = os.environ.get(api_key_env, "").strip() if api_key_env else ""
-    if not (base_url and api_key):
-        base_url, api_key = _load_provider_credentials(provider)
+    gateway_resolver = None
+    if base_url.lower() == "auto":
+        _load_ai_service_env()
+        from app.core.account_pool_gateway import (
+            load_env_with_file,
+            resolve_account_pool_gateway,
+        )
+
+        auto_env = load_env_with_file(AI_SERVICE_ENV_FILE)
+        key_env = api_key_env or "ACCOUNT_POOL_RELAY_API_KEY"
+        api_key = str(os.environ.get(key_env, "") or auto_env.get(key_env, "")).strip()
+        if not api_key:
+            raise SystemExit(f"api key 未配置(env {key_env})")
+        base_url = resolve_account_pool_gateway(env=auto_env, relay_key=api_key)
+        if not base_url:
+            raise SystemExit("账号池网关不可用:所有候选均探测失败")
+
+        def _reselect_gateway() -> str:
+            return resolve_account_pool_gateway(
+                env=auto_env,
+                relay_key=api_key,
+                force=True,
+                use_cache=False,
+            )
+
+        gateway_resolver = _reselect_gateway
+    else:
+        api_key = os.environ.get(api_key_env, "").strip() if api_key_env else ""
+        if not (base_url and api_key):
+            base_url, api_key = _load_provider_credentials(provider)
     api_secret_env = str(getattr(args, "api_secret_env", "") or "").strip()
     api_secret = os.environ.get(api_secret_env, "").strip() if api_secret_env else ""
     from agentloop_multiturn_bench import OpenAICompatLLM
@@ -1339,6 +1366,7 @@ def _build_live_llm(args: argparse.Namespace) -> Any:
         api_key,
         api_secret=api_secret,
         timeout=float(getattr(args, "http_timeout", 120.0) or 120.0),
+        gateway_resolver=gateway_resolver,
     )
 
 

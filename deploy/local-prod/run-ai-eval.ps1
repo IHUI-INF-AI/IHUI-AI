@@ -67,14 +67,32 @@ $env:AGENT_EVAL_SHADOW = '1'
 if (-not $env:AGENT_EVAL_SHADOW_WORKSPACE) {
   $env:AGENT_EVAL_SHADOW_WORKSPACE = Join-Path $Root '.ihui-agent\state\fc-eval-workspace'
 }
-# 2026-12-17: 账号池反代固定走本机 8802(admin 账号池 API 实例)。
-# ai-service/.env 的 API_SERVICE_URL=8805 是业务 API 基址,不是账号池网关;不显式指定
-# 时 account_pool_route 会按 API_SERVICE_URL 拼出 8805/v1,admin 号池模型(如
-# raccoon/sn-glm-5-3-flash、workbuddy/hy4flash)请求打到 8805 后会挂到 300s 超时。
-if (-not $env:ACCOUNT_POOL_GATEWAY_BASE) {
-  $gatewayBase = if ($env:IHUI_EVAL_ACCOUNT_POOL_BASE) { $env:IHUI_EVAL_ACCOUNT_POOL_BASE } else { 'http://127.0.0.1:8802/v1' }
-  if ($gatewayBase -notmatch '/v1/?$') { $gatewayBase = $gatewayBase.TrimEnd('/') + '/v1' }
-  $env:ACCOUNT_POOL_GATEWAY_BASE = $gatewayBase
+# 2026-12-20: 账号池网关全自动解析,不再写死 8802。
+# 8802 是开发 API / 端口转发的入口,会被并发会话的 dev-stack 重启打断;8805 是长期
+# 在线的生产 API。评测实例启动前统一调用共享解析器探测真实健康的 @ihui/api 账号池
+# 网关(首选 8805,失败自动兜底 8802),并把 auto 交给 ai-service,让它在运行中连接
+# 断开时也能自动重探切换,不再需要人手动改 --base-url。
+if (-not $env:ACCOUNT_POOL_GATEWAY_BASE -or $env:ACCOUNT_POOL_GATEWAY_BASE -eq 'auto') {
+  if ($env:IHUI_EVAL_ACCOUNT_POOL_BASE) {
+    $gatewayBase = $env:IHUI_EVAL_ACCOUNT_POOL_BASE
+    if ($gatewayBase -notmatch '/v1/?$') { $gatewayBase = $gatewayBase.TrimEnd('/') + '/v1' }
+    $env:ACCOUNT_POOL_GATEWAY_BASE = $gatewayBase
+  } else {
+    $resolveCode = 1
+    $resolved = $null
+    Push-Location -LiteralPath $AiDir
+    try {
+      $resolved = & $Python -m app.core.account_pool_gateway --env-file (Join-Path $AiDir '.env') --timeout 2 2>$null
+      $resolveCode = $LASTEXITCODE
+    } finally {
+      Pop-Location
+    }
+    if ($resolveCode -ne 0 -or -not $resolved) {
+      throw 'run-ai-eval.ps1: 账号池网关自动探测失败（候选 8805/8802 均不可用）'
+    }
+    $env:ACCOUNT_POOL_GATEWAY_BASE = 'auto'
+    Write-Output "account_pool_gateway=auto initial=$((@($resolved) | Select-Object -First 1).ToString().Trim())"
+  }
 }
 # 评测实例固定走账号池 relay 通道:auto 会在运营池快照刷新后对 doubao 切到 pool 票,
 # 而 pool 票不支持 admin 号池的 doubao/... 渠道句柄,表现为部分用例突然

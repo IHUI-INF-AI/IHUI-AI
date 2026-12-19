@@ -76,6 +76,21 @@ def test_eval_env_forces_admin_pool_gateway_and_relay_transport() -> None:
     assert env2["ACCOUNT_POOL_TRANSPORT"] == "relay"
 
 
+def test_eval_env_auto_resolves_gateway_when_unspecified_or_auto(monkeypatch) -> None:
+    seen: list[dict] = []
+
+    def fake_resolve(env: dict) -> str:
+        seen.append(dict(env))
+        return "http://127.0.0.1:8805/v1"
+
+    monkeypatch.setattr(pending, "_default_eval_gateway_base", fake_resolve)
+    auto_env = pending._eval_env({"ACCOUNT_POOL_GATEWAY_BASE": "auto"})
+    assert auto_env["ACCOUNT_POOL_GATEWAY_BASE"] == "http://127.0.0.1:8805/v1"
+    implicit_env = pending._eval_env({})
+    assert implicit_env["ACCOUNT_POOL_GATEWAY_BASE"] == "http://127.0.0.1:8805/v1"
+    assert len(seen) == 2
+
+
 def test_eval_env_loads_ai_service_dotenv_for_agentic_subprocess(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -84,9 +99,13 @@ def test_eval_env_loads_ai_service_dotenv_for_agentic_subprocess(
         "ACCOUNT_POOL_RELAY_API_KEY=from-file\nIHUI_EVAL_OVERRIDE=file\n", encoding="utf-8"
     )
     monkeypatch.setattr(pending, "AI_SERVICE_ENV_FILE", env_file)
+    monkeypatch.setattr(
+        pending, "_default_eval_gateway_base", lambda _env: "http://127.0.0.1:8805/v1"
+    )
     env = pending._eval_env({"IHUI_EVAL_OVERRIDE": "explicit"})
     assert env["ACCOUNT_POOL_RELAY_API_KEY"] == "from-file"
     assert env["IHUI_EVAL_OVERRIDE"] == "explicit"
+    assert env["ACCOUNT_POOL_GATEWAY_BASE"] == "http://127.0.0.1:8805/v1"
 
 
 def test_report_undetermined_rejects_supply_abort_and_short_graded() -> None:

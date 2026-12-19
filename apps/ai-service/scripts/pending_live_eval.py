@@ -391,6 +391,18 @@ def _run_office_buckets(log_path: Path) -> str:
     return ""
 
 
+def _default_eval_gateway_base(env: dict[str, str]) -> str:
+    """自动探测当前健康可用的账号池网关（8805 首选、失败自动兜底）。"""
+    if str(AI_SERVICE) not in sys.path:
+        sys.path.insert(0, str(AI_SERVICE))
+    from app.core.account_pool_gateway import resolve_account_pool_gateway
+
+    return resolve_account_pool_gateway(
+        env=env,
+        relay_key=env.get("ACCOUNT_POOL_RELAY_API_KEY", ""),
+    )
+
+
 def _eval_env(base_env: dict[str, str]) -> dict[str, str]:
     """评测子进程环境:Agentic CLI 直连 admin 号池网关必须显式给基址与 relay 票。
 
@@ -401,6 +413,8 @@ def _eval_env(base_env: dict[str, str]) -> dict[str, str]:
     2026-12-20:守护进程启动时进程环境里没有 ai-service/.env 的键,旧实现只复制
     os.environ,导致 Agentic 子进程缺 ACCOUNT_POOL_RELAY_API_KEY/LLM_PROVIDERS,
     全部用例静默失败成空回复。这里先加载 .env,再让调用方显式环境覆盖。
+    2026-12-20 晚:不再默认写死 8802;未显式指定或设为 ``auto`` 时自动探测健康网关,
+    首选长期在线的 8805,探测失败才自动兜底 8802,避免开发会话重启 8802 把评测打断。
     """
     env = dict(base_env)
     try:
@@ -416,11 +430,16 @@ def _eval_env(base_env: dict[str, str]) -> dict[str, str]:
         env = file_env
     except Exception:  # noqa: BLE001 - 缺 dotenv 时退回原环境
         pass
-    base = (
+    raw_base = (
         env.get("IHUI_EVAL_ACCOUNT_POOL_BASE")
         or env.get("ACCOUNT_POOL_GATEWAY_BASE")
-        or "http://127.0.0.1:8802/v1"
-    ).strip().rstrip("/")
+        or ""
+    ).strip()
+    if raw_base and raw_base.lower() != "auto":
+        base = raw_base
+    else:
+        base = _default_eval_gateway_base(env) or "http://127.0.0.1:8805/v1"
+    base = base.strip().rstrip("/")
     if not base.endswith("/v1"):
         base += "/v1"
     env["ACCOUNT_POOL_GATEWAY_BASE"] = base

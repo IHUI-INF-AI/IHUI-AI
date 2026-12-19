@@ -31,6 +31,24 @@ def test_bare_official_name_targets_gateway(monkeypatch):
     assert litellm_model == "openai/glm-5.4"
 
 
+def test_gateway_base_auto_uses_shared_resolver(monkeypatch):
+    import app.core.account_pool_gateway as gateway
+
+    monkeypatch.setenv("ACCOUNT_POOL_GATEWAY_BASE", "auto")
+    monkeypatch.setenv("ACCOUNT_POOL_RELAY_API_KEY", "relay-key-for-test")
+    seen: list[dict] = []
+
+    def fake_resolve(**kwargs):
+        seen.append(kwargs)
+        return "http://127.0.0.1:8805/v1"
+
+    monkeypatch.setattr(gateway, "resolve_account_pool_gateway", fake_resolve)
+    assert route.account_pool_gateway_base() == "http://127.0.0.1:8805/v1"
+    assert seen and seen[0]["relay_key"] == "relay-key-for-test"
+    assert route.is_account_pool_base("http://127.0.0.1:8802/v1") is True
+    assert route.is_account_pool_base("http://127.0.0.1:9999/v1") is False
+
+
 def test_vendor_prefix_targets_gateway(monkeypatch):
     monkeypatch.delenv("IHUI_API_KEY", raising=False)
     monkeypatch.setenv("ACCOUNT_POOL_GATEWAY_BASE", "http://127.0.0.1:8802/v1")

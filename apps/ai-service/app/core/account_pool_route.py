@@ -303,10 +303,20 @@ def gateway_model_of(model: str | None) -> str | None:
 
 
 def account_pool_gateway_base() -> str:
-    """本机 admin 账号池反代的 OpenAI 兼容根（…/v1）。"""
+    """本机 admin 账号池反代的 OpenAI 兼容根（…/v1）。
+
+    显式 URL 原样使用；显式设为 ``auto`` 时走共享自动发现（8805 首选、失败自动兜底）；
+    未设置时保持历史行为：由 ``API_SERVICE_URL`` 推导。
+    """
     explicit = (os.environ.get("ACCOUNT_POOL_GATEWAY_BASE") or "").strip().rstrip("/")
-    if explicit:
+    if explicit and explicit.lower() != "auto":
         return explicit
+    if explicit.lower() == "auto":
+        from .account_pool_gateway import resolve_account_pool_gateway
+
+        resolved = resolve_account_pool_gateway(relay_key=account_pool_relay_key())
+        if resolved:
+            return resolved
     from .config import settings
 
     root = (settings.api_service_url or "http://127.0.0.1:8802").strip().rstrip("/")
@@ -316,7 +326,16 @@ def account_pool_gateway_base() -> str:
 def is_account_pool_base(api_base: str | None) -> bool:
     if not api_base:
         return False
-    return api_base.strip().rstrip("/") == account_pool_gateway_base()
+    target = api_base.strip().rstrip("/")
+    if target == account_pool_gateway_base():
+        return True
+    raw = (os.environ.get("ACCOUNT_POOL_GATEWAY_BASE") or "").strip().lower()
+    if raw in ("", "auto"):
+        # auto 模式探活结果可在两次调用间切换网关：候选端点同样算账号池端点。
+        from .account_pool_gateway import gateway_candidates
+
+        return target in gateway_candidates()
+    return False
 
 
 def account_pool_resolution(

@@ -496,11 +496,44 @@ async def amain(args: argparse.Namespace) -> int:
         print("没有匹配的 BFCL Multi Turn Base 题，拒绝空跑", file=sys.stderr)
         return 2
 
-    base_url, api_key = (
-        (args.base_url.rstrip("/"), os.environ.get(args.api_key_env, "").strip())
-        if args.base_url and args.api_key_env and os.environ.get(args.api_key_env)
-        else _load_provider(args.provider)
-    )
+    raw_base = str(args.base_url or "").strip()
+    api_key_env = str(args.api_key_env or "").strip()
+    auto_gateway = raw_base.lower() == "auto" or (not raw_base and bool(api_key_env))
+    auto_env: dict[str, str] | None = None
+    gateway_resolver = None
+    if auto_gateway:
+        from app.core.account_pool_gateway import (
+            load_env_with_file,
+            resolve_account_pool_gateway,
+        )
+
+        auto_env = load_env_with_file(ROOT / "apps" / "ai-service" / ".env")
+        key_env = api_key_env or "ACCOUNT_POOL_RELAY_API_KEY"
+        api_key = str(auto_env.get(key_env, "") or "").strip()
+        if not api_key:
+            print(f"api key 未配置(env {key_env}),拒绝空跑", file=sys.stderr)
+            return 2
+        base_url = resolve_account_pool_gateway(env=auto_env, relay_key=api_key)
+        if not base_url:
+            print("账号池网关不可用:所有候选均探测失败", file=sys.stderr)
+            return 2
+        print(f"[gateway] 自动选定 {base_url}", flush=True)
+
+        def _reselect_gateway() -> str:
+            assert auto_env is not None
+            return resolve_account_pool_gateway(
+                env=auto_env,
+                relay_key=api_key,
+                force=True,
+                use_cache=False,
+            )
+
+        gateway_resolver = _reselect_gateway
+    elif raw_base and api_key_env and os.environ.get(api_key_env):
+        base_url = raw_base.rstrip("/")
+        api_key = os.environ.get(api_key_env, "").strip()
+    else:
+        base_url, api_key = _load_provider(args.provider)
     llm = ThrottledLLM(
         OpenAICompatLLM(
             args.model,
@@ -508,6 +541,7 @@ async def amain(args: argparse.Namespace) -> int:
             api_key,
             timeout=args.http_timeout,
             attempts=args.http_attempts,
+            gateway_resolver=gateway_resolver,
         ),
         args.min_interval_ms,
     )
@@ -663,7 +697,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="stepfun-ai/step-5-preview")
     parser.add_argument("--provider", default="nvidia")
-    parser.add_argument("--base-url", default="")
+    parser.add_argument("--base-url", default="", help="OpenAI 兼容 base；auto=自动探测账号池网关")
     parser.add_argument("--api-key-env", default="")
     parser.add_argument("--case-ids", default="")
     parser.add_argument("--limit", type=int, default=0)

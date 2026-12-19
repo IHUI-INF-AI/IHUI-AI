@@ -31,7 +31,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -754,10 +754,13 @@ class OpenAICompatLLM:
         api_secret: str = "",
         timeout: float = 300.0,
         attempts: int = 4,
+        gateway_resolver: Callable[[], str] | None = None,
     ) -> None:
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
+        # 2026-12-20：账号池多入口时由共享解析器动态重选；连接瞬断后自动换到健康网关。
+        self.gateway_resolver = gateway_resolver
         # 2026-12-09 号池网关试点:ihui_ 主 Key 走双因子,secret 由 --api-secret-env 注入。
         self.api_secret = api_secret
         self.timeout = max(5.0, float(timeout))
@@ -846,6 +849,17 @@ class OpenAICompatLLM:
                     (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError),
                 )
                 if transient_connect and attempt < self.attempts - 1:
+                    if self.gateway_resolver is not None:
+                        try:
+                            new_base = str(self.gateway_resolver() or "").strip().rstrip("/")
+                        except Exception:  # noqa: BLE001 - 重探失败不挡原重试
+                            new_base = ""
+                        if new_base and new_base != self.base_url:
+                            print(
+                                f"[gateway] 连接断开,自动切换账号池网关 -> {new_base}",
+                                flush=True,
+                            )
+                            self.base_url = new_base
                     await asyncio.sleep(3 * (attempt + 1))
                     continue
                 raise
