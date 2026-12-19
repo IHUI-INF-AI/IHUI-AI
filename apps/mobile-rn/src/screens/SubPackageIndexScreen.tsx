@@ -53,7 +53,7 @@ const ENTRIES: readonly FeatureEntry[] = [
     icon: CreditCard,
     title: 'subPkg.topupTitle',
     desc: 'subPkg.topupDesc',
-    onPress: (nav) => nav.navigate('AppTopup'),
+    onPress: (nav) => nav.navigate('Purchase', { tab: 'topup' }),
   },
   {
     icon: GraduationCap,

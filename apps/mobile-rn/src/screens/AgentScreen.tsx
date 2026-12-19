@@ -519,7 +519,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
       navigation.navigate('Login')
       return
     }
-    onNavigate('AppTopup')
+    onNavigate('Purchase', { tab: 'topup' })
   }, [token, navigation, onNavigate])
 
   // ── 两行分类按钮回调 ──

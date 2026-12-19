@@ -9,9 +9,17 @@ import {
   TOPUP_MAX_YUAN as MAX_YUAN,
   TOPUP_DEFAULT_YUAN as DEFAULT_YUAN,
 } from '@ihui/shared/constants/topup'
+import {
+  buildTopupOrderPath,
+  isTopupPaymentReady,
+  isValidTopupAmount,
+  parseTopupAmount,
+  sanitizeTopupAmountInput,
+  type TopupPayMethod,
+} from '@ihui/shared/utils/topup'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Loading, Button, OptionChip } from '@ihui/ui-native'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
 import QRCode from 'react-native-qrcode-svg'
@@ -38,8 +46,8 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+type Route = RouteProp<RootStackParamList, 'Purchase'>
 type Tab = 'subscribe' | 'topup'
-type PayMethod = 'wechat' | 'alipay'
 const POLL_INTERVAL_MS = 3000,
   // BUG-41④:支付轮询必须有上限(对齐同端 PayResultScreen 的 MAX_POLL_COUNT),
   // 否则未支付时 pollTimer 会一直跑到页面卸载,长期占用请求与定时器。
@@ -86,11 +94,23 @@ interface PaymentCreateData {
 function fmtCents(cents: number): string {
   return `¥${(Number(cents ?? 0) / 100).toFixed(Number.isInteger(Number(cents) / 100) ? 0 : 2)}`
 }
-export default function PurchaseScreen() {
+export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}) {
   const { t, locale } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [tab, setTab] = useState<Tab>('subscribe')
+  const route = useRoute<Route>()
+  const routeTab = route.params?.tab
+  const [tab, setTab] = useState<Tab>(initialTab ?? (routeTab === 'topup' ? 'topup' : 'subscribe'))
+  // 入口带 `tab`(如钱包「充值」→ Purchase{tab:'topup'},对齐 Web /purchase?tab=topup)
+  // 时同步切到对应页签;页签切换也回写路由参数,保证同实例被再次导航能切回正确页签。
+  useEffect(() => {
+    if (routeTab === 'subscribe' || routeTab === 'topup') setTab(routeTab)
+  }, [routeTab])
+  const onTabChange = (id: string) => {
+    const nextTab: Tab = id === 'topup' ? 'topup' : 'subscribe'
+    setTab(nextTab)
+    navigation.setParams({ tab: nextTab })
+  }
   const [plans, setPlans] = useState<PlanInfo[]>([])
   const [status, setStatus] = useState<SubscriptionStatus | null>(null)
   const [subLoading, setSubLoading] = useState(true)
@@ -100,7 +120,7 @@ export default function PurchaseScreen() {
   const subscribingRef = useRef(false)
 
   const [amountText, setAmountText] = useState(String(DEFAULT_YUAN))
-  const [method, setMethod] = useState<PayMethod>('wechat')
+  const [method, setMethod] = useState<TopupPayMethod>('wechat')
   const [paying, setPaying] = useState(false)
   const [payInfo, setPayInfo] = useState<PaymentCreateData | null>(null)
   const [paid, setPaid] = useState(false)
@@ -198,31 +218,26 @@ export default function PurchaseScreen() {
   }
 
   const onTopup = async () => {
-    const amount = Number.parseInt(amountText.replace(/[^\d]/g, ''), 10) || 0
-    if (amount < MIN_YUAN || amount > MAX_YUAN) {
+    const amount = parseTopupAmount(amountText)
+    if (!isValidTopupAmount(amount)) {
       appAlert(t('common.error'), t('purchase.amountRange', { min: MIN_YUAN, max: MAX_YUAN }))
       return
     }
     setPaying(true)
     setPaid(false)
     try {
-      const res =
-        method === 'wechat'
-          ? await fetchApi<PaymentCreateData>(
-              `/api/payments/wechat/native?amount=${amount * 100}&orderType=2&description=${encodeURIComponent(t('purchase.topupDescription'))}`,
-              { method: 'POST' },
-            )
-          : await fetchApi<PaymentCreateData>(
-              `/api/payments/alipay/create?amount=${amount}&orderType=2&subject=${encodeURIComponent(t('purchase.topupDescription'))}`,
-              { method: 'POST' },
-            )
+      // 下单地址拼装走 @ihui/shared/utils/topup,与 Web 购买页充值 Tab 共用同一份口径。
+      const res = await fetchApi<PaymentCreateData>(
+        buildTopupOrderPath(method, amount, t('purchase.topupDescription')),
+        { method: 'POST' },
+      )
       if (!res.success) {
         appAlert(t('common.error'), res.error || t('purchase.submitFailed'))
         return
       }
       const data = res.data
       if (!data) return
-      if (data.mock || (!data.codeUrl && !data.payUrl)) {
+      if (!isTopupPaymentReady(data)) {
         appAlert(t('common.error'), t('purchase.channelUnavailable'))
         return
       }
@@ -238,6 +253,7 @@ export default function PurchaseScreen() {
   const pickQuick = (v: number) => setAmountText(String(v))
   const styles = makeStyles()
   const qrValue = payInfo?.codeUrl ?? payInfo?.payUrl ?? ''
+  const parsedAmount = parseTopupAmount(amountText)
 
   return (
     <View style={styles.container}>
@@ -260,7 +276,7 @@ export default function PurchaseScreen() {
           testID="purchase-tab-switch"
           colorScheme={resolvedTheme}
           value={tab}
-          onChange={(id) => setTab(id as 'subscribe' | 'topup')}
+          onChange={onTabChange}
           items={[
             { id: 'subscribe', label: t('purchase.tabSubscribe') },
             { id: 'topup', label: t('purchase.tabTopup') },
@@ -355,12 +371,12 @@ export default function PurchaseScreen() {
             </>
           )
         ) : (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{t('purchase.amountLabel')}</Text>
+          <View style={[styles.card, styles.topupCard]}>
+            <Text style={styles.fieldLabel}>{t('purchase.amountLabel')}</Text>
             <TextField
               colorScheme={resolvedTheme}
               value={amountText}
-              onChangeText={setAmountText}
+              onChangeText={(v) => setAmountText(sanitizeTopupAmountInput(v))}
               keyboardType="number-pad"
               placeholder={String(DEFAULT_YUAN)}
               style={styles.input}
@@ -370,7 +386,7 @@ export default function PurchaseScreen() {
               {QUICK_AMOUNTS.map((v) => (
                 <OptionChip
                   key={v}
-                  selected={amountText === String(v)}
+                  selected={parsedAmount === v}
                   role="radio"
                   onPress={() => pickQuick(v)}
                   label={`¥${v}`}
@@ -391,7 +407,7 @@ export default function PurchaseScreen() {
               ))}
             </View>
 
-            <Text style={styles.label}>{t('wallet.rechargeMethod')}</Text>
+            <Text style={styles.fieldLabel}>{t('wallet.rechargeMethod')}</Text>
             <View style={styles.methodRow}>
               {(['wechat', 'alipay'] as const).map((m) => (
                 <OptionChip
@@ -418,7 +434,7 @@ export default function PurchaseScreen() {
             </View>
 
             <View style={styles.noteBox}>
-              <Wallet size={ICON_SIZES.sm} color={tokens.text.secondary} />
+              <Wallet size={ICON_SIZES.sm} color={tokens.text.secondary} style={styles.noteIcon} />
               <Text style={styles.noteText}>{t('purchase.topupNote')}</Text>
             </View>
 
@@ -482,6 +498,8 @@ function makeStyles() {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing['xs-loose'],
     },
+    // 充值表单分组间距对齐 Web 购买页充值 Tab(space-y-5)的移动端紧凑档。
+    topupCard: { gap: rnSpacing.md },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     cardTitle: {
       flex: 1,
@@ -502,7 +520,11 @@ function makeStyles() {
     muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
     featureRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     featureText: { flex: 1, fontSize: rnType.label.size, color: tokens.text.secondary },
-    label: { marginTop: rnSpacing.xs, fontSize: rnType.label.size, color: tokens.text.secondary },
+    fieldLabel: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tokens.text.secondary,
+    },
     input: {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
@@ -531,11 +553,12 @@ function makeStyles() {
     methodText: { fontSize: rnType.bodySm.size },
     noteBox: {
       flexDirection: 'row',
-      gap: rnSpacing['xs-loose'],
-      padding: rnSpacing['sm-loose'],
+      gap: rnSpacing.sm,
+      padding: rnSpacing.md,
       borderRadius: rnRadius.md,
-      backgroundColor: 'transparent',
+      backgroundColor: tokens.surface.muted,
     },
+    noteIcon: { marginTop: rnSpacing['2xs'] },
     noteText: {
       flex: 1,
       fontSize: rnType.caption.size,

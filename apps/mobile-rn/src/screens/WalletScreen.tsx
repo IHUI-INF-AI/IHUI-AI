@@ -194,7 +194,7 @@ export function WalletScreen() {
       onAction={(action) => {
         if (action === 'withdraw') navigation.navigate('Withdraw')
         else if (action === 'income') navigation.navigate('Income')
-        else navigation.navigate('AppTopup')
+        else navigation.navigate('Purchase', { tab: 'topup' })
       }}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}

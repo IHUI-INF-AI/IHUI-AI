@@ -191,9 +191,9 @@ export default function TokenValueScreen() {
     list.refresh()
   }
 
-  // 套餐卡片只落到统一充值页(AppTopup 真实支付链;Recharge 别名已合并);
-  // 端内同样只跳 /pkg-shop/wallet/recharge/index,不按套餐伪造选中态(后端无在册套餐下单端点)
-  const handleRecharge = () => navigation.navigate('AppTopup')
+  // 套餐卡片只落到统一购买页充值 Tab(Purchase{tab:'topup'},对齐 Web /purchase?tab=topup);
+  // 端内不再保留旧充值页,不按套餐伪造选中态(后端无在册套餐下单端点)
+  const handleRecharge = () => navigation.navigate('Purchase', { tab: 'topup' })
 
   // 时间范围过滤:消耗流水由服务端 range/from/to 拉取;充值记录没有区间参数,
   // 与流水合并后在这里按同一时间窗过滤,避免自定义区间里混进区间外充值。
