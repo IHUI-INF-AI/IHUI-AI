@@ -17,6 +17,7 @@
  * 导入时**不校验账号有效性**(不碰上游),只做本地解析 —— 过期号允许入库(带 refreshToken
  * 的可被调度器续期;没有的直接标 down + 摘除),是否可用交给健康检查/转发链路判定。
  */
+import { asTrimmedString as cstr } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -175,10 +176,6 @@ interface CodeartsImportMapping {
   name: string | null
   expiresAt: Date | null
   secrets: Record<string, unknown>
-}
-
-function cstr(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
 }
 
 /**

@@ -110,7 +110,7 @@ import {
   downloadConversationShareCard,
   downloadConversationZip,
   copyConversationMarkdown,
-  copyConversationShareLink,
+  shareConversationLink,
   printConversationPdf,
   type ExportRoleLabel,
 } from '@/components/chat/conversation-export'
@@ -840,7 +840,10 @@ export function SidebarChatHistory({
 
   const handleShareLink = (item: ConversationItem) => {
     runExportAction(item.id, te('shareLinkCopied'), () =>
-      copyConversationShareLink(item.id, te('shareFailed')).then(() => true),
+      shareConversationLink(item.id, item.title, {
+        copiedMessage: te('shareLinkCopied'),
+        failedMessage: te('shareFailed'),
+      }).then(() => false),
     )
   }
 

@@ -16,6 +16,7 @@
  * 权限沿用 hr:payroll:manage(参保金额与工资同档敏感)。
  */
 
+import { userIdOf } from '../utils/request-user.js'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
@@ -166,12 +167,6 @@ const CLIENT_LAUNCH_ENABLED = process.env.SHEBAO_CLIENT_LAUNCH === '1'
 const moneySchema = z.string().regex(/^\d+(\.\d{1,2})?$/, '金额必须是非负数,最多两位小数')
 const monthSchema = z.string().regex(/^\d{4}-\d{2}$/, '月份必须是 YYYY-MM')
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期必须是 YYYY-MM-DD')
-
-function userIdOf(request: { user?: unknown; jwtPayload?: unknown }): string | null {
-  const u = request.user as { id?: string } | undefined
-  const p = request.jwtPayload as { userId?: string } | undefined
-  return u?.id ?? p?.userId ?? null
-}
 
 function sendErr(err: unknown, reply: { status: (c: number) => { send: (b: unknown) => void } }) {
   if (err instanceof Error) {

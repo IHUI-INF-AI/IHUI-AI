@@ -34,6 +34,7 @@
  * - 提取器(2026-10-27):credentials.json 值为 enc:v1: AES-256-GCM 密文,解密配方见
  *   scripts/lib/zcode-auth-extract.mjs(实弹闭环)。
  */
+import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import { createHash } from 'node:crypto'
 import type {
@@ -235,10 +236,6 @@ function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
 // =============================================================================
 // 账号区域与凭证读取
 // =============================================================================
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /**
  * 账号区域:secrets.region(提取器已把 region 带进 raw,映射后落 secrets)>

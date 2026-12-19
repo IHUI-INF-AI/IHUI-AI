@@ -13,6 +13,7 @@
  * 路由纪律:只做参数校验 + 权限 + 调服务;任何状态字段的写入都在服务层动作里,
  * 避免"路由直接 PATCH status"把状态机绕过。
  */
+import { userIdOf } from '../utils/request-user.js'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
@@ -51,12 +52,6 @@ import {
 const MANAGE = 'hr:employee:manage'
 const VIEW = 'hr:employee:view'
 const RECRUIT = 'hr:recruit:manage'
-
-function userIdOf(request: { user?: unknown; jwtPayload?: unknown }): string | null {
-  const u = request.user as { id?: string } | undefined
-  const p = request.jwtPayload as { userId?: string } | undefined
-  return u?.id ?? p?.userId ?? null
-}
 
 type ReplyLike = {
   status: (n: number) => { send: (b: unknown) => void }

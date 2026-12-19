@@ -22,6 +22,7 @@
  * 错误面:HTTP 层 401/403 直接判鉴权失效;OpenAI 形 {"error":{...}} 帧(含 HTTP 200)
  * 识别为错误帧,不得当成功。degrade 纪律:形状不符 ⇒ indeterminate(不冒绿、不误杀好号)。
  */
+import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import type {
@@ -81,10 +82,6 @@ function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
 // =============================================================================
 // 凭证读取(零映射:适配器只认 token;密封包拆分交服务端单一映射)
 // =============================================================================
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /** 常驻 Agent 登录态 token;缺 token 抛错(该账号不可转发,由链路层摘除) */
 function readToken(ctx: AdapterAccountContext): string {

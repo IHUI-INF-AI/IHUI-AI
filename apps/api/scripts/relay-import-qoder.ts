@@ -41,6 +41,7 @@
  *   users.id 前 8 位;账号 JSON 与 session 文件含明文凭证,用完即删、勿入仓(见导入格式文档 §7)
  * - 退出码:0 全部成功 / 1 有失败或缺可导账号 / 2 参数·输入读取·归属判据装载失败(未判定)
  */
+import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import 'dotenv/config'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -99,10 +100,6 @@ export interface QoderSession {
   phone?: string
   nickname?: string
   name?: string
-}
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
 }
 
 /**

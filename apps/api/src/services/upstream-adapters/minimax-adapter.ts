@@ -38,6 +38,7 @@
  *   refreshTokenEnc←refreshToken,secretsEnc←JSON{clientId,audience,region,…};
  *   到期←expiresAtMs(上游给的真值)。
  */
+import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
   AdapterAccountContext,
@@ -110,10 +111,6 @@ function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
 // =============================================================================
 // 账号区域与凭证读取
 // =============================================================================
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /**
  * 账号区域:secrets.region(提取器已把 region 带进 raw,映射后落 secrets)>

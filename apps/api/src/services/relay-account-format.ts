@@ -14,6 +14,7 @@
  * - 校验器只做本地结构/时效检查,不探测上游(账号是否可用交给健康检查);
  * - 报告绝不回显 token 明文,只给 uid / 到期时刻 / 指纹。
  */
+import { asTrimmedString as cstr } from '@ihui/shared/utils/trim-string'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 import { createHash } from 'node:crypto'
@@ -532,10 +533,6 @@ export interface ValidateOptions {
   providerCode: RelayProviderCode
   now?: Date
   strict?: boolean
-}
-
-function cstr(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
 }
 
 function issue(level: ImportIssueLevel, code: string, message: string): ImportIssue {

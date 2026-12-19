@@ -19,6 +19,7 @@
  * 凭证映射:tokenEnc←security_token;refreshTokenEnc←refresh_token;
  * secretsEnc←JSON{accessKeyId,secretAccessKey,dpopPrivateKeyJwk,codeVerifier,clientId,domainId,userName}。
  */
+import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
@@ -104,10 +105,6 @@ interface CodeArtsSecrets {
   clientId: string
   domainId: string
   userName: string
-}
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
 }
 
 /** 从解密后的 secrets 包提取 CodeArts 凭据;缺 AK/SK 抛错(该账号不可转发,由链路层摘除) */
