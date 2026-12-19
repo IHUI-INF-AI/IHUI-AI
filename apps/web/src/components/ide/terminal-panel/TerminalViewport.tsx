@@ -11,7 +11,7 @@ import '@xterm/xterm/css/xterm.css'
 import { useTerminalSession } from '@/hooks/use-terminal-session'
 import type { TerminalSplitDirection } from '@/stores/terminal'
 import { cn } from '@/lib/utils'
-import { copyTextToClipboard } from '@/lib/clipboard'
+import { copyTextToClipboard, readTextFromClipboard } from '@/lib/clipboard'
 import type { TerminalWSServerMessage } from '@ihui/types'
 import type { Terminal } from '@xterm/xterm'
 import type { FitAddon } from '@xterm/addon-fit'
@@ -267,14 +267,9 @@ export function TerminalViewport({
             (event.key === 'v' || event.key === 'V')
           ) {
             if (event.type === 'keydown') {
-              void navigator.clipboard
-                .readText()
-                .then((text) => {
-                  term.paste(text)
-                })
-                .catch(() => {
-                  // 2026-08-02 修复: Bug 4 — 剪贴板权限拒绝时静默忽略
-                })
+              void readTextFromClipboard().then((text) => {
+                if (text !== null) term.paste(text)
+              })
             }
             return false
           }
@@ -513,14 +508,9 @@ export function TerminalViewport({
   const handlePaste = React.useCallback(() => {
     const tt = termRef.current
     if (!tt) return
-    void navigator.clipboard
-      .readText()
-      .then((text) => {
-        tt.paste?.(text)
-      })
-      .catch(() => {
-        // 2026-08-02 修复: Bug 4 — 剪贴板权限拒绝时静默忽略
-      })
+    void readTextFromClipboard().then((text) => {
+      if (text !== null) tt.paste?.(text)
+    })
     setContextMenu(null)
   }, [])
 

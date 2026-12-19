@@ -212,6 +212,45 @@ export function formatRelativeTime(
   return formatter.format(0, 'second')
 }
 
+export type RelativeTimeUnit = 'second' | 'minute' | 'hour' | 'day'
+
+export interface RelativeTimeParts {
+  /** 是否已落在「刚刚」阈值内（含未来时间） */
+  justNow: boolean
+  /** 仅在 justNow 为 false 时有效：过去多少个 unit */
+  value: number
+  unit: RelativeTimeUnit
+}
+
+/**
+ * 相对时间拆解（秒/分/时/天四档，全站唯一计算源）。
+ *
+ * 各页面需要不同措辞或 i18n 文案时，只负责把拆解结果组装成文案，
+ * 不再各自复制一套阈值判断——避免「10 秒」「60 秒」「30 天」在不同页面悄悄漂移。
+ */
+export function getRelativeTimeParts(
+  value: unknown,
+  options: { now?: Date | number; justNowMs?: number } = {},
+): RelativeTimeParts | null {
+  const date = toValidDate(value)
+  if (!date) return null
+  const now = toValidDate(options.now ?? Date.now())
+  if (!now) return null
+  const diff = now.getTime() - date.getTime()
+  const justNowMs = options.justNowMs ?? 10_000
+  if (diff < justNowMs) return { justNow: true, value: 0, unit: 'second' }
+  if (diff < 60_000) {
+    return { justNow: false, value: Math.max(1, Math.floor(diff / 1000)), unit: 'second' }
+  }
+  if (diff < 3_600_000) {
+    return { justNow: false, value: Math.floor(diff / 60_000), unit: 'minute' }
+  }
+  if (diff < 86_400_000) {
+    return { justNow: false, value: Math.floor(diff / 3_600_000), unit: 'hour' }
+  }
+  return { justNow: false, value: Math.floor(diff / 86_400_000), unit: 'day' }
+}
+
 /**
  * 紧凑相对时间：只到「分钟 / 小时 / 天」三档，用于会话列表和画布版本。
  * 传入 maxAgeDays 时，超过该天数的旧记录返回 empty（默认空串）。

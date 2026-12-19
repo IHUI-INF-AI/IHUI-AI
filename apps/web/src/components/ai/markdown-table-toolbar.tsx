@@ -14,6 +14,7 @@ import { Tooltip } from '@/components/feedback'
 // (apps/web/src/lib/export-utils.ts neutralizeFormulaCell, G-823 落地),不得在本文件
 // 另写一份前缀中和 —— 那正是 G-823 判定"第四份转义实现"的形态。
 import { neutralizeFormulaCell } from '@/lib/export-utils'
+import { canWriteTextToClipboard, copyTextToClipboard } from '@/lib/clipboard'
 import { OverflowShadow } from './overflow-shadow'
 
 /**
@@ -198,15 +199,14 @@ export function MarkdownTableToolbar({ tableRef }: MarkdownTableToolbarProps) {
     }
     // 能力缺失分支:非安全上下文(navigator.clipboard 整个不存在)时如实报失败,
     // 不静默无响应、也不谎报成功
-    const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard
-    if (!clipboard || typeof clipboard.writeText !== 'function') {
+    if (!canWriteTextToClipboard()) {
       flashNotice('markdownTable.unsupported')
       return
     }
-    clipboard.writeText(markdown).then(
-      () => flash(setCopied, copyTimerRef),
-      () => flashNotice('markdownTable.copyFailed'),
-    )
+    void copyTextToClipboard(markdown).then((ok) => {
+      if (ok) flash(setCopied, copyTimerRef)
+      else flashNotice('markdownTable.copyFailed')
+    })
   }, [flash, flashNotice, tableRef])
 
   const handleDownload = React.useCallback(() => {
