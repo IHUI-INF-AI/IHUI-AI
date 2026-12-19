@@ -18,6 +18,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Gauge } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import { formatContextWindow, formatTokenCount } from '@/lib/model-context-capacity'
 import {
   budgetBarPercent,
@@ -33,13 +34,11 @@ function formatResetTime(iso: string, locale: string): string | null {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
   try {
-    return new Intl.DateTimeFormat(locale, {
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Shanghai',
-    }).format(date)
+    return formatDateTimeFields(
+      date,
+      { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+      { locale, timeZone: 'Asia/Shanghai' },
+    )
   } catch {
     return null
   }

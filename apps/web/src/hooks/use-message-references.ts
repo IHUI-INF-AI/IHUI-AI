@@ -7,6 +7,7 @@
 import * as React from 'react'
 
 import { formatFileSize } from '@ihui/shared/utils/format'
+import { truncateText } from '@ihui/shared/utils/truncate'
 import { fetchApi } from '@/lib/api'
 import { previewExtOf, previewKindOf, UPLOADABLE_EXTS } from '@/lib/file-preview-kind'
 import { rememberChatAttachment } from '@/lib/chat-attachment-registry'
@@ -382,8 +383,7 @@ export function useMessageReferences(): {
     const ref: ReferenceItem = {
       id: generateId(),
       type: 'text',
-      label:
-        trimmed.length > MAX_LABEL_LENGTH ? `${trimmed.slice(0, MAX_LABEL_LENGTH)}...` : trimmed,
+      label: truncateText(trimmed, MAX_LABEL_LENGTH, { ellipsis: '...' }),
       preview: trimmed,
     }
     setReferences((prev) => [...prev, ref])
@@ -392,8 +392,7 @@ export function useMessageReferences(): {
   const addCodeReference = React.useCallback((code: string, language: string) => {
     const trimmed = code.trim()
     if (!trimmed) return
-    const summary =
-      trimmed.length > MAX_LABEL_LENGTH ? `${trimmed.slice(0, MAX_LABEL_LENGTH)}...` : trimmed
+    const summary = truncateText(trimmed, MAX_LABEL_LENGTH, { ellipsis: '...' })
     const ref: ReferenceItem = {
       id: generateId(),
       type: 'text',

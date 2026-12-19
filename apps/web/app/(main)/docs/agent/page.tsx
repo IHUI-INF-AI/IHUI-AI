@@ -264,7 +264,7 @@ export default defineAgentTemplate({
                 <strong>免费</strong>:引流,积累用户
               </li>
               <li>
-                <strong>按次付费</strong>:¥0.1-1/次,用户买积分
+                <strong>按次付费</strong>:¥0.1-1/次,用户使用智汇值
               </li>
               <li>
                 <strong>订阅制</strong>:¥29/月,无限使用

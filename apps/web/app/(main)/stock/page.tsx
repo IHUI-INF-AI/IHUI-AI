@@ -179,7 +179,7 @@ export default function StockAnalysePage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {!allow ? (
-            <AuthGatePrompt message="请先登录后查看 AI 积分余额" />
+            <AuthGatePrompt message="请先登录后查看 AI 智汇值余额" />
           ) : balanceQuery.isError ? (
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.stock.error' }}

@@ -12,6 +12,7 @@
  */
 
 import { isRecord } from '@ihui/shared/utils/record-guard'
+import { truncateText as truncateSharedText } from '@ihui/shared/utils/truncate'
 
 export interface AgentStepView {
   iteration: number
@@ -96,9 +97,7 @@ export function displayPath(path: string): string {
 
 /** 超长命令、搜索词、工具返回在列表里只显示一段，完整内容进技术详情。 */
 export function truncateText(text: string, max = 120): string {
-  const oneLine = text.replace(/\s+/g, ' ').trim()
-  if (oneLine.length <= max) return oneLine
-  return `${oneLine.slice(0, Math.max(0, max - 1))}…`
+  return truncateSharedText(text, max, { collapseWhitespace: true, reserveEllipsis: true })
 }
 
 /**

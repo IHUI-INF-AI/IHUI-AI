@@ -14,6 +14,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 // 淘汰的条数必须渲染成「N more」露出,不许静默截断(判据见 scripts/check-list-cap-honesty.mjs)。
 import { tailWithOmittedCount } from '@ihui/api-client/client'
 import { cn } from '@/lib/utils'
+import { truncateForDisplay } from './truncate-for-display'
 import {
   isExecuteToolCall,
   isExploreToolCall,
@@ -151,12 +152,6 @@ function formatResultJson(result: unknown): string {
   } catch {
     return String(result)
   }
-}
-
-/** 截断超长字符串(详情区最大 500 字符) */
-function truncateForDisplay(s: string, max = 500): string {
-  if (s.length <= max) return s
-  return s.slice(0, max) + `\n…(已截断,共 ${s.length} 字符)`
 }
 
 /**

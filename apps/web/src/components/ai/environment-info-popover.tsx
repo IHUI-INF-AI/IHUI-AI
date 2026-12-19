@@ -22,6 +22,7 @@ import {
   Settings2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { truncateText } from '@ihui/shared/utils/truncate'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -365,7 +366,9 @@ function PopoverBody({
                 <span className="shrink-0 font-mono tabular-nums text-muted-foreground/70">
                   {snapshot.lastCommit.hash}
                 </span>
-                <span className="truncate">{truncate(snapshot.lastCommit.message, 40)}</span>
+                <span className="truncate">
+                  {truncateText(snapshot.lastCommit.message, 40, { reserveEllipsis: true })}
+                </span>
               </>
             ) : (
               <span className="truncate text-muted-foreground/70">{t('noCommit')}</span>
@@ -696,7 +699,7 @@ function PullRequestRow({
         <PlatformMark platform={platform} className={cn('h-4 w-4', prStateColor(pr.state))} />
         <span className="flex-1 truncate text-size-body-sm text-foreground">
           {pr.number ? `PR #${pr.number}` : t('pullRequest')}
-          {pr.title ? `: ${truncate(pr.title, 26)}` : ''}
+          {pr.title ? `: ${truncateText(pr.title, 26)}` : ''}
         </span>
         <CircleArrowOutUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       </a>
@@ -813,11 +816,6 @@ export function PlatformMark({
   if (platform === 'gitlab') return <GitlabMark className={className} />
   if (platform === 'other') return <GitBranch className={className} aria-hidden />
   return <GithubMark className={className} />
-}
-
-function truncate(s: string, n: number): string {
-  if (s.length <= n) return s
-  return `${s.slice(0, n - 1)}…`
 }
 
 export default EnvironmentInfoPopover

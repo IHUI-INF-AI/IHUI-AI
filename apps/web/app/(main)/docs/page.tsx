@@ -46,7 +46,7 @@ const docsJsonLd = {
           name: '使用说明手册(终端用户)',
           url: 'https://www.aizhs.top/docs/manual',
           description:
-            '面向终端用户的图文教程,8 章覆盖注册、对话、Agent、知识库、积分、账户、FAQ、开发者接入',
+            '面向终端用户的图文教程,8 章覆盖注册、对话、Agent、知识库、智汇值、账户、FAQ、开发者接入',
         },
         {
           '@type': 'ListItem',
@@ -109,7 +109,7 @@ const docsJsonLd = {
           position: 10,
           name: '团队协作',
           url: 'https://www.aizhs.top/docs/team',
-          description: 'RBAC、SSO、审计、积分共享',
+          description: 'RBAC、SSO、审计、智汇值共享',
         },
       ],
     },
@@ -142,7 +142,7 @@ const docSections = [
       {
         name: '使用说明手册',
         href: '/docs/manual',
-        desc: '8 章:注册 / 对话 / Agent / 知识库 / 积分 / 账户 / FAQ / 开发者接入',
+        desc: '8 章:注册 / 对话 / Agent / 知识库 / 智汇值 / 账户 / FAQ / 开发者接入',
       },
     ],
   },

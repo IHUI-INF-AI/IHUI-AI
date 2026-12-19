@@ -11,6 +11,7 @@
 // 消息来源按会话 ID 分页拉全量,不依赖前端当前加载的会话。
 
 import { getMessages, exportConversationZip } from '@ihui/api-client'
+import { escapeHtml } from '@ihui/shared/artifact/render'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob, downloadText } from '@/lib/download'
@@ -347,14 +348,6 @@ export async function copyConversationShareLink(
   const shareUrl = `${window.location.origin}/chat/share/${r.data.token}`
   if (!(await copyTextToClipboard(shareUrl))) throw new Error(fallbackError)
   return shareUrl
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
 }
 
 /** D20(G-11):打印通道导出 PDF —— 隐藏 iframe 装载打印版 HTML,调起系统打印(用户选"另存为 PDF") */

@@ -475,7 +475,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     worstRating: '1',
                   },
                   featureList:
-                    '8 端同源分发 (Web / API / AI Service / CLI / Desktop / Browser Extension / Mobile / Miniapp),AI Agent 市场,可视化拖拽 Agent 构建器,知识库 RAG,多模型统一调度(OpenAI/Claude/通义/DeepSeek/智谱/文心/豆包/Kimi/Ollama/Mistral/Llama),MCP 工具协议,工作流编排,团队协作,积分通兑,SSO/OAuth,Apache 2.0 开源,私有化部署,Docker Compose 一键部署',
+                    '8 端同源分发 (Web / API / AI Service / CLI / Desktop / Browser Extension / Mobile / Miniapp),AI Agent 市场,可视化拖拽 Agent 构建器,知识库 RAG,多模型统一调度(OpenAI/Claude/通义/DeepSeek/智谱/文心/豆包/Kimi/Ollama/Mistral/Llama),MCP 工具协议,工作流编排,团队协作,智汇值通用,SSO/OAuth,Apache 2.0 开源,私有化部署,Docker Compose 一键部署',
                   screenshot: 'https://www.aizhs.top/images/logo.png?v=20261213c',
                   softwareRequirements: 'Node.js 20+, PostgreSQL 18+, Redis 7+',
                   memoryRequirements: '4GB RAM minimum, 8GB recommended',

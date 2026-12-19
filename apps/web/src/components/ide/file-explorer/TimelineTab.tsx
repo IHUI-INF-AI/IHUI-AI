@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { GitCommit, FileEdit, Save } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import { runCommand } from '@ihui/api-client'
 import type { TimelineEntry } from '@ihui/types'
 
@@ -90,7 +91,7 @@ export function TimelineTab({ workspacePath }: TimelineTabProps) {
     if (m < 60) return t('fileExplorer.minutesAgo', { count: m })
     const h = Math.floor(m / 60)
     if (h < 24) return t('fileExplorer.hoursAgo', { count: h })
-    return new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }).format(ts)
+    return formatDateTimeFields(ts, { month: '2-digit', day: '2-digit' }, { locale })
   }
 
   if (timelineLoading) {

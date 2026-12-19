@@ -130,7 +130,7 @@ cp .env.example .env
 # - DATABASE_URL=postgresql://ihui:ihui@postgres:5432/ihui
 # - REDIS_URL=redis://redis:6379
 # - JWT_SECRET=<随机 32 字符串>
-# - OPENAI_API_KEY=sk-...(可选,不填则用统一积分)
+# - OPENAI_API_KEY=sk-...(可选,不填则用统一智汇值池)
 
 # 3. 一键启动
 docker compose up -d
@@ -255,7 +255,7 @@ kubectl get ingress -n ihui`}
             ['DATABASE_URL', '是', 'PostgreSQL 连接串'],
             ['REDIS_URL', '是', 'Redis 连接串(缓存 + 队列)'],
             ['JWT_SECRET', '是', 'JWT 签名密钥(≥ 32 字符)'],
-            ['OPENAI_API_KEY', '否', 'OpenAI 密钥,不填则用统一积分'],
+            ['OPENAI_API_KEY', '否', 'OpenAI 密钥,不填则用统一智汇值池'],
             ['AI_SERVICE_URL', '是', 'AI Service 内部地址'],
             ['S3_ENDPOINT', '否', '对象存储(不填用本地磁盘)'],
           ].map(([key, required, desc], i) => (

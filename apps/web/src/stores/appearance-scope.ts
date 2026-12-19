@@ -16,6 +16,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { clampNumber as clamp } from '@ihui/shared/utils/clamp'
 
 import {
   APPEARANCE_DEFAULTS,
@@ -106,10 +107,6 @@ const TEXT_ALIGN_MODES: readonly MessageStyleOverride['textAlign'][] = [
   'left',
   'justify',
 ]
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
-}
 
 function sanitizeMessageOverride(raw: unknown): MessageStyleOverride | null {
   if (typeof raw !== 'object' || raw === null) return null

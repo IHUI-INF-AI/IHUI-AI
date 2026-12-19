@@ -226,7 +226,7 @@ export default function AiResearchPage() {
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
           <h2 className="mt-4 page-heading">开始搭建你的 AI 学术研究助手</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
-            注册即得 1000 积分,从学术研究场景模板一键 fork,30 分钟体验。
+            注册后每天可领免费智汇值,从学术研究场景模板一键 fork,30 分钟体验。
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link

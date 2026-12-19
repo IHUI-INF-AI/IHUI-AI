@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { FoldableSection } from './foldable-section'
 import { CopyButton } from './copy-button'
+import { truncateForDisplay } from './truncate-for-display'
 import type { AgentChange } from '@/hooks/use-agent-progress'
 
 interface ChangesSectionProps {
@@ -32,12 +33,6 @@ function shortDir(filePath: string): string {
   const parts = filePath.split(/[\\/]/)
   if (parts.length <= 2) return filePath
   return '…/' + parts.slice(-2).join('/')
-}
-
-/** 截断超长字符串(最大 500 字符) */
-function truncateForDisplay(s: string, max = 500): string {
-  if (s.length <= max) return s
-  return s.slice(0, max) + `\n…(已截断,共 ${s.length} 字符)`
 }
 
 /** v11: 单个文件变更项(可点击展开 diff 预览) */

@@ -9,6 +9,7 @@ import { Clock } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { clampNumber } from '@ihui/shared/utils/clamp'
 import { formatDateTimeFields } from '@/lib/format'
 import { getNextRuns, describeCron } from './cron-parser'
 import {
@@ -43,7 +44,7 @@ const MODE_KEY: Record<Mode, string> = {
 const FIELDS: FieldConfig[] = [...CRON_FIELDS] as FieldConfig[]
 
 function clamp(n: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, Number.isNaN(n) ? min : n))
+  return Number.isNaN(n) ? min : clampNumber(n, min, max)
 }
 
 interface CronEditorProps {

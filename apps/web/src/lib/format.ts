@@ -26,6 +26,15 @@ export interface FormatOptions {
   group?: boolean
 }
 
+/** 日期时间选项：`locale: null` 表示沿用运行环境默认语言（浏览器/系统）。 */
+export interface DateTimeOptions extends Omit<FormatOptions, 'locale'> {
+  locale?: string | null
+}
+
+function resolveDateTimeLocale(locale: string | null | undefined): string | undefined {
+  return locale === null ? undefined : (locale ?? DEFAULT_LOCALE)
+}
+
 function toFiniteNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   if (typeof value === 'string' && value.trim() !== '') {
@@ -127,7 +136,7 @@ export function formatBytes(
 /** 日期时间：默认中文短日期 + 短时间；非法值返回 empty。 */
 export function formatDateTime(
   value: unknown,
-  options: FormatOptions & {
+  options: DateTimeOptions & {
     dateStyle?: 'short' | 'medium' | 'long'
     timeStyle?: 'short' | 'medium' | 'long'
     hour12?: boolean
@@ -135,7 +144,7 @@ export function formatDateTime(
 ): string {
   const date = toValidDate(value)
   if (!date) return options.empty ?? DEFAULT_EMPTY
-  return new Intl.DateTimeFormat(options.locale ?? DEFAULT_LOCALE, {
+  return new Intl.DateTimeFormat(resolveDateTimeLocale(options.locale), {
     dateStyle: options.dateStyle ?? 'medium',
     timeStyle: options.timeStyle ?? 'short',
     hour12: options.hour12,
@@ -167,7 +176,7 @@ export function formatDate(
   }).format(date)
 }
 
-export interface DateTimeFieldsOptions extends FormatOptions {
+export interface DateTimeFieldsOptions extends DateTimeOptions {
   timeZone?: string
   hour12?: boolean
 }
@@ -191,7 +200,7 @@ export function formatDateTimeFields(
 ): string {
   const date = toValidDate(value)
   if (!date) return options.empty ?? DEFAULT_EMPTY
-  return new Intl.DateTimeFormat(options.locale ?? DEFAULT_LOCALE, {
+  return new Intl.DateTimeFormat(resolveDateTimeLocale(options.locale), {
     ...fields,
     ...(options.timeZone ? { timeZone: options.timeZone } : {}),
     ...(options.hour12 !== undefined ? { hour12: options.hour12 } : {}),

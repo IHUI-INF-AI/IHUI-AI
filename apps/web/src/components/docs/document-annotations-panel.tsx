@@ -30,6 +30,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
 import type { AnnotationAnchor } from '@ihui/shared/chat/annotation-anchors'
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import { Empty } from '@/components/common/Empty'
 import { Tooltip } from '@/components/feedback'
 
@@ -61,14 +62,11 @@ interface Props {
 }
 
 function formatTime(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatDateTimeFields(
+    value,
+    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    { locale: 'zh-CN', empty: '' },
+  )
 }
 
 export function DocumentAnnotationsPanel({

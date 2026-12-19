@@ -56,7 +56,7 @@ export function missingNamespaceOf(message: string): string | null {
   // 生产构建的 next-intl 报错是紧凑形态：`MISSING_MESSAGE: fxStatus (zh-CN)`，
   // 不含 "Could not resolve"，也没有点号 —— 必须显式识别，否则定向补词永不触发。
   const compact = /\bMISSING_MESSAGE:\s*([A-Za-z0-9_-]+)\s*\([A-Za-z0-9_-]+\)/.exec(message)
-  if (compact) return compact[1]
+  if (compact?.[1]) return compact[1] ?? null
   const dotted = /([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+/.exec(message)?.[1]
   if (dotted) return dotted
   return /Could not resolve [`'"]?([A-Za-z0-9_-]+)[`'"]?(?=\s|$|[.,;])/.exec(message)?.[1] ?? null

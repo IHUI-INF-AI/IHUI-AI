@@ -20,6 +20,7 @@
  */
 
 import { generateImage } from '@ihui/api-client'
+import { sleep } from '@ihui/shared/utils/async'
 import { fetchApi } from '@/lib/api'
 import type { ToolCall } from '@ihui/types/chat'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
@@ -87,8 +88,6 @@ interface AgnesVideoTask {
   status?: string
   result?: { video_url?: string; videoUrl?: string }
 }
-
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 /** 视频任务轮询上限:4s × 40 = 160s(Agnes 2.5-flash 实测 60-120s 出片)。 */
 const VIDEO_POLL_INTERVAL_MS = 4_000

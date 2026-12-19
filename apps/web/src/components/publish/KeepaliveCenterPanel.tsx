@@ -28,6 +28,7 @@ import {
   type KeepaliveHealth,
   type KeepaliveOverview,
 } from '@ihui/api-client'
+import { formatDateTimeFields } from '@/lib/format'
 
 const HEALTH_ORDER: KeepaliveHealth[] = ['healthy', 'warning', 'critical', 'unknown']
 
@@ -54,11 +55,11 @@ const SOURCE_LABEL: Record<string, string> = {
 }
 
 function formatTime(iso: string | null): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return formatDateTimeFields(
+    iso,
+    { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+    { empty: '', hour12: false },
+  )
 }
 
 function accountLabel(item: KeepaliveAccountState, fallback: string): string {
