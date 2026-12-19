@@ -383,6 +383,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                   }}
                 />
                 <Button
+                  aria-label="删除任务节点"
                   type="button"
                   variant="ghost"
                   size="sm"
@@ -440,6 +441,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                   }}
                 />
                 <Button
+                  aria-label="删除依赖连线"
                   type="button"
                   variant="ghost"
                   size="sm"

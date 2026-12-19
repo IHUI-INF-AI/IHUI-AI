@@ -153,6 +153,7 @@ export default function SandboxPage() {
                     className="flex-1"
                   />
                   <Button
+                    aria-label="移除请求头"
                     size="sm"
                     variant="ghost"
                     onClick={() => removeHeader(i)}

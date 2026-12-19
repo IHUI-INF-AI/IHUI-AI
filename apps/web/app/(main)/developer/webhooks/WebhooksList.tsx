@@ -83,6 +83,7 @@ export function WebhooksList({
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <Button
+                      aria-label="测试 Webhook"
                       size="sm"
                       variant="outline"
                       onClick={() => onTest(wh.id)}
@@ -90,13 +91,24 @@ export function WebhooksList({
                     >
                       <Send className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => onToggle(wh)}>
+                    <Button
+                      aria-label="切换 Webhook 启用状态"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onToggle(wh)}
+                    >
                       <Power className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => onEdit(wh)}>
+                    <Button
+                      aria-label="编辑 Webhook"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onEdit(wh)}
+                    >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button
+                      aria-label="删除 Webhook"
                       size="sm"
                       variant="outline"
                       onClick={() => {

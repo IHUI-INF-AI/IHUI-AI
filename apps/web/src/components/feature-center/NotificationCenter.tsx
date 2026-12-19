@@ -131,7 +131,7 @@ export function NotificationCenter({
             </Button>
           )}
           {onClose && (
-            <Button variant="ghost" size="sm" onClick={onClose}>
+            <Button aria-label="关闭通知中心" variant="ghost" size="sm" onClick={onClose}>
               <X className="h-4 w-4" />
             </Button>
           )}

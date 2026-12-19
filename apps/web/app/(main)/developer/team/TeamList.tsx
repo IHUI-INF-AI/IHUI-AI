@@ -61,10 +61,16 @@ export function TeamList({ list, isLoading, dateFmt, removePending, onEdit, onRe
                   </div>
                   {m.role !== 'owner' && (
                     <div className="flex shrink-0 gap-1">
-                      <Button size="sm" variant="outline" onClick={() => onEdit(m)}>
+                      <Button
+                        aria-label="编辑成员"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onEdit(m)}
+                      >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button
+                        aria-label="移除成员"
                         size="sm"
                         variant="outline"
                         onClick={() => {

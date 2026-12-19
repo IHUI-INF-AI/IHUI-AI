@@ -307,6 +307,7 @@ export default function PeakPricingPage() {
             <span>编辑</span>
           </Button>
           <Button
+            aria-label="删除峰谷定价规则"
             size="xs"
             variant="outline"
             disabled={busy}

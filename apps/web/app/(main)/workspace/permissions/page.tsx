@@ -132,6 +132,7 @@ export default function WorkspacePermissionsPage() {
                     {t('edit')}
                   </Button>
                   <Button
+                    aria-label="删除工作区权限"
                     variant="ghost"
                     size="sm"
                     onClick={() => handleDelete(perm.workspacePath)}

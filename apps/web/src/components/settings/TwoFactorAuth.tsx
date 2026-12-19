@@ -276,7 +276,13 @@ export function TwoFactorAuth() {
             </div>
             <div className="font-[weight:inherit] flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-label">
               <span className="font-mono break-all">{setup.secret}</span>
-              <Button variant="ghost" size="sm" onClick={copySecret} className="shrink-0">
+              <Button
+                aria-label="复制两步验证密钥"
+                variant="ghost"
+                size="sm"
+                onClick={copySecret}
+                className="shrink-0"
+              >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               </Button>
             </div>

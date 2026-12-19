@@ -570,7 +570,12 @@ export default function MealPage() {
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-body font-medium">{formatDate(currentDay)}</CardTitle>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setDayOffset((o) => o - 1)}>
+                <Button
+                  aria-label="前一天"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDayOffset((o) => o - 1)}
+                >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
@@ -581,7 +586,12 @@ export default function MealPage() {
                 >
                   {t('page.today')}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setDayOffset((o) => o + 1)}>
+                <Button
+                  aria-label="后一天"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDayOffset((o) => o + 1)}
+                >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -610,7 +620,12 @@ export default function MealPage() {
                   : ''}
               </CardTitle>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setWeekOffset((o) => o - 1)}>
+                <Button
+                  aria-label="上一周"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setWeekOffset((o) => o - 1)}
+                >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
@@ -621,7 +636,12 @@ export default function MealPage() {
                 >
                   {t('page.thisWeek')}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setWeekOffset((o) => o + 1)}>
+                <Button
+                  aria-label="下一周"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setWeekOffset((o) => o + 1)}
+                >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -716,7 +736,12 @@ export default function MealPage() {
                 })}
               </CardTitle>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setMonthOffset((o) => o - 1)}>
+                <Button
+                  aria-label="上个月"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMonthOffset((o) => o - 1)}
+                >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
@@ -727,7 +752,12 @@ export default function MealPage() {
                 >
                   {t('page.thisMonth')}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setMonthOffset((o) => o + 1)}>
+                <Button
+                  aria-label="下个月"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMonthOffset((o) => o + 1)}
+                >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>

@@ -80,6 +80,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
           动作审计
         </CardTitle>
         <Button
+          aria-label="刷新动作审计"
           size="sm"
           variant="ghost"
           onClick={() => void actionsQuery.refetch()}

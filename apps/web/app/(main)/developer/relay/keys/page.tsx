@@ -43,14 +43,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 // 一键接入配置生成器(2026-09-16,对齐 Sub2API useKeyModal)
 import { KeyUseDialog } from '@/components/developer/KeyUseDialog'
-import {
-  KeysData,
-  SCOPES,
-  maskKey,
-  QuotaLabels,
-  formatToken,
-  formatBalance,
-} from './key-helpers'
+import { KeysData, SCOPES, maskKey, QuotaLabels, formatToken, formatBalance } from './key-helpers'
 
 export default function RelayKeysPage() {
   const { confirm, ConfirmDialogRenderer } = useConfirm()
@@ -753,6 +746,7 @@ export default function RelayKeysPage() {
                   {created?.apiKey.key}
                 </code>
                 <Button
+                  aria-label="复制 API 密钥"
                   size="sm"
                   variant="outline"
                   onClick={() => created && copyKey(created.apiKey.key)}
@@ -779,6 +773,7 @@ export default function RelayKeysPage() {
                   )}
                 </button>
                 <Button
+                  aria-label="复制 Secret"
                   size="sm"
                   variant="outline"
                   onClick={() => created && copyKey(created.secret)}
@@ -796,6 +791,7 @@ export default function RelayKeysPage() {
                   {created ? `${created.apiKey.key}.${created.secret}` : ''}
                 </code>
                 <Button
+                  aria-label="复制完整接入凭证"
                   size="sm"
                   variant="outline"
                   onClick={() => created && copyKey(`${created.apiKey.key}.${created.secret}`)}

@@ -171,6 +171,7 @@ export default function AdminMemberBlacklistPage() {
             </Button>
           )}
           <Button
+            aria-label="删除黑名单记录"
             size="sm"
             variant="ghost"
             onClick={() => {

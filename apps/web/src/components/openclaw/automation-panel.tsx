@@ -165,6 +165,7 @@ function CronSection({ items }: { items: CronJobItem[] }) {
                   </span>
                 )}
                 <Button
+                  aria-label="删除定时任务"
                   variant="outline"
                   size="sm"
                   onClick={async () => {
@@ -310,6 +311,7 @@ function WebhookSection({ items }: { items: WebhookItem[] }) {
                   </p>
                 </div>
                 <Button
+                  aria-label="删除 Webhook"
                   variant="outline"
                   size="sm"
                   onClick={async () => {
@@ -445,6 +447,7 @@ function HookSection({ items }: { items: HookItem[] }) {
                   </p>
                 </div>
                 <Button
+                  aria-label="删除钩子"
                   variant="outline"
                   size="sm"
                   onClick={async () => {

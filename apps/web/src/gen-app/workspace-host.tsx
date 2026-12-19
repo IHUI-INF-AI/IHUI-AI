@@ -548,6 +548,7 @@ export function GenAppWorkspaceHost() {
                 </p>
               </div>
               <TapTarget
+                aria-label="关闭标签页上限提示"
                 type="button"
                 onClick={() => setLimitOpen(false)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"

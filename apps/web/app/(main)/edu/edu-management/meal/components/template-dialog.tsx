@@ -226,6 +226,7 @@ export function TemplateDialog({
                           {t('template.edit')}
                         </Button>
                         <Button
+                          aria-label={`删除模板 ${name}`}
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDelete(name)}

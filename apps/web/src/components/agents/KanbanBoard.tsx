@@ -247,7 +247,13 @@ export function KanbanBoard() {
             </CenteredText>
           </span>
 
-          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isLoading}>
+          <Button
+            aria-label="刷新看板"
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isLoading}
+          >
             <RefreshCw className={cn('h-4 w-4', isLoading && 'animate-spin')} />
           </Button>
 

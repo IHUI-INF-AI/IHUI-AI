@@ -41,6 +41,7 @@ export function CoverageDomainTree({
     <section className="rounded-lg bg-card">
       <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5">
         <button
+          aria-label={`${open ? '收起' : '展开'} ${domain.label}`}
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}

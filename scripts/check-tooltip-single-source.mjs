@@ -34,6 +34,11 @@
  *   T10 直接使用 <TooltipContent className="..."> 只允许调宽度/换行/对齐,禁止覆盖
  *      统一外观与排版(leading/text 字号/font/bg/border/rounded/shadow/padding 等),
  *      防止局部 className 把全站提示气泡改回另一套样式
+ *   T11 纯图标交互控件(图标按钮/图标链接/role 交互容器,含符号文字按钮)必须有可访问名:
+ *      aria-label / aria-labelledby / accessibilityLabel / title / data-tooltip,
+ *      或已包统一 <Tooltip>,或由支持 label 透传的共享组件(ActionButton/ToolbarButton/
+ *      ToolButton)承担,或内层 img[alt] 提供替代文本;否则自动提示层拿不到文案,
+ *      鼠标移入就没有提示窗或只落到泛化图标文案。确属特例在命中行写 `icon-label-exempt: <原因>`。
  * 原生 HTML title 提示窗由 scripts/check-native-title-tooltip.mjs 另门看管。
  *
  * 取材纪律:--staged 判索引面(pre-commit)、默认判 HEAD、--worktree 仅本地人工自检。
@@ -42,6 +47,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import ts from 'typescript'
 
 const ROOT = process.cwd()
 const STAGED = process.argv.includes('--staged')
@@ -51,7 +57,9 @@ const SELF_TEST = process.argv.includes('--self-test')
 
 const SHIM = 'apps/web/src/components/feedback/Tooltip.tsx'
 const CANONICAL = 'packages/ui-react/src/components/tooltip.tsx'
-const ALLOWED_IMPL = new Set([SHIM, CANONICAL])
+// 根布局的客户端挂载壳只转出 AutoTooltipLayer,不是第二套提示实现
+const ROOT_MOUNT_SHIM = 'apps/web/src/components/feedback/AutoTooltipLayerMount.tsx'
+const ALLOWED_IMPL = new Set([SHIM, CANONICAL, ROOT_MOUNT_SHIM])
 const SCAN_ROOTS = ['apps/web', 'packages/ui-react/src', 'apps/extension']
 const CODE_RE = /\.(tsx?|jsx?)$/
 const TOOLTIP_FILE_RE = /tooltip/i
@@ -221,6 +229,266 @@ function tooltipContentOverrideProblems(src) {
   return hits
 }
 
+// ─── T11:纯图标控件必须有可访问名/提示文案 ─────────────────────
+const T11_LABEL_ATTRS = ['aria-label', 'aria-labelledby', 'accessibilityLabel', 'title']
+const T11_PASSTHROUGH_LABEL_TAGS = new Set(['ActionButton', 'ToolbarButton', 'ToolButton'])
+const T11_SELF_CONTAINED_TAGS = new Set([
+  'IconButton',
+  'HeaderIconButton',
+  'CloseButton',
+  'IconAction',
+  'IconLink',
+])
+const T11_ROLE_TAGS = new Set(['button', 'link', 'menuitem', 'tab', 'checkbox', 'switch', 'radio'])
+const T11_ICON_LABEL_EXEMPT_RE = /\bicon-label-exempt:\s*\S+/
+const T11_PRECHECK_RE =
+  /<(?:button|a|Link|IconLink|[A-Za-z0-9_.]*(?:Button|Btn|TapTarget|Pressable|IconAction|IconLink))(?=[\s/>])|\brole\s*=\s*["'](?:button|link|menuitem|tab|checkbox|switch|radio)["']/
+
+function t11IsIconTag(tag, lucideSet) {
+  if (tag === 'svg' || tag === 'img' || tag === 'i') return true
+  if (lucideSet.has(tag)) return true
+  if (/(Icon|Lucide|Logo|Brand|Glyph)$/.test(tag)) return true
+  return false
+}
+
+/** 纯符号/emoji 文本(如「×」「⋯」「＋」)不算可读文案 */
+function t11IsSymbolOnlyText(value) {
+  const compact = value.replace(/\s+/g, '')
+  if (compact.length === 0) return true
+  if (compact.length > 4) return false
+  return !/[\p{L}\p{N}]/u.test(compact)
+}
+
+function t11ExprIsIconOnly(expr, sf, lucideSet) {
+  if (!expr) return true
+  if (ts.isJsxElement(expr)) return t11ElementIsIconOnly(expr, sf, lucideSet)
+  if (ts.isJsxSelfClosingElement(expr)) return t11IsIconTag(expr.tagName.getText(sf), lucideSet)
+  if (ts.isParenthesizedExpression(expr)) return t11ExprIsIconOnly(expr.expression, sf, lucideSet)
+  if (ts.isConditionalExpression(expr))
+    return (
+      t11ExprIsIconOnly(expr.whenTrue, sf, lucideSet) &&
+      t11ExprIsIconOnly(expr.whenFalse, sf, lucideSet)
+    )
+  if (ts.isBinaryExpression(expr))
+    return (
+      t11ExprIsIconOnly(expr.left, sf, lucideSet) && t11ExprIsIconOnly(expr.right, sf, lucideSet)
+    )
+  if (ts.isArrayLiteralExpression(expr))
+    return expr.elements.every((el) => t11ExprIsIconOnly(el, sf, lucideSet))
+  if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr))
+    return t11IsSymbolOnlyText(expr.text)
+  if (
+    expr.kind === ts.SyntaxKind.NullKeyword ||
+    expr.kind === ts.SyntaxKind.FalseKeyword ||
+    expr.kind === ts.SyntaxKind.TrueKeyword ||
+    expr.kind === ts.SyntaxKind.UndefinedKeyword
+  )
+    return true
+  return false
+}
+
+function t11ChildIsIconOnly(child, sf, lucideSet) {
+  if (ts.isJsxText(child)) return t11IsSymbolOnlyText(child.getText(sf))
+  if (ts.isJsxExpression(child)) {
+    if (child.expression && ts.isNumericLiteral(child.expression)) return false
+    return t11ExprIsIconOnly(child.expression, sf, lucideSet)
+  }
+  if (ts.isJsxElement(child)) return t11ElementIsIconOnly(child, sf, lucideSet)
+  if (ts.isJsxSelfClosingElement(child)) return t11IsIconTag(child.tagName.getText(sf), lucideSet)
+  if (ts.isJsxFragment(child))
+    return child.children.every((c) => t11ChildIsIconOnly(c, sf, lucideSet))
+  return false
+}
+
+function t11ElementIsIconOnly(node, sf, lucideSet) {
+  if (!node.children || node.children.length === 0) return true
+  return node.children.every((c) => t11ChildIsIconOnly(c, sf, lucideSet))
+}
+
+function t11HasAttr(opening, name) {
+  return opening.attributes.properties.some(
+    (a) => a.name && ts.isIdentifier(a.name) && a.name.text === name,
+  )
+}
+
+function t11Attr(opening, name) {
+  return opening.attributes.properties.find(
+    (a) => a.name && ts.isIdentifier(a.name) && a.name.text === name,
+  )
+}
+
+function t11HasUsableAttr(opening, name) {
+  const attr = t11Attr(opening, name)
+  if (!attr) return false
+  if (!attr.initializer) return true
+  if (ts.isStringLiteral(attr.initializer)) return attr.initializer.text.trim().length > 0
+  if (ts.isJsxExpression(attr.initializer)) {
+    const expr = attr.initializer.expression
+    if (!expr) return false
+    if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr))
+      return expr.text.trim().length > 0
+  }
+  return true
+}
+
+function t11HasSpread(opening) {
+  return opening.attributes.properties.some((a) => ts.isJsxSpreadAttribute(a))
+}
+
+function t11HasExplicitLabel(opening, tag) {
+  if (T11_LABEL_ATTRS.some((name) => t11HasUsableAttr(opening, name))) return true
+  if (t11HasUsableAttr(opening, 'data-tooltip')) {
+    const attr = t11Attr(opening, 'data-tooltip')
+    const init = attr?.initializer
+    if (init && ts.isStringLiteral(init) && init.text.trim() === 'false') return false
+    if (init && ts.isJsxExpression(init) && init.expression) {
+      const expr = init.expression
+      if (ts.isStringLiteral(expr) && expr.text.trim() === 'false') return false
+    }
+    return true
+  }
+  if (T11_PASSTHROUGH_LABEL_TAGS.has(tag) && t11HasUsableAttr(opening, 'label')) return true
+  return false
+}
+
+function t11InTooltip(node, sf) {
+  let current = node.parent
+  for (let i = 0; current && i < 30; i += 1) {
+    if (ts.isJsxElement(current) || ts.isJsxSelfClosingElement(current)) {
+      const opening = ts.isJsxElement(current) ? current.openingElement : current
+      const tag = opening.tagName.getText(sf)
+      if (
+        tag === 'Tooltip' ||
+        tag === 'TooltipTrigger' ||
+        tag === 'TooltipContent' ||
+        tag === 'TooltipPrimitive.Trigger' ||
+        tag === 'TooltipPrimitive.Content'
+      )
+        return true
+    }
+    current = current.parent
+  }
+  return false
+}
+
+function t11AncestorHasLabel(node, sf) {
+  let current = node.parent
+  for (let i = 0; current && i < 4; i += 1) {
+    if (ts.isJsxElement(current) || ts.isJsxSelfClosingElement(current)) {
+      const opening = ts.isJsxElement(current) ? current.openingElement : current
+      const tag = opening.tagName.getText(sf)
+      if (['Button', 'TapTarget', 'HeaderIconButton', 'IconButton'].includes(tag)) {
+        if (T11_LABEL_ATTRS.some((name) => t11HasUsableAttr(opening, name))) return true
+        if (t11HasUsableAttr(opening, 'data-tooltip')) return true
+      }
+    }
+    current = current.parent
+  }
+  return false
+}
+
+/** 内层 img 有非空 alt 时，浏览器/自动提示层都能取到可读名称 */
+function t11HasImageAlt(node, sf) {
+  let found = false
+  const visit = (n) => {
+    if (found) return
+    if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) {
+      const opening = ts.isJsxElement(n) ? n.openingElement : n
+      if (opening.tagName.getText(sf) === 'img' && t11HasUsableAttr(opening, 'alt')) {
+        found = true
+        return
+      }
+    }
+    ts.forEachChild(n, visit)
+  }
+  ts.forEachChild(node, visit)
+  return found
+}
+
+function iconControlProblems(src, file = 'x.tsx') {
+  if (!/\.(tsx|jsx)$/.test(file)) return []
+  if (!T11_PRECHECK_RE.test(src)) return []
+  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const lucideSet = new Set()
+  for (const st of sf.statements) {
+    if (
+      ts.isImportDeclaration(st) &&
+      st.moduleSpecifier &&
+      ts.isStringLiteral(st.moduleSpecifier) &&
+      st.moduleSpecifier.text === 'lucide-react'
+    ) {
+      const clause = st.importClause
+      if (clause && clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        for (const el of clause.namedBindings.elements) lucideSet.add(el.name.text)
+      }
+    }
+  }
+  const lines = src.split(/\r?\n/)
+  const problems = []
+  const visit = (node) => {
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const opening = ts.isJsxElement(node) ? node.openingElement : node
+      const tag = opening.tagName.getText(sf)
+      const selfClosing = ts.isJsxSelfClosingElement(node)
+      let target =
+        tag === 'button' ||
+        tag === 'a' ||
+        tag === 'Link' ||
+        (/(?:Button|Btn|TapTarget|Pressable|IconAction|IconLink)$/.test(tag) &&
+          /^[A-Za-z]/.test(tag))
+      if (!target && /^(div|span|li|section|article)$/.test(tag)) {
+        const roleAttr = t11Attr(opening, 'role')
+        if (
+          roleAttr &&
+          roleAttr.initializer &&
+          ts.isStringLiteral(roleAttr.initializer) &&
+          T11_ROLE_TAGS.has(roleAttr.initializer.text)
+        )
+          target = true
+      }
+      if (target && !t11InTooltip(node, sf)) {
+        const hasLabel = t11HasExplicitLabel(opening, tag)
+        if (selfClosing) {
+          // `<button {...props} />` 这类薄壳基座自闭合形态由调用方透传标签，无法在此判空
+          if (
+            !t11HasSpread(opening) &&
+            (T11_SELF_CONTAINED_TAGS.has(tag) || tag === 'button' || tag === 'a') &&
+            !hasLabel &&
+            !t11AncestorHasLabel(node, sf)
+          ) {
+            const line = sf.getLineAndCharacterOfPosition(opening.getStart(sf)).line + 1
+            const ctx = `${lines[line - 2] ?? ''}\n${lines[line - 1] ?? ''}`
+            if (!T11_ICON_LABEL_EXEMPT_RE.test(ctx)) {
+              problems.push(
+                `${line}:<${tag}> 是纯图标控件但缺少可访问名/提示文案(补 aria-label="具体动作",或包 <Tooltip>,或交由支持 label 透传的组件)`,
+              )
+            }
+          }
+        } else {
+          const iconOnly = t11ElementIsIconOnly(node, sf, lucideSet)
+          if (
+            iconOnly &&
+            !hasLabel &&
+            !t11AncestorHasLabel(node, sf) &&
+            !t11HasImageAlt(node, sf)
+          ) {
+            const line = sf.getLineAndCharacterOfPosition(opening.getStart(sf)).line + 1
+            const ctx = `${lines[line - 2] ?? ''}\n${lines[line - 1] ?? ''}`
+            if (!T11_ICON_LABEL_EXEMPT_RE.test(ctx)) {
+              problems.push(
+                `${line}:<${tag}> 是纯图标控件但缺少可访问名/提示文案(补 aria-label="具体动作",或包 <Tooltip>,或交由支持 label 透传的组件)`,
+              )
+            }
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return problems
+}
+
 // ─── 自检 ─────────────────────────────────────────────────────
 function selfTest() {
   const cases = [
@@ -344,6 +612,49 @@ function selfTest() {
         '<TooltipContent className="bg-card rounded-xl">说明</TooltipContent>',
       ).length > 0,
     ],
+    [
+      'T11 正例:aria-label 图标按钮',
+      iconControlProblems(
+        'import { Trash2 } from \'lucide-react\'\nconst x = <button aria-label="删除"><Trash2 /></button>',
+      ).length === 0,
+    ],
+    [
+      'T11 反例:纯图标按钮缺少可访问名',
+      iconControlProblems(
+        "import { Trash2 } from 'lucide-react'\nconst x = <button><Trash2 /></button>",
+      ).length > 0,
+    ],
+    [
+      'T11 正例:已包统一 Tooltip',
+      iconControlProblems(
+        'import { Trash2 } from \'lucide-react\'\nconst x = <Tooltip content="删除"><button><Trash2 /></button></Tooltip>',
+      ).length === 0,
+    ],
+    [
+      'T11 正例:共享组件 label 透传',
+      iconControlProblems('const x = <ActionButton label="开始"><svg /></ActionButton>').length ===
+        0,
+    ],
+    [
+      'T11 反例:符号文字按钮没有可读标签',
+      iconControlProblems('const x = <Button>×</Button>').length > 0,
+    ],
+    [
+      'T11 正例:内层 img alt 提供可读名称',
+      iconControlProblems('const x = <button><img alt="查看图片" /></button>').length === 0,
+    ],
+    [
+      'T11 正例:asChild 父级 Button 已有 aria-label',
+      iconControlProblems(
+        'import { Trash2 } from \'lucide-react\'\nconst x = <Button asChild aria-label="删除"><Link><Trash2 /></Link></Button>',
+      ).length === 0,
+    ],
+    [
+      'T11 反例:第三方 ScrollUpButton 纯图标无标签',
+      iconControlProblems(
+        "import { ChevronUp } from 'lucide-react'\nconst x = <SelectPrimitive.ScrollUpButton><ChevronUp /></SelectPrimitive.ScrollUpButton>",
+      ).length > 0,
+    ],
   ]
   let failed = 0
   for (const [name, ok] of cases) {
@@ -409,6 +720,49 @@ function listCandidateFiles() {
   return Array.from(new Set([...fromGrep, SHIM, CANONICAL])).filter(isCandidate)
 }
 
+function listT11Files() {
+  if (STAGED) {
+    return listStagedFiles().filter((p) => isCandidate(p) && /\.(tsx|jsx)$/.test(p))
+  }
+  if (WORKTREE) {
+    return git(['ls-files', ...SCAN_ROOTS])
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((p) => p && isCandidate(p) && /\.(tsx|jsx)$/.test(p))
+  }
+  return git(['ls-tree', '-r', '--name-only', 'HEAD', '--', ...SCAN_ROOTS])
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter((p) => p && isCandidate(p) && /\.(tsx|jsx)$/.test(p))
+}
+
+/** 一次 git cat-file --batch 读完 HEAD 面全部候选源码，避免上千次 git show 进程 */
+function readHeadBlobs(files) {
+  const out = new Map()
+  if (files.length === 0) return out
+  const input = files.map((f) => `HEAD:${f}\n`).join('')
+  const buf = execFileSync('git', ['cat-file', '--batch'], {
+    cwd: ROOT,
+    input: Buffer.from(input, 'utf8'),
+    maxBuffer: 512 * 1024 * 1024,
+    windowsHide: true,
+  })
+  let pos = 0
+  for (const file of files) {
+    const nl = buf.indexOf(10, pos)
+    if (nl < 0) break
+    const header = buf.subarray(pos, nl).toString('utf8')
+    pos = nl + 1
+    const parts = header.split(' ')
+    if (parts[1] === 'blob') {
+      const size = Number(parts[2])
+      out.set(file, buf.subarray(pos, pos + size).toString('utf8'))
+      pos += size + 1
+    }
+  }
+  return out
+}
+
 const files = listCandidateFiles()
 
 // T1:Web 端唯一转出口
@@ -458,13 +812,30 @@ for (const file of files) {
   for (const detail of tooltipContentOverrideProblems(src)) add('T10', file, detail)
 }
 
+// T11:纯图标交互控件必须有可访问名/提示文案（只对会进入候选判据的 JSX 文件做 AST）
+const t11Files = listT11Files()
+const headBlobs = !STAGED && !WORKTREE ? readHeadBlobs(t11Files) : null
+for (const file of t11Files) {
+  let src = null
+  if (STAGED) src = readFromFace(file)
+  else if (WORKTREE) {
+    try {
+      src = readFileSync(`${ROOT}/${file}`, 'utf8')
+    } catch {
+      src = null
+    }
+  } else src = headBlobs?.get(file) ?? null
+  if (src === null || !T11_PRECHECK_RE.test(src)) continue
+  for (const detail of iconControlProblems(src, file)) add('T11', file, detail)
+}
+
 // ─── 报告 ─────────────────────────────────────────────────────
 const faceName = STAGED ? '索引面(--staged)' : WORKTREE ? '工作区(--worktree)' : 'HEAD 面'
 console.log(
   `[tooltip-single-source] 提示气泡单源守门 · 取材=${faceName} · 候选文件=${files.length}`,
 )
 if (violations.length === 0) {
-  console.log('✅ 未发现新增违规:提示气泡唯一实现与统一外观约束通过')
+  console.log('✅ 未发现新增违规:提示气泡唯一实现、统一外观与纯图标控件可访问名约束通过')
   process.exit(0)
 }
 console.error(`❌ 发现 ${violations.length} 处提示气泡单源违规:`)
@@ -473,7 +844,7 @@ for (const v of violations) {
 }
 if (REPORT) process.exit(0)
 console.error(
-  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形;T9 复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS 或改走 PortalPanel;T10 删除 TooltipContent 上覆盖外观/排版的 className,只保留宽度、换行与对齐',
+  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形;T9 复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS 或改走 PortalPanel;T10 删除 TooltipContent 上覆盖外观/排版的 className,只保留宽度、换行与对齐;T11 给纯图标控件补精确 aria-label(或包统一 <Tooltip> / 使用 label 透传组件 / 内层 img alt),特例行内写 icon-label-exempt: <原因>',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

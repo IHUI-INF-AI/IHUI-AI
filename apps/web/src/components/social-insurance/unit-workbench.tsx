@@ -80,7 +80,13 @@ export function UnitWorkbench() {
             value={period}
             onChange={(e) => setPeriod(e.target.value || thisMonth())}
           />
-          <Button size="sm" variant="ghost" onClick={() => void loadOverview()} disabled={loading}>
+          <Button
+            aria-label="刷新单位概览"
+            size="sm"
+            variant="ghost"
+            onClick={() => void loadOverview()}
+            disabled={loading}
+          >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </Button>
         </div>
@@ -318,7 +324,13 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           <option value="active">参保中</option>
           <option value="stopped">停止缴费</option>
         </NativeSelect>
-        <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading}>
+        <Button
+          aria-label="刷新单位列表"
+          size="sm"
+          variant="ghost"
+          onClick={() => void load()}
+          disabled={loading}
+        >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
         </Button>
         <Button size="sm" variant="outline" onClick={() => setImportOpen((v) => !v)}>

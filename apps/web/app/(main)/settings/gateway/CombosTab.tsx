@@ -130,6 +130,7 @@ export function CombosTab() {
                       )}
                     </div>
                     <Button
+                      aria-label={`删除组合套餐 ${c.name}`}
                       size="xs"
                       variant="ghost"
                       className="shrink-0 px-2 text-label text-muted-foreground hover:text-red-600"

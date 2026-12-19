@@ -170,6 +170,7 @@ export function FeedbackTable({
           </Button>
           <HasPermi code="ai:userfeedback:remove">
             <Button
+              aria-label="删除反馈"
               size="sm"
               variant="ghost"
               className="text-destructive"

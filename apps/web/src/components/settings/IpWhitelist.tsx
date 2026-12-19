@@ -131,7 +131,13 @@ export function IpWhitelist() {
             onChange={(e) => setNewIp(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
           />
-          <Button type="button" disabled={adding} onClick={handleAdd} className="shrink-0">
+          <Button
+            aria-label="添加 IP 白名单"
+            type="button"
+            disabled={adding}
+            onClick={handleAdd}
+            className="shrink-0"
+          >
             {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           </Button>
         </div>
@@ -161,6 +167,7 @@ export function IpWhitelist() {
               >
                 <code className="font-mono">{ip}</code>
                 <Button
+                  aria-label="移除 IP 白名单"
                   variant="ghost"
                   size="sm"
                   disabled={removing === ip}

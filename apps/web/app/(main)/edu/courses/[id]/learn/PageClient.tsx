@@ -122,12 +122,13 @@ export default function EduCourseLearnPage() {
     },
   })
 
-  const fmt = (v: string) => formatIntlDate(v, locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const fmt = (v: string) =>
+    formatIntlDate(v, locale, {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
 
   if (!allow)
     return (
@@ -309,6 +310,7 @@ export default function EduCourseLearnPage() {
                   className="h-8 text-label"
                 />
                 <Button
+                  aria-label="发送提问"
                   size="sm"
                   variant="outline"
                   disabled={!qaText.trim() || qaMut.isPending}

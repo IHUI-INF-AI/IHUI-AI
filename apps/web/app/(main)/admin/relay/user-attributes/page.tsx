@@ -161,6 +161,7 @@ export default function UserAttributesPage() {
       title: '操作',
       render: (attr) => (
         <Button
+          aria-label="删除用户属性"
           size="xs"
           variant="outline"
           disabled={busy}

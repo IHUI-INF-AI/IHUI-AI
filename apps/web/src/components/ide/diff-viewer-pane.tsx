@@ -580,6 +580,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-1 px-2 py-1 text-label">
             <TapTarget
+              aria-label={showFileList ? '隐藏文件列表' : '显示文件列表'}
               onClick={() => setShowFileList(!showFileList)}
               className="flex items-center rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             >
@@ -616,6 +617,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
               </div>
             )}
             <TapTarget
+              aria-label={isFullscreen ? '退出全屏' : '进入全屏'}
               onClick={() => setIsFullscreen(!isFullscreen)}
               className="ml-auto rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             >

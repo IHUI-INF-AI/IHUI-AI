@@ -267,6 +267,7 @@ export default function BackupJobsPage() {
       title: '操作',
       render: (job) => (
         <Button
+          aria-label="删除备份"
           size="xs"
           variant="outline"
           disabled={busy}

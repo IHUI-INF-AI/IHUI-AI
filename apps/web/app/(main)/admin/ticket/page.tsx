@@ -139,7 +139,12 @@ export default function AdminTicketPage() {
               {t.status === 'open' ? '受理' : '解决'}
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={() => setReply({ id: t.id, content: '' })}>
+          <Button
+            aria-label="回复工单"
+            size="sm"
+            variant="ghost"
+            onClick={() => setReply({ id: t.id, content: '' })}
+          >
             <Reply className="h-4 w-4" />
           </Button>
         </div>

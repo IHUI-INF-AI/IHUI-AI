@@ -97,7 +97,7 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
               <Power className="h-3.5 w-3.5" />
               {a.status === 'active' ? '禁用' : '启用'}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => onDelete(a)}>
+            <Button aria-label="删除应用" size="sm" variant="ghost" onClick={() => onDelete(a)}>
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </div>

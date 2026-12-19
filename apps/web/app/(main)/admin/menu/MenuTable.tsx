@@ -106,13 +106,19 @@ export function MenuTable({
       align: 'right',
       render: (m) => (
         <div className="flex justify-end gap-1">
-          <Button size="sm" variant="ghost" onClick={() => onEdit(m)}>
+          <Button aria-label="编辑菜单" size="sm" variant="ghost" onClick={() => onEdit(m)}>
             <Edit className="h-4 w-4" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => onAddChild(m.id)}>
+          <Button
+            aria-label="新增子菜单"
+            size="sm"
+            variant="ghost"
+            onClick={() => onAddChild(m.id)}
+          >
             <Plus className="h-4 w-4" />
           </Button>
           <Button
+            aria-label="删除菜单"
             size="sm"
             variant="ghost"
             className="text-destructive hover:text-destructive"

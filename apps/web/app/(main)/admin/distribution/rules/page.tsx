@@ -135,7 +135,7 @@ export default function AdminDistributionRulesPage() {
       align: 'right',
       render: (it) => (
         <>
-          <Button variant="ghost" size="sm" onClick={() => openEdit(it)}>
+          <Button aria-label="编辑规则" variant="ghost" size="sm" onClick={() => openEdit(it)}>
             <Pencil className="h-3.5 w-3.5" />
           </Button>
         </>

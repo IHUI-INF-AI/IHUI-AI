@@ -65,6 +65,8 @@ function TreeNode({ name, value, depth }: TreeNodeProps) {
       <div className="flex items-center gap-1 py-0.5">
         {isContainer ? (
           <button
+            aria-label={expanded ? '收起节点' : '展开节点'}
+            aria-expanded={expanded}
             type="button"
             onClick={() => setExpanded((p) => !p)}
             className="flex items-center text-muted-foreground hover:text-foreground"

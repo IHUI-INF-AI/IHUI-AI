@@ -324,6 +324,7 @@ export function BrowserTaskTemplateEditor({
                               {t('pictureInPicture.templateEdit')}
                             </Button>
                             <Button
+                              aria-label="删除模板"
                               type="button"
                               size="sm"
                               variant="ghost"

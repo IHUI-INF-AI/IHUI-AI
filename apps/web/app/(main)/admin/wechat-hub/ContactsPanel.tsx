@@ -8,14 +8,24 @@ import * as React from 'react'
 import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, Save, Search } from 'lucide-react'
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Switch, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  Switch,
+  TapTarget,
+} from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatBackend, WechatContactView } from '@ihui/types'
 import GroupMembersCard from './GroupMembersCard'
 import ContactPlatformActions from './ContactPlatformActions'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
-
 
 export default function ContactsPanel({
   accountId,
@@ -84,7 +94,12 @@ export default function ContactsPanel({
               onChange={(event) => setQuery(event.target.value)}
               placeholder="搜昵称 / 备注 / 微信号"
             />
-            <Button size="sm" variant="outline" onClick={() => void contactsQuery.refetch()}>
+            <Button
+              aria-label="刷新联系人"
+              size="sm"
+              variant="outline"
+              onClick={() => void contactsQuery.refetch()}
+            >
               <Search className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -203,7 +218,9 @@ export default function ContactsPanel({
                 {saveMutation.isError ? (
                   <ErrorState
                     message="保存失败"
-                    hint={saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'}
+                    hint={
+                      saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'
+                    }
                     dense
                   />
                 ) : null}

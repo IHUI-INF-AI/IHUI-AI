@@ -241,6 +241,7 @@ export default function VocabularyPage() {
                     variant="ghost"
                     size="sm"
                     className="bg-transparent border-none text-primary cursor-pointer text-xs px-1.5 py-0.5"
+                    aria-label={`移除单词 ${e.word}`}
                     onClick={() => onRemove(e.word)}
                   >
                     ×

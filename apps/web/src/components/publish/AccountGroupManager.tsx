@@ -300,6 +300,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                       {t('groups.addAccount')}
                     </Button>
                     <Button
+                      aria-label="编辑分组"
                       size="xs"
                       variant="ghost"
                       className="px-2 text-label"
@@ -308,6 +309,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                       <Pencil className="h-3 w-3" />
                     </Button>
                     <Button
+                      aria-label="删除分组"
                       size="xs"
                       variant="ghost"
                       className="px-2 text-label text-destructive hover:text-destructive"

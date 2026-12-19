@@ -246,6 +246,7 @@ export default function ConversationsPage() {
                       </div>
                       <div className="flex shrink-0 gap-1">
                         <Button
+                          aria-label="删除会话"
                           size="sm"
                           variant="outline"
                           onClick={() => {

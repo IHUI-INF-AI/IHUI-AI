@@ -252,6 +252,7 @@ export default function AlertRulesPage() {
             <span>编辑</span>
           </Button>
           <Button
+            aria-label="删除告警规则"
             size="xs"
             variant="outline"
             disabled={busy}

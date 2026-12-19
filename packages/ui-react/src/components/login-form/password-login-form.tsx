@@ -428,6 +428,7 @@ export function PasswordLoginForm({
               </Button>
             ) : (
               <Button
+                aria-label="刷新验证码"
                 size="lg"
                 type="button"
                 variant="outline"

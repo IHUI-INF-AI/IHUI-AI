@@ -183,6 +183,7 @@ export default function QueueBar({
               <>
                 <span className="min-w-0 flex-1 truncate text-foreground">{item.text}</span>
                 <Button
+                  aria-label="上移队列任务"
                   type="button"
                   variant="ghost"
                   size="xs"
@@ -194,6 +195,7 @@ export default function QueueBar({
                   <ArrowUp className="h-3 w-3" aria-hidden />
                 </Button>
                 <Button
+                  aria-label="下移队列任务"
                   type="button"
                   variant="ghost"
                   size="xs"

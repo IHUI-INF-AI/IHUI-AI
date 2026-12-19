@@ -19,7 +19,6 @@ import VoiceTranscribeButton from './VoiceTranscribeButton'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
-
 function MessageBubble({
   message,
   accountId,
@@ -171,6 +170,7 @@ export default function ConversationsPanel({
           <div className="flex items-center justify-between">
             <p className="section-title-sm">会话</p>
             <Button
+              aria-label="刷新会话列表"
               size="sm"
               variant="ghost"
               onClick={() => void conversationsQuery.refetch()}
@@ -261,6 +261,7 @@ export default function ConversationsPanel({
                 </Button>
               ) : null}
               <Button
+                aria-label="刷新消息列表"
                 size="sm"
                 variant="ghost"
                 onClick={() => void messagesQuery.refetch()}

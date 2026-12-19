@@ -242,6 +242,7 @@ export default function ErrorRulesPage() {
             <span>编辑</span>
           </Button>
           <Button
+            aria-label="删除透传规则"
             size="xs"
             variant="outline"
             disabled={busy}

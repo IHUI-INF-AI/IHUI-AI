@@ -95,12 +95,13 @@ export function PostTable({
       render: (p) => (
         <div className="flex gap-1">
           <HasPermi code="system:post:edit">
-            <Button size="sm" variant="ghost" onClick={() => onEdit(p)}>
+            <Button aria-label="编辑岗位" size="sm" variant="ghost" onClick={() => onEdit(p)}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
           </HasPermi>
           <HasPermi code="system:post:remove">
             <Button
+              aria-label="删除岗位"
               size="sm"
               variant="ghost"
               className="text-destructive"

@@ -96,7 +96,12 @@ export function MemoryPanel() {
               size="lg"
               wrapperClassName="min-w-0 flex-1"
             />
-            <Button type="submit" variant="outline" disabled={searchQuery.isFetching}>
+            <Button
+              aria-label="搜索记忆"
+              type="submit"
+              variant="outline"
+              disabled={searchQuery.isFetching}
+            >
               {searchQuery.isFetching ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (

@@ -217,6 +217,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
             >
               {hasChildren ? (
                 <TapTarget
+                  aria-label={isExpanded ? '收起子级' : '展开子级'}
                   tabIndex={-1}
                   className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md hover:bg-accent-foreground/10"
                   onClick={(e) => {

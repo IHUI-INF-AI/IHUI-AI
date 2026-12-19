@@ -282,7 +282,12 @@ export function StudyPlanDetail({
                   : ''}
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" onClick={() => onWeekOffset((o) => o - 1)}>
+                <Button
+                  aria-label="上一周"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onWeekOffset((o) => o - 1)}
+                >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
@@ -293,7 +298,12 @@ export function StudyPlanDetail({
                 >
                   {t('thisWeek')}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => onWeekOffset((o) => o + 1)}>
+                <Button
+                  aria-label="下一周"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onWeekOffset((o) => o + 1)}
+                >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>

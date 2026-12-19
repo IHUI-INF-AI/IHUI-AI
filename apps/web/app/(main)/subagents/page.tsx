@@ -112,7 +112,9 @@ export default function SubagentsListPage() {
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[1fr_320px]">
         <Card>
           <CardHeader className="p-3">
-            <CardTitle className="text-body">{t('activeDispatches', { count: dispatches.length })}</CardTitle>
+            <CardTitle className="text-body">
+              {t('activeDispatches', { count: dispatches.length })}
+            </CardTitle>
           </CardHeader>
           <CardContent className="min-[640px]:p-3 p-3 pt-0">
             {activeQ.isLoading ? (
@@ -160,6 +162,7 @@ export default function SubagentsListPage() {
                       {dateFmt.format(new Date(d.createdAt))}
                     </span>
                     <Button
+                      aria-label="查看派单详情"
                       variant="ghost"
                       size="sm"
                       className="shrink-0"

@@ -113,7 +113,12 @@ export default function LiveHostPage() {
             {created.pushUrl ? (
               <div className="flex items-center justify-between gap-2 rounded-md bg-secondary/50 px-3 py-2 text-body">
                 <span className="truncate font-mono text-label">{created.pushUrl}</span>
-                <Button variant="ghost" size="sm" onClick={() => void copyText(created.pushUrl!)}>
+                <Button
+                  aria-label="复制推流地址"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void copyText(created.pushUrl!)}
+                >
                   <Copy className="h-4 w-4" />
                 </Button>
               </div>
@@ -122,7 +127,12 @@ export default function LiveHostPage() {
               <span className="truncate font-mono text-label">
                 {t('streamKey')}: {created.streamKey}
               </span>
-              <Button variant="ghost" size="sm" onClick={() => void copyText(created.streamKey)}>
+              <Button
+                aria-label="复制推流密钥"
+                variant="ghost"
+                size="sm"
+                onClick={() => void copyText(created.streamKey)}
+              >
                 <Copy className="h-4 w-4" />
               </Button>
             </div>

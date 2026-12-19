@@ -251,6 +251,7 @@ export default function PromptAuditPage() {
             <span>编辑</span>
           </Button>
           <Button
+            aria-label="删除提示词审计规则"
             size="xs"
             variant="outline"
             disabled={busy}

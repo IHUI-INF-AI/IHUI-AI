@@ -112,6 +112,7 @@ export default function AdminOssConfigPage() {
       render: (c) => (
         <div className="flex justify-end gap-1">
           <Button
+            aria-label="编辑存储配置"
             size="sm"
             variant="ghost"
             onClick={() => {
@@ -133,6 +134,7 @@ export default function AdminOssConfigPage() {
             <Edit className="h-4 w-4" />
           </Button>
           <Button
+            aria-label="删除存储配置"
             size="sm"
             variant="ghost"
             className="text-destructive hover:text-destructive"

@@ -252,10 +252,13 @@ export default function SocialInsurancePage() {
       syncingOfficialRef.current = true
       if (!silent) setSyncingOfficial(true)
       try {
-        const res = await api<{ applied: string[]; message?: string }>(`${BASE}/profile/sync-official`, {
-          method: 'POST',
-          body: JSON.stringify({}),
-        })
+        const res = await api<{ applied: string[]; message?: string }>(
+          `${BASE}/profile/sync-official`,
+          {
+            method: 'POST',
+            body: JSON.stringify({}),
+          },
+        )
         if (res.applied?.length) {
           toast.success(`已从官方网厅自动同步：${res.applied.join('、')}`)
           await load()
@@ -418,9 +421,7 @@ export default function SocialInsurancePage() {
       title: '状态',
       render: (p) => (
         <Badge
-          status={
-            p.note?.startsWith('官方欠费：') ? '欠费' : (STATUS_LABEL[p.status] ?? p.status)
-          }
+          status={p.note?.startsWith('官方欠费：') ? '欠费' : (STATUS_LABEL[p.status] ?? p.status)}
         />
       ),
     },
@@ -510,6 +511,7 @@ export default function SocialInsurancePage() {
                   title="单位费率"
                   actions={
                     <Button
+                      aria-label="刷新单位费率"
                       size="sm"
                       variant="ghost"
                       onClick={() => void load()}
@@ -627,7 +629,9 @@ export default function SocialInsurancePage() {
                       disabled={syncingOfficial}
                       onClick={() => void syncOfficialProfile()}
                     >
-                      <RefreshCw className={`mr-1 h-3 w-3 ${syncingOfficial ? 'animate-spin' : ''}`} />
+                      <RefreshCw
+                        className={`mr-1 h-3 w-3 ${syncingOfficial ? 'animate-spin' : ''}`}
+                      />
                       {syncingOfficial ? '同步中…' : '同步官方参保信息'}
                     </Button>
                     <Save className="h-4 w-4 text-muted-foreground" />

@@ -157,6 +157,7 @@ export default function MomentLocalMedia({
                 if (url) {
                   return (
                     <a
+                      aria-label={`查看图片 ${file.name}`}
                       key={file.name}
                       href={url}
                       target="_blank"
