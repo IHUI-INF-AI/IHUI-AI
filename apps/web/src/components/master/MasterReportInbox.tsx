@@ -19,7 +19,7 @@
  * 分组列表与空态在 MasterReportGroups，单条汇报行在 MasterReportItemRow。
  */
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { CheckCheck, Inbox, Loader2, LogIn, RefreshCw } from 'lucide-react'
 
 import { REPORT_INBOX_TITLE, nextReportLimit } from '@ihui/shared/master'
@@ -56,6 +56,12 @@ export function MasterReportInbox({
   }
   // Esc 走共享浮层层栈并在捕获阶段截断，只收起收件箱，不再连带关掉底层 AI 面板。
   useMasterLayerEscape(open, REPORT_INBOX_OVERLAY_ID, closeInbox)
+  // 打开时先把焦点交给面板本体（tabIndex=-1）：读屏会立刻播报「值班汇报」对话框，
+  // 键盘用户按一下 Tab 就能进入复制简报 / 全部已读，而不是停在触发按钮上猜内容。
+  useEffect(() => {
+    if (!open) return
+    panelRef.current?.focus()
+  }, [open])
   const v = useMasterReportInbox({ open: open && !guest, enabled: !guest, onClose, onOpenSession })
   const b = useMasterReportBatch({
     open,
@@ -113,7 +119,8 @@ export function MasterReportInbox({
           id="master-report-inbox-panel"
           role="dialog"
           aria-label={REPORT_INBOX_TITLE}
-          className="absolute left-0 top-full z-50 mt-1 max-h-[28rem] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg"
+          tabIndex={-1}
+          className="absolute left-0 top-full z-50 mt-1 max-h-[28rem] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg outline-none"
         >
           <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
             <span className="inline-flex items-center gap-1.5 text-label font-medium text-master-ink">

@@ -129,6 +129,22 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     await screen.findByText('接口返回 500')
   })
 
+  it('打开值班汇报时焦点直接进入面板，按 Esc 收起后回到入口按钮', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope(reportsPayload(2))),
+    )
+    renderInbox()
+    const trigger = await screen.findByRole('button', { name: /值班汇报，2 条未读/ })
+    fireEvent.click(trigger)
+    const dialog = await screen.findByRole('dialog', { name: '值班汇报' })
+
+    await waitFor(() => expect(document.activeElement).toBe(dialog))
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: '值班汇报' })).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
   it('按 Esc 只收起值班汇报并把焦点还给入口，不连带关掉底层 AI 面板', async () => {
     vi.stubGlobal(
       'fetch',
