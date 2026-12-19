@@ -9,6 +9,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { RotateCcw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { OrdersTab } from './OrdersTab'
+import { FiatWithdrawalsTab } from './FiatWithdrawalsTab'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminOrdersPage() {
@@ -42,6 +43,8 @@ export default function AdminOrdersPage() {
       </div>
 
       <OrdersTab t={t} dateFmt={dateFmt} currencyFmt={currencyFmt} />
+
+      <FiatWithdrawalsTab />
     </AdminPageContainer>
   )
 }
