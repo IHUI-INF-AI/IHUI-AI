@@ -8,9 +8,9 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
-import { formatRate, type FxHistory } from './helpers'
+import { formatDay, formatRate, type FxHistory } from './helpers'
 
-function HistoryChart({ data }: { data: FxHistory }) {
+export function HistoryChart({ data }: { data: FxHistory }) {
   const t = useTranslations('exchangeRates')
   const locale = useLocale()
   const gradientId = React.useId().replace(/[^a-zA-Z0-9_-]/g, '')

@@ -57,7 +57,6 @@ import { type EduClass, type Term } from '../study-plan/types'
 import {
   WEEKDAY_KEYS,
   TIME_SLOTS,
-  COLOR_OPTIONS,
   getMonday,
   formatDate,
   getDaysInMonth,

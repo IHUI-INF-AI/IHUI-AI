@@ -106,19 +106,6 @@ interface PasskeyRegisterOptionsData {
   challengeId: string
 }
 
-/** navigator.credentials.create 结果的 JSON 可序列化形态(转发给 register/verify)。 */
-interface SerializedRegistrationCredential {
-  id: string
-  rawId: string
-  type: string
-  response: {
-    clientDataJSON: string
-    attestationObject: string
-    transports: string[]
-  }
-  clientExtensionResults: AuthenticationExtensionsClientOutputs
-}
-
 interface PasskeyRegisterVerifyData {
   verified: boolean
   credentialId: string

@@ -13,8 +13,6 @@ import {
   Eye,
   FileType2,
   Clock,
-  Copy,
-  Check,
   List,
   X,
   ChevronLeft,

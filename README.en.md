@@ -99,6 +99,10 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-19**
+- 🐞 Fix:补齐页面拆分后的导出与类型，恢复 Web 全量类型检查通过 (4b3728b4f6)
+- 🚀 Feature/Improvement:均值统计动作纳入领域动作契约 (e655319468)
+- ⚡ Perf:登录后应用页(/chat /master 等 13 条)并入 JS 单包：逐请求改写脚本标签、webpack 构建停用 Turbopack 桩 (bd620f9202)
+- 🔧 Chore/Other:治理: 拆分设备管理页辅助类型与格式化助手，主文件降至千行内 (3955aba020)
 - 🔧 Chore/Other:治理: 拆分教务课表超大页，弹窗与共享类型独立成文件 (5730331614)
 - ⚡ Perf:公开页 JS 单包构建器兼容 webpack 构建，恢复整页 4 脚本下发 (a414e8ea25)
 - 🐞 Fix:个人停保迁移补齐 Drizzle 语句分隔标记，避免执行器把多条语句合并发送失败 (82b8ded581)
