@@ -25,6 +25,7 @@ import type {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CloseButton, badgeBox, cardSurface, buttonForeground, Button } from '@ihui/ui-native'
@@ -277,20 +278,19 @@ export function AiWorkspaceProjectScreen({
             </Button>
           ) : null}
 
-          {uploadError ? <Text style={styles.errorText}>{uploadError}</Text> : null}
-          {uploadExtra ? <View style={styles.uploadErrorExtra}>{uploadExtra}</View> : null}
-          {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
-          {convertError ? <Text style={styles.errorText}>{convertError}</Text> : null}
+          <ErrorToast message={uploadError} />
+          <ErrorToast message={deleteError} />
+          <ErrorToast message={convertError} />
+          {uploadExtra ? <View style={styles.uploadPlanExtra}>{uploadExtra}</View> : null}
 
           {filesError ? (
-            <View style={styles.filesErrorBox}>
-              <Text style={styles.errorText}>{filesError}</Text>
-              {onRetryFiles ? (
-                <Button variant="outline" size="sm" style={styles.retryBtn} onPress={onRetryFiles}>
-                  <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
-                </Button>
-              ) : null}
-            </View>
+            <ErrorState
+              dense
+              message={filesError}
+              onRetry={onRetryFiles}
+              retryLabel={t('common.retry')}
+              colorScheme={colorScheme}
+            />
           ) : filesLoading ? (
             <Text style={styles.loadingText}>{t('common.loading')}</Text>
           ) : files.length === 0 ? (
@@ -495,26 +495,9 @@ function createStyles(tk: AppThemeTokens) {
     btnDisabled: {
       opacity: 0.5,
     },
-    /* 错误 / 重试 */
-    errorText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.error.onBg,
-    },
-    uploadErrorExtra: {
+    /* 上传失败修复计划插槽（非错误条，成功后仍展示回执） */
+    uploadPlanExtra: {
       marginTop: rnSpacing.sm,
-    },
-    filesErrorBox: {
-      gap: rnSpacing.sm,
-    },
-    retryBtn: {
-      alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.md,
-    },
-    retryBtnText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.primary,
     },
     /* 文件行 */
     fileRow: {
