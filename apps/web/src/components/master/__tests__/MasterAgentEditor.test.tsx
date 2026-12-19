@@ -386,6 +386,21 @@ describe('MasterAgentEditor 只读态不冒充可编辑', () => {
   })
 })
 
+describe('MasterAgentEditor 中文输入法组字保护', () => {
+  it('工具输入组字时按回车只确认候选，落字后再按才落成芯片', async () => {
+    mockFetch([])
+    renderEditor()
+    await screen.findByDisplayValue('评审员')
+    const input = screen.getAllByLabelText(/输名字后回车添加/)[0]!
+    fireEvent.change(input, { target: { value: 'read_file' } })
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+    expect(screen.queryByRole('button', { name: '移除 read_file' })).toBeNull()
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(screen.getByRole('button', { name: '移除 read_file' })).toBeTruthy()
+  })
+})
+
 describe('MasterAgentEditor 读取失败可重试', () => {
   it('详情读失败时给「重新读取」，重试拿到详情后正常进入编辑态', async () => {
     let calls = 0

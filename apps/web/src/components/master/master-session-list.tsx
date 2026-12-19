@@ -45,7 +45,7 @@ function SessionRenameEditor({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') onSave(sessionId, value)
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) onSave(sessionId, value)
           if (event.key === 'Escape') {
             // 先只退出改名，别让 Esc 继续冒泡把整个历史下拉也关了。
             event.stopPropagation()

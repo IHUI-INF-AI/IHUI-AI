@@ -56,6 +56,17 @@ describe('MasterIdentityHeader', () => {
     expect(screen.queryByLabelText('总智能体名字')).toBeNull()
   })
 
+  it('中文输入法组字时按回车只确认候选，不提前提交改名', () => {
+    const { onRename } = renderHeader()
+    fireEvent.click(screen.getByRole('button', { name: '重命名' }))
+    const input = screen.getByLabelText('总智能体名字')
+    fireEvent.change(input, { target: { value: '小度' } })
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+
+    expect(onRename).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('总智能体名字')).toBeTruthy()
+  })
+
   it('回调失败时保留编辑态并显示错误', async () => {
     const onRename = vi.fn().mockRejectedValue(new Error('名字只能包含中英文'))
     renderHeader({ onRename })

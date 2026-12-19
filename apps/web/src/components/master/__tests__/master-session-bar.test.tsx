@@ -242,6 +242,33 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
     expect(attempts).toBe(2)
   })
 
+  it('会话改名输入组字时按回车不提交，落字后再按才真正改名', async () => {
+    let patches = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (String(url).includes('/chat/sessions') && init?.method === 'PATCH') {
+          patches += 1
+          return okEnvelope({ title: '本周周报' })
+        }
+        return okEnvelope({ total: 2, sessions: SESSIONS })
+      }),
+    )
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    fireEvent.click(screen.getByRole('button', { name: '重命名「整理周报」' }))
+    const input = screen.getByLabelText('会话新名称')
+    fireEvent.change(input, { target: { value: '本周周报' } })
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+    expect(patches).toBe(0)
+    expect(screen.getByLabelText('会话新名称')).toBeTruthy()
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => expect(patches).toBe(1))
+  })
+
   it('改名失败要给明确提示，并保留行内输入让用户重试', async () => {
     vi.stubGlobal(
       'fetch',
