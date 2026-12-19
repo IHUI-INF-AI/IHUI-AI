@@ -38,6 +38,7 @@ import {
 
 import { hrInsuranceRateConfig } from '@ihui/database'
 import { db } from '../db/index.js'
+import { MEDIA_FILE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
 import { requirePermission } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
@@ -767,6 +768,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/unit/official/jobs/:id/material',
     {
+      bodyLimit: MEDIA_FILE_UPLOAD_BODY_LIMIT,
       preHandler: requirePermission(MANAGE),
       schema: buildSchema({ tags: ['社保医保'], summary: '上传停保官方要求使用的参保材料' }),
     },
