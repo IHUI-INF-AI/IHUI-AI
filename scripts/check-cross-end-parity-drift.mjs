@@ -1131,7 +1131,7 @@ function selfTestMain() {
       const rows = [
         {
           form: 'other',
-          route: 'pages/member/integral',
+          route: 'pages/demo/example',
           spec: 'vip/VipScreen.tsx',
           why: '声明 VipScreen 而承载 PointHistoryScreen',
         },
@@ -1152,7 +1152,7 @@ function selfTestMain() {
       })
       const pick = (dim) => j.reasons.find((r) => r.dim === dim)?.detail ?? ''
       return (
-        pick('mirror-declaration-mismatch').includes('pages/member/integral') &&
+        pick('mirror-declaration-mismatch').includes('pages/demo/example') &&
         pick('mirror-chain-broken').includes('pkg-user/x/index')
       )
     })(),

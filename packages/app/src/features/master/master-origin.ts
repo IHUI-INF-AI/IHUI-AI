@@ -97,7 +97,6 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pages/member/benefits': { pathname: '/member/dashboard' },
   'pages/member/coupon': { pathname: '/member/dashboard' },
   'pages/member/coupon-list': { pathname: '/member/dashboard' },
-  'pages/member/integral': { pathname: '/member/dashboard' },
   'pages/news/index': { pathname: '/news' },
   'pages/plaza/index/index': { pathname: '/plaza' },
   'pages/register/index': { pathname: '/register', pageName: '注册' },
