@@ -256,7 +256,7 @@ describe('MasterCockpit', () => {
     fireEvent.click(screen.getByRole('button', { name: '工作区切到经营账本' }))
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('master-workspace')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '运营' }))
@@ -363,11 +363,33 @@ describe('MasterCockpit', () => {
    * 少了这一条，抽屉上面再开「智能体履历」时一次 Esc 会把两层一起关掉 ——
    * 用户明明只想退最上面那层，回头发现底下的活也跟着没了。
    */
+  it('工作区抽屉打开后焦点落在「收起工作区」，Tab 在面板内循环，Esc 关闭后焦点回到「运营」', () => {
+    render(<MasterCockpit />)
+    const trigger = screen.getByRole('button', { name: '运营' })
+    trigger.focus()
+    fireEvent.click(trigger)
+
+    const close = screen.getByRole('button', { name: '收起工作区' })
+    const link = screen.getByRole('link', { name: '回工作空间' })
+    const ledger = screen.getByRole('button', { name: '工作区切到经营账本' })
+    expect(document.activeElement).toBe(close)
+
+    ledger.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(link)
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(ledger)
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
   it('Esc 收起工作区抽屉', () => {
     render(<MasterCockpit initialView="health" />)
     expect(screen.getByTestId('master-workspace')).toBeTruthy()
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 
@@ -376,7 +398,7 @@ describe('MasterCockpit', () => {
     // 模拟「履历抽屉」压在驾驶舱之上（它自己会消费这次 Esc 并卸载）。
     pushOverlay('agent-brief:test')
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByTestId('master-workspace')).toBeTruthy()
   })
 
@@ -386,11 +408,11 @@ describe('MasterCockpit', () => {
     expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 
-  it('Esc 收起定时任务弹层', () => {
+  it('待办弹层的关闭回调能收起深链弹层', () => {
     render(<MasterCockpit initialView="schedule" />)
     expect(screen.getByTestId('master-schedule-dialog')).toBeTruthy()
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: '关闭待办' }))
     expect(screen.queryByTestId('master-schedule-dialog')).toBeNull()
   })
 
@@ -398,7 +420,7 @@ describe('MasterCockpit', () => {
     render(<MasterCockpit initialView="ledger" />)
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 
@@ -406,7 +428,7 @@ describe('MasterCockpit', () => {
     render(<MasterCockpit initialView="expand" />)
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('expand')
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 
@@ -414,7 +436,7 @@ describe('MasterCockpit', () => {
     render(<MasterCockpit initialView="monetize" />)
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('monetize')
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 

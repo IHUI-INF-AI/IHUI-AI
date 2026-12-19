@@ -12,7 +12,10 @@ const FOCUSABLE_SELECTOR =
 /**
  * 总管模态抽屉共用：Esc 只退栈顶、Tab 不逃出面板、关闭后焦点归还触发元素。
  *
- * Esc 走 window 捕获阶段并 stopImmediatePropagation（2026-12-18）：
+ * 可选 initialFocusRef：打开时优先把焦点交给它（例如工作区抽屉的「收起工作区」），
+ * 不给时退回面板内第一个可聚焦元素。
+ *
+ * Esc 走 document 捕获阶段并 stopImmediatePropagation（2026-12-18）：
  * 同一个 Esc 只归最上面这层，绝不允许再冒泡到底层 AI 侧栏的「Esc 收起面板」监听，
  * 否则关一个抽屉会连带把整个面板关掉。
  */
@@ -20,6 +23,7 @@ export function useMasterOverlayTrap<T extends HTMLElement>(
   stackId: string,
   panelRef: RefObject<T | null>,
   onClose: () => void,
+  initialFocusRef?: RefObject<HTMLElement | null>,
 ) {
   const triggerRef = useRef<HTMLElement | null>(null)
   const onCloseRef = useRef(onClose)
@@ -54,12 +58,14 @@ export function useMasterOverlayTrap<T extends HTMLElement>(
       }
     }
     document.addEventListener('keydown', onKeyDown, true)
-    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
+    const initialTarget =
+      initialFocusRef?.current ?? panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
+    initialTarget?.focus()
     return () => {
       document.removeEventListener('keydown', onKeyDown, true)
       popOverlay(stackId)
       // 还给「点开它的那颗按钮」，不是页面顶部。
       triggerRef.current?.focus()
     }
-  }, [stackId, panelRef])
+  }, [stackId, panelRef, initialFocusRef])
 }
