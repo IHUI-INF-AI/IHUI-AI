@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronRight, Clock, RefreshCw } from 'lucide-react'
 
 import { refreshMasterRunPulse, type useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -23,12 +24,14 @@ export function MasterPulseRecentRuns({
   recent,
   activeRunsCount,
   loading,
+  guest,
   unavailable,
   onOpen,
 }: {
   recent: ReturnType<typeof useMasterRunPulse>['items']
   activeRunsCount: number
   loading: boolean
+  guest: boolean
   unavailable: boolean
   onOpen: MasterPulseRailProps['onOpen']
 }) {
@@ -38,19 +41,21 @@ export function MasterPulseRecentRuns({
       <div className="flex items-center justify-between">
         <span className="text-label font-medium text-master-ink-muted">{t('recentTitle')}</span>
         <div className="flex items-center gap-0.5">
-          {/* 正常态也要能手动拉一次：不想等 30 秒轮询，就点这枚。 */}
-          <TapTarget
-            type="button"
-            onClick={refreshMasterRunPulse}
-            aria-label={t('refreshAria')}
-            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
-          >
-            <RefreshCw className="h-3 w-3" aria-hidden />
-          </TapTarget>
+          {/* 正常态也要能手动拉一次：不想等 30 秒轮询，就点这枚。游客不轮询，不摆一个点了没用的刷新键。 */}
+          {guest ? null : (
+            <TapTarget
+              type="button"
+              onClick={refreshMasterRunPulse}
+              aria-label={t('refreshAria')}
+              className="inline-flex h-5 w-5 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+            >
+              <RefreshCw className="h-3 w-3" aria-hidden />
+            </TapTarget>
+          )}
           <Button
             variant="ghost"
             size="xs"
-            onClick={() => onOpen?.('tasks')}
+            onClick={() => (guest ? openLoginDialogOnce('/master') : onOpen?.('tasks'))}
             className="h-auto gap-0.5 px-1 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
             {t('all')}
@@ -60,29 +65,38 @@ export function MasterPulseRecentRuns({
       </div>
 
       {recent.length === 0 ? (
-        <div className="mt-3">
-          <p className="text-size-label leading-5 text-master-ink-subtle">
-            {loading
-              ? t('loading')
-              : unavailable
-                ? t('unavailable')
-                : activeRunsCount > 0
-                  ? t('noEnded')
-                  : t('empty')}
-          </p>
-          {/* 空态必须能行动：只留一句话等于让人自己猜怎么跑第一件活。 */}
-          {!loading && !unavailable && activeRunsCount === 0 ? (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => useAiPanelStore.getState().openMaster()}
-              className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
-            >
-              {t('runFirst')}
-              <ChevronRight className="h-3 w-3" aria-hidden />
+        guest ? (
+          <div className="mt-3">
+            <p className="text-size-label leading-5 text-master-ink-subtle">{t('guestLedger')}</p>
+            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2">
+              {t('guestAction')}
             </Button>
-          ) : null}
-        </div>
+          </div>
+        ) : (
+          <div className="mt-3">
+            <p className="text-size-label leading-5 text-master-ink-subtle">
+              {loading
+                ? t('loading')
+                : unavailable
+                  ? t('unavailable')
+                  : activeRunsCount > 0
+                    ? t('noEnded')
+                    : t('empty')}
+            </p>
+            {/* 空态必须能行动：只留一句话等于让人自己猜怎么跑第一件活。 */}
+            {!loading && !unavailable && activeRunsCount === 0 ? (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => useAiPanelStore.getState().openMaster()}
+                className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
+              >
+                {t('runFirst')}
+                <ChevronRight className="h-3 w-3" aria-hidden />
+              </Button>
+            ) : null}
+          </div>
+        )
       ) : (
         <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">
           {recent.map((run) => (

@@ -21,7 +21,7 @@ export interface NewsCategoryRow {
   status: number
 }
 
-/** 资讯文章行(与 web news/category/[id] PageClient 消费面同形) */
+/** 资讯文章行(与 @ihui/shared/news 的 NewsArticleSourceRow 对齐,由 normalizeNewsArticle 统一归一) */
 export interface NewsArticleRow {
   id: string
   title: string
@@ -29,9 +29,12 @@ export interface NewsArticleRow {
   coverImage?: string | null
   authorName?: string | null
   categoryId?: string | null
+  categoryName?: string | null
   viewCount: number
   publishedAt?: string | null
   isPinned?: boolean
+  /** 历史命名兼容(isTop 与 isPinned 同义) */
+  isTop?: boolean
 }
 
 export async function getNewsCategories(): Promise<ApiResult<{ list: NewsCategoryRow[] }>> {
@@ -41,8 +44,18 @@ export async function getNewsCategories(): Promise<ApiResult<{ list: NewsCategor
 export async function getNewsArticles(query: {
   page: number
   pageSize: number
-  categoryId: string
+  categoryId?: string
+  search?: string
 }): Promise<ApiResult<PageData<NewsArticleRow>>> {
   return fetchApi<PageData<NewsArticleRow>>(`/api/news/articles${buildQs(query)}`)
+}
+
+/**
+ * 置顶资讯(GET /api/news/articles/pinned → data { list })。
+ * 2026-12-19 补:此前只有 Web 侧栏用 raw fetch 直连,RN 因此自造「置顶为空拿首条顶替」的假置顶。
+ * 两端统一走本端点 + `@ihui/shared/news` 的 `pickPinnedNewsArticle`。
+ */
+export async function getPinnedNewsArticles(): Promise<ApiResult<{ list: NewsArticleRow[] }>> {
+  return fetchApi<{ list: NewsArticleRow[] }>('/api/news/articles/pinned')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

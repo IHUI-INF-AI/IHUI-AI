@@ -36,10 +36,11 @@
 import { eq, and, not, sql, desc, inArray, type SQL } from 'drizzle-orm'
 import { randomInt } from 'node:crypto'
 import { db, dbRead } from '../db/index.js'
-import { usdtPayments, systemConfigs, zhihuiValueAccounts, zhihuiValueTransactions } from '@ihui/database'
+import { usdtPayments, systemConfigs, zhihuiValueAccounts, zhihuiValueTransactions, orders } from '@ihui/database'
 import type { UsdtPayment } from '@ihui/database'
 import { generateOrderNumber } from '../utils/crypto-random.js'
 import { config } from '../config/index.js'
+import { creditFiatRecharge } from './fiat-account-service.js'
 
 // =============================================================================
 // 常量
@@ -273,6 +274,8 @@ export interface ConfirmResult {
   orderId: string
   status: string
   tokensCredited: number
+  /** 真钱账户充值单（orderType=11）确认后进入本金分桶的金额（分）。 */
+  fiatCreditedCents?: number
   /** P0 资金安全修复(2026-09-06):链上取证未通过而未入账时的原因(status=pending 时返回) */
   pendingReason?: string
 }
@@ -1320,6 +1323,49 @@ export async function confirmUsdtPayment(
       return { confirmed: false, userId: null as string | null, tokensCredited: 0 }
     }
 
+    // 1.5 真钱账户 USDT 充值单：对应 orders(orderType=11) 时只入真钱本金，不自动转智汇值。
+    // 订单记录同时作为“本金原路退回”的充值凭证，与微信/支付宝充值保持同一口径。
+    const [fiatOrder] = await tx
+      .select({
+        orderNo: orders.orderNo,
+        amount: orders.amount,
+        paymentMethod: orders.paymentMethod,
+        status: orders.status,
+      })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.orderNo, orderId),
+          eq(orders.orderType, 11),
+          eq(orders.userId, updated.userId),
+        ),
+      )
+      .limit(1)
+    if (fiatOrder) {
+      if (fiatOrder.status !== 'pending' && fiatOrder.status !== 'paid') {
+        throw Object.assign(new Error('该充值订单已关闭，无法自动入账，请联系客服处理'), {
+          statusCode: 409,
+        })
+      }
+      await tx
+        .update(orders)
+        .set({ status: 'paid', paidAt: now, updatedAt: now })
+        .where(eq(orders.orderNo, orderId))
+      const fiatCredit = await creditFiatRecharge({
+        userId: updated.userId,
+        amountCents: fiatOrder.amount,
+        orderNo: orderId,
+        payMethod: fiatOrder.paymentMethod ?? 'usdt',
+        outerTx: tx,
+      })
+      return {
+        confirmed: true,
+        userId: updated.userId,
+        tokensCredited: 0,
+        fiatCreditedCents: fiatCredit.credited ? fiatOrder.amount : 0,
+      }
+    }
+
     // 2. 更新 wallet 余额(user_margins.token_quantity += tokens)
     //    DB-03 P1 / F-10:原实现「事务内 SELECT 读快照 → 应用层相加 → UPDATE 写回」。
     //    PostgreSQL 默认 READ COMMITTED 下两个并发入账事务会读到同一份旧余额,
@@ -1366,10 +1412,17 @@ export async function confirmUsdtPayment(
   })
 
   if (!result.confirmed) {
-    return { orderId, status: 'confirmed', tokensCredited: 0 }
+    return { orderId, status: 'confirmed', tokensCredited: 0, fiatCreditedCents: 0 }
   }
 
-  return { orderId, status: 'confirmed', tokensCredited: result.tokensCredited }
+  return {
+    orderId,
+    status: 'confirmed',
+    tokensCredited: result.tokensCredited,
+    ...(result.fiatCreditedCents !== undefined
+      ? { fiatCreditedCents: result.fiatCreditedCents }
+      : {}),
+  }
 }
 
 // =============================================================================

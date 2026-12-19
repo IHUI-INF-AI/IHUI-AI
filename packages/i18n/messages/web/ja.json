@@ -34241,7 +34241,14 @@
     "talkFailedTitle": "一言を届けられませんでした",
     "retryLater": "後でもう一度お試しください",
     "askWhyPrompt": "実行 {runId}（{agentName}）が今どこで詰まっているか/何が問題か調べ、原因を説明してください",
-    "unsynced": "未同期"
+    "unsynced": "未同期",
+    "guestBadge": "未ログイン",
+    "guestTip": "ログイン後に実行台帳を読み込みます。実行中・確認待ち・失敗件数は自動で同期されます",
+    "guestLedger": "ログインして実行台帳を表示：実行中・確認待ち・最近の実行がここに表示されます。",
+    "guestAction": "ログインして表示",
+    "guestNotifyTitle": "ログイン後にデスクトップ通知をオンにできます",
+    "guestNotifyDesc": "先にアカウントへログインし、戻ってからデスクトップ通知をオンにしてください",
+    "tileGuestAria": "ログインして{label}を表示"
   },
   "masterRunControl": {
     "compactTitle": "特定のタスクを正確に操作",

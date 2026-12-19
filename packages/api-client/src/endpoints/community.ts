@@ -60,12 +60,17 @@ export interface News {
   summary: string
   coverImage: string | null
   authorName: string | null
+  categoryId?: string | null
   categoryName: string | null
   content: string
   viewCount: number
   likeCount: number
   isLiked: boolean
   publishedAt: string
+  /** 是否置顶(列表接口实回字段,资讯页置顶徽标/置顶挑选唯一依据) */
+  isPinned?: boolean
+  /** 历史命名兼容(isTop 与 isPinned 同义) */
+  isTop?: boolean
 }
 
 export type CircleListQuery = {
@@ -89,14 +94,17 @@ export type AskListQuery = {
 export type NewsListQuery = {
   page?: number
   pageSize?: number
-  /** 旧键:后端 `articlesQuerySchema`(apps/api/src/routes/news.ts)不认,发了会被丢 */
-  category?: string
   /**
    * 分类筛选的真实键名(后端 `articlesQuerySchema` 认这个)。
    * 2026-10-28 补:此前只声明了 `category`,`buildQs` 按原样拼键 ⇒ 想按分类筛只能绕过本封装。
    */
   categoryId?: string
-  keyword?: string
+  /**
+   * 搜索词的真实键名(后端 `articlesQuerySchema` 认这个)。
+   * 2026-12-19 纠偏:旧键 `keyword` 会被 Zod 静默剥掉(RN 搜索失效的根因),已删除;
+   * 资讯页参数统一由 `@ihui/shared/news` 的 `buildNewsArticlesQuery` 构造,不要端内手拼。
+   */
+  search?: string
 }
 
 export async function getCircles(

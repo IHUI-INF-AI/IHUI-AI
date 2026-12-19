@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from 'react'
 import { getNews, type News } from '@ihui/api-client'
+import { buildNewsArticlesQuery } from '@ihui/shared/news'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDateOnly as fmtDate } from '../../../lib/date-utils'
@@ -25,7 +26,8 @@ export default function NewsPage() {
     setLoading(true)
     setError('')
     try {
-      const res = await getNews({ page: 1, pageSize: 20 })
+      // 分页参数/键名统一来自 @ihui/shared/news(不再在端内写死 pageSize: 20)
+      const res = await getNews(buildNewsArticlesQuery({ page: 1 }))
       if (res.success) setNews(res.data.list)
       else setError(res.error || t('common.failed'))
     } catch (e) {

@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NextIntlClientProvider } from 'next-intl'
 
-// MainShell 里的 MobileMainTabBar 走 useTranslations('nav')：测试必须给真实词包，
+// MainShell 内的 FamilyNavBar 走 useTranslations('nav')：测试必须给真实词包，
 // 否则渲染期就抛上下文缺失，滚动断言根本执行不到（同 auto-topup-equivalent-rich 先例）。
 const here = dirname(fileURLToPath(import.meta.url))
 const MESSAGES_ROOT = join(here, '../../../../../../packages/i18n/messages/web')
@@ -85,6 +85,15 @@ describe('MainShell 路由切换滚动归零(工作区向上偏移根治)', () =
   })
   afterEach(() => {
     cleanup()
+  })
+
+  it('Web 主壳不渲染底部主菜单栏(底部 Tab 栏仅 RN/小程序端拥有)', () => {
+    const { container } = render(shell())
+    expect(
+      container.querySelector('[data-testid="mobile-tab-bar"]'),
+      'Web 端不得出现 RN 独有底部主菜单栏',
+    ).toBeNull()
+    expect(container.querySelector('[data-testid="mobile-ai-button"]')).toBeNull()
   })
 
   it('pathname 变化时把 main.scrollTop 归零', () => {

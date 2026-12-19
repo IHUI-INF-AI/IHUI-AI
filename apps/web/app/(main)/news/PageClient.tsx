@@ -6,6 +6,14 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { getNews, getNewsCategories, getPinnedNewsArticles } from '@ihui/api-client'
+import { useNewsFeed } from '@ihui/shared/hooks/use-news-feed'
+import {
+  buildNewsCategoryOptions,
+  NEWS_PAGE_SIZE,
+  normalizeNewsArticleList,
+  normalizeNewsCategories,
+} from '@ihui/shared/news'
 
 import { NewsHeader } from './NewsHeader'
 import { NewsList } from './NewsList'
@@ -13,51 +21,47 @@ import { NewsCategoryBar, NewsSidebar } from './NewsSidebar'
 import { FeaturePageShell } from '@/components/layout'
 import { useTranslations } from 'next-intl'
 import { Newspaper } from 'lucide-react'
-import { PAGE_SIZE, api } from './helpers'
-import type { NewsArticle, NewsCategory, ArticlesData } from './types'
+import { unwrapNewsResult } from './helpers'
 
 export default function NewsPageClient() {
   const t = useTranslations('news')
-  const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
-  const [categoryId, setCategoryId] = React.useState<string>('all')
-  const [page, setPage] = React.useState(1)
+  // 搜索输入 / 300ms 防抖 / 回车立即生效 / 分类筛选 / 请求参数构造全部来自跨端共享 hook,
+  // 与 RN NewsScreen 是同一份实现(页面内不再手写第二套防抖或查询串拼接)。
+  const feed = useNewsFeed()
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
+  // 页码与「生效搜索词 + 分类」绑定:任一筛选条件变化当帧即回落第 1 页,
+  // 不用 useEffect 事后 reset(否则会拿旧页码多打一次请求)。
+  const feedKey = `${feed.search}\u0000${feed.categoryId}`
+  const [pager, setPager] = React.useState<{ key: string; page: number }>({ key: feedKey, page: 1 })
+  const page = pager.key === feedKey ? pager.page : 1
+  const setPage = React.useCallback(
+    (next: number) => setPager({ key: feedKey, page: next }),
+    [feedKey],
+  )
 
   const { data: categories = [] } = useQuery({
     queryKey: ['news', 'categories'],
-    queryFn: () => api<{ list: NewsCategory[] }>(`/api/news/categories`).then((d) => d.list ?? []),
+    queryFn: async () => normalizeNewsCategories(unwrapNewsResult(await getNewsCategories()).list),
   })
+  const categoryOptions = React.useMemo(
+    () => buildNewsCategoryOptions(categories, t('allCategories')),
+    [categories, t],
+  )
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['news', 'articles', debounced, categoryId, page],
-    queryFn: () => {
-      const qs = new URLSearchParams({
-        page: String(page),
-        pageSize: String(PAGE_SIZE),
-      })
-      if (categoryId !== 'all') qs.set('categoryId', categoryId)
-      if (debounced) qs.set('search', debounced)
-      return api<ArticlesData>(`/api/news/articles?${qs.toString()}`)
-    },
+    queryKey: ['news', 'articles', feed.search, feed.categoryId, page],
+    queryFn: async () => unwrapNewsResult(await getNews(feed.queryFor(page))),
   })
 
   const { data: pinned = [] } = useQuery({
     queryKey: ['news', 'pinned'],
-    queryFn: () =>
-      api<{ list: NewsArticle[] }>(`/api/news/articles/pinned`).then((d) => d.list ?? []),
+    queryFn: async () =>
+      normalizeNewsArticleList(unwrapNewsResult(await getPinnedNewsArticles()).list),
   })
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const items = data?.list ?? []
+  const totalPages = Math.max(1, Math.ceil(total / NEWS_PAGE_SIZE))
+  const items = React.useMemo(() => normalizeNewsArticleList(data?.list), [data])
 
   return (
     // 2026-11-16 接入统一子功能页外壳:BackButton + NewsHeader 手写页头收编为页头卡,
@@ -65,14 +69,15 @@ export default function NewsPageClient() {
     // 资讯已是一级导航,不再显示「教育」返回 chip;域内互链由工作区顶部的族导航承担。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Newspaper} domain={null}>
       <div className="@container space-y-4">
-        <NewsHeader search={search} onSearchChange={setSearch} />
+        <NewsHeader
+          search={feed.searchText}
+          onSearchChange={feed.setSearchText}
+          onSearchSubmit={() => feed.submitSearch()}
+        />
         <NewsCategoryBar
-          categories={categories}
-          categoryId={categoryId}
-          onCategoryChange={(id) => {
-            setCategoryId(id)
-            setPage(1)
-          }}
+          options={categoryOptions}
+          categoryId={feed.categoryId}
+          onCategoryChange={feed.selectCategory}
         />
         <div className="grid grid-cols-1 items-start gap-5 @[960px]:grid-cols-[minmax(0,1fr)_252px]">
           <NewsList
@@ -87,12 +92,9 @@ export default function NewsPageClient() {
           />
           <NewsSidebar
             className="hidden @[960px]:block"
-            categories={categories}
-            categoryId={categoryId}
-            onCategoryChange={(id) => {
-              setCategoryId(id)
-              setPage(1)
-            }}
+            options={categoryOptions}
+            categoryId={feed.categoryId}
+            onCategoryChange={feed.selectCategory}
             pinned={pinned}
           />
         </div>
@@ -100,4 +102,3 @@ export default function NewsPageClient() {
     </FeaturePageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

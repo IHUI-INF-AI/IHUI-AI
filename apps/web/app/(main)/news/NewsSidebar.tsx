@@ -8,15 +8,16 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Pin } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
+import type { NewsCategoryOption, NewsListArticle } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { fmtDate } from './helpers'
-import type { NewsArticle, NewsCategory } from './types'
 
 interface Props {
-  categories: NewsCategory[]
+  /** 含「全部」在内的筛选选项(由 @ihui/shared/news 的 buildNewsCategoryOptions 生成,两栏不再各自拼「全部」) */
+  options: NewsCategoryOption[]
   categoryId: string
   onCategoryChange: (id: string) => void
-  pinned: NewsArticle[]
+  pinned: NewsListArticle[]
   className?: string
 }
 
@@ -30,45 +31,34 @@ function categoryItemClass(active: boolean) {
 }
 
 /** 窄容器下的横向分类条：超过 960px 容器宽度时由右侧分类栏接管 */
-export function NewsCategoryBar({ categories, categoryId, onCategoryChange }: Omit<Props, 'pinned' | 'className'>) {
-  const t = useTranslations('news')
-
+export function NewsCategoryBar({
+  options,
+  categoryId,
+  onCategoryChange,
+}: Omit<Props, 'pinned' | 'className'>) {
   return (
     <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @[960px]:hidden">
-      <TapTarget
-        type="button"
-        aria-pressed={categoryId === 'all'}
-        onClick={() => onCategoryChange('all')}
-        className={cn(
-          'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-body-sm transition-colors',
-          categoryId === 'all'
-            ? 'bg-primary/10 font-medium text-primary'
-            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-        )}
-      >
-        {t('allCategories')}
-      </TapTarget>
-      {categories.map((c) => (
+      {options.map((option) => (
         <TapTarget
-          key={c.id}
+          key={option.id}
           type="button"
-          aria-pressed={categoryId === c.id}
-          onClick={() => onCategoryChange(c.id)}
+          aria-pressed={categoryId === option.id}
+          onClick={() => onCategoryChange(option.id)}
           className={cn(
             'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-body-sm transition-colors',
-            categoryId === c.id
+            categoryId === option.id
               ? 'bg-primary/10 font-medium text-primary'
               : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
           )}
         >
-          {c.name}
+          {option.label}
         </TapTarget>
       ))}
     </div>
   )
 }
 
-export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned, className }: Props) {
+export function NewsSidebar({ options, categoryId, onCategoryChange, pinned, className }: Props) {
   const t = useTranslations('news')
 
   return (
@@ -80,23 +70,15 @@ export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned, 
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-0.5 p-2 pt-0 min-[640px]:p-2 min-[640px]:pt-0">
-          <TapTarget
-            type="button"
-            aria-pressed={categoryId === 'all'}
-            onClick={() => onCategoryChange('all')}
-            className={categoryItemClass(categoryId === 'all')}
-          >
-            {t('allCategories')}
-          </TapTarget>
-          {categories.map((c) => (
+          {options.map((option) => (
             <TapTarget
-              key={c.id}
+              key={option.id}
               type="button"
-              aria-pressed={categoryId === c.id}
-              onClick={() => onCategoryChange(c.id)}
-              className={categoryItemClass(categoryId === c.id)}
+              aria-pressed={categoryId === option.id}
+              onClick={() => onCategoryChange(option.id)}
+              className={categoryItemClass(categoryId === option.id)}
             >
-              {c.name}
+              {option.label}
             </TapTarget>
           ))}
         </CardContent>
@@ -129,4 +111,3 @@ export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned, 
     </aside>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

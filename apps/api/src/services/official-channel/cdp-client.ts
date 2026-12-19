@@ -10,8 +10,8 @@
  * 电子税务局窗口**,而不是另开一个无会话的浏览器 —— 否则永远过不了登录和
  * UKey 校验,也就会永远“代办失败”。
  *
- * 只做四件事:列目标、开连接、在页面里求值、关闭。不做截图/下载管理,
- * 那些走桌面端自己的能力,避免两套实现漂移。
+ * 只做四件事:列目标、开连接、在页面里求值/上传材料/截取结果、关闭。文件下载仍由
+ * 官方页面自己提供,本客户端不另造一套下载管理。
  */
 import WebSocket from 'ws'
 
@@ -125,6 +125,47 @@ export class CdpSession {
       throw new Error(details.exception?.description ?? details.text ?? '页面执行失败')
     }
     return (result.result?.value ?? null) as T
+  }
+
+  /** 在页面里求值并保留对象引用(供文件上传等需要 DOM 句柄的 CDP 调用) */
+  async evaluateObject(expression: string, timeoutMs = 15000): Promise<string | null> {
+    const result = await Promise.race([
+      this.send<{
+        result?: { objectId?: string; subtype?: string; value?: unknown }
+        exceptionDetails?: { text?: string; exception?: { description?: string } }
+      }>('Runtime.evaluate', {
+        expression,
+        returnByValue: false,
+        awaitPromise: true,
+        userGesture: true,
+      }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('页面执行超时')), timeoutMs),
+      ),
+    ])
+    const details = result.exceptionDetails
+    if (details) {
+      throw new Error(details.exception?.description ?? details.text ?? '页面执行失败')
+    }
+    return result.result?.objectId ?? null
+  }
+
+  /** 给页面上的 input[type=file] 挂载本机材料文件 */
+  async setFileInputFiles(objectId: string, files: string[]): Promise<void> {
+    await this.send('DOM.enable')
+    await this.send('DOM.setFileInputFiles', { files, objectId })
+  }
+
+  /** 截取官方页面当前画面(PNG),用于停保办结凭据留痕 */
+  async captureScreenshot(): Promise<Buffer> {
+    await this.send('Page.enable')
+    const result = await this.send<{ data?: string }>('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: false,
+    })
+    const data = result?.data
+    if (!data) throw new Error('官方页面截图失败')
+    return Buffer.from(data, 'base64')
   }
 
   close(): void {

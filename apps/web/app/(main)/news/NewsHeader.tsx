@@ -10,9 +10,11 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 interface Props {
   search: string
   onSearchChange: (v: string) => void
+  /** 回车立即提交(不等防抖;与 RN 搜索面板提交共用 useNewsFeed.submitSearch) */
+  onSearchSubmit?: () => void
 }
 
-export function NewsHeader({ search, onSearchChange }: Props) {
+export function NewsHeader({ search, onSearchChange, onSearchSubmit }: Props) {
   const t = useTranslations('news')
 
   return (
@@ -20,6 +22,7 @@ export function NewsHeader({ search, onSearchChange }: Props) {
       <SearchInput
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
+        onSubmit={onSearchSubmit}
         placeholder={t('search')}
         aria-label={t('search')}
         wrapperClassName="w-full max-w-md"

@@ -52,6 +52,8 @@ export interface MasterRunPulse {
   unavailable: boolean
   /** false = 第一次读取还没回来（显示「同步中」而不是「未同步」）。 */
   settled?: boolean
+  /** true = 当前是游客：故意不轮询（不是读取失败），界面应引导登录而不是报「未同步」。 */
+  guest?: boolean
 }
 
 const EMPTY: MasterRunPulse = {
@@ -60,6 +62,11 @@ const EMPTY: MasterRunPulse = {
   items: [],
   unavailable: true,
   settled: false,
+}
+
+/** 游客快照：不轮询、不报错，界面据此显示「未登录 / 登录后查看」。 */
+function guestSnapshot(): MasterRunPulse {
+  return { ...EMPTY, settled: true, guest: true }
 }
 
 let snapshot: MasterRunPulse = EMPTY
@@ -73,7 +80,7 @@ let inFlight = false
 async function load(): Promise<void> {
   // 2026-12-14 游客守卫：未登录不轮询，避免公开页每条拍出一次 401 占掉首屏并发槽位。
   if (!isPollingLoggedIn()) {
-    snapshot = { ...EMPTY, settled: true }
+    snapshot = guestSnapshot()
     listeners.forEach((listener) => listener(snapshot))
     return
   }
@@ -137,7 +144,16 @@ async function load(): Promise<void> {
 
 function start(): void {
   if (timer !== undefined) return
-  if (!isPollingLoggedIn()) return
+  if (!isPollingLoggedIn()) {
+    // 首次订阅/登出后：主动落游客快照，别停在 EMPTY（否则界面一直显示「同步中」）。
+    snapshot = guestSnapshot()
+    listeners.forEach((listener) => listener(snapshot))
+    return
+  }
+  if (snapshot.guest) {
+    snapshot = EMPTY
+    listeners.forEach((listener) => listener(snapshot))
+  }
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
   void load()
   timer = window.setInterval(() => void load(), POLL_MS)
@@ -192,7 +208,7 @@ function subscribe(onChange: () => void): () => void {
       start()
     } else {
       stop()
-      snapshot = { ...EMPTY, settled: true }
+      snapshot = guestSnapshot()
       listeners.forEach((listener) => listener(snapshot))
     }
   })

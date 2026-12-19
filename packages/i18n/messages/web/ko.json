@@ -34240,7 +34240,14 @@
     "talkFailedTitle": "한마디를 전달하지 못했습니다",
     "retryLater": "나중에 다시 시도",
     "askWhyPrompt": "실행 {runId}（{agentName}）이 지금 어디서 막혔는지/무슨 문제인지 확인하고 원인을 설명해 주세요",
-    "unsynced": "동기화 안 됨"
+    "unsynced": "동기화 안 됨",
+    "guestBadge": "로그인 전",
+    "guestTip": "로그인 후 실행 원장을 읽습니다. 실행 중·확인 대기·실패 수는 자동으로 동기화됩니다",
+    "guestLedger": "로그인 후 실행 원장 보기: 실행 중, 확인 대기, 최근 실행이 여기에 표시됩니다.",
+    "guestAction": "로그인해서 보기",
+    "guestNotifyTitle": "로그인 후 데스크톱 알림을 켤 수 있습니다",
+    "guestNotifyDesc": "먼저 계정에 로그인한 뒤 돌아와서 데스크톱 알림을 켜세요",
+    "tileGuestAria": "로그인 후 {label} 보기"
   },
   "masterRunControl": {
     "compactTitle": "특정 작업 정밀 제어",

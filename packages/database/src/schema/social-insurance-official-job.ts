@@ -83,8 +83,14 @@ export const socialInsuranceOfficialJob = pgTable(
     subjectName: varchar('subject_name', { length: 60 }),
     subjectIdCard: varchar('subject_id_card', { length: 32 }),
     stopReason: varchar('stop_reason', { length: 200 }),
+    /** 停保备注(如城乡居民医保暂停原因选“其他原因中断缴费”时备注转参灵活就业职工保险) */
+    stopNote: varchar('stop_note', { length: 200 }),
     /** 停保日期(YYYY-MM-DD),个人停保按官方表单填写 */
     stopDate: varchar('stop_date', { length: 10 }),
+    /** 居民停保等需要上传的材料文件(private/uploads 下的相对路径) */
+    materials: jsonb('materials').$type<OfficialJobMaterial[]>().default([]).notNull(),
+    /** 官方页面办结后的结果摘要(不编造,只记录页面原文摘录) */
+    resultSummary: varchar('result_summary', { length: 500 }),
     /** 失败/阻断原因,面向业务中文 */
     message: varchar('message', { length: 500 }),
     logLines: jsonb('log_lines').$type<string[]>().default([]).notNull(),
@@ -111,14 +117,30 @@ export const socialInsuranceOfficialJob = pgTable(
   }),
 )
 
+export interface OfficialJobMaterial {
+  path: string
+  name: string
+  mime?: string
+  size?: number
+  sha256?: string
+}
+
 export interface OfficialStep {
   type:
     | 'goto'
     | 'waitFor'
     | 'click'
     | 'clickText'
+    | 'clickAnyText'
     | 'type'
     | 'typeByLabel'
+    | 'typeOptionalByLabel'
+    | 'selectByLabel'
+    | 'selectOptionalByLabel'
+    | 'checkRowByText'
+    | 'uploadFile'
+    | 'waitForAnyText'
+    | 'assertAnyText'
     | 'extract'
     | 'assertText'
     | 'sleep'
@@ -130,12 +152,20 @@ export interface OfficialStep {
   selector?: string
   /** 按可见文字定位控件(官网改版后仍可用,比写死选择器稳) */
   text?: string
-  /** 按字段名定位输入框 */
+  /** 多个候选文字任选其一(兼容官网菜单/按钮改版后的不同叫法) */
+  texts?: string[]
+  /** 按字段名定位输入框/下拉框 */
   label?: string
   value?: string
   name?: string
   ms?: number
   timeoutMs?: number
+  /** 缺少控件或为空时跳过,不阻断后续步骤 */
+  optional?: boolean
+  /** 上传承控件的序号(从 0 开始,默认 0) */
+  index?: number
+  /** 最终提交类步骤,预检时在它之前停住,不发送业务申请 */
+  commit?: boolean
   /** assertText 期望包含的文本,或 extract 结果必须匹配的正则 */
   expect?: string
 }

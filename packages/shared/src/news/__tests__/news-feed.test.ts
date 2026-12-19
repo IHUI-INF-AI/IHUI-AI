@@ -1,0 +1,226 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { describe, expect, it } from 'vitest'
+import {
+  buildNewsArticlesQuery,
+  buildNewsCategoryOptions,
+  isNewsPinned,
+  NEWS_ALL_CATEGORY_ID,
+  NEWS_PAGE_SIZE,
+  NEWS_READ_IDS_STORAGE_KEY,
+  NEWS_SEARCH_DEBOUNCE_MS,
+  newsArticlesQueryString,
+  normalizeNewsArticle,
+  normalizeNewsArticleList,
+  normalizeNewsCategories,
+  normalizeNewsSearchText,
+  parseNewsReadIds,
+  pickPinnedNewsArticle,
+  resolveNewsCategoryFilter,
+  resolveNewsSearch,
+  toArticleListItem,
+  toNewsCategoryArticle,
+  withNewsReadId,
+} from '../feed'
+
+describe('资讯共享模型:常量同源', () => {
+  it('分页/防抖/已读键唯一固定值', () => {
+    expect(NEWS_PAGE_SIZE).toBe(20)
+    expect(NEWS_ALL_CATEGORY_ID).toBe('all')
+    expect(NEWS_SEARCH_DEBOUNCE_MS).toBe(300)
+    expect(NEWS_READ_IDS_STORAGE_KEY).toBe('news_read_ids')
+  })
+})
+
+describe('分类归一与选项构造', () => {
+  it('过滤无效行,id/name 统一为字符串', () => {
+    expect(
+      normalizeNewsCategories([
+        { id: 1, name: ' 行业动态 ' },
+        { id: '', name: '空id' },
+        { id: 'X', name: '' },
+        null as unknown as { id: string; name: string },
+      ]),
+    ).toEqual([{ id: '1', name: '行业动态' }])
+  })
+
+  it('非数组入参安全回空', () => {
+    expect(normalizeNewsCategories(null)).toEqual([])
+    expect(normalizeNewsCategories(undefined)).toEqual([])
+  })
+
+  it('「全部」永远排第一且文案由调用方传入', () => {
+    const options = buildNewsCategoryOptions(
+      [
+        { id: 'c1', name: 'AI' },
+        { id: 'c2', name: '芯片' },
+      ],
+      '全部',
+    )
+    expect(options).toEqual([
+      { id: 'all', label: '全部' },
+      { id: 'c1', label: 'AI' },
+      { id: 'c2', label: '芯片' },
+    ])
+  })
+})
+
+describe('请求参数构造 —— 搜索键唯一真相源 search(绝不出 keyword)', () => {
+  it('默认分页 + 「全部」不带 categoryId', () => {
+    const q = buildNewsArticlesQuery({ page: 1, categoryId: 'all', search: '   ' })
+    expect(q).toEqual({ page: 1, pageSize: NEWS_PAGE_SIZE })
+    expect(newsArticlesQueryString(q)).toBe('page=1&pageSize=20')
+  })
+
+  it('分类与搜索都带上真实键名', () => {
+    const q = buildNewsArticlesQuery({
+      page: 2,
+      pageSize: 10,
+      categoryId: 'CAT1',
+      search: '  具身智能  ',
+    })
+    expect(q).toEqual({ page: 2, pageSize: 10, categoryId: 'CAT1', search: '具身智能' })
+    const qs = newsArticlesQueryString(q)
+    expect(qs).toContain('categoryId=CAT1')
+    expect(qs).toContain('search=%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD')
+    expect(qs).not.toContain('keyword')
+  })
+
+  it('非法页码/页大小回落默认值', () => {
+    expect(buildNewsArticlesQuery({ page: Number.NaN, pageSize: 0 })).toEqual({
+      page: 1,
+      pageSize: NEWS_PAGE_SIZE,
+    })
+  })
+
+  it('分类筛选把「全部」/空/空白归一为不筛', () => {
+    expect(resolveNewsCategoryFilter('all')).toBeUndefined()
+    expect(resolveNewsCategoryFilter('')).toBeUndefined()
+    expect(resolveNewsCategoryFilter('   ')).toBeUndefined()
+    expect(resolveNewsCategoryFilter(null)).toBeUndefined()
+    expect(resolveNewsCategoryFilter('CAT1')).toBe('CAT1')
+  })
+
+  it('搜索词只去首尾空白', () => {
+    expect(normalizeNewsSearchText('  ai  ')).toBe('ai')
+    expect(normalizeNewsSearchText(null)).toBe('')
+  })
+})
+
+describe('文章行归一', () => {
+  it('缺省字段统一为 null/0/false,isTop 兼容为 isPinned', () => {
+    expect(
+      normalizeNewsArticle({ id: 9, title: '标题', isTop: true, viewCount: Number.NaN }),
+    ).toEqual({
+      id: '9',
+      title: '标题',
+      summary: null,
+      coverImage: null,
+      authorName: null,
+      categoryId: null,
+      categoryName: null,
+      viewCount: 0,
+      publishedAt: null,
+      isPinned: true,
+    })
+    expect(isNewsPinned({ pinned: true })).toBe(true)
+    expect(isNewsPinned({ isPinned: false, isTop: true })).toBe(false)
+  })
+
+  it('列表丢弃无 id 的脏行', () => {
+    const list = normalizeNewsArticleList([
+      { id: 'a1', title: 'A', viewCount: 3, isPinned: true },
+      { id: '', title: '脏行' },
+      null as unknown as { id: string },
+    ])
+    expect(list.map((a) => a.id)).toEqual(['a1'])
+  })
+
+  it('非数组入参安全回空数组', () => {
+    expect(normalizeNewsArticleList(undefined)).toEqual([])
+  })
+})
+
+describe('置顶挑选 —— 只认置顶接口实回行,不做首条顶替', () => {
+  it('取第一条置顶行', () => {
+    const picked = pickPinnedNewsArticle([
+      { id: 'a', isPinned: false },
+      { id: 'b', isPinned: true },
+      { id: 'c', isTop: true },
+    ])
+    expect(picked?.id).toBe('b')
+  })
+
+  it('没有置顶行就返回 null(不再拿列表首条冒充置顶)', () => {
+    expect(pickPinnedNewsArticle([{ id: 'a' }, { id: 'b', isPinned: false }])).toBeNull()
+    expect(pickPinnedNewsArticle(null)).toBeNull()
+  })
+})
+
+describe('归一 → 端内消费面投影', () => {
+  const article = normalizeNewsArticle({
+    id: 'n1',
+    title: '资讯一',
+    summary: '摘要',
+    coverImage: '/uploads/a.png',
+    authorName: '',
+    categoryName: 'AI',
+    viewCount: 12,
+    publishedAt: '2026-12-19T00:00:00.000Z',
+    isPinned: true,
+  })
+
+  it('RN 共享文章列表项:匿名作者兜底 + 置顶透传', () => {
+    expect(toArticleListItem(article, { anonymousAuthor: '匿名' })).toEqual({
+      id: 'n1',
+      title: '资讯一',
+      author: '匿名',
+      views: 12,
+      publishedAt: '2026-12-19T00:00:00.000Z',
+      summary: '摘要',
+      category: 'AI',
+      pinned: true,
+      cover: '/uploads/a.png',
+    })
+  })
+
+  it('RN 分类屏条目:封面走可注入解析器', () => {
+    const row = toNewsCategoryArticle(article, {
+      resolveCoverUrl: (url) => `https://cdn.example.com${url}`,
+    })
+    expect(row.coverImage).toBe('https://cdn.example.com/uploads/a.png')
+    expect(row.isPinned).toBe(true)
+    expect(toNewsCategoryArticle(normalizeNewsArticle({ id: 'n2' })).coverImage).toBeNull()
+  })
+})
+
+describe('已读集合', () => {
+  it('脏 JSON/非数组回空表,重复 id 去重', () => {
+    expect(parseNewsReadIds(null)).toEqual([])
+    expect(parseNewsReadIds('not json')).toEqual([])
+    expect(parseNewsReadIds('{"a":1}')).toEqual([])
+    expect(parseNewsReadIds('["a","a","",null,"b"]')).toEqual(['a', 'b'])
+  })
+
+  it('追加幂等,重复时保持原引用', () => {
+    const first: string[] = []
+    const next = withNewsReadId(first, 'a')
+    expect(next).toEqual(['a'])
+    expect(withNewsReadId(next, 'a')).toBe(next)
+    expect(withNewsReadId(next, '')).toBe(next)
+  })
+})
+
+describe('搜索词派生(提交优先,否则跟防抖)', () => {
+  it('防抖值生效', () => {
+    expect(resolveNewsSearch('  ai ', '', null)).toBe('')
+    expect(resolveNewsSearch('  ai ', '  ai ', null)).toBe('ai')
+  })
+
+  it('提交值与当前输入一致时立即生效,继续输入后回到防抖', () => {
+    expect(resolveNewsSearch('ai', '', 'ai')).toBe('ai')
+    expect(resolveNewsSearch('ai-bot', '', 'ai')).toBe('')
+    expect(resolveNewsSearch('ai-bot', 'ai-bot', 'ai')).toBe('ai-bot')
+  })
+})

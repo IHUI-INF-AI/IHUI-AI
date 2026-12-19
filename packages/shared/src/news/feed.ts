@@ -1,0 +1,311 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 资讯列表共享模型(跨端唯一真相源,2026-12-19 立)。
+ *
+ * 立因:Web `apps/web/app/(main)/news/PageClient.tsx` 与 RN `apps/mobile-rn/src/screens/NewsScreen.tsx`
+ * 此前各写一份取数/搜索/分类/置顶/映射逻辑,结果 RN 把搜索词以 `keyword` 发给只认 `search` 的后端
+ * (`articlesQuerySchema`,Zod 静默剥掉未知键 ⇒ RN 搜索失效),两端置顶口径与搜索触发方式也各走各的。
+ *
+ * 本模块是全仓资讯域**唯一**参数构造/分类归一/文章归一/置顶挑选/已读集合实现:
+ * - 参数键名只认后端 `articlesQuerySchema` 认的 page / pageSize / categoryId / search;
+ * - 跨端消费方:Web 资讯首页、RN NewsScreen、Web/RN 资讯分类页、浏览器扩展资讯页;
+ * - 任何端内不得再手写第三份 URLSearchParams / 行映射 / 置顶挑选(回归锁见
+ *   `apps/web/app/(main)/news/__tests__/news-page-shared-feed.test.tsx` 与
+ *   `apps/mobile-rn/tests/news-screen-domain.test.ts`)。
+ */
+import type { ArticleListItem, NewsCategoryArticle } from '@ihui/types'
+
+/** 资讯列表分页大小(Web / RN / 扩展同源唯一值) */
+export const NEWS_PAGE_SIZE = 20
+/** 「全部」伪分类 id:两端端内合成、请求时不带 categoryId */
+export const NEWS_ALL_CATEGORY_ID = 'all'
+/** 搜索防抖(毫秒):Web 与 RN 同一节奏(输入停顿 300ms 后自动搜,提交则立即生效) */
+export const NEWS_SEARCH_DEBOUNCE_MS = 300
+/** 已读 id 本地存储键(RN AsyncStorage / Web localStorage 同一键) */
+export const NEWS_READ_IDS_STORAGE_KEY = 'news_read_ids'
+
+/** 分类表裸行的最小读面(GET /api/news/categories 实回) */
+export interface NewsCategorySourceRow {
+  id?: string | number | null
+  name?: string | null
+}
+
+/** 归一后的分类(端内消费面,id/label) */
+export interface NewsNormalizedCategory {
+  id: string
+  name: string
+}
+
+/** 分类筛选选项(含「全部」):CategoryMenu / 分类条 / 侧栏同一形状 */
+export interface NewsCategoryOption {
+  id: string
+  label: string
+}
+
+/** 归一后的资讯列表行(Web 列表/侧栏直接消费;RN 经 toArticleListItem 交共享屏) */
+export interface NewsListArticle {
+  id: string
+  title: string
+  summary: string | null
+  coverImage: string | null
+  authorName: string | null
+  categoryId: string | null
+  categoryName: string | null
+  viewCount: number
+  publishedAt: string | null
+  isPinned: boolean
+}
+
+/** 资讯表裸行(列表 / 置顶 / 分类列表接口实回同形,多出的字段忽略) */
+export interface NewsArticleSourceRow {
+  id?: string | number | null
+  title?: string | null
+  summary?: string | null
+  coverImage?: string | null
+  authorName?: string | null
+  categoryId?: string | null
+  categoryName?: string | null
+  viewCount?: number | null
+  publishedAt?: string | null
+  isPinned?: boolean | null
+  /** 兼容历史命名(部分接口/旧数据用 isTop 表达同一语义) */
+  isTop?: boolean | null
+  /** 兼容共享列表项命名(归一化入口也接受已归一行二次归一) */
+  pinned?: boolean | null
+}
+
+/** GET /api/news/articles 的响应信封(分页信息为可选,缺省按 0/undefined) */
+export interface NewsArticlesPage {
+  list?: readonly NewsArticleSourceRow[] | null
+  total?: number | null
+  page?: number | null
+  pageSize?: number | null
+}
+
+/**
+ * 列表查询参数:键名唯一真相源。
+ * 服务端 `articlesQuerySchema`(apps/api/src/routes/news.ts)只认这四枚;
+ * 发任何别名(如 keyword/category)都会被 Zod 静默剥掉。
+ */
+export interface NewsArticlesQuery {
+  page: number
+  pageSize: number
+  categoryId?: string
+  search?: string
+}
+
+/** 归一分类表实回:过滤无效行、id/name 统一为字符串 */
+export function normalizeNewsCategories(
+  rows: readonly NewsCategorySourceRow[] | null | undefined,
+): NewsNormalizedCategory[] {
+  if (!Array.isArray(rows)) return []
+  const out: NewsNormalizedCategory[] = []
+  for (const row of rows) {
+    if (!row) continue
+    const id = row.id === undefined || row.id === null ? '' : String(row.id).trim()
+    const name = typeof row.name === 'string' ? row.name.trim() : ''
+    if (!id || !name) continue
+    out.push({ id, name })
+  }
+  return out
+}
+
+/** 生成含「全部」在最前的分类选项:两端唯一实现 */
+export function buildNewsCategoryOptions(
+  rows: readonly NewsCategorySourceRow[] | null | undefined,
+  allLabel: string,
+): NewsCategoryOption[] {
+  const all: NewsCategoryOption = { id: NEWS_ALL_CATEGORY_ID, label: allLabel }
+  return [all, ...normalizeNewsCategories(rows).map((c) => ({ id: c.id, label: c.name }))]
+}
+
+/** 搜索词归一:仅去首尾空白,空串表示不筛 */
+export function normalizeNewsSearchText(value: string | null | undefined): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+/** 分类筛选归一:「全部」/空 ⇒ 不下传 categoryId */
+export function resolveNewsCategoryFilter(
+  categoryId: string | null | undefined,
+): string | undefined {
+  if (categoryId === null || categoryId === undefined) return undefined
+  const id = String(categoryId).trim()
+  if (!id || id === NEWS_ALL_CATEGORY_ID) return undefined
+  return id
+}
+
+/** 构造列表请求参数(唯一入口):Web/RN/扩展都从这里拿 query,不再各自拼键 */
+export function buildNewsArticlesQuery(
+  input: {
+    page?: number
+    pageSize?: number
+    categoryId?: string | null
+    search?: string | null
+  } = {},
+): NewsArticlesQuery {
+  const rawPage = Number(input.page)
+  const rawPageSize = Number(input.pageSize)
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1
+  const pageSize =
+    Number.isFinite(rawPageSize) && rawPageSize >= 1 ? Math.floor(rawPageSize) : NEWS_PAGE_SIZE
+  const query: NewsArticlesQuery = { page, pageSize }
+  const categoryId = resolveNewsCategoryFilter(input.categoryId)
+  if (categoryId) query.categoryId = categoryId
+  const search = normalizeNewsSearchText(input.search)
+  if (search) query.search = search
+  return query
+}
+
+/** 序列化成 query string(不含前导 `?`):Web 拼 URL 与任何需要字符串的宿主共用一份 */
+export function newsArticlesQueryString(query: NewsArticlesQuery): string {
+  const sp = new URLSearchParams()
+  sp.set('page', String(query.page))
+  sp.set('pageSize', String(query.pageSize))
+  if (query.categoryId) sp.set('categoryId', query.categoryId)
+  // 搜索键唯一真相源:服务端只认 search;keyword / category 都会被 Zod 剥掉
+  if (query.search) sp.set('search', query.search)
+  return sp.toString()
+}
+
+/** 置顶判定:表格 isPinned 唯一口径(兼容 isTop/pinned 历史命名) */
+export function isNewsPinned(item: {
+  isPinned?: boolean | null
+  isTop?: boolean | null
+  pinned?: boolean | null
+}): boolean {
+  return Boolean(item.isPinned ?? item.isTop ?? item.pinned)
+}
+
+/**
+ * 置顶条目挑选:只认置顶接口实回的 isPinned 行,取第一条。
+ * 不再有「置顶为空就拿列表第一条顶替」的端内口径(那是 RN 单独发明的假置顶)。
+ */
+export function pickPinnedNewsArticle<T extends NewsArticleSourceRow>(
+  items: readonly T[] | null | undefined,
+): T | null {
+  if (!Array.isArray(items)) return null
+  for (const item of items) {
+    if (!item) continue
+    const id = item.id === undefined || item.id === null ? '' : String(item.id)
+    if (id && isNewsPinned(item)) return item
+  }
+  return null
+}
+
+/** 归一单条资讯行:字段缺省统一(null / 0 / false),两端同一口径 */
+export function normalizeNewsArticle(row: NewsArticleSourceRow): NewsListArticle {
+  const rawViews = Number(row.viewCount)
+  return {
+    id: row.id === undefined || row.id === null ? '' : String(row.id),
+    title: typeof row.title === 'string' ? row.title : '',
+    summary: typeof row.summary === 'string' ? row.summary : null,
+    coverImage: typeof row.coverImage === 'string' && row.coverImage ? row.coverImage : null,
+    authorName: typeof row.authorName === 'string' && row.authorName ? row.authorName : null,
+    categoryId: typeof row.categoryId === 'string' && row.categoryId ? row.categoryId : null,
+    categoryName:
+      typeof row.categoryName === 'string' && row.categoryName ? row.categoryName : null,
+    viewCount: Number.isFinite(rawViews) ? rawViews : 0,
+    publishedAt: typeof row.publishedAt === 'string' && row.publishedAt ? row.publishedAt : null,
+    isPinned: isNewsPinned(row),
+  }
+}
+
+/** 归一资讯列表:丢弃无 id 的脏行 */
+export function normalizeNewsArticleList(
+  rows: readonly NewsArticleSourceRow[] | null | undefined,
+): NewsListArticle[] {
+  if (!Array.isArray(rows)) return []
+  const out: NewsListArticle[] = []
+  for (const row of rows) {
+    if (!row) continue
+    const article = normalizeNewsArticle(row)
+    if (!article.id) continue
+    out.push(article)
+  }
+  return out
+}
+
+/** 归一资讯行 → RN 共享文章列表项(ArticleListScreen 消费面) */
+export function toArticleListItem(
+  article: NewsListArticle,
+  opts: { anonymousAuthor: string },
+): ArticleListItem {
+  const item: ArticleListItem = {
+    id: article.id,
+    title: article.title,
+    author: article.authorName || opts.anonymousAuthor,
+    views: article.viewCount,
+    publishedAt: article.publishedAt ?? '',
+    summary: article.summary ?? undefined,
+    category: article.categoryName ?? undefined,
+    pinned: article.isPinned,
+  }
+  if (article.coverImage) item.cover = article.coverImage
+  return item
+}
+
+/** 归一资讯行 → RN 资讯分类屏条目(共享 NewsCategoryScreen 消费面) */
+export function toNewsCategoryArticle(
+  article: NewsListArticle,
+  opts: { resolveCoverUrl?: (url: string) => string } = {},
+): NewsCategoryArticle {
+  const coverImage = article.coverImage
+    ? opts.resolveCoverUrl
+      ? opts.resolveCoverUrl(article.coverImage)
+      : article.coverImage
+    : null
+  return {
+    id: article.id,
+    title: article.title,
+    summary: article.summary,
+    coverImage,
+    authorName: article.authorName,
+    viewCount: article.viewCount,
+    publishedAt: article.publishedAt,
+    isPinned: article.isPinned,
+  }
+}
+
+/** 解析本地已读表(容错:非数组 / 脏 JSON 一律空表,并去重) */
+export function parseNewsReadIds(raw: string | null | undefined): string[] {
+  if (!raw) return []
+  try {
+    const arr: unknown = JSON.parse(raw)
+    if (!Array.isArray(arr)) return []
+    const out: string[] = []
+    const seen = new Set<string>()
+    for (const value of arr) {
+      const id = value === undefined || value === null ? '' : String(value)
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      out.push(id)
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
+/** 已读集合追加:幂等;无需变化时返回原引用(调用方据此决定是否落盘) */
+export function withNewsReadId(prev: readonly string[], id: string): string[] {
+  if (!id || prev.includes(id)) return prev as string[]
+  return [...prev, id]
+}
+
+/**
+ * 派生当前生效搜索词:提交值优先(仅当与当前输入一致),否则跟随防抖值。
+ * 这样「输入停顿 300ms 自动搜」与「按回车立即搜」共用同一份搜索状态,
+ * 不必再由各端手写 `setTimeout` / `submitted` 两套状态。
+ */
+export function resolveNewsSearch(
+  input: string,
+  debounced: string,
+  submitted: string | null,
+): string {
+  const normalizedInput = normalizeNewsSearchText(input)
+  if (submitted !== null && submitted === normalizedInput) return submitted
+  return normalizeNewsSearchText(debounced)
+}

@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
+import { QRCodeSVG } from 'qrcode.react'
 import { Loader2, RefreshCw, Wallet } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -74,6 +75,18 @@ interface PaymentCreateData {
   mock?: boolean
 }
 
+interface UsdtCreateData {
+  orderId: string
+  address: string
+  network: 'TRC20' | 'ERC20'
+  amount: number
+  expiresAt: string
+  rate: number
+  amountCents: number
+}
+
+type FiatPayMethod = 'wechat' | 'alipay' | 'usdt_trc20' | 'usdt_erc20'
+
 const SOURCE_LABELS: Record<string, string> = {
   recharge: '充值本金到账',
   exchange_zhihui: '兑换智汇值',
@@ -116,7 +129,9 @@ export default function FiatAccountView() {
   const [loading, setLoading] = React.useState(true)
   const [busy, setBusy] = React.useState('')
   const [rechargeYuan, setRechargeYuan] = React.useState('100')
-  const [payMethod, setPayMethod] = React.useState<'wechat' | 'alipay'>('wechat')
+  const [payMethod, setPayMethod] = React.useState<FiatPayMethod>('wechat')
+  const [usdtOrder, setUsdtOrder] = React.useState<UsdtCreateData | null>(null)
+  const [usdtOrderStatus, setUsdtOrderStatus] = React.useState<'pending' | 'expired'>('pending')
   const [exchangeYuan, setExchangeYuan] = React.useState('')
   const [withdrawSource, setWithdrawSource] = React.useState<'principal' | 'profit'>('principal')
   const [withdrawYuan, setWithdrawYuan] = React.useState('')
@@ -161,15 +176,72 @@ export default function FiatAccountView() {
     }
   }
 
+  const copyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.success(`${label}已复制`)
+    } catch {
+      toast.error('复制失败，请手动选择复制')
+    }
+  }
+
+  const usdtOrderId = usdtOrder?.orderId
+  React.useEffect(() => {
+    if (!usdtOrderId) return
+    let cancelled = false
+    let timer: number | undefined
+    const check = async () => {
+      try {
+        const r = await fetchApi<{ status: string }>(
+          `/api/payment/usdt/order/${encodeURIComponent(usdtOrderId)}`,
+        )
+        if (cancelled || !r.success) return
+        if (r.data.status === 'confirmed') {
+          if (timer) window.clearInterval(timer)
+          setUsdtOrder(null)
+          setUsdtOrderStatus('pending')
+          toast.success('USDT 已到账，已计入真钱账户本金')
+          await refresh()
+        } else if (r.data.status === 'expired') {
+          setUsdtOrderStatus('expired')
+          if (timer) window.clearInterval(timer)
+        }
+      } catch {
+        // 网络波动时保持轮询，下一次自动重试
+      }
+    }
+    void check()
+    timer = window.setInterval(() => void check(), 5000)
+    return () => {
+      cancelled = true
+      if (timer) window.clearInterval(timer)
+    }
+  }, [usdtOrderId])
+
   const onRecharge = async () => {
     const yuan = Number(rechargeYuan)
     if (!Number.isInteger(yuan) || yuan < 1) {
       toast.error('请输入整数金额，至少 1 元')
       return
     }
+    const amountCents = yuan * 100
     setBusy('recharge')
     try {
-      const amountCents = yuan * 100
+      if (payMethod === 'usdt_trc20' || payMethod === 'usdt_erc20') {
+        const network = payMethod === 'usdt_trc20' ? 'TRC20' : 'ERC20'
+        const r = await fetchApi<UsdtCreateData>('/api/fiat-account/usdt/create', {
+          method: 'POST',
+          body: JSON.stringify({ amountCents, network }),
+        })
+        if (!r.success) {
+          toast.error(errorText(r, '创建 USDT 充值订单失败'))
+          return
+        }
+        setUsdtOrderStatus('pending')
+        setUsdtOrder(r.data)
+        toast.success('USDT 充值订单已创建，请按页面显示的金额转账')
+        return
+      }
       const subject = encodeURIComponent('真钱账户充值')
       const r =
         payMethod === 'wechat'
@@ -279,6 +351,7 @@ export default function FiatAccountView() {
   const acc = summary.account
   const selectedOrder = orders.find((o) => o.orderNo === rechargeOrderNo)
   const availableOrders = orders.filter((o) => o.refundableCents > 0)
+  const selectedMethodName = summary.channels.find((c) => c.code === payMethod)?.name ?? '微信支付'
 
   return (
     <div className="space-y-4">
@@ -320,7 +393,7 @@ export default function FiatAccountView() {
               <Wallet className="h-4 w-4" />
               充值到真钱账户
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {summary.channels.map((c) => (
                 <Button
                   key={c.code}
@@ -328,7 +401,7 @@ export default function FiatAccountView() {
                   size="sm"
                   variant={c.available && payMethod === c.code ? 'default' : 'outline'}
                   disabled={!c.available}
-                  onClick={() => c.available && setPayMethod(c.code as 'wechat' | 'alipay')}
+                  onClick={() => c.available && setPayMethod(c.code as FiatPayMethod)}
                   title={c.note}
                 >
                   {c.name}
@@ -347,11 +420,73 @@ export default function FiatAccountView() {
               />
             </div>
             <Button className="w-full" disabled={busy === 'recharge'} onClick={() => void onRecharge()}>
-              {busy === 'recharge' ? '正在创建支付订单…' : `用${payMethod === 'wechat' ? '微信支付' : '支付宝'}充值`}
+              {busy === 'recharge' ? '正在创建支付订单…' : `用${selectedMethodName}充值`}
             </Button>
             <p className="text-label text-muted-foreground">
-              银行卡、信用卡可直接在微信支付或支付宝收银台选择付款；PayPal、USDT 属跨境/链上渠道，后续单独接入。
+              支持微信、支付宝及 USDT 链上转账；银行卡、信用卡可在微信或支付宝收银台选择付款。到账后先进入真钱账户本金，再由你手动兑换智汇值。
             </p>
+            {usdtOrder ? (
+              <div className="space-y-2.5 rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold">支付 USDT（{usdtOrder.network}）</div>
+                  <span className="text-label text-muted-foreground">
+                    {usdtOrderStatus === 'expired' ? '已过期' : '等待链上到账'}
+                  </span>
+                </div>
+                <div className="flex justify-center rounded-md bg-white p-2">
+                  <QRCodeSVG value={usdtOrder.address} size={124} />
+                </div>
+                <div className="space-y-1">
+                  <div className="text-label text-muted-foreground">收款地址</div>
+                  <div className="flex items-start gap-2">
+                    <code className="flex-1 break-all text-label">{usdtOrder.address}</code>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => void copyText(usdtOrder.address, '收款地址')}
+                    >
+                      复制
+                    </Button>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <div className="text-label text-muted-foreground">
+                    应付金额（请精确到 6 位小数）
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold tabular-nums">
+                      {Number(usdtOrder.amount).toFixed(6)} USDT
+                    </span>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => void copyText(Number(usdtOrder.amount).toFixed(6), '应付金额')}
+                    >
+                      复制
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-label text-muted-foreground">
+                  请在 30 分钟内通过 {usdtOrder.network} 网络转入；金额尾差用于自动匹配订单，切勿少付或多付。确认到账后自动记入真钱账户本金。
+                </p>
+                {usdtOrderStatus === 'expired' ? (
+                  <p className="text-label text-destructive">
+                    订单已过期。如您已完成转账，请保留交易哈希并联系客服人工核对。
+                  </p>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => void refresh()}
+                  >
+                    我已完成支付，刷新到账状态
+                  </Button>
+                )}
+              </div>
+            ) : null}
           </CardContent>
         </Card>
 

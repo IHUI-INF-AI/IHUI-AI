@@ -8,6 +8,7 @@ import {
   fiatTransactions,
   fiatWithdrawals,
   orders,
+  usdtPayments,
   zhihuiValueAccounts,
   zhihuiValueTransactions,
   type FiatAccount,
@@ -31,24 +32,115 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   wechat: '微信支付',
   wechat_native: '微信支付',
   wechat_android: '微信支付',
+  usdt: 'USDT',
+  usdt_trc20: 'USDT（TRC20）',
+  usdt_erc20: 'USDT（ERC20）',
   paypal: 'PayPal',
 }
 
-/** 可发起真钱充值人民币入账的现有渠道（PayPal/USDT 涉及外币或链上结算，单列后续接入）。 */
-export const FIAT_RECHARGE_CHANNELS = [
-  {
-    code: 'alipay',
-    name: '支付宝',
-    available: true,
-    note: '支持支付宝及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金',
-  },
-  {
-    code: 'wechat',
-    name: '微信支付',
-    available: true,
-    note: '支持微信及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金',
-  },
-] as const
+export interface FiatRechargeChannel {
+  code: string
+  name: string
+  available: boolean
+  note: string
+}
+
+/**
+ * 真钱充值渠道：微信/支付宝复用已配置商户；USDT 复用项目已配置的链上收款地址与汇率配置。
+ * USDT 是否可用以既有 fail-closed 配置检查为准；ERC20 还需 Etherscan 查询密钥（无密钥时自动轮询无法确认到账）。
+ */
+export async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> {
+  const channels: FiatRechargeChannel[] = [
+    {
+      code: 'alipay',
+      name: '支付宝',
+      available: true,
+      note: '支持支付宝及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金',
+    },
+    {
+      code: 'wechat',
+      name: '微信支付',
+      available: true,
+      note: '支持微信及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金',
+    },
+  ]
+  try {
+    const { getUsdtPaymentConfig, isTronAddress, isErc20Address } = await import(
+      './payment-usdt-service.js'
+    )
+    const cfg = await getUsdtPaymentConfig()
+    const trcAvailable =
+      cfg.supportedNetworks.includes('TRC20') &&
+      Boolean(cfg.trc20Address) &&
+      isTronAddress(cfg.trc20Address as string)
+    const ercAvailable =
+      cfg.supportedNetworks.includes('ERC20') &&
+      Boolean(cfg.erc20Address) &&
+      isErc20Address(cfg.erc20Address as string) &&
+      Boolean(process.env.ETHERSCAN_API_KEY)
+    const rate = Number.isFinite(cfg.rate) ? cfg.rate.toFixed(2) : String(cfg.rate)
+    const note = `按当前 1 USDT = ${rate} 元折算，链上确认到账后进入真钱账户本金`
+    channels.push({
+      code: 'usdt_trc20',
+      name: 'USDT（TRC20）',
+      available: trcAvailable,
+      note: trcAvailable ? note : 'USDT（TRC20）收款地址未配置或格式不正确',
+    })
+    channels.push({
+      code: 'usdt_erc20',
+      name: 'USDT（ERC20）',
+      available: ercAvailable,
+      note: ercAvailable ? note : 'USDT（ERC20）链上确认服务暂不可用，可先使用 TRC20',
+    })
+  } catch {
+    channels.push({
+      code: 'usdt_trc20',
+      name: 'USDT（TRC20）',
+      available: false,
+      note: 'USDT 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdt_erc20',
+      name: 'USDT（ERC20）',
+      available: false,
+      note: 'USDT 收款配置读取失败，请稍后重试',
+    })
+  }
+  return channels
+}
+
+/** 创建真钱账户 USDT 充值单：USDT 订单 + 对应真钱充值订单（orderType=11）双向落库。 */
+export async function createFiatUsdtRecharge(
+  userId: string,
+  amountCents: number,
+  network: 'TRC20' | 'ERC20',
+) {
+  if (!Number.isInteger(amountCents) || amountCents < 100) {
+    throw new FiatAccountError('充值金额至少 1 元')
+  }
+  const { createUsdtPayment } = await import('./payment-usdt-service.js')
+  const result = await createUsdtPayment(userId, amountCents, network)
+  try {
+    await db.insert(orders).values({
+      orderNo: result.orderId,
+      userId,
+      amount: amountCents,
+      currency: 'CNY',
+      status: 'pending',
+      paymentMethod: network === 'TRC20' ? 'usdt_trc20' : 'usdt_erc20',
+      orderType: FIAT_RECHARGE_ORDER_TYPE,
+      targetTitle: `真钱账户充值（USDT ${network}）`,
+    })
+  } catch (e) {
+    // 订单凭证落库失败则撤销刚创建的待支付 USDT 单，避免无凭证悬空单。
+    await db
+      .delete(usdtPayments)
+      .where(and(eq(usdtPayments.orderId, result.orderId), eq(usdtPayments.status, 'pending')))
+      .catch(() => undefined)
+    throw e
+  }
+  return { ...result, amountCents }
+}
 
 export class FiatAccountError extends Error {
   readonly statusCode: number
@@ -136,7 +228,7 @@ export async function getFiatAccountSummary(userId: string) {
     exchangeRate: 1,
     minExchangeCents: FIAT_EXCHANGE_MIN_CENTS,
     minWithdrawCents: FIAT_WITHDRAW_MIN_CENTS,
-    channels: FIAT_RECHARGE_CHANNELS,
+    channels: await getFiatRechargeChannels(),
   }
 }
 
