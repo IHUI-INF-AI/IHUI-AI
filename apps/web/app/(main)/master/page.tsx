@@ -37,6 +37,9 @@ export const metadata: Metadata = {
  * 2026-12-17 再补 `expand`：扩编（现成班组套件一键补岗），与 `ledger`/`health` 同档。
  *
  * 2026-12-17 再补 `monetize`：变现路径（盘点产出与上架 → 让总管写变现方案 → 去页面落地），同档。
+ *
+ * 2026-12-19 再补 `project`：项目档案 / 项目切换（总管能读哪些项目、Git 与计划摘要、一键交给总管），
+ * 命令面板搜「项目 / 档案 / 切换项目」能直达，关闭后回退驾驶舱根。
  */
 const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
   'artifacts',
@@ -47,6 +50,7 @@ const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
   'ledger',
   'expand',
   'monetize',
+  'project',
 ])
 
 export default async function Page({
@@ -67,7 +71,8 @@ export default async function Page({
           | 'schedule'
           | 'ledger'
           | 'expand'
-          | 'monetize')
+          | 'monetize'
+          | 'project')
       : undefined
   return <MasterCockpit initialView={initialView} />
 }

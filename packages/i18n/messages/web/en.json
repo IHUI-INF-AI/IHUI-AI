@@ -13920,6 +13920,18 @@
           "group",
           "master"
         ]
+      },
+      "masterProject": {
+        "label": "Project archive",
+        "description": "See the projects the Master can read: Git branch, plan progress, and a brief to switch and hand over",
+        "keywords": [
+          "project",
+          "archive",
+          "switch project",
+          "workspace",
+          "git",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ Navigate · Enter Execute",

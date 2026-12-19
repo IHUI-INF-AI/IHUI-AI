@@ -36,6 +36,7 @@ import {
   Coins,
   HeartPulse,
   FolderOpen,
+  FolderGit2,
   Users,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -175,6 +176,14 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     group: 'navigate',
     icon: Users,
     action: { type: 'navigate', href: '/master?view=collab' },
+  },
+  // 2026-12-19 补「项目档案」：总管能读哪些项目、Git 与计划摘要、一键交给总管
+  // （/master?view=project），搜「项目 / 档案 / 切换项目 / project」都能一步到位。
+  {
+    id: 'masterProject',
+    group: 'navigate',
+    icon: FolderGit2,
+    action: { type: 'navigate', href: '/master?view=project' },
   },
   {
     id: 'search',

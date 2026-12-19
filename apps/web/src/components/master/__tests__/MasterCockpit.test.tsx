@@ -111,8 +111,14 @@ vi.mock('../MasterScheduleDialog', () => ({
     ) : null,
 }))
 vi.mock('../MasterProjectDialog', () => ({
-  MasterProjectDialog: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="master-project-dialog" role="dialog" aria-label="项目档案" /> : null,
+  MasterProjectDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+    open ? (
+      <div data-testid="master-project-dialog" role="dialog" aria-label="项目档案">
+        <button type="button" onClick={onClose}>
+          关闭项目档案
+        </button>
+      </div>
+    ) : null,
 }))
 vi.mock('@/hooks/use-master-pending-count', () => ({
   useMasterPendingCount: () => 2,
@@ -308,6 +314,21 @@ describe('MasterCockpit', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /项目/ }))
     expect(screen.getByRole('dialog', { name: '项目档案' })).toBeTruthy()
     expect(screen.getByTestId('master-project-dialog')).toBeTruthy()
+  })
+
+  it('深链 ?view=project 直接弹出项目档案，关闭后地址退回驾驶舱根', () => {
+    window.history.replaceState({}, '', '/master?view=project')
+    try {
+      render(<MasterCockpit initialView="project" />)
+
+      expect(screen.getByTestId('master-project-dialog')).toBeTruthy()
+      routerReplaceMock.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: '关闭项目档案' }))
+      expect(screen.queryByTestId('master-project-dialog')).toBeNull()
+      expect(routerReplaceMock).toHaveBeenCalledWith('/master')
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
   })
 
   it('「更多」里的偏好打开沟通偏好弹层，关闭即收起', () => {

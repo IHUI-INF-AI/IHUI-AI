@@ -13934,6 +13934,19 @@
           "collab",
           "master"
         ]
+      },
+      "masterProject": {
+        "label": "專案檔案",
+        "description": "查看總管能讀取的專案：Git 分支、計畫進度與專案摘要，可切換並交給總管",
+        "keywords": [
+          "專案",
+          "檔案",
+          "切換專案",
+          "工程",
+          "project",
+          "workspace",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 選擇 · Enter 執行",

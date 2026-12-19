@@ -13953,6 +13953,18 @@
           "collab",
           "master"
         ]
+      },
+      "masterProject": {
+        "label": "プロジェクト档案",
+        "description": "マスターが読めるプロジェクトを確認：Git ブランチ、計画の進捗、概要を切り替えてマスターに渡せます",
+        "keywords": [
+          "プロジェクト",
+          "档案",
+          "切り替え",
+          "project",
+          "workspace",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 選択 · Enter 実行",

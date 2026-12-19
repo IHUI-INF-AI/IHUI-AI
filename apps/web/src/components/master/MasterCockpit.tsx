@@ -59,18 +59,27 @@ const COCKPIT_WIDE_MIN_WIDTH = 1536
  */
 type CockpitOverlay = ConsoleView | 'schedule'
 
+/** 深链可带的 view：除抽屉/待办外，`project` 直接弹「项目档案」（2026-12-19 补）。 */
+export type MasterCockpitInitialView = CockpitOverlay | 'project'
+
 /** 工作区抽屉在浮层层栈里的身份（Esc 互斥用）。 */
 const OPS_OVERLAY_ID = 'master-cockpit-ops'
 /** 页头「偏好 / 记忆」两颗弹层同占一格：它们互斥，一次只开一个。 */
 const PERSONA_OVERLAY_ID = 'master-cockpit-persona'
-/** 「项目档案」弹层同样独占一格：开它时上面不叠别的弹层。 */
-const PROJECT_OVERLAY_ID = 'master-cockpit-project'
 
-export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } = {}) {
+export function MasterCockpit({
+  initialView,
+}: {
+  initialView?: MasterCockpitInitialView
+} = {}) {
   const router = useRouter()
   const pathname = usePathname()
   const [pane, setPane] = React.useState<CockpitPane>('agents')
-  const [opsView, setOpsView] = React.useState<CockpitOverlay | null>(initialView ?? null)
+  // 项目档案深链不占抽屉：直接弹独立弹层（Esc / 焦点圈定由弹层自己的 useMasterOverlayTrap 管）。
+  const [projectOpen, setProjectOpen] = React.useState(initialView === 'project')
+  const [opsView, setOpsView] = React.useState<CockpitOverlay | null>(
+    initialView && initialView !== 'project' ? initialView : null,
+  )
   // 页头「运营」记住上次停留的运营页签（2026-12-18）：上次看的是账本，下次点「运营」就回账本，
   // 不再每次都从体检重新点起。只在运营四屏之间更替，普通工作区视图不覆盖它。
   const [lastOpsTab, setLastOpsTab] = React.useState<MasterOpsView>('health')
@@ -79,7 +88,6 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   }, [opsView])
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)
-  const [projectOpen, setProjectOpen] = React.useState(false)
   const { persona, save: savePersona, guest: personaGuest } = useMasterPersona()
   // 深链 ?view=schedule 直接弹「待办」，与动态栏里那颗待办按钮读同一份待确认计数。
   const pendingCount = useMasterPendingCount()
@@ -111,6 +119,10 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   // 同一组件被不同 view 深链复用（/master?view=tasks → /master/approvals）时，
   // state 不会自己跟着 props 变；这里只在新 view 非空时同步，关掉抽屉后不再拉回来。
   React.useEffect(() => {
+    if (initialView === 'project') {
+      setProjectOpen(true)
+      return
+    }
     if (initialView) setOpsView(initialView)
   }, [initialView])
 
@@ -131,13 +143,19 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   const compactDock =
     panelOpen && !panelFloatMode && viewportWidth > 0 && viewportWidth < COCKPIT_WIDE_MIN_WIDTH
 
-  // 收抽屉的唯一出口：从带参数的深链进来的（`/master?view=tasks`、`/master?view=tasks`、
-  // `/master?view=collab`），顺手把地址退回驾驶舱根，免得用户关掉抽屉后刷新又弹回来。
-  const closeOps = React.useCallback(() => {
-    setOpsView(null)
+  // 关掉深链打开的浮层时顺手把地址退回驾驶舱根，免得刷新又弹回来。
+  const clearViewQuery = React.useCallback(() => {
     const hasViewQuery = new URLSearchParams(window.location.search).has('view')
     if (hasViewQuery || pathname !== '/master') router.replace('/master')
   }, [pathname, router])
+  const closeOps = React.useCallback(() => {
+    setOpsView(null)
+    clearViewQuery()
+  }, [clearViewQuery])
+  const closeProject = React.useCallback(() => {
+    setProjectOpen(false)
+    clearViewQuery()
+  }, [clearViewQuery])
 
   // 工作区抽屉的进栈/出栈由下面的共享钩子承担（只随 opsView 进出，不随弹层状态重跑，
   // 否则一次偏好开关就会把这层顶回栈顶，压过其上刚打开的抽屉）。
@@ -151,7 +169,6 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
     setPersonaOpen(false)
     setMemoryOpen(false)
   })
-  useMasterLayerEscape(projectOpen, PROJECT_OVERLAY_ID, () => setProjectOpen(false))
   useMasterLayerEscape(Boolean(opsView), OPS_OVERLAY_ID, closeOps)
 
   const openMasterChat = React.useCallback(() => {
@@ -328,11 +345,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
       <MasterMemoryDialog open={memoryOpen} onClose={() => setMemoryOpen(false)} />
 
       {/* 2026-12-19：项目档案 / 项目切换弹层（白名单项目列表 + 只读档案 + 交给总管）。 */}
-      <MasterProjectDialog
-        open={projectOpen}
-        onClose={() => setProjectOpen(false)}
-        guest={personaGuest}
-      />
+      <MasterProjectDialog open={projectOpen} onClose={closeProject} guest={personaGuest} />
 
       <MasterPersonaDialog
         open={personaOpen}

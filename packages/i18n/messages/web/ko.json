@@ -13954,6 +13954,18 @@
           "collab",
           "master"
         ]
+      },
+      "masterProject": {
+        "label": "프로젝트 아카이브",
+        "description": "마스터가 읽을 수 있는 프로젝트 확인: Git 브랜치, 계획 진행률, 요약을 전환해 마스터에게 전달",
+        "keywords": [
+          "프로젝트",
+          "아카이브",
+          "전환",
+          "project",
+          "workspace",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 선택 · Enter 실행",

@@ -13944,6 +13944,19 @@
           "collab",
           "master"
         ]
+      },
+      "masterProject": {
+        "label": "项目档案",
+        "description": "查看总管能读取的项目：Git 分支、计划进度与项目摘要，可切换并交给总管",
+        "keywords": [
+          "项目",
+          "档案",
+          "切换项目",
+          "工程",
+          "project",
+          "workspace",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 选择 · Enter 执行",

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠​‍‍​​‌‌​‌‌​⁠
 
+import * as React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,6 +13,7 @@ const { masterApiMock, openLoginMock } = vi.hoisted(() => ({
 vi.mock('../master-api', () => ({ masterApi: masterApiMock }))
 vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: openLoginMock }))
 
+import { __resetOverlayStack } from '@/lib/overlay-stack'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { MasterProjectDialog } from '../MasterProjectDialog'
@@ -61,6 +63,7 @@ function wireApi() {
 }
 
 beforeEach(() => {
+  __resetOverlayStack()
   masterApiMock.mockReset()
   openLoginMock.mockClear()
   window.localStorage.removeItem('master.project-path')
@@ -68,7 +71,10 @@ beforeEach(() => {
   useMasterFollowupStore.setState({ pending: null })
   wireApi()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  __resetOverlayStack()
+})
 
 describe('MasterProjectDialog', () => {
   it('打开后读取项目列表与首个项目档案，展示 Git / 计划 / 摘要与读取来源', async () => {
@@ -144,5 +150,43 @@ describe('MasterProjectDialog', () => {
 
     expect(await screen.findByText(/MASTER_PROJECT_ROOTS/)).toBeTruthy()
     expect(masterApiMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('Esc 收起弹层并把焦点还给打开它的按钮', async () => {
+    function Host() {
+      const [open, setOpen] = React.useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            打开项目档案
+          </button>
+          <MasterProjectDialog open={open} onClose={() => setOpen(false)} />
+        </>
+      )
+    }
+    render(<Host />)
+    const trigger = screen.getByRole('button', { name: '打开项目档案' })
+    trigger.focus()
+    fireEvent.click(trigger)
+    await screen.findByTestId('master-project-brief')
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    await waitFor(() => expect(screen.queryByTestId('master-project-dialog')).toBeNull())
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('Tab 在弹层内循环，焦点不逃到背后的页面', async () => {
+    render(<MasterProjectDialog open onClose={() => {}} />)
+    await screen.findByTestId('master-project-brief')
+
+    const closeButton = screen.getByRole('button', { name: '关闭项目档案' })
+    const primary = screen.getByRole('button', { name: /让总管读这个项目/ })
+    primary.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(closeButton)
+    closeButton.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(primary)
   })
 })

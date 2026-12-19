@@ -25,6 +25,10 @@ import { cn } from '@/lib/utils'
 import { masterApi } from './master-api'
 import { askMaster } from './MasterQuickAsk'
 import { MASTER_FOCUS_RING } from './master-form-fields'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
+
+/** 弹层在浮层层栈里的身份；与 MasterCockpit 里其余弹层互斥，Esc 只退栈顶这一层。 */
+const PROJECT_OVERLAY_ID = 'master-cockpit-project'
 
 export const MASTER_PROJECT_PATH_KEY = 'master.project-path'
 
@@ -81,15 +85,22 @@ function sourceName(path: string): string {
   return parts[parts.length - 1] || path
 }
 
-export function MasterProjectDialog({
-  open,
-  onClose,
-  guest = false,
-}: {
+export interface MasterProjectDialogProps {
   open: boolean
   onClose: () => void
   guest?: boolean
-}) {
+}
+
+export function MasterProjectDialog({ open, onClose, guest = false }: MasterProjectDialogProps) {
+  if (!open) return null
+  // 真正打开时才挂载内部体：焦点圈定 / Esc 退栈 / 关闭后焦点归还都由 useMasterOverlayTrap 负责，
+  // 不打开时一个浮层都不登记。
+  return <MasterProjectDialogBody onClose={onClose} guest={guest} />
+}
+
+function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; guest: boolean }) {
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  useMasterOverlayTrap(PROJECT_OVERLAY_ID, panelRef, onClose)
   const [catalog, setCatalog] = React.useState<MasterProjectCatalog | null>(null)
   const [catalogLoading, setCatalogLoading] = React.useState(false)
   const [catalogError, setCatalogError] = React.useState('')
@@ -101,7 +112,7 @@ export function MasterProjectDialog({
   const { copy, copied } = useClipboard()
 
   React.useEffect(() => {
-    if (!open || guest) return
+    if (guest) return
     let cancelled = false
     setCatalogLoading(true)
     setCatalogError('')
@@ -126,12 +137,12 @@ export function MasterProjectDialog({
     return () => {
       cancelled = true
     }
-  }, [open, guest, reloadTick])
+  }, [guest, reloadTick])
 
   React.useEffect(() => {
     setBrief(null)
     setBriefError('')
-    if (!open || guest || !selectedPath) return
+    if (guest || !selectedPath) return
     let cancelled = false
     setBriefLoading(true)
     masterApi<MasterProjectBrief>(
@@ -150,9 +161,7 @@ export function MasterProjectDialog({
     return () => {
       cancelled = true
     }
-  }, [open, guest, selectedPath, reloadTick])
-
-  if (!open) return null
+  }, [guest, selectedPath, reloadTick])
 
   const items = catalog?.items ?? []
   const refresh = () => setReloadTick((tick) => tick + 1)
@@ -178,7 +187,7 @@ export function MasterProjectDialog({
       data-testid="master-project-dialog"
       onClick={onClose}
     >
-      <div className={PANEL} onClick={(event) => event.stopPropagation()}>
+      <div ref={panelRef} className={PANEL} onClick={(event) => event.stopPropagation()}>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-sm font-medium text-master-ink">项目档案</span>
           <button type="button" onClick={onClose} aria-label="关闭项目档案" className={CLOSE}>
