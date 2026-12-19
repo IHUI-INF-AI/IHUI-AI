@@ -18,6 +18,7 @@
  *   pnpm --filter ihui-cli exec tsx src/min-version-probe.ts [--json] [--timeout=ms]
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isDirectRunMain } from './util/main-module.js';
 import {
   decideGate,
@@ -84,7 +85,7 @@ export async function probeServerMinimumVersion(
       report: {
         ...base,
         serverReason: 'undetermined: could not reach the server (NOT the same as "no requirement")',
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       },
     };
   }

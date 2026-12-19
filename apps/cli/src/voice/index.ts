@@ -19,6 +19,7 @@
  *   4. 转写结果直接注入为下一条 user 消息
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -330,7 +331,7 @@ export async function transcribeAudio(
       durationMs: Date.now() - startTime,
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = errorMessage(err);
     if (msg.includes('aborted')) {
       throw new Error(`STT 请求超时(${timeoutMs / 1000}s)`);
     }

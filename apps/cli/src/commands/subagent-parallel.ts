@@ -21,6 +21,7 @@
  *   - --json: JSON 格式输出(便于管道处理)
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Command, OptionValues } from 'commander';
 import chalk from 'chalk';
 import { spawnParallel, type Topology } from './subagent-collab.js';
@@ -103,7 +104,7 @@ export function registerSubagentParallelCommand(program: Command): void {
           },
         );
       } catch (e) {
-        console.error(chalk.red(e instanceof Error ? e.message : String(e)));
+        console.error(chalk.red(errorMessage(e)));
         process.exit(1);
         return; // unreachable,TS 不知道 process.exit 的返回类型是 never
       }
@@ -153,7 +154,7 @@ export function registerSubagentParallelCommand(program: Command): void {
           }
         }
       } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
+        const msg = errorMessage(e);
         if (jsonOutput) {
           console.info(JSON.stringify({ error: msg }));
         } else {

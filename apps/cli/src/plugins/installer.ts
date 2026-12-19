@@ -32,6 +32,7 @@
  *     <plugin-name>.superseded-<pid>/     ← 旧副本归档(权威状态落盘 + 事务号核对后才删)
  *     registry.json           ← 全局安装记录(经 util/atomic-write 原子落盘)
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -1020,7 +1021,7 @@ function persistInstallAuthority(
     throw new Error(
       `新副本已落位(${swap.target}),但权威记录未写入(事务 ${swap.transactionId}):` +
         `旧副本归档未处置${swap.superseded ? `,逐字保留在 ${swap.superseded}(可回位)` : '(本次没有旧副本)'} —— ` +
-        `此刻既没有删任何归档,也没有回退新副本。原始错误:${e instanceof Error ? e.message : String(e)}`,
+        `此刻既没有删任何归档,也没有回退新副本。原始错误:${errorMessage(e)}`,
       { cause: e },
     );
   }

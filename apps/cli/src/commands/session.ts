@@ -10,6 +10,7 @@
  *   - `rewindHistory`:支持 RewindMode(All/UserOnly/AssistantOnly)+ targetPromptIndex + force
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOrUnknown as sessionReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -162,7 +163,7 @@ function persistMigratedSession(
     writeFileAtomicSync(target, JSON.stringify(session, null, 2), { mode: 0o600 });
   } catch (error) {
     console.warn(
-      `[session-format] ${target} 迁移写回失败(读结果仍可用): ${error instanceof Error ? error.message : String(error)}`,
+      `[session-format] ${target} 迁移写回失败(读结果仍可用): ${errorMessage(error)}`,
     );
   }
 }

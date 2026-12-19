@@ -18,6 +18,7 @@
  * 零依赖:仅用 node fetch(Node >=20),不引入 openai SDK。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
   isModelStreamIdleError,
   MODEL_STREAM_IDLE_CODE,
@@ -385,7 +386,7 @@ export async function streamOpenAiCompatible(
     }
     if (opts.signal?.aborted) return { ...acc, text, finishReason: 'abort', error: 'aborted' };
     if (controller.signal.aborted) return { ...acc, text, finishReason: 'abort', error: 'timeout' };
-    return { ...acc, text, error: e instanceof Error ? e.message : String(e) };
+    return { ...acc, text, error: errorMessage(e) };
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener('abort', externalAbort);

@@ -12,6 +12,7 @@
  *   - 状态机 4 态:running / completed / failed / cancelled
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOrUnknown as sessionReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -208,7 +209,7 @@ function readStateFileResult(id: string): SessionLoadResult {
   try {
     parsed = JSON.parse(raw);
   } catch (error) {
-    return corrupt(`JSON 解析失败: ${error instanceof Error ? error.message : String(error)}`);
+    return corrupt(`JSON 解析失败: ${errorMessage(error)}`);
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return corrupt('内容不是 JSON 对象');

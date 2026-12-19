@@ -18,6 +18,7 @@
  *   - 只接受 ed25519(与签名文件算法枚举同源),不接受"未知算法就放行"。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { createPublicKey, type KeyObject } from 'node:crypto'
@@ -89,7 +90,7 @@ export function loadTrustedKeyStore(
     throw new SkillPackageError(
       'SKILL_PKG_TRUST_STORE_INVALID',
       `发布者信任锚不是合法 JSON:${storePath}`,
-      { path: storePath, cause: err instanceof Error ? err.message : String(err) },
+      { path: storePath, cause: errorMessage(err) },
     )
   }
   if (!raw || typeof raw !== 'object' || !Array.isArray((raw as { keys?: unknown }).keys)) {
@@ -131,7 +132,7 @@ export function loadTrustedKeyStore(
     } catch (err) {
       throw new SkillPackageError(
         'SKILL_PKG_TRUST_STORE_INVALID',
-        `keyId=${record.id} 的公钥无法解析:${err instanceof Error ? err.message : String(err)}`,
+        `keyId=${record.id} 的公钥无法解析:${errorMessage(err)}`,
         { path: storePath, keyId: record.id },
       )
     }

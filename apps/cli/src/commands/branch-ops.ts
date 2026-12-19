@@ -17,6 +17,7 @@
 // (listConversations 首项),并在输出里点名解析到了哪个会话,绝不假装分叉了本地历史。
 // 本地历史那一路已由既有 `/fork` 承载(repl.ts forkHistory),两者语义不重叠。
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
   branchConversation,
   getConversation,
@@ -190,7 +191,7 @@ function fail(
 }
 
 function transportMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return errorMessage(err);
 }
 
 /**

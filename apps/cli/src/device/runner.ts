@@ -15,6 +15,7 @@
  * 跨端可见的实现:**每批 token/工具行都写进会话里那条 assistant 消息**,不是另发任务日志。
  * 手机/网页/桌面看到的因此是同一份内容(chat-sync 的 rev 契约,由服务端统一分配)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { nowIso } from '@ihui/shared/utils/date-utils'
 import { statSync, appendFileSync, renameSync, existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -202,7 +203,7 @@ function createStreamer(deviceToken: string, taskId: string, log: (line: string)
       }
       lastFlushAt = Date.now()
     } catch (e) {
-      log(`stream 异常:${e instanceof Error ? e.message : String(e)}`)
+      log(`stream 异常:${errorMessage(e)}`)
     } finally {
       flushing = false
       if (pending) {
@@ -339,7 +340,7 @@ async function waitForApproval(
         if (res.data.approval_decision === 'rejected') return { verdict: 'rejected' }
       }
     } catch (e) {
-      log(`等审批心跳异常:${e instanceof Error ? e.message : String(e)}`)
+      log(`等审批心跳异常:${errorMessage(e)}`)
     }
     await delay(5000)
   }
@@ -364,7 +365,7 @@ async function executeTask(
   try {
     workspacePath = resolveWorkspacePath(cfg, payload.workspace)
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e)
+    const message = errorMessage(e)
     log(`任务 ${task.id} 工作区被拒:${message}`)
     await deviceTaskFail(token, task.id, message)
     return
@@ -632,7 +633,7 @@ async function executeTask(
     log(`任务 ${task.id} 完成(${result.stopReason}, ${result.iterations} 轮)`)
   } catch (e) {
     await streamer.finalize()
-    const message = e instanceof Error ? e.message : String(e)
+    const message = errorMessage(e)
     if (cancelled) {
       log(`任务 ${task.id} 已取消`)
       await deviceTaskFail(token, task.id, '用户已取消', null, progressOf('cancelled', 0))
@@ -672,7 +673,7 @@ export function startDeviceRunner(cfg: DeviceRunnerConfig): DeviceRunnerHandle {
           log(`心跳失败:${res.error ?? '未知错误'}`)
         }
       } catch (e) {
-        log(`心跳异常:${e instanceof Error ? e.message : String(e)}`)
+        log(`心跳异常:${errorMessage(e)}`)
       }
     })()
   }, heartbeatMs)
@@ -691,13 +692,13 @@ export function startDeviceRunner(cfg: DeviceRunnerConfig): DeviceRunnerHandle {
             claimed = res.data
           }
         } catch (e) {
-          log(`认领异常:${e instanceof Error ? e.message : String(e)}`)
+          log(`认领异常:${errorMessage(e)}`)
         }
         if (claimed) {
           try {
             await executeTask(cfg, token, claimed, log)
           } catch (e) {
-            log(`执行异常:${e instanceof Error ? e.message : String(e)}`)
+            log(`执行异常:${errorMessage(e)}`)
           }
         }
         busy = false

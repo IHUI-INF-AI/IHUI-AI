@@ -24,6 +24,7 @@
  *
  * 输出里绝不能把 exhausted 写成 failed —— 那会让人误以为做不成。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import chalk from 'chalk';
 import type { ChatMessage } from '@ihui/types';
 
@@ -82,7 +83,7 @@ export async function goalIterate(
     matcher = new RegExp(options.doneWhen);
   } catch (e) {
     throw new Error(
-      `--done-when 不是合法正则:${e instanceof Error ? e.message : String(e)}`,
+      `--done-when 不是合法正则:${errorMessage(e)}`,
     );
   }
 

@@ -12,6 +12,7 @@
  *   · catalog 拉取失败退 1；目录合法但零卡片退 0（空目录是合法状态，不是错误）。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Command } from 'commander'
 import chalk from 'chalk'
 
@@ -107,7 +108,7 @@ export function registerMcpDiscoverCommand(parent: Command): void {
         console.error(
           chalk.red(
             t('cliEntry.mcpDiscoverError', {
-              error: err instanceof Error ? err.message : String(err),
+              error: errorMessage(err),
             }),
           ),
         )

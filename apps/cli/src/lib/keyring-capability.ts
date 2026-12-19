@@ -15,6 +15,7 @@
  *
  * 这是纯函数 + 可注入环境:用例可直接驱动三个平台与故障分支,不需要真机。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { MainCredentialStoreFailure } from './main-credential-store'
 
 export type KeyringBackend =
@@ -91,7 +92,7 @@ function finishProbe(
   try {
     result = probe(backend)
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err)
+    const detail = errorMessage(err)
     return { availability: 'unavailable', backend, reason: `probe-threw:${detail}`, source }
   }
   if (!result.usable) {

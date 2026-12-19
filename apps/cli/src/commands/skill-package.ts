@@ -14,6 +14,7 @@
  * 命令描述与输出一律 ASCII:守门 70 的硬编码中文棘轮约束新增文件,新入口不开第二套惯例。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Command } from 'commander';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -73,7 +74,7 @@ function fail(error: unknown, json: boolean): void {
     process.exitCode = 1;
     return;
   }
-  const message = error instanceof Error ? error.message : String(error);
+  const message = errorMessage(error);
   if (json) printJson({ ok: false, code: 'UNKNOWN_ERROR', message });
   else console.error(message);
   process.exitCode = 1;

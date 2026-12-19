@@ -22,6 +22,7 @@
  *   >>>>>>> REPLACE
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
@@ -204,7 +205,7 @@ function snapshotBeforeEdit(ctx: EditToolContext, files: string[], reason: strin
     ctx.checkpoints.snapshotSync(files, reason);
     return '';
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     return `\n自动检查点没有拍成: ${detail}`;
   }
 }
@@ -1316,7 +1317,7 @@ export function createDeleteFileTool(ctx: EditToolContext): Tool {
         return {
           success: false,
           output: '',
-          error: `删除未执行(回收/护栏失败,原文件仍在):${err instanceof Error ? err.message : String(err)}`,
+          error: `删除未执行(回收/护栏失败,原文件仍在):${errorMessage(err)}`,
         };
       }
       if (hunk) recordHunk(ctx, abs, hunk.startLine, hunk.endLine, hunk.preview);

@@ -30,6 +30,7 @@
  * 比没有幂等更坏）。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash, randomUUID } from 'node:crypto'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -399,7 +400,7 @@ export function createReplayToolExecutor(inner: ToolExecutor, options: ReplayOpt
             {
               success: false,
               output: '',
-              error: error instanceof Error ? error.message : String(error),
+              error: errorMessage(error),
               errorType: 'exception',
             },
             startedAt,

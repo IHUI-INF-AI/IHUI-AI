@@ -19,6 +19,7 @@
  *   - 超时:4s,避免阻塞长任务收尾。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { randomUUID } from 'node:crypto';
 
 // 原因码词表复用 inflight-ledger 的封闭集作为基底(它是本仓"失败固化成可归因事实"的既有出口)。
@@ -188,7 +189,7 @@ async function send(
         : `HTTP ${res.status}`,
     };
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     if (timedOut) return { ok: false, code: 'timeout', message: `timeout after ${timeoutMs}ms: ${detail}` };
     if (signal?.aborted) return { ok: false, code: 'cancelled', message: `cancelled: ${detail}` };
     return { ok: false, code: 'network', message: detail };

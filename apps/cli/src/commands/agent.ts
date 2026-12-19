@@ -19,6 +19,7 @@
  *   - runToolLoop:执行多轮工具循环,支持回调(onDelta/onToolCall/onToolResult)
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import * as path from 'node:path';
@@ -2134,7 +2135,7 @@ async function sampleWithRetry(
         onError: (msg, info) => { streamErr = msg; streamErrInfo = info; },
       } as Parameters<typeof streamChat>[0]);
     } catch (e) {
-      errMsg = e instanceof Error ? e.message : String(e);
+      errMsg = errorMessage(e);
       // 流 idle 超时有结构化 code(MODEL_STREAM_IDLE_CODE),不是文案 —— 它是 timeout 档的
       // 唯一非文案依据(本仓禁止"拿错误文本决定分支")
       streamIdleTimeout = isModelStreamIdleError(e);
@@ -2353,7 +2354,7 @@ export async function decideCompaction(
       return result;
     } catch (err) {
       v2AttemptFailed = true;
-      console.warn(chalk.yellow(`  ⚠️ compaction-v2 failed, fallback to v1: ${err instanceof Error ? err.message : String(err)}`));
+      console.warn(chalk.yellow(`  ⚠️ compaction-v2 failed, fallback to v1: ${errorMessage(err)}`));
     }
   }
   const v1Result = compressContextIfNeeded(messages, {
@@ -4042,7 +4043,7 @@ async function runToolLoopInner(
       // abort 不是错误,由 stopReason 逻辑处理为 'cancelled'
     } else {
       hadError = true;
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       lastErrorMessage = msg;
       // P2-4 agent-lifecycle:turnError hook(本轮异常 - catch 块)
       await runHook('turnError', {
@@ -4674,7 +4675,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
               emit({ type: 'tool_result', name: 'mermaid_render', success: true, output: filePath });
             }
           } catch (err) {
-            const msg = err instanceof Error ? err.message : String(err);
+            const msg = errorMessage(err);
             if (!isStructured) {
               console.warn(chalk.yellow(`  ⚠ Mermaid 渲染失败: ${msg}`));
             }

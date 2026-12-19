@@ -12,6 +12,7 @@
  * 平台独占:仅 cli(W3-4 Hooks 自动发现,遵循统一工程规范)。
  * 与 commands/hooks-auto.ts(沙箱执行 + 热重载)互补:本模块只做发现 + 启停状态管理。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOrUnknown as hookStateReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -98,7 +99,7 @@ export interface HookDiscoveryResult {
 
 /** 错误文本(unknown 收窄,零 any) */
 function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return errorMessage(err);
 }
 
 /** 造一条诊断:severity 由码唯一决定,产出点不得自行挑档 */

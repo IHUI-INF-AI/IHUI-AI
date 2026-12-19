@@ -13,6 +13,7 @@
  * F-029 单列:清单缺失 ∧ 目录 mtime 已超年龄窗 = 「拷贝完、写 manifest 前被杀」的孤儿目录,
  * 该枚计入可删档并点名(年龄读数由适配层挂在 missing 档上);其余清单缺失仍走 undetermined。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { ManifestReadResult } from './manifest-integrity.js';
 import { parseSnapshotSeriesDirName, type SnapshotSeriesRef } from './snapshot-series.js';
 
@@ -191,7 +192,7 @@ function judgeGroup<M extends SnapshotGcManifestMeta>(
       try {
         raw = deps.readManifest(m.dirName);
       } catch (err) {
-        out.undetermined.push({ dirName: m.dirName, reason: 'manifest-unreadable', detail: `${m.dirName}: 清单读取抛错 —— ${err instanceof Error ? err.message : String(err)}` });
+        out.undetermined.push({ dirName: m.dirName, reason: 'manifest-unreadable', detail: `${m.dirName}: 清单读取抛错 —— ${errorMessage(err)}` });
         return;
       }
       const described = describeVerdict(m.dirName, raw);

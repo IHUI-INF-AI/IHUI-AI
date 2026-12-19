@@ -12,6 +12,7 @@
 //      "内存里 ledgerRows 仍为 0" 来证,而不是断言真实用户目录里有没有文件(那种断言在
 //      别人机器上会与既有数据撞形)。
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -286,7 +287,7 @@ export function runShadowSelfTest(): number {
       try {
         if (!c.run(dir)) failed.push(c.name);
       } catch (e) {
-        failed.push(`${c.name} [threw: ${e instanceof Error ? e.message : String(e)}]`);
+        failed.push(`${c.name} [threw: ${errorMessage(e)}]`);
       }
     }
     resetShadowAllowedTools();

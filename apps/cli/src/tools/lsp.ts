@@ -16,6 +16,7 @@
  *     **每一类都带原因与出路**;塌成一句"LSP 不可用"就是本票要消灭的形态
  *   - 与 codegraph(正则解析,离线兜底)互补:LSP 精准(类型系统),codegraph 无需二进制
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess } from 'node:child_process';
 import { killProcessTreeSync } from '../util/spawn-isolated.js';
 import * as path from 'node:path';
@@ -764,7 +765,7 @@ const REMEDY_BY_KIND: Record<LspFailureKind, string> = {
  */
 export function lspUnavailableResult(err: unknown): ToolResult {
   const kind: LspFailureKind = err instanceof LspUnavailableError ? err.kind : 'unknown';
-  const detail = err instanceof Error ? err.message : String(err);
+  const detail = errorMessage(err);
   const hint = err instanceof LspUnavailableError && err.hint ? ` | 出路: ${err.hint}` : '';
   return {
     success: false,
@@ -777,7 +778,7 @@ export function lspUnavailableResult(err: unknown): ToolResult {
 /** 非 LspUnavailableError 的失败也要分类:请求期超时按档归位,其余落 unknown。 */
 function toLspError(err: unknown): LspUnavailableError {
   if (err instanceof LspUnavailableError) return err;
-  const msg = err instanceof Error ? err.message : String(err);
+  const msg = errorMessage(err);
   const kind: LspFailureKind = /超时/.test(msg) ? 'request-timeout' : 'unknown';
   return new LspUnavailableError(kind, msg);
 }

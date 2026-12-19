@@ -11,6 +11,7 @@
  * 任一前置不成立 ⇒ 具名拒绝且恢复不启动(副作用未发生)。未判定不记绿也不记红(§0.3)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Command } from 'commander';
@@ -77,7 +78,7 @@ function loadManifest(workspacePath: string, trashId: string): { manifest: Trash
       fail: {
         ok: false,
         code: 'manifest-unreadable',
-        reason: `回收站清单读取不到(${err instanceof Error ? err.message : String(err)}):未判定不硬试`,
+        reason: `回收站清单读取不到(${errorMessage(err)}):未判定不硬试`,
       },
     };
   }
@@ -165,7 +166,7 @@ export function restoreFromTrash(
     const restoredTo = restoreTrashEntry(workspacePath, trashId, entry.originalPath);
     return { ok: true, restoredTo };
   } catch (err) {
-    return { ok: false, code: 'restore-failed', reason: err instanceof Error ? err.message : String(err) };
+    return { ok: false, code: 'restore-failed', reason: errorMessage(err) };
   }
 }
 

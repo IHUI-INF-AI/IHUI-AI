@@ -17,6 +17,7 @@
  * 不自己拼 home 路径(票面约束)。写盘为覆盖式小文件(单写者状态件,非台账),
  * 读侧永不抛异常:一切异常都归化成上面的三态之一。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getIhuiRoot } from '../plugins/paths.js';
@@ -94,7 +95,7 @@ export function writePrewarmRecord(record: PrewarmRecord): { ok: boolean; error?
     fs.writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`, 'utf8');
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    return { ok: false, error: errorMessage(err) };
   }
 }
 

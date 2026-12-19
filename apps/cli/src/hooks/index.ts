@@ -55,6 +55,7 @@
  *     会被**拒绝转后台**,因为那等于让 async 废掉阻断。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 // 第五十八轮：第三方 hooks 配置互操作（Cursor .cursor/hooks.json / Claude settings.json）。
 // 只 import 值；interop 侧对本文件的引用是 `import type`，运行时无环。
@@ -1734,7 +1735,7 @@ function scheduleAsyncHookDispatch(
 ): void {
   const tracked: Promise<void> = runAsyncHookDispatch(hookEvent, entry, env, blockOnError, parentSignal)
     .catch((err: unknown) => {
-      const note = err instanceof Error ? err.message : String(err);
+      const note = errorMessage(err);
       warnOnce(
         `⚠ [hooks] async hook "${entry.name}" (${hookEvent}) crashed while settling in background` +
           ` — hook-state:result-unknown-not-complete: ${note}`,
@@ -1877,7 +1878,7 @@ function emitHookRewake(
     rewakeStats.enqueued += 1;
   } catch (err) {
     rewakeStats.rejected += 1;
-    const note = err instanceof Error ? err.message : String(err);
+    const note = errorMessage(err);
     warnOnce(`⚠ [hooks] rewake enqueue rejected (kind=${HOOK_REWAKE_QUEUE_KIND}, hook="${entry.name}"):${note}`);
   }
 }
@@ -2156,7 +2157,7 @@ function builtinSecurityScan(event: string, subject: string, scan: () => SecretS
     outcome = scan();
     body = describeScanOutcome(outcome);
   } catch (err) {
-    const note = err instanceof Error ? err.message : String(err);
+    const note = errorMessage(err);
     // 崩溃同样落成结构化的未判定(闸门据此标 gate=not-judged,不冒绿)
     outcome = { status: 'undetermined', findings: [], missing: [`scan-adapter-crashed: ${note.slice(0, 200)}`], truncatedOrigins: [] };
     body = `status=undetermined | not-judged-safe | missing=scan-adapter-crashed: ${note.slice(0, 200)}`;
@@ -2507,7 +2508,7 @@ export async function runPermissionRequest(
   } catch (err) {
     // 与 runHook 同一收口姿势:proceed 语义不因执行链故障多拦一次,但终态必须落
     // result_unknown 并被喊出来 —— 无应答 ⇒ 调用方落回人工窗,绝不折成 deny/allow。
-    const note = err instanceof Error ? err.message : String(err);
+    const note = errorMessage(err);
     const fb = buildHookFeedback({ event: 'permissionRequest', state: 'result_unknown', note });
     warnOnce(`⚠ runPermissionRequest 在执行链中断,未取到最终结果(${describeHookTerminal('result_unknown')}):${fb}`);
     return { proceed: true, terminal: 'result_unknown', feedback: fb };
@@ -2685,7 +2686,7 @@ export async function runSessionEndHooks(config: HooksConfig | null, ctx: Sessio
       if (signal?.aborted) break;
     } catch (err) {
       // sessionEnd 失败不阻塞退出,但"没取到结果"必须落一个明确终态并喊出来。
-      const note = err instanceof Error ? err.message : String(err);
+      const note = errorMessage(err);
       warnOnce(
         `⚠ sessionEnd 钩子 "${entry.name}" 未取到最终结果(hook-state:result-unknown-not-complete,` +
           `这不是"完成"): ${buildHookFeedback({ event: 'sessionEnd', hookName: entry.name, state: 'result_unknown', note })}`,
@@ -2822,7 +2823,7 @@ export async function runHook(event: HookEvent, ctx: HookContext, options?: RunH
   } catch (err) {
     // 旧写法在这里返回 {proceed:true} 后什么都不留 —— "跑没跑过"整格消失,正是本票的立点。
     // proceed 语义保持 true(不因此多拦一次),但终态必须落 result_unknown 并被喊出来。
-    const note = err instanceof Error ? err.message : String(err);
+    const note = errorMessage(err);
     const fb = buildHookFeedback({ event, state: 'result_unknown', note });
     warnOnce(`⚠ runHook(${event}) 在执行链中断,未取到最终结果(${describeHookTerminal('result_unknown')}):${fb}`);
     return { proceed: true, terminal: 'result_unknown', feedback: fb };

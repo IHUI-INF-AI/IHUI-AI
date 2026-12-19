@@ -14,6 +14,7 @@
  *   - denyPaths 在策略层(evaluateCommand)强制拒绝,OS 层不做 ACL 改写
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -251,7 +252,7 @@ export async function runSandboxedWindows(
         childExited = true
         markChildGone()
         clearTimeout(guard)
-        spawnError = e instanceof Error ? e.message : String(e)
+        spawnError = errorMessage(e)
         resolve(1)
       })
     })

@@ -22,6 +22,7 @@
  * SCOPE_REQUIRED / M2M_FORBIDDEN。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as http from 'node:http';
 import type { AgentCore, AgentEvent } from './agent-core.js';
 import { tryParseJson, isRecord } from '../util/json.js';
@@ -201,7 +202,7 @@ export function startAgentServer(core: AgentCore, opts: AgentServerOptions): Pro
         } catch (err) {
           // 上游鉴权失败(403 SCOPE_REQUIRED / 401 SECRET_REQUIRED / 503 限流后端不可用)
           // 必须让 client 侧程序可判别,而非只留一段人读消息。
-          const msg = err instanceof Error ? err.message : String(err);
+          const msg = errorMessage(err);
           const errorCode = classifyAuthError(err);
           await writeSse(
             `event: error\ndata: ${JSON.stringify({ message: msg, ...(errorCode ? { errorCode } : {}) })}\n\n`,
@@ -214,7 +215,7 @@ export function startAgentServer(core: AgentCore, opts: AgentServerOptions): Pro
 
       writeJson(res, 404, 'Not found', null);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       // F-064/F-137:readJsonBody 的 413 超限按其状态码回,不落 500
       const statusCode = (err as { statusCode?: number }).statusCode;
       writeJson(res, statusCode === 413 ? 413 : 500, msg, null);

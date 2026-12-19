@@ -13,6 +13,7 @@
  * 这里不做网络缓存：metadata 的 ttl 由调用方决定；当前 CLI 每次连接只解析一次。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { assertSafeFetchUrl, formatSsrfRejection, type SelfHostedTrust } from '@ihui/shared/utils/ssrf-guard';
 import { isRecord } from '../util/json.js';
 
@@ -116,7 +117,7 @@ export async function discoverAuthorizationServer(
       return metadata;
     } catch (err) {
       if (err instanceof IssuerMismatchError) throw err;
-      errors.push(`${candidate}: ${err instanceof Error ? err.message : String(err)}`);
+      errors.push(`${candidate}: ${errorMessage(err)}`);
     }
   }
   throw new Error(`授权服务器 discovery 失败（issuer=${issuer}）:\n${errors.join('\n')}`);

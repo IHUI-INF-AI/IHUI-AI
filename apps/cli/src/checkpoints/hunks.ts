@@ -15,6 +15,7 @@
  *   manifest.json: { id, sessionId, createdAt, reason, file, hunks: [{ range, originalLines }] }
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -286,7 +287,7 @@ export class HunkCheckpointManager {
     try {
       currentLines = this.readLines(absInWorkspace);
     } catch (err) {
-      return { restored: false, linesAffected: 0, reason: err instanceof Error ? err.message : String(err) };
+      return { restored: false, linesAffected: 0, reason: errorMessage(err) };
     }
 
     // 按记录的行范围替换,行号超出当前文件时截断

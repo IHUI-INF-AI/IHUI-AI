@@ -9,6 +9,7 @@
  * 到期判定、双档上限、连败死亡机制**一行都不在这里** —— 全在 `@ihui/shared/delete-guard`(§0.6)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { initialExpiryLedger, isExpiryRunLedgerShape, isSafeIdSegment, isTrashManifestShape, type TrashManifestEntry } from '@ihui/shared/delete-guard';
@@ -28,7 +29,7 @@ const RESET_TRACE_NAME = 'expiry-run-reset.jsonl'; // 复位需带定向说明(�
 const RESET_MIN_REASON_CHARS = 12; // §0.10
 
 export function msgOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return errorMessage(err);
 }
 
 /** 账目落点(供调度器/人工复位用;复位 = streak 归零并清 retiredAtIso) */

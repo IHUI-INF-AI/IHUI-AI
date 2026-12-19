@@ -17,6 +17,7 @@
  * 由 `TaskPrepare` 先建可丢弃副本，副本内写、显式发布，不靠放宽宿主机 MIC。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -145,7 +146,7 @@ class ToolHostConnection {
     } catch (err) {
       child.kill();
       const detail = stderrTail.trim();
-      throw new Error(`${err instanceof Error ? err.message : String(err)}${detail ? ` (host stderr: ${detail})` : ''}`);
+      throw new Error(`${errorMessage(err)}${detail ? ` (host stderr: ${detail})` : ''}`);
     }
     const lines = createInterface({ input: socket, crlfDelay: Infinity });
     const conn = new ToolHostConnection(child, socket, lines);

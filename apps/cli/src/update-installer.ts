@@ -13,6 +13,7 @@
  *   - 进程以参数数组启动，包名/版本先过白名单，不拼 shell 字符串。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -163,7 +164,7 @@ export function installNpmPlan(plan: NpmInstallPlan, deps: InstallDeps = {}): Pr
       resolve({
         ...empty,
         reason: 'spawn-failed',
-        stderr: err instanceof Error ? err.message : String(err),
+        stderr: errorMessage(err),
       })
       return
     }

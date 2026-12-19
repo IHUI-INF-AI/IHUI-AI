@@ -14,6 +14,7 @@
  * 路径安全:禁止路径穿越(../)+ 禁止写入工作区外
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
@@ -280,7 +281,7 @@ export function restoreTrashEntry(
     manifest = parsed;
   } catch (err) {
     throw new Error(
-      `恢复拒绝:回收站清单读取不到或形态不合法(${err instanceof Error ? err.message : String(err)}),不硬试`,
+      `恢复拒绝:回收站清单读取不到或形态不合法(${errorMessage(err)}),不硬试`,
     );
   }
   const entry = findTrashEntry(manifest, originalPath);
@@ -729,7 +730,7 @@ export function createBatchEditTool(ctx: EditToolContext, stat?: (path: string) 
             filePath: v.op.filePath,
             type: v.op.type,
             status: 'failed' as const,
-            error: err instanceof Error ? err.message : String(err),
+            error: errorMessage(err),
           });
           if (atomic) {
             failureOccurred = true;
@@ -770,7 +771,7 @@ export function createBatchEditTool(ctx: EditToolContext, stat?: (path: string) 
               }
             } catch (err) {
               // 单文件回滚失败不中断其余回滚;读不到的不记成已完成
-              const msg = err instanceof Error ? err.message : String(err);
+              const msg = errorMessage(err);
               rollbackFailed.set(entry.filePath, msg);
               guardNotes.push(msg);
             }
@@ -804,7 +805,7 @@ export function createBatchEditTool(ctx: EditToolContext, stat?: (path: string) 
           });
         } catch (err) {
           guardNotes.push(
-            `回收站清单写入失败(件仍在、恢复出口失去索引):${err instanceof Error ? err.message : String(err)}`,
+            `回收站清单写入失败(件仍在、恢复出口失去索引):${errorMessage(err)}`,
           );
         }
       }
@@ -821,7 +822,7 @@ export function createBatchEditTool(ctx: EditToolContext, stat?: (path: string) 
           });
         } catch (err) {
           guardNotes.push(
-            `护栏报告追加失败(本次执行未进报告账):${err instanceof Error ? err.message : String(err)}`,
+            `护栏报告追加失败(本次执行未进报告账):${errorMessage(err)}`,
           );
         }
       }
@@ -939,7 +940,7 @@ export function createBatchUndoTool(ctx: EditToolContext, stat?: (path: string) 
         return {
           success: false,
           output: '',
-          error: `manifest 解析失败: ${err instanceof Error ? err.message : String(err)}`,
+          error: `manifest 解析失败: ${errorMessage(err)}`,
         };
       }
 
@@ -977,7 +978,7 @@ export function createBatchUndoTool(ctx: EditToolContext, stat?: (path: string) 
           results.push({
             filePath: entry.relativePath,
             status: 'failed' as const,
-            error: err instanceof Error ? err.message : String(err),
+            error: errorMessage(err),
           });
           failureCount++;
         }

@@ -19,6 +19,7 @@
  *   3. 文件路径回写到对话(用户可点击查看)
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -336,7 +337,7 @@ export class MermaidApiEngine implements MermaidEngine {
       const arrayBuffer = await res.arrayBuffer();
       return Buffer.from(arrayBuffer);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       if (msg.includes('aborted')) {
         throw new Error('mermaid.ink 请求超时(30s)');
       }
@@ -397,7 +398,7 @@ export async function renderMermaid(
         cacheInstance?.set(source, buffer, mimeType, engine.name);
         return { buffer, mimeType, engine: engine.name, cached: false };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = errorMessage(err);
         errors.push(`[${engine.name}] ${msg}`);
       }
     }

@@ -16,6 +16,7 @@
  *   /plugin list                  列出已安装插件
  *   /plugin marketplace <path>    扫描 marketplace 索引
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { loadSettings } from './settings.js';
 import {
   installPlugin,
@@ -70,7 +71,7 @@ export async function handlePluginMarketplaceCommand(
       } catch (err) {
         return {
           ok: false,
-          message: `安装失败:${err instanceof Error ? err.message : String(err)}`,
+          message: `安装失败:${errorMessage(err)}`,
         };
       }
     }
@@ -90,7 +91,7 @@ export async function handlePluginMarketplaceCommand(
       } catch (err) {
         return {
           ok: false,
-          message: `卸载失败:${err instanceof Error ? err.message : String(err)}`,
+          message: `卸载失败:${errorMessage(err)}`,
         };
       }
     }
@@ -112,7 +113,7 @@ export async function handlePluginMarketplaceCommand(
       } catch (err) {
         return {
           ok: false,
-          message: `加载失败:${err instanceof Error ? err.message : String(err)}`,
+          message: `加载失败:${errorMessage(err)}`,
         };
       }
     }
@@ -141,7 +142,7 @@ export async function handlePluginMarketplaceCommand(
       } catch (err) {
         return {
           ok: false,
-          message: `扫描失败:${err instanceof Error ? err.message : String(err)}`,
+          message: `扫描失败:${errorMessage(err)}`,
         };
       }
     }

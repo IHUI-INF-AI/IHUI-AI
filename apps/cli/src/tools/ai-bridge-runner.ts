@@ -17,6 +17,7 @@
  * 传输腿只有一条:`fetchAiServiceJson`(ai-service 专用基址 + 401 静默续期)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { fetchAiServiceJson } from '@ihui/api-client'
 
 import { aiPathParamsOf } from './ai-bridge-catalog.js'
@@ -137,7 +138,7 @@ export async function runAiHttp(
     const data = res.data
     return { success: true, output: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }
   } catch (e) {
-    return { success: false, output: '', error: e instanceof Error ? e.message : String(e) }
+    return { success: false, output: '', error: errorMessage(e) }
   }
 }
 

@@ -19,6 +19,7 @@
  * `allowDangerous: true` 或启动时加 `--allow-dangerous` flag(自负风险)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { Readable, Writable } from 'node:stream';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -1780,7 +1781,7 @@ export class IhuiAcpAgent {
       return {
         success: false,
         output: '',
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       };
     }
   }
@@ -1808,7 +1809,7 @@ export class IhuiAcpAgent {
       return {
         server: client.getStatus(),
         success: false,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       };
     }
   }
@@ -2175,10 +2176,10 @@ function asRpcError(error: unknown): unknown {
     }
     return acp.RequestError.invalidParams({ detail: error.message }, `: ${error.message}`);
   }
-  if (/^Invalid .+ result/.test(error instanceof Error ? error.message : String(error))) {
+  if (/^Invalid .+ result/.test(errorMessage(error))) {
     return acp.RequestError.internalError({ detail: 'result boundary violation' }, ': invalid result payload');
   }
-  const message = error instanceof Error ? error.message : String(error);
+  const message = errorMessage(error);
   // 只把"调用方给错了"这一类折成 invalid params;其余保持 internal,不误分类。
   // 2026-11-19 补「环 / 重复 / 依赖」:编排定义错误(`WorkflowDefinitionError`)同样是
   // 调用方定义给错,原样折 internal 会让客户端只看到 "Internal error"(门 317 一档)。

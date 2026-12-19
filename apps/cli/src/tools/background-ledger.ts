@@ -34,6 +34,7 @@
  * 代价是每次追加重写整文件 —— 由下面的规模闸(2000 行 / 1 MB)给出上界,且心跳按 30s 节流。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -372,7 +373,7 @@ function appendRecord(record: BackgroundLedgerRecord): LedgerWriteResult {
         lastConflict = e.message;
         continue; // 别的会话刚写过:重读再追加,绝不整块盖掉它
       }
-      const msg = `[bg-ledger] ledger write failed: ${file} — ${e instanceof Error ? e.message : String(e)}`;
+      const msg = `[bg-ledger] ledger write failed: ${file} — ${errorMessage(e)}`;
       pushAlert(msg);
       return writeResult(false, 'io-error', msg);
     }
@@ -628,7 +629,7 @@ export function pruneLedger(opts: { confirm?: boolean } = {}): PruneResult {
   try {
     commitAtomicWrite(captureWriteBaseline(archivePath), archiveBody);
   } catch (e) {
-    const msg = `[bg-ledger] archive write failed, ledger left untouched: ${archivePath} — ${e instanceof Error ? e.message : String(e)}`;
+    const msg = `[bg-ledger] archive write failed, ledger left untouched: ${archivePath} — ${errorMessage(e)}`;
     pushAlert(msg);
     return { ok: false, code: 'io-error', message: msg };
   }
@@ -636,7 +637,7 @@ export function pruneLedger(opts: { confirm?: boolean } = {}): PruneResult {
   try {
     commitAtomicWrite(captureWriteBaseline(file), kept);
   } catch (e) {
-    const msg = `[bg-ledger] ledger rewrite failed (archive already at ${archivePath}, ledger NOT emptied): ${e instanceof Error ? e.message : String(e)}`;
+    const msg = `[bg-ledger] ledger rewrite failed (archive already at ${archivePath}, ledger NOT emptied): ${errorMessage(e)}`;
     pushAlert(msg);
     return { ok: false, code: 'io-error', message: msg };
   }

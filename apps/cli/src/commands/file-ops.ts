@@ -7,6 +7,7 @@
  * 遵循统一工程规范。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import chalk from 'chalk'
@@ -334,7 +335,7 @@ export async function cmdBash(workspacePath: string, command: string, checkpoint
           console.info(chalk.yellow(`  未纳入检查点: ${meta.skipped.join(', ')}`))
         }
       } catch (err) {
-        const detail = err instanceof Error ? err.message : String(err)
+        const detail = errorMessage(err)
         console.info(chalk.yellow(`自动检查点没有拍成: ${detail}`))
       }
     }

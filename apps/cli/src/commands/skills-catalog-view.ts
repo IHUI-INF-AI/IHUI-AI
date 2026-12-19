@@ -19,6 +19,7 @@
  *
  * 展示面文案一律走既有 `cliEntry.skills*` 语言键,不新增键、不新增环境变量、不新增硬编码中文。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import chalk from 'chalk';
 import type { Command } from 'commander';
 import type { CatalogCacheScope } from '@ihui/shared/skills/catalog-cache-schema';
@@ -98,7 +99,7 @@ export function showSkillsCatalog(opts: SkillsCatalogViewOptions): SkillsCatalog
       onNotice: say,
     });
   } catch (e) {
-    const reason = e instanceof Error ? e.message : String(e);
+    const reason = errorMessage(e);
     say(`[skill-catalog] unjudged: catalog read threw (${reason}) — no list is printed, absence is not a judgement`);
     return view('unjudged', 'none', []);
   }

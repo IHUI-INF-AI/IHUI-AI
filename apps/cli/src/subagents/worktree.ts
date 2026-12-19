@@ -13,6 +13,7 @@
  *   - git 操作用 child_process spawnSync,不引入新依赖
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -476,7 +477,7 @@ export function reconcileWorktreeArtifacts(
         subagentId: name,
         path: dir,
         action: 'kept-unprovable',
-        detail: `删除失败保留:${e instanceof Error ? e.message : String(e)}`,
+        detail: `删除失败保留:${errorMessage(e)}`,
       });
     }
   }

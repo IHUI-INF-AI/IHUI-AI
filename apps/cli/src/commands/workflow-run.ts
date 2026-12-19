@@ -41,6 +41,7 @@
  * 但必须:① 只在用户显式执行该命令时读文件;② 不接收远程来源;
  * ③ 失败时把完整 stderr 报出来,不吞。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -82,7 +83,7 @@ export function parseDeclaration(raw: string, sourceLabel = '<inline>'): Workflo
     parsed = JSON.parse(raw);
   } catch (e) {
     throw new WorkflowDeclarationError(
-      `${sourceLabel} 不是合法 JSON:${e instanceof Error ? e.message : String(e)}`,
+      `${sourceLabel} 不是合法 JSON:${errorMessage(e)}`,
     );
   }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -177,7 +178,7 @@ export async function runDeclaredWorkflow(
   try {
     raw = fs.readFileSync(abs, 'utf8');
   } catch (e) {
-    throw new WorkflowDeclarationError(`读不到工作流声明 ${abs}:${e instanceof Error ? e.message : String(e)}`);
+    throw new WorkflowDeclarationError(`读不到工作流声明 ${abs}:${errorMessage(e)}`);
   }
 
   const decl = parseDeclaration(raw, abs);

@@ -16,6 +16,7 @@
  *  - 危险动作无人可问 ⇒ fail-closed;autoApprove 最多到 acceptEdits,不开 bypassPermissions;
  *  - 设备令牌只落 0600 文件,不进日志、不进 stdout(只打前 8 位)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { hostname, platform, arch } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
@@ -459,7 +460,7 @@ export function registerDeviceCommand(program: Command): void {
           { windowsHide: true },
         )
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e)
+        const message = errorMessage(e)
         console.error(chalk.red(`计划任务安装失败:${message}`))
         process.exitCode = 1
         return
@@ -491,7 +492,7 @@ export function registerDeviceCommand(program: Command): void {
           windowsHide: true,
         })
       } catch (e) {
-        console.info(chalk.yellow(`计划任务不存在或删除失败:${e instanceof Error ? e.message : String(e)}`))
+        console.info(chalk.yellow(`计划任务不存在或删除失败:${errorMessage(e)}`))
       }
       const pid = readDaemonPid()
       if (pid !== null && isPidAlive(pid)) {

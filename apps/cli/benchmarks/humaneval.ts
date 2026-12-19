@@ -8,6 +8,7 @@
 //   $env:IHUI_BENCH_MODEL='workbuddy/hy4flash'
 //   $env:IHUI_HUMANEVAL_N='50'
 //   tsx benchmarks/humaneval.ts
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { gunzipSync } from 'node:zlib'
@@ -121,7 +122,7 @@ async function main() {
       results.push({ task_id: p.task_id, passed: t.passed, output: t.passed ? '' : t.output, code: t.passed ? '' : code })
       console.log(`${t.passed ? 'PASS' : 'FAIL'} ${p.task_id}`)
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       results.push({ task_id: p.task_id, passed: false, error: msg })
       console.log(`FAIL ${p.task_id} err=${msg}`)
     }

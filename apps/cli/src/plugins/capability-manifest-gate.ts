@@ -23,6 +23,7 @@
  * 刻意不做:不 import 插件代码、不执行任何东西、不读 `%APPDATA%`;本层只做字节与路径判定。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import {
@@ -125,7 +126,7 @@ export function loadCapabilityDeclaration(manifestFile: string, pluginName: stri
   try {
     raw = JSON.parse(fs.readFileSync(capabilityFile, 'utf-8'))
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = errorMessage(err)
     return {
       status: 'rejected',
       file: capabilityFile,

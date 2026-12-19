@@ -23,6 +23,7 @@
  *     ]
  *   }
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { isDefinitePathAbsence } from './path-safety.js';
@@ -280,7 +281,7 @@ export function loadRegisteredMarketplaces(opts: { file?: string; stat?: (path: 
       source: 'absent',
       reason: 'marketplace-registry-unreadable',
       file,
-      detail: e instanceof Error ? e.message : String(e),
+      detail: errorMessage(e),
     };
   }
   let text: string;
@@ -293,7 +294,7 @@ export function loadRegisteredMarketplaces(opts: { file?: string; stat?: (path: 
       source: 'absent',
       reason: 'marketplace-registry-unreadable',
       file,
-      detail: e instanceof Error ? e.message : String(e),
+      detail: errorMessage(e),
     };
   }
   let parsed: unknown;
@@ -306,7 +307,7 @@ export function loadRegisteredMarketplaces(opts: { file?: string; stat?: (path: 
       source: 'absent',
       reason: 'marketplace-registry-json-invalid',
       file,
-      detail: e instanceof Error ? e.message : String(e),
+      detail: errorMessage(e),
     };
   }
   const verdict = parseRegisteredMarketplaces(parsed);

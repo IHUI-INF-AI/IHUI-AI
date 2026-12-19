@@ -6,6 +6,7 @@
  * 会话级工具 enter_worktree(goal-b49 Z16 自 tools/worktree.ts 逐字拆出,零行为变更)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Tool } from './index.js';
 import { uuid8 } from './worktree-core.js';
 import { createIsolatedWorktree, fireWorktreeHook, sessionScope } from './worktree-isolated.js';
@@ -112,7 +113,7 @@ export const enterWorktreeTool: Tool = {
       return {
         success: false,
         output: '',
-        error: `worktree 创建失败: ${err instanceof Error ? err.message : String(err)}`,
+        error: `worktree 创建失败: ${errorMessage(err)}`,
       };
     }
   },

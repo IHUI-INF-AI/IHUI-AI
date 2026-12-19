@@ -9,6 +9,7 @@
  * 兜底删除腿被装车对账锁逐字钉在 tools/worktree.ts 源码文本上,原样留驻入口档,刻意不搬。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -100,7 +101,7 @@ export function mirrorDirIntoTrash(
   try {
     fs.cpSync(absDir, dest, { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true });
   } catch (err) {
-    return bail(`复制失败:${err instanceof Error ? err.message : String(err)}`);
+    return bail(`复制失败:${errorMessage(err)}`);
   }
   const src = walkTree(absDir);
   const copy = walkTree(dest);
@@ -121,7 +122,7 @@ export function mirrorDirIntoTrash(
     const write = seams.writeIndex ?? ((file: string, text: string) => fs.writeFileSync(file, text, 'utf-8'));
     write(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
   } catch (err) {
-    return bail(`记账失败 ⇒ 源不删(${err instanceof Error ? err.message : String(err)})`);
+    return bail(`记账失败 ⇒ 源不删(${errorMessage(err)})`);
   }
   return { ok: true, trashPath: dest };
 }

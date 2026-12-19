@@ -21,6 +21,7 @@
  *   · 不缓存响应 —— 工具结果会被预算层截断,缓存住的是截断后的副本,比没有更误导。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
   API_ENDPOINTS_GENERATED_AT,
   API_ENDPOINTS_RAW,
@@ -151,7 +152,7 @@ async function runHttp(
       output: typeof data === 'string' ? data : JSON.stringify(data, null, 2),
     }
   } catch (e) {
-    return { success: false, output: '', error: e instanceof Error ? e.message : String(e) }
+    return { success: false, output: '', error: errorMessage(e) }
   }
 }
 

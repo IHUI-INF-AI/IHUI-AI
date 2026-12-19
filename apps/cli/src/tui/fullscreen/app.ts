@@ -12,6 +12,7 @@
  * 历史、会话、用量、权限档全部住在宿主那一侧 —— 所以这里没有第二份真相源。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createTaskStatusLine, formatTaskStatusLine, toolActivityLabel, type TaskStatusLine } from '../../commands/task-status-line.js'
 import type { AgentEventHandler } from '../../server/agent-core.js'
 import {
@@ -282,7 +283,7 @@ export async function runFullScreenSession(opts: FullScreenAppOptions): Promise<
       await host.send(text, onEvent, ctrl.signal)
       status.endTurn('completed')
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
+      const message = errorMessage(err)
       state.transcript = {
         ...state.transcript,
         blocks: trimBlocks([...state.transcript.blocks, { kind: 'notice', tone: 'bad', text: message }]),

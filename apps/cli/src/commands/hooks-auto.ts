@@ -29,6 +29,7 @@
  * 无 frontmatter 时:按文件名前缀推断 type(如 pre_tool-*.js → pre_tool),priority 默认 50。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOrUnknown as trustReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -694,7 +695,7 @@ export class HookExecutor {
       return {
         hookId: hook.id,
         status: 'failed',
-        output: err instanceof Error ? err.message : String(err),
+        output: errorMessage(err),
         duration: Date.now() - start,
         shouldAbort: false,
       };
@@ -787,7 +788,7 @@ export class HookExecutor {
       return {
         hookId: hook.id,
         status: 'failed',
-        output: `脚本语法错误: ${err instanceof Error ? err.message : String(err)}`,
+        output: `脚本语法错误: ${errorMessage(err)}`,
         duration: Date.now() - start,
         shouldAbort: false,
       };
@@ -800,7 +801,7 @@ export class HookExecutor {
       return {
         hookId: hook.id,
         status: 'failed',
-        output: err instanceof Error ? err.message : String(err),
+        output: errorMessage(err),
         duration: Date.now() - start,
         shouldAbort: false,
       };
@@ -812,7 +813,7 @@ export class HookExecutor {
         value = await this.raceTimeout(value, hook.timeout);
       } catch (err) {
         const duration = Date.now() - start;
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = errorMessage(err);
         if (msg === '__HOOK_TIMEOUT__') {
           return {
             hookId: hook.id,

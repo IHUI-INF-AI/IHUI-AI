@@ -20,6 +20,7 @@
  *   - SubagentStart/SubagentStop hook 埋点(与 hooks/index.ts 协同)
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { setBaseUrl } from '@ihui/api-client';
 import { registerCliTokenProvider } from '../lib/auth-refresh.js';
 import { setupAgentTools, runToolLoop } from '../commands/agent.js';
@@ -395,7 +396,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
         return {
           success: false,
           output: '',
-          error: `预算参数非法: ${err instanceof Error ? err.message : String(err)}`,
+          error: `预算参数非法: ${errorMessage(err)}`,
         };
       }
 
@@ -508,7 +509,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
             return {
               success: false,
               output: '',
-              error: `worktree 创建失败: ${err instanceof Error ? err.message : String(err)}`,
+              error: `worktree 创建失败: ${errorMessage(err)}`,
             };
           }
         } else {
@@ -526,7 +527,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
             return {
               success: false,
               output: '',
-              error: `worktree 创建失败: ${err instanceof Error ? err.message : String(err)}`,
+              error: `worktree 创建失败: ${errorMessage(err)}`,
             };
           }
         }
@@ -791,7 +792,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
               }
             } catch (harvestError) {
               harvestSection = `\n\n[产出收割异常] ${
-                harvestError instanceof Error ? harvestError.message : String(harvestError)
+                errorMessage(harvestError)
               }`;
             }
           }
@@ -834,7 +835,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
             errorType: 'budget_exhausted',
           };
         }
-        stopError = err instanceof Error ? err.message : String(err);
+        stopError = errorMessage(err);
         return {
           success: false,
           output: '',
@@ -900,7 +901,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           } catch (err) {
             // 结算失败不得把子代理的收尾整块带崩(worktree 清理与状态落库还在后面),但必须响
             process.stderr.write(
-              `[subagent] 级联结算其后台任务失败(${cascadeReason}): ${err instanceof Error ? err.message : String(err)}\n`,
+              `[subagent] 级联结算其后台任务失败(${cascadeReason}): ${errorMessage(err)}\n`,
             );
           }
         }
@@ -1135,7 +1136,7 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
           return {
             success: false,
             output: '',
-            error: `tasks 非法: ${err instanceof Error ? err.message : String(err)}`,
+            error: `tasks 非法: ${errorMessage(err)}`,
           };
         }
       }
@@ -1152,7 +1153,7 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
           return {
             success: false,
             output: '',
-            error: `requests[${index}].budget 非法: ${err instanceof Error ? err.message : String(err)}`,
+            error: `requests[${index}].budget 非法: ${errorMessage(err)}`,
           }
         }
         const maxIterations =
@@ -1239,7 +1240,7 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
         return {
           success: false,
           output: '',
-          error: `spawn_parallel 失败: ${err instanceof Error ? err.message : String(err)}`,
+          error: `spawn_parallel 失败: ${errorMessage(err)}`,
         };
       }
     },

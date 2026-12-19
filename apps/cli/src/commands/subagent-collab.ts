@@ -23,6 +23,7 @@
 // ───────────────────────────── 类型定义 ─────────────────────────────
 
 /** 协作拓扑。star=主从 / mesh=对等全连接 / chain=链式 / hierarchical=树状 */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 type Topology = 'star' | 'mesh' | 'chain' | 'hierarchical';
 
 /** Peer 间消息。toPeerId='*' 表示广播 */
@@ -241,7 +242,7 @@ class SubagentPeer {
           taskId,
           assignedPeerId: this.id,
           status: 'failed',
-          output: e instanceof Error ? e.message : String(e),
+          output: errorMessage(e),
           duration: Date.now() - start,
         };
       }
@@ -268,7 +269,7 @@ class SubagentPeer {
           taskId,
           assignedPeerId: this.id,
           status: 'failed',
-          output: e instanceof Error ? e.message : String(e),
+          output: errorMessage(e),
           duration: Date.now() - start,
         };
       }

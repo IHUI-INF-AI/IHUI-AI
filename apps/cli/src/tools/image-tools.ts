@@ -18,6 +18,7 @@
  *   ③ **参数只透传，不在这一层重编**。端点自己的 zod 是唯一判据，工具层再编一遍就是第二份真相。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
@@ -186,7 +187,7 @@ async function generateWithPollinations(
       }
       lines.push(`[${i + 1}] file: ${absPath} (${width}x${height}, ${(buf.length / 1024).toFixed(0)}KB)`)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = errorMessage(err)
       failures.push(`[${i + 1}] 请求失败:${msg}`)
     }
   }
@@ -260,7 +261,7 @@ export const image_generate: Tool = {
     try {
       resp = await invokeApi('POST', '/v1/images/generations', { body })
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = errorMessage(err)
       return { success: false, output: '', error: `出图请求失败:${msg}` }
     }
 

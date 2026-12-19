@@ -14,6 +14,7 @@
  * `DIAGNOSTIC_SEVERITY` 是 `Record<PluginDiagnosticCode, …>` 穷尽表 —— 新增码忘了定档,编译期即红。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { isDefinitePathAbsence } from './path-safety.js';
@@ -67,7 +68,7 @@ const DIAGNOSTIC_SEVERITY: Record<PluginDiagnosticCode, PluginDiagnosticSeverity
 
 /** 错误文本(unknown 收窄,零 any) */
 function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return errorMessage(err);
 }
 
 /** 造一条诊断:severity 由码唯一决定,产出点不得自行挑档 */

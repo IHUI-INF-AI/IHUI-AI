@@ -6,6 +6,7 @@
  * 会话级工具 exit_worktree 与工具族登记(goal-b49 Z16 自 tools/worktree.ts 逐字拆出,零行为变更)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Tool } from './index.js';
 import {
   fireWorktreeHook,
@@ -183,7 +184,7 @@ export const exitWorktreeTool: Tool = {
       return {
         success: false,
         output: '',
-        error: `worktree 回收失败: ${err instanceof Error ? err.message : String(err)}`,
+        error: `worktree 回收失败: ${errorMessage(err)}`,
       };
     }
   },

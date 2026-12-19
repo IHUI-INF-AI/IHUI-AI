@@ -33,6 +33,7 @@
  *     绝对 / 越界回落对 `.env` / `id_rsa` 这类根层单列族打不中 `../..`,容器性断言只看
  *     "解析后仍在隔离区根之下",补上 ACL 的结构盲区(与 ACL 分职,不替代也不放宽)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { globMatches, normalizeWorkspacePath } from './glob-pattern.js';
@@ -383,7 +384,7 @@ function computeGuardFaceRules(
       state: 'unjudged',
       rules: [],
       count: 0,
-      reason: `守护面清单不是合法 JSON:${e instanceof Error ? e.message : String(e)}`,
+      reason: `守护面清单不是合法 JSON:${errorMessage(e)}`,
     };
   }
   const entries = (parsed as { entries?: unknown }).entries;

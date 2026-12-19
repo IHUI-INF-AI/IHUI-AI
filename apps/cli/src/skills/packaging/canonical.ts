@@ -12,6 +12,7 @@
  * 三者叠加后,同一组文件的 `checksums.json` 与整包字节都可逐字节复现。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash, createPrivateKey, sign, verify, type KeyObject } from 'node:crypto'
 import * as fs from 'node:fs'
 import { SkillPackageError } from './errors.js'
@@ -73,7 +74,7 @@ export function parseChecksums(bytes: Buffer): ChecksumsDocument {
     raw = JSON.parse(bytes.toString('utf8')) as unknown
   } catch (err) {
     throw new SkillPackageError('SKILL_PKG_CHECKSUMS_INVALID', 'checksums.json 不是合法 JSON', {
-      cause: err instanceof Error ? err.message : String(err),
+      cause: errorMessage(err),
     })
   }
   const doc = raw as Record<string, unknown> | null
@@ -103,7 +104,7 @@ export function parseSignature(bytes: Buffer): SignatureDocument {
     raw = JSON.parse(bytes.toString('utf8')) as unknown
   } catch (err) {
     throw new SkillPackageError('SKILL_PKG_SIGNATURE_INVALID', 'signature.json 不是合法 JSON', {
-      cause: err instanceof Error ? err.message : String(err),
+      cause: errorMessage(err),
     })
   }
   const doc = raw as Record<string, unknown> | null
