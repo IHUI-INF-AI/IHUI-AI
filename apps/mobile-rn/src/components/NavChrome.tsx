@@ -20,7 +20,7 @@ export const NAV_CHROME_BAR_HEIGHT = HEADER_HEIGHT_PX
  * 悬浮顶栏为内容让出的完整高度(px)= 顶栏壳高 + 页面顶部呼吸 `rnSpacingFor.pagePadTop`。
  *
  * 2026-12-19 李总「顶部标题栏到底部第一个容器的间距必须所有页都统一」:
- * 主 Tab 悬浮顶栏页的标题栏下沿到首块容器距离统一为 `rnSpacingFor.pagePadTop`(20dp)。
+ * 主 Tab 悬浮顶栏页的标题栏下沿到首块容器距离统一为 `rnSpacingFor.pagePadTop`(12dp)。
  * 屏幕把内容铺到 y=0、顶栏改成绝对悬浮兄弟层时,滚动内容用这个常量做 `paddingTop`,
  * 首屏不会钻到顶栏下面;滚动后内容仍会从顶栏背后经过,顶栏才有可悬浮的层次。
  * 若宿主渲染的共享屏首块已经自带 pagePadTop,宿主只用 `NAV_CHROME_BAR_HEIGHT` 让出壳高。
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   wrap: {
     marginHorizontal: HEADER_INSET_PX,
     // 与共享 `<PageHeader>` 同顶线:状态栏下直接起顶栏壳,不再留顶隙。
-    // 悬浮档的 `NAV_CHROME_OVERLAY_HEIGHT` = 壳高 56 + pagePadTop(20),正文首块距顶栏下沿统一 20dp。
+    // 悬浮档的 `NAV_CHROME_OVERLAY_HEIGHT` = 壳高 56 + pagePadTop(12),正文首块距顶栏下沿统一 12dp。
     marginTop: 0,
     // 悬浮层级必须越过后续屏体:正文是后挂的兄弟层,仅靠 DOM 顺序会被它整片盖住。
     // zIndex 在 Web/iOS 生效;Android 同时有 HeaderSurface 的统一 elevation 抬层。

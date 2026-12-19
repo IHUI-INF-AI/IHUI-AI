@@ -107,8 +107,9 @@ export const SPACING_ROLES = {
    * 屏里又各写 paddingTop(12/16/24),骨架取 max(屏值, 20) ⇒ 同一套骨架在不同屏上
    * 给出 20/24 两种呼吸;底部更是完全没有归属(pageBottom 角色 0 消费)。
    * 现在顶部只认本角色:PageFrame 写 `rnSpacingFor.pagePadTop`,改这一处全站页面顶部呼吸同步。
-   * 屏内自己的 paddingTop 只作为「屏内额外上边距」,不再决定页头呼吸。 */
-  pagePadTop: 'xl',
+   * 屏内自己的 paddingTop 只作为「屏内额外上边距」,不再决定页头呼吸。
+   * 2026-12-19 李总定档:由 xl(20) 收紧为 md(12),全端页面顶部呼吸统一 12dp。 */
+  pagePadTop: 'md',
   /** 卡片内边距(2026-11-25 收口):与 packages/shared/src/ui/card-spec.ts 的
    *  CARD_PADDING_PX=12(2026-11-23 用户定档 compact 较小档)同值。此前本角色是 lg(16),
    *  与 card-spec 的 12 构成两份真相源;`rnSpacingFor.cardPad` 全仓无生产消费方,故直接落定 12。 */

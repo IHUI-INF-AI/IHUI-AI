@@ -33,7 +33,7 @@
  *      `paddingHorizontal / paddingLeft / paddingRight / paddingStart / paddingEnd` 也不得引
  *      `rnSpacing.*` 档位,统一走 `rnSpacingFor.pagePadX`(81 处引档已清零;PageShell 屏幕外层
  *      ScrollView/View style 上的水平 padding 已移除,由骨架 gut=pagePadX 单源承担)。
- *   R4 档位存在:SPACING_STEPS 必须仍含 xl 与 3xl(角色 pagePadTop/pageBottom 的落点档,
+ *   R4 档位存在:SPACING_STEPS 必须仍含 md 与 3xl(角色 pagePadTop/pageBottom 的落点档,
  *      删档会让角色解析成 undefined 且不报错 —— 2026-12-16 实测 dist 未重建时正是这种静默 undefined)。
  *   R5 页面级留白零写死数字(2026-12-16 第五轮):R3 只拦「引档 rnSpacing.*」,数字字面量(如 36/80/96)
  *      同样脱离角色(改 spacing.ts 不跟着变)。全仓扫出 5 处 / 4 文件已清零:GenAppViewScreen 与
@@ -84,7 +84,7 @@ const SELF_TEST = process.argv.includes('--self-test')
 const PAGE_NAME_EXACT =
   /^(body|content|scroll|container|scrollContent|listContent|listBody|bodyContent|list|bodyScroll|scrollBody|contentWrap|chatListContent|articleBody|wizardBody|indexContent|formBody|screen)$/
 /** 角色唯一落点档(与 spacing.ts 的 pagePadTop/pageBottom 取值同步)。 */
-const ROLE_STEPS = { pagePadTop: 'xl', pageBottom: '3xl', pagePadX: 'sm' }
+const ROLE_STEPS = { pagePadTop: 'md', pageBottom: '3xl', pagePadX: 'sm' }
 /** RN 三包生产代码根(角色消费统计面)。 */
 const RN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
 
@@ -526,7 +526,7 @@ function scanPageLevelPadding(source, propRe, allowMatch) {
 /** 旧名保留:第二轮判据名,外部若仍 import 走同一实现(单一真相源)。 */
 export const pageLevel3xlViolations = pageLevelSpacingViolations
 
-/* ===== R16-R20(2026-12-19 李总「顶部标题栏到底部第一个容器间距必须所有页都统一 做好守门」) ===== */
+/* ===== R16-R21(2026-12-19 李总「顶部标题栏到底部第一个容器间距必须所有页都统一 做好守门」) ===== */
 
 /** R16 PageFrame 顶部呼吸锁死:有页头时必须等于 effectiveHeaderHeight + rnSpacingFor.pagePadTop,
  *  不得再用 max(baseTop, headerGap) 让屏内 paddingTop 放大顶部间距。 */
@@ -625,6 +625,20 @@ export function customHeaderScreenTopGapViolations(source, { sideSources = [] } 
     return []
   }
   return ['自带页头的共享独立屏未消费 rnSpacingFor.pagePadTop(文件与独立样式模块均未命中)']
+}
+
+/** R21 Metro 实际打包读 packages/design-tokens/dist(工作树 dist 不入库)。只改 src 不重建 dist 时,
+ *  App 仍会渲染旧档间距(2026-12-19 真机实测:src 已改 12dp,dist 仍为 xl=20dp,首卡间距仍 20dp)。
+ *  本地 dist 存在时,其 pagePadTop 必须与 src 同档;dist 不存在则跳过(CI 干净检出无 dist)。 */
+export function designTokensDistParityViolations(srcSpacing, distSpacing) {
+  if (!distSpacing) return []
+  const srcRole = srcSpacing?.match(/pagePadTop\s*:\s*'([^']+)'/)?.[1]
+  const distRole = distSpacing.match(/pagePadTop\s*:\s*'([^']+)'/)?.[1]
+  if (!srcRole || !distRole) return []
+  if (srcRole === distRole) return []
+  return [
+    `packages/design-tokens/src/spacing.ts 的 pagePadTop='${srcRole}' 与 dist/spacing.js 的 '${distRole}' 不一致(Metro 打包读 dist,真机会渲染旧值;请重建 packages/design-tokens)`,
+  ]
 }
 
 function escapeRegex(s) {
@@ -1383,6 +1397,15 @@ const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderIt
       'R20 自带页头共享屏及样式都未消费 pagePadTop 判红',
       customHeaderScreenTopGapViolations('<BackChevron />', { sideSources: [] }).length > 0,
     ],
+    // R21(2026-12-19):Metro 打包读 design-tokens dist,src 与 dist 必须同档
+    [
+      'R21 design-tokens src 与 dist 同档放行',
+      designTokensDistParityViolations("pagePadTop: 'md'", "pagePadTop: 'md'").length === 0,
+    ],
+    [
+      'R21 design-tokens dist 仍是旧档判红',
+      designTokensDistParityViolations("pagePadTop: 'md'", "pagePadTop: 'xl'").length > 0,
+    ],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(
@@ -1677,6 +1700,13 @@ if (r17Count > R3_LIMIT) errors.push(`R17 共 ${r17Count} 处违规(仅列前 ${
 if (r18Count > R3_LIMIT) errors.push(`R18 共 ${r18Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r19Count > R3_LIMIT) errors.push(`R19 共 ${r19Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r20Count > R3_LIMIT) errors.push(`R20 共 ${r20Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+/* R21(2026-12-19):design-tokens src 与 Metro 实际打包读取的 dist 必须同档 */
+{
+  const srcSpacing = readFace('packages/design-tokens/src/spacing.ts') ?? ''
+  const distPath = join(ROOT, 'packages/design-tokens/dist/spacing.js')
+  const distSpacing = existsSync(distPath) ? readFileSync(distPath, 'utf8') : ''
+  for (const msg of designTokensDistParityViolations(srcSpacing, distSpacing)) errors.push(`R21 ${msg}`)
+}
 if (rTopUnread > 0) {
   console.error(`⚠️  未判定:R17-R20 有 ${rTopUnread} 个 Screen 文件读不到正文(禁止按 0 违规记绿)`)
   process.exit(2)
