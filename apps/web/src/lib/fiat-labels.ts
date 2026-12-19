@@ -81,3 +81,9 @@ export function fiatRechargeStatusLabel(status: string | null | undefined): stri
 export function fiatPaymentMethodLabel(method: string | null | undefined): string {
   return FIAT_PAYMENT_METHOD_LABELS[method ?? ''] ?? '原支付渠道'
 }
+
+export function fiatWithdrawChannelLabel(channel: string | null | undefined): string {
+  if (channel === 'original') return '原路退回'
+  if (channel === 'bank_card') return '银行卡'
+  return '收款渠道'
+}

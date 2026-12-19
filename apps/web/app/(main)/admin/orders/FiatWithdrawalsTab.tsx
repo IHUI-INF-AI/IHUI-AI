@@ -10,7 +10,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { fiatWithdrawStatusLabel } from '@/lib/fiat-labels'
+import { fiatWithdrawChannelLabel, fiatWithdrawStatusLabel } from '@/lib/fiat-labels'
 
 interface FiatWithdrawalRow {
   id: string
@@ -170,7 +170,7 @@ export function FiatWithdrawalsTab() {
                   </div>
                   <div className="text-muted-foreground">
                     {fiatWithdrawStatusLabel(row.status)} ·{' '}
-                    {row.userLabel || row.userEmail || row.userId} · {row.payoutAccount || row.channel}
+                    {row.userLabel || row.userEmail || row.userId} · {row.payoutAccount || fiatWithdrawChannelLabel(row.channel)}
                     {row.rechargeOrderNo ? ` · 充值单 ${row.rechargeOrderNo}` : ''}
                     {row.receiptNo ? ` · 回单 ${row.receiptNo}` : ''}
                     {row.rejectReason ? ` · 原因：${row.rejectReason}` : ''}

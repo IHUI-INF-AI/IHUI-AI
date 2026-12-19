@@ -9,6 +9,7 @@ import {
   fiatRechargeStatusLabel,
   fiatTxSourceLabel,
   fiatTxTypeLabel,
+  fiatWithdrawChannelLabel,
   fiatWithdrawStatusLabel,
 } from '../src/lib/fiat-labels'
 
@@ -34,6 +35,9 @@ describe('真钱账户界面业务中文标签', () => {
     expect(fiatPaymentMethodLabel('wechat_native')).toBe('微信支付')
     expect(fiatPaymentMethodLabel('usdt_trc20')).toBe('USDT（TRC20）')
     expect(fiatPaymentMethodLabel('unknown')).toBe('原支付渠道')
+    expect(fiatWithdrawChannelLabel('original')).toBe('原路退回')
+    expect(fiatWithdrawChannelLabel('bank_card')).toBe('银行卡')
+    expect(fiatWithdrawChannelLabel('unknown')).toBe('收款渠道')
   })
 
   it('用户页与后台运营台复用同一标签来源，不再保留第二份映射', () => {
