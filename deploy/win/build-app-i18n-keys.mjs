@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 生成登录后应用页首帧词库命名空间白名单（app-keys.json）。
 // 线上 CORE 切片会把 shared 全量 187 个命名空间 + 路由命名空间塞进 RSC initialMessages
 // （/chat 约 490KB），其中 admin(119KB)/publish/developer 等与当前页首屏无关。
@@ -6,7 +9,7 @@
 // 生成本页白名单，边缘据此裁剪 initialMessages；未列入的命名空间若后续交互取到，
 // 客户端 /i18n-messages?ns= 缺词定向补丁仍会自愈。
 // 用法：node deploy/win/build-app-i18n-keys.mjs
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -81,6 +84,10 @@ const ROUTES = [
   '/ranking',
   '/playground',
 ]
+// 第五轮：把站点其余 327 条可直出页一并纳入（清单与单包构建器共用同一份文件）。
+const EXTRA_ROUTE_FILE = join(HERE, 'edge-bundle-app-routes.json')
+const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE) ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8')) : []
+const ALL_ROUTES = Array.from(new Set([...ROUTES, ...EXTRA_ROUTES])).filter((r) => r !== '/agent-canvas')
 // 全局壳/AI 侧栏/模型选择器/用户菜单常驻组件会取词的小命名空间，统一保留避免首屏缺词。
 const GLOBAL_APP_NS = ['ai', 'models', 'user', 'llmSettings']
 
@@ -95,18 +102,47 @@ function tryResolve(base) {
   }
   return null
 }
+const resolveCache = new Map()
 function resolveImport(spec, fromFile) {
+  const cacheKey = fromFile + '\0' + spec
+  if (resolveCache.has(cacheKey)) return resolveCache.get(cacheKey)
+  let hit = null
   if (spec.startsWith('@/')) {
     const rel = spec.slice(2)
     for (const root of [join(SRC_DIR, rel), join(APP_DIR, rel)]) {
-      const hit = tryResolve(root)
-      if (hit) return hit
+      hit = tryResolve(root)
+      if (hit) break
     }
-    return null
+  } else if (spec.startsWith('.')) {
+    hit = tryResolve(resolve(dirname(fromFile), spec))
+  } else if (spec.startsWith('@ihui/rn-app/')) {
+    hit = tryResolve(join(PKG_APP_SRC, spec.slice('@ihui/rn-app/'.length)))
   }
-  if (spec.startsWith('.')) return tryResolve(resolve(dirname(fromFile), spec))
-  if (spec.startsWith('@ihui/rn-app/')) return tryResolve(join(PKG_APP_SRC, spec.slice('@ihui/rn-app/'.length)))
-  return null
+  resolveCache.set(cacheKey, hit)
+  return hit
+}
+const fileInfoCache = new Map()
+function getFileInfo(file) {
+  if (fileInfoCache.has(file)) return fileInfoCache.get(file)
+  const info = { ns: new Set(), imports: [] }
+  let text = ''
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch {
+    fileInfoCache.set(file, info)
+    return info
+  }
+  for (const m of text.matchAll(NS_RE)) info.ns.add(m[1])
+  // 无命名空间调用 useTranslations() 后用限定键 t('ns.key') 取词的写法，按前缀补齐命名空间。
+  for (const m of text.matchAll(QUALIFIED_KEY_RE)) info.ns.add(m[1])
+  for (const re of [IMPORT_RE, DYN_RE]) {
+    for (const m of text.matchAll(re)) {
+      const target = resolveImport(m[1], file)
+      if (target) info.imports.push(target)
+    }
+  }
+  fileInfoCache.set(file, info)
+  return info
 }
 function collectNamespaces(entryFiles, maxDepth) {
   const namespaces = new Set()
@@ -116,25 +152,43 @@ function collectNamespaces(entryFiles, maxDepth) {
     const [file, left] = queue.shift()
     if (seen.has(file) || left < 0) continue
     seen.add(file)
-    let text
-    try {
-      text = readFileSync(file, 'utf8')
-    } catch {
-      continue
-    }
-    for (const m of text.matchAll(NS_RE)) namespaces.add(m[1])
-    // 无命名空间调用 useTranslations() 后用限定键 t('ns.key') 取词的写法，按前缀补齐命名空间。
-    for (const m of text.matchAll(QUALIFIED_KEY_RE)) namespaces.add(m[1])
+    const info = getFileInfo(file)
+    for (const ns of info.ns) namespaces.add(ns)
     if (left === 0) continue
-    for (const re of [IMPORT_RE, DYN_RE]) {
-      for (const m of text.matchAll(re)) {
-        const target = resolveImport(m[1], file)
-        if (target && !seen.has(target)) queue.push([target, left - 1])
-      }
+    for (const target of info.imports) {
+      if (!seen.has(target)) queue.push([target, left - 1])
     }
   }
   return namespaces
 }
+
+// 路由 → 页面目录索引（兼容 (main)/(marketing) 等路由组与公开页目录）。
+const routeDirIndex = new Map()
+function indexAppDir(dir, segs) {
+  let entries
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return
+  }
+  const hasPage = entries.some((e) => e.isFile() && e.name === 'page.tsx')
+  if (hasPage) {
+    const route = '/' + segs.join('/')
+    if (!routeDirIndex.has(route)) routeDirIndex.set(route, dir)
+  }
+  for (const e of entries) {
+    if (!e.isDirectory()) continue
+    const name = e.name
+    if (name.startsWith('.') || name.startsWith('_') || name.startsWith('@') || name.startsWith('[')) continue
+    if (name.startsWith('(')) {
+      indexAppDir(join(dir, name), segs)
+      continue
+    }
+    if (segs.length === 0 && ['en', 'ja', 'ko', 'zh-TW'].includes(name)) continue
+    indexAppDir(join(dir, name), [...segs, name])
+  }
+}
+indexAppDir(APP_DIR, [])
 
 let publicShell = new Set()
 try {
@@ -146,20 +200,17 @@ const layout = join(APP_DIR, '(main)/layout.tsx')
 const rootLayout = join(APP_DIR, 'layout.tsx')
 
 const routes = {}
-for (const route of ROUTES) {
-  const seg = route.slice(1).split('/')
-  const candidates = [
-    join(APP_DIR, '(main)', ...seg, 'page.tsx'),
-    join(APP_DIR, '(main)', ...seg, 'layout.tsx'),
-    join(APP_DIR, '(main)', ...seg, 'loading.tsx'),
-    join(APP_DIR, '(main)', ...seg, 'error.tsx'),
-  ].filter(existsSync)
+for (const route of ALL_ROUTES) {
+  const dir = routeDirIndex.get(route)
+  const candidates = dir
+    ? ['page.tsx', 'layout.tsx', 'loading.tsx', 'error.tsx'].map((f) => join(dir, f)).filter(existsSync)
+    : []
   const namespaces = collectNamespaces([layout, rootLayout, ...candidates], 12)
   const allowed = new Set([...publicShell, ...GLOBAL_APP_NS, ...(routeNsMap[route] || []), ...namespaces])
   routes[route] = [...allowed].sort()
-  console.log(`${route} -> ${routes[route].length} namespaces`)
 }
 
 const json = JSON.stringify({ version: 1, builtAt: new Date().toISOString(), routes })
 writeFileSync(OUT, json)
 console.log(`app-keys.json ${json.length} bytes`)
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
