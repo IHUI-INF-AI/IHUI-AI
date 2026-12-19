@@ -10,6 +10,7 @@ import {
   formatDateTime,
   formatDateTimeFields,
   formatDateTimeLocalInput,
+  formatDateTimeWithSeconds,
   formatDurationMinute,
   formatMonthDayTime,
   formatMoney,
@@ -149,6 +150,16 @@ describe('formatDateTimeFields / formatMonthDayTime', () => {
     expect(formatDateTimeLocalInput(local)).toBe('2026-01-02T03:04')
     expect(formatDateTimeLocalInput(null)).toBe('')
     expect(formatDateTimeLocalInput('not-a-date')).toBe('')
+  })
+
+  it('完整日期时间输出到秒，非法日期返回空串', () => {
+    expect(
+      formatDateTimeWithSeconds('2026-12-19T12:36:05Z', {
+        timeZone: 'Asia/Shanghai',
+        locale: 'zh-CN',
+      }),
+    ).toBe('2026/12/19 20:36:05')
+    expect(formatDateTimeWithSeconds('not-a-date')).toBe('')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

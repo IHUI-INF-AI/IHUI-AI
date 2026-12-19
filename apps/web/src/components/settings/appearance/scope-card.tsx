@@ -19,6 +19,7 @@ import { Cloud, Layers, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@ihui/ui-react'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import { clearAppearanceCloudSnapshot } from '@/hooks/use-appearance-cloud-sync'
 import { useConfirm } from '@/hooks/use-confirm'
 import { getAppearanceConfig } from '@/stores/appearance-settings'
@@ -64,7 +65,7 @@ export function ScopeCard() {
 
   const lastSyncedText =
     lastSyncedAt > 0
-      ? t('syncLast', { time: new Date(lastSyncedAt).toLocaleString() })
+      ? t('syncLast', { time: formatDateTimeWithSeconds(lastSyncedAt, { locale: null }) })
       : t('syncNever')
 
   return (

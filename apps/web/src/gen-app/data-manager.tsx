@@ -24,6 +24,7 @@ import type { GenAppApiRecord, GenAppDetail } from './types'
 import { importRecords, listRecords, reviewRecord } from './client'
 import { usePrompt } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import { fieldLabel, statusLabel, statusTone } from './spec'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -325,7 +326,7 @@ export function AppDataManager({
                     </td>
                   ))}
                   <td className="font-[weight:inherit] whitespace-nowrap px-4 py-3 text-label text-slate-400">
-                    {new Date(record.createdAt).toLocaleString('zh-CN')}
+                    {formatDateTimeWithSeconds(record.createdAt, { locale: 'zh-CN' })}
                   </td>
                   <td className="px-4 py-3">
                     {record.status === 'pending' ? (

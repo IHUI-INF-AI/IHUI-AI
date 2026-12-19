@@ -9,6 +9,7 @@ import { TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { useChatStore } from '@/stores/chat'
 import { cn } from '@/lib/utils'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import { Modal } from '@/components/feedback/Modal'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import {
@@ -328,7 +329,7 @@ function ArchiveViewerDialog({
               >
                 <span className="font-medium">{t('viewArchived', { count: a.messageCount })}</span>
                 <span className="ml-2 text-muted-foreground">
-                  {new Date(a.createdAt).toLocaleString()}
+                  {formatDateTimeWithSeconds(a.createdAt, { locale: null })}
                 </span>
               </TapTarget>
             </li>

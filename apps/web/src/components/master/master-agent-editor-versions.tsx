@@ -9,6 +9,7 @@
 'use client'
 
 import { RotateCcw } from 'lucide-react'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import { MasterButton } from './master-button'
 
 import type { AgentEditorModel } from './master-agent-editor-model'
@@ -45,7 +46,7 @@ export function AgentEditorVersions({
                     {item.changeSummary || '无变更说明'}
                   </p>
                   <p className="mt-0.5 text-size-badge text-master-ink-faint">
-                    {new Date(item.createdAt).toLocaleString('zh-CN')}
+                    {formatDateTimeWithSeconds(item.createdAt, { locale: 'zh-CN' })}
                   </p>
                 </div>
                 {!current && !readOnly && (

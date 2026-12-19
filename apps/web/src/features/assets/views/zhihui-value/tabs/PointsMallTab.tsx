@@ -10,6 +10,7 @@ import { Gift, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { apiOrThrow } from '@/lib/api'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatZhihui } from '../format'
 
@@ -179,7 +180,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
                       {order.productName ?? '商品已下架'}
                     </p>
                     <p className="text-label text-muted-foreground">
-                      {new Date(order.createdAt).toLocaleString('zh-CN')} · 消耗{' '}
+                      {formatDateTimeWithSeconds(order.createdAt, { locale: 'zh-CN' })} · 消耗{' '}
                       {formatZhihui(order.pointsCost)} 智汇值
                     </p>
                     {order.fulfillmentNote ? (

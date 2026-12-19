@@ -65,6 +65,7 @@ import {
   updateGenApp,
 } from './client'
 import { cn } from '@/lib/utils'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
@@ -628,7 +629,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     </div>
                     <p className="mt-3 text-caption text-slate-400">
                       {analytics.meta.viewsSince
-                        ? `访问统计自 ${new Date(analytics.meta.viewsSince).toLocaleString('zh-CN')} 起累计；`
+                        ? `访问统计自 ${formatDateTimeWithSeconds(analytics.meta.viewsSince, { locale: 'zh-CN' })} 起累计；`
                         : '该应用尚未产生广场访问；'}
                       仅统计生成应用广场公开页，不含编辑态预览。
                     </p>
@@ -1023,7 +1024,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       <div className="font-[weight:inherit] flex items-center justify-between gap-2 text-body">
                         <span className="font-medium text-slate-800">{item.title}</span>
                         <span className="font-[weight:inherit] text-label text-slate-400">
-                          {new Date(item.createdAt).toLocaleString('zh-CN')}
+                          {formatDateTimeWithSeconds(item.createdAt, { locale: 'zh-CN' })}
                         </span>
                       </div>
                       <p className="font-[weight:inherit] mt-1 text-label text-slate-500">
@@ -1068,7 +1069,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                         </span>
                       )}
                       <div className="font-[weight:inherit] mt-1 text-label text-slate-400">
-                        {new Date(version.createdAt).toLocaleString('zh-CN')}
+                        {formatDateTimeWithSeconds(version.createdAt, { locale: 'zh-CN' })}
                       </div>
                     </div>
                     <button
