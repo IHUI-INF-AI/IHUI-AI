@@ -7,8 +7,27 @@
  * 单指拖动节点(按缩放换算回世界坐标)、点按选中;卡片内容随视口等比缩放。
  */
 import { memo, useMemo, useRef } from 'react'
+import type { ComponentType } from 'react'
 import { PanResponder, StyleSheet, Text, View } from 'react-native'
 import type { ViewStyle } from 'react-native'
+import {
+  AppWindow,
+  BarChart3,
+  BookOpen,
+  Bot,
+  Clock,
+  FileText,
+  GitBranch,
+  Image as ImageIcon,
+  Lock,
+  Music,
+  SlidersHorizontal,
+  Sparkles,
+  Terminal,
+  Type,
+  Video,
+  Wrench,
+} from 'lucide-react-native'
 import { AppImage } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -20,12 +39,43 @@ import {
   canvasNodeSummaryOf,
   canvasToneHexOfNode,
 } from '@ihui/shared/canvas'
-import type { CanvasNode, CanvasViewport } from '@ihui/shared/canvas'
+import type { CanvasNode, CanvasNodeCategory, CanvasViewport } from '@ihui/shared/canvas'
 import { useTheme } from '../../context/ThemeContext'
 import { textOf } from '../../utils/text-of'
 import { CanvasNodePreview } from './CanvasNodePreview'
 
 type AppTokens = ReturnType<typeof getTokens>
+
+const CATEGORY_ICON: Record<
+  CanvasNodeCategory,
+  ComponentType<{ size?: number; color?: string; strokeWidth?: number }>
+> = {
+  media: Type,
+  'ai-panel': Sparkles,
+  control: GitBranch,
+  context: SlidersHorizontal,
+  knowledge: BookOpen,
+  document: FileText,
+  data: BarChart3,
+  tool: Wrench,
+  environment: Terminal,
+  app: AppWindow,
+  agent: Bot,
+  structure: Clock,
+}
+
+/** 与 Web 节点卡头部同源的类型图标,替代重复的「画本 画本」文字标签。 */
+function CanvasNodeIcon({ node, color }: { node: CanvasNode; color: string }) {
+  const props = { size: 12, color, strokeWidth: 1.8 }
+  if (node.type.startsWith('ai-panel:')) return <Sparkles {...props} />
+  if (node.type === 'image') return <ImageIcon {...props} />
+  if (node.type === 'video') return <Video {...props} />
+  if (node.type === 'audio') return <Music {...props} />
+  if (node.type === 'script') return <FileText {...props} />
+  const spec = getCanvasNodeSpec(node.type)
+  const Icon = CATEGORY_ICON[spec.category] ?? Type
+  return <Icon {...props} />
+}
 
 export interface CanvasNodeCardProps {
   node: CanvasNode
@@ -133,12 +183,13 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
       <View style={scaleBoxStyle}>
         <View style={styles.nodeShell}>
           <View style={styles.nodeHead}>
-            <View style={[styles.kindPill, { backgroundColor: tk.surface.muted }]}>
-              <Text style={[styles.kindText, { color: toneHex }]}>{spec.label}</Text>
+            <View style={[styles.nodeIconBox, { backgroundColor: `${toneHex}1F` }]}>
+              <CanvasNodeIcon node={node} color={toneHex} />
             </View>
             <Text style={[styles.nodeTitleText, { color: tk.text.primary }]} numberOfLines={1}>
               {title}
             </Text>
+            {node.locked ? <Lock size={11} color={tk.text.tertiary} strokeWidth={1.8} /> : null}
           </View>
           <View style={styles.nodeBody}>
             {isAiPanel ? (
@@ -263,18 +314,17 @@ function makeStyles(tk: AppTokens) {
       borderBottomWidth: STROKE_WIDTH.base,
       borderBottomColor: tk.line.divider,
     },
-    kindPill: {
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing.none,
+    nodeIconBox: {
+      width: rnSpacing.lg + rnSpacing.xs,
+      height: rnSpacing.lg + rnSpacing.xs,
+      alignItems: 'center',
+      justifyContent: 'center',
       borderRadius: rnRadiusFor.control,
-    },
-    kindText: {
-      ...rnType.badge,
     },
     nodeTitleText: {
       ...rnType.bodySm,
       fontWeight: FONT_WEIGHTS.semibold,
-      flexShrink: 1,
+      flex: 1,
     },
     nodeBody: {
       flex: 1,

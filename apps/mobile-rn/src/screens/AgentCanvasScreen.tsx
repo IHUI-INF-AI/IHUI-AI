@@ -673,27 +673,31 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={styles.toolbar}
+          style={[
+            styles.toolbar,
+            { backgroundColor: tk.surface.card, borderRadius: rnRadiusFor.card },
+          ]}
           contentContainerStyle={styles.toolbarContent}
         >
-          <Button variant="outline" size="sm" onPress={() => setSheet('projects')}>
+          <Button variant="ghost" size="sm" onPress={() => setSheet('projects')}>
             项目
           </Button>
-          <Button variant="outline" size="sm" onPress={() => setSheet('palette')}>
+          <Button variant="ghost" size="sm" onPress={() => setSheet('palette')}>
             添加
           </Button>
-          <Button variant="outline" size="sm" onPress={() => handleZoomBy(1 / 1.2)}>
+          <View style={[styles.toolbarDivider, { backgroundColor: tk.line.divider }]} />
+          <Button variant="ghost" size="sm" onPress={() => handleZoomBy(1 / 1.2)}>
             −
           </Button>
           <Text style={styles.zoomText}>{`${Math.round(doc.viewport.zoom * 100)}%`}</Text>
-          <Button variant="outline" size="sm" onPress={() => handleZoomBy(1.2)}>
+          <Button variant="ghost" size="sm" onPress={() => handleZoomBy(1.2)}>
             +
           </Button>
-          <Button variant="outline" size="sm" onPress={handleFit}>
+          <Button variant="ghost" size="sm" onPress={handleFit}>
             适配
           </Button>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onPress={() => {
               const state = store.getState()
@@ -710,16 +714,18 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
           >
             整理
           </Button>
-          <Button variant="outline" size="sm" disabled={!canUndo} onPress={() => store.undo()}>
+          <View style={[styles.toolbarDivider, { backgroundColor: tk.line.divider }]} />
+          <Button variant="ghost" size="sm" disabled={!canUndo} onPress={() => store.undo()}>
             撤销
           </Button>
-          <Button variant="outline" size="sm" disabled={!canRedo} onPress={() => store.redo()}>
+          <Button variant="ghost" size="sm" disabled={!canRedo} onPress={() => store.redo()}>
             重做
           </Button>
-          <Button variant="outline" size="sm" onPress={handleImportAiPanel}>
+          <View style={[styles.toolbarDivider, { backgroundColor: tk.line.divider }]} />
+          <Button variant="secondary" size="sm" onPress={handleImportAiPanel}>
             导入 AI 面板
           </Button>
-          <Button variant="outline" size="sm" onPress={() => setSheet('dag')}>
+          <Button variant="ghost" size="sm" onPress={() => setSheet('dag')}>
             DAG 运行
           </Button>
           <Button variant="default" size="sm" onPress={() => void handleSave()}>
@@ -1064,8 +1070,14 @@ function makeStyles(tk: AppTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
       paddingRight: rnSpacing.md,
+    },
+    toolbarDivider: {
+      width: STROKE_WIDTH.base,
+      height: rnSpacing.lg,
+      alignSelf: 'center',
     },
     zoomText: {
       ...rnType.caption,
