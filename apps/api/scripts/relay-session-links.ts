@@ -33,6 +33,7 @@
  * session_links.json.bak-<ts>;输出零内容回显(只有 id/计数/时刻,无消息正文无 token)。
  */
 
+import { getFlag } from './script-args.js'
 import {
   existsSync,
   mkdirSync,
@@ -664,10 +665,6 @@ export function formatLedgerList(
   return lines.join('\n')
 }
 
-function getFlag(argv: string[], name: string): string | undefined {
-  const i = argv.indexOf(name)
-  return i >= 0 ? argv[i + 1] : undefined
-}
 
 export function main(
   argv: string[] = process.argv.slice(2),
