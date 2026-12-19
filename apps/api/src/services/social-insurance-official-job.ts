@@ -1242,6 +1242,9 @@ export async function addOfficialJobMaterial(
     throw jobInputError('单份参保材料不能超过 10MB', 'MATERIAL_TOO_LARGE')
   }
   const ext = (file.filename.split('.').pop() ?? '').toLowerCase()
+  if (!MATERIAL_MIME_BY_EXT[ext]) {
+    throw jobInputError('参保材料只支持 PDF、PNG、JPG 文件', 'MATERIAL_TYPE')
+  }
   const mime = (file.mimeType ?? '').toLowerCase() || MATERIAL_MIME_BY_EXT[ext] || ''
   if (!Object.values(MATERIAL_MIME_BY_EXT).includes(mime)) {
     throw jobInputError('参保材料只支持 PDF、PNG、JPG 文件', 'MATERIAL_TYPE')
