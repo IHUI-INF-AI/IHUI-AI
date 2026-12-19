@@ -15,10 +15,12 @@ import {
 import {
   checkProfileStopEligibility,
   defaultScriptFor,
+  defaultStopNoteFor,
   isStopJobType,
   isStopReasonRequired,
   JOB_TYPE_LABELS,
   officialJobChannel,
+  stopNoteDefaultsFor,
   stopReasonOptionsFor,
   stopSubjectKind,
 } from '../src/services/official-channel/social-insurance-scripts.js'
@@ -533,6 +535,19 @@ describe('全部官方事项的脚本初稿', () => {
     expect(steps.some((step) => step.type === 'clickText' && step.text === '三方协议扣款')).toBe(
       true,
     )
+  })
+
+  it('居民医保停保按官方答复自动带出固定备注，其它原因与其事项不误填', () => {
+    expect(defaultStopNoteFor('resident_medical_stop', '其他原因中断缴费')).toBe(
+      '转参加灵活就业职工保险',
+    )
+    expect(defaultStopNoteFor('resident_medical_stop', '转参加职工医保')).toBe('')
+    expect(defaultStopNoteFor('flexible_medical_stop', '其他原因中断缴费')).toBe('')
+    expect(defaultStopNoteFor('resident_medical_stop', '')).toBe('')
+    expect(stopNoteDefaultsFor('resident_medical_stop')).toEqual({
+      其他原因中断缴费: '转参加灵活就业职工保险',
+    })
+    expect(stopNoteDefaultsFor('flexible_medical_stop')).toEqual({})
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -32,6 +32,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { formatBytes } from '@/lib/format'
 import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -67,16 +68,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 const NAME_RE = /^[A-Za-z0-9_-]{1,64}$/
 
-/** 字节 → 人类可读(备份产物常见 MB/GB 量级) */
-function formatBytes(bytes: number | null): string {
-  if (bytes === null || !Number.isFinite(bytes) || bytes < 0) return '—'
-  if (bytes < 1024) return `${bytes} B`
-  const kb = bytes / 1024
-  if (kb < 1024) return `${kb.toFixed(1)} KB`
-  const mb = kb / 1024
-  if (mb < 1024) return `${mb.toFixed(1)} MB`
-  return `${(mb / 1024).toFixed(2)} GB`
-}
+const FILE_SIZE_OPTIONS = { group: false, digits: 1, empty: '—' } as const
 
 export default function BackupJobsPage() {
   const { confirm, ConfirmDialogRenderer } = useConfirm()
@@ -145,7 +137,7 @@ export default function BackupJobsPage() {
       setDialogOpen(false)
       setNewName('')
       if (job.status === 'succeeded') {
-        toast.success(`备份完成(${formatBytes(job.fileSizeBytes)})`)
+        toast.success(`备份完成(${formatBytes(job.fileSizeBytes, FILE_SIZE_OPTIONS)})`)
       } else {
         toast.error(job.error ? `备份失败:${job.error}` : '备份失败(见服务日志)')
       }
@@ -242,7 +234,9 @@ export default function BackupJobsPage() {
     {
       key: 'size',
       title: '大小',
-      render: (job) => <span className="tabular-nums">{formatBytes(job.fileSizeBytes)}</span>,
+      render: (job) => (
+        <span className="tabular-nums">{formatBytes(job.fileSizeBytes, FILE_SIZE_OPTIONS)}</span>
+      ),
     },
     {
       key: 'duration',

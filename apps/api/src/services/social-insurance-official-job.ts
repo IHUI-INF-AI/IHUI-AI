@@ -45,6 +45,7 @@ import {
   checkProfileStopEligibility,
   DEFAULT_STOP_REASON,
   defaultScriptFor,
+  defaultStopNoteFor,
   isStopJobType,
   isStopReasonRequired,
   JOB_TYPE_LABELS,
@@ -52,6 +53,7 @@ import {
   PROFILE_STOP_JOB_TYPES,
   STOP_NOTE_HINT,
   STOP_REASON_OPTIONS,
+  stopNoteDefaultsFor,
   stopReasonOptionsFor,
   stopSubjectKind,
 } from './official-channel/social-insurance-scripts.js'
@@ -243,7 +245,7 @@ export async function ensureOfficialJob(
   let profile: typeof socialInsuranceProfile.$inferSelect | null = null
   let stopDate: string | null = null
   let stopReason: string | null = subjectKind ? subject?.stopReason?.trim() || null : null
-  const stopNote: string | null = subjectKind ? subject?.stopNote?.trim().slice(0, 200) || null : null
+  let stopNote: string | null = subjectKind ? subject?.stopNote?.trim().slice(0, 200) || null : null
 
   if (subjectKind === 'employee') {
     if (!employeeId) {
@@ -302,6 +304,12 @@ export async function ensureOfficialJob(
     ) {
       throw jobInputError('停保日期不正确，应为有效日期（YYYY-MM-DD）', 'STOP_DATE_INVALID')
     }
+  }
+
+  // 用户没填备注时，按官方答复自动补上对应原因的固定备注，避免因漏填官方话术被退回
+  if (subjectKind && !stopNote) {
+    const defaultNote = defaultStopNoteFor(jobType, stopReason)
+    if (defaultNote) stopNote = defaultNote
   }
 
   const scopeFilter =
@@ -1072,6 +1080,8 @@ export interface OfficialStopMetaItem {
   channelLabel: string
   options: string[]
   defaultReason: string
+  defaultNote: string
+  noteDefaults: Record<string, string>
   reasonRequired: boolean
   noteHint: string
   maxMaterials: number
@@ -1083,13 +1093,16 @@ export function officialStopMeta(): OfficialStopMetaItem[] {
     .filter((jobType) => isStopJobType(jobType))
     .map((jobType) => {
       const channel = officialJobChannel(jobType)
+      const defaultReason = DEFAULT_STOP_REASON[jobType] ?? ''
       return {
         jobType,
         label: JOB_TYPE_LABELS[jobType] ?? jobType,
         channel,
         channelLabel: OFFICIAL_CHANNEL_LABELS[channel],
         options: stopReasonOptionsFor(jobType),
-        defaultReason: DEFAULT_STOP_REASON[jobType] ?? '',
+        defaultReason,
+        defaultNote: defaultStopNoteFor(jobType, defaultReason),
+        noteDefaults: stopNoteDefaultsFor(jobType),
         reasonRequired: isStopReasonRequired(jobType),
         noteHint: STOP_NOTE_HINT[jobType] ?? '',
         maxMaterials: stopMaterialLimit(jobType),
@@ -1314,7 +1327,11 @@ export async function runOfficialStopBatch(
     const item = input.items?.find((x) => x.jobType === jobType)
     const stopReason =
       item?.stopReason?.trim() || subject.stopReason?.trim() || DEFAULT_STOP_REASON[jobType] || null
-    const stopNote = item?.stopNote?.trim() || subject.stopNote?.trim() || null
+    const stopNote =
+      item?.stopNote?.trim().slice(0, 200) ||
+      subject.stopNote?.trim().slice(0, 200) ||
+      defaultStopNoteFor(jobType, stopReason) ||
+      null
     try {
       const created = await ensureOfficialJob(period, jobType as OfficialJobType, operatorId, {
         ...subject,

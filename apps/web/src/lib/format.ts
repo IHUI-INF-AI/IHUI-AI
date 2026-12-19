@@ -124,7 +124,7 @@ export function formatBytes(
   options: FormatOptions & { digits?: number; space?: boolean } = {},
 ): string {
   const number = toFiniteNumber(value)
-  if (number === null) return options.empty ?? DEFAULT_EMPTY
+  if (number === null || number < 0) return options.empty ?? DEFAULT_EMPTY
   const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
   if (number === 0) return `0${options.space === false ? '' : ' '}B`
   const index = Math.min(Math.floor(Math.log(Math.abs(number)) / Math.log(1024)), units.length - 1)

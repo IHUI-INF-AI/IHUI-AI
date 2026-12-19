@@ -12,6 +12,7 @@ import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
+import { formatNumber } from '@/lib/format'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -100,7 +101,9 @@ interface UsdtCreateData {
   amountCents: number
 }
 
-const fmt = (cents: number) => `¥${(cents / 100).toFixed(2)}`
+const formatYuanPlain = (value: number) =>
+  formatNumber(value, { group: false, minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fmt = (cents: number) => `¥${formatYuanPlain(cents / 100)}`
 const toCents = (raw: string) => {
   const value = Number(raw)
   return Number.isFinite(value) ? Math.round(value * 100) : 0
@@ -199,8 +202,8 @@ export default function FiatAccountView() {
           tx.createdAt.slice(0, 19).replace('T', ' '),
           fiatTxTypeLabel(tx.type),
           fiatTxSourceLabel(tx.source),
-          (tx.amountCents / 100).toFixed(2),
-          (tx.balanceAfterCents / 100).toFixed(2),
+          formatYuanPlain(tx.amountCents / 100),
+          formatYuanPlain(tx.balanceAfterCents / 100),
           tx.description || '',
         ]
           .map((v) => esc(String(v)))
@@ -583,7 +586,7 @@ export default function FiatAccountView() {
                 type="button"
                 size="xs"
                 variant="ghost"
-                onClick={() => setExchangeYuan((acc.availableCents / 100).toFixed(2))}
+                onClick={() => setExchangeYuan(formatYuanPlain(acc.availableCents / 100))}
               >
                 全部
               </Button>

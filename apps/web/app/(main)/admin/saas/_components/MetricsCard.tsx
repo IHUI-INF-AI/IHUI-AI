@@ -12,10 +12,13 @@
 import { useTranslations } from 'next-intl'
 import { Activity, Cpu, Database as DatabaseIcon, Info, Network } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { formatBytes } from '@/lib/format'
 
 import { Skeleton } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { useCustomerMetricsQuery } from '@/hooks/use-saas-tenants'
+
+const BYTE_OPTIONS = { group: false, digits: 1, empty: '0 B' } as const
 
 interface MetricsCardProps {
   slug: string
@@ -92,18 +95,18 @@ export function MetricsCard({ slug }: MetricsCardProps) {
           <MetricRow
             icon={<DatabaseIcon className="h-4 w-4 text-primary" />}
             label={t('memory')}
-            value={formatBytes(memoryBytes)}
+            value={formatBytes(memoryBytes, BYTE_OPTIONS)}
             tone={memoryBytes > 2 * 1024 ** 3 ? 'warn' : 'normal'}
           />
           <MetricRow
             icon={<Network className="h-4 w-4 text-primary" />}
             label={t('networkRx')}
-            value={`${formatBytes(networkRxBytesPerSec)}/s`}
+            value={`${formatBytes(networkRxBytesPerSec, BYTE_OPTIONS)}/s`}
           />
           <MetricRow
             icon={<Network className="h-4 w-4 text-primary" />}
             label={t('networkTx')}
-            value={`${formatBytes(networkTxBytesPerSec)}/s`}
+            value={`${formatBytes(networkTxBytesPerSec, BYTE_OPTIONS)}/s`}
           />
         </dl>
       </CardContent>
@@ -137,14 +140,4 @@ function MetricRow({
   )
 }
 
-function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return '0 B'
-  if (bytes < 1024) return `${bytes.toFixed(0)} B`
-  const kb = bytes / 1024
-  if (kb < 1024) return `${kb.toFixed(1)} KB`
-  const mb = kb / 1024
-  if (mb < 1024) return `${mb.toFixed(1)} MB`
-  const gb = mb / 1024
-  return `${gb.toFixed(2)} GB`
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

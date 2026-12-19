@@ -87,6 +87,7 @@ describe('formatBytes', () => {
 
   it('空值占位', () => {
     expect(formatBytes(null)).toBe('—')
+    expect(formatBytes(-1)).toBe('—')
   })
 })
 

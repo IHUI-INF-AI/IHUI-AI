@@ -17,6 +17,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
+import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export type UploadStatus = 'uploading' | 'success' | 'error'
@@ -26,12 +27,6 @@ export interface UploadProgressProps {
   readonly fileName?: string
   readonly status: UploadStatus
   readonly fileSize?: number
-}
-
-function fmtSize(n: number): string {
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  return `${(n / 1024 / 1024).toFixed(2)} MB`
 }
 
 // uploading/success/error 是 1:1 通用语义(loading/success/error),从全端真相源取。
@@ -79,7 +74,7 @@ export function UploadProgress({ progress, fileName, status, fileSize }: UploadP
         </span>
         {typeof fileSize === 'number' && fileSize > 0 && (
           <span className="shrink-0 text-size-badge text-muted-foreground">
-            {fmtSize(fileSize)}
+            {formatBytes(fileSize, { group: false, digits: 2 })}
           </span>
         )}
         <span className={cn('shrink-0 text-size-badge font-mono', STATUS_TEXT_CLASS[status])}>

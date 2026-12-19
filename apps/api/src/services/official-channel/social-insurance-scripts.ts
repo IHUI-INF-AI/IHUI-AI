@@ -141,6 +141,26 @@ export const STOP_NOTE_HINT: Record<string, string> = {
   resident_medical_stop: '暂停原因选“其他原因中断缴费”时，按官方答复在备注填写“转参加灵活就业职工保险”。',
 }
 
+/**
+ * 官方答复明确的停保备注默认值：按“事项 + 停保原因”自动带出，
+ * 用户未填写备注时前后端都使用这一份，不再让人手抄官方固定话术。
+ */
+export const STOP_NOTE_DEFAULTS: Record<string, Record<string, string>> = {
+  resident_medical_stop: {
+    其他原因中断缴费: '转参加灵活就业职工保险',
+  },
+}
+
+export function stopNoteDefaultsFor(jobType: string): Record<string, string> {
+  return { ...(STOP_NOTE_DEFAULTS[jobType] ?? {}) }
+}
+
+export function defaultStopNoteFor(jobType: string, reason: string | null | undefined): string {
+  const key = (reason ?? '').trim()
+  if (!key) return ''
+  return STOP_NOTE_DEFAULTS[jobType]?.[key] ?? ''
+}
+
 export function stopReasonOptionsFor(jobType: string): string[] {
   return STOP_REASON_OPTIONS[jobType] ?? []
 }
