@@ -46,6 +46,8 @@ import {
 import { useIsCoarsePointer } from './use-is-coarse-pointer'
 import { useRemoteGestures } from './use-remote-gestures'
 import { useRemoteMiniWindow } from './use-remote-mini-window'
+import { useRemoteControlHandler } from './use-remote-control-handler'
+import { useRemoteHostDevices } from './use-remote-host-devices'
 import { RemoteSessionPanel, type SessionMenu } from './components/remote-session-panel'
 import { RemoteTerminalPanel } from './components/remote-terminal-panel'
 import { RemoteFloatingPanel } from './components/remote-floating-panel'
@@ -76,7 +78,6 @@ export default function RemotePage() {
   const [downloadPath, setDownloadPath] = React.useState('')
   // 桌面端专属：把本机挂成被控端
   const [desktop, setDesktop] = React.useState(false)
-  const [hostState, setHostState] = React.useState<'off' | 'connecting' | 'online'>('off')
   const [pairCode, setPairCode] = React.useState('')
   const [privacyOn, setPrivacyOn] = React.useState(false)
   // 远程终端：对齐 UU 远程的「远程终端」，在被控电脑上逐条执行命令
@@ -108,7 +109,6 @@ export default function RemotePage() {
   React.useEffect(() => {
     audioOnRef.current = audioOn
   }, [audioOn])
-  const [hostInfo, setHostInfo] = React.useState<HostStatus | null>(null)
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   // start 的 fps/码率/宽度、当前显示器、延迟心跳：都是事件回调里要读的最新值
@@ -805,212 +805,33 @@ export default function RemotePage() {
     audioCursorRef.current = at + buffer.duration
   }, [])
 
-  const handleControl = React.useCallback(
-    (msg: Record<string, unknown>) => {
-      const kind = String(msg.type ?? '')
-      if (kind === 'ready') {
-        // 新一轮推流开始：重置冻屏看门狗的基准，避免 start 还没出帧就被判定断流
-        lastFrameAtRef.current = Date.now()
-        retryCountRef.current = 0
-        // 被控端能力自描述：本机支持哪些远端能力，按它决定面板里哪些按钮可用
-        if (Array.isArray(msg.caps)) setCaps((msg.caps as unknown[]).map(String))
-        const codec = String(msg.codec ?? 'avc1.42E01E')
-        if (String(msg.transport ?? '') === 'fmp4' || transportRef.current === 'fmp4') {
-          // 手机端没有 WebCodecs：用 MSE 播被控端打好的 fMP4 分片
-          setupMse(codec)
-          setPhase('streaming')
-          setMessage('')
-          return
-        }
-        const description = base64ToBytes(String(msg.description ?? ''))
-        const decoder = new VideoDecoder({
-          output: onFrame,
-          error: (e) => {
-            setPhase('error')
-            setMessage(tr('decoderError', { error: String(e) }))
-          },
-        })
-        // VP8/VP9 这类编码不需要 avcC 描述，只有 H.264/HEVC 才带
-        decoder.configure({
-          codec,
-          ...(description.length ? { description } : {}),
-          optimizeForLatency: true,
-        })
-        decoderRef.current = decoder
-        setPhase('streaming')
-        setMessage('')
-        return
-      }
-      if (kind === 'paired') {
-        if (!msg.hostOnline) {
-          setMessage(tr('waitingHost'))
-        } else {
-          // 被控端可能在我们连上之后才进来，这时必须补发一次 start，
-          // 否则最早的 start 会被服务端直接丢掉（被控端还不在房间里）。
-          sendStart(true)
-        }
-        return
-      }
-      if (kind === 'viewer_joined') {
-        // 服务端把"有控制端加入"回推过来时同样补 start（sendStart 内部去重）
-        sendStart()
-        return
-      }
-      if (kind === 'host_online') {
-        // 被控端上线：立刻补发 start，让它开始推流；同时发起 P2P 打洞
-        setMessage('')
-        setPhase('waiting')
-        sendStart(true)
-        startP2P()
-        return
-      }
-      if (kind === 'p2p_answer') {
-        const cur = p2pRef.current
-        if (!cur || String(msg.nonce ?? '') !== cur.nonce) return
-        void cur.pc
-          .setRemoteDescription({ type: 'answer', sdp: String(msg.sdp ?? '') })
-          .catch(() => {
-            if (p2pRef.current?.pc === cur.pc) {
-              p2pRef.current = null
-              setLinkState('relay')
-            }
-          })
-        return
-      }
-      if (kind === 'p2p_ice') {
-        // 非 trickle 模式（SDP 一次带全候选）用不到；收到直接忽略，向前兼容
-        return
-      }
-      if (kind === 'host_offline') {
-        // 被控端重启/断网：通道还活着就等它自己回来（服务端会把我们转回等待队列，
-        // 新连接一上线自动挂回）；真掉线由下方每秒巡检兜底重连。
-        setMessage(tr('hostOfflineWait'))
-        setPhase('waiting')
-        return
-      }
-      if (kind === 'pong') {
-        const t = Number(msg.t ?? 0)
-        if (t > 0) setLatency(Math.max(0, Math.round(performance.now() - t)))
-        return
-      }
-      if (kind === 'monitors') {
-        const list = Array.isArray(msg.list) ? (msg.list as MonitorInfo[]) : []
-        setMonitors(list)
-        // 列表里没有当前选中的那块屏（拔掉外接屏、换了被控设备）就回落到第一块：
-        // 否则会一直带着失效的 monitor 发 start，被控端每次都得拒一遍。
-        const first = list[0]
-        if (first && !list.some((m) => m.index === monitorRef.current)) {
-          monitorRef.current = first.index
-          setMonitor(first.index)
-        }
-        return
-      }
-      if (kind === 'clipboard') {
-        const text = String(msg.text ?? '')
-        if (text) {
-          void navigator.clipboard?.writeText(text).catch(() => {
-            setMessage(tr('clipboardWriteBlocked'))
-          })
-        }
-        return
-      }
-      if (kind === 'clipboard_ack') {
-        if (!msg.ok) setMessage(tr('clipboardWriteRejected'))
-        return
-      }
-      if (kind === 'audio') {
-        playAudioChunk(String(msg.data ?? ''))
-        return
-      }
-      if (kind === 'audio_error') {
-        setAudioOn(false)
-        audioOnRef.current = false
-        setMessage(String(msg.message ?? tr('audioUnavailable')))
-        return
-      }
-      if (kind === 'screen_error') {
-        // 被控端如实拒绝（例：Android 只允许共享主屏，切不到第 2 块屏），
-        // 不静默吞掉，否则用户点了显示器按钮看不到任何反馈。
-        setMessage(String(msg.message ?? tr('screenSwitchRejected')))
-        return
-      }
-      if (kind === 'term_output' || kind === 'term_error') {
-        const failed = kind === 'term_error' || !Boolean(msg.ok)
-        const body =
-          kind === 'term_error' || !Boolean(msg.ok)
-            ? String(msg.message ?? tr('termFailed'))
-            : [String(msg.stdout ?? ''), String(msg.stderr ?? '')]
-                .filter((s) => s.trim())
-                .join('\n')
-                .trim() || tr('termNoOutput')
-        const tail =
-          kind === 'term_output' && Boolean(msg.ok)
-            ? `\n${tr('termExitSummary', { code: Number(msg.code ?? 0), ms: Number(msg.ms ?? 0) })}`
-            : ''
-        setTermLines((prev) => [
-          ...prev.slice(-200),
-          {
-            id: termSeqRef.current++,
-            kind: failed ? ('err' as const) : ('out' as const),
-            text: body + tail,
-          },
-        ])
-        return
-      }
-      if (kind === 'file_begin') {
-        const id = String(msg.id ?? '')
-        const name = String(msg.name ?? tr('downloadFile'))
-        const size = Number(msg.size ?? 0)
-        downloadRef.current = { id, name, size, received: 0, parts: [] }
-        setTransfer({ name, pct: 0, note: tr('receivingFile', { mb: (size / 1024 / 1024).toFixed(1) }) })
-        return
-      }
-      if (kind === 'file_chunk') {
-        const cur = downloadRef.current
-        if (!cur) return
-        const chunk = base64ToBytes(String(msg.data ?? ''))
-        cur.parts.push(chunk)
-        cur.received += chunk.length
-        const pct = cur.size > 0 ? Math.min(100, Math.round((cur.received / cur.size) * 100)) : 0
-        setTransfer({ name: cur.name, pct, note: tr('retrieving') })
-        return
-      }
-      if (kind === 'file_end') {
-        const cur = downloadRef.current
-        downloadRef.current = null
-        if (!cur) return
-        const blob = new Blob(cur.parts as BlobPart[], { type: 'application/octet-stream' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = cur.name
-        a.click()
-        URL.revokeObjectURL(url)
-        setTransfer({ name: cur.name, pct: 100, note: tr('savedBrowser') })
-        window.setTimeout(() => setTransfer(null), 4000)
-        return
-      }
-      if (kind === 'file_ack') {
-        const saved = String(msg.path ?? '')
-        setTransfer({
-          name: saved.split(/[\\/]/).pop() || tr('fileFallbackName'),
-          pct: 100,
-          note: tr('savedComputer', { path: saved }),
-        })
-        window.setTimeout(() => setTransfer(null), 5000)
-        return
-      }
-      if (kind === 'file_error') {
-        setTransfer(null)
-        setMessage(String(msg.message ?? tr('fileTransferFailed')))
-        return
-      }
-      if (kind === 'error') {
-        setMessage(String(msg.message ?? tr('hostError')))
-      }
-    },
-    [onFrame, playAudioChunk, sendStart, setupMse, setLinkState, startP2P],
-  )
+  const handleControl = useRemoteControlHandler({
+    audioOnRef,
+    decoderRef,
+    downloadRef,
+    lastFrameAtRef,
+    monitorRef,
+    p2pRef,
+    retryCountRef,
+    termSeqRef,
+    transportRef,
+    onFrame,
+    playAudioChunk,
+    sendStart,
+    setLinkState,
+    setupMse,
+    startP2P,
+    tr,
+    setAudioOn,
+    setCaps,
+    setLatency,
+    setMessage,
+    setMonitor,
+    setMonitors,
+    setPhase,
+    setTermLines,
+    setTransfer,
+  })
 
   const onMessage = React.useCallback(
     (ev: MessageEvent) => {
@@ -1497,217 +1318,21 @@ export default function RemotePage() {
     return () => window.clearTimeout(timer)
   }, [])
 
-  const hostOnline = React.useCallback(async (silent = false) => {
-    setHostState('connecting')
-    if (!silent) setMessage('')
-    try {
-      const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
-        method: 'POST',
-      })
-      const ticket = res.success ? res.data?.wsToken : undefined
-      if (!ticket) {
-        throw new Error(
-          res.success ? tr('ticketNeedsLoginHost') : res.error || tr('ticketFailed'),
-        )
-      }
-      const me = deviceIdentity()
-      const params = new URLSearchParams({
-        role: 'host',
-        token: ticket,
-        deviceId: me.id,
-        name: me.name,
-        platform: me.platform,
-        width: String(me.width),
-        height: String(me.height),
-      })
-      const url = `${wsBaseUrl()}/ws/remote?${params.toString()}`
-      await invoke(DESKTOP_COMMANDS.remoteTransportConnect, { url })
-      setHostState('online')
-    } catch (e) {
-      setHostState('off')
-      // 2026-12-04 修: Tauri invoke 的 reject 是字符串不是 Error,原写法一律落到兜底文案,
-      // 真实原因(如 ws 连不上 / 票据过期)被吞掉,联调时无法定位。
-      if (silent) return
-      const detail = typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
-      setMessage(detail || tr('hostOnlineFailed'))
-    }
-  }, [])
-
-  const hostOffline = React.useCallback(async () => {
-    try {
-      await invoke(DESKTOP_COMMANDS.remoteTransportDisconnect)
-    } catch {
-      // 桌面端不在或通道已断，状态照常回落
-    }
-    setHostState('off')
-    setHostInfo(null)
-  }, [])
-
-  React.useEffect(() => {
-    if (hostState !== 'online') return
-    const tick = async () => {
-      try {
-        const s = await invoke<HostStatus>(DESKTOP_COMMANDS.remoteTransportStatus)
-        setHostInfo(s)
-        if (!s?.connected) setHostState('off')
-      } catch {
-        setHostState('off')
-      }
-    }
-    const timer = window.setInterval(tick, 2000)
-    return () => window.clearInterval(timer)
-  }, [hostState])
-
-  // 自动挂起待命由全局组件 AutoHostStandby 负责（任何页面登录后都会上线），
-  // 这里不再重复触发，否则两处同时 invoke 会让被控端连了又断。
-
-  // 控制端设备列表：3 秒一轮，展示同账号下正在待命的电脑。
-  const [devices, setDevices] = React.useState<OnlineDevice[]>([])
-  const [devicesKnown, setDevicesKnown] = React.useState(false)
-  // 最近一次拉设备列表失败（限流/断网/未登录）：此时"没有在线电脑"只是没拿到，不是真的没有
-  const [devicesError, setDevicesError] = React.useState(false)
-  // 远程开机：记住曾经在线过的设备（含 MAC），关机后仍能从这里发唤醒包
-  const [knownDevices, setKnownDevices] = React.useState<KnownDevice[]>([])
-  const [wakeMsg, setWakeMsg] = React.useState('')
-  const [wakingId, setWakingId] = React.useState('')
-  React.useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(WOL_CACHE_KEY)
-      if (!raw) return
-      const parsed = JSON.parse(raw) as KnownDevice[]
-      if (Array.isArray(parsed)) {
-        setKnownDevices(parsed.filter((k) => k && k.deviceId && typeof k.mac === 'string' && k.mac))
-      }
-    } catch {
-      // 缓存坏了就当没有
-    }
-  }, [])
-  React.useEffect(() => {
-    try {
-      window.localStorage.setItem(WOL_CACHE_KEY, JSON.stringify(knownDevices.slice(0, 20)))
-    } catch {
-      // 隐私模式写不进 localStorage 也不影响在线功能
-    }
-  }, [knownDevices])
-  React.useEffect(() => {
-    let alive = true
-    // 2026-12-14：原来固定 3 秒硬拉一次设备列表，被接口限流时页面只会一直写
-    // 「请求过于频繁，请稍后再试」（多标签页 + 多设备一起轮询时尤其明显）。
-    // 改成失败即指数退避（3→6→12→24→30 秒封顶），成功一次立刻回到 3 秒；
-    // 页面切到后台就不拉，回到前台立即补一次。
-    let delay = 3000
-    let timer = 0
-    const pull = async () => {
-      if (document.hidden) {
-        delay = 3000
-        schedule()
-        return
-      }
-      try {
-        const res = await fetchApi<OnlineDevice[]>('/remote/devices')
-        if (!alive) return
-        delay = 3000
-        if (res.success) {
-          const list = Array.isArray(res.data) ? res.data : []
-          setDevices(list)
-          // 在线设备的 MAC/广播顺手记进缓存：等它关机，开机按钮才有据可依
-          if (list.some((d) => d.mac)) {
-            setKnownDevices((prev) => {
-              const map = new Map(prev.map((k) => [k.deviceId, k]))
-              for (const d of list) {
-                if (d.mac) {
-                  map.set(d.deviceId, {
-                    deviceId: d.deviceId,
-                    name: d.name,
-                    mac: d.mac,
-                    broadcast: d.broadcast || '255.255.255.255',
-                    lastSeen: Date.now(),
-                  })
-                }
-              }
-              return [...map.values()].sort((a, b) => b.lastSeen - a.lastSeen)
-            })
-          }
-        }
-        setDevicesKnown(true)
-        setDevicesError(false)
-      } catch {
-        // 未登录、网络抖动或被限流：保留上一轮结果，不清空卡片，下次拉取往后推
-        setDevicesError(true)
-        delay = Math.min(delay * 2, 30000)
-      }
-      schedule()
-    }
-    const schedule = () => {
-      if (!alive) return
-      timer = window.setTimeout(() => void pull(), delay)
-    }
-    const onVisible = () => {
-      if (document.hidden) return
-      window.clearTimeout(timer)
-      delay = 3000
-      schedule()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    void pull()
-    return () => {
-      alive = false
-      window.clearTimeout(timer)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [])
-
-  const busy = phase === 'connecting' || phase === 'waiting'
-  const showDevicePicker = (phase === 'idle' || phase === 'error') && devices.length > 0
-  // 有画面（或正在等画面）时，手机上必须是画面铺满、控件浮层，和 UU 远程一致；
-  // 没画面时才退回文档流，方便选设备。
-  const immersive = phase === 'streaming' || phase === 'waiting'
-
-  // 2026-12-09（真机 K90 Max 横屏实拍）：手机/PC 两套 UI 之前按视口宽度断点切换，
-  // 手机一转横屏（853×347）就跨过 md(768)，PC 顶栏工具条 + 底栏全冒出来、APP 外壳
-  // 一起叠上来，画面被两排大按钮挤扁。手机横屏本质仍是触屏设备，判据必须看输入类型：
-  // 粗指针（触屏）→ 手机 UI（全屏画面 + 悬浮球），细指针（鼠标）→ PC UI（顶栏/底栏）。
-  const isPhoneUi = useIsCoarsePointer()
-
-  // 远程开机：缓存里记过 MAC、当前又不在线 = 已关机且可唤醒
-  const offlineKnown = React.useMemo(
-    () => knownDevices.filter((k) => !devices.some((d) => d.deviceId === k.deviceId)).slice(0, 6),
-    [knownDevices, devices],
-  )
-  const wakeDevice = React.useCallback(async (k: KnownDevice) => {
-    setWakingId(k.deviceId)
-    setWakeMsg(tr('wakeSending', { name: k.name }))
-    try {
-      const res = await fetchApi<{ via: string | null; mac: string | null; online: boolean }>(
-        '/remote/wake',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId: k.deviceId }),
-        },
-      )
-      if (res.success) {
-        if (res.data?.online) {
-          setWakeMsg(tr('wakeOnline', { name: k.name }))
-        } else {
-          setWakeMsg(
-            tr('wakeBroadcast', { via: res.data?.via ?? tr('sameLanDevice'), mac: k.mac }),
-          )
-        }
-      } else {
-        setWakeMsg(
-          res.error ? friendlyError(res.error) : tr('wakeFailHint'),
-        )
-      }
-    } catch (e) {
-      setWakeMsg(tr('wakeRequestFailed', { error: friendlyError(e) }))
-    } finally {
-      setWakingId('')
-    }
-  }, [])
-
-  // 手机 App 点某台设备进来时会带 ?device=<id>：列表一拉到就直接连，
-  // 不用在手机上再点一次卡片；同一台只自动连一次，避免掉线后被反复重连。
+  const {
+    hostState,
+    hostInfo,
+    hostOnline,
+    hostOffline,
+    devices,
+    setDevices,
+    devicesKnown,
+    setDevicesKnown,
+    devicesError,
+    offlineKnown,
+    wakeDevice,
+    wakeMsg,
+    wakingId,
+  } = useRemoteHostDevices({ tr })
   const autoDeviceRef = React.useRef('')
   React.useEffect(() => {
     if (autoDeviceRef.current || typeof window === 'undefined') return

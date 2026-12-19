@@ -1,0 +1,302 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+
+'use client'
+
+import * as React from 'react'
+import { base64ToBytes, type MonitorInfo, type Phase } from './remote-shared'
+
+export type SetStateLike<T> = (value: T | ((prev: T) => T)) => void
+
+export interface RemoteTermLine {
+  id: number
+  kind: 'cmd' | 'out' | 'err'
+  text: string
+}
+
+export interface RemoteTransferState {
+  name: string
+  pct: number
+  note: string
+}
+
+export interface RemoteDownloadRefState {
+  id: string
+  name: string
+  size: number
+  received: number
+  parts: Uint8Array[]
+}
+
+export interface RemoteP2PState {
+  pc: RTCPeerConnection
+  video: RTCDataChannel
+  input: RTCDataChannel
+  nonce: string
+  segs: Map<number, { parts: Array<Uint8Array | null>; got: number; at: number }>
+}
+
+export interface RemoteControlHandlerContext {
+  audioOnRef: { current: boolean }
+  decoderRef: { current: VideoDecoder | null }
+  downloadRef: { current: RemoteDownloadRefState | null }
+  lastFrameAtRef: { current: number }
+  monitorRef: { current: number }
+  p2pRef: { current: RemoteP2PState | null }
+  retryCountRef: { current: number }
+  termSeqRef: { current: number }
+  transportRef: { current: 'avcc' | 'fmp4' }
+  onFrame: (frame: VideoFrame) => void
+  playAudioChunk: (b64: string) => void
+  sendStart: (force?: boolean) => void
+  setLinkState: (next: 'relay' | 'trying' | 'p2p') => void
+  setupMse: (codec: string) => void
+  startP2P: () => void
+  tr: (key: string, values?: Record<string, string | number>) => string
+  setAudioOn: SetStateLike<boolean>
+  setCaps: SetStateLike<string[]>
+  setLatency: SetStateLike<number | null>
+  setMessage: SetStateLike<string>
+  setMonitor: SetStateLike<number>
+  setMonitors: SetStateLike<MonitorInfo[]>
+  setPhase: SetStateLike<Phase>
+  setTermLines: SetStateLike<RemoteTermLine[]>
+  setTransfer: SetStateLike<RemoteTransferState | null>
+}
+
+export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
+  const {
+    audioOnRef,
+    decoderRef,
+    downloadRef,
+    lastFrameAtRef,
+    monitorRef,
+    p2pRef,
+    retryCountRef,
+    termSeqRef,
+    transportRef,
+    onFrame,
+    playAudioChunk,
+    sendStart,
+    setLinkState,
+    setupMse,
+    startP2P,
+    tr,
+    setAudioOn,
+    setCaps,
+    setLatency,
+    setMessage,
+    setMonitor,
+    setMonitors,
+    setPhase,
+    setTermLines,
+    setTransfer,
+  } = ctx
+  return React.useCallback(
+    (msg: Record<string, unknown>) => {
+      const kind = String(msg.type ?? '')
+      if (kind === 'ready') {
+        // 新一轮推流开始：重置冻屏看门狗的基准，避免 start 还没出帧就被判定断流
+        lastFrameAtRef.current = Date.now()
+        retryCountRef.current = 0
+        // 被控端能力自描述：本机支持哪些远端能力，按它决定面板里哪些按钮可用
+        if (Array.isArray(msg.caps)) setCaps((msg.caps as unknown[]).map(String))
+        const codec = String(msg.codec ?? 'avc1.42E01E')
+        if (String(msg.transport ?? '') === 'fmp4' || transportRef.current === 'fmp4') {
+          // 手机端没有 WebCodecs：用 MSE 播被控端打好的 fMP4 分片
+          setupMse(codec)
+          setPhase('streaming')
+          setMessage('')
+          return
+        }
+        const description = base64ToBytes(String(msg.description ?? ''))
+        const decoder = new VideoDecoder({
+          output: onFrame,
+          error: (e) => {
+            setPhase('error')
+            setMessage(tr('decoderError', { error: String(e) }))
+          },
+        })
+        // VP8/VP9 这类编码不需要 avcC 描述，只有 H.264/HEVC 才带
+        decoder.configure({
+          codec,
+          ...(description.length ? { description } : {}),
+          optimizeForLatency: true,
+        })
+        decoderRef.current = decoder
+        setPhase('streaming')
+        setMessage('')
+        return
+      }
+      if (kind === 'paired') {
+        if (!msg.hostOnline) {
+          setMessage(tr('waitingHost'))
+        } else {
+          // 被控端可能在我们连上之后才进来，这时必须补发一次 start，
+          // 否则最早的 start 会被服务端直接丢掉（被控端还不在房间里）。
+          sendStart(true)
+        }
+        return
+      }
+      if (kind === 'viewer_joined') {
+        // 服务端把"有控制端加入"回推过来时同样补 start（sendStart 内部去重）
+        sendStart()
+        return
+      }
+      if (kind === 'host_online') {
+        // 被控端上线：立刻补发 start，让它开始推流；同时发起 P2P 打洞
+        setMessage('')
+        setPhase('waiting')
+        sendStart(true)
+        startP2P()
+        return
+      }
+      if (kind === 'p2p_answer') {
+        const cur = p2pRef.current
+        if (!cur || String(msg.nonce ?? '') !== cur.nonce) return
+        void cur.pc
+          .setRemoteDescription({ type: 'answer', sdp: String(msg.sdp ?? '') })
+          .catch(() => {
+            if (p2pRef.current?.pc === cur.pc) {
+              p2pRef.current = null
+              setLinkState('relay')
+            }
+          })
+        return
+      }
+      if (kind === 'p2p_ice') {
+        // 非 trickle 模式（SDP 一次带全候选）用不到；收到直接忽略，向前兼容
+        return
+      }
+      if (kind === 'host_offline') {
+        // 被控端重启/断网：通道还活着就等它自己回来（服务端会把我们转回等待队列，
+        // 新连接一上线自动挂回）；真掉线由下方每秒巡检兜底重连。
+        setMessage(tr('hostOfflineWait'))
+        setPhase('waiting')
+        return
+      }
+      if (kind === 'pong') {
+        const t = Number(msg.t ?? 0)
+        if (t > 0) setLatency(Math.max(0, Math.round(performance.now() - t)))
+        return
+      }
+      if (kind === 'monitors') {
+        const list = Array.isArray(msg.list) ? (msg.list as MonitorInfo[]) : []
+        setMonitors(list)
+        // 列表里没有当前选中的那块屏（拔掉外接屏、换了被控设备）就回落到第一块：
+        // 否则会一直带着失效的 monitor 发 start，被控端每次都得拒一遍。
+        const first = list[0]
+        if (first && !list.some((m) => m.index === monitorRef.current)) {
+          monitorRef.current = first.index
+          setMonitor(first.index)
+        }
+        return
+      }
+      if (kind === 'clipboard') {
+        const text = String(msg.text ?? '')
+        if (text) {
+          void navigator.clipboard?.writeText(text).catch(() => {
+            setMessage(tr('clipboardWriteBlocked'))
+          })
+        }
+        return
+      }
+      if (kind === 'clipboard_ack') {
+        if (!msg.ok) setMessage(tr('clipboardWriteRejected'))
+        return
+      }
+      if (kind === 'audio') {
+        playAudioChunk(String(msg.data ?? ''))
+        return
+      }
+      if (kind === 'audio_error') {
+        setAudioOn(false)
+        audioOnRef.current = false
+        setMessage(String(msg.message ?? tr('audioUnavailable')))
+        return
+      }
+      if (kind === 'screen_error') {
+        // 被控端如实拒绝（例：Android 只允许共享主屏，切不到第 2 块屏），
+        // 不静默吞掉，否则用户点了显示器按钮看不到任何反馈。
+        setMessage(String(msg.message ?? tr('screenSwitchRejected')))
+        return
+      }
+      if (kind === 'term_output' || kind === 'term_error') {
+        const failed = kind === 'term_error' || !Boolean(msg.ok)
+        const body =
+          kind === 'term_error' || !Boolean(msg.ok)
+            ? String(msg.message ?? tr('termFailed'))
+            : [String(msg.stdout ?? ''), String(msg.stderr ?? '')]
+                .filter((s) => s.trim())
+                .join('\n')
+                .trim() || tr('termNoOutput')
+        const tail =
+          kind === 'term_output' && Boolean(msg.ok)
+            ? `\n${tr('termExitSummary', { code: Number(msg.code ?? 0), ms: Number(msg.ms ?? 0) })}`
+            : ''
+        setTermLines((prev) => [
+          ...prev.slice(-200),
+          {
+            id: termSeqRef.current++,
+            kind: failed ? ('err' as const) : ('out' as const),
+            text: body + tail,
+          },
+        ])
+        return
+      }
+      if (kind === 'file_begin') {
+        const id = String(msg.id ?? '')
+        const name = String(msg.name ?? tr('downloadFile'))
+        const size = Number(msg.size ?? 0)
+        downloadRef.current = { id, name, size, received: 0, parts: [] }
+        setTransfer({ name, pct: 0, note: tr('receivingFile', { mb: (size / 1024 / 1024).toFixed(1) }) })
+        return
+      }
+      if (kind === 'file_chunk') {
+        const cur = downloadRef.current
+        if (!cur) return
+        const chunk = base64ToBytes(String(msg.data ?? ''))
+        cur.parts.push(chunk)
+        cur.received += chunk.length
+        const pct = cur.size > 0 ? Math.min(100, Math.round((cur.received / cur.size) * 100)) : 0
+        setTransfer({ name: cur.name, pct, note: tr('retrieving') })
+        return
+      }
+      if (kind === 'file_end') {
+        const cur = downloadRef.current
+        downloadRef.current = null
+        if (!cur) return
+        const blob = new Blob(cur.parts as BlobPart[], { type: 'application/octet-stream' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = cur.name
+        a.click()
+        URL.revokeObjectURL(url)
+        setTransfer({ name: cur.name, pct: 100, note: tr('savedBrowser') })
+        window.setTimeout(() => setTransfer(null), 4000)
+        return
+      }
+      if (kind === 'file_ack') {
+        const saved = String(msg.path ?? '')
+        setTransfer({
+          name: saved.split(/[\\/]/).pop() || tr('fileFallbackName'),
+          pct: 100,
+          note: tr('savedComputer', { path: saved }),
+        })
+        window.setTimeout(() => setTransfer(null), 5000)
+        return
+      }
+      if (kind === 'file_error') {
+        setTransfer(null)
+        setMessage(String(msg.message ?? tr('fileTransferFailed')))
+        return
+      }
+      if (kind === 'error') {
+        setMessage(String(msg.message ?? tr('hostError')))
+      }
+    },
+    [onFrame, playAudioChunk, sendStart, setupMse, setLinkState, startP2P, tr],
+  )
+}
