@@ -19,6 +19,18 @@
  * - 按下：speed 50 / bounciness 0 → 快速压到 0.97，不回弹；
  * - 松开：speed 40 / bounciness 6 → 轻微回弹，像按在实体按钮上；
  * - 想更"重"的元素（底部主 CTA）可传 `scaleTo={0.96}`，不要低于 0.95（像坏掉）。
+ *
+ * 唯一布局契约（2026-12-19 李总定规，全项目强制）：
+ * - 本组件必须保持**单节点**：`Animated.createAnimatedComponent(Pressable)`，按压手势、
+ *   动画 transform、布局与外观都在同一个节点上，**只有一个 `style` 入口**；
+ * - 禁止恢复 `containerStyle`、禁止在外面再包一层只负责缩放/定位的容器（双节点）。
+ *   旧双层结构里 `containerStyle` 只作用在外层 Animated.View（它只有一个子节点），
+ *   `alignItems` / `justifyContent` / `gap` / `flexDirection` 等布局属性会被外层吞掉，
+ *   内层 Pressable 被文字宽度撑开后，固定宽度的图标盒就会相对文字偏左；
+ * - 宫格/图标+文字单元格：布局（含 `alignItems:'center'`、`gap`）和外观统一写 `style`，
+ *   图标盒与文字必须在同一居中容器内，禁止用 `Text width:'100%' + textAlign:'center'`
+ *   掩盖图标偏斜。
+ * 守门：`scripts/check-rn-ui-single-source.mjs` R48 + `apps/mobile-rn/tests/press-scale-single-style.test.ts`。
  */
 import { forwardRef, useRef } from 'react'
 import { Animated, Pressable, type PressableProps, type StyleProp, type ViewStyle } from './rn'
@@ -27,14 +39,11 @@ import { rnMotionSpring } from '@ihui/design-tokens'
 import { useReduceMotionEnabled } from './use-reduce-motion'
 
 export interface PressScaleProps extends Omit<PressableProps, 'style'> {
-  style?: StyleProp<ViewStyle>
   /**
-   * 外层 Animated.View 的样式。
-   * 2026-12-12 模拟器实拍修正:flexWrap 容器的直接子元素是这个外层 View,
-   * 布局属性(flexBasis / width 百分比)必须落在这里才生效;落在 style 上只作用于内层 Pressable,
-   * 百分比会失去父宽基准(8 个快捷入口仍挤成一行)。
+   * 唯一的布局与外观入口：落在实际承载按压手势和子元素的同一个 AnimatedPressable 节点上。
+   * 2026-12-19 起删除 `containerStyle`（双层 API 已移除），布局属性直接写在这里。
    */
-  containerStyle?: StyleProp<ViewStyle>
+  style?: StyleProp<ViewStyle>
   /** 按下时缩到的比例；默认 0.97（克制档） */
   scaleTo?: number
   /** 触发哪一档触感；传 null 关闭。默认 'light' */
@@ -42,17 +51,17 @@ export interface PressScaleProps extends Omit<PressableProps, 'style'> {
   children?: React.ReactNode
 }
 
+type AnimatedPressableProps = PressScaleProps & { ref?: React.Ref<unknown> }
+// 单节点：动画 transform 与内容布局共用同一个 Pressable 节点。
+// 单测里的 react-native mock 可能没有 createAnimatedComponent；缺省时退回 Pressable，
+// 生产端（RN / RN-Web）永远走 Animated.createAnimatedComponent。
+const AnimatedPressable = (typeof (Animated as Partial<typeof Animated>).createAnimatedComponent ===
+'function'
+  ? Animated.createAnimatedComponent(Pressable)
+  : Pressable) as unknown as React.ComponentType<AnimatedPressableProps>
+
 export const PressScale = forwardRef<unknown, PressScaleProps>(function PressScale(
-  {
-    style,
-    containerStyle,
-    scaleTo = 0.97,
-    haptic = 'light',
-    onPressIn,
-    onPressOut,
-    children,
-    ...rest
-  },
+  { style, scaleTo = 0.97, haptic = 'light', onPressIn, onPressOut, children, ...rest },
   ref,
 ) {
   const scale = useRef(new Animated.Value(1)).current
@@ -60,40 +69,36 @@ export const PressScale = forwardRef<unknown, PressScaleProps>(function PressSca
   const reduceMotion = useReduceMotionEnabled()
 
   return (
-    <Animated.View style={[containerStyle, { transform: [{ scale }] }]}>
-      {/* pressable-exempt: 本组件就是"自定义 pressed 弹簧档"——onPressIn/Out 驱动 Animated scale，
-          Tappable 的 0.6 透明度会与缩放叠成双档反馈；用法与 ScreenStates 的 PressableCard 同族 */}
-      <Pressable
-        {...rest}
-        ref={ref as never}
-        onPressIn={(e) => {
-          if (!reduceMotion) {
-            Animated.spring(scale, {
-              toValue: scaleTo,
-              useNativeDriver: true,
-              speed: rnMotionSpring.press,
-              bounciness: 0,
-            }).start()
-          }
-          if (haptic) triggerHaptic(haptic)
-          onPressIn?.(e)
-        }}
-        onPressOut={(e) => {
-          if (!reduceMotion) {
-            Animated.spring(scale, {
-              toValue: 1,
-              useNativeDriver: true,
-              speed: rnMotionSpring.release,
-              bounciness: 6,
-            }).start()
-          }
-          onPressOut?.(e)
-        }}
-        style={style}
-      >
-        {children}
-      </Pressable>
-    </Animated.View>
+    <AnimatedPressable
+      {...rest}
+      ref={ref}
+      onPressIn={(e) => {
+        if (!reduceMotion) {
+          Animated.spring(scale, {
+            toValue: scaleTo,
+            useNativeDriver: true,
+            speed: rnMotionSpring.press,
+            bounciness: 0,
+          }).start()
+        }
+        if (haptic) triggerHaptic(haptic)
+        onPressIn?.(e)
+      }}
+      onPressOut={(e) => {
+        if (!reduceMotion) {
+          Animated.spring(scale, {
+            toValue: 1,
+            useNativeDriver: true,
+            speed: rnMotionSpring.release,
+            bounciness: 6,
+          }).start()
+        }
+        onPressOut?.(e)
+      }}
+      style={[style, { transform: [{ scale }] }] as unknown as StyleProp<ViewStyle>}
+    >
+      {children}
+    </AnimatedPressable>
   )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
