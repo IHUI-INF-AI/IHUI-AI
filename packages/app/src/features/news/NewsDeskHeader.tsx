@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { cardSurface, OptionChip, Tappable, type OptionChipPalette } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { NEWS_TOPICS, newsTopicLabel, type NewsIntelligencePayload } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -80,6 +80,36 @@ export function NewsDeskHeader({
     daily: t('newsDesk.viewDaily'),
     favorites: t('newsDesk.viewFavorites'),
   }
+  const tabPalette: OptionChipPalette = {
+    activeBg: tk.surface.muted,
+    activeBorder: 'transparent',
+    activeText: tk.text.primary,
+    activeWeight: FONT_WEIGHTS.semibold,
+    inactiveBg: 'transparent',
+    inactiveBorder: 'transparent',
+    inactiveText: tk.text.secondary,
+    inactiveWeight: FONT_WEIGHTS.regular,
+  }
+  const accentChipPalette: OptionChipPalette = {
+    activeBg: tk.brandAccent.deep,
+    activeBorder: 'transparent',
+    activeText: tk.brandAccent.foreground,
+    activeWeight: FONT_WEIGHTS.semibold,
+    inactiveBg: tk.surface.muted,
+    inactiveBorder: 'transparent',
+    inactiveText: tk.text.secondary,
+    inactiveWeight: FONT_WEIGHTS.regular,
+  }
+  const mutedChipPalette: OptionChipPalette = {
+    activeBg: tk.surface.muted,
+    activeBorder: 'transparent',
+    activeText: tk.text.primary,
+    activeWeight: FONT_WEIGHTS.semibold,
+    inactiveBg: tk.surface.muted,
+    inactiveBorder: 'transparent',
+    inactiveText: tk.text.secondary,
+    inactiveWeight: FONT_WEIGHTS.regular,
+  }
 
   return (
     <View style={styles.wrap}>
@@ -115,15 +145,17 @@ export function NewsDeskHeader({
         {views.map((item) => {
           const active = view === item
           return (
-            <Tappable
+            <OptionChip
               key={item}
+              selected={active}
+              role="tab"
+              variant="soft"
+              bordered={false}
               onPress={() => onChangeView(item)}
-              style={[styles.tab, active ? styles.tabActive : null]}
-            >
-              <Text style={[styles.tabText, active ? styles.tabTextActive : null]}>
-                {viewLabel[item]}
-              </Text>
-            </Tappable>
+              label={viewLabel[item]}
+              style={styles.tab}
+              palette={tabPalette}
+            />
           )
         })}
       </View>
@@ -131,47 +163,52 @@ export function NewsDeskHeader({
       {view === 'feed' ? (
         <>
           <View style={styles.filters}>
-            <Tappable
+            <OptionChip
+              selected={onlySelected}
+              role="checkbox"
+              variant="soft"
+              bordered={false}
               onPress={onToggleSelected}
-              style={[styles.filterChip, onlySelected ? styles.filterChipActive : null]}
-            >
-              <Text
-                style={[styles.filterText, onlySelected ? styles.filterTextActive : null]}
-              >
-                {t('newsDesk.onlySelected')}
-              </Text>
-            </Tappable>
-            <Tappable onPress={onToggleSort} style={styles.filterChip}>
-              <Text style={styles.filterText}>
-                {sort === 'score' ? t('newsDesk.sortScore') : t('newsDesk.sortLatest')}
-              </Text>
-            </Tappable>
+              label={t('newsDesk.onlySelected')}
+              palette={accentChipPalette}
+            />
+            <OptionChip
+              selected={false}
+              role="button"
+              variant="soft"
+              bordered={false}
+              onPress={onToggleSort}
+              label={sort === 'score' ? t('newsDesk.sortScore') : t('newsDesk.sortLatest')}
+              palette={mutedChipPalette}
+            />
           </View>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.topicRow}
           >
-            <Tappable
+            <OptionChip
+              selected={!topic}
+              role="radio"
+              variant="soft"
+              bordered={false}
               onPress={() => onSelectTopic(null)}
-              style={[styles.topicChip, !topic ? styles.topicChipActive : null]}
-            >
-              <Text style={[styles.topicText, !topic ? styles.topicTextActive : null]}>
-                {t('newsDesk.allTopics')}
-              </Text>
-            </Tappable>
+              label={t('newsDesk.allTopics')}
+              palette={accentChipPalette}
+            />
             {NEWS_TOPICS.map((item) => {
               const active = topic === item.slug
               return (
-                <Tappable
+                <OptionChip
                   key={item.slug}
+                  selected={active}
+                  role="radio"
+                  variant="soft"
+                  bordered={false}
                   onPress={() => onSelectTopic(active ? null : item.slug)}
-                  style={[styles.topicChip, active ? styles.topicChipActive : null]}
-                >
-                  <Text style={[styles.topicText, active ? styles.topicTextActive : null]}>
-                    {newsTopicLabel(item.slug)}
-                  </Text>
-                </Tappable>
+                  label={newsTopicLabel(item.slug)}
+                  palette={accentChipPalette}
+                />
               )
             })}
           </ScrollView>
@@ -264,67 +301,19 @@ function createStyles(tk: AppThemeTokens) {
     },
     tab: {
       flex: 1,
-      alignItems: 'center',
+      alignSelf: 'stretch',
+      justifyContent: 'center',
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-    },
-    tabActive: {
-      backgroundColor: tk.surface.muted,
-    },
-    tabText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    tabTextActive: {
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     filters: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing.xs,
     },
-    filterChip: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
-    },
-    filterChipActive: {
-      backgroundColor: tk.brandAccent.deep,
-    },
-    filterText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    filterTextActive: {
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brandAccent.foreground,
-    },
     topicRow: {
       flexDirection: 'row',
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-    },
-    topicChip: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
-    },
-    topicChipActive: {
-      backgroundColor: tk.brandAccent.deep,
-    },
-    topicText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    topicTextActive: {
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brandAccent.foreground,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }

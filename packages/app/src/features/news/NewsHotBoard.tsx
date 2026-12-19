@@ -5,7 +5,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { rnSpacingFor, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { buttonAppearance, buttonForeground, cardSurface, openExternal, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, cardSurface, openExternal } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import type { NewsHotTopic } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -57,17 +57,22 @@ export function NewsHotBoard({
             ) : null}
             <View style={styles.actions}>
               {item.articleId && onOpenArticle ? (
-                <Tappable onPress={() => onOpenArticle(item.articleId as string)} style={styles.action}>
+                <Button
+                  variant="tertiary"
+                  size="mini"
+                  onPress={() => onOpenArticle(item.articleId as string)}
+                >
                   <Text style={styles.actionText}>{t('newsDesk.readDetail')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
               {item.originalUrl ? (
-                <Tappable
+                <Button
+                  variant="tertiary"
+                  size="mini"
                   onPress={() => void openExternal(item.originalUrl as string)}
-                  style={styles.action}
                 >
                   <Text style={styles.actionText}>{t('newsDesk.readOriginal')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           </View>
@@ -143,9 +148,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing.xs,
-    },
-    action: {
-      ...buttonAppearance(tk, 'tertiary', 'mini'),
     },
     actionText: {
       fontSize: rnType.caption.size,
