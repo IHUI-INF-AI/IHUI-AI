@@ -17,10 +17,12 @@
  * 只桩 global fetch,不发真请求;载荷断言读 fetch 实参的 body,不复制上报判据。
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as React from 'react'
 
 import { WebInputCore } from '@/components/chat/web-input-core'
+import { useAuthStore } from '@/stores/auth'
+import { usePredictiveEditPrefsStore } from '@/stores/predictive-edit'
 
 vi.mock('@/components/feedback', () => ({
   Tooltip: ({ children }: { children: React.ReactNode; content?: string }) => <>{children}</>,
@@ -98,8 +100,14 @@ async function awaitSuggestionBar() {
   await screen.findByTestId('predictive-edit-suggestion', {}, { timeout: 3000 })
 }
 
+beforeEach(() => {
+  useAuthStore.setState({ isAuthenticated: true })
+  usePredictiveEditPrefsStore.setState({ enabled: true })
+})
+
 afterEach(() => {
   cleanup()
+  useAuthStore.setState({ isAuthenticated: false })
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })

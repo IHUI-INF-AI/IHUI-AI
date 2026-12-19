@@ -12,6 +12,7 @@ import {
   type PredictiveEditAction,
 } from '@/lib/predictive-edit-api'
 import { usePredictiveEditPrefsStore } from '@/stores/predictive-edit'
+import { useAuthStore } from '@/stores/auth'
 
 /**
  * 编辑器内的预测式编辑(编辑意图预测)状态钩子 —— Trae CUE 的「编辑器内嵌
@@ -67,6 +68,8 @@ export function useEditorEditIntent({
   // V3 #82 两把钥匙之一(用户意志):设置页总开关关闭 ⇒ 编辑器链路零请求。
   // `enabled` 是宿主能力面(readOnly/非受控),两者不互相替代;关 ≠ no_action。
   const predictiveEditEnabled = usePredictiveEditPrefsStore((s) => s.enabled)
+  // 预测式编辑必须登录:匿名态任何公开页上的隐藏编辑器都不得发后台 edit-intent 请求。
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   // 实时读取面(光标)跨渲染稳定:effect 闭包只依赖 text/enabled,光标经 ref 取。
   const getCursorOffsetRef = React.useRef(getCursorOffset)
   getCursorOffsetRef.current = getCursorOffset
@@ -74,7 +77,7 @@ export function useEditorEditIntent({
   languageRef.current = language
 
   React.useEffect(() => {
-    if (!enabled || !predictiveEditEnabled || !text) {
+    if (!enabled || !predictiveEditEnabled || !isAuthenticated || !text) {
       setPrediction(null)
       return
     }
@@ -101,9 +104,9 @@ export function useEditorEditIntent({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [text, enabled, predictiveEditEnabled])
+  }, [text, enabled, predictiveEditEnabled, isAuthenticated])
 
-  const predictionVisible = prediction !== null && prediction.document === text
+  const predictionVisible = prediction !== null && prediction.document === text && isAuthenticated
   const settleAccepted = usePredictiveEditMetricSettlement(prediction, predictionVisible)
   const dismiss = React.useCallback(() => setPrediction(null), [])
   return { prediction, predictionVisible, dismiss, settleAccepted }

@@ -13,13 +13,14 @@
  * ⑤ 应用终点 settleAccepted ⇒ 恰好一条 accepted 上报,且同一条不再记 dismissed。
  */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   useEditorEditIntent,
   EDITOR_EDIT_INTENT_DEBOUNCE_MS,
 } from '@/components/editor/use-edit-intent'
 import { usePredictiveEditPrefsStore } from '@/stores/predictive-edit'
+import { useAuthStore } from '@/stores/auth'
 
 function envelope(data: unknown) {
   return { code: 0, message: 'ok', data }
@@ -58,8 +59,13 @@ function stubFetch(editIntentBody: unknown) {
   return { metricBodies, editIntentRequests }
 }
 
+beforeEach(() => {
+  useAuthStore.setState({ isAuthenticated: true })
+})
+
 afterEach(() => {
   cleanup()
+  useAuthStore.setState({ isAuthenticated: false })
   usePredictiveEditPrefsStore.setState({ enabled: true })
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -79,6 +85,15 @@ function renderIntent(text: string, enabled = true) {
 }
 
 describe('useEditorEditIntent — 编辑器内编辑意图预测', () => {
+  it('未登录 ⇒ 零请求（匿名态隐藏编辑器不得后台打 edit-intent）', async () => {
+    useAuthStore.setState({ isAuthenticated: false })
+    const { editIntentRequests } = stubFetch(SUGGESTED_BODY)
+    const { result } = renderIntent('const a = 1')
+    await new Promise((r) => setTimeout(r, EDITOR_EDIT_INTENT_DEBOUNCE_MS + 400))
+    expect(editIntentRequests).toHaveLength(0)
+    expect(result.current.prediction).toBeNull()
+  })
+
   it('enabled=false ⇒ 零请求(readOnly 链路静默停转)', async () => {
     const { editIntentRequests } = stubFetch(SUGGESTED_BODY)
     const { result } = renderIntent('const a = 1', false)

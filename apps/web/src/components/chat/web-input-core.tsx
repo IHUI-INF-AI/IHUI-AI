@@ -18,6 +18,7 @@ import {
   type PredictiveEditAction,
 } from '@/lib/predictive-edit-api'
 import { usePredictiveEditPrefsStore } from '@/stores/predictive-edit'
+import { useAuthStore } from '@/stores/auth'
 import { Tooltip } from '@/components/feedback'
 import { shouldSubmitOnEnter } from './enter-submit-policy'
 import {
@@ -143,6 +144,9 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
     // V3 #82 两把钥匙之一(用户意志):设置页总开关关闭 ⇒ 本组件零请求、零建议。
     // 与「门槛位」(由后端 insufficient_context 判定)独立 —— 关 ≠ no_action,不折叠三态。
     const predictiveEditEnabled = usePredictiveEditPrefsStore((s) => s.enabled)
+    // 预测式编辑必须登录:匿名访客在公开页(如资讯页)即使输入区有默认草稿,
+    // 也不得发后台 POST edit-intent(否则 401 会把公开页弹成登录墙)。
+    const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
     // 默认高度(2026-11-15):直接用 CSS 3lh(三倍行高),不落 React 状态
     // —— 热更新/字号缩放都不会残留旧像素值;拖拽后改用 px 覆盖。
     const [customHeight, setCustomHeight] = React.useState<number | null>(null)
@@ -203,7 +207,9 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
       latencyMs?: number
     } | null>(null)
     React.useEffect(() => {
-      if (!predictiveEditEnabled || isStreaming || text.trim().length === 0) return
+      if (!isAuthenticated || !predictiveEditEnabled || isStreaming || text.trim().length === 0) {
+        return
+      }
       const snapshot = text
       const controller = new AbortController()
       const timer = setTimeout(() => {
@@ -231,7 +237,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
         clearTimeout(timer)
         controller.abort()
       }
-    }, [text, isStreaming, predictiveEditEnabled])
+    }, [text, isStreaming, predictiveEditEnabled, isAuthenticated])
     // 接受率埋点(B01 票挖出的缺口,2026-10-27 接线):看板的 edit_intent 桶此前**没有生产者**
     // (全仓唯一上报点 CodeEditor.tsx:256 不带 scene ⇒ 全落缺省 completion 桶),
     // 因后端 `rate = accepted/suggestions` 且 suggestions 恒 0 ⇒ 预测器接受率恒空。
@@ -239,7 +245,11 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
     // 两个终点各上报一次;判据唯一实现在 lib/predictive-edit-api 的结算器,
     // 编辑器内建议条(CUE 对齐)复用同一份,两处不许各写一套。
     const predictionVisible =
-      prediction !== null && prediction.document === text && !isStreaming && predictiveEditEnabled
+      prediction !== null &&
+      prediction.document === text &&
+      !isStreaming &&
+      predictiveEditEnabled &&
+      isAuthenticated
     const settleAccepted = usePredictiveEditMetricSettlement(prediction, predictionVisible)
     const applyPrediction = () => {
       if (!prediction || prediction.document !== text) return

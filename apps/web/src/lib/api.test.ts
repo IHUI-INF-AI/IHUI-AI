@@ -174,6 +174,25 @@ describe('fetchApi 401 懒触发策略', () => {
     expect(mocks.openLoginDialogOnce).toHaveBeenCalledTimes(1)
     expect(mocks.openLoginDialogOnce).toHaveBeenCalledWith(TEST_PATH)
   })
+
+  it('POST 后台静默接口 /api/llm/fim/edit-intent 401 → 不调用 open（公开页不被预测式编辑弹窗）', async () => {
+    window.history.replaceState({}, '', '/news?utm_source=verify')
+    mocks.fetchApiShared.mockResolvedValue({ success: false, status: 401, error: 'Unauthorized' })
+
+    await fetchApi('/api/llm/fim/edit-intent', { method: 'POST' })
+
+    expect(mocks.openLoginDialogOnce).not.toHaveBeenCalled()
+  })
+
+  it('POST 用户操作 /api/comments 401 在公开资讯页 → 仍调用 open（保留评论登录引导）', async () => {
+    window.history.replaceState({}, '', '/news?utm_source=verify')
+    mocks.fetchApiShared.mockResolvedValue({ success: false, status: 401, error: 'Unauthorized' })
+
+    await fetchApi('/api/comments', { method: 'POST' })
+
+    expect(mocks.openLoginDialogOnce).toHaveBeenCalledTimes(1)
+    expect(mocks.openLoginDialogOnce).toHaveBeenCalledWith('/news?utm_source=verify')
+  })
 })
 
 describe('refreshAccessToken 失败分型(2026-10-09 根治「自动登录总被清掉」)', () => {
