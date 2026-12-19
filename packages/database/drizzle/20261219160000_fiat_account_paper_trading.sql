@@ -1,7 +1,3 @@
--- © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
--- Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
--- [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 -- 真钱账户 + AI 模拟盘（2026-12-19）
 -- 真钱账户与智汇值分账：充值先入真钱本金，用户主动 1:1 手动兑换智汇值；
 -- 分来源管理：本金可原路退回、收益可提现、赠金不可提现。
@@ -21,6 +17,7 @@ CREATE TABLE IF NOT EXISTS "fiat_accounts" (
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "fiat_transactions" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
@@ -39,6 +36,7 @@ CREATE TABLE IF NOT EXISTS "fiat_transactions" (
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "fiat_withdrawals" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "withdrawal_no" varchar(40) NOT NULL UNIQUE,
@@ -62,26 +60,33 @@ CREATE TABLE IF NOT EXISTS "fiat_withdrawals" (
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ix_fiat_transactions_user_created_at"
   ON "fiat_transactions" ("user_id", "created_at");
 
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "ux_fiat_transactions_order_source"
   ON "fiat_transactions" ("related_order_no", "source")
   WHERE "related_order_no" IS NOT NULL;
 
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "ux_fiat_transactions_user_source_ref"
   ON "fiat_transactions" ("user_id", "source", "reference_id")
   WHERE "reference_id" IS NOT NULL;
 
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ix_fiat_withdrawals_user_created_at"
   ON "fiat_withdrawals" ("user_id", "created_at");
 
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ix_fiat_withdrawals_status_created_at"
   ON "fiat_withdrawals" ("status", "created_at");
 
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ix_fiat_withdrawals_recharge_order"
   ON "fiat_withdrawals" ("recharge_order_no");
 
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "paper_trading_accounts" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "user_id" uuid NOT NULL UNIQUE REFERENCES "users"("id") ON DELETE CASCADE,
@@ -102,6 +107,7 @@ CREATE TABLE IF NOT EXISTS "paper_trading_accounts" (
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "paper_trading_orders" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
@@ -118,12 +124,15 @@ CREATE TABLE IF NOT EXISTS "paper_trading_orders" (
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ix_paper_trading_orders_user_created_at"
   ON "paper_trading_orders" ("user_id", "created_at");
 
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ix_paper_trading_orders_account_created_at"
   ON "paper_trading_orders" ("account_id", "created_at");
 
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "paper_trading_runs" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
@@ -139,9 +148,10 @@ CREATE TABLE IF NOT EXISTS "paper_trading_runs" (
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ix_paper_trading_runs_user_created_at"
   ON "paper_trading_runs" ("user_id", "created_at");
 
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ix_paper_trading_runs_account_created_at"
   ON "paper_trading_runs" ("account_id", "created_at");
--- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
