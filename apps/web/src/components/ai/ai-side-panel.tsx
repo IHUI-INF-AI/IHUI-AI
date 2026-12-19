@@ -67,7 +67,7 @@ import { useBrowserPipLabels } from '@/hooks/use-browser-pip-labels'
 import { AI_PIP_AUTO_KEY } from '@/hooks/use-auto-ai-pip'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import { useAuthStore } from '@/stores/auth'
-import { cn } from '@/lib/utils'
+import { cn, prefersReducedMotion } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import {
   MENU_ITEM_CHECK_CLASS,
@@ -2807,9 +2807,7 @@ export function AISidePanel() {
     pendingFocusRef.current = 'fab'
     // 有动效偏好时先把面板淡出,再切到 FAB 分支:直接 setFloatMinimized 会让整块面板
     // 瞬间消失(硬闪)。焦点接力 effect 依赖 floatMinimized,因此会同步延后到切换之后。
-    const reduceMotion =
-      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduceMotion) {
+    if (prefersReducedMotion()) {
       setFloatMinimized(true)
       return
     }
