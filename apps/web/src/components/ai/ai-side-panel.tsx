@@ -37,6 +37,7 @@ import {
   PictureInPicture2,
   MonitorPlay,
   LayoutGrid,
+  MessageSquare,
   ChevronDown,
   ChevronUp,
   RotateCcw,
@@ -247,6 +248,21 @@ const TaskRecapDialog = dynamic(
 const AiSidePanelTools = dynamic(
   () => import('@/components/ai/ai-side-panel-tools').then((m) => m.AiSidePanelTools),
   { ssr: false },
+)
+/** 无限画布(2026-12-19 李总定档:只在 AI 面板内使用,不跳右侧工作区路由) */
+const AiPanelInfiniteCanvas = dynamic(
+  () =>
+    import('@/components/canvas/infinite-canvas-workbench').then(
+      (m) => m.InfiniteCanvasWorkbench,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full items-center justify-center text-size-caption text-muted-foreground">
+        正在加载无限画布…
+      </div>
+    ),
+  },
 )
 /** 底部终端 dock(≈2.3k 行):open=false 时渲染 null(@xterm 本体在其内部已二次 lazy) */
 const AiTerminalDock = dynamic(
@@ -1180,6 +1196,9 @@ export function AISidePanel() {
   // 2026-11-28 用户定档:总管不再单独做页,是 AI 面板的一种内容形态。
   // masterMode 由侧边栏「AI总管」按钮写入;新建任务 / 关闭面板会退回普通对话。
   const masterMode = useAiPanelStore((s) => s.masterMode)
+  const canvasOpen = useAiPanelStore((s) => s.canvasOpen)
+  const openCanvasPanel = useAiPanelStore((s) => s.openCanvasPanel)
+  const closeCanvas = useAiPanelStore((s) => s.closeCanvas)
   const exitMaster = useAiPanelStore((s) => s.exitMaster)
   const openMaster = useAiPanelStore((s) => s.openMaster)
   const setMasterSessionId = useAiPanelStore((s) => s.setMasterSessionId)
@@ -1922,8 +1941,9 @@ export function AISidePanel() {
   React.useEffect(() => {
     const onNewChat = () => {
       if (useChatStore.getState().isStreaming) return
-      // 新建任务 = 从总管模式退回普通会话(否则点新建仍停在总管,用户会以为没反应)
+      // 新建任务 = 退出总管/画布形态,回到普通会话
       exitMaster()
+      useAiPanelStore.getState().closeCanvas()
       // 新建任务同时清掉总管 session,右侧运行列表不会把上一轮对话的智能体带过来
       setMasterSessionId(null)
       // 2026-11-11 重构:不再在这里特判 640–1279「抬浮窗」——
@@ -3357,9 +3377,10 @@ export function AISidePanel() {
     <RootConversationStream
       className={cn('overflow-hidden', inPane ? 'h-full' : 'flex-1')}
       contentClassName="relative"
-      flowCanvas
+      flowCanvas={!canvasOpen}
       flowConversationKey={_paneConversationId ?? storeConversationId ?? 'new'}
       flowQuote={handleFlowQuote}
+      canvasSlot={canvasOpen && !inPane ? <AiPanelInfiniteCanvas /> : undefined}
       onSend={sendMessageWithAttachments}
       onStop={stop}
       placeholder={t('placeholder')}
@@ -3367,7 +3388,7 @@ export function AISidePanel() {
       onModelChange={setModel}
       inputProps={{ autoResolvedModel: conversationModel, forceToolbarText: true }}
       messageListBefore={
-        importProvenance ? (
+        canvasOpen ? null : importProvenance ? (
           <ImportProvenanceSlot
             provenance={importProvenance}
             onOpenAnalysis={() => setAnalysisOpen(true)}
@@ -3375,26 +3396,32 @@ export function AISidePanel() {
         ) : null
       }
       messageListAfter={
-        <>
-          {!isLoginOpen && <AgentTaskProgressPane />}
-          <EnvironmentInfoPopover />
-        </>
+        canvasOpen ? null : (
+          <>
+            {!isLoginOpen && <AgentTaskProgressPane />}
+            <EnvironmentInfoPopover />
+          </>
+        )
       }
       beforeInput={
-        <>
-          <AiSidePanelTools />
-          <CompactionStatusBar />
-          <CostEstimateBar />
-        </>
+        canvasOpen ? null : (
+          <>
+            <AiSidePanelTools />
+            <CompactionStatusBar />
+            <CostEstimateBar />
+          </>
+        )
       }
       // 提问卡浮在输入区上方(2026-12-13):原挂消息流 trailing,会话短时离输入框很远、
       // 还占位压消息区。改走 floatingAboveInput:不占布局、底边贴住输入区上沿。
       floatingAboveInput={
-        <InlineQuestionCard
-          question={pendingQuestion}
-          onSubmit={submitQuestionResponse}
-          className="animate-in fade-in-0 slide-in-from-bottom-2 w-full duration-(--duration-unified) ease-unified"
-        />
+        canvasOpen ? null : (
+          <InlineQuestionCard
+            question={pendingQuestion}
+            onSubmit={submitQuestionResponse}
+            className="animate-in fade-in-0 slide-in-from-bottom-2 w-full duration-(--duration-unified) ease-unified"
+          />
+        )
       }
       afterInput={
         <>
@@ -3605,21 +3632,32 @@ export function AISidePanel() {
             // Pane 默认锚点(2026-07-29 立):AgentTaskProgressPane 用这个 data-testid 找到 AI 面板容器
             // 作为 Pane 默认位置的视口坐标系锚点,空消息时也能定位(不再依赖 message-list-inline-panel)
             data-testid="ai-side-panel-aside"
-            // AI 面板必须有独立 bg-shell-panel 背景:
-            // 1) 卡片感:AI 面板作为独立 flex 子元素,需要自己的背景色形成卡片视觉边界;
-            // 2) 暗色模式下的遮罩一致性:登录/SSO/认证授权弹窗打开时,z-modal=2000 遮罩(z-50 Dialog 也会盖)叠加在 AI 面板之上,
-            //    若 AI 面板透明,内容透到变暗的 work-area 上,视觉上像"AI 面板高亮"未被遮罩盖住;有 bg-shell-panel 后,
-            //    AI 面板背景独立变暗,真正"暗下去到背景里"。
-            // 之前 commit 5d378c22e 担心"深色背景下默认滚动条轨道透出深色",但 message-list 已加 hover-scroll
-            // (scrollbar-width: none + ::-webkit-scrollbar { display: none })完全隐藏滚动条,不会透色,
-            // 恢复 bg-shell-panel 安全。
+            // 2026-12-19 李总定档:普通对话面板整块以无限画布为底(纯白/纯黑底色 + 点阵,
+            // 点阵位移/缩放由 ChatFlowCanvas 写入 --ai-flow-grid-* 同步),标题栏与输入区背后容器
+            // 不再自带实底色,点阵从顶部到输入框背后连续透出;输入卡 .ai-input-shell 自身仍是
+            // bg-card 卡片,浮在画布之上保证可读性。总管模式不挂画布,继续保留 bg-shell-panel 实底。
+            // 底纹直接写在面板内联样式中,不依赖全局 CSS 类,避免跨文件样式漂移。
             className={cn(
-              'relative flex h-full flex-col overflow-hidden bg-shell-panel',
+              'relative flex h-full flex-col overflow-hidden',
+              masterMode ? 'bg-shell-panel' : 'bg-master-canvas',
               // 手机全屏浮窗:无圆角;桌面/平板浮窗 + docked:保持 rounded-xl
               // (手机端的安全区内边距由 globals.css 的 `.ai-panel-root.fixed.inset-0 > aside`
               //  统一给,别在这里再写一份 Tailwind padding —— 两处同时生效会出现双份来源)
               isMobileSmall && floatMode ? 'rounded-none' : 'rounded-xl',
             )}
+            style={
+              !masterMode && !canvasOpen
+                ? {
+                    backgroundColor: 'var(--color-master-canvas)',
+                    backgroundImage:
+                      'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
+                    backgroundSize:
+                      'var(--ai-flow-grid-size, 24px) var(--ai-flow-grid-size, 24px)',
+                    backgroundPosition:
+                      'var(--ai-flow-grid-x, 0px) var(--ai-flow-grid-y, 0px)',
+                  }
+                : undefined
+            }
           >
             {/* 标题栏(浮窗模式下可拖拽,手机全屏模式禁用拖拽) */}
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 桌面端 Tauri 窗口按下即拖拽(鼠标专属交互,无法用键盘拖拽窗口);键盘用户走窗口原生快捷键 */}
@@ -3784,6 +3822,23 @@ export function AISidePanel() {
                   </>
                 )}
 
+                {!masterMode && (
+                  <Tooltip content={canvasOpen ? '返回对话' : '无限画布'}>
+                    <Button
+                      size="icon"
+                      aria-label={canvasOpen ? '返回对话' : '无限画布'}
+                      aria-pressed={canvasOpen}
+                      data-testid="ai-panel-canvas-toggle"
+                      variant={canvasOpen ? 'secondary' : 'icon-muted'}
+                      onClick={() => {
+                        if (canvasOpen) closeCanvas()
+                        else openCanvasPanel()
+                      }}
+                    >
+                      {canvasOpen ? <MessageSquare /> : <LayoutGrid />}
+                    </Button>
+                  </Tooltip>
+                )}
                 <DropdownMenu.Root modal={false}>
                   <Tooltip content={tc('headerActions.overflowMenu')}>
                     <DropdownMenu.Trigger asChild>
@@ -3813,12 +3868,15 @@ export function AISidePanel() {
                         data-testid="ai-panel-open-in-canvas"
                         className={MENU_ITEM_CLASS}
                         onSelect={() => {
-                          window.location.assign('/agent-canvas?panel=all')
+                          if (canvasOpen) closeCanvas()
+                          else openCanvasPanel()
                         }}
                       >
                         <LayoutGrid className={MENU_ITEM_ICON_CLASS} />
                         <span className={MENU_ITEM_LABEL_CLASS}>
-                          {tc('headerActions.openInCanvas')}
+                          {canvasOpen
+                            ? '返回对话'
+                            : tc('headerActions.openInCanvas')}
                         </span>
                       </DropdownMenu.Item>
                       {/* 浮窗模式切换(原头部第一枚):docked → 浮窗折叠态;float → 停靠。
