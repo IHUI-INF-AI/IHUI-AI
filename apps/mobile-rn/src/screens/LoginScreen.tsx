@@ -36,6 +36,8 @@ import {
 import { useLoginForm, type LoginApiResult } from '@ihui/shared/hooks'
 import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
+  ErrorToast,
+  FieldError,
   LoginScreen as SharedLoginScreen,
   TextField,
   getTokens,
@@ -811,6 +813,7 @@ export function LoginScreen() {
   const [tokenInput, setTokenInput] = useState('')
   const [tokenLoading, setTokenLoading] = useState(false)
   const [tokenError, setTokenError] = useState('')
+  const [tokenToast, setTokenToast] = useState('')
 
   const handleTokenLogin = useCallback(async () => {
     const raw = normalizeAccessToken(tokenInput)
@@ -820,6 +823,7 @@ export function LoginScreen() {
     }
     setTokenLoading(true)
     setTokenError('')
+    setTokenToast('')
     try {
       // 只认后端认的令牌：先拿 /api/auth/me 换出用户，换不到就当场报错，不做本地乐观放行。
       const res = await fetchApi<{ user: AuthUser }>('/api/auth/me', {
@@ -827,16 +831,17 @@ export function LoginScreen() {
       })
       const user = res.success ? res.data?.user : null
       if (!user) {
-        setTokenError(res.success ? '令牌未换出用户，请重签一枚' : res.error || '令牌无效或已过期')
+        setTokenToast(res.success ? '令牌未换出用户，请重签一枚' : res.error || '令牌无效或已过期')
         return
       }
       await rnAuthStore.getState().setAuth({ token: raw, refreshToken: null, user })
       setTokenInput('')
       setTokenError('')
+      setTokenToast('')
       setTokenPanelOpen(false)
       navigateAfterLogin()
     } catch (e) {
-      setTokenError(e instanceof Error ? e.message : '令牌登录失败，请重试')
+      setTokenToast(e instanceof Error ? e.message : '令牌登录失败，请重试')
     } finally {
       setTokenLoading(false)
     }
@@ -1299,7 +1304,10 @@ export function LoginScreen() {
                   numberOfLines={3}
                   accessibilityLabel="访问令牌输入框"
                 />
-                {tokenError ? <Text style={styles.tokenLoginError}>{tokenError}</Text> : null}
+                {tokenError ? (
+                  <FieldError message={tokenError} colorScheme={currentRnTheme()} />
+                ) : null}
+                <ErrorToast message={tokenToast} />
                 <Button
                   variant="default"
                   size="md"
@@ -1423,7 +1431,11 @@ export function LoginScreen() {
                 returnKeyType="done"
                 onSubmitEditing={submit2fa}
               />
-              {twoFactorErr ? <Text style={styles.twoFactorErr}>{twoFactorErr}</Text> : null}
+              {twoFactorErr ? (
+                <View style={styles.twoFactorNotice}>
+                  <FieldError message={twoFactorErr} colorScheme={currentRnTheme()} />
+                </View>
+              ) : null}
             </View>
             <View style={styles.agreementModalFooter}>
               <Button
@@ -1507,12 +1519,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     textAlignVertical: 'top',
   },
-  tokenLoginError: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    color: tokens.danger.DEFAULT,
-  },
-
   tokenLoginBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
@@ -1630,10 +1636,8 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     backgroundColor: tokens.surface.inputBg,
   },
-  twoFactorErr: {
+  twoFactorNotice: {
     marginTop: rnSpacing['xs-loose'],
-    fontSize: rnType.label.size,
-    color: tokens.danger.deepText,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

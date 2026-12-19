@@ -19,7 +19,7 @@
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { BrandHero } from '@ihui/rn-app'
+import { BrandHero, ErrorState, ErrorToast } from '@ihui/rn-app'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -327,6 +327,7 @@ export default function PublishAccountsScreen() {
       <NavChrome>
         <NavBar title={t('publishAccounts.title')} onBack={() => navigation.goBack()} />
       </NavChrome>
+      <ErrorToast message={scanError} />
 
       <ScrollView contentContainerStyle={styles.body}>
         <BrandHero
@@ -341,12 +342,13 @@ export default function PublishAccountsScreen() {
         {loading ? (
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
-          <View style={styles.stateBox}>
-            <Text style={styles.errorText}>{t('publishAccounts.loadFailed')}</Text>
-            <Button variant="ghost" size="sm" onPress={() => void load()}>
-              {t('common.retry')}
-            </Button>
-          </View>
+          <ErrorState
+            dense
+            message={t('publishAccounts.loadFailed')}
+            onRetry={() => void load()}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : accounts.length === 0 ? (
           <View style={styles.stateBox}>
             <AlertCircle size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
@@ -421,7 +423,6 @@ export default function PublishAccountsScreen() {
               <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             )}
             <Text style={styles.hint}>{t('publishAccounts.scanHint')}</Text>
-            {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
             <Button variant="outline" size="md" style={styles.outlineBtn} onPress={closePanel}>
               <Text style={styles.outlineBtnText}>{t('publish.accounts.cancelScan')}</Text>
             </Button>
@@ -456,7 +457,6 @@ export default function PublishAccountsScreen() {
                 {starting ? t('publishAccounts.scanStarting') : t('publishAccounts.reauth')}
               </Text>
             </Button>
-            {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
             <Button
               variant="ghost"
               size="md"
@@ -522,7 +522,7 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
-    errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
+    // scanError 已统一走 ErrorToast,不再在页内绘制错误条
     // ── 账号面板:容器/遮罩/标题栏已交 BottomPops ──
     panelBody: { gap: rnSpacing.sm },
     scanBox: { alignItems: 'center', gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
