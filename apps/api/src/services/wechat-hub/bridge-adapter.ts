@@ -22,6 +22,7 @@
  * 桥自身回执/错误语义由 HTTP 状态 + JSON 字段表达，适配器不替桥猜。
  */
 
+import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
 import { sleep } from '@ihui/shared/utils/async'
 import type {
   WechatAccountStatus,
@@ -58,10 +59,6 @@ function asRecord(value: unknown): JsonRecord | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as JsonRecord)
     : null
-}
-
-function asString(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null
 }
 
 function asNumber(value: unknown): number | null {
