@@ -20,6 +20,7 @@
  * 响应:一律 200 + {"result":0}。处理失败才回 500,让腾讯按自身策略重试;
  * 不要回 4xx —— 腾讯把 4xx 当"永久失败"丢弃,回执就永久丢了。
  */
+import { maskPhoneStars as maskPhone } from '@ihui/shared/utils/format-mobile'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { env } from 'node:process'
 import { logger } from '../utils/logger.js'
@@ -39,10 +40,6 @@ import {
   parseTencentCallback,
   type TencentCallbackKind,
 } from '../services/sms-callback-parse.js'
-
-function maskPhone(phone: string): string {
-  return phone.length >= 7 ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : '***'
-}
 
 function readToken(request: FastifyRequest): string | undefined {
   // 2026-10-27 加固:header 优先 —— query 会随完整 URL 进入代理/CDN/网关访问日志,

@@ -9,6 +9,7 @@
  * 验证码存储已迁 Redis(共享,部署不掉码),Redis 不可用时回退进程内 Map(见 code-store.ts)。
  */
 
+import { maskPhoneStars as maskPhone } from '@ihui/shared/utils/format-mobile'
 import { env } from 'node:process'
 import {
   generateCode,
@@ -59,9 +60,6 @@ const FETCH_TIMEOUT_MS = 10_000
 // 通道共享类型住在 ./sms-types.ts(两家厂商都要用,放任何一家里都会让另一家反向引用它)
 
 /** 手机号脱敏:仅留前 3 后 4。日志面一律走它,不得写裸号。 */
-function maskPhone(phone: string): string {
-  return phone.length >= 7 ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : '***'
-}
 
 /** 从异常里只取机器可读的错误码(SDK 的 `code` 或 Error 的 `name`),丢弃自由文本正文。 */
 function providerErrorCode(e: unknown): string {
