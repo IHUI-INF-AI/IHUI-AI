@@ -112,7 +112,7 @@ export function SimpleUseCasePage({
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
           <h2 className="mt-4 page-heading">开始构建你的 AI {scenario}助手</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
-            注册即得 1000 积分,从{ctaScenario ?? scenario}场景模板一键 fork,30 分钟体验。
+            注册后每天可领免费智汇值,从{ctaScenario ?? scenario}场景模板一键 fork,30 分钟体验。
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link

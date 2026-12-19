@@ -64,7 +64,7 @@ const CATALOG: readonly DocEntry[] = [
   { key: 'manual/ai-chat', title: 'AI 对话', desc: '会话、模型切换、附件与产物', group: '手册' },
   { key: 'manual/agent', title: '智能体', desc: '创建、编排、派活与回收', group: '手册' },
   { key: 'manual/knowledge-base', title: '知识库', desc: '上传、切分、检索与引用', group: '手册' },
-  { key: 'manual/billing', title: '计费与额度', desc: '积分、订阅与发票', group: '手册' },
+  { key: 'manual/billing', title: '计费与额度', desc: '智汇值、订阅与发票', group: '手册' },
   {
     key: 'manual/developer-access',
     title: '开发者接入',

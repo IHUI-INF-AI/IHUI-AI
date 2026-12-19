@@ -142,7 +142,7 @@ export function CompareContent({
         <Sparkles className="mx-auto h-10 w-10 text-primary" />
         <h2 className="mt-4 page-heading">30 分钟体验 IHUI AI</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
-          注册即得 1000 积分,所有模型、所有 6 端免费试用。
+          注册后每天可领免费智汇值,所有模型、所有 6 端免费试用。
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Button size="lg" asChild>
