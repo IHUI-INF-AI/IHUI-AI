@@ -69,6 +69,7 @@ import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspa
 import { PERMISSION_MODE_WIRE_VALUES, permissionModeWire } from '@ihui/types/permission-mode'
 // 权限档取词(G-166):档位归一与词表键的共享真相源,见 packages/shared/src/chat/permission-tier.ts
 import { useConfirm } from '@/hooks/use-confirm'
+import { useNow } from '@/hooks/use-now'
 import { permissionTierText } from '@/lib/permission-tier-text'
 
 /** 历史面板最大展示条数 */
@@ -225,7 +226,7 @@ export function PermissionHistoryPanel({
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [open, setOpen] = React.useState(false)
   const [entries, setEntries] = React.useState<ModeChangeEntry[]>([])
-  const [now, setNow] = React.useState<number | null>(null)
+  const now = useNow(60_000, open || embedded)
   /** 是否已"不再提醒"静默(仅 mount + 打开时读,不实时监听;用户主动重置后联动隐藏按钮) */
   const [isSuppressed, setIsSuppressed] = React.useState(false)
   /** Popover 触发器按钮 ref(2026-07-25 立):供 window.__IHUI_OPEN_HISTORY__ 编程式触发 */
@@ -236,7 +237,6 @@ export function PermissionHistoryPanel({
   React.useEffect(() => {
     if (!open && !embedded) return
     setEntries(getRecentHistory(undefined, HISTORY_DISPLAY_LIMIT))
-    setNow(Date.now())
     setIsSuppressed(isFullAccessConfirmSuppressed())
   }, [open, embedded])
 
@@ -272,12 +272,7 @@ export function PermissionHistoryPanel({
     }
   }, [embedded])
 
-  // 1min tick 强制重渲染"相对时间"(避免 1 小时前 → 1 小时 1 分钟前 不更新)
-  React.useEffect(() => {
-    if (!open && !embedded) return
-    const id = window.setInterval(() => setNow(Date.now()), 60_000)
-    return () => window.clearInterval(id)
-  }, [open, embedded])
+  // 1min 刻度刷新"相对时间"已由共享 useNow(60_000, open || embedded) 统一驱动
 
   const handleClear = async () => {
     const ok = await confirm({

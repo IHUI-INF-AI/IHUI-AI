@@ -16,10 +16,11 @@ import { formatZhihui } from '../format'
 interface MallItem {
   id: string
   name: string
-  description: string
+  description?: string
   pointsCost: number
   stock: number
   cover: string | null
+  limitPerUser?: number
 }
 
 interface MallData {
@@ -35,11 +36,14 @@ interface MallOrder {
   status: string
   fulfillmentNote: string | null
   fulfilledAt: string | null
+  cancelReason?: string | null
+  cancelledAt?: string | null
   createdAt: string
 }
 
 const ORDER_STATUS_LABEL: Record<string, string> = {
   pending: '待处理',
+  completed: '已完成',
   fulfilled: '已完成',
   cancelled: '已取消',
 }
@@ -119,9 +123,15 @@ export function PointsMallTab({ active }: { active: boolean }) {
                     <Gift className="h-8 w-8 text-muted-foreground" />
                   </div>
                   <p className="line-clamp-2 text-body font-medium">{item.name}</p>
-                  <p className="line-clamp-1 text-label text-muted-foreground">
-                    {item.description}
-                  </p>
+                  {item.description ? (
+                    <p className="line-clamp-1 text-label text-muted-foreground">
+                      {item.description}
+                    </p>
+                  ) : item.limitPerUser && item.limitPerUser > 0 ? (
+                    <p className="line-clamp-1 text-label text-muted-foreground">
+                      每人限兑 {item.limitPerUser} 件
+                    </p>
+                  ) : null}
                   <div className="flex items-center justify-between gap-2">
                     <p className="section-title-sm tabular-nums text-primary">
                       {formatZhihui(item.pointsCost)} 智汇值
@@ -175,6 +185,11 @@ export function PointsMallTab({ active }: { active: boolean }) {
                     {order.fulfillmentNote ? (
                       <p className="text-label text-muted-foreground">
                         处理说明：{order.fulfillmentNote}
+                      </p>
+                    ) : null}
+                    {order.cancelReason ? (
+                      <p className="text-label text-muted-foreground">
+                        取消原因：{order.cancelReason}
                       </p>
                     ) : null}
                   </div>

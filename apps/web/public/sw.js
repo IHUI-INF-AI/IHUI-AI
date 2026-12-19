@@ -31,14 +31,15 @@
  * 这里比较的是哨兵串 SW_BUILD_ID_PLACEHOLDER,
  * 它与构建脚本替换的目标字面量**不是同一个字符串**,所以替换不会破坏本判断。
  */
-const SW_BUILD_ID = 'r15-20261218-123858'
+const SW_BUILD_ID = 'r16-20261219-2100'
 const CACHE_VERSION =
   SW_BUILD_ID === 'SW_BUILD_ID_PLACEHOLDER' ? 'dev-' + Date.now() : SW_BUILD_ID
 const CORE_CACHE = `ihui-core-${CACHE_VERSION}`
 const STATIC_CACHE = `ihui-static-${CACHE_VERSION}`
-// 页面导航最多等网络 1.8 秒再回退本机旧页：边缘动态页缓存命中仅需几毫秒，冷回源约 0.4~1.1 秒；
+// 页面导航最多等网络 5 秒再回退本机旧页：边缘动态页命中仅需几毫秒，冷回源实测约 0.4~2 秒；
 // 旧值 250ms 会在正常回源时把上一构建的旧页面（引用旧脚本分片）抢在最新页面前返回，导致刷新后仍是旧页或卡加载。
-const PAGE_NETWORK_TIMEOUT_MS = 1800
+// 1.8 秒在英文环境冷回源（实测 1.94 秒）与服务重启后仍会抢跑旧页，放宽到 5 秒确保新构建总能覆盖本机旧缓存。
+const PAGE_NETWORK_TIMEOUT_MS = 5000
 // 注意:这里**不放 '/'**。首页 HTML 若进 precache,install 那一刻的快照会被永久留在
 // CORE_CACHE 里,而页面请求虽走 network-first,离线兜底却会翻出这份陈旧 HTML,
 // 其内引用的 chunk hash 可能已被新构建取代 ⇒ 白屏。只预缓存与业务内容无关的静态壳。

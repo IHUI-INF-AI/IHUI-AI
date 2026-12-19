@@ -81,5 +81,16 @@ describe('统一智汇值账本 · 旧体系零回潮', () => {
     expect(webFormat).toContain("import { zhihuiValueSourceLabel } from '@ihui/api-client'")
     expect(webFormat).not.toContain('ZHIHUI_SOURCE_LABEL')
   })
+
+  it('智汇值商城订单履约状态文案与后台一致，取消原因回传用户端', () => {
+    const admin = read('apps/api/src/routes/admin/console-modules.ts')
+    expect(admin).toContain("status: 'completed'")
+    const userRoute = read('apps/api/src/routes/points-mall-user.ts')
+    expect(userRoute).toContain('cancelReason: pointsMallOrders.cancelReason')
+    expect(userRoute).toContain('cancelledAt: pointsMallOrders.cancelledAt')
+    const tab = read('apps/web/src/features/assets/views/zhihui-value/tabs/PointsMallTab.tsx')
+    expect(tab).toContain("completed: '已完成'")
+    expect(tab).toContain('取消原因：{order.cancelReason}')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

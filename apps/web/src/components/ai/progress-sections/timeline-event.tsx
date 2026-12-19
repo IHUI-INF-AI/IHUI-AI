@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'
 import { getRelativeTimeParts } from '@/lib/format'
+import { useNow } from '@/hooks/use-now'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
 import {
   stepDecisionLabel,
@@ -332,21 +333,7 @@ function formatRelativeTime(timestamp: string, now: number | null): string {
   return `${parts.value}${suffixByUnit[parts.unit]} 前`
 }
 
-/**
- * Phase 24(2026-07-29 立,SSR 修复):在客户端 mount 后才把 Date.now() 注入 state,
- * 首次 render(now=null)渲染空字符串 → useEffect 触发 setNow → 二次 render 显示相对时间。
- * 这样 SSR/CSR 首次 render 的 HTML 完全一致,避免 hydration mismatch。
- */
-function useNowMs(): number | null {
-  const [now, setNow] = React.useState<number | null>(null)
-  React.useEffect(() => {
-    setNow(Date.now())
-    // 每 60s 重新计算一次,让 "Ns 前" 数字保持新鲜
-    const id = window.setInterval(() => setNow(Date.now()), 60_000)
-    return () => window.clearInterval(id)
-  }, [])
-  return now
-}
+// 相对时间 60s 刻度统一由共享 useNow 提供(SSR 首帧为 null,挂载后填入当前时间)。
 
 interface TimelineEventRowProps {
   event: TimelineEvent
@@ -378,8 +365,8 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
     return meta?.i18nKey
   }, [event.meta])
 
-  // Phase 24(2026-07-29):SSR 安全 — 相对时间用 useNowMs() 派生,SSR 时返回空字符串
-  const nowMs = useNowMs()
+  // Phase 24(2026-07-29):SSR 安全 — 相对时间用共享 useNow() 派生,SSR 时返回空字符串
+  const nowMs = useNow(60_000)
 
   // H4 证据链(2026-09-09):meta 携带 decision/reason/diff/test/rollback/conflict 时,
   // 行可点击展开证据详情(与 children 展开共用 expandedEventIds 状态)

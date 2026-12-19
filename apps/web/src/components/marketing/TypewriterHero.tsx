@@ -11,6 +11,7 @@ import { MessageSquare, GraduationCap, Terminal } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { useMounted } from '@/hooks/use-mounted'
+import { prefersReducedMotion } from '@/lib/utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -99,10 +100,10 @@ function TypewriterHero() {
 
   React.useEffect(() => {
     if (!mounted || phrases.length === 0) return
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)')
-    reduceMotionRef.current = mql.matches
+    const reduceMotion = prefersReducedMotion()
+    reduceMotionRef.current = reduceMotion
     // 被工作区面板遮住 / 窗口最小化时不再驱动 React 状态机。
-    if (mql.matches || workPanelOpen || docHidden) {
+    if (reduceMotion || workPanelOpen || docHidden) {
       setText(phrases[0] ?? '')
       return
     }

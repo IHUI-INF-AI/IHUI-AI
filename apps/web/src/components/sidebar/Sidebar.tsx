@@ -8,7 +8,7 @@ import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, prefersReducedMotion } from '@/lib/utils'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { SidebarChatHistory } from '@/components/sidebar-chat-history'
@@ -397,8 +397,10 @@ const Sidebar = React.memo(function Sidebar({
     const navRect = nav.getBoundingClientRect()
     const elRect = el.getBoundingClientRect()
     if (elRect.top < navRect.top || elRect.bottom > navRect.bottom) {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      el.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
+      el.scrollIntoView({
+        block: 'nearest',
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      })
     }
   }, [activeHref])
 
