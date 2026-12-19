@@ -6,6 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Megaphone } from 'lucide-react'
+import { useAnnouncementMarqueeItems } from '@/hooks/use-announcements'
 
 interface MarqueeItem {
   id: string
@@ -18,12 +19,18 @@ interface MarqueeProps {
 
 export function Marquee({ items }: MarqueeProps) {
   const t = useTranslations('marketing.marquee')
+  // 后台已发布公告优先(2026-12-19 接回动态公告,发布后自动跟随);无公告/拉取失败才落到 i18n 静态兜底
+  const live = useAnnouncementMarqueeItems()
   // 2026-07-25 修复:next-intl 在 key 缺失时 t.raw 返回 undefined/对象 而非数组,
   // 旧代码 fallback.map 会报 "fallback.map is not a function",加 Array.isArray 保护 + 空数组兜底。
   const raw = t.raw('items') as unknown
   const fallback: string[] = Array.isArray(raw) ? (raw as string[]) : []
   const list: MarqueeItem[] =
-    items && items.length > 0 ? items : fallback.map((text, i) => ({ id: String(i), text }))
+    items && items.length > 0
+      ? items
+      : live && live.length > 0
+        ? live
+        : fallback.map((text, i) => ({ id: String(i), text }))
 
   if (list.length === 0) return null
 
