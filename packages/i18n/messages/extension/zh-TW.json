@@ -41,8 +41,8 @@
     "followingDesc": "追蹤的使用者與作者",
     "fans": "我的粉絲",
     "fansDesc": "追蹤我的使用者",
-    "points": "積分中心",
-    "pointsDesc": "積分明細與簽到",
+    "points": "智匯值中心",
+    "pointsDesc": "智匯值明細與簽到",
     "vip": "VIP 會員",
     "vipDesc": "會員權益與開通",
     "member": "會員中心",
@@ -60,7 +60,7 @@
     "teams": "我的團隊",
     "teamsDesc": "團隊成員管理",
     "ranking": "排行榜",
-    "rankingDesc": "使用者積分排名",
+    "rankingDesc": "使用者智匯值排名",
     "businessCard": "電子名片",
     "businessCardDesc": "分享你的名片",
     "learn": "我的課程",
@@ -384,7 +384,7 @@
     "benefitsTitle": "會員專屬權益",
     "benefit1": "全部進階 AI 模型與智能體",
     "benefit2": "VIP 專屬標識與優先客服",
-    "benefit3": "積分加速與專屬折扣",
+    "benefit3": "智匯值加速與專屬折扣",
     "benefit4": "優先體驗新功能",
     "benefit5": "更多儲存與協作額度",
     "about": {
@@ -420,7 +420,7 @@
       "faq4Title": "如何聯絡客服?",
       "faq4Body": "前往「設定」-「聯絡我們」取得官方聯絡方式,或使用「意見與回饋」提交問題。",
       "faq5Title": "資料會同步到其他裝置嗎?",
-      "faq5Body": "登入同一帳號後,收藏、關注、積分等資料會在支援的裝置間自動同步。",
+      "faq5Body": "登入同一帳號後,收藏、關注、智匯值等資料會在支援的裝置間自動同步。",
       "more": "更多協助請前往網頁版說明中心。"
     },
     "vip": {
@@ -437,13 +437,13 @@
       "open": "開通會員"
     },
     "points": {
-      "balance": "目前積分",
+      "balance": "目前智匯值",
       "totalEarned": "累計獲得",
       "totalSpent": "累計使用",
       "streak": "連續簽到",
       "todaySigned": "今日已簽到",
       "signIn": "立即簽到",
-      "earnTitle": "如何取得積分",
+      "earnTitle": "如何取得智匯值",
       "earn1": "每日簽到獎勵",
       "earn2": "完成學習與任務",
       "earn3": "日常互動與收藏",

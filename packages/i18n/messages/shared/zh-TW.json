@@ -87,7 +87,7 @@
     "subtitle": "帳戶、收藏、學習與訂閱",
     "sections": {
       "assets": "我的資產",
-      "points": "權益與積分",
+      "points": "權益與智匯值",
       "study": "我的學習",
       "content": "我的內容",
       "account": "帳號與安全",
@@ -111,7 +111,7 @@
         "desc": "智匯消耗資訊"
       },
       "points": {
-        "label": "我的積分"
+        "label": "我的智匯值"
       },
       "vip": {
         "label": "我的會員"
@@ -1951,8 +1951,8 @@
       "usageEmpty": "暫無使用數據",
       "dailyColDate": "日期",
       "dailyColCount": "請求次數",
-      "dailyColPoints": "積分",
-      "dailyTotal": "近 30 天總計: {points} 積分",
+      "dailyColPoints": "智匯值",
+      "dailyTotal": "近 30 天總計: {points} 智匯值",
       "modelTitle": "模型使用明細",
       "modelColName": "模型",
       "modelColTokens": "Token 數",
@@ -2155,7 +2155,7 @@
     }
   },
   "wallet": {
-    "flowPointsExchange": "兌換 AI 積分",
+    "flowPointsExchange": "兌換 AI 智匯值",
     "title": "我的錢包",
     "balance": "可用餘額",
     "frozen": "凍結金額",
@@ -2184,12 +2184,12 @@
     "duration": "{n} 分鐘"
   },
   "pointHistory": {
-    "title": "積分明細",
-    "empty": "暫無積分記錄",
-    "loadFailed": "載入積分失敗",
+    "title": "智匯值明細",
+    "empty": "暫無智匯值記錄",
+    "loadFailed": "載入智匯值失敗",
     "balance": "餘額",
-    "dailyGrantNote": "每日贈送的積分不進明細，僅當日有效，次日自動清零",
-    "heroSubtitle": "每一筆積分增減都記錄在這裡，隨時對帳",
+    "dailyGrantNote": "每日贈送的智匯值不進明細，僅當日有效，次日自動清零",
+    "heroSubtitle": "每一筆智匯值增減都記錄在這裡，隨時對帳",
     "heroCountLabel": "筆流水"
   },
   "noteList": {
@@ -2273,10 +2273,10 @@
     "sectionThirdPartyBody": "未經您同意,我們不會向第三方共享您的個人資訊。"
   },
   "pointRule": {
-    "title": "積分規則",
-    "empty": "暫無積分規則",
-    "loadFailed": "載入積分規則失敗",
-    "heroSubtitle": "瞭解積分怎麼賺、怎麼用，規則都在這裡",
+    "title": "智匯值規則",
+    "empty": "暫無智匯值規則",
+    "loadFailed": "載入智匯值規則失敗",
+    "heroSubtitle": "瞭解智匯值怎麼賺、怎麼用，規則都在這裡",
     "heroCountLabel": "條規則"
   },
   "vipLevel": {
@@ -2474,14 +2474,14 @@
   },
   "checkIn": {
     "title": "每日簽到",
-    "subtitle": "堅持簽到贏積分",
+    "subtitle": "堅持簽到贏智匯值",
     "loadFailed": "載入簽到資訊失敗",
     "retry": "重試",
     "empty": "暫無簽到記錄",
     "streak": "連續簽到",
     "monthlyDays": "本月簽到",
     "totalDays": "累計簽到",
-    "todayReward": "今日積分",
+    "todayReward": "今日智匯值",
     "checkInBtn": "簽到",
     "checkedIn": "已簽到",
     "calendar": "簽到日曆",
@@ -2489,18 +2489,18 @@
     "signFailed": "簽到失敗"
   },
   "pointsMall": {
-    "title": "積分商城",
-    "subtitle": "用積分兌換好禮",
+    "title": "智匯值商城",
+    "subtitle": "用智匯值兌換好禮",
     "loadFailed": "載入商品失敗",
     "retry": "重試",
     "empty": "暫無商品",
-    "balance": "我的積分",
-    "pointsUnit": "積分",
+    "balance": "我的智匯值",
+    "pointsUnit": "智匯值",
     "stock": "庫存 {count}",
     "redeem": "兌換",
     "redeemSuccess": "兌換成功",
     "redeemFailed": "兌換失敗",
-    "insufficient": "積分不足"
+    "insufficient": "智匯值不足"
   },
   "liveList": {
     "title": "直播列表",
@@ -2536,7 +2536,7 @@
     "monthly": "月榜",
     "total": "總榜",
     "rank": "排名",
-    "points": "積分",
+    "points": "智匯值",
     "isMe": "我",
     "unitCreation": "分",
     "listTitle": "AI榜單",
@@ -2601,7 +2601,7 @@
       }
     },
     "privileges": "會員特權",
-    "subtitle": "每天贈送算力點，按量使用全部模型與功能：寫作、繪圖、影片、智能體一站打通"
+    "subtitle": "每天贈送智匯值，按量使用全部模型與功能：寫作、繪圖、影片、智能體一站打通"
   },
   "login": {
     "title": "登入",
@@ -3286,7 +3286,7 @@
       "signInUnsigned": "未簽到",
       "signInStreak": "最大連續天數",
       "unitDay": "天",
-      "signInReward": "今日獎勵積分",
+      "signInReward": "今日獎勵智匯值",
       "unitPoint": "分",
       "signIn7d": "近 7 天簽到",
       "noSignIn7d": "暫無數據",
@@ -3895,7 +3895,7 @@
       },
       "elementPack": {
         "heatmap": {
-          "title": "積分消耗熱力圖",
+          "title": "智匯值消耗熱力圖",
           "legendLabel": "圖例",
           "dayTitle": "{date} 的單日消耗",
           "tab": {
@@ -5082,7 +5082,12 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "輸入你的問題…",
-    "suggestions": ["幫我寫一首詩", "解釋量子力學", "寫一段程式碼", "翻譯這段話"],
+    "suggestions": [
+      "幫我寫一首詩",
+      "解釋量子力學",
+      "寫一段程式碼",
+      "翻譯這段話"
+    ],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "確定要清空目前對話嗎?",
@@ -5257,8 +5262,20 @@
       "title": "圖片生成",
       "tryThese": "試試這些",
       "vertical": "直圖 1024×1792",
-      "examples": ["一隻可愛的貓咪", "日落山景", "未來城市", "抽象藝術"],
-      "styles": ["寫實", "動漫", "油畫", "水彩", "3D", "像素"]
+      "examples": [
+        "一隻可愛的貓咪",
+        "日落山景",
+        "未來城市",
+        "抽象藝術"
+      ],
+      "styles": [
+        "寫實",
+        "動漫",
+        "油畫",
+        "水彩",
+        "3D",
+        "像素"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "按住說話",
@@ -6004,7 +6021,7 @@
   "sourceApp": "手機",
   "sourceMiniApp": "小程式",
   "usage": {
-    "creditsHeatmapTitle": "積分消耗熱力圖",
+    "creditsHeatmapTitle": "智匯值消耗熱力圖",
     "creditsHeatmapTabHeatmap": "熱力",
     "creditsHeatmapTabSessions": "會話",
     "creditsHeatmapLegendLabel": "圖例",
@@ -6244,7 +6261,12 @@
     "filterEmpty": "這一檔暫時沒有智慧體",
     "stats": "執行 {total} 次 · 成功 {succeeded} · 失敗 {failed} · 成功率 {rate}",
     "neverRan": "還沒派過活",
-    "verdict": { "critical": "需處置", "watch": "留意", "healthy": "正常", "idle": "未參戰" }
+    "verdict": {
+      "critical": "需處置",
+      "watch": "留意",
+      "healthy": "正常",
+      "idle": "未參戰"
+    }
   },
   "masterOrg": {
     "title": "組織",
@@ -6562,7 +6584,13 @@
     "cards": {
       "consulting": {
         "desc": "架構諮詢 / 技術選型 / 代碼 review",
-        "features": ["視訊會議 / 遠端桌面", "2 小時起", "故障排查", "增值稅發票", "回應 SLA 24h"],
+        "features": [
+          "視訊會議 / 遠端桌面",
+          "2 小時起",
+          "故障排查",
+          "增值稅發票",
+          "回應 SLA 24h"
+        ],
         "price": "¥999",
         "title": "技術諮詢",
         "unit": "/小時"
@@ -7027,7 +7055,11 @@
     },
     "why": {
       "title": "為什麼參與",
-      "items": ["完全在本機執行，資料不離開本機", "多模型自由切換，無鎖定", "開源可自架，按需擴充"]
+      "items": [
+        "完全在本機執行，資料不離開本機",
+        "多模型自由切換，無鎖定",
+        "開源可自架，按需擴充"
+      ]
     },
     "form": {
       "email": "郵件地址",
