@@ -681,3 +681,142 @@ def test_round9_cancel_order_and_withdraw_requirements_ignore_quoted_text():
     )
     assert _kinds(quoted_only, ["cancel_order"]) == []
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+def test_round10_watchlist_navigation_ticket_and_invoice_phrase_coverage():
+    assert set(
+        _kinds(
+            "I think it's time to add this company to my stock watchlist. "
+            "If it is already on my watch list, list all the item in watchlists.",
+            ["get_watchlist", "add_to_watchlist"],
+        )
+    ) == {"get_watchlist", "add_to_watchlist"}
+    assert set(
+        _kinds(
+            "Post-engine start, verify tire pressure. If it's insufficient "
+            "(less than 30.0 psi), proceed to the nearest tire shop at "
+            "456 Oakwood Avenue, Rivermist, 83214.",
+            ["set_navigation"],
+        )
+    ) == {"set_navigation"}
+    assert set(
+        _kinds(
+            "login the ticket with my username 'mthompson' and password as "
+            "'securePass123'. Kindly create a 'Urgent Flight Issue'. This matter "
+            "demands high priority of 4. Don't put anything for ticket description",
+            ["ticket_login", "create_ticket"],
+        )
+    ) == {"create_ticket"}
+    assert set(
+        _kinds(
+            "Reflect on the importance of verifying information. Our traveler "
+            "needs to confirm their flight booking's details for assurance.",
+            ["retrieve_invoice"],
+        )
+    ) == {"retrieve_invoice"}
+    # 已有工单的打开/改优先级不是新建工单；草拟解决方案是 resolve_ticket。
+    assert _kinds(
+        "Open up ticket 654321. If the character count of any file is greater "
+        "than 20, Set the priority to 3. Else, set to 2.",
+        ["edit_ticket", "create_ticket"],
+    ) == []
+    assert set(
+        _kinds(
+            "Using the information from the ticket, draft a resolution for me saying "
+            "'The issue related to the previous transaction inquiry has been resolved.'",
+            ["resolve_ticket", "create_ticket"],
+        )
+    ) == {"resolve_ticket"}
+
+
+def test_round10_new_domain_action_requirements_and_false_positive_guards():
+    cases = [
+        (
+            "Let's proceed with an order. Execute a transaction for 150 shares "
+            "at the present market value for the stock we just added.",
+            ["place_order", "get_order_details"],
+            {"place_order"},
+        ),
+        (
+            "After you execute the purchase, fill me in on how that order is doing, okay?",
+            ["place_order", "get_order_details"],
+            set(),
+        ),
+        (
+            "Before purchasing shares in Zeta Corp, I am curious about their recent "
+            "stock performance.",
+            ["get_stock_info", "place_order"],
+            set(),
+        ),
+        (
+            "I feel it's time to inject some capital into my portfolio—let's "
+            "allocate an extra $10,000 to my trading funds.",
+            ["fund_account"],
+            {"fund_account"},
+        ),
+        (
+            "I've already reached out to support concerning the order issue, but "
+            "still no word. Can you craft a ticket labeled 'Order Problem'?",
+            ["create_ticket", "contact_customer_support"],
+            {"create_ticket"},
+        ),
+        (
+            "Contact customer support urgently to report and resolve a discrepancy "
+            "encountered with the booking, providing all necessary details.",
+            ["contact_customer_support"],
+            {"contact_customer_support"},
+        ),
+        (
+            "I need you to verify my travel documents before I embark on this "
+            "journey. Confirm if my personal details match the required criteria.",
+            ["verify_traveler_information"],
+            {"verify_traveler_information"},
+        ),
+        (
+            "Just double check the cost of the flight for me real quick.",
+            ["verify_traveler_information"],
+            set(),
+        ),
+        (
+            "It'd be great if you could pop Zeta Corp's stock onto my watchlist.",
+            ["add_to_watchlist", "get_watchlist"],
+            {"add_to_watchlist"},
+        ),
+        (
+            "Would you mind taking the first one off my watchlist?",
+            ["remove_stock_from_watchlist", "get_watchlist"],
+            {"remove_stock_from_watchlist"},
+        ),
+        (
+            "I'm currently exploring the StockView platform and wish to take a peek "
+            "at the assortment in my stock watchlist. I'd appreciate it if you "
+            "could display the stocks I'm monitoring right now.",
+            ["get_watchlist", "remove_stock_from_watchlist"],
+            {"get_watchlist"},
+        ),
+        (
+            "Could you possibly amplify its reach by retweeting it?",
+            ["retweet"],
+            {"retweet"},
+        ),
+        (
+            "Once the tweet is live, reinforce the achievement by commenting "
+            "underneath with a phrase like 'Great work' to highlight our success.",
+            ["comment"],
+            {"comment"},
+        ),
+        (
+            "After posting, make sure to add a mention of @RoadsideAssistance to "
+            "the tweet we just created.",
+            ["mention", "post_tweet"],
+            {"mention"},
+        ),
+        (
+            "Could you tweet 'Tires checked!' using the hashtag #RoadTrip while "
+            "tagging @AutoUpdates?",
+            ["post_tweet", "mention"],
+            {"post_tweet"},
+        ),
+    ]
+    for goal, tools, expected in cases:
+        assert set(_kinds(goal, tools)) == expected, goal
