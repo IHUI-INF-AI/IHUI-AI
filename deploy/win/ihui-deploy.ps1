@@ -3256,7 +3256,15 @@ function Build-Web {
                 $lastBoostAt = [DateTime]::MinValue
                 $bldDeadline = [DateTime]::UtcNow.AddMinutes(90)
                 while ($true) {
-                    if ($bldProc.WaitForExit(250)) { $exitCode = $bldProc.ExitCode; break }
+                    # 2026-12-19 根治构建等待挂死:进程已退出时不要再用阻塞式 WaitForExit(250)
+                    # (实测曾在 next build 子进程消失后卡死 17 分钟且锁心跳停更);改无阻塞轮询 HasExited,
+                    # 并在等待循环里持续续部署锁心跳,避免长构建被误判陈旧。
+                    if ($bldProc.HasExited) {
+                        try { $exitCode = $bldProc.ExitCode } catch { $exitCode = 1 }
+                        break
+                    }
+                    Update-DeployLockHeartbeat
+                    Start-Sleep -Milliseconds 250
                     $nowUtc = [DateTime]::UtcNow
                     if ($nowUtc -ge $bldDeadline) {
                         Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
@@ -4835,7 +4843,8 @@ Log "取源仓库 = $Root"
 $lsRemoteFastTip = ''
 $lsProbeGot = $false
 try {
-    $lsp = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main')) -TimeoutSec 2
+    # 2026-12-19 实测直连 Gitee ls-remote 约 2-3 秒,旧 2 秒墙钟必超时并落到陈旧离线源;放宽到 20 秒。
+    $lsp = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main')) -TimeoutSec 20
     if ($lsp.ExitCode -eq 0 -and -not $lsp.TimedOut -and $lsp.Output -match '(?m)^([0-9a-f]{40})\s+refs/heads/main\s*$') {
         $lsProbeGot = $true
         $lsSha = $Matches[1]
@@ -4910,7 +4919,7 @@ if (-not $fetchSource) {
             Log "跳过本机取源 $local(没有可用的 $pushedRef ⇒ 无法确证哪一枚是已推送基线,不取未推送的本机 main)"
             continue
         }
-        $lr = Invoke-GitWithTimeout -GitArgs @('-C', $Root, 'fetch', $local, 'main') -TimeoutSec 120
+        $lr = Invoke-GitWithTimeout -GitArgs @('-c','maintenance.auto=0','-c','gc.auto=0','-C', $Root, 'fetch', '--no-tags', $local, 'refs/heads/main') -TimeoutSec 120
         $lr.Output.Trim() | Write-Host
         if ($lr.ExitCode -eq 0 -and -not $lr.TimedOut -and -not ($lr.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
             $localMainTip = (& git -C $local rev-parse --verify --quiet 'refs/heads/main' 2>&1 | Out-String).Trim()
