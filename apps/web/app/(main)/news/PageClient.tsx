@@ -9,7 +9,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getNews, getNewsCategories, getPinnedNewsArticles } from '@ihui/api-client'
 import { useNewsFeed } from '@ihui/shared/hooks/use-news-feed'
 import { useNewsIntelligence } from '@ihui/shared/hooks/use-news-intelligence'
-import { useNewsReadIds, type NewsReadIdStorage } from '@ihui/shared/hooks/use-news-read-ids'
+import { useNewsFavorites, useNewsFavoritesFeed } from '@ihui/shared/hooks/use-news-favorites'
+import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
 import {
   buildNewsCategoryOptions,
   NEWS_PAGE_SIZE,
@@ -28,28 +29,21 @@ import { FeaturePageShell } from '@/components/layout'
 import { useTranslations } from 'next-intl'
 import { Newspaper } from 'lucide-react'
 import { unwrapNewsResult } from './helpers'
-
-/**
- * 资讯已读存储适配器(模块级单例,保证 hook 依赖引用稳定):
- * 键名/解析/幂等追加全在 @ihui/shared 的 useNewsReadIds,与 RN 消费同一份实现。
- */
-const NEWS_READ_STORAGE: NewsReadIdStorage = {
-  getItem: (key) => (typeof window === 'undefined' ? null : window.localStorage.getItem(key)),
-  setItem: (key, value) => {
-    if (typeof window !== 'undefined') window.localStorage.setItem(key, value)
-  },
-}
+import { NEWS_WEB_STORAGE } from './news-storage'
 
 export default function NewsPageClient() {
   const t = useTranslations('news')
   const queryClient = useQueryClient()
   // 搜索输入 / 300ms 防抖 / 回车立即生效 / 分类筛选 / 请求参数构造全部来自跨端共享 hook,
   // 与 RN NewsScreen 是同一份实现(页面内不再手写第二套防抖或查询串拼接)。
+  const td = useTranslations('newsDesk')
   const feed = useNewsFeed()
   const desk = useNewsIntelligence()
   const [deskView, setDeskView] = React.useState<NewsDeskView>('feed')
-  // 已读状态与 RN NewsScreen 共用同一个 useNewsReadIds(localStorage / AsyncStorage 只换适配器)
-  const { readIds, markRead } = useNewsReadIds(NEWS_READ_STORAGE)
+  // 已读/收藏状态与 RN NewsScreen 共用同一套共享 hook(localStorage / AsyncStorage 只换适配器)
+  const { readIds, markRead } = useNewsReadIds(NEWS_WEB_STORAGE)
+  const favorites = useNewsFavorites(NEWS_WEB_STORAGE)
+  const favoritesFeed = useNewsFavoritesFeed(favorites.favoriteIds)
 
   // 页码与「搜索 + 分类 + 精选 + 排序 + 主题」绑定:任一筛选条件变化当帧即回落第 1 页,
   // 不用 useEffect 事后 reset(否则会拿旧页码多打一次请求)。
@@ -158,6 +152,8 @@ export default function NewsPageClient() {
               onRetry={() => void refetch()}
               readIds={readIds}
               onItemOpen={markRead}
+              favoriteIds={favorites.favoriteIds}
+              onToggleFavorite={favorites.toggleFavorite}
             />
           </div>
         )}
@@ -170,6 +166,24 @@ export default function NewsPageClient() {
           />
         )}
         {deskView === 'daily' && <NewsDailyBoard />}
+        {deskView === 'favorites' && (
+          <NewsList
+            items={favoritesFeed.items}
+            isLoading={favoritesFeed.isLoading && favorites.favoriteIds.length > 0}
+            error={favoritesFeed.error ? new Error(td('favoritesLoadFailed')) : null}
+            page={1}
+            totalPages={1}
+            total={favoritesFeed.items.length}
+            onPageChange={() => {}}
+            onRetry={favoritesFeed.refresh}
+            readIds={readIds}
+            onItemOpen={markRead}
+            favoriteIds={favorites.favoriteIds}
+            onToggleFavorite={favorites.toggleFavorite}
+            emptyTitle={td('favoritesEmpty')}
+            emptyDescription={td('favoritesEmptyHint')}
+          />
+        )}
       </div>
     </FeaturePageShell>
   )

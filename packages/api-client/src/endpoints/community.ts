@@ -329,6 +329,13 @@ export async function getNews(query: NewsListQuery = {}): Promise<ApiResult<Page
   return fetchApi<PageData<News>>(`/news/articles${buildQs(query)}`)
 }
 
+/** 批量取回收藏的资讯(公开端点;ids 去重由服务端负责,最多 100 条) */
+export async function getNewsFavorites(
+  ids: readonly string[],
+): Promise<ApiResult<PageData<News>>> {
+  return fetchApi<PageData<News>>(`/news/articles/favorites${buildQs({ ids: ids.join(',') })}`)
+}
+
 /**
  * 资讯详情唯一出口:`GET /news/articles/:id` 回 `{ article }`(apps/api/src/routes/news.ts
  * `success({ article: row })`)。2026-12-19 起返回类型收紧为真实裸行 `NewsDetailRow`;

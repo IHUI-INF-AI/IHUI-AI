@@ -6,12 +6,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getNewsById } from '@ihui/api-client'
-import { normalizeNewsArticleDetail } from '@ihui/shared/news'
+import { useNewsFavorites } from '@ihui/shared/hooks/use-news-favorites'
+import { normalizeNewsArticleDetail, normalizeNewsStoryContext } from '@ihui/shared/news'
+import type { NewsStoryContextView } from '@ihui/types'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { NewsArticleScreen as SharedNewsArticleScreen, type NewsArticleItem } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { NEWS_LOCAL_STORAGE } from '../lib/news-storage'
 
 type Route = RouteProp<RootStackParamList, 'NewsArticle'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -33,8 +36,10 @@ export function NewsArticleScreen() {
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
   const { id } = route.params
+  const favorites = useNewsFavorites(NEWS_LOCAL_STORAGE)
 
   const [article, setArticle] = useState<NewsArticleItem | null>(null)
+  const [story, setStory] = useState<NewsStoryContextView | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -45,12 +50,15 @@ export function NewsArticleScreen() {
       const res = await getNewsById(id)
       if (!res.success) {
         setArticle(null)
+        setStory(null)
         setError(apiFailureToText(res, t('news.loadFailed')))
         return
       }
       setArticle(normalizeNewsArticleDetail(res.data?.article))
+      setStory(normalizeNewsStoryContext(res.data?.story))
     } catch {
       setArticle(null)
+      setStory(null)
       setError(t('news.loadFailed'))
     } finally {
       setLoading(false)
@@ -70,6 +78,10 @@ export function NewsArticleScreen() {
       onBack={() => navigation.goBack()}
       onRetry={() => void load()}
       colorScheme={resolvedTheme}
+      story={story}
+      onOpenArticle={(articleId) => navigation.replace('NewsArticle', { id: articleId })}
+      favorite={favorites.favoriteIds.includes(id)}
+      onToggleFavorite={() => favorites.toggleFavorite(id)}
     />
   )
 }

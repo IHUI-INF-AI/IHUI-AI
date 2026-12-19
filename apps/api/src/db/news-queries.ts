@@ -155,6 +155,26 @@ export async function findPublishedArticles(opts: {
   return { list, total: totalRows[0]?.count ?? 0, page: opts.page, pageSize: opts.pageSize }
 }
 
+/** 按 id 批量取回已发布资讯(用于本地收藏列表;按发布时间倒序,最多 100 条) */
+export async function findPublishedArticlesByIds(ids: readonly string[]): Promise<ArticleWithCategory[]> {
+  const unique = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean))).slice(0, 100)
+  if (unique.length === 0) return []
+  const rows = await db
+    .select({ article: newsArticles, categoryName: newsCategories.name })
+    .from(newsArticles)
+    .leftJoin(newsCategories, eq(newsArticles.categoryId, newsCategories.id))
+    .where(
+      and(
+        inArray(newsArticles.id, unique),
+        eq(newsArticles.isPublished, true),
+        eq(newsArticles.status, 1),
+      ),
+    )
+    .orderBy(desc(newsArticles.publishedAt), desc(newsArticles.createdAt))
+    .limit(100)
+  return rows.map((r) => ({ ...r.article, categoryName: r.categoryName }))
+}
+
 export type HotTopicWithArticle = NewsHotTopic & {
   articleId: string | null
   articleSummary: string | null

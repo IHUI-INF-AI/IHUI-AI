@@ -20,8 +20,9 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { htmlToParagraphs } from '../agreement/agreement-type'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { NewsArticleInsightPanel, NewsStoryTracePanel } from './NewsIntelPanels'
 
-import { cardSurface, AppImage } from '@ihui/ui-native'
+import { Button, cardSurface, AppImage } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 export type { NewsArticleItem, NewsArticleScreenProps }
 
@@ -71,6 +72,10 @@ export function NewsArticleScreen({
   onBack,
   onRetry,
   colorScheme = 'light',
+  story = null,
+  onOpenArticle,
+  favorite = false,
+  onToggleFavorite,
 }: NewsArticleScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -162,14 +167,17 @@ export function NewsArticleScreen({
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{article.title}</Text>
         {article.summary ? <Text style={styles.summary}>{article.summary}</Text> : null}
+        <NewsArticleInsightPanel article={article} t={t} colorScheme={colorScheme} />
 
         <View style={styles.metaRow}>
           {article.authorName ? <Text style={styles.author}>{article.authorName}</Text> : null}
-          {article.publishedAt ? (
+          {article.publishedAt || article.originalPublishedAt ? (
             <View style={styles.metaInline}>
               <Calendar size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>
-                {t('news.publishedAt', { date: formatDateYmd(article.publishedAt) })}
+                {t('news.publishedAt', {
+                  date: formatDateYmd(article.originalPublishedAt ?? article.publishedAt ?? ''),
+                })}
               </Text>
             </View>
           ) : null}
@@ -179,6 +187,29 @@ export function NewsArticleScreen({
               {t('news.viewCount', { count: article.viewCount ?? 0 })}
             </Text>
           </View>
+          {onToggleFavorite ? (
+            <Button
+              variant={favorite ? 'tertiary' : 'secondary'}
+              size="mini"
+              onPress={onToggleFavorite}
+              accessibilityRole="button"
+              accessibilityState={{ selected: favorite }}
+              accessibilityLabel={
+                favorite ? t('newsDesk.favoriteCancel') : t('newsDesk.favoriteAdd')
+              }
+              testID="news-article-favorite"
+            >
+              <Bookmark
+                size={ICON_SIZES.xs}
+                color={favorite ? tk.brandAccent.deep : tk.text.primary}
+                fill={favorite ? tk.brandAccent.deep : 'none'}
+                strokeWidth={2}
+              />
+              <Text style={[styles.favoriteText, favorite ? styles.favoriteTextActive : null]}>
+                {favorite ? t('newsDesk.favoriteSaved') : t('newsDesk.favoriteAdd')}
+              </Text>
+            </Button>
+          ) : null}
         </View>
 
         {hasInteraction ? (
@@ -219,6 +250,15 @@ export function NewsArticleScreen({
             <Text style={styles.contentEmpty}>{t('news.emptyContent')}</Text>
           )}
         </View>
+
+        {story ? (
+          <NewsStoryTracePanel
+            story={story}
+            t={t}
+            onOpenArticle={onOpenArticle}
+            colorScheme={colorScheme}
+          />
+        ) : null}
 
         {tags.length > 0 ? (
           <View style={styles.tagRow}>
@@ -281,6 +321,15 @@ function createStyles(tk: AppThemeTokens) {
     metaText: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
+    },
+    favoriteText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+    favoriteTextActive: {
+      color: tk.brandAccent.deep,
     },
     statRow: {
       marginTop: rnSpacing.sm,

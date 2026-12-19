@@ -45,6 +45,36 @@ export interface NewsArticleItem {
   favoriteCount?: number | null
   /** 评论数(同上) */
   commentCount?: number | null
+  /** 情报层(2026-12-19) */
+  aiScore?: number | null
+  recommendReason?: string | null
+  sourceUrl?: string | null
+  originalTitle?: string | null
+  originalPublishedAt?: string | null
+  isSelected?: boolean
+  storyPublicId?: string | null
+  topicTags?: string[]
+}
+
+/** 事件脉络展示契约(与 @ihui/shared/news NewsStoryContext 结构一致,仅作屏 props) */
+export interface NewsStoryContextView {
+  publicId: string
+  hot: {
+    rank: number
+    sourceCount: number
+    signalCount: number
+    participantCount: number
+    sourceNames: string[]
+    latestAt: string | null
+  } | null
+  coverage: {
+    id: string
+    title: string
+    sourceName: string | null
+    sourceUrl: string | null
+    aiScore: number | null
+    publishedAt: string | null
+  }[]
 }
 
 /**
@@ -64,5 +94,13 @@ export interface NewsArticleScreenProps {
   /** 错误态重试 / 不存在时重新拉取 */
   onRetry: () => void
   colorScheme?: 'light' | 'dark'
+  /** 事件脉络(同一事件的多源报道聚合);没有则整块不渲染 */
+  story?: NewsStoryContextView | null
+  /** 点击事件脉络里的其他报道,由宿主注入跳转 */
+  onOpenArticle?: (id: string) => void
+  /** 当前用户是否已收藏该文章(本地收藏,与 Web 同一份 useNewsFavorites 口径) */
+  favorite?: boolean
+  /** 切换收藏;缺省不渲染收藏按钮 */
+  onToggleFavorite?: () => void
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

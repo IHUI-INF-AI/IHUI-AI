@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
+import { Bookmark } from 'lucide-react-native'
 import {
   FlatList,
   StyleSheet,
@@ -14,7 +15,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleListItem, ArticleListScreenProps } from '../../types'
 
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -30,7 +31,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeTextStyle, badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Button, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
 
@@ -129,6 +130,12 @@ export function ArticleListScreen({
   contentBottomPadding = 12,
   contentTopPadding = 0,
   noMore = false,
+  listHeader,
+  favoriteIds,
+  onToggleFavorite,
+  emptyTitle,
+  emptyDesc,
+  hideEmptyAction = false,
 }: ArticleListScreenProps) {
   assertRequiredPort('onToast', onToast)
 
@@ -142,6 +149,8 @@ export function ArticleListScreen({
 
   /** 已读集合(显式 props 注入,屏内不碰任何平台存储) */
   const readSet = useMemo(() => new Set(readIds ?? []), [readIds])
+  /** 收藏集合(显式 props 注入,与 Web 同一份 useNewsFavorites 口径) */
+  const favoriteSet = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds])
   /** 置顶条目:列表里剔除同 id,避免置顶重复出现 */
   const pinned = pinnedItem && pinnedItem.id ? pinnedItem : null
   const listData = useMemo(
@@ -152,6 +161,31 @@ export function ArticleListScreen({
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setShowTopBtn(e.nativeEvent.contentOffset.y > 200)
   }
+  const renderFavoriteButton = (item: ArticleListItem) => {
+    if (!onToggleFavorite) return null
+    const favorited = favoriteSet.has(item.id)
+    const label = favorited ? t('newsDesk.favoriteCancel') : t('newsDesk.favoriteAdd')
+    return (
+      <Button
+        variant="icon-muted"
+        size="icon-xs"
+        hitSlop={6}
+        onPress={() => onToggleFavorite(item)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}：${item.title}`}
+        accessibilityState={{ selected: favorited }}
+        testID={`article-favorite-${item.id}`}
+      >
+        <Bookmark
+          size={ICON_SIZES.md}
+          color={favorited ? tk.brandAccent.deep : tk.text.medium}
+          fill={favorited ? tk.brandAccent.deep : 'none'}
+          strokeWidth={2}
+        />
+      </Button>
+    )
+  }
+
 
   return (
     <PageShell
@@ -232,31 +266,39 @@ export function ArticleListScreen({
             scrollEventThrottle={16}
             ref={(ref: unknown) => onListRef?.(ref)}
             ListHeaderComponent={
-              pinned ? (
-                <PressableCard
-                  style={styles.pinnedCard}
-                  onPress={() => onPressItem(pinned)}
-                  colorScheme={colorScheme}
-                >
-                  <View style={styles.pinnedBadge}>
-                    <Text style={styles.pinnedBadgeText}>{t('news.pinned')}</Text>
-                  </View>
-                  <Text style={styles.pinnedTitle} numberOfLines={2}>
-                    {pinned.title}
-                  </Text>
-                  {pinned.summary ? (
-                    <Text style={styles.summary} numberOfLines={2}>
-                      {pinned.summary}
-                    </Text>
+              listHeader || pinned ? (
+                <View>
+                  {listHeader}
+                  {pinned ? (
+                    <PressableCard
+                      style={styles.pinnedCard}
+                      onPress={() => onPressItem(pinned)}
+                      colorScheme={colorScheme}
+                    >
+                      <View style={styles.pinnedBadge}>
+                        <Text style={styles.pinnedBadgeText}>{t('news.pinned')}</Text>
+                      </View>
+                      <Text style={styles.pinnedTitle} numberOfLines={2}>
+                        {pinned.title}
+                      </Text>
+                      {pinned.summary ? (
+                        <Text style={styles.summary} numberOfLines={2}>
+                          {pinned.summary}
+                        </Text>
+                      ) : null}
+                      <View style={styles.metaRow}>
+                        <Text style={styles.author}>{pinned.author}</Text>
+                        <View style={styles.metaTrailing}>
+                          <Text style={styles.meta}>
+                            {t('articleList.views')} {pinned.views} ·{' '}
+                            {formatArticleDate(pinned.publishedAt)}
+                          </Text>
+                          {renderFavoriteButton(pinned)}
+                        </View>
+                      </View>
+                    </PressableCard>
                   ) : null}
-                  <View style={styles.metaRow}>
-                    <Text style={styles.author}>{pinned.author}</Text>
-                    <Text style={styles.meta}>
-                      {t('articleList.views')} {pinned.views} ·{' '}
-                      {formatArticleDate(pinned.publishedAt)}
-                    </Text>
-                  </View>
-                </PressableCard>
+                </View>
               ) : null
             }
             ListFooterComponent={
@@ -274,9 +316,10 @@ export function ArticleListScreen({
             ListEmptyComponent={
               /* P2 修复:空状态添加引导文字 + 刷新按钮 */
               <EmptyState
-                title={t('articleList.empty')}
-                actionLabel={t('common.retry')}
-                onAction={onRefresh}
+                title={emptyTitle ?? t('articleList.empty')}
+                desc={emptyDesc}
+                actionLabel={hideEmptyAction ? undefined : t('common.retry')}
+                onAction={hideEmptyAction ? undefined : onRefresh}
                 colorScheme={colorScheme}
               />
             }
@@ -288,6 +331,22 @@ export function ArticleListScreen({
                   onPress={() => onPressItem(item)}
                   colorScheme={colorScheme}
                 >
+                  {item.isSelected || typeof item.aiScore === 'number' ? (
+                    <View style={styles.intelRow}>
+                      {item.isSelected ? (
+                        <View style={styles.selectedBadge}>
+                          <Text style={styles.selectedBadgeText}>{t('newsDesk.selected')}</Text>
+                        </View>
+                      ) : null}
+                      {typeof item.aiScore === 'number' ? (
+                        <View style={styles.scoreBadge}>
+                          <Text style={styles.scoreBadgeText}>
+                            {t('newsDesk.aiScore')} {item.aiScore}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
                   <View style={styles.titleRow}>
                     <Text
                       style={[styles.cardTitle, isRead ? styles.cardTitleRead : null]}
@@ -301,6 +360,14 @@ export function ArticleListScreen({
                       {item.summary}
                     </Text>
                   ) : null}
+                  {item.recommendReason ? (
+                    <View style={styles.reasonRow}>
+                      <Text style={styles.reasonLabel}>{t('newsDesk.recommendReason')}</Text>
+                      <Text style={styles.reasonText} numberOfLines={3}>
+                        {item.recommendReason}
+                      </Text>
+                    </View>
+                  ) : null}
                   {item.category ? (
                     <View style={styles.categoryBadge}>
                       <Text style={styles.categoryBadgeText}>{item.category}</Text>
@@ -308,9 +375,12 @@ export function ArticleListScreen({
                   ) : null}
                   <View style={styles.metaRow}>
                     <Text style={styles.author}>{item.author}</Text>
-                    <Text style={styles.meta}>
-                      {t('articleList.views')} {item.views} · {formatArticleDate(item.publishedAt)}
-                    </Text>
+                    <View style={styles.metaTrailing}>
+                      <Text style={styles.meta}>
+                        {t('articleList.views')} {item.views} · {formatArticleDate(item.publishedAt)}
+                      </Text>
+                      {renderFavoriteButton(item)}
+                    </View>
                   </View>
                   {item.source ? <Text style={styles.sourceText}>{item.source}</Text> : null}
                 </PressableCard>
@@ -378,6 +448,50 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    intelRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginBottom: rnSpacing.sm,
+    },
+    selectedBadge: {
+      ...badgeBox,
+      backgroundColor: tk.brandAccent.deep,
+    },
+    selectedBadgeText: {
+      ...badgeTextStyle,
+      color: tk.brandAccent.foreground,
+    },
+    scoreBadge: {
+      ...badgeBox,
+      backgroundColor: tk.surface.muted,
+    },
+    scoreBadgeText: {
+      ...badgeTextStyle,
+      color: tk.brandAccent.deep,
+    },
+    reasonRow: {
+      marginTop: rnSpacing.sm,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.xs,
+      padding: rnSpacing.sm,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: tk.surface.muted,
+    },
+    reasonLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brandAccent.deep,
+    },
+    reasonText: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     cardRead: { opacity: 0.55 },
     cardTitleRead: { color: tk.text.secondary },
     summary: {
@@ -421,6 +535,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
+    },
+    metaTrailing: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
     },
     author: {
       fontSize: rnType.caption.size,

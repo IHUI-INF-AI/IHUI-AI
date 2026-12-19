@@ -423,6 +423,14 @@ export type {
 } from './features/lecturer/LecturerProfileScreen'
 export { NewsArticleScreen } from './features/news/NewsArticleScreen'
 export type { NewsArticleItem, NewsArticleScreenProps } from './features/news/NewsArticleScreen'
+export { NewsDeskHeader } from './features/news/NewsDeskHeader'
+export type { NewsDeskHeaderProps, NewsDeskView } from './features/news/NewsDeskHeader'
+export { NewsHotBoard } from './features/news/NewsHotBoard'
+export { NewsDailyBoard } from './features/news/NewsDailyBoard'
+export {
+  NewsArticleInsightPanel,
+  NewsStoryTracePanel,
+} from './features/news/NewsIntelPanels'
 export { NewsCategoryScreen } from './features/news/NewsCategoryScreen'
 export type {
   NewsCategoryArticle,

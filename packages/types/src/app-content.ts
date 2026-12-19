@@ -61,14 +61,18 @@ export interface ArticleListItem {
   source?: string
   /** 是否置顶(资讯域;置顶卡优先取此条) */
   pinned?: boolean
-  /** 智能评分/推荐理由/精选标记(资讯域;可为空) */
-  aiScore?: number | null
-  recommendReason?: string | null
+  /** 情报层(2026-12-19):AI 评分 0-100,@ihui/shared/news toArticleListItem 统一映射 */
+  aiScore?: number
+  /** 情报层:推荐理由 */
+  recommendReason?: string
+  /** 情报层:是否精选 */
   isSelected?: boolean
-  /** 原文地址/专题公开编号/话题标签(资讯域;可为空) */
-  sourceUrl?: string | null
-  storyPublicId?: string | null
+  /** 情报层:原文链接 */
+  sourceUrl?: string
+  /** 情报层:主题标签 slug */
   topicTags?: string[]
+  /** 情报层:多源事件 id */
+  storyPublicId?: string
 }
 
 /** ArticleList 屏 props
@@ -116,6 +120,17 @@ export interface ArticleListScreenProps extends ListPaginationProps {
   noMore?: boolean
   /** 屏内自身的「重试」入口(端口注入;页面等价于相对屏的 retry) */
   onRetry?: () => void
+  /** 列表头部附加内容(如资讯情报台头版),渲染在置顶卡之前 */
+  listHeader?: ReactNode
+  /** 已收藏文章 id(2026-12-20):与 Web 共用 useNewsFavorites 同一份本地收藏口径 */
+  favoriteIds?: ReadonlyArray<string>
+  /** 切换单条文章收藏态;缺省不渲染收藏按钮 */
+  onToggleFavorite?: (item: ArticleListItem) => void
+  /** 空态定制(资讯收藏视图用);缺省沿用 articleList.empty */
+  emptyTitle?: string
+  emptyDesc?: string
+  /** 空态隐藏重试按钮(收藏为空不是加载失败,不需要重试) */
+  hideEmptyAction?: boolean
 }
 
 /** 公告列表项(平台注入,字段对齐 mobile-rn AnnouncementScreen Announcement) */

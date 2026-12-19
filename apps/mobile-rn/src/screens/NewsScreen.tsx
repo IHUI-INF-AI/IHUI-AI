@@ -36,7 +36,10 @@ import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { useNewsFeed } from '@ihui/shared/hooks/use-news-feed'
+import { useNewsIntelligence } from '@ihui/shared/hooks/use-news-intelligence'
+import { useNewsFavorites, useNewsFavoritesFeed } from '@ihui/shared/hooks/use-news-favorites'
 import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
 import {
   buildNewsCategoryOptions,
@@ -56,19 +59,17 @@ import {
   ArticleListScreen as SharedArticleListScreen,
   BarHaloBlurTarget,
   CategoryMenu,
+  NewsDailyBoard,
+  NewsDeskHeader,
+  NewsHotBoard,
+  type NewsDeskView,
 } from '@ihui/rn-app'
 import type { ArticleListItem, CategoryItem } from '@ihui/types'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
+import { NEWS_LOCAL_STORAGE } from '../lib/news-storage'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-
-/** 资讯已读存储适配器(模块级单例):键名/解析/幂等追加全在共享 useNewsReadIds,与 Web 同一份实现 */
-const NEWS_READ_STORAGE = {
-  getItem: (key: string) => AsyncStorage.getItem(key),
-  setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
-}
 
 /**
  * 资讯条目分页不再在本文件声明形状:`getNews`(@ihui/api-client)的返回面就是
@@ -107,8 +108,18 @@ export default function NewsScreenWrapper() {
   /** 列表状态(items/loading/refreshing/loadingMore/error/page/hasMore)统一由 usePaginatedList 持有 */
   /** 搜索输入 / 防抖生效词 / 分类筛选 / 请求参数:与 Web 资讯页共用同一个跨端状态 hook */
   const feed = useNewsFeed()
-  /** 已读 id(显式注入共享屏,屏内不碰存储;本端适配器落 AsyncStorage,与 Web 共用 useNewsReadIds) */
-  const { readIds, markRead } = useNewsReadIds(NEWS_READ_STORAGE)
+  /** 资讯情报台(统计/热点/日报):跨端共享 Hook,Web /news 同一份取数与归一 */
+  const intel = useNewsIntelligence()
+  const [deskView, setDeskView] = useState<NewsDeskView>('feed')
+  /** 已读/收藏 id(显式注入共享屏,屏内不碰存储;本端适配器落 AsyncStorage,与 Web 共用同一套共享 hook) */
+  const { readIds, markRead } = useNewsReadIds(NEWS_LOCAL_STORAGE)
+  const favorites = useNewsFavorites(NEWS_LOCAL_STORAGE)
+  /** 仅进入「我的收藏」视图才按收藏 id 批量拉文章(平时不额外消耗接口) */
+  const favoriteFeedIds = useMemo(
+    () => (deskView === 'favorites' ? favorites.favoriteIds : []),
+    [deskView, favorites.favoriteIds],
+  )
+  const favoritesFeed = useNewsFavoritesFeed(favoriteFeedIds)
   /** 分类选项数据源:`news_categories` 表实回(「全部」由 buildNewsCategoryOptions 统一合成在最前) */
   const [categories, setCategories] = useState<readonly NewsNormalizedCategory[]>([])
   /** 置顶资讯(只认 /api/news/articles/pinned 实回,与 Web 侧栏同源) */
@@ -368,18 +379,56 @@ export default function NewsScreenWrapper() {
     return hit ? toArticleListItem(hit, { anonymousAuthor: t('news.anonAuthor') }) : null
   }, [pinnedArticles, t])
 
+  /** 收藏条目:共享 hook 回传的已发布文章 → 共享文章列表项(与资讯流同一转换函数) */
+  const favoriteItems = useMemo<ArticleListItem[]>(
+    () =>
+      favoritesFeed.items.map((article) =>
+        toArticleListItem(article, { anonymousAuthor: t('news.anonAuthor') }),
+      ),
+    [favoritesFeed.items, t],
+  )
+
   /** 返回顶部(对齐 Uniapp backToTop → pageScrollTo,RN 端用列表 ref scrollToOffset) */
   const handleBackToTop = useCallback(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: true })
   }, [])
 
+  const deskHeader = (
+    <NewsDeskHeader
+      t={t}
+      colorScheme={resolvedTheme}
+      intel={intel.data}
+      view={deskView}
+      onChangeView={setDeskView}
+      onlySelected={feed.onlySelected}
+      onToggleSelected={() => feed.setOnlySelected(!feed.onlySelected)}
+      sort={feed.sort}
+      onToggleSort={() => feed.setSort(feed.sort === 'score' ? 'latest' : 'score')}
+      topic={feed.topic || null}
+      onSelectTopic={feed.selectTopic}
+    />
+  )
+
+  const handleOpenArticle = useCallback(
+    (id: string) => {
+      rootNav?.navigate('NewsArticle', { id })
+    },
+    [rootNav],
+  )
+
+  const refreshNewsAndIntel = useCallback(() => {
+    list.refresh()
+    intel.refresh()
+  }, [list, intel])
+
   return (
     <View style={styles.container}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
       <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={StyleSheet.absoluteFill}>
-        <SharedArticleListScreen
-          t={t}
-          onRetry={list.refresh}
+        {deskView === 'feed' ? (
+          <SharedArticleListScreen
+            t={t}
+            onRetry={refreshNewsAndIntel}
           onToast={(msg) => showFloat(msg, 'error')}
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
           items={list.items}
@@ -395,9 +444,11 @@ export default function NewsScreenWrapper() {
           onSelectCategory={feed.selectCategory}
           pinnedItem={pinnedItem}
           readIds={readIds}
-          onRefresh={list.refresh}
+          onRefresh={refreshNewsAndIntel}
           onEndReached={list.loadMore}
           onPressItem={handleItemClick}
+          favoriteIds={favorites.favoriteIds}
+          onToggleFavorite={(item) => favorites.toggleFavorite(String(item.id))}
           onBack={() => navigation.goBack()}
           showBackTop={true}
           onBackToTop={handleBackToTop}
@@ -408,7 +459,57 @@ export default function NewsScreenWrapper() {
           contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
           contentBottomPadding={tabBarScrollReserve(insets.bottom)}
           noMore={!list.hasMore}
-        />
+          listHeader={deskHeader}
+          />
+        ) : deskView === 'favorites' ? (
+          <SharedArticleListScreen
+            t={t}
+            onRetry={favoritesFeed.refresh}
+            onToast={(msg) => showFloat(msg, 'error')}
+            colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+            items={favoriteItems}
+            loading={favoritesFeed.isLoading}
+            refreshing={false}
+            error={favoritesFeed.error ? t('newsDesk.favoritesLoadFailed') : ''}
+            onRefresh={favoritesFeed.refresh}
+            onPressItem={handleItemClick}
+            onBack={() => navigation.goBack()}
+            readIds={readIds}
+            favoriteIds={favorites.favoriteIds}
+            onToggleFavorite={(item) => favorites.toggleFavorite(String(item.id))}
+            showBackTop={true}
+            onBackToTop={handleBackToTop}
+            hideHeader
+            contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
+            contentBottomPadding={tabBarScrollReserve(insets.bottom)}
+            listHeader={deskHeader}
+            emptyTitle={t('newsDesk.favoritesEmpty')}
+            emptyDesc={t('newsDesk.favoritesEmptyHint')}
+            hideEmptyAction
+          />
+        ) : (
+          <View
+            style={[
+              styles.boardWrap,
+              {
+                paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+                paddingBottom: tabBarScrollReserve(insets.bottom),
+              },
+            ]}
+          >
+            {deskView === 'hot' ? (
+              <NewsHotBoard
+                t={t}
+                colorScheme={resolvedTheme}
+                topics={intel.data.hotTopics}
+                onOpenArticle={handleOpenArticle}
+                header={deskHeader}
+              />
+            ) : (
+              <NewsDailyBoard t={t} colorScheme={resolvedTheme} header={deskHeader} />
+            )}
+          </View>
+        )}
         <FloatBox
           visible={floatBox.visible}
           type={floatBox.type}
@@ -466,6 +567,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: tokens.surface.bg,
+  } as ViewStyle,
+  boardWrap: {
+    flex: 1,
+    paddingHorizontal: rnSpacingFor.pagePadX,
   } as ViewStyle,
 })
 

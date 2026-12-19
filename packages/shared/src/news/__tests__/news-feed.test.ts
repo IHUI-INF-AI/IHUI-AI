@@ -7,6 +7,7 @@ import {
   buildNewsCategoryOptions,
   isNewsPinned,
   NEWS_ALL_CATEGORY_ID,
+  NEWS_FAVORITE_IDS_STORAGE_KEY,
   NEWS_PAGE_SIZE,
   NEWS_READ_IDS_STORAGE_KEY,
   NEWS_SEARCH_DEBOUNCE_MS,
@@ -15,12 +16,14 @@ import {
   normalizeNewsArticleList,
   normalizeNewsCategories,
   normalizeNewsSearchText,
+  parseNewsFavoriteIds,
   parseNewsReadIds,
   pickPinnedNewsArticle,
   resolveNewsCategoryFilter,
   resolveNewsSearch,
   toArticleListItem,
   toNewsCategoryArticle,
+  withNewsFavoriteId,
   withNewsReadId,
 } from '../feed'
 
@@ -30,6 +33,8 @@ describe('资讯共享模型:常量同源', () => {
     expect(NEWS_ALL_CATEGORY_ID).toBe('all')
     expect(NEWS_SEARCH_DEBOUNCE_MS).toBe(300)
     expect(NEWS_READ_IDS_STORAGE_KEY).toBe('news_read_ids')
+    expect(NEWS_FAVORITE_IDS_STORAGE_KEY).toBe('news_favorite_ids')
+    expect(NEWS_FAVORITE_IDS_STORAGE_KEY).not.toBe(NEWS_READ_IDS_STORAGE_KEY)
   })
 })
 
@@ -216,6 +221,29 @@ describe('已读集合', () => {
     expect(next).toEqual(['a'])
     expect(withNewsReadId(next, 'a')).toBe(next)
     expect(withNewsReadId(next, '')).toBe(next)
+  })
+})
+
+describe('收藏集合', () => {
+  it('脏 JSON/非数组回空表,重复 id 去重并剔除空值', () => {
+    expect(parseNewsFavoriteIds(null)).toEqual([])
+    expect(parseNewsFavoriteIds('')).toEqual([])
+    expect(parseNewsFavoriteIds('not json')).toEqual([])
+    expect(parseNewsFavoriteIds('{"a":1}')).toEqual([])
+    expect(parseNewsFavoriteIds('["a","a","",null,"b"]')).toEqual(['a', 'b'])
+  })
+
+  it('增删幂等:状态未变化时保持原引用,取消只删目标项', () => {
+    const empty: string[] = []
+    const added = withNewsFavoriteId(empty, 'a', true)
+    expect(added).toEqual(['a'])
+    expect(withNewsFavoriteId(empty, 'a', false)).toBe(empty)
+    expect(withNewsFavoriteId(added, 'a', true)).toBe(added)
+    expect(withNewsFavoriteId(added, '', true)).toBe(added)
+    const two = withNewsFavoriteId(added, 'b', true)
+    // 最近收藏排在最前(读取端按该顺序渲染,无需再倒序)
+    expect(two).toEqual(['b', 'a'])
+    expect(withNewsFavoriteId(two, 'a', false)).toEqual(['b'])
   })
 })
 

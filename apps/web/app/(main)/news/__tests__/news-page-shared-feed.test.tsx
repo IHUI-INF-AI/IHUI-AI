@@ -16,7 +16,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import NewsPageClient from '../PageClient'
@@ -67,6 +67,7 @@ const mocks = vi.hoisted(() => ({
   getNews: vi.fn(),
   getNewsCategories: vi.fn(),
   getPinnedNewsArticles: vi.fn(),
+  getNewsFavorites: vi.fn(),
 }))
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
@@ -106,6 +107,7 @@ vi.mock('@ihui/api-client', async (importOriginal) => {
     getNews: (...args: unknown[]) => mocks.getNews(...args),
     getNewsCategories: (...args: unknown[]) => mocks.getNewsCategories(...args),
     getPinnedNewsArticles: (...args: unknown[]) => mocks.getPinnedNewsArticles(...args),
+    getNewsFavorites: (...args: unknown[]) => mocks.getNewsFavorites(...args),
     getNewsIntelligence: async () => ({
       success: true,
       data: {
@@ -152,6 +154,7 @@ beforeEach(() => {
   mocks.getNewsCategories.mockReset()
   mocks.getPinnedNewsArticles.mockReset()
   mocks.getNews.mockReset()
+  mocks.getNewsFavorites.mockReset()
   window.localStorage.clear()
 
   mocks.getNewsCategories.mockResolvedValue({
@@ -288,6 +291,53 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
     // 重复点击同一篇不重复追加
     act(() => mocks.capture.list?.onItemOpen?.('a1'))
     expect(mocks.capture.list?.readIds).toEqual(['old-id', 'a1'])
+  })
+
+  it('收藏走共享 useNewsFavorites:本地持久化、收藏视图按 id 批量拉取并按收藏顺序展示', async () => {
+    window.localStorage.setItem('news_favorite_ids', JSON.stringify(['a1', 'p1']))
+    mocks.getNewsFavorites.mockResolvedValue({
+      success: true,
+      data: {
+        list: [
+          {
+            id: 'p1',
+            title: '置顶一',
+            summary: null,
+            coverImage: null,
+            authorName: '作者',
+            categoryName: 'AI',
+            viewCount: 2,
+            publishedAt: '2026-12-18T00:00:00.000Z',
+            isPinned: true,
+          },
+          {
+            id: 'a1',
+            title: '资讯一',
+            summary: '摘要',
+            coverImage: null,
+            authorName: '作者',
+            categoryName: 'AI',
+            viewCount: 5,
+            publishedAt: '2026-12-19T00:00:00.000Z',
+            isPinned: false,
+          },
+        ],
+      },
+    })
+    renderPage()
+    await waitReady()
+    await waitFor(() => expect(mocks.capture.list?.favoriteIds).toEqual(['a1', 'p1']))
+    expect(mocks.getNewsFavorites).toHaveBeenCalledWith(['a1', 'p1'])
+
+    mocks.capture.list = null
+    fireEvent.click(screen.getByRole('tab', { name: 'viewFavorites' }))
+    await waitFor(() => expect(mocks.capture.list?.items.map((item) => item.id)).toEqual(['a1', 'p1']))
+
+    act(() => mocks.capture.list?.onToggleFavorite?.('a1'))
+    await waitFor(() =>
+      expect(JSON.parse(window.localStorage.getItem('news_favorite_ids') ?? '[]')).toEqual(['p1']),
+    )
+    expect(mocks.capture.list?.favoriteIds).toEqual(['p1'])
   })
 })
 

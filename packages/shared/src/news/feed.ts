@@ -26,6 +26,8 @@ export const NEWS_ALL_CATEGORY_ID = 'all'
 export const NEWS_SEARCH_DEBOUNCE_MS = 300
 /** 已读 id 本地存储键(RN AsyncStorage / Web localStorage 同一键) */
 export const NEWS_READ_IDS_STORAGE_KEY = 'news_read_ids'
+/** 资讯收藏 id 本地存储键(RN AsyncStorage / Web localStorage 同一键;与已读状态互不干扰) */
+export const NEWS_FAVORITE_IDS_STORAGE_KEY = 'news_favorite_ids'
 
 /** 分类表裸行的最小读面(GET /api/news/categories 实回) */
 export interface NewsCategorySourceRow {
@@ -360,6 +362,39 @@ export function parseNewsReadIds(raw: string | null | undefined): string[] {
 export function withNewsReadId(prev: readonly string[], id: string): string[] {
   if (!id || prev.includes(id)) return prev as string[]
   return [...prev, id]
+}
+
+/** 解析本地收藏表(容错:非数组 / 脏 JSON 一律空表,并去重) */
+export function parseNewsFavoriteIds(raw: string | null | undefined): string[] {
+  if (!raw) return []
+  try {
+    const arr: unknown = JSON.parse(raw)
+    if (!Array.isArray(arr)) return []
+    const out: string[] = []
+    const seen = new Set<string>()
+    for (const value of arr) {
+      const id = value === undefined || value === null ? '' : String(value).trim()
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      out.push(id)
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
+/** 收藏集合增删:幂等;无需变化时返回原引用(调用方据此决定是否落盘) */
+export function withNewsFavoriteId(
+  prev: readonly string[],
+  id: string,
+  nextFavorited: boolean,
+): string[] {
+  const cleanId = id.trim()
+  if (!cleanId) return prev as string[]
+  const has = prev.includes(cleanId)
+  if (nextFavorited === has) return prev as string[]
+  return nextFavorited ? [cleanId, ...prev] : prev.filter((item) => item !== cleanId)
 }
 
 /**

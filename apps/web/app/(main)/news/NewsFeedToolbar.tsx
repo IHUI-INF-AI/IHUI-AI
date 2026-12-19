@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { findNewsTopic, NEWS_TOPIC_GROUPS } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 
-export type NewsDeskView = 'feed' | 'hot' | 'daily'
+export type NewsDeskView = 'feed' | 'hot' | 'daily' | 'favorites'
 
 interface Props {
   view: NewsDeskView
@@ -40,6 +40,7 @@ export function NewsFeedToolbar({
     { id: 'feed', label: t('viewFeed') },
     { id: 'hot', label: t('viewHot') },
     { id: 'daily', label: t('viewDaily') },
+    { id: 'favorites', label: t('viewFavorites') },
   ]
   const activeTopic = findNewsTopic(topic)
 
@@ -170,3 +171,4 @@ export function NewsFeedToolbar({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

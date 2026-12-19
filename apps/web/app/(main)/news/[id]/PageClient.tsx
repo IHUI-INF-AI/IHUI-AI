@@ -13,15 +13,17 @@ import {
   ChevronRight,
   Loader2,
   Eye,
-  Bookmark,
   Heart,
   MessageSquare,
   Newspaper,
 } from 'lucide-react'
 
 import { getNewsById } from '@ihui/api-client'
+import { useNewsFavorites } from '@ihui/shared/hooks/use-news-favorites'
 import { normalizeNewsArticleDetail, normalizeNewsStoryContext } from '@ihui/shared/news'
 import { ArticleInsightPanel } from './ArticleInsightPanel'
+import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
+import { NEWS_WEB_STORAGE } from '../news-storage'
 import { StoryTracePanel } from './StoryTracePanel'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
@@ -41,6 +43,7 @@ export default function NewsDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('news')
   const tc = useTranslations('common')
+  const { favoriteIds, toggleFavorite } = useNewsFavorites(NEWS_WEB_STORAGE)
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['news', 'article', id],
@@ -139,12 +142,18 @@ export default function NewsDetailPage() {
                     <Eye className="h-3.5 w-3.5" />
                     {t('viewCount', { count: article.viewCount })}
                   </span>
-                  {typeof favoriteCount === 'number' && (
-                    <span className="inline-flex items-center gap-1">
-                      <Bookmark className="h-3.5 w-3.5" />
-                      {favoriteCount} {t('interaction.favorite')}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <NewsFavoriteButton
+                      articleId={article.id}
+                      favorited={favoriteIds.includes(article.id)}
+                      onToggle={toggleFavorite}
+                      showLabel
+                      className="-my-1"
+                    />
+                    {typeof favoriteCount === 'number' && favoriteCount > 0 && (
+                      <span className="tabular-nums">{favoriteCount}</span>
+                    )}
+                  </span>
                   {typeof likeCount === 'number' && (
                     <span className="inline-flex items-center gap-1">
                       <Heart className="h-3.5 w-3.5" />

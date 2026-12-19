@@ -5,8 +5,9 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Eye, FileText, Pin, Sparkles } from 'lucide-react'
+import { ArrowUpRight, Bookmark, Eye, FileText, Pin, Sparkles } from 'lucide-react'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
+import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import type { NewsListArticle } from '@ihui/shared/news'
 import { NEWS_PAGE_SIZE, newsTopicLabel } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
@@ -27,6 +28,13 @@ interface Props {
   readIds?: readonly string[]
   /** 点击文章时标记已读 */
   onItemOpen?: (id: string) => void
+  /** 已收藏文章 id 列表（与 RN 共用 useNewsFavorites 同一份本地存储） */
+  favoriteIds?: readonly string[]
+  /** 切换收藏态 */
+  onToggleFavorite?: (id: string) => void
+  /** 空态标题/说明(收藏视图定制文案;不传沿用资讯流默认空态) */
+  emptyTitle?: string
+  emptyDescription?: string
 }
 
 function dayKeyOf(iso: string | null | undefined): string {
@@ -94,6 +102,10 @@ export function NewsList({
   onRetry,
   readIds = [],
   onItemOpen,
+  favoriteIds = [],
+  onToggleFavorite,
+  emptyTitle,
+  emptyDescription,
 }: Props) {
   const t = useTranslations('news')
   const tf = useTranslations('aiNewsFeed')
@@ -124,7 +136,11 @@ export function NewsList({
           retryLabel={tc('retry')}
         />
       ) : items.length === 0 ? (
-        <Empty icon={FileText} title={t('empty')} />
+        <Empty
+          icon={emptyDescription ? Bookmark : FileText}
+          title={emptyTitle ?? t('empty')}
+          description={emptyDescription}
+        />
       ) : (
         <div className="space-y-5">
           {groups.map((group, groupIdx) => (
@@ -145,8 +161,16 @@ export function NewsList({
                   return (
                     <article
                       key={item.id}
-                      className="border-t border-line-divider first:border-t-0"
+                      className="relative border-t border-line-divider first:border-t-0"
                     >
+                      {onToggleFavorite && (
+                        <NewsFavoriteButton
+                          articleId={item.id}
+                          favorited={favoriteIds.includes(item.id)}
+                          onToggle={onToggleFavorite}
+                          className="absolute right-2 top-2 z-10 bg-card/85 backdrop-blur-sm"
+                        />
+                      )}
                       <Link
                         href={`/news/${item.id}`}
                         className={cn(
@@ -297,3 +321,4 @@ export function NewsList({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -20,6 +20,7 @@ import {
   updateNewsCategory,
   deleteNewsCategory,
   findPublishedArticles,
+  findPublishedArticlesByIds,
   findAllArticles,
   findArticleById,
   createArticle,
@@ -59,6 +60,10 @@ import {
 // =============================================================================
 
 const idParamSchema = z.object({ id: z.uuid({ error: '无效的 ID' }) })
+
+const favoriteIdsQuerySchema = z.object({
+  ids: z.string().max(4096).default(''),
+})
 
 const articlesQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -436,6 +441,22 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
     return reply
       .header('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=60')
       .send(success(result))
+  })
+
+  // GET /news/articles/favorites - 按收藏 id 批量取回已发布资讯（公开；本地收藏列表跨端共用）
+  // 必须挂在 /news/articles/:id 之前，避免 favorites 被当成文章 id。
+  server.get('/news/articles/favorites', async (request, reply) => {
+    const parsed = favoriteIdsQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const ids = parsed.data.ids
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .slice(0, 100)
+    const list = await findPublishedArticlesByIds(ids)
+    return reply.header('Cache-Control', 'private, no-store').send(success({ list }))
   })
 
   // GET /news/articles/pinned - 置顶资讯列表（公开）
