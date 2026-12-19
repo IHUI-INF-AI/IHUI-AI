@@ -2,15 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 'use client'
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { AlertTriangle, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
-import { apiOrThrow as api } from '@/lib/api'
+import { apiOrThrow as api, fetchApi, fetchRaw } from '@/lib/api'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
@@ -54,7 +53,17 @@ const PORTALS: Record<
   },
 }
 
-const REASONS = ['找到工作单位转职工参保', '个人原因自愿停保', '户籍或常住地变更', '其他']
+interface StopMetaItem {
+  jobType: string
+  label: string
+  channel: 'tax' | 'hrss' | 'medical'
+  channelLabel: string
+  options: string[]
+  defaultReason: string
+  reasonRequired: boolean
+  noteHint: string
+  maxMaterials: number
+}
 
 interface StopItem {
   jobType: string
@@ -64,6 +73,33 @@ interface StopItem {
   channel: 'hrss' | 'medical'
   statusField: 'pensionStatus' | 'medicalStatus'
 }
+
+interface StopBatchResponse {
+  periodMonth: string
+  subjectName: string | null
+  status: 'succeeded' | 'partial' | 'failed'
+  succeededCount: number
+  failedCount: number
+  results: {
+    jobId: string | null
+    jobType: string
+    jobLabel: string
+    status: string
+    message: string | null
+    officialRef: string | null
+    hasEvidence: boolean
+    resultSummary?: string | null
+  }[]
+}
+
+interface RunResult {
+  status: string
+  officialRef: string | null
+  hasEvidence?: boolean
+  resultSummary?: string | null
+}
+
+const MATERIAL_EXT = ['pdf', 'png', 'jpg', 'jpeg']
 
 function todayLocal(): string {
   const d = new Date()
@@ -84,7 +120,7 @@ function itemsForProfile(profile: PersonalProfile | null): StopItem[] {
         jobType: 'flexible_hrss_stop',
         label: '灵活就业养老保险停保',
         action: '办理养老停保',
-        hint: '人社个人网厅“个体人员停保登记”：确认本人信息 → 选择停保原因和停保日期 → 提交。',
+        hint: '人社个人网厅“个体人员停保登记”：核对本人信息 → 选择停保原因和停保日期 → 保存。',
         channel: 'hrss',
         statusField: 'pensionStatus',
       },
@@ -104,7 +140,7 @@ function itemsForProfile(profile: PersonalProfile | null): StopItem[] {
         jobType: 'resident_medical_stop',
         label: '城乡居民医疗保险停保',
         action: '办理居民医保停保',
-        hint: '医保个人网厅“城乡居民停保登记”：核对信息并按页面提示上传材料后提交。',
+        hint: '医保个人网厅“城乡居民停保登记”：选择暂停原因、填写备注、上传参保材料后提交。',
         channel: 'medical',
         statusField: 'medicalStatus',
       },
@@ -124,16 +160,22 @@ export function PersonalOfficialPanel({
 }) {
   const [jobs, setJobs] = React.useState<JobRow[]>([])
   const [session, setSession] = React.useState<SessionState | null>(null)
+  const [meta, setMeta] = React.useState<StopMetaItem[]>([])
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [busyKey, setBusyKey] = React.useState<string | null>(null)
-  const [stopReason, setStopReason] = React.useState(REASONS[0])
   const [stopDate, setStopDate] = React.useState(todayLocal)
+  const [reasons, setReasons] = React.useState<Record<string, string>>({})
+  const [notes, setNotes] = React.useState<Record<string, string>>({})
+  const [materials, setMaterials] = React.useState<File[]>([])
+  const [fileInputKey, setFileInputKey] = React.useState(0)
   const [scriptFor, setScriptFor] = React.useState<string | null>(null)
   const [scriptLabel, setScriptLabel] = React.useState('')
+  const [scriptJobId, setScriptJobId] = React.useState<string | null>(null)
   const [script, setScript] = React.useState<ScriptState | null>(null)
   const [scriptLoading, setScriptLoading] = React.useState(false)
   const [confirmed, setConfirmed] = React.useState(false)
+  const [preflightLines, setPreflightLines] = React.useState<string[]>([])
   const requestId = React.useRef(0)
 
   const load = React.useCallback(async () => {
@@ -142,15 +184,24 @@ export function PersonalOfficialPanel({
     setLoading(true)
     setError(null)
     try {
-      const [jobRes, sessionRes] = await Promise.all([
+      const [jobRes, sessionRes, metaRes] = await Promise.all([
         api<{ period: string; jobs: JobRow[] }>(
           `${OFFICIAL}/jobs?period=${encodeURIComponent(period)}&scope=personal`,
         ),
         api<SessionState>(`${OFFICIAL}/session`),
+        api<{ items: StopMetaItem[] }>(`${OFFICIAL}/stop-options`),
       ])
       if (id !== requestId.current) return
       setJobs(jobRes.jobs)
       setSession(sessionRes)
+      setMeta(metaRes.items)
+      setReasons((prev) => {
+        const next = { ...prev }
+        for (const item of metaRes.items) {
+          if (!next[item.jobType]) next[item.jobType] = item.defaultReason || item.options[0] || ''
+        }
+        return next
+      })
     } catch (err) {
       if (id !== requestId.current) return
       setError(err instanceof Error ? err.message : '读取官方停保代办状态失败')
@@ -169,6 +220,61 @@ export function PersonalOfficialPanel({
   }
 
   const stopItems = React.useMemo(() => itemsForProfile(profile), [profile])
+  const metaByType = React.useMemo(
+    () => Object.fromEntries(meta.map((item) => [item.jobType, item])) as Record<string, StopMetaItem>,
+    [meta],
+  )
+  const activeStopItems = React.useMemo(
+    () => (profile ? stopItems.filter((item) => profile[item.statusField] === 'active') : []),
+    [profile, stopItems],
+  )
+
+  const uploadMaterials = async (jobId: string, files: File[]) => {
+    for (const file of files) {
+      const formData = new FormData()
+      formData.append('file', file, file.name)
+      const res = await fetchApi<{ material: { name: string } }>(
+        `${OFFICIAL}/jobs/${jobId}/material`,
+        { method: 'POST', body: formData, timeoutMs: 60_000 },
+      )
+      if (!res.success) throw new Error(res.error ?? `材料上传失败：${file.name}`)
+    }
+  }
+
+  const ensureJob = async (
+    jobType: string,
+    files: File[],
+  ): Promise<{ job: JobRow; reason: string }> => {
+    if (!profile) throw new Error('请先在上方保存参保档案')
+    if (!period) throw new Error('请先选择账期')
+    const itemMeta = metaByType[jobType]
+    const reason = reasons[jobType] ?? itemMeta?.defaultReason ?? ''
+    if (itemMeta?.reasonRequired && !reason.trim()) {
+      throw new Error(`请选择「${itemMeta.label}」的停保原因`)
+    }
+    if (itemMeta && itemMeta.maxMaterials > 0 && files.length === 0) {
+      const existing = jobs.find((job) => job.jobType === jobType && (job.materials?.length ?? 0) > 0)
+      if (!existing) {
+        const label = itemMeta.label.replace(/（.*）/, '')
+        throw new Error(`${label}按官方要求需上传参保材料（如身份证件、参保登记表），请先选择材料文件`)
+      }
+    }
+    const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
+      method: 'POST',
+      body: JSON.stringify({
+        periodMonth: period,
+        jobType,
+        profileId: profile.id,
+        stopReason: reason.trim() || undefined,
+        stopNote: notes[jobType]?.trim() || undefined,
+        stopDate,
+      }),
+    })
+    if (files.length > 0 && !(created.job.materials?.length ?? 0)) {
+      await uploadMaterials(created.job.id, files)
+    }
+    return { job: created.job, reason }
+  }
 
   const createAndRunStop = async (jobType: string) => {
     if (busyKey) return
@@ -185,24 +291,17 @@ export function PersonalOfficialPanel({
       return
     }
     const item = stopItems.find((entry) => entry.jobType === jobType)
+    const fileList = [...materials]
     setBusyKey(`${jobType}:${profile.id}`)
     try {
-      const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
-        method: 'POST',
-        body: JSON.stringify({
-          periodMonth: period,
-          jobType,
-          profileId: profile.id,
-          stopReason,
-          stopDate,
-        }),
-      })
-      const result = await api<{ status: string; officialRef: string | null }>(
-        `${OFFICIAL}/jobs/${created.job.id}/run`,
-        { method: 'POST' },
-      )
+      const { job } = await ensureJob(jobType, fileList)
+      if (fileList.length > 0) {
+        setMaterials([])
+        setFileInputKey((key) => key + 1)
+      }
+      const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
-        `「${item?.label ?? '停保'}」已完成，官方编号：${result.officialRef ?? '—'}`,
+        `「${item?.label ?? '停保'}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
       )
       await load()
       await onChanged?.()
@@ -215,16 +314,90 @@ export function PersonalOfficialPanel({
     }
   }
 
+  const runAllStops = async () => {
+    if (busyKey || !profile) return
+    if (!profile.insuredIdCard?.trim()) {
+      toast.error('参保档案缺少身份证号，请先在上方补全并保存')
+      return
+    }
+    if (!stopDate) {
+      toast.error('请选择停保日期')
+      return
+    }
+    if (!activeStopItems.length) {
+      toast.error('当前没有在缴险种需要停保')
+      return
+    }
+    const fileList = [...materials]
+    for (const item of activeStopItems) {
+      const itemMeta = metaByType[item.jobType]
+      if (itemMeta?.reasonRequired && !(reasons[item.jobType] ?? '').trim()) {
+        toast.error(`请选择「${itemMeta.label}」的停保原因`)
+        return
+      }
+    }
+    const items = activeStopItems.map((item) => ({
+      jobType: item.jobType,
+      stopReason: (reasons[item.jobType] ?? metaByType[item.jobType]?.defaultReason ?? '').trim() || undefined,
+      stopNote: notes[item.jobType]?.trim() || undefined,
+    }))
+    setBusyKey(`all:${profile.id}`)
+    try {
+      // 材料必须先挂到对应任务上,批处理只负责建任务并依次在官方页面执行
+      if (fileList.length > 0) {
+        for (const item of activeStopItems) {
+          const itemMeta = metaByType[item.jobType]
+          if (itemMeta?.reasonRequired && !(reasons[item.jobType] ?? '').trim()) {
+            throw new Error(`请选择「${itemMeta.label}」的停保原因`)
+          }
+          if ((itemMeta?.maxMaterials ?? 0) > 0) {
+            await ensureJob(item.jobType, fileList)
+          }
+        }
+        setMaterials([])
+        setFileInputKey((key) => key + 1)
+      }
+      const res = await api<StopBatchResponse>(`${OFFICIAL}/stops/run-all`, {
+        method: 'POST',
+        body: JSON.stringify({
+          periodMonth: period,
+          profileId: profile.id,
+          stopDate,
+          items,
+        }),
+      })
+      const lines = res.results
+        .map((entry) => {
+          const copy = STATUS_COPY[entry.status] ?? FALLBACK_STATUS
+          return `${entry.jobLabel}：${copy.label}${entry.message ? `（${entry.message}）` : ''}`
+        })
+        .join('；')
+      if (res.status === 'succeeded') toast.success(`全部停保已完成：${lines}`)
+      else toast.error(`停保结果：${lines}`)
+      await load()
+      await onChanged?.()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '一键停保没有完成')
+      await load()
+      await onChanged?.()
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
   const runExisting = async (job: JobRow) => {
     if (busyKey) return
     setBusyKey(job.id)
     try {
-      const result = await api<{ status: string; officialRef: string | null }>(
-        `${OFFICIAL}/jobs/${job.id}/run`,
-        { method: 'POST' },
-      )
+      const fileList = [...materials]
+      if (fileList.length > 0 && !(job.materials?.length ?? 0)) {
+        await uploadMaterials(job.id, fileList)
+        setMaterials([])
+        setFileInputKey((key) => key + 1)
+      }
+      const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
-        `「${job.jobLabel}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}`,
+        `「${job.jobLabel}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
       )
       await load()
       await onChanged?.()
@@ -237,10 +410,30 @@ export function PersonalOfficialPanel({
     }
   }
 
-  const loadScript = async (jobType: string, label: string) => {
+  const downloadEvidence = async (job: JobRow) => {
+    try {
+      const blob = await fetchRaw(`${OFFICIAL}/jobs/${job.id}/evidence`)
+      const ext = blob.type.includes('png') ? 'png' : 'pdf'
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `社保-${job.periodMonth}-${job.jobLabel}.${ext}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      toast.success('官方凭据已下载')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '下载官方凭据失败')
+    }
+  }
+
+  const loadScript = async (jobType: string, label: string, jobId: string) => {
     setScriptFor(jobType)
     setScriptLabel(label)
+    setScriptJobId(jobId)
     setConfirmed(false)
+    setPreflightLines([])
     setScript(null)
     setScriptLoading(true)
     try {
@@ -252,6 +445,38 @@ export function PersonalOfficialPanel({
       toast.error(err instanceof Error ? err.message : '读取步骤脚本失败')
     } finally {
       setScriptLoading(false)
+    }
+  }
+
+  const preflightAndCalibrate = async () => {
+    if (!scriptFor || !script || !scriptJobId) return
+    setBusyKey(`preflight:${scriptJobId}`)
+    setPreflightLines([])
+    try {
+      const res = await api<{
+        ok: boolean
+        logLines: string[]
+        stoppedBeforeCommit: { index: number; text: string } | null
+      }>(`${OFFICIAL}/jobs/${scriptJobId}/preflight`, { method: 'POST' })
+      setPreflightLines(res.logLines)
+      await api(`${OFFICIAL}/scripts/${scriptFor}`, {
+        method: 'PUT',
+        body: JSON.stringify({ steps: script.steps, note: script.note }),
+      })
+      toast.success(
+        res.stoppedBeforeCommit
+          ? `预检通过：已核对到第 ${res.stoppedBeforeCommit.index + 1} 步提交前，未发送业务申请；已标记校准`
+          : '预检通过：页面步骤已核对；已标记校准',
+      )
+      await load()
+      const latest = await api<{ jobType: string; script: ScriptState }>(
+        `${OFFICIAL}/scripts/${scriptFor}`,
+      )
+      setScript(latest.script)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '官方页面预检未通过')
+    } finally {
+      setBusyKey(null)
     }
   }
 
@@ -286,9 +511,32 @@ export function PersonalOfficialPanel({
         return <span className={state.tone}>{state.label}</span>
       },
     },
+    {
+      key: 'stopReason',
+      title: '原因 / 备注',
+      render: (row) =>
+        [row.stopReason, row.stopNote].filter(Boolean).join('；') || '—',
+    },
     { key: 'stopDate', title: '停保日期', render: (row) => row.stopDate ?? '—' },
     { key: 'officialRef', title: '官方编号', render: (row) => row.officialRef ?? '—' },
-    { key: 'message', title: '说明', render: (row) => row.message ?? '—' },
+    {
+      key: 'message',
+      title: '结果',
+      render: (row) => row.message ?? row.resultSummary ?? '—',
+    },
+    {
+      key: 'evidence',
+      title: '官方凭据',
+      render: (row) =>
+        row.hasEvidence ? (
+          <Button size="sm" variant="outline" onClick={() => void downloadEvidence(row)}>
+            <Download className="mr-1 h-3.5 w-3.5" />
+            下载凭据
+          </Button>
+        ) : (
+          '—'
+        ),
+    },
     {
       key: 'actions',
       title: '操作',
@@ -297,15 +545,17 @@ export function PersonalOfficialPanel({
           <Button
             size="sm"
             variant="outline"
-            disabled={busyKey !== null || row.status === 'running' || !period}
+            disabled={
+              busyKey !== null || row.status === 'running' || row.status === 'succeeded' || !period
+            }
             onClick={() => void runExisting(row)}
           >
-            {busyKey === row.id ? '执行中…' : '执行'}
+            {busyKey === row.id ? '执行中…' : row.status === 'succeeded' ? '已办成' : '执行'}
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => void loadScript(row.jobType, row.jobLabel)}
+            onClick={() => void loadScript(row.jobType, row.jobLabel, row.id)}
             disabled={scriptLoading && scriptFor === row.jobType}
           >
             查看步骤
@@ -315,7 +565,9 @@ export function PersonalOfficialPanel({
     },
   ]
 
+  const scriptJob = scriptJobId ? jobs.find((job) => job.id === scriptJobId) : null
   const channels = session?.channels ?? null
+  const selectedMaterials = materials.map((f) => f.name).join('、')
 
   return (
     <Card
@@ -329,7 +581,7 @@ export function PersonalOfficialPanel({
     >
       <div className="space-y-3">
         <p className="text-label text-muted-foreground">
-          按上方参保档案的参保身份办理：灵活就业可分别停养老保险和医疗保险，城乡居民可停居民医保。在右侧工作区内置浏览器已登录的官方个人网厅里执行；步骤未经校准不会执行，防止点错按钮。
+          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
         </p>
 
         {error ? (
@@ -343,14 +595,18 @@ export function PersonalOfficialPanel({
             const portal = PORTALS[key]
             const state = channels?.[portal.key]
             const available = state?.available ?? false
+            const loggedIn = state?.loggedIn === true
+            const loginPage = available && state?.loggedIn === false
+            const tone = loggedIn
+              ? 'bg-success/10'
+              : loginPage || available
+                ? 'bg-warning/10'
+                : 'bg-warning/10'
             return (
-              <div
-                key={portal.key}
-                className={`rounded-md p-2.5 text-label ${available ? 'bg-success/10' : 'bg-warning/10'}`}
-              >
+              <div key={portal.key} className={`rounded-md p-2.5 text-label ${tone}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
                   <span className="flex items-center gap-1.5">
-                    {available ? (
+                    {loggedIn ? (
                       <ShieldCheck className="h-3.5 w-3.5 text-success" />
                     ) : (
                       <AlertTriangle className="h-3.5 w-3.5 text-warning" />
@@ -364,9 +620,11 @@ export function PersonalOfficialPanel({
                 </div>
                 <p className="mt-1 text-muted-foreground">{portal.hint}</p>
                 <p className="mt-1 break-all text-muted-foreground">
-                  {available
+                  {loggedIn
                     ? `已登录：${state?.url ?? ''}`
-                    : (state?.message ?? '正在检查登录状态…')}
+                    : available
+                      ? state?.message ?? (loginPage ? '已打开登录页，尚未登录' : '已打开，登录状态待确认')
+                      : (state?.message ?? '正在检查登录状态…')}
                 </p>
               </div>
             )
@@ -382,28 +640,9 @@ export function PersonalOfficialPanel({
             当前个人档案的参保类型是单位职工，请到「单位业务台」的「官方代办」页签办理单位职工停保。
           </p>
         ) : (
-          <div className="rounded-md border border-line-container p-3">
-            <p className="text-title font-medium">停保办理</p>
-            {!profile.insuredIdCard?.trim() ? (
-              <p className="mt-1 text-label text-warning">
-                参保档案缺少身份证号，请先在上方「参保档案」补全身份证号并保存，再办理官方停保。
-              </p>
-            ) : null}
-            <div className="mt-2 flex flex-wrap items-end gap-2">
-              <label className="text-label">
-                停保原因
-                <NativeSelect
-                  className={`${field} mt-1 h-8`}
-                  value={stopReason}
-                  onChange={(e) => setStopReason(e.target.value)}
-                >
-                  {REASONS.map((reason) => (
-                    <option key={reason} value={reason}>
-                      {reason}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
+          <div className="space-y-3 rounded-md border border-line-container p-3">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <p className="text-title font-medium">停保办理</p>
               <label className="text-label">
                 停保日期
                 <Input
@@ -413,39 +652,162 @@ export function PersonalOfficialPanel({
                   onChange={(e) => setStopDate(e.target.value)}
                 />
               </label>
-              {stopItems.map((item) => {
-                const currentStatus = profile[item.statusField]
-                const active = currentStatus === 'active'
-                return (
-                  <Button
-                    key={item.jobType}
-                    size="sm"
-                    variant={item.channel === 'hrss' ? 'default' : 'outline'}
-                    disabled={
-                      busyKey !== null ||
-                      !period ||
-                      !profile.insuredIdCard?.trim() ||
-                      !active
-                    }
-                    onClick={() => void createAndRunStop(item.jobType)}
-                  >
-                    {busyKey === `${item.jobType}:${profile.id}`
-                      ? '办理中…'
-                      : active
-                        ? item.action
-                        : `${item.label}（${statusText(currentStatus)}）`}
-                  </Button>
-                )
-              })}
             </div>
-            <ul className="mt-2 list-disc pl-5 text-label text-muted-foreground">
-              {stopItems.map((item) => (
-                <li key={item.jobType}>
-                  {item.label}：{item.hint}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-label text-muted-foreground">
+            {!profile.insuredIdCard?.trim() ? (
+              <p className="text-label text-warning">
+                参保档案缺少身份证号，请先在上方「参保档案」补全身份证号并保存，再办理官方停保。
+              </p>
+            ) : null}
+
+            {stopItems.map((item) => {
+              const currentStatus = profile[item.statusField]
+              const active = currentStatus === 'active'
+              const itemMeta = metaByType[item.jobType]
+              const reasonOptions = itemMeta?.options ?? []
+              const reasonValue = reasons[item.jobType] ?? itemMeta?.defaultReason ?? ''
+              const jobForItem = jobs.find((job) => job.jobType === item.jobType)
+              const attached = jobForItem?.materials ?? []
+              const busyThis = busyKey === `${item.jobType}:${profile.id}` || busyKey === `all:${profile.id}`
+              return (
+                <div key={item.jobType} className="rounded-md bg-surface-container/40 p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-label font-medium">
+                        {item.label}
+                        <span className={`ml-2 ${active ? 'text-success' : 'text-muted-foreground'}`}>
+                          {statusText(currentStatus)}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-label text-muted-foreground">{item.hint}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant={item.channel === 'hrss' ? 'default' : 'outline'}
+                      disabled={
+                        busyKey !== null ||
+                        !period ||
+                        !profile.insuredIdCard?.trim() ||
+                        !active
+                      }
+                      onClick={() => void createAndRunStop(item.jobType)}
+                    >
+                      {busyThis
+                        ? '办理中…'
+                        : active
+                          ? item.action
+                          : `${item.label}（${statusText(currentStatus)}）`}
+                    </Button>
+                  </div>
+                  {active ? (
+                    <div className="mt-2 grid gap-2 md:grid-cols-2">
+                      <label className="text-label">
+                        停保原因{itemMeta?.reasonRequired === false ? '（选填）' : ''}
+                        {reasonOptions.length ? (
+                          <NativeSelect
+                            className={`${field} mt-1 h-8`}
+                            value={reasonValue}
+                            onChange={(e) =>
+                              setReasons((prev) => ({ ...prev, [item.jobType]: e.target.value }))
+                            }
+                          >
+                            {reasonOptions.map((reason) => (
+                              <option key={reason} value={reason}>
+                                {reason}
+                              </option>
+                            ))}
+                          </NativeSelect>
+                        ) : (
+                          <Input
+                            className={`${field} mt-1 h-8`}
+                            value={reasonValue}
+                            onChange={(e) =>
+                              setReasons((prev) => ({ ...prev, [item.jobType]: e.target.value }))
+                            }
+                            placeholder="按官方页面选项填写"
+                          />
+                        )}
+                      </label>
+                      <label className="text-label">
+                        备注（选填）
+                        <Input
+                          className={`${field} mt-1 h-8`}
+                          value={notes[item.jobType] ?? ''}
+                          onChange={(e) =>
+                            setNotes((prev) => ({ ...prev, [item.jobType]: e.target.value }))
+                          }
+                          placeholder={itemMeta?.noteHint || '如有官方要求补充说明可填写'}
+                        />
+                      </label>
+                    </div>
+                  ) : null}
+                  {active && (itemMeta?.maxMaterials ?? 0) > 0 ? (
+                    <div className="mt-2 rounded-md border border-dashed border-line-container p-2 text-label">
+                      <p className="font-medium">
+                        参保材料（最多 {itemMeta?.maxMaterials ?? 3} 份，支持 PDF/PNG/JPG，单份不超过 10MB）
+                      </p>
+                      <p className="mt-0.5 text-muted-foreground">
+                        按官方要求上传有效身份证件、城乡居民基本医疗保险参保登记表等材料；上传后会挂到该办理任务上，在官方页面自动填入上传控件。
+                      </p>
+                      <input
+                        key={fileInputKey}
+                        type="file"
+                        multiple
+                        accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                        className="mt-1.5 block text-label"
+                        onChange={(e) => {
+                          const picked = Array.from(e.target.files ?? [])
+                          const max = itemMeta?.maxMaterials ?? 3
+                          if (picked.length > max) {
+                            toast.error(`最多选择 ${max} 份参保材料`)
+                            setFileInputKey((key) => key + 1)
+                            return
+                          }
+                          for (const f of picked) {
+                            const extName = (f.name.split('.').pop() ?? '').toLowerCase()
+                            if (!MATERIAL_EXT.includes(extName)) {
+                              toast.error(`材料「${f.name}」格式不支持，只支持 PDF、PNG、JPG`)
+                              setFileInputKey((key) => key + 1)
+                              return
+                            }
+                            if (f.size > 10 * 1024 * 1024) {
+                              toast.error(`材料「${f.name}」超过 10MB`)
+                              setFileInputKey((key) => key + 1)
+                              return
+                            }
+                          }
+                          setMaterials(picked)
+                        }}
+                      />
+                      {selectedMaterials ? (
+                        <p className="mt-1 break-all text-muted-foreground">已选择：{selectedMaterials}</p>
+                      ) : null}
+                      {attached.length ? (
+                        <p className="mt-1 break-all text-success">
+                          该事项已上传：{attached.map((m) => m.name).join('、')}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+
+            {activeStopItems.length > 1 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  disabled={busyKey !== null || !period || !profile.insuredIdCard?.trim()}
+                  onClick={() => void runAllStops()}
+                >
+                  {busyKey === `all:${profile.id}` ? '一键停保办理中…' : `一键办理全部停保（${activeStopItems.length} 项）`}
+                </Button>
+                <span className="text-label text-muted-foreground">
+                  按顺序办理当前在缴的全部险种；任一渠道未登录或未校准会在结果中逐项说明，不会重复提交已办成的事项。
+                </span>
+              </div>
+            ) : null}
+
+            <p className="text-label text-muted-foreground">
               当前参保状态：养老 {statusText(profile.pensionStatus)}，医疗 {statusText(profile.medicalStatus)}。
               停保成功后，个人台账的对应状态会自动改为“已暂停”。
             </p>
@@ -467,6 +829,8 @@ export function PersonalOfficialPanel({
                   onClick={() => {
                     setScriptFor(null)
                     setScript(null)
+                    setScriptJobId(null)
+                    setPreflightLines([])
                   }}
                 >
                   收起
@@ -487,18 +851,43 @@ export function PersonalOfficialPanel({
                   ))}
                 </ol>
                 {!script.calibrated ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <label className="flex items-center gap-1.5 text-label">
-                      <input
-                        type="checkbox"
-                        checked={confirmed}
-                        onChange={(e) => setConfirmed(e.target.checked)}
-                      />
-                      我已在官方页面按这份步骤完整走通并核对
-                    </label>
-                    <Button size="sm" onClick={() => void markCalibrated()} disabled={!confirmed}>
-                      标记为已校准
-                    </Button>
+                  <div className="mt-2 space-y-2">
+                    {scriptJobId && scriptJob && scriptJob.status !== 'succeeded' && scriptJob.status !== 'running' ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => void preflightAndCalibrate()}
+                          disabled={busyKey !== null}
+                        >
+                          {busyKey === `preflight:${scriptJobId}`
+                            ? '正在官方页面预检…'
+                            : '预检并校准（停在提交前，不发送申请）'}
+                        </Button>
+                        <span className="text-label text-muted-foreground">
+                          须先在右侧工作区登录对应官方网厅；预检会逐项核对菜单、字段、选项与上传控件。
+                        </span>
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="flex items-center gap-1.5 text-label">
+                        <input
+                          type="checkbox"
+                          checked={confirmed}
+                          onChange={(e) => setConfirmed(e.target.checked)}
+                        />
+                        或：我已在官方页面按这份步骤完整走通并核对
+                      </label>
+                      <Button size="sm" variant="outline" onClick={() => void markCalibrated()} disabled={!confirmed}>
+                        标记为已校准
+                      </Button>
+                    </div>
+                    {preflightLines.length ? (
+                      <ol className="list-decimal space-y-0.5 pl-5 text-label text-muted-foreground">
+                        {preflightLines.map((line, idx) => (
+                          <li key={idx}>{line}</li>
+                        ))}
+                      </ol>
+                    ) : null}
                   </div>
                 ) : null}
               </>

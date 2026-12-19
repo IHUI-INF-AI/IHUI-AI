@@ -72,14 +72,21 @@ export interface StepLike {
   url?: string
   selector?: string
   text?: string
+  texts?: string[]
   label?: string
+  value?: string
   name?: string
   ms?: number
+  timeoutMs?: number
   expect?: string
+  optional?: boolean
+  index?: number
+  commit?: boolean
 }
 
 interface ChannelSession {
   available: boolean
+  loggedIn?: boolean | null
   url: string | null
   title: string | null
   message: string
@@ -87,6 +94,7 @@ interface ChannelSession {
 
 export interface SessionState {
   available: boolean
+  loggedIn?: boolean | null
   url: string | null
   title: string | null
   message: string
@@ -115,7 +123,10 @@ export interface JobRow {
   subjectName: string | null
   subjectIdCard: string | null
   stopReason: string | null
+  stopNote?: string | null
   stopDate?: string | null
+  materials?: { name: string; mime?: string | null; size?: number | null }[]
+  resultSummary?: string | null
   message: string | null
   logLines: string[]
   finishedAt: string | null
@@ -147,10 +158,26 @@ export function describeStep(step: StepLike, index: number): string {
       return `${nth}：点击页面上的指定按钮`
     case 'clickText':
       return `${nth}：点击「${step.text ?? ''}」`
+    case 'clickAnyText':
+      return `${nth}：点击「${(step.texts ?? []).join(' / ')}」中的可用按钮`
     case 'type':
       return `${nth}：填写指定输入框`
     case 'typeByLabel':
       return `${nth}：在「${step.label ?? ''}」处填写`
+    case 'typeOptionalByLabel':
+      return `${nth}：在「${step.label ?? ''}」处补充填写（有则填）`
+    case 'selectByLabel':
+      return `${nth}：在「${step.label ?? ''}」处选择官方选项`
+    case 'selectOptionalByLabel':
+      return `${nth}：在「${step.label ?? ''}」处选择官方选项（有则选）`
+    case 'checkRowByText':
+      return `${nth}：勾选参保记录「${step.text ?? ''}」`
+    case 'uploadFile':
+      return `${nth}：上传参保材料（第 ${(step.index ?? 0) + 1} 份，有则传）`
+    case 'waitForAnyText':
+      return `${nth}：等待页面出现「${(step.texts ?? []).join(' / ')}」之一`
+    case 'assertAnyText':
+      return `${nth}：核对页面出现「${(step.texts ?? []).join(' / ')}」之一`
     case 'extract':
       return `${nth}：读取${CAPTURE_LABELS[step.name ?? ''] ?? '页面上的官方结果'}`
     case 'assertText':
@@ -181,9 +208,11 @@ export function UnitOfficialPanel({
   const [stopReason, setStopReason] = React.useState('个人申请停保')
   const [scriptFor, setScriptFor] = React.useState<string | null>(null)
   const [scriptLabel, setScriptLabel] = React.useState('')
+  const [scriptJobId, setScriptJobId] = React.useState<string | null>(null)
   const [script, setScript] = React.useState<ScriptState | null>(null)
   const [scriptLoading, setScriptLoading] = React.useState(false)
   const [confirmed, setConfirmed] = React.useState(false)
+  const [preflightLines, setPreflightLines] = React.useState<string[]>([])
   const requestId = React.useRef(0)
 
   const load = React.useCallback(async () => {
@@ -228,18 +257,21 @@ export function UnitOfficialPanel({
         method: 'POST',
         body: JSON.stringify({ periodMonth: period, jobType, employeeId, stopReason }),
       })
-      const result = await api<{ status: string; officialRef: string | null }>(
-        `${OFFICIAL}/jobs/${created.job.id}/run`,
-        { method: 'POST' },
-      )
+      const result = await api<{
+        status: string
+        officialRef: string | null
+        hasEvidence?: boolean
+        resultSummary?: string | null
+      }>(`${OFFICIAL}/jobs/${created.job.id}/run`, { method: 'POST' })
       toast.success(
-        `「${item?.label ?? '停保'}」已完成，官方编号：${result.officialRef ?? '—'}`,
+        `「${item?.label ?? '停保'}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
       )
       await load()
       await onChanged?.()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '停保没有完成')
       await load()
+      await onChanged?.()
     } finally {
       setBusyKey(null)
     }
@@ -249,27 +281,32 @@ export function UnitOfficialPanel({
     if (busyKey) return
     setBusyKey(job.id)
     try {
-      const result = await api<{ status: string; officialRef: string | null }>(
-        `${OFFICIAL}/jobs/${job.id}/run`,
-        { method: 'POST' },
-      )
+      const result = await api<{
+        status: string
+        officialRef: string | null
+        hasEvidence?: boolean
+        resultSummary?: string | null
+      }>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
-        `「${job.jobLabel}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}`,
+        `「${job.jobLabel}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
       )
       await load()
       await onChanged?.()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '代办没有完成')
       await load()
+      await onChanged?.()
     } finally {
       setBusyKey(null)
     }
   }
 
-  const loadScript = async (jobType: string, label: string) => {
+  const loadScript = async (jobType: string, label: string, jobId: string) => {
     setScriptFor(jobType)
     setScriptLabel(label)
+    setScriptJobId(jobId)
     setConfirmed(false)
+    setPreflightLines([])
     setScript(null)
     setScriptLoading(true)
     try {
@@ -281,6 +318,38 @@ export function UnitOfficialPanel({
       toast.error(err instanceof Error ? err.message : '读取步骤脚本失败')
     } finally {
       setScriptLoading(false)
+    }
+  }
+
+  const preflightAndCalibrate = async () => {
+    if (!scriptFor || !script || !scriptJobId) return
+    setBusyKey(`preflight:${scriptJobId}`)
+    setPreflightLines([])
+    try {
+      const res = await api<{
+        ok: boolean
+        logLines: string[]
+        stoppedBeforeCommit: { index: number; text: string } | null
+      }>(`${OFFICIAL}/jobs/${scriptJobId}/preflight`, { method: 'POST' })
+      setPreflightLines(res.logLines)
+      await api(`${OFFICIAL}/scripts/${scriptFor}`, {
+        method: 'PUT',
+        body: JSON.stringify({ steps: script.steps, note: script.note }),
+      })
+      toast.success(
+        res.stoppedBeforeCommit
+          ? `预检通过：已核对到第 ${res.stoppedBeforeCommit.index + 1} 步提交前，未发送业务申请；已标记校准`
+          : '预检通过：页面步骤已核对；已标记校准',
+      )
+      await load()
+      const latest = await api<{ jobType: string; script: ScriptState }>(
+        `${OFFICIAL}/scripts/${scriptFor}`,
+      )
+      setScript(latest.script)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '官方页面预检未通过')
+    } finally {
+      setBusyKey(null)
     }
   }
 
@@ -298,6 +367,8 @@ export function UnitOfficialPanel({
       toast.success('步骤已标记为校准，之后可直接执行')
       setScriptFor(null)
       setScript(null)
+      setScriptJobId(null)
+      setPreflightLines([])
       setConfirmed(false)
       await load()
     } catch (err) {
@@ -308,10 +379,11 @@ export function UnitOfficialPanel({
   const downloadEvidence = async (job: JobRow) => {
     try {
       const blob = await fetchRaw(`${OFFICIAL}/jobs/${job.id}/evidence`)
+      const ext = blob.type.includes('png') ? 'png' : 'pdf'
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `社保-${job.periodMonth}-${job.jobLabel}.pdf`
+      link.download = `社保-${job.periodMonth}-${job.jobLabel}.${ext}`
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -334,7 +406,7 @@ export function UnitOfficialPanel({
       },
     },
     { key: 'officialRef', title: '官方编号', render: (row) => row.officialRef ?? '—' },
-    { key: 'message', title: '说明', render: (row) => row.message ?? '—' },
+    { key: 'message', title: '说明', render: (row) => row.message ?? row.resultSummary ?? '—' },
     {
       key: 'actions',
       title: '操作',
@@ -343,15 +415,17 @@ export function UnitOfficialPanel({
           <Button
             size="sm"
             variant="outline"
-            disabled={busyKey !== null || row.status === 'running' || !period}
+            disabled={
+              busyKey !== null || row.status === 'running' || row.status === 'succeeded' || !period
+            }
             onClick={() => void runExisting(row)}
           >
-            {busyKey === row.id ? '执行中…' : '执行'}
+            {busyKey === row.id ? '执行中…' : row.status === 'succeeded' ? '已办成' : '执行'}
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => void loadScript(row.jobType, row.jobLabel)}
+            onClick={() => void loadScript(row.jobType, row.jobLabel, row.id)}
             disabled={scriptLoading && scriptFor === row.jobType}
           >
             查看步骤
@@ -391,13 +465,14 @@ export function UnitOfficialPanel({
         {CHANNEL_ITEMS.map((item) => {
           const state = channels?.[item.key]
           const available = state?.available ?? false
+          const loggedIn = state?.loggedIn === true
           return (
             <div
               key={item.key}
-              className={`rounded-md p-2.5 text-label ${available ? 'bg-success/10' : 'bg-warning/10'}`}
+              className={`rounded-md p-2.5 text-label ${loggedIn ? 'bg-success/10' : 'bg-warning/10'}`}
             >
               <div className="flex items-center gap-1.5 font-medium">
-                {available ? (
+                {loggedIn ? (
                   <ShieldCheck className="h-3.5 w-3.5 text-success" />
                 ) : (
                   <AlertTriangle className="h-3.5 w-3.5 text-warning" />
@@ -406,9 +481,11 @@ export function UnitOfficialPanel({
               </div>
               <p className="mt-1 text-muted-foreground">{item.hint}</p>
               <p className="mt-1 break-all text-muted-foreground">
-                {available
+                {loggedIn
                   ? `已登录：${state?.url ?? ''}`
-                  : (state?.message ?? '正在检查登录状态…')}
+                  : available
+                    ? (state?.message ?? '已打开页面，尚未确认登录')
+                    : (state?.message ?? '正在检查登录状态…')}
               </p>
             </div>
           )
@@ -443,7 +520,8 @@ export function UnitOfficialPanel({
             >
               <option value="个人申请停保">个人申请停保</option>
               <option value="解除劳动合同">解除劳动合同</option>
-              <option value="单位注销">单位注销</option>
+              <option value="终止劳动合同">终止劳动合同</option>
+              <option value="达到法定退休年龄">达到法定退休年龄</option>
               <option value="其他">其他</option>
             </NativeSelect>
           </label>
@@ -488,6 +566,8 @@ export function UnitOfficialPanel({
                 onClick={() => {
                   setScriptFor(null)
                   setScript(null)
+                  setScriptJobId(null)
+                  setPreflightLines([])
                 }}
               >
                 收起
@@ -508,18 +588,43 @@ export function UnitOfficialPanel({
                 ))}
               </ol>
               {!script.calibrated ? (
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-1.5 text-label">
-                    <input
-                      type="checkbox"
-                      checked={confirmed}
-                      onChange={(e) => setConfirmed(e.target.checked)}
-                    />
-                    我已在官方页面按这份步骤完整走通并核对
-                  </label>
-                  <Button size="sm" onClick={() => void markCalibrated()} disabled={!confirmed}>
-                    标记为已校准
-                  </Button>
+                <div className="mt-2 space-y-2">
+                  {scriptJobId ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => void preflightAndCalibrate()}
+                        disabled={busyKey !== null}
+                      >
+                        {busyKey === `preflight:${scriptJobId}`
+                          ? '正在官方页面预检…'
+                          : '预检并校准（停在提交前，不发送申请）'}
+                      </Button>
+                      <span className="text-label text-muted-foreground">
+                        须先在右侧工作区登录对应官方网厅；预检会逐项核对菜单、字段与提交前一步。
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="flex items-center gap-1.5 text-label">
+                      <input
+                        type="checkbox"
+                        checked={confirmed}
+                        onChange={(e) => setConfirmed(e.target.checked)}
+                      />
+                      或：我已在官方页面按这份步骤完整走通并核对
+                    </label>
+                    <Button size="sm" variant="outline" onClick={() => void markCalibrated()} disabled={!confirmed}>
+                      标记为已校准
+                    </Button>
+                  </div>
+                  {preflightLines.length ? (
+                    <ol className="list-decimal space-y-0.5 pl-5 text-label text-muted-foreground">
+                      {preflightLines.map((line, idx) => (
+                        <li key={idx}>{line}</li>
+                      ))}
+                    </ol>
+                  ) : null}
                 </div>
               ) : null}
             </>
