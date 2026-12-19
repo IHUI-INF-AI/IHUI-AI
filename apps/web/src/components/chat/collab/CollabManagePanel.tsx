@@ -14,6 +14,7 @@
  * 实时面订阅 `collab:invitation`(名单变)与 `collab:lock`(麦变)帧,invalidate 重取(拉取制)。
  * 缺省折叠:评论面板头部保持安静,管理面点开才挂查询与订阅。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -117,8 +118,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
   const revokeMutation = useMutation({
     mutationFn: async (targetUserId: string) => {
       const res = await revokeConversationCollaborator(conversationId, targetUserId)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       toast.success(t('revokeDone'))
@@ -132,8 +132,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
   const acquireMutation = useMutation({
     mutationFn: async (takeover: boolean) => {
       const res = await acquireConversationCollabLock(conversationId, { takeover })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: ({ takenFrom }) => {
       toast.success(takenFrom ? t('lockTaken') : t('lockAcquired'))
@@ -145,8 +144,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
   const releaseMutation = useMutation({
     mutationFn: async () => {
       const res = await releaseConversationCollabLock(conversationId)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       toast.success(t('lockReleased'))

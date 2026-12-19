@@ -11,6 +11,7 @@
  * 数据源 /api/admin/relay/alert-rules*(后端 6 端点已就绪,commit 6cc5a811c4d)。
  * 交互:立即评估返回 evaluated/triggered/skipped 并 toast;启用 Switch 即时 PATCH。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -142,8 +143,7 @@ export default function AlertRulesPage() {
             method: 'POST',
             body: JSON.stringify(body),
           })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -156,8 +156,7 @@ export default function AlertRulesPage() {
   const deleteMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await fetchApi(`/api/admin/relay/alert-rules/${id}`, { method: 'DELETE' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -172,8 +171,7 @@ export default function AlertRulesPage() {
         method: 'PATCH',
         body: JSON.stringify({ enabled: p.enabled }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => invalidate(),
     onError: (e: Error) => toast.error(e.message),
@@ -185,8 +183,7 @@ export default function AlertRulesPage() {
         '/api/admin/relay/alert-rules/evaluate',
         { method: 'POST' },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       invalidate()

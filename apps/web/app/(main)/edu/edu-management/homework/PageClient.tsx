@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -305,8 +306,7 @@ export default function HomeworkPage() {
     queryKey: ['edu-ai-management', 'term'],
     queryFn: async () => {
       const r = await eduTermList<{ list: Term[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
@@ -322,8 +322,7 @@ export default function HomeworkPage() {
     queryKey: ['edu-ai-management', 'class', selectedTermId],
     queryFn: async () => {
       const r = await eduClassList<{ list: EduClass[] }>({ termId: selectedTermId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedTermId,
   })
@@ -339,8 +338,7 @@ export default function HomeworkPage() {
     queryKey: ['edu-ai-management', 'homework-submission', 'stats', selectedClassId],
     queryFn: async () => {
       const r = await eduHomeworkSubmissionStats<HomeworkStats>({ classId: selectedClassId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedClassId,
   })
@@ -352,8 +350,7 @@ export default function HomeworkPage() {
         classId: selectedClassId,
         status: statusFilter || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedClassId,
   })
@@ -367,8 +364,7 @@ export default function HomeworkPage() {
   const gradeMutation = useMutation({
     mutationFn: async ({ id, score, comment }: { id: string; score: number; comment: string }) => {
       const r = await eduHomeworkSubmissionGrade(id, { score, comment: comment || null })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })

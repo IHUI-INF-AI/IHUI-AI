@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -45,8 +46,7 @@ export default function LettersPage() {
         memberNameKeyword: debounced,
       })
       const r = await fetchApi<LetterMembersData>(`/api/private-letters/members?${qs.toString()}`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
     // 会话列表 15s 自动刷新

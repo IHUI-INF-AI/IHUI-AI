@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -152,8 +153,7 @@ export function McpManager() {
     queryKey: ['mcp', 'servers'],
     queryFn: async () => {
       const res = await fetchApi<McpServer[]>('/api/ai/mcp/servers')
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
   })
 
@@ -163,8 +163,7 @@ export function McpManager() {
         method: 'POST',
         body: JSON.stringify(input),
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       toast.success(t('createSuccess'))
@@ -180,8 +179,7 @@ export function McpManager() {
       const res = await fetchApi<McpServer>(`/api/ai/mcp/servers/${server.id}/${action}`, {
         method: 'POST',
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mcp', 'servers'] }),
     onError: (err: Error) => toast.error(err.message),

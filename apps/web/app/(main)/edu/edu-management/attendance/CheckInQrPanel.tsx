@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -61,8 +62,7 @@ export function CheckInQrPanel({
     queryKey: ['edu-attendance-qrcode', selectedClassId, nonce],
     queryFn: async () => {
       const r = await eduAttendanceQrcode<AttendanceQrDto>({ classId: selectedClassId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: Boolean(selectedClassId),
     retry: false,
@@ -91,8 +91,7 @@ export function CheckInQrPanel({
   const rotateMutation = useMutation({
     mutationFn: async () => {
       const r = await eduAttendanceRuleRotateQrSecret<RotateDto>({ classId: selectedClassId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (data) => {
       setFingerprint(data.fingerprint)

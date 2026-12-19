@@ -9,6 +9,7 @@
  * 原 /member/dashboard「会员中心首页」并入 /purchase?tab=subscribe，保留等级、积分、
  * 优惠券、订单数与最近订单，权益入口指向 /vip 等级权益卡。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
@@ -43,8 +44,7 @@ export function MemberOverviewPanel() {
     queryKey: ['member', 'statistics'],
     queryFn: async () => {
       const r = await getUserStatistics()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -138,9 +138,7 @@ export function MemberOverviewPanel() {
           </Link>
         </div>
 
-        {error && (
-          <p className="text-label text-destructive">{(error as Error).message}</p>
-        )}
+        {error && <p className="text-label text-destructive">{(error as Error).message}</p>}
 
         {loading ? (
           <div className="flex items-center py-2 text-label text-muted-foreground">

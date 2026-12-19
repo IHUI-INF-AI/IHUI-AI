@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -112,8 +113,7 @@ export default function DownloadsPage() {
     queryKey: ['downloads', 'stats', platform, startDate, endDate],
     queryFn: async () => {
       const r = await fetchApi<DownloadsStats>(url)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     staleTime: 60_000,
   })

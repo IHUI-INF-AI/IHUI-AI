@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
@@ -99,8 +100,7 @@ export default function AiMetricsPage() {
         // FIM 补全接受率:ai-service 端点。单独 catch 兜底,避免其不可用拖垮整页看板
         getFimMetricsSummary<{ models: FimModelMetrics[] }>()
           .then((r) => {
-            if (!r.success) throw new Error(r.error)
-            return r.data
+            return unwrapApiResult(r)
           })
           .catch(() => ({
             models: [] as FimModelMetrics[],

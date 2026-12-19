@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { fetchApi } from '@/lib/api'
 import {
   FeatureCenterListPage,
@@ -18,8 +19,7 @@ interface AgentItem extends FeatureCenterListItem {
 
 async function fetchAgents(): Promise<AgentItem[]> {
   const res = await fetchApi<AgentItem[]>('/api/feature-center/agents')
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 const CATEGORIES: FeatureCenterCategory[] = [

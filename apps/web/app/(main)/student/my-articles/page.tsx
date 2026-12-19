@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
@@ -60,8 +61,7 @@ export default function MyArticlesPage() {
     queryKey: ['student', 'my-articles', page],
     queryFn: async () => {
       const r = await listMyArticles<ArticlesData>({ page, pageSize: PAGE_SIZE })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -69,8 +69,7 @@ export default function MyArticlesPage() {
   const delMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await deleteArticle(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['student', 'my-articles'] }),
   })

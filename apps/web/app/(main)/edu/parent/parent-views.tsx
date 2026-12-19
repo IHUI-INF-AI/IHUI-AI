@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -245,8 +246,7 @@ export function CoursesView({ childId }: { childId: string }) {
     queryKey: ['parent', 'children', childId, 'courses'],
     queryFn: async () => {
       const r = await eduParentChildSchedule<{ list: CourseItem[] }>(childId)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -345,8 +345,7 @@ export function MealsView({ childId }: { childId: string }) {
     queryKey: ['parent', 'children', childId, 'meals'],
     queryFn: async () => {
       const r = await eduParentChildMeals<{ list: MealItem[] }>(childId)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -456,8 +455,7 @@ export function BillsView({ childId }: { childId: string }) {
           } | null
         }>
       }>(childId)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -567,8 +565,7 @@ export function BindingsManagement() {
     queryKey: ['parent', 'bindings'],
     queryFn: async () => {
       const r = await eduParentBindingList<{ list: BindingRecord[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -578,8 +575,7 @@ export function BindingsManagement() {
   const createMutation = useMutation({
     mutationFn: async (body: { parentId: string; studentId: string; relationship: string }) => {
       const r = await eduParentBindingCreate(body)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })
@@ -592,8 +588,7 @@ export function BindingsManagement() {
   const confirmMutation = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduParentBindingUpdate(id, { status: 'confirmed' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })
@@ -604,8 +599,7 @@ export function BindingsManagement() {
   const rejectMutation = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduParentBindingUpdate(id, { status: 'rejected' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })
@@ -615,8 +609,7 @@ export function BindingsManagement() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduParentBindingDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })

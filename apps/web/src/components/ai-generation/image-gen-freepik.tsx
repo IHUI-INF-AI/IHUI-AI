@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Image from 'next/image'
 import { Download, Loader2 } from 'lucide-react'
@@ -74,8 +75,7 @@ export function ImageGenFreepik() {
         `/api/ai/freepik/tasks/${poll?.taskId}?model=${encodeURIComponent(poll?.model ?? '')}`,
         { method: 'GET' },
       )
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: !!poll,
     refetchInterval: (query) => {

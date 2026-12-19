@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
@@ -66,8 +67,7 @@ export default function MyAsksPage() {
   const delMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await deleteAsk(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['student', 'my-asks'] }),
   })

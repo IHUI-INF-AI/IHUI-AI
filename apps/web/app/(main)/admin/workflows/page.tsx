@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -46,8 +47,7 @@ export default function AdminWorkflowsPage() {
         steps,
       }
       const r = editing ? await updateWorkflow(editing.id, body) : await createWorkflow(body)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'workflows'] })
@@ -58,8 +58,7 @@ export default function AdminWorkflowsPage() {
   const delMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await deleteWorkflow(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'workflows'] })

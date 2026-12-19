@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -87,8 +88,7 @@ export default function SubscriptionsPage() {
   const cancelMut = useMutation({
     mutationFn: async (s: { targetType: TargetType; targetId: string }) => {
       const r = await cancelSubscription(s.targetType, s.targetId)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['subscriptions'] }),
   })

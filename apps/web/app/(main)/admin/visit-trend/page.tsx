@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -56,8 +57,7 @@ export default function VisitTrendPage() {
       const r = await fetchApi<VisitTrendResponse>(
         `/api/admin/stats/visit-trend?granularity=${granularity}`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     retry: false,
   })

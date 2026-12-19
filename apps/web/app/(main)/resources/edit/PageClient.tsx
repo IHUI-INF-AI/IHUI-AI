@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -138,8 +139,7 @@ export default function ResourceEditPage() {
         method: 'POST',
         body: formData,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       setFileUrl(d.url)
@@ -197,9 +197,7 @@ export default function ResourceEditPage() {
         {t('backToList')}
       </Link>
 
-      <h1 className="page-title">
-        {id ? t('editTitle') : t('createTitle')}
-      </h1>
+      <h1 className="page-title">{id ? t('editTitle') : t('createTitle')}</h1>
 
       {categoriesError && (
         <div

@@ -14,6 +14,7 @@
  * 安全:表名走后端白名单(前端只发白名单内的 key);清理按 created_at < now() - keepDays 天,
  * 单批上限 50000 行;页面强制「先预览再执行」,执行前二次确认。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -56,8 +57,7 @@ export default function DataManagementPage() {
     queryKey: ['admin', 'relay', 'data-management', 'stats'],
     queryFn: async () => {
       const r = await fetchApi<StatsPayload>('/api/admin/relay/data-management/stats')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -69,8 +69,7 @@ export default function DataManagementPage() {
         method: 'POST',
         body: JSON.stringify({ table: p.table, keepDays: p.days, dryRun: p.dryRun }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       setLastResult(d)

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { apiOrThrow as srsGet, fetchApi } from '@/lib/api' // AI 助教已统一切到同源 /api 代理(G-978072)
 import {
   getDueReviews as fetchDueReviews,
@@ -44,22 +45,19 @@ export async function getDueReviews(
   pageSize = 20,
 ): Promise<{ list: ReviewQuestion[]; total: number }> {
   const res = await fetchDueReviews<{ list: ReviewQuestion[]; total: number }>({ page, pageSize })
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 /** 提交复习结果(quality: 0-5 SM-2 评分) */
 export async function submitReview(questionId: string, quality: number): Promise<ReviewResult> {
   const res = await postReview<ReviewResult>({ questionId, quality })
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 /** 复习统计 */
 export async function getReviewStats(): Promise<ReviewStats> {
   const res = await fetchReviewStats<ReviewStats>()
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 // ===== AI 助教(经 apps/api 同源代理 /api/ai-tutor/*,2026-09-30 弃直连 8803,G-978072)=====
@@ -110,8 +108,7 @@ async function aiPost<T>(path: string, body: unknown): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-  if (!r.success) throw new Error(r.error)
-  return r.data
+  return unwrapApiResult(r)
 }
 
 /** 概念讲解 */

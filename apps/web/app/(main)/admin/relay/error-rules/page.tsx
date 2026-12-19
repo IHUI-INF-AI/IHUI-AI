@@ -14,6 +14,7 @@
  * 规则命中口径:上游返回 upstreamStatus(可叠加 keyword 子串)时,改写为 downstreamStatus +
  * messageTemplate;priority 高者先命中;exposeUpstreamMessage 决定是否把上游原文透给调用方。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -122,8 +123,7 @@ export default function ErrorRulesPage() {
             method: 'POST',
             body: JSON.stringify(body),
           })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -136,8 +136,7 @@ export default function ErrorRulesPage() {
   const deleteMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await fetchApi(`/api/admin/relay/error-rules/${id}`, { method: 'DELETE' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -152,8 +151,7 @@ export default function ErrorRulesPage() {
         method: 'PATCH',
         body: JSON.stringify({ enabled: p.enabled }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => invalidate(),
     onError: (e: Error) => toast.error(e.message),

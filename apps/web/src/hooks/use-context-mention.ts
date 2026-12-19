@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
 
 import { fetchApi } from '@/lib/api'
@@ -54,8 +55,7 @@ export function useSearchMentions(
         limit: 20,
       })
       const res = await fetchApi<MentionSearchResponse>(`/api/context/mentions${qs}`)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled,
     staleTime: 60_000,

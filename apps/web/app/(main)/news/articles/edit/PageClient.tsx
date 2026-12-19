@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -53,8 +54,7 @@ export default function ArticleEditPage() {
     queryKey: ['article', 'detail', editId],
     queryFn: async () => {
       const r = await getArticleDetail<ArticleDetail>(editId as string)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: isEdit,
   })
@@ -80,8 +80,7 @@ export default function ArticleEditPage() {
         coverImage: form.coverImage.trim() || undefined,
       }
       const r = isEdit && editId ? await updateArticle(editId, body) : await publishArticle(body)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['articles'] })

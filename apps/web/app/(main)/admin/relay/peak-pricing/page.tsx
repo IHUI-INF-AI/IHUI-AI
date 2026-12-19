@@ -14,6 +14,7 @@
  * 数据源 /api/admin/relay/peak-pricing/rules(CRUD)+ /preview(只读解析)。
  * 时段一律按 UTC+8 判定(后端口径);前端仅做 HH:MM ↔ 分钟互转,不重复判定时区。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -171,8 +172,7 @@ export default function PeakPricingPage() {
             method: 'POST',
             body: JSON.stringify(body),
           })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -185,8 +185,7 @@ export default function PeakPricingPage() {
   const deleteMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await fetchApi(`/api/admin/relay/peak-pricing/rules/${id}`, { method: 'DELETE' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -201,8 +200,7 @@ export default function PeakPricingPage() {
         method: 'PATCH',
         body: JSON.stringify({ enabled: p.enabled }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => invalidate(),
     onError: (e: Error) => toast.error(e.message),
@@ -221,8 +219,7 @@ export default function PeakPricingPage() {
       const r = await fetchApi<PreviewResult>(
         `/api/admin/relay/peak-pricing/preview?${qs.toString()}`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => setPreviewResult(d),
     onError: (e: Error) => toast.error(e.message),

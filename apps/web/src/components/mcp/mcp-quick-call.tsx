@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -94,8 +95,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
     queryKey: ['mcp', 'servers'],
     queryFn: async () => {
       const res = await fetchApi<McpServer[]>('/api/ai/mcp/servers')
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: !fixedServerId,
   })
@@ -110,8 +110,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
     queryKey: ['mcp', 'servers', serverId, 'tools'],
     queryFn: async () => {
       const res = await fetchApi<McpTool[]>(`/api/ai/mcp/servers/${serverId}/tools`)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: !!serverId,
   })
@@ -126,8 +125,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
           arguments: input.arguments,
         }),
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -163,7 +161,12 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
               ? serversQueryError.message
               : t('loadFailed')}
           </p>
-          <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetchServers()}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={() => void refetchServers()}
+          >
             {t('retry')}
           </Button>
         </div>

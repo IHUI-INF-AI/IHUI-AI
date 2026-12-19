@@ -18,6 +18,7 @@
  *   (权威出处 apps/api/src/routes/developer.ts GET /api-keys/:id/usage;
  *    旧标注 ApiKeyQuotaInfo 系失实——该形状后端零端点返回,键名对齐修正)
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import { fetchApi } from '@/lib/api'
 import type { DeveloperApiKeyUsage } from '@ihui/api-client/endpoints/developer-capabilities'
 import type {
@@ -41,8 +42,7 @@ export async function createApiKey(req: CreateApiKeyRequest): Promise<CreateApiK
     method: 'POST',
     body: JSON.stringify(req),
   })
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 /** 删除 API 密钥。 */
@@ -76,14 +76,12 @@ export async function rotateApiKeySecret(id: string): Promise<RotateApiKeyRespon
   const res = await fetchApi<RotateApiKeyResponse>(`/developer/keys/${id}/reset`, {
     method: 'POST',
   })
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 /** 查询 API 密钥用量(后端由 api_logs 聚合,非配额窗口)。 */
 export async function fetchApiKeyUsage(id: string): Promise<DeveloperApiKeyUsage> {
   const res = await fetchApi<DeveloperApiKeyUsage>(`/api/developer/api-keys/${id}/usage`)
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useTranslations, useLocale } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Calendar, FileText, Loader2, Tag } from 'lucide-react'
@@ -60,8 +61,7 @@ export function AgreementDialog({
     queryKey: ['agreement', type, open],
     queryFn: async () => {
       const r = await fetchApi<Agreement>(`/api/agreements/current?type=${TYPE_MAP[type]}`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: open,
     retry: false,

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { ChevronDown, Loader2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -76,8 +77,7 @@ export function useVendorModels(
     queryKey: ['vendor-models', vendor],
     queryFn: async () => {
       const res = await fetchApi<unknown>(`/api/ai/${vendor}/models`)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     staleTime: 5 * 60_000,
     retry: 1,
@@ -104,8 +104,7 @@ export function usePublicImageModels(fallback: ReadonlyArray<{ value: string; la
     queryKey: ['public-image-models'],
     queryFn: async () => {
       const res = await fetchApi<{ models?: Array<Record<string, unknown>> }>('/api/chat/models')
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     staleTime: 60_000,
     retry: 1,

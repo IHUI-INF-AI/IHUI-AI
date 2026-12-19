@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -60,8 +61,7 @@ export function MaintenanceNoticeDialog({ open, onClose }: Props) {
         dryRun: form.dryRun,
         limit: limitNum,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (data) => {
       setErr(null)

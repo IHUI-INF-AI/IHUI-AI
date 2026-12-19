@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Package, Bot, FileText, Cpu, Code2, ArrowRight } from 'lucide-react'
@@ -32,8 +33,7 @@ const FALLBACK_STATS: FeatureStats = {
 
 async function fetchStats(): Promise<FeatureStats> {
   const res = await fetchApi<FeatureStats>('/api/feature-center/stats')
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 // 2026-10-29 修复:原 labelKey/descKey 用扁平键 (apisLabel/apisDesc),

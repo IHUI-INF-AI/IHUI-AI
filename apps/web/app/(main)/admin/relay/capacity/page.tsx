@@ -9,6 +9,7 @@
  * 数据源 /api/admin/relay/capacity/*(实测聚合,无新表)。
  * 交互:7/14/30 天切换、刷新、柱状趋势(div 高度映射,无图表库依赖)。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw } from 'lucide-react'
@@ -92,8 +93,7 @@ export default function CapacityPage() {
     queryKey: ['admin', 'relay', 'capacity', 'summary'],
     queryFn: async () => {
       const r = await fetchApi<CapacitySummary>('/api/admin/relay/capacity/summary')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const keyTrendQ = useQuery({

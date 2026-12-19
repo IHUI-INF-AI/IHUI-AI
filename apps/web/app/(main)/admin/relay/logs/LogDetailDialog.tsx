@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -114,7 +115,10 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
         {readout.storedChars !== null && (
           <span className="whitespace-nowrap text-size-badge text-muted-foreground tabular-nums">
             {readout.returnedChars !== null
-              ? t('charsStoredReturned', { stored: numFmt.format(readout.storedChars), returned: numFmt.format(readout.returnedChars) })
+              ? t('charsStoredReturned', {
+                  stored: numFmt.format(readout.storedChars),
+                  returned: numFmt.format(readout.returnedChars),
+                })
               : t('charsStored', { stored: numFmt.format(readout.storedChars) })}
           </span>
         )}
@@ -131,9 +135,7 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
       </div>
       {/* 两处截断是两件不同的事,必须分开说:库里的正文本身就不是全文 / 面板这一屏没显示全 */}
       {readout.writerTruncated && (
-        <p className="text-size-badge text-amber-600 dark:text-amber-400">
-          {t('writerTruncated')}
-        </p>
+        <p className="text-size-badge text-amber-600 dark:text-amber-400">{t('writerTruncated')}</p>
       )}
       {readout.readSideCapped && (
         <p className="text-size-badge text-amber-600 dark:text-amber-400">
@@ -167,8 +169,7 @@ export function LogDetailDialog({
     enabled: !!logId,
     queryFn: async () => {
       const r = await fetchApi<LogDetail>(`/api/admin/relay/logs/${logId}`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -193,7 +194,9 @@ export function LogDetailDialog({
         ) : isError ? (
           // 取不到输入就明说"未判定",不渲染一份看起来完整的空详情
           <div className="rounded-md bg-red-500/10 px-3 py-2 text-label text-red-600 dark:text-red-400">
-            {t('detailFailed', { error: error instanceof Error ? error.message : t('unknownError') })}
+            {t('detailFailed', {
+              error: error instanceof Error ? error.message : t('unknownError'),
+            })}
           </div>
         ) : data ? (
           <div className="space-y-3">
@@ -214,7 +217,9 @@ export function LogDetailDialog({
               />
               <Readout
                 label={t('labelCost')}
-                value={data.costCents === null ? t('notRecorded') : (data.costCents / 100).toFixed(4)}
+                value={
+                  data.costCents === null ? t('notRecorded') : (data.costCents / 100).toFixed(4)
+                }
               />
               <Readout label={t('labelUsage')} value={numFmt.format(data.usage.total)} />
               <Readout

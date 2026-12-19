@@ -14,6 +14,7 @@
  * 用途:给用户挂 KV 标签(tier=vip / source=referral / industry=edu),供分组、风控、运营筛选;
  * 避免把业务标签硬编码进代码或塞进 email 等字段。key 仅允许 [a-z0-9_],value ≤ 255。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -73,8 +74,7 @@ export default function UserAttributesPage() {
         `/api/admin/relay/user-attributes/${encodeURIComponent(p.uid)}/${encodeURIComponent(p.key)}`,
         { method: 'PUT', body: JSON.stringify({ value: p.value }) },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -91,8 +91,7 @@ export default function UserAttributesPage() {
         `/api/admin/relay/user-attributes/${encodeURIComponent(p.uid)}/${encodeURIComponent(p.key)}`,
         { method: 'DELETE' },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()

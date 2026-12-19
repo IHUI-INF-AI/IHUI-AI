@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -33,7 +34,21 @@ import {
   eduTrialReservationUpdate,
 } from '@ihui/api-client'
 import { FeaturePageShell } from '@/components/layout'
-import { Card, CardContent, Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Badge, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Badge,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -93,8 +108,7 @@ export default function EnrollmentPage() {
     queryKey: ['edu-ai-management', 'term'],
     queryFn: async () => {
       const r = await eduTermList<{ list: Term[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
@@ -103,8 +117,7 @@ export default function EnrollmentPage() {
     queryKey: ['edu-ai-management', 'class'],
     queryFn: async () => {
       const r = await eduClassList<{ list: EduClass[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const classes = React.useMemo(() => classesData?.list ?? [], [classesData])
@@ -116,8 +129,7 @@ export default function EnrollmentPage() {
         status: leadStatusFilter || undefined,
         source: leadSourceFilter || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -125,8 +137,7 @@ export default function EnrollmentPage() {
     queryKey: ['edu-ai-management', 'trial-reservation'],
     queryFn: async () => {
       const r = await eduTrialReservationList<{ list: TrialReservation[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -144,8 +155,7 @@ export default function EnrollmentPage() {
         termId: enrollTermFilter || undefined,
         status: enrollStatusFilter || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -179,8 +189,7 @@ export default function EnrollmentPage() {
         page: rosterPage,
         pageSize: 20,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const roster = rosterQuery.data?.list ?? []
@@ -194,8 +203,7 @@ export default function EnrollmentPage() {
   const createLead = useMutation({
     mutationFn: async (data: LeadFormData) => {
       const r = await eduLeadCreate(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -203,8 +211,7 @@ export default function EnrollmentPage() {
   const updateLeadStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const r = await eduLeadUpdate(id, { status })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -212,8 +219,7 @@ export default function EnrollmentPage() {
   const createTrial = useMutation({
     mutationFn: async (data: TrialFormData) => {
       const r = await eduTrialReservationCreate(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -221,8 +227,7 @@ export default function EnrollmentPage() {
   const updateTrialStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const r = await eduTrialReservationUpdate(id, { status })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -230,8 +235,7 @@ export default function EnrollmentPage() {
   const createEnrollment = useMutation({
     mutationFn: async (data: EnrollmentFormData) => {
       const r = await eduEnrollmentCreate(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })

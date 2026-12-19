@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -99,8 +100,7 @@ export default function SchedulePage() {
     enabled: allow,
     queryFn: async () => {
       const r = await eduTermList<{ list: Term[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -118,8 +118,7 @@ export default function SchedulePage() {
     queryKey: ['edu-ai-management', 'class', selectedTermId],
     queryFn: async () => {
       const r = await eduClassList<{ list: EduClass[] }>({ termId: selectedTermId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow && !!selectedTermId,
   })
@@ -140,8 +139,7 @@ export default function SchedulePage() {
         termId: selectedTermId,
         classId: selectedClassId,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow && !!selectedTermId && !!selectedClassId,
   })
@@ -166,8 +164,7 @@ export default function SchedulePage() {
         classroom: data.classroom || null,
         color: data.color || null,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -183,8 +180,7 @@ export default function SchedulePage() {
         classroom: data.classroom || null,
         color: data.color || null,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -192,8 +188,7 @@ export default function SchedulePage() {
   const deleteSchedule = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduScheduleDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -202,12 +197,10 @@ export default function SchedulePage() {
     mutationFn: async (data: Partial<Term>) => {
       if (data.id) {
         const r = await eduTermUpdate(data.id, data)
-        if (!r.success) throw new Error(r.error)
-        return r.data
+        return unwrapApiResult(r)
       }
       const r = await eduTermCreate(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -215,8 +208,7 @@ export default function SchedulePage() {
   const saveClass = useMutation({
     mutationFn: async (data: { name: string; grade: string }) => {
       const r = await eduClassCreate({ ...data, termId: selectedTermId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })

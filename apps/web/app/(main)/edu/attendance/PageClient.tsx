@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -64,8 +65,7 @@ export default function MyAttendancePageClient() {
         startDate: viewRange.startDate,
         endDate: viewRange.endDate,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -77,8 +77,7 @@ export default function MyAttendancePageClient() {
         status: string
         checkInTime: string
       }>({ date: today, remark: remark.trim() || undefined })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       setSigned(true)
@@ -94,8 +93,7 @@ export default function MyAttendancePageClient() {
         status: string
         checkOutTime: string
       }>({ date: today })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       setCheckedOut(true)

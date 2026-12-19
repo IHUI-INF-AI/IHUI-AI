@@ -8,6 +8,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -74,8 +75,7 @@ export default function PricingConsolePage() {
     queryKey: ['pricing-overview'],
     queryFn: async () => {
       const r = await fetchApi<Overview>(`${BASE}/overview`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     refetchInterval: 60_000,
   })
@@ -84,8 +84,7 @@ export default function PricingConsolePage() {
     queryKey: ['pricing-point-holds'],
     queryFn: async () => {
       const r = await fetchApi<PointHoldHealth>(`${BASE}/point-holds`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     refetchInterval: 60_000,
   })
@@ -101,8 +100,7 @@ export default function PricingConsolePage() {
       const r = await fetchApi<{ items: Item[]; total: number }>(
         `${BASE}/models?${params.toString()}`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -113,8 +111,7 @@ export default function PricingConsolePage() {
       const r = await fetchApi<{ items: AuditRow[]; total: number }>(
         `${BASE}/audits?modelId=${encodeURIComponent(auditModel!)}&limit=30`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -124,8 +121,7 @@ export default function PricingConsolePage() {
       const r = await fetchApi<ProfitReport>(
         `${BASE}/profit?groupBy=day&${profitRange(profitDays)}`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     refetchInterval: 60_000,
   })
@@ -136,8 +132,7 @@ export default function PricingConsolePage() {
       const r = await fetchApi<ProfitReport>(
         `${BASE}/profit?groupBy=${profitGroupBy}&limit=10&${profitRange(profitDays)}`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     refetchInterval: 60_000,
   })
@@ -146,8 +141,7 @@ export default function PricingConsolePage() {
     queryKey: ['pricing-unpriced-alerts'],
     queryFn: async () => {
       const r = await fetchApi<UnpricedAlertReport>(`${BASE}/unpriced-alerts?days=30`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     refetchInterval: 120_000,
   })
@@ -158,8 +152,7 @@ export default function PricingConsolePage() {
       const r = await fetchApi<ChannelCostReport>(
         `${BASE}/channel-cost?groupBy=${channelGroupBy}&${profitRange(profitDays)}`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     refetchInterval: 60_000,
   })
@@ -174,8 +167,7 @@ export default function PricingConsolePage() {
           body: JSON.stringify({}),
         },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       setNotice(`配置价同步:零价 ${d.scanned} 行,回填 ${d.updated} 行,仍无价 ${d.skipped} 行`)
@@ -199,8 +191,7 @@ export default function PricingConsolePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       setNotice(
@@ -226,8 +217,7 @@ export default function PricingConsolePage() {
           body: JSON.stringify({}),
         },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       setNotice(
@@ -250,8 +240,7 @@ export default function PricingConsolePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       setNotice(
@@ -276,8 +265,7 @@ export default function PricingConsolePage() {
           body: JSON.stringify({ dryRun: false }),
         },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       setNotice(
@@ -315,8 +303,7 @@ export default function PricingConsolePage() {
           body: JSON.stringify({ dryRun: false }),
         },
       )
-      if (!applied.success) throw new Error(applied.error)
-      return applied.data
+      return unwrapApiResult(applied)
     },
     onSuccess: (d) => {
       if (!d) {
@@ -338,8 +325,7 @@ export default function PricingConsolePage() {
         `${BASE}/sync-catalog`,
         { method: 'POST' },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) =>
       setNotice(`公示表同步:源 ${d.scanned} 条,新增 ${d.inserted} 条,已存在 ${d.existing} 条`),
@@ -359,8 +345,7 @@ export default function PricingConsolePage() {
           note: '管控台内联改价',
         }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       setNotice('改价成功(已写计费表 + 配置表 + 审计)')

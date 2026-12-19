@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Activity, AlertTriangle, RefreshCw, Smartphone, UserPlus, Users } from 'lucide-react'
@@ -54,8 +55,7 @@ export function MobileDashboardClient() {
     queryKey: ['admin', 'mobile-stats'],
     queryFn: async () => {
       const r = await fetchApi<MobileStatsData>('/admin/mobile-stats')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     refetchInterval: 60_000,
     staleTime: 30_000,

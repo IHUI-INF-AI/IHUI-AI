@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
 import { fetchApi } from '@/lib/api'
 import type { AsyncTask } from '@/lib/ai-media'
@@ -26,8 +27,7 @@ export function useAiTask(taskId: string | null, options: AiTaskQueryOptions = {
     queryKey: [key, taskId],
     queryFn: async () => {
       const res = await fetchApi<AsyncTask>(path(taskId as string))
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: !!taskId,
     refetchInterval: (query) => {

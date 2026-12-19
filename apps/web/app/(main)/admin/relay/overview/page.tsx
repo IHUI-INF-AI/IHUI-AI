@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
@@ -160,8 +161,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
     queryKey: ['admin', 'relay', 'stats', 'overview'],
     queryFn: async (): Promise<OverviewData> => {
       const r = await fetchApi<OverviewData>('/api/admin/relay/stats/overview')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     refetchInterval: realtimeConnected ? false : 30_000,
   })

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -188,8 +189,7 @@ interface ConversationsResponse {
 
 async function fetchConversations(page = 1): Promise<ConversationsResponse> {
   const res = await fetchApi<ConversationsResponse>(`/api/chat/conversations?page=${page}`)
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 type GroupKey = 'today' | 'thisWeek' | 'thisMonth' | 'earlier'
@@ -412,8 +412,7 @@ export function SidebarChatHistory({
   const archiveMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await archiveConversation(id)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
@@ -423,8 +422,7 @@ export function SidebarChatHistory({
   const unarchiveMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await unarchiveConversation(id)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
@@ -449,16 +447,14 @@ export function SidebarChatHistory({
   const compressMutation = useMutation({
     mutationFn: async ({ id, targetChars }: { id: string; targetChars: 200000 | 1000000 }) => {
       const res = await compressConversation(id, targetChars)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
   })
 
   const renameMutation = useMutation({
     mutationFn: async ({ id, title }: { id: string; title: string }) => {
       const res = await updateConversation(id, { title })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
@@ -500,8 +496,7 @@ export function SidebarChatHistory({
   const batchMutation = useMutation({
     mutationFn: async ({ action, ids }: { action: BatchConversationAction; ids: string[] }) => {
       const res = await batchOperateConversations(action, ids)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: (_data, { action }) => {
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })

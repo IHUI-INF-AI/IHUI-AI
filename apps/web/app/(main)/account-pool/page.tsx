@@ -4,16 +4,13 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import {
-  AccountPoolScreen,
-  type AccountPoolDraft,
-  type AccountPoolRow,
-} from '@ihui/rn-app/pilot'
+import { AccountPoolScreen, type AccountPoolDraft, type AccountPoolRow } from '@ihui/rn-app/pilot'
 import {
   checkinAccountPool,
   createAccountPool,
@@ -54,8 +51,7 @@ export default function AccountPoolPage() {
     enabled: allow,
     queryFn: async () => {
       const r = await listAccountPool<{ list: PoolRow[]; total: number }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const rows = listQ.data?.list ?? []
@@ -69,8 +65,7 @@ export default function AccountPoolPage() {
         token: draft.token.trim(),
         refreshToken: draft.refreshToken.trim() || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success(t('accountPool.addSuccess'))
@@ -83,8 +78,7 @@ export default function AccountPoolPage() {
   const toggleMut = useMutation({
     mutationFn: async (row: AccountPoolRow) => {
       const r = await updateAccountPool(row.id, { isEnabled: !row.isEnabled })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
     onError: (e: Error) => toast.error(t('accountPool.actionFailed'), { description: e.message }),
@@ -93,8 +87,7 @@ export default function AccountPoolPage() {
   const checkinMut = useMutation({
     mutationFn: async (row: AccountPoolRow) => {
       const r = await checkinAccountPool(row.id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success(t('accountPool.checkinSuccess'))
@@ -106,8 +99,7 @@ export default function AccountPoolPage() {
   const deleteMut = useMutation({
     mutationFn: async (row: AccountPoolRow) => {
       const r = await deleteAccountPool(row.id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
     onError: (e: Error) => toast.error(t('accountPool.actionFailed'), { description: e.message }),

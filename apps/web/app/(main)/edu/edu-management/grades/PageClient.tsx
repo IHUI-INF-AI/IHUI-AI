@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -132,8 +133,7 @@ export default function GradesPage() {
     queryKey: ['edu-ai-management', 'term'],
     queryFn: async () => {
       const r = await eduTermList<{ list: Term[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
@@ -149,8 +149,7 @@ export default function GradesPage() {
     queryKey: ['edu-ai-management', 'class', selectedTermId],
     queryFn: async () => {
       const r = await eduClassList<{ list: EduClass[] }>({ termId: selectedTermId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedTermId,
   })
@@ -170,8 +169,7 @@ export default function GradesPage() {
         subject: filterSubject || undefined,
         examName: filterExamName || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedClassId,
   })
@@ -183,8 +181,7 @@ export default function GradesPage() {
       const r = await eduExamScoreStats<ScoreStats>({
         classId: selectedClassId || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedClassId,
   })
@@ -199,8 +196,7 @@ export default function GradesPage() {
         classId: selectedClassId || undefined,
         examName: selectedExamName || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedClassId && !!selectedExamName,
   })
@@ -233,8 +229,7 @@ export default function GradesPage() {
   const createScore = useMutation({
     mutationFn: async (data: ScoreFormData) => {
       const r = await eduExamScoreCreate(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -249,8 +244,7 @@ export default function GradesPage() {
             examName: selectedExamName,
             examDate: new Date().toISOString().split('T')[0]!,
           })
-          if (!r.success) throw new Error(r.error)
-          return r.data
+          return unwrapApiResult(r)
         }),
       ),
     onSuccess: invalidate,
@@ -259,8 +253,7 @@ export default function GradesPage() {
   const deleteScore = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduExamScoreDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -268,8 +261,7 @@ export default function GradesPage() {
   const createSnapshot = useMutation({
     mutationFn: async () => {
       const r = await eduExamScoreSnapshot({ classId: selectedClassId, examName: selectedExamName })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })

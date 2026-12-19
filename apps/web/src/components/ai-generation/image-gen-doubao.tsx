@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Image from 'next/image'
 import { Download, Loader2 } from 'lucide-react'
@@ -82,8 +83,7 @@ export const ImageGenDoubao = React.memo(function ImageGenDoubao() {
         method: 'POST',
         body: JSON.stringify(payload),
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => toast.success(t('generateSuccess')),
     onError: (err: Error) => toast.error(err.message),

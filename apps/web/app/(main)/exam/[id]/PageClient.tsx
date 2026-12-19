@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -51,8 +52,7 @@ export default function ExamTakePage() {
   const startMut = useMutation({
     mutationFn: async () => {
       const r = await startExam<{ record: { id: string } }>(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d: { record: { id: string } }) => {
       setRecordId(d.record.id)

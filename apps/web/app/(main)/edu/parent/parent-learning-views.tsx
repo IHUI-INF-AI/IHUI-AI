@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
@@ -19,15 +20,14 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { eduParentChildAttendance, eduParentChildGrades, eduParentChildStudyPlans } from '@ihui/api-client'
+import {
+  eduParentChildAttendance,
+  eduParentChildGrades,
+  eduParentChildStudyPlans,
+} from '@ihui/api-client'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -49,8 +49,7 @@ export function StudyPlansView({ childId }: { childId: string }) {
     queryKey: ['parent', 'children', childId, 'study-plans'],
     queryFn: async () => {
       const r = await eduParentChildStudyPlans<{ list: StudyPlanItem[] }>(childId)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -130,8 +129,7 @@ export function GradesView({ childId }: { childId: string }) {
     queryKey: ['parent', 'children', childId, 'grades'],
     queryFn: async () => {
       const r = await eduParentChildGrades<{ list: GradeItem[] }>(childId)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -277,8 +275,7 @@ export function AttendanceView({ childId }: { childId: string }) {
     queryKey: ['parent', 'children', childId, 'attendance'],
     queryFn: async () => {
       const r = await eduParentChildAttendance<{ list: AttendanceRecord[] }>(childId)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })

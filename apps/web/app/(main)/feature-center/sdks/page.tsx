@@ -4,15 +4,13 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
-import {
-  FeatureCenterListPage,
-  type FeatureCenterListItem,
-} from '@/components/feature-center'
+import { FeatureCenterListPage, type FeatureCenterListItem } from '@/components/feature-center'
 
 interface SdkItem extends FeatureCenterListItem {
   language: string
@@ -23,8 +21,7 @@ interface SdkItem extends FeatureCenterListItem {
 
 async function fetchSdks(): Promise<SdkItem[]> {
   const res = await fetchApi<SdkItem[]>('/api/feature-center/sdks')
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 const LANGUAGES = ['TypeScript', 'JavaScript', 'Python', 'Go', 'Java', 'Rust']

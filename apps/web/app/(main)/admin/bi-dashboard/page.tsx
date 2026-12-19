@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
 import { TrendingUp, ShoppingCart, Users, Activity, Eye } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -169,8 +170,7 @@ export default function BiDashboardPage() {
     queryKey: ['bi-dashboard'],
     queryFn: async () => {
       const r = await fetchApi<BiDashboardData>('/api/admin/bi-dashboard')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     staleTime: 60_000,
   })

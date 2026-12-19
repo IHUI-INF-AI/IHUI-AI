@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
@@ -63,8 +64,7 @@ export function CompletePhoneDialog({
           body: JSON.stringify({ phone: vars.phone }),
         },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       const msg = d.message || `已补全为 ${d.name},签到副本已同步`
@@ -148,8 +148,7 @@ export function MatchPhoneDialog({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phones }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       const summary = `归位 ${d.matched.length} 条,歧义 ${d.ambiguous.length},无命中 ${d.unmatched.length},非法 ${d.rejected.length}`

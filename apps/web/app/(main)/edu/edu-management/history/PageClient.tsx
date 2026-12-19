@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -22,7 +23,25 @@ import {
 } from 'lucide-react'
 
 import { FeaturePageShell } from '@/components/layout'
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   eduClassList,
@@ -77,8 +96,7 @@ export default function PageClient() {
     queryKey: ['edu-history', 'overview'],
     queryFn: async () => {
       const r = await eduHistoryOverview<Overview>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -86,8 +104,7 @@ export default function PageClient() {
     queryKey: ['edu-history', 'classes'],
     queryFn: async () => {
       const r = await eduClassList<{ list: ClassRow[] }>({ page: 1, pageSize: 100 })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -103,8 +120,7 @@ export default function PageClient() {
           classId: studentClassId === 'all' ? undefined : studentClassId,
         },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -123,8 +139,7 @@ export default function PageClient() {
         status: paymentStatus,
         classId: paymentClassId === 'all' ? undefined : paymentClassId,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -153,8 +168,7 @@ export default function PageClient() {
         from: attendanceFrom || undefined,
         to: attendanceTo || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -163,8 +177,7 @@ export default function PageClient() {
     enabled: tab === 'meals',
     queryFn: async () => {
       const r = await eduHistoryMeals<{ weeks: MealWeek[]; total: number }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -173,8 +186,7 @@ export default function PageClient() {
     enabled: tab === 'sources',
     queryFn: async () => {
       const r = await eduHistorySources<{ list: SourceRow[]; total: number }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -182,8 +194,7 @@ export default function PageClient() {
     queryKey: ['edu-history', 'issues'],
     queryFn: async () => {
       const r = await eduHistoryIssues<{ list: IssueRow[]; total: number }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -191,16 +202,14 @@ export default function PageClient() {
     queryKey: ['edu-history', 'issues', 'ignored'],
     queryFn: async () => {
       const r = await eduHistoryIssues<{ list: IssueRow[]; total: number }>({ status: 'ignored' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
   const resolveMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: 'open' | 'resolved' | 'ignored' }) => {
       const r = await eduHistoryResolveIssue(id, status)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: async () => {
       await Promise.all([
@@ -322,7 +331,7 @@ export default function PageClient() {
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                     {overview?.latestBatch
                       ? `${overview.latestBatch.status} · ${dateText(overview.latestBatch.finished_at)}`
-                       : t('noBatch')}
+                      : t('noBatch')}
                   </p>
                   {!overview?.latestBatch && (
                     <div className="mt-2">
@@ -400,9 +409,7 @@ export default function PageClient() {
             <Card>
               <CardHeader>
                 <CardTitle>{t('studentsTitle')}</CardTitle>
-                <CardDescription>
-                  {t('studentsDesc')}
-                </CardDescription>
+                <CardDescription>{t('studentsDesc')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap gap-2">
@@ -493,9 +500,7 @@ export default function PageClient() {
             <Card>
               <CardHeader>
                 <CardTitle>{t('paymentsTitle')}</CardTitle>
-                <CardDescription>
-                  {t('paymentsDesc')}
-                </CardDescription>
+                <CardDescription>{t('paymentsDesc')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap gap-2">
@@ -585,9 +590,7 @@ export default function PageClient() {
             <Card>
               <CardHeader>
                 <CardTitle>{t('attendanceTitle')}</CardTitle>
-                <CardDescription>
-                  {t('attendanceDesc')}
-                </CardDescription>
+                <CardDescription>{t('attendanceDesc')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap gap-2">
@@ -691,9 +694,7 @@ export default function PageClient() {
             <Card>
               <CardHeader>
                 <CardTitle>{t('mealsTitle')}</CardTitle>
-                <CardDescription>
-                  {t('mealsDesc')}
-                </CardDescription>
+                <CardDescription>{t('mealsDesc')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {mealsQuery.isLoading ? (
@@ -745,9 +746,7 @@ export default function PageClient() {
             <Card>
               <CardHeader>
                 <CardTitle>{t('sourcesTitle')}</CardTitle>
-                <CardDescription>
-                  {t('sourcesDesc')}
-                </CardDescription>
+                <CardDescription>{t('sourcesDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 {sourcesQuery.isLoading ? (
@@ -772,7 +771,9 @@ export default function PageClient() {
                         {(sourcesQuery.data?.list ?? []).map((s) => (
                           <tr key={s.id} className="even:bg-muted/30">
                             <td className="px-3 py-2">
-                              {CATEGORY_KEYS[s.category] ? t(CATEGORY_KEYS[s.category]!) : s.category}
+                              {CATEGORY_KEYS[s.category]
+                                ? t(CATEGORY_KEYS[s.category]!)
+                                : s.category}
                             </td>
                             <td className="px-3 py-2">
                               <div className="font-medium">{s.sheet_name}</div>
@@ -816,9 +817,7 @@ export default function PageClient() {
             <Card>
               <CardHeader>
                 <CardTitle>{t('issuesTitle')}</CardTitle>
-                <CardDescription>
-                  {t('issuesDesc')}
-                </CardDescription>
+                <CardDescription>{t('issuesDesc')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {issuesQuery.isLoading ? (
@@ -898,9 +897,7 @@ export default function PageClient() {
                     ? t('ignoredExtra', { count: ignoredIssuesQuery.data.total })
                     : ''}
                 </CardTitle>
-                <CardDescription>
-                  {t('ignoredDesc')}
-                </CardDescription>
+                <CardDescription>{t('ignoredDesc')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {ignoredIssuesQuery.isLoading ? (

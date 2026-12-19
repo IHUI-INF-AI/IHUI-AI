@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -45,14 +46,12 @@ import { RunDetailDialog } from './RunDetailDialog'
 
 async function fetchDatasets(): Promise<Dataset[]> {
   const res = await fetchApi<Dataset[]>('/api/v1/ai/eval/datasets')
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 async function fetchRuns(): Promise<EvalRun[]> {
   const res = await fetchApi<EvalRun[]>('/api/v1/ai/eval/runs')
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 /* ---------- page ---------- */

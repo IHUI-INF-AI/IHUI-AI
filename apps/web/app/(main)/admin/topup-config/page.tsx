@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -78,8 +79,7 @@ export default function AdminTopupConfigPage() {
     queryKey: ['admin', 'topup', 'config'],
     queryFn: async () => {
       const r = await fetchApi<TopupConfig>('/api/admin/topup/config')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -107,8 +107,7 @@ export default function AdminTopupConfigPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success('配置已保存')
@@ -124,8 +123,7 @@ export default function AdminTopupConfigPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: setPreviewResult,
     onError: (e: Error) => toast.error(e.message),

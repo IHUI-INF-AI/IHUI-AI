@@ -15,6 +15,7 @@
  * 匹配口径:关键字**子串**匹配(大小写不敏感,刻意不支持正则以规避 ReDoS);
  * action:log 仅记录 / warn 告警不阻断 / block 直接拒绝本次调用。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -150,8 +151,7 @@ export default function PromptAuditPage() {
             method: 'POST',
             body: JSON.stringify(body),
           })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -164,8 +164,7 @@ export default function PromptAuditPage() {
   const deleteMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await fetchApi(`/api/admin/relay/prompt-audit/rules/${id}`, { method: 'DELETE' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -180,8 +179,7 @@ export default function PromptAuditPage() {
         method: 'PATCH',
         body: JSON.stringify({ enabled: p.enabled }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => invalidate(),
     onError: (e: Error) => toast.error(e.message),

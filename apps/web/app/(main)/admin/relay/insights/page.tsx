@@ -13,6 +13,7 @@
  * 基于库内实测数据自动产出诊断与建议:错误突增/成本异常/容量预警/慢调用/免费敞口。
  * 规则驱动(数字全部来自 SQL 实测聚合),不做 LLM 臆断。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
 import { BrainCircuit, Loader2, RefreshCw } from 'lucide-react'
 
@@ -65,8 +66,7 @@ export default function InsightsPage() {
     queryKey: ADMIN_INSIGHTS_QUERY_KEY,
     queryFn: async () => {
       const r = await fetchApi<InsightsResult>('/api/admin/relay/insights')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 

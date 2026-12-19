@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -47,8 +48,7 @@ export default function HotArticlesPage() {
     queryKey: ['articles', 'hot', page],
     queryFn: async () => {
       const r = await listHotArticles<ArticlesData>({ page, pageSize: PAGE_SIZE })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 

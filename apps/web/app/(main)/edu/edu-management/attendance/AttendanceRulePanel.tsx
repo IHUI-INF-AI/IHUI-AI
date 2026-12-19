@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -76,8 +77,7 @@ export function AttendanceRulePanel({
       const r = await eduAttendanceRule<{ rule: AttendanceRuleDto | null }>({
         classId: selectedClassId,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: Boolean(selectedClassId),
   })
@@ -92,8 +92,7 @@ export function AttendanceRulePanel({
   const saveMutation = useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
       const r = await eduAttendanceRuleSave<{ rule: AttendanceRuleDto | null }>(body)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       setDraft({})

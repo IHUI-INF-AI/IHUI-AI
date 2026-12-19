@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -73,8 +74,7 @@ export default function BackendHealthPage() {
     queryKey: ['admin', 'backend-health', 'events'],
     queryFn: async () => {
       const r = await fetchApi<HealthEvent[]>('/api/admin/backend-health/events')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -204,41 +204,41 @@ export default function BackendHealthPage() {
       <section className="space-y-3">
         <h2 className="section-title">{t('backendHealth.responseTime')}</h2>
         {servicesError ? null : (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">{t('backendHealth.responseTimeDesc')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
-              {servicesList.map((s) => (
-                <div key={s.name} className="rounded-md p-3">
-                  <div className="text-label text-muted-foreground">{s.name}</div>
-                  {/* 未测得延迟显示占位符，不把 null 渲染成 0ms。 */}
-                  <div className="mt-1 text-heading font-bold">
-                    {s.latency === null ? '—' : `${s.latency}ms`}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">{t('backendHealth.responseTimeDesc')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
+                {servicesList.map((s) => (
+                  <div key={s.name} className="rounded-md p-3">
+                    <div className="text-label text-muted-foreground">{s.name}</div>
+                    {/* 未测得延迟显示占位符，不把 null 渲染成 0ms。 */}
+                    <div className="mt-1 text-heading font-bold">
+                      {s.latency === null ? '—' : `${s.latency}ms`}
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-xs bg-muted">
+                      <div
+                        className={cn(
+                          'h-full rounded-md',
+                          s.latency === null
+                            ? 'bg-muted-foreground/30'
+                            : s.latency < 100
+                              ? 'bg-emerald-500'
+                              : s.latency < 500
+                                ? 'bg-amber-500'
+                                : 'bg-red-500',
+                        )}
+                        style={{
+                          width: `${s.latency === null ? 0 : Math.min(100, (s.latency / 1500) * 100)}%`,
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-xs bg-muted">
-                    <div
-                      className={cn(
-                        'h-full rounded-md',
-                        s.latency === null
-                          ? 'bg-muted-foreground/30'
-                          : s.latency < 100
-                            ? 'bg-emerald-500'
-                            : s.latency < 500
-                              ? 'bg-amber-500'
-                              : 'bg-red-500',
-                      )}
-                      style={{
-                        width: `${s.latency === null ? 0 : Math.min(100, (s.latency / 1500) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         )}
       </section>
 

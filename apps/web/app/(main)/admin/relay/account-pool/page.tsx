@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -122,8 +123,7 @@ export default function AdminRelayAccountPoolPage() {
     queryKey: ['admin', 'relay', 'account-pool', qs],
     queryFn: async () => {
       const r = await fetchApi<ListData>(`/api/admin/relay/accounts?${qs}`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -165,8 +165,7 @@ export default function AdminRelayAccountPoolPage() {
         '/api/admin/relay/store-accounts/seed',
         { method: 'POST' },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       toast.success(`已补齐 ${d.inserted} 个平台(${d.existing} 个已存在)`)
@@ -189,8 +188,7 @@ export default function AdminRelayAccountPoolPage() {
       const r = await fetchApi<RenewalCapabilityData>(
         '/api/admin/relay/account-pool/renewal-capability',
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     // 能力位只在适配器变更时会动,不跟着翻页刷
     staleTime: 5 * 60 * 1000,
@@ -233,8 +231,7 @@ export default function AdminRelayAccountPoolPage() {
         `/api/admin/relay/accounts/${id}/checkin-resync`,
         { method: 'POST' },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       toast.success(`已重推签到同步(成功 ${d.pushed} 条)`)
@@ -249,8 +246,7 @@ export default function AdminRelayAccountPoolPage() {
       const r = await fetchApi<{
         record: { ok?: boolean; credits?: number | null; message?: string | null } | null
       }>(`/api/admin/relay/accounts/${id}/checkin-run`, { method: 'POST' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       const record = d.record
@@ -283,8 +279,7 @@ export default function AdminRelayAccountPoolPage() {
         `/api/admin/relay/accounts/${id}/toggle`,
         { method: 'POST' },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       toast.success(d.isEnabled ? '已启用' : '已禁用')
@@ -366,8 +361,7 @@ export default function AdminRelayAccountPoolPage() {
          * 进程控制同批补;API 侧 SPAWN_TIMEOUT_MS=150s 同批放宽)。
          */
       }>(`/api/admin/relay/accounts/${id}/login-local`, { method: 'POST', timeoutMs: 150_000 })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       const label = LOCAL_LOGIN_LABEL[d.providerCode as ProviderCode] ?? d.providerCode
@@ -431,8 +425,7 @@ export default function AdminRelayAccountPoolPage() {
         `/api/admin/relay/accounts/${id}/health`,
         { method: 'POST' },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       if (d.ok) toast.success('健康检查通过')
@@ -447,8 +440,7 @@ export default function AdminRelayAccountPoolPage() {
       const r = await fetchApi<QuotaResult>(`/api/admin/relay/accounts/${id}/quota`, {
         method: 'POST',
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       if (d.ok && d.quota) toast.success(formatQuotaLine(d.quota))
@@ -466,8 +458,7 @@ export default function AdminRelayAccountPoolPage() {
       const r = await fetchApi<ModelsResult>(`/api/admin/relay/accounts/${id}/models`, {
         method: 'POST',
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d, id) => {
       if (d.ok) {
@@ -485,8 +476,7 @@ export default function AdminRelayAccountPoolPage() {
       const r = await fetchApi<{ id: string }>(`/api/admin/relay/accounts/${id}`, {
         method: 'DELETE',
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success('已删除')
@@ -517,8 +507,7 @@ export default function AdminRelayAccountPoolPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (_d, ids) => {
       toast.success(`已提交 ${ids.length} 个账号的巡检`)
@@ -894,7 +883,9 @@ export default function AdminRelayAccountPoolPage() {
               onSelectionChange={(keys) => setSelectedIds(keys.map(String))}
               loading={isLoading}
               loadingRows={8}
-              rowClassName={(k) => (accountRowState(k, checkinItems).soon ? 'bg-amber-500/5' : undefined)}
+              rowClassName={(k) =>
+                accountRowState(k, checkinItems).soon ? 'bg-amber-500/5' : undefined
+              }
               emptyState={<div className="py-4 text-center text-muted-foreground">暂无数据</div>}
             />
           )}

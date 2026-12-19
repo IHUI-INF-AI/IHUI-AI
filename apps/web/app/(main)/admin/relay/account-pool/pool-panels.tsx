@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
@@ -72,8 +73,7 @@ export function ProxyPoolPanel() {
       const r = await fetchApi<ListEnvelope<ProxyPoolRow> | ProxyPoolRow[]>(
         `/api/admin/relay/proxy-pool?${qs}`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -95,8 +95,7 @@ export function ProxyPoolPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success('已新增代理')
@@ -114,8 +113,7 @@ export function ProxyPoolPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: vars.status }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success('代理状态已更新')
@@ -127,8 +125,7 @@ export function ProxyPoolPanel() {
   const deleteMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await fetchApi<unknown>(`/api/admin/relay/proxy-pool/${id}`, { method: 'DELETE' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success('代理已删除')
@@ -144,8 +141,7 @@ export function ProxyPoolPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ alive: vars.alive }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (_d, vars) => {
       toast.success(vars.alive ? '已标记为存活' : '已标记为失效')
@@ -426,8 +422,7 @@ export function ModelCatalogPanel() {
       const r = await fetchApi<ListEnvelope<ModelCatalogRow> | ModelCatalogRow[]>(
         `/api/admin/relay/model-catalog${qs ? `?${qs}` : ''}`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -448,8 +443,7 @@ export function ModelCatalogPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success('已新增模型别名')
@@ -465,8 +459,7 @@ export function ModelCatalogPanel() {
       const r = await fetchApi<unknown>(`/api/admin/relay/model-catalog/${id}`, {
         method: 'DELETE',
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success('已删除模型别名')

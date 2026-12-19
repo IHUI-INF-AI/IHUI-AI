@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, Loader2 } from 'lucide-react'
@@ -79,8 +80,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
     enabled: !!enrollmentId,
     queryFn: async () => {
       const r = await eduFeeSchedule<{ list: ScheduleItem[]; total: number }>({ enrollmentId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const schedules = listQuery.data?.list ?? []
@@ -94,8 +94,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
         amountTotal: number
         ledger: { arrears: number; nextDueDate: string | null } | null
       }>(body)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['edu-ai-management', 'fee-schedule'] })

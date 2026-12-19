@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -62,8 +63,7 @@ export function UploadDialog({
         method: 'POST',
         body: fd,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['knowledgeRag', 'docs'] })
@@ -87,8 +87,7 @@ export function UploadDialog({
           text: text.trim(),
         }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['knowledgeRag', 'docs'] })
