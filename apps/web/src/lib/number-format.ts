@@ -25,6 +25,26 @@ export function getLocale(): string {
   return 'zh-CN'
 }
 
+/** Token 配额紧凑显示：-1 表示不限（∞），0/负数表示未配置（-）；K/M 整数省略小数。 */
+export function formatQuotaTokens(value: number): string {
+  const v = Number(value ?? 0)
+  if (v === -1) return '∞'
+  if (v <= 0) return '-'
+  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(v % 1_000_000 === 0 ? 0 : 1)}M`
+  if (v >= 1_000) return `${(v / 1_000).toFixed(v % 1_000 === 0 ? 0 : 1)}K`
+  return String(v)
+}
+
+/** 紧凑计数（固定一位小数，支持 K/M/B/T；小于 1000 按千分位原样输出）。 */
+export function formatCompactCount(value: number): string {
+  const n = Number(value ?? 0)
+  if (n >= 1e12) return `${(n / 1e12).toFixed(1)}T`
+  if (n >= 1e9) return `${(n / 1e9).toFixed(1)}B`
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`
+  return n.toLocaleString('en-US')
+}
+
 /**
  * compact 数字格式化(< 10000 时返回原数字字符串,>= 10000 时用 Intl compact)。
  * - HotRanking / AiFeedTimeline 热度值
