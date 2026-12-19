@@ -18,6 +18,7 @@
 // 端内不得再建第二套判定(同 D69「端内不得再建第二套」纪律);渲染层只拿 resolve 后的布尔。
 
 import { useChatStore } from '@/stores/chat'
+import { isRecord } from '@ihui/shared/utils/record-guard'
 
 /** 能力声明值:`true` 支持 / `false` 明确不支持 / `null` 未声明(生产者还没说话) */
 export type InterjectionDeclaration = boolean | null
@@ -33,7 +34,7 @@ const FLAT_KEYS = ['supportsInterjection', 'supports_interjection'] as const
 const OBJECT_KEYS = ['capabilities', 'runtimeCapabilities'] as const
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null
+  return isRecord(value) ? value : null
 }
 
 /** 从任意声明载体(流帧载荷 / 会话元数据)里读插话能力:读不到 ⇒ null(未声明) */
@@ -57,9 +58,7 @@ export function readInterjectionDeclaration(raw: unknown): InterjectionDeclarati
  * 未声明(null/undefined)/ 非 boolean 一律 false —— 宁可继续显示"不支持插话"的降级句,
  * 也绝不把"没读到"渲染成"可以插话"。
  */
-export function resolveInterjectionSupport(
-  declared: InterjectionDeclaration | undefined,
-): boolean {
+export function resolveInterjectionSupport(declared: InterjectionDeclaration | undefined): boolean {
   return declared === true
 }
 

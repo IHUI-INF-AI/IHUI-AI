@@ -7,6 +7,7 @@
 import { MessagesSquare, Loader2, ArrowRight } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import type { AgentMessage } from '@ihui/shared/subagents/index'
+import { formatDateTimeFields } from '@/lib/format'
 
 const MESSAGE_TYPE_BADGE: Record<AgentMessage['messageType'], string> = {
   task: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
@@ -28,12 +29,6 @@ interface AgentMessageListProps {
   messages: AgentMessage[] | undefined
   isLoading: boolean
 }
-
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-})
 
 export function AgentMessageList({ messages, isLoading }: AgentMessageListProps) {
   const list = messages ?? []
@@ -69,7 +64,13 @@ export function AgentMessageList({ messages, isLoading }: AgentMessageListProps)
                   >
                     {MESSAGE_TYPE_LABEL[msg.messageType]}
                   </span>
-                  <span className="tabular-nums">{timeFmt.format(new Date(msg.timestamp))}</span>
+                  <span className="tabular-nums">
+                    {formatDateTimeFields(
+                      msg.timestamp,
+                      { hour: '2-digit', minute: '2-digit', second: '2-digit' },
+                      { empty: '' },
+                    )}
+                  </span>
                 </div>
                 <p className="font-[weight:inherit] mt-1.5 text-body">{msg.content}</p>
               </li>

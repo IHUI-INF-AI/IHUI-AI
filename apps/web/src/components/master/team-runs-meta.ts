@@ -6,6 +6,7 @@
 'use client'
 
 import type { SubagentDispatch } from '@ihui/api-client'
+import { formatDateTimeFields } from '@/lib/format'
 
 type StatusFilter = 'all' | 'running' | 'completed' | 'failed'
 
@@ -45,16 +46,12 @@ const STATUS_LABEL: Record<string, string> = {
   preempted: '被抢占',
 }
 
-const TIME_FORMAT = new Intl.DateTimeFormat('zh-CN', {
-  month: 'numeric',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
 function formatTime(value: string): string {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '-' : TIME_FORMAT.format(date)
+  return formatDateTimeFields(
+    value,
+    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    { empty: '-' },
+  )
 }
 
 function matchesFilter(dispatch: SubagentDispatch, filter: StatusFilter): boolean {

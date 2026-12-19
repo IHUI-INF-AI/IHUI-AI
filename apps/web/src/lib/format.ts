@@ -147,15 +147,12 @@ export function formatDateTime(
  * 这是 `MM-DD HH:mm` 这一格的整体唯一实现:此前 master 域四个文件各写一份逐字相同的副本
  * (`timeText` ×3 + `formatSessionTime`),改了精度就会一处变、三处不变。
  */
-export function formatMonthDayTime(value: unknown): string {
-  const date = toValidDate(value)
-  if (!date) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
+export function formatMonthDayTime(value: unknown, options: DateTimeFieldsOptions = {}): string {
+  return formatDateTimeFields(
+    value,
+    { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+    { ...options, empty: options.empty ?? '' },
+  )
 }
 
 /** 仅日期。 */
@@ -167,6 +164,37 @@ export function formatDate(
   if (!date) return options.empty ?? DEFAULT_EMPTY
   return new Intl.DateTimeFormat(options.locale ?? DEFAULT_LOCALE, {
     dateStyle: options.dateStyle ?? 'medium',
+  }).format(date)
+}
+
+export interface DateTimeFieldsOptions extends FormatOptions {
+  timeZone?: string
+  hour12?: boolean
+}
+
+export type DateTimeFields = Pick<
+  Intl.DateTimeFormatOptions,
+  'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'weekday'
+>
+
+/**
+ * 按指定字段输出本地日期时间（全站统一 Intl 入口）。
+ *
+ * 页面里曾散落大量各自 `new Intl.DateTimeFormat('zh-CN', {...}).format(...)` 的副本，
+ * 重复的字段组合稍有改动就各页漂移。这里统一负责非法日期判定、locale/timeZone/hour12 透传；
+ * 调用方只声明需要哪些字段与空值占位。
+ */
+export function formatDateTimeFields(
+  value: unknown,
+  fields: DateTimeFields,
+  options: DateTimeFieldsOptions = {},
+): string {
+  const date = toValidDate(value)
+  if (!date) return options.empty ?? DEFAULT_EMPTY
+  return new Intl.DateTimeFormat(options.locale ?? DEFAULT_LOCALE, {
+    ...fields,
+    ...(options.timeZone ? { timeZone: options.timeZone } : {}),
+    ...(options.hour12 !== undefined ? { hour12: options.hour12 } : {}),
   }).format(date)
 }
 

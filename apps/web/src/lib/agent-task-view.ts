@@ -11,6 +11,8 @@
  * - 技术字段（taskId、原始 JSON、tool 名称）留在 `technical detail` 里，不占主视线
  */
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
+
 export interface AgentStepView {
   iteration: number
   type: string
@@ -74,8 +76,7 @@ function parseContent(content: string): unknown {
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  return value as Record<string, unknown>
+  return isRecord(value) ? value : null
 }
 
 function stringField(record: Record<string, unknown> | null, keys: string[]): string | null {

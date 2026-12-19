@@ -6,6 +6,7 @@
 
 import Link from 'next/link'
 import { AlertTriangle, Activity } from 'lucide-react'
+import { formatDateTimeFields } from '@/lib/format'
 
 export interface SchedulerSnapshot {
   readonly state: 'ok' | 'warming' | 'stale' | 'stopped'
@@ -25,18 +26,12 @@ interface Props {
   readonly nextScheduledAt?: string | null
 }
 
-const TIME_FMT = new Intl.DateTimeFormat('zh-CN', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-  timeZone: 'Asia/Shanghai',
-})
-
 function fmtTime(value: string | null): string {
-  if (!value) return '尚无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '尚无' : TIME_FMT.format(date)
+  return formatDateTimeFields(
+    value,
+    { hour: '2-digit', minute: '2-digit', second: '2-digit' },
+    { hour12: false, timeZone: 'Asia/Shanghai', empty: '尚无' },
+  )
 }
 
 /**

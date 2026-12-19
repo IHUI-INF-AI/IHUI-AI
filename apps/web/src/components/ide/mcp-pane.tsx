@@ -14,6 +14,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -76,7 +77,7 @@ interface SchemaField {
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null
+  return isRecord(v)
 }
 
 function extractSchemaFields(schema: unknown): SchemaField[] {

@@ -9,6 +9,7 @@ import { Clock } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import { getNextRuns, describeCron } from './cron-parser'
 import {
   CRON_FIELDS,
@@ -69,17 +70,6 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
   /** 对外输出:自定义模式逐字保留原文,可视化模式用 builder 拼出的值 */
   const output = customMode ? customExpr : cron
   const runs = React.useMemo(() => getNextRuns(output, 5), [output])
-  const dtf = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat('zh-CN', {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        weekday: 'short',
-      }),
-    [],
-  )
   const lastEmitted = React.useRef(output)
 
   React.useEffect(() => {
@@ -267,7 +257,17 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
                 {runs.map((d, i) => (
                   <li key={i} className="inline-flex items-center gap-1">
                     <span className="h-1 w-1 rounded-full bg-primary/60" />
-                    {dtf.format(d)}
+                    {formatDateTimeFields(
+                      d,
+                      {
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        weekday: 'short',
+                      },
+                      { empty: '' },
+                    )}
                   </li>
                 ))}
               </ul>

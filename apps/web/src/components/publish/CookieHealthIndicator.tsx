@@ -20,6 +20,7 @@ import * as React from 'react'
 import { RefreshCw, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import {
   getCookieHealth,
   refreshAccountCookie,
@@ -75,14 +76,13 @@ const LEVEL_CONFIG: Record<CookieHealthLevel, { dot: string; label: string; text
   },
 }
 
-const TIME_FMT = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-  timeZone: 'Asia/Shanghai',
-})
+function formatCookieTime(value: string): string {
+  return formatDateTimeFields(
+    value,
+    { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+    { hour12: false, timeZone: 'Asia/Shanghai', empty: '-' },
+  )
+}
 
 export function CookieHealthIndicator({
   accountId,
@@ -200,15 +200,11 @@ export function CookieHealthIndicator({
           <div className="space-y-1">
             <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">{t('cookieHealth.lastVerified')}</span>
-              <span>
-                {detail.lastVerified ? TIME_FMT.format(new Date(detail.lastVerified)) : '-'}
-              </span>
+              <span>{detail.lastVerified ? formatCookieTime(detail.lastVerified) : '-'}</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">{t('cookieHealth.predictedExpiry')}</span>
-              <span>
-                {detail.predictedExpiry ? TIME_FMT.format(new Date(detail.predictedExpiry)) : '-'}
-              </span>
+              <span>{detail.predictedExpiry ? formatCookieTime(detail.predictedExpiry) : '-'}</span>
             </div>
             {/* 2026-09-29:守卫必须连 undefined 一起防(!= null)。后端字段一旦缺省
                 (如脱敏中间件误伤,见 ai-service response_sanitizer SAFE_KEYS B11),

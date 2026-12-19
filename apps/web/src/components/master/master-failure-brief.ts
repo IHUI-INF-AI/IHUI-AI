@@ -9,6 +9,7 @@
  * 时间格式也只在这里写一次 —— 抽屉和它对同一批运行记录不能出现两种写法。
  */
 import { humanizeRunError } from '@ihui/shared'
+import { formatDateTimeFields } from '@/lib/format'
 
 /** 后端落库的终态里，这几种算「跑砸了」，值得让人复盘。 */
 const FAILURE_STATUSES = new Set(['failed', 'timeout', 'canceled', 'cancelled'])
@@ -18,18 +19,18 @@ export function isFailureRun(status: string): boolean {
 }
 
 const timeFmtCache = new Map<string, Intl.DateTimeFormat>()
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  month: 'numeric',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
 
 export function whenText(iso: string | null, locale = 'zh-CN'): string {
   if (!iso) return '—'
   const t = new Date(iso)
   if (Number.isNaN(t.getTime())) return '—'
-  if (locale === 'zh-CN') return timeFmt.format(t)
+  if (locale === 'zh-CN') {
+    return formatDateTimeFields(
+      t,
+      { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+      { empty: '—' },
+    )
+  }
   let fmt = timeFmtCache.get(locale)
   if (!fmt) {
     fmt = new Intl.DateTimeFormat(locale, {

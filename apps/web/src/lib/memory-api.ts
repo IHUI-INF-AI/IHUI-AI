@@ -29,6 +29,7 @@ import type {
   MemoryCreateInput,
   MemoryDeleteResponse,
 } from '@ihui/types'
+import { formatDateTimeFields } from './format'
 
 export type { MemoryListQuery, MemoryListResponse, MemoryCreateInput, MemoryDeleteResponse }
 
@@ -64,20 +65,12 @@ export const MEMORY_TYPE_OPTIONS = [
 
 // === 工具函数 ===
 
-const memoryTimeFormatter = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
 export function formatMemoryTime(iso: string): string {
-  try {
-    return memoryTimeFormatter.format(new Date(iso))
-  } catch {
-    return iso
-  }
+  return formatDateTimeFields(
+    iso,
+    { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+    { empty: iso },
+  )
 }
 
 export function getMemoryTypeOption(type: MemoryEntryType) {

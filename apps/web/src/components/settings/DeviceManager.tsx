@@ -11,6 +11,7 @@ import { Monitor, Loader2, ChevronRight } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { formatDateTimeFields } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { OverviewError } from './OverviewError'
 import type { PageData } from '@/lib/edu'
@@ -51,14 +52,6 @@ export function DeviceManager() {
     load()
   }, [load])
 
-  const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   return (
     <Card>
       <CardHeader>
@@ -81,7 +74,17 @@ export function DeviceManager() {
           >
             <span className="font-[weight:inherit] text-body text-muted-foreground">
               {lastLogin
-                ? `${t('device.lastLoginLabel')}: ${dateFormatter.format(new Date(lastLogin))}`
+                ? `${t('device.lastLoginLabel')}: ${formatDateTimeFields(
+                    lastLogin,
+                    {
+                      year: 'numeric',
+                      month: '2-digit',
+                      day: '2-digit',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    },
+                    { empty: lastLogin },
+                  )}`
                 : t('device.empty')}
             </span>
             <span className="flex items-center gap-1 text-body font-medium text-primary">

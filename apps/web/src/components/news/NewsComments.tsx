@@ -11,6 +11,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react
 import { Textarea } from '@/components/form/Textarea'
 import { CommentItem } from '@/components/business'
 import { fetchApi } from '@/lib/api'
+import { formatMonthDayTime } from '@/lib/format'
 
 interface Comment {
   id: string
@@ -46,20 +47,13 @@ interface NewsCommentsProps {
   className?: string
 }
 
-const dateFmt = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
 function mapComment(c: ApiComment, anonymous: string): Comment {
   return {
     id: c.id,
     name: c.authorName ?? c.nickname ?? anonymous,
     avatar: c.avatar ?? undefined,
     content: c.content,
-    time: c.createdAt ? dateFmt.format(new Date(c.createdAt)) : '',
+    time: formatMonthDayTime(c.createdAt),
     likes: c.likeCount ?? 0,
     liked: c.likedByMe,
   }

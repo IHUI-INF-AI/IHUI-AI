@@ -26,7 +26,7 @@ import {
 
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { fetchApi } from '@/lib/api'
-import { formatDurationMinute } from '@/lib/format'
+import { formatDateTimeFields, formatDurationMinute } from '@/lib/format'
 import {
   Card,
   CardHeader,
@@ -292,34 +292,19 @@ export default function SelfMediaAutomationPanel() {
     }
   }
 
-  const formatTime = (iso: string) => {
-    try {
-      return new Intl.DateTimeFormat(locale, {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-        timeZone: 'Asia/Shanghai',
-      }).format(new Date(iso))
-    } catch {
-      return iso
-    }
-  }
+  const formatTime = (iso: string) =>
+    formatDateTimeFields(
+      iso,
+      { hour: '2-digit', minute: '2-digit', second: '2-digit' },
+      { locale, hour12: false, timeZone: 'Asia/Shanghai', empty: iso },
+    )
 
-  const formatDate = (iso: string) => {
-    try {
-      return new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-        timeZone: 'Asia/Shanghai',
-      }).format(new Date(iso))
-    } catch {
-      return iso
-    }
-  }
+  const formatDate = (iso: string) =>
+    formatDateTimeFields(
+      iso,
+      { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+      { locale, hour12: false, timeZone: 'Asia/Shanghai', empty: iso },
+    )
 
   if (!allow) {
     return <AuthGatePrompt message={tGate('loginRequired')} />

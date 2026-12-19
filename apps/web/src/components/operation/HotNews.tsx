@@ -12,6 +12,7 @@ import { Flame, Eye } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { formatMonthDayTime } from '@/lib/format'
 
 export interface HotNewsItem {
   id: string
@@ -30,13 +31,6 @@ const RANK_STYLES: Record<number, string> = {
   2: 'bg-muted-foreground text-background',
   3: 'bg-orange-700 text-white',
 }
-
-const dateFmt = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
 
 function formatViews(count: number, tenK: string): string {
   if (count >= 10000) return `${(count / 10000).toFixed(1)}${tenK}`
@@ -119,7 +113,7 @@ export function HotNews({ limit = 10, className }: HotNewsProps) {
                       {formatViews(item.viewCount, t('tenK'))}
                     </span>
                     <time className="hidden shrink-0 text-label text-muted-foreground/70 min-[640px]:block">
-                      {dateFmt.format(new Date(item.publishedAt))}
+                      {formatMonthDayTime(item.publishedAt)}
                     </time>
                   </Link>
                 </li>
