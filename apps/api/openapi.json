@@ -67,7 +67,7 @@
     },
     {
       "name": "Wallet",
-      "description": "钱包与积分(余额 / 充值 / 流水)"
+      "description": "钱包与智汇值(余额 / 充值 / 流水)"
     },
     {
       "name": "Finance",
@@ -2151,13 +2151,13 @@
     },
     "/api/admin/ai-pricing/point-holds": {
       "get": {
-        "description": "返回当前 held 积分数、过期未回收数、近 24 小时结算/释放/过期数、按 source 分布,以及 reserved_points 账面偏差。",
+        "description": "返回当前 held 智汇值数、过期未回收数、近 24 小时结算/释放/过期数、按 source 分布,以及 reserved_points 账面偏差。",
         "responses": {
           "200": {
             "description": "Default Response"
           }
         },
-        "summary": "积分冻结健康大盘",
+        "summary": "智汇值冻结健康大盘",
         "tags": [
           "admin"
         ]
@@ -2171,7 +2171,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "手动回收过期积分冻结",
+        "summary": "手动回收过期智汇值冻结",
         "tags": [
           "admin"
         ]
@@ -52348,7 +52348,7 @@
     },
     "/api/ai/agent/workflow/chat": {
       "post": {
-        "description": "通过 Agent workflow 进行对话,推送通知 + 写入历史 + AI 积分计费",
+        "description": "通过 Agent workflow 进行对话,推送通知 + 写入历史 + AI 智汇值计费",
         "requestBody": {
           "required": true,
           "content": {
@@ -213072,13 +213072,13 @@
             }
           },
           "402": {
-            "description": "积分不足",
+            "description": "智汇值不足",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "additionalProperties": true,
-                  "description": "积分不足"
+                  "description": "智汇值不足"
                 }
               }
             }
@@ -215464,7 +215464,7 @@
             }
           }
         },
-        "summary": "按日积分消耗聚合(只读)",
+        "summary": "按日智汇值消耗聚合(只读)",
         "tags": [
           "credits"
         ]

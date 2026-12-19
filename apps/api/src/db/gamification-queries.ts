@@ -179,7 +179,7 @@ export async function ensureUserPoints(userId: string): Promise<UserPointsRow> {
     // 并发插入冲突 → 回退查询
   }
   const fallback = await findUserPoints(userId)
-  if (!fallback) throw new Error('初始化用户积分失败')
+  if (!fallback) throw new Error('初始化用户智汇值失败')
   return fallback
 }
 
@@ -299,7 +299,7 @@ export async function createPointTransaction(
     })
     .returning(transactionFields)
   const row = rows[0]
-  if (!row) throw new Error('创建积分流水失败')
+  if (!row) throw new Error('创建智汇值流水失败')
   return row
 }
 
@@ -329,7 +329,7 @@ export async function adjustPoints(
   tx?: DbTx,
 ): Promise<{ points: UserPointsRow; transaction: ZhihuiValueTransactionRow }> {
   const amount = Math.abs(data.amount)
-  if (amount === 0) throw new Error('调整积分数不能为 0')
+  if (amount === 0) throw new Error('调整智汇值数量不能为 0')
 
   // 先对齐当日赠送额度,再做增减:消费必须优先花掉今天这份(过期作废),不能先吃永久余额。
   // 内部只用全局 db 的原子 UPDATE(ensureUserPoints),不会拿并发首建的唯一冲突中止外层事务。
@@ -357,7 +357,7 @@ async function adjustPointsInTx(
       .where(eq(zhihuiValueAccounts.userId, data.userId))
       .returning(userPointsFields)
     const pointsRow = updated[0]
-    if (!pointsRow) throw new Error('用户积分记录不存在')
+    if (!pointsRow) throw new Error('用户智汇值记录不存在')
 
     // 等级更新:用 RETURNING 拿到新 experience 再查 levels 表,避免内存计算脏读
     const levelRow = await findLevelByExperience(pointsRow.experience)
@@ -387,7 +387,7 @@ async function adjustPointsInTx(
       })
       .returning(transactionFields)
     const txRow = transaction[0]
-    if (!txRow) throw new Error('创建积分流水失败')
+    if (!txRow) throw new Error('创建智汇值流水失败')
 
     return { points: finalPoints, transaction: txRow }
   }
@@ -418,8 +418,8 @@ async function adjustPointsInTx(
       .from(zhihuiValueAccounts)
       .where(eq(zhihuiValueAccounts.userId, data.userId))
       .limit(1)
-    if (!existing) throw new Error('用户积分记录不存在')
-    throw new Error('积分余额不足')
+    if (!existing) throw new Error('用户智汇值记录不存在')
+    throw new Error('智汇值余额不足')
   }
 
   const transaction = await tx
@@ -435,7 +435,7 @@ async function adjustPointsInTx(
     })
     .returning(transactionFields)
   const txRow = transaction[0]
-  if (!txRow) throw new Error('创建积分流水失败')
+  if (!txRow) throw new Error('创建智汇值流水失败')
 
   return { points: pointsRow, transaction: txRow }
 }
@@ -458,7 +458,7 @@ export async function deductPermanentPoints(data: {
   at?: Date
 }): Promise<{ points: UserPointsRow; transaction: ZhihuiValueTransactionRow }> {
   const amount = Math.abs(data.amount)
-  if (amount === 0) throw new Error('扣减积分数不能为 0')
+  if (amount === 0) throw new Error('扣减智汇值数量不能为 0')
   await ensureDailyCreditRow(data.userId, data.at)
 
   return db.transaction(async (tx) => {
@@ -477,7 +477,7 @@ export async function deductPermanentPoints(data: {
       )
       .returning(userPointsFields)
     const pointsRow = updated[0]
-    if (!pointsRow) throw new Error('积分余额不足')
+    if (!pointsRow) throw new Error('智汇值余额不足')
 
     const transaction = await tx
       .insert(zhihuiValueTransactions)
@@ -500,7 +500,7 @@ export async function deductPermanentPoints(data: {
       })
       .returning(transactionFields)
     const txRow = transaction[0]
-    if (!txRow) throw new Error('创建积分流水失败')
+    if (!txRow) throw new Error('创建智汇值流水失败')
 
     return { points: pointsRow, transaction: txRow }
   })

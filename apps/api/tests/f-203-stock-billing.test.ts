@@ -151,7 +151,7 @@ describe('stock-service AI 积分计费', () => {
 
     await expect(
       executeStockAnalysis({ symbol: 'AAPL', question: 'abcd', userId: 'u1' }),
-    ).rejects.toThrow(/积分不足: 需要 49 积分, 剩余 10 积分/)
+    ).rejects.toThrow(/智汇值不足: 需要 49 智汇值, 剩余 10 智汇值/)
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(mocks.settleLlmPointsUsage).not.toHaveBeenCalled()

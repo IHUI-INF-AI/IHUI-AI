@@ -203,8 +203,8 @@ export const pointsMallUserRoutes: FastifyPluginAsync = async (server) => {
           return reply.status(e.statusCode).send(error(e.statusCode, e.message))
         }
         const message = (e as Error).message || '兑换失败'
-        // spend 路径原子 UPDATE:并发扣光时抛"积分余额不足",仍是 400 语义
-        const statusCode = message.includes('积分余额不足') ? 400 : 500
+        // spend 路径原子 UPDATE:并发扣光时抛"智汇值余额不足",仍是 400 语义
+        const statusCode = /智汇值余额不足|积分余额不足/.test(message) ? 400 : 500
         if (statusCode === 500) request.log.error({ err: e }, '[points-mall] 兑换事务失败')
         return reply.status(statusCode).send(error(statusCode, message))
       }

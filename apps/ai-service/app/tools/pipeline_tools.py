@@ -11,7 +11,7 @@
 - 草稿不是发布：本工具只落 status='draft'，不排期、不调平台 API；
 - 合规不通过不落库：内容自检有阻断项时返回 PREFLIGHT_BLOCKED，草稿不创建。
 
-账号先查后生成：没有可用账号时直接 NO_ACCOUNT，不先扣模型点数再告诉用户发不了。
+账号先查后生成：没有可用账号时直接 NO_ACCOUNT，不先扣模型智汇值再告诉用户发不了。
 """
 
 from __future__ import annotations

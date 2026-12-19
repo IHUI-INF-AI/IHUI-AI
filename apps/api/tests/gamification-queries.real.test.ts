@@ -124,14 +124,14 @@ describe('gamification-queries — 真实 DB 集成测试', () => {
       const user = await createTestUser('13900000006')
       await expect(
         adjustPoints({ userId: user.id, type: 'spend', amount: 101, source: 'test' }),
-      ).rejects.toThrow('积分余额不足')
+      ).rejects.toThrow('智汇值余额不足')
     })
 
     it('amount=0 抛错', async () => {
       const user = await createTestUser('13900000007')
       await expect(
         adjustPoints({ userId: user.id, type: 'earn', amount: 0, source: 'test' }),
-      ).rejects.toThrow('调整积分数不能为 0')
+      ).rejects.toThrow('调整智汇值数量不能为 0')
     })
 
     it('连续 earn — 余额和流水正确累积', async () => {

@@ -111,7 +111,7 @@ describe('每日赠送额度 — 真实 DB 语义', () => {
     await setDailyState(user.id, { points: 0, dailyPoints: 10, date: bizDayKey() })
 
     await expect(spendPoints(user.id, 20, 'ai_call', 'test-insufficient')).rejects.toThrow(
-      '积分余额不足',
+      '智汇值余额不足',
     )
     // 失败必须无副作用：剩余 10 原样还在
     const after = await ensureDailyCreditRow(user.id)
@@ -154,7 +154,7 @@ describe('每日赠送额度 — 真实 DB 语义', () => {
     // 永久余额不足时整笔拒绝，不允许拿赠送额度兜底
     await expect(
       deductPermanentPoints({ userId: user.id, amount: 500, source: 'admin' }),
-    ).rejects.toThrow('积分余额不足')
+    ).rejects.toThrow('智汇值余额不足')
     const after = await ensureDailyCreditRow(user.id)
     expect(after.points).toBe(180)
     expect(after.dailyPoints).toBe(100)
