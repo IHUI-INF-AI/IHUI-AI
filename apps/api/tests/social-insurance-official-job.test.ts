@@ -41,7 +41,8 @@ function fakeSession(answers: unknown[]) {
       calls.push({ method, params })
       return {}
     },
-    async evaluate<T>(_expression: string): Promise<T> {
+    async evaluate<T>(expression: string): Promise<T> {
+      calls.push({ method: 'evaluate', params: expression })
       const value = answers[cursor]
       cursor += 1
       return value as T
@@ -249,6 +250,27 @@ describe('步骤脚本结构与执行', () => {
         {},
       ),
     ).rejects.toThrow('页面选项：个体人员再就业 / 人员跨制度转出 / 人员转出统筹范围外')
+  })
+
+  it('selectByLabel 遇到停保日期时走日期选择器（滚轮/日历），不再按整段文字硬匹配下拉', async () => {
+    const session = fakeSession(['NEED_PICK', 'OK'])
+    const result = await runSteps(
+      session,
+      [{ type: 'selectByLabel', label: '停保日期', value: '2026-12-19' }],
+      {},
+    )
+    expect(result.log[0]).toContain('已选择“停保日期”为“2026-12-19”')
+    // 页面脚本字符串必须是合法 JS(类型检查发现不了字符串里的语法错)
+    for (const call of session.calls.filter((c) => c.method === 'evaluate')) {
+      expect(() => new Function(`return (${String(call.params)})`)).not.toThrow()
+    }
+    await expect(
+      runSteps(
+        fakeSession(['NEED_PICK', 'MISSING_OPTION:未能在日历中选到 2026-12-19;面板可见：2026 年 / 12 月 / 19']),
+        [{ type: 'selectByLabel', label: '停保日期', value: '2026-12-19' }],
+        {},
+      ),
+    ).rejects.toThrow('未能在日历中选到 2026-12-19')
   })
 
   it('可选勾选、可选上传、可选提取缺失时均跳过，不把没编号的官方成功页误判失败', async () => {
