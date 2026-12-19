@@ -1,0 +1,99 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, cleanup } from '@testing-library/react'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+
+const mockPathname = vi.hoisted(() => ({ value: '/news' as string | null }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => mockPathname.value,
+}))
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
+
+import { NewsChannelTabs } from '../../../../app/(main)/news/NewsChannelTabs'
+import { CommunityChannelTabs } from '../../../../app/(main)/community/CommunityChannelTabs'
+
+/**
+ * 频道分类栏回归锁(2026-12-19):
+ * 1. 资讯/社区频道页签条必须共用 ChannelTabs 唯一实现,不允许各写一套;
+ * 2. 页签条底色必须透明,跟随外层工作区卡片(bg-shell-panel);
+ * 3. 全站 <nav> 不得再使用全站页面灰底 bg-background,防止白色工作区里再露出灰条。
+ */
+describe('频道分类栏透明底与单源回归锁', () => {
+  beforeEach(() => {
+    mockPathname.value = '/news'
+    cleanup()
+  })
+
+  it('资讯频道页签条：6 个栏目、选中态正确、分类栏无可见背景色', () => {
+    mockPathname.value = '/news/ai-news'
+    const { container } = render(<NewsChannelTabs />)
+    const nav = container.querySelector('nav')
+    expect(nav).not.toBeNull()
+    expect(nav?.className).toContain('bg-transparent')
+    expect(nav?.className).not.toMatch(/\bbg-(?!transparent\b)/)
+    expect(container.querySelectorAll('a')).toHaveLength(6)
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('aiNewsDesk')
+  })
+
+  it('社区频道页签条：4 个栏目、选中态正确、分类栏无可见背景色', () => {
+    mockPathname.value = '/community/asks'
+    const { container } = render(<CommunityChannelTabs />)
+    const nav = container.querySelector('nav')
+    expect(nav).not.toBeNull()
+    expect(nav?.className).toContain('bg-transparent')
+    expect(nav?.className).not.toMatch(/\bbg-(?!transparent\b)/)
+    expect(container.querySelectorAll('a')).toHaveLength(4)
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('asksNav')
+  })
+
+  it('频道页签条只有 ChannelTabs 一套实现，资讯/社区壳只做配置', () => {
+    const webRoot = resolve(process.cwd())
+    const shared = readFileSync(join(webRoot, 'src/components/layout/ChannelTabs.tsx'), 'utf8')
+    const sharedCode = shared.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(sharedCode).toContain('bg-transparent')
+    expect(sharedCode).not.toMatch(/\bbg-background\b/)
+    for (const rel of [
+      'app/(main)/news/NewsChannelTabs.tsx',
+      'app/(main)/community/CommunityChannelTabs.tsx',
+    ]) {
+      const src = readFileSync(join(webRoot, rel), 'utf8')
+      expect(src).toContain("from '@/components/layout/ChannelTabs'")
+      expect(src).not.toContain('<nav')
+      expect(src).not.toContain('bg-background')
+    }
+  })
+
+  it('全站导航条不得再使用全站页面灰底 bg-background', () => {
+    const webRoot = resolve(process.cwd())
+    const offenders: string[] = []
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === '__tests__' || entry.name === '.next') continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) {
+          walk(full)
+        } else if (/\.(tsx|jsx)$/.test(entry.name) && !/\.test\./.test(entry.name)) {
+          const source = readFileSync(full, 'utf8')
+          const navRe = /<nav\b[\s\S]{0,500}?>/g
+          let match: RegExpExecArray | null
+          while ((match = navRe.exec(source))) {
+            if (/\bbg-background\b/.test(match[0])) {
+              offenders.push(`${full}:${source.slice(0, match.index).split('\n').length}`)
+            }
+          }
+        }
+      }
+    }
+    walk(join(webRoot, 'app'))
+    walk(join(webRoot, 'src/components'))
+    expect(offenders).toEqual([])
+  })
+})

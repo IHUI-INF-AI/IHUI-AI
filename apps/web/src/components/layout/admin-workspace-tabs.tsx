@@ -411,10 +411,11 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
     }
   }
 
+  // 工作区页签条随主容器滚动吸顶:底色必须与工作区卡片同面(bg-shell-panel),不能写全站页面灰底 bg-background,否则露出灰条。
   return (
     <nav
       aria-label={t('workspaceNav')}
-      className="border-line-container bg-background sticky top-0 z-20 -mx-4 mb-4 overflow-x-auto border-b px-4"
+      className="border-line-container bg-shell-panel sticky top-0 z-20 -mx-4 mb-4 overflow-x-auto border-b px-4"
     >
       <div className="flex min-w-max items-center gap-1 py-2">
         {visible.map((item) => {

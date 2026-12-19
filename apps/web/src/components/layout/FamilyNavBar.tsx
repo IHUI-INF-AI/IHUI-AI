@@ -114,7 +114,7 @@ const FAMILIES: Family[] = [
       { href: '/team-knowledge', labelKey: 'teamKnowledge' },
     ],
   },
-    // 2026-12-18 社区频道收口：/community 布局已挂统一频道页签条(社区/广场/社区问答/学习圈)，
+  // 2026-12-18 社区频道收口：/community 布局已挂统一频道页签条(社区/广场/社区问答/学习圈)，
   // 社区导航这条旧二级标签条不再重复渲染。
   // 2026-12-18 资讯频道收口：/news 布局已挂统一频道页签条(行业资讯/AI 情报台/技术文章/
   // 技术博客/AI 世界/公告)，资讯导航与内容导航两族不再重复渲染第二层标签条。
@@ -288,7 +288,7 @@ export function FamilyNavBar() {
     <nav
       ref={navRef}
       aria-label={tn(family.ariaLabelKey)}
-      className="flex shrink-0 overflow-x-auto border-b border-line-divider bg-shell-panel px-4 py-2"
+      className="flex shrink-0 overflow-x-auto border-b border-line-divider bg-transparent px-4 py-2"
     >
       {/* 2026-12-13 二次定档：去掉「一层描边容器 + 段内圆角底」的分段控件形态，
           （那版在 34px 条上仍被读成胶囊）；改成一排纯文字标签，选中项只留底部指示线。
