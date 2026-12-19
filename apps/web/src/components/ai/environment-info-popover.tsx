@@ -699,7 +699,7 @@ function PullRequestRow({
         <PlatformMark platform={platform} className={cn('h-4 w-4', prStateColor(pr.state))} />
         <span className="flex-1 truncate text-size-body-sm text-foreground">
           {pr.number ? `PR #${pr.number}` : t('pullRequest')}
-          {pr.title ? `: ${truncate(pr.title, 26)}` : ''}
+          {pr.title ? `: ${truncateText(pr.title, 26)}` : ''}
         </span>
         <CircleArrowOutUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       </a>
