@@ -10,6 +10,7 @@ import { Activity, AlertTriangle, RefreshCw, Smartphone, UserPlus, Users } from 
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
+import { formatNumber } from '@/lib/format'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Skeleton, AuthGatePrompt, PageShell } from '@/components/common'
 import { LineChart } from '@/components/charts/LineChart'
@@ -41,10 +42,6 @@ const DEVICE_COLORS: Record<string, string> = {
   iOS: 'bg-primary',
   Android: 'bg-emerald-500',
   others: 'bg-amber-500',
-}
-
-function formatNumber(n: number): string {
-  return new Intl.NumberFormat().format(n)
 }
 
 export function MobileDashboardClient() {

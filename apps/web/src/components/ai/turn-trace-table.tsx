@@ -19,16 +19,12 @@ import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { formatMs } from '@/lib/format'
+import { formatMs, formatNumber } from '@/lib/format'
 import { buildTurnTraceRows, type TurnTraceMessageLike } from '@/lib/turn-trace'
 
 export interface TurnTraceTableProps {
   messages: readonly TurnTraceMessageLike[]
   className?: string
-}
-
-function formatNumber(value: number): string {
-  return value.toLocaleString('en-US')
 }
 
 export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
