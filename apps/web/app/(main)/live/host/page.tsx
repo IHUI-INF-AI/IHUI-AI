@@ -14,6 +14,7 @@ import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { toast } from '@/components/common/Toaster'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { useAuthStore } from '@/stores/auth'
 
 type StreamItem = SrsStream
@@ -68,12 +69,9 @@ export default function LiveHostPage() {
   })
 
   const copyText = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      toast.success(t('copied'))
-    } catch {
-      toast.error(t('copyFailed'))
-    }
+    const ok = await copyTextToClipboard(text)
+    if (ok) toast.success(t('copied'))
+    else toast.error(t('copyFailed'))
   }
 
   return (

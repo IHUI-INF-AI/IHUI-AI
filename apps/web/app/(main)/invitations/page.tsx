@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTheme } from '@/hooks/use-theme'
 import { InvitationsScreen } from '@ihui/rn-app/pilot'
@@ -117,13 +118,13 @@ export default function InvitationsPage() {
   )
 
   const handleCopy = useCallback(async (id: string, code: string) => {
-    try {
-      await navigator.clipboard.writeText(code)
-      setCopiedId(id)
-      setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500)
-    } catch {
+    const ok = await copyTextToClipboard(code)
+    if (!ok) {
       setCopiedId(null)
+      return
     }
+    setCopiedId(id)
+    setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500)
   }, [])
 
   const onBack = useCallback(() => router.back(), [router])

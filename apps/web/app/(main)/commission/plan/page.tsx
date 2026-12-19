@@ -23,6 +23,7 @@ import { StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatCnyCents } from '@/lib/display-currency'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
@@ -114,13 +115,10 @@ export default function CommissionPlanPage() {
 
   const handleCopy = async () => {
     if (!inviteUrl) return
-    try {
-      await navigator.clipboard.writeText(inviteUrl)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // ignore
-    }
+    const ok = await copyTextToClipboard(inviteUrl)
+    if (!ok) return
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
   }
 
   return (

@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { buildQs } from '@/lib/edu'
 import { ModelRecordScreen, type ModelRecordQueryResult } from '@ihui/rn-app/pilot'
 
@@ -84,7 +85,7 @@ export default function ModelRecordPage() {
   }, [])
 
   const onCopy = useCallback((text: string) => {
-    void navigator.clipboard.writeText(text).catch(() => undefined)
+    void copyTextToClipboard(text)
   }, [])
 
   return (

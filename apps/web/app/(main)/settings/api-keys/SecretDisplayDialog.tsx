@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { AlertTriangle, Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   Button,
   Dialog,
@@ -47,14 +48,14 @@ export function SecretDisplayDialog({ open, secret, title = '密钥已创建', o
   }, [open, secret])
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(secret)
-      setCopied(true)
-      toast.success('密钥已复制到剪贴板')
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
+    const ok = await copyTextToClipboard(secret)
+    if (!ok) {
       toast.error('复制失败,请手动选择文本复制')
+      return
     }
+    setCopied(true)
+    toast.success('密钥已复制到剪贴板')
+    setTimeout(() => setCopied(false), 2000)
   }
 
   return (
