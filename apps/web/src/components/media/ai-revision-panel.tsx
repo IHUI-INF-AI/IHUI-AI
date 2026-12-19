@@ -54,8 +54,6 @@ import { HighlightedLine, HunkBar } from './ai-revision-panel-parts'
  *    其余格式明确降级为 Markdown,不谎称“Office 已被改写”。
  */
 
-;('use client')
-
 const MagicIcon = semanticIconComponent('aiMagic')
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
