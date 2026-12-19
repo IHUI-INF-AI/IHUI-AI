@@ -61,7 +61,7 @@ const PROVIDER_HEALTH_ROWS: {
   },
   { status: 'not_configured', tone: 'unconfigured', label: '未配置', desc: 'Admin 未填 API Key' },
   { status: 'local', tone: 'local', label: '本地', desc: 'Ollama / vLLM 等本地部署,不走云端' },
-  { status: 'zero_cost', tone: 'free', label: '免费额度', desc: '厂商提供免费 quota,不消耗积分' },
+  { status: 'zero_cost', tone: 'free', label: '免费额度', desc: '厂商提供免费 quota,不消耗智汇值' },
 ]
 
 const modelsJsonLd = {
@@ -72,7 +72,7 @@ const modelsJsonLd = {
       '@id': 'https://www.aizhs.top/docs/models#article',
       headline: '智汇 AI 多模型调度完整指南',
       description:
-        '智汇 AI 多模型调度:100+ LLM 统一接入,Provider 健康检查,自动 fallback,Combo 链组合,Token 压缩,统一积分池。',
+        '智汇 AI 多模型调度:100+ LLM 统一接入,Provider 健康检查,自动 fallback,Combo 链组合,Token 压缩,统一智汇值池。',
       author: { '@id': 'https://www.aizhs.top/#organization' },
       publisher: { '@id': 'https://www.aizhs.top/#organization' },
       datePublished: '2024-01-01',
@@ -99,7 +99,7 @@ const modelsJsonLd = {
 export const metadata: Metadata = {
   title: '多模型调度 — 智汇 AI 文档',
   description:
-    '智汇 AI 多模型调度完整指南:100+ LLM 统一接入,Provider 健康检查,自动 fallback,Combo 链,Token 压缩,统一积分池。',
+    '智汇 AI 多模型调度完整指南:100+ LLM 统一接入,Provider 健康检查,自动 fallback,Combo 链,Token 压缩,统一智汇值池。',
   alternates: {
     canonical: '/docs/models',
     // hreflang 死链已删(2026-11-02 实测):/zh-cn /zh-tw /ko /ja 目录与 /en 子页均 404,只留 canonical + x-default
@@ -137,7 +137,7 @@ export default function ModelsDocsPage() {
         </h1>
         <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
           100+ LLM 统一接入,自动 fallback,Combo 链组合调用,Token 压缩,
-          统一积分池一套账单全模型通用。
+          统一智汇值池一套账单全模型通用。
         </p>
       </header>
 
@@ -471,29 +471,30 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
         </div>
       </section>
 
-      {/* 统一积分池 */}
+      {/* 统一智汇值池 */}
       <section id="credits" className="mt-16 space-y-6">
-        <h2 className="page-title">统一积分池</h2>
+        <h2 className="page-title">统一智汇值池</h2>
         <div className="rounded-lg bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
-            不用每个厂商单独充值,智汇 AI 统一积分池,一套账单全模型通用:
+            不用每个厂商单独充值,智汇 AI 统一智汇值池,一套账单全模型通用:
           </p>
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
-            <li>1 积分 ≈ 1000 Token(标准模型)</li>
-            <li>贵模型(GPT-4o / Claude Opus)消耗 2-5x 积分</li>
-            <li>便宜模型(DeepSeek / Qwen-Turbo)消耗 0.1-0.5x 积分</li>
-            <li>本地模型(Ollama)消耗 0 积分</li>
+            <li>1 智汇值 = 1 元（100 分）</li>
+            <li>每 1000 Token 消耗 0.01 智汇值 × 模型倍率</li>
+            <li>贵模型(GPT-4o / Claude Opus)按更高倍率消耗智汇值</li>
+            <li>经济模型(DeepSeek / Qwen-Turbo)倍率更低</li>
+            <li>本地模型(Ollama)不消耗智汇值</li>
             <li>Admin 可设"模型系数"精细控制成本</li>
           </ul>
           <CodeBlock
             language="json"
-            code={`# 模型积分费率示例（积分/千 token，输入/输出分开）
+            code={`# 模型智汇值费率示例（智汇值/千 token，输入/输出分开）
 {
-  "gpt-4o":          { "input": 5.94,  "output": 23.76 },
-  "claude-opus-4":   { "input": 9.90,  "output": 39.60 },
-  "qwen3-plus":      { "input": 1.00,  "output": 1.00 },
-  "deepseek-v3.2":   { "input": 0.30,  "output": 0.30 },
-  "ollama:llama3.3": { "input": 0.10,  "output": 0.10 } // 成本为 0 也按最低地板收费，不免费
+  "gpt-4o":          { "input": 0.03, "output": 0.03 },
+  "claude-opus-4":   { "input": 0.10, "output": 0.10 },
+  "qwen3-plus":      { "input": 0.01, "output": 0.01 },
+  "deepseek-v3.2":   { "input": 0.01, "output": 0.01 },
+  "ollama:llama3.3": { "input": 0, "output": 0 }
 }`}
           />
         </div>

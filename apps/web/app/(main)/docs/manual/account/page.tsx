@@ -216,7 +216,7 @@ curl -X POST https://api.aizhs.top/v1/chat/completions \\
           <p>设置 → 通知,可分别配置:</p>
           <div className="space-y-2">
             {[
-              ['积分预警', '余额低于阈值时邮件提醒', '推荐开启'],
+              ['智汇值预警', '余额低于阈值时邮件提醒', '推荐开启'],
               ['Agent 发布', '你发布的 Agent 有新用户 / 评价时通知', '可选'],
               ['团队动态', '团队成员加入 / 离开 / 共享 Agent 时通知', 'Team 用户推荐'],
               ['系统公告', '维护通知 / 新版本 / 活动福利', '推荐开启'],
@@ -250,7 +250,7 @@ curl -X POST https://api.aizhs.top/v1/chat/completions \\
           <ul className="ml-4 list-disc space-y-1">
             <li>所有对话历史(无法找回)</li>
             <li>所有 Agent 与知识库</li>
-            <li>剩余积分(不退款)</li>
+            <li>剩余智汇值(不退款)</li>
             <li>订阅自动取消(到期日停止服务)</li>
             <li>个人资料与 API Key</li>
           </ul>
