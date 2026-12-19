@@ -4,6 +4,7 @@
 
 'use client'
 
+import { InlineEmpty as Empty } from '@/components/common/InlineEmpty'
 import { SectionCard } from '@/components/common/section-card'
 
 import * as React from 'react'
@@ -29,13 +30,7 @@ export const field =
 
 export const Card = SectionCard
 
-export function Empty({ text }: { text: string }) {
-  return (
-    <p className="font-[weight:inherit] py-3 text-center text-label text-muted-foreground">
-      {text}
-    </p>
-  )
-}
+export { Empty }
 
 export function StatusBadge({ status }: { status: string }) {
   const tone =

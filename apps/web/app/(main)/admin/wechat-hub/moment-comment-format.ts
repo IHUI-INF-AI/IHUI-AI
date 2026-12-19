@@ -13,7 +13,7 @@
  * whitespace-pre-wrap 在展示层还原，不在结构化阶段吃掉。
  */
 import type { WechatMomentCommentView } from '@ihui/types'
-import { isRecord } from '@ihui/shared/utils/record-guard'
+import { asRecord } from '@ihui/shared/utils/record-guard'
 
 /** 卡片评论预览上限；归档面板需要更少条数时在视图层自行截取。 */
 const MAX_PREVIEW_LINES = 4
@@ -21,10 +21,6 @@ const MAX_PREVIEW_LINES = 4
 const ANONYMOUS_NAME = '匿名'
 
 /** 兼容运行时脏值：只接受普通对象，null / 数组 / 原始值一律退回 null。 */
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return isRecord(value) ? value : null
-}
-
 function asString(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }

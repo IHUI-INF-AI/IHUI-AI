@@ -12,7 +12,7 @@
  */
 
 import { formatDateByTemplate } from '@ihui/shared'
-import { isRecord } from '@ihui/shared/utils/record-guard'
+import { asRecord } from '@ihui/shared/utils/record-guard'
 import { truncateText as truncateSharedText } from '@ihui/shared/utils/truncate'
 
 export interface AgentStepView {
@@ -75,10 +75,6 @@ function parseContent(content: string): unknown {
   } catch {
     return null
   }
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return isRecord(value) ? value : null
 }
 
 function stringField(record: Record<string, unknown> | null, keys: string[]): string | null {

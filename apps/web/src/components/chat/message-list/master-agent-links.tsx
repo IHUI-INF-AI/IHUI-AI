@@ -19,7 +19,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { MessageCircle } from 'lucide-react'
-import { isRecord } from '@ihui/shared/utils/record-guard'
+import { asRecord } from '@ihui/shared/utils/record-guard'
 
 /** 只取本组件用得到的字段，避免把整份 store 类型拖进消息列表。 */
 export interface AgentLinkToolCall {
@@ -31,10 +31,6 @@ export interface AgentLinkToolCall {
 export interface MasterAgentLink {
   id: string
   displayName: string
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return isRecord(value) ? value : null
 }
 
 function parseResult(result: unknown): Record<string, unknown> | null {
