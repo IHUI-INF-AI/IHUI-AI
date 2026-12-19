@@ -11,8 +11,8 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import {
   NEWS_REPORT_KIND_LABELS,
+  newsReportToMarkdown,
   type NewsReportKind,
-  type NewsReportResponse,
 } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from '../NewsDeskNav'
@@ -39,21 +39,6 @@ function formatDate(iso: string | null | undefined): string {
   }
 }
 
-function reportToMarkdown(report: NonNullable<NewsReportResponse['report']>): string {
-  const lines: string[] = [`# ${NEWS_REPORT_KIND_LABELS[report.kind]} · ${report.period}`, '']
-  if (report.leadTitle) lines.push(`## ${report.leadTitle}`, '', report.leadParagraph || '')
-  if (report.overview) lines.push('', report.overview)
-  for (const section of report.sections) {
-    lines.push('', `## ${section.label}`)
-    for (const item of section.items)
-      lines.push(`- ${item.title}（${item.sourceName}）${item.summary ? `：${item.summary}` : ''}`)
-  }
-  if (report.flashes.length) {
-    lines.push('', '## 快讯')
-    for (const flash of report.flashes) lines.push(`- ${flash.title}：${flash.summary}`)
-  }
-  return lines.join('\n').trim()
-}
 
 export function NewsDailyDesk() {
   const [kind, setKind] = React.useState<NewsReportKind>('daily')
@@ -66,7 +51,7 @@ export function NewsDailyDesk() {
   const handleCopy = async () => {
     if (!report) return
     try {
-      await navigator.clipboard.writeText(reportToMarkdown(report))
+      await navigator.clipboard.writeText(newsReportToMarkdown(report))
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     } catch {

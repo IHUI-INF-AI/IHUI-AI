@@ -514,7 +514,19 @@ export default function NewsScreenWrapper() {
                 header={deskHeader}
               />
             ) : (
-              <NewsDailyBoard t={t} colorScheme={resolvedTheme} header={deskHeader} />
+              <NewsDailyBoard
+                t={t}
+                colorScheme={resolvedTheme}
+                header={deskHeader}
+                onCopyReport={(markdown) => {
+                  const ok = copyText(markdown)
+                  showFloat(
+                    ok ? t('newsDesk.copiedReport') : t('profile.copyFailRetry'),
+                    ok ? 'success' : 'warning',
+                  )
+                  return ok
+                }}
+              />
             )}
           </View>
         )}

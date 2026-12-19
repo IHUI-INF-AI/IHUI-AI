@@ -5,10 +5,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface, openExternal, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, cardSurface, openExternal, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import {
   NEWS_REPORT_KIND_LABELS,
+  newsReportToMarkdown,
   type NewsReportItem,
   type NewsReportKind,
 } from '@ihui/shared/news'
@@ -55,16 +56,30 @@ export function NewsDailyBoard({
   t,
   colorScheme = 'light',
   header,
+  onCopyReport,
 }: {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
+  /** 复制全文(由宿主注入剪贴板能力;不传则不显示复制按钮) */
+  onCopyReport?: (markdown: string) => boolean | void | Promise<boolean | void>
 }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const [kind, setKind] = useState<NewsReportKind>('daily')
-  const { data, isLoading, error } = useNewsReport(kind)
+  const [period, setPeriod] = useState<string | undefined>(undefined)
+  const [copied, setCopied] = useState(false)
+  const { data, isLoading, error } = useNewsReport(kind, period)
   const report = data.report
+  const archive = data.archive ?? []
+
+  const handleCopy = async () => {
+    if (!report || !onCopyReport) return
+    const ok = await onCopyReport(newsReportToMarkdown(report))
+    if (ok === false) return
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1600)
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -75,7 +90,11 @@ export function NewsDailyBoard({
           return (
             <Tappable
               key={item}
-              onPress={() => setKind(item)}
+              onPress={() => {
+                setKind(item)
+                setPeriod(undefined)
+                setCopied(false)
+              }}
               style={[styles.kindTab, active ? styles.kindTabActive : null]}
             >
               <Text style={[styles.kindText, active ? styles.kindTextActive : null]}>
@@ -85,6 +104,53 @@ export function NewsDailyBoard({
           )
         })}
       </View>
+
+      <View style={styles.toolbar}>
+        <Text style={styles.toolbarTitle}>{t('newsDesk.archive')}</Text>
+        {report && onCopyReport ? (
+          <Button variant="tertiary" size="mini" onPress={() => void handleCopy()}>
+            <Text style={styles.actionText}>
+              {copied ? t('newsDesk.copiedReport') : t('newsDesk.copyReport')}
+            </Text>
+          </Button>
+        ) : null}
+      </View>
+      {archive.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.archiveRow}
+        >
+          <Tappable
+            onPress={() => {
+              setPeriod(undefined)
+              setCopied(false)
+            }}
+            style={[styles.periodChip, !period ? styles.periodChipActive : null]}
+          >
+            <Text style={[styles.periodText, !period ? styles.periodTextActive : null]}>
+              {t('newsDesk.latestReport')}
+            </Text>
+          </Tappable>
+          {archive.map((entry) => {
+            const active = period === entry.period
+            return (
+              <Tappable
+                key={entry.reportKey || entry.period}
+                onPress={() => {
+                  setPeriod(entry.period)
+                  setCopied(false)
+                }}
+                style={[styles.periodChip, active ? styles.periodChipActive : null]}
+              >
+                <Text style={[styles.periodText, active ? styles.periodTextActive : null]}>
+                  {entry.period}
+                </Text>
+              </Tappable>
+            )
+          })}
+        </ScrollView>
+      ) : null}
 
       {isLoading && !report ? (
         <Text style={styles.stateText}>{t('newsDesk.loadingReport')}</Text>
@@ -101,6 +167,12 @@ export function NewsDailyBoard({
               <Text style={styles.paragraph}>{report.leadParagraph || report.overview}</Text>
             ) : null}
           </View>
+          {report.overview && report.overview !== report.leadParagraph ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('newsDesk.overview')}</Text>
+              <Text style={styles.paragraph}>{report.overview}</Text>
+            </View>
+          ) : null}
           {report.highlights.length > 0 ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t('newsDesk.highlights')}</Text>
@@ -177,6 +249,47 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
+    toolbar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    toolbarTitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
+    actionText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: buttonForeground(tk, 'tertiary'),
+    },
+    archiveRow: {
+      flexDirection: 'row',
+      gap: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+    },
+    periodChip: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadiusFor.chip,
+      backgroundColor: tk.surface.muted,
+    },
+    periodChipActive: {
+      backgroundColor: tk.surface.card,
+    },
+    periodText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    periodTextActive: {
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     stateText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -246,4 +359,3 @@ function createStyles(tk: AppThemeTokens) {
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

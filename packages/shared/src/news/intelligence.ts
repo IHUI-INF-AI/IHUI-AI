@@ -458,6 +458,49 @@ export function normalizeNewsReportResponse(raw: unknown): NewsReportResponse {
   return { kind, report, archive }
 }
 
+/**
+ * 把已归一的日报/周报/月报转成可复制的 Markdown 全文。
+ * Web 日报台与 RN 日报板共用这一份实现，避免两端各自拼装导致字段丢失或格式漂移。
+ */
+export function newsReportToMarkdown(report: NormalizedNewsReport): string {
+  const lines: string[] = [`# ${NEWS_REPORT_KIND_LABELS[report.kind]} · ${report.period}`]
+  if (report.leadTitle) lines.push('', `## ${report.leadTitle}`)
+  if (report.leadParagraph) lines.push('', report.leadParagraph)
+  if (report.headline && report.headline !== report.leadTitle) {
+    lines.push('', `## ${report.headline}`)
+  }
+  if (report.overview && report.overview !== report.leadParagraph) {
+    lines.push('', report.overview)
+  }
+  if (report.highlights.length > 0) {
+    lines.push('', '## 本期看点')
+    for (const item of report.highlights) {
+      lines.push(`- ${item.title}${item.sourceName ? `（${item.sourceName}）` : ''}`)
+    }
+  }
+  for (const section of report.sections) {
+    lines.push('', `## ${section.label}`)
+    for (const item of section.items) {
+      lines.push(`- **${item.title}**${item.sourceName ? `（${item.sourceName}）` : ''}`)
+      if (item.summary) lines.push(`  ${item.summary}`)
+      const href = item.originalUrl || item.aihotUrl
+      if (href) lines.push(`  原文：${href}`)
+    }
+  }
+  if (report.flashes.length > 0) {
+    lines.push('', '## 快讯')
+    for (const flash of report.flashes) {
+      const suffix = [flash.summary, flash.sourceName ? `（${flash.sourceName}）` : '']
+        .filter(Boolean)
+        .join('')
+      lines.push(`- **${flash.title}**${suffix ? `：${suffix}` : ''}`)
+      const href = flash.originalUrl || flash.aihotUrl
+      if (href) lines.push(`  原文：${href}`)
+    }
+  }
+  return lines.join('\n').trim()
+}
+
 export function normalizeNewsStoryContext(raw: unknown): NewsStoryContext | null {
   const row = asRecord(raw)
   if (!row || !text(row.publicId)) return null

@@ -201,5 +201,20 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
     expect(sharedDetail).toContain('normalizeNewsArticleDetail')
     expect(read('packages/shared/src/news/index.ts')).toContain("export * from './detail'")
   })
+
+  it('日报往期归档与复制全文在 RN/Web 同源,导出函数不得两端各写一份', () => {
+    const board = read('packages/app/src/features/news/NewsDailyBoard.tsx')
+    expect(board, 'RN 日报板必须用共享 Markdown 导出').toContain('newsReportToMarkdown')
+    expect(board, 'RN 归档期次必须传给 useNewsReport').toContain('useNewsReport(kind, period)')
+    expect(board, 'RN 必须消费服务端 archive').toContain('data.archive')
+    expect(board, 'RN 复制按钮由宿主注入剪贴板能力').toContain('onCopyReport')
+    expect(read(SCREEN), 'RN 资讯屏必须注入复制全文回调').toContain('onCopyReport=')
+    const webDesk = read('apps/web/app/(main)/news/desks/NewsDailyDesk.tsx')
+    expect(webDesk).toContain('newsReportToMarkdown')
+    expect(webDesk).not.toContain('function reportToMarkdown')
+    const webBoard = read('apps/web/app/(main)/news/NewsDailyBoard.tsx')
+    expect(webBoard).toContain('newsReportToMarkdown')
+    expect(webBoard).not.toContain('function reportToMarkdown')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

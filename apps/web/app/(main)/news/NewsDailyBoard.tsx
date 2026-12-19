@@ -10,9 +10,9 @@ import { ArrowUpRight, Check, ClipboardCopy, FileText, Sparkles } from 'lucide-r
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import {
   NEWS_REPORT_KIND_LABELS,
+  newsReportToMarkdown,
   type NewsReportKind,
   type NewsReportItem,
-  type NormalizedNewsReport,
 } from '@ihui/shared/news'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
@@ -34,21 +34,6 @@ function formatDateTime(iso: string | null | undefined): string {
   }
 }
 
-function reportToMarkdown(report: NormalizedNewsReport): string {
-  const lines: string[] = [`# ${NEWS_REPORT_KIND_LABELS[report.kind]} · ${report.period}`, '']
-  if (report.leadTitle) lines.push(`## ${report.leadTitle}`)
-  if (report.leadParagraph) lines.push('', report.leadParagraph)
-  if (report.headline) lines.push(`## ${report.headline}`)
-  if (report.overview) lines.push('', report.overview)
-  for (const section of report.sections) {
-    lines.push('', `### ${section.label}`)
-    for (const item of section.items) {
-      lines.push(`- ${item.title}（${item.sourceName}）`)
-      if (item.originalUrl) lines.push(`  原文：${item.originalUrl}`)
-    }
-  }
-  return lines.join('\n').trim()
-}
 
 function ReportItemRow({ item }: { item: NewsReportItem }) {
   const href = item.originalUrl || item.aihotUrl
@@ -102,7 +87,7 @@ export function NewsDailyBoard() {
 
   const handleCopy = async () => {
     if (!report) return
-    const ok = await copyTextToClipboard(reportToMarkdown(report))
+    const ok = await copyTextToClipboard(newsReportToMarkdown(report))
     if (!ok) {
       setCopied(false)
       return
@@ -244,3 +229,4 @@ export function NewsDailyBoard() {
     </section>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
