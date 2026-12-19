@@ -27,10 +27,13 @@ import { VoiceInput, type VoiceInputHandle } from './voice-input'
 import { VoiceSubtitleBar } from '@/components/ai/voice-subtitle-bar'
 import { useChatStore } from '@/stores/chat'
 import { readHandsFree, VOICE_HANDSFREE_KEY } from './voice-stream-speaker'
+import {
+  isVoicePlaybackEnabled as readPlaybackEnabled,
+  VOICE_PLAYBACK_KEY,
+  VOICE_PLAYBACK_EVENT,
+} from '@/lib/voice-playback-pref'
 import type { MicErrorKind, SummaryView } from '@ihui/shared/chat/voice-subtitles'
 
-const VOICE_PLAYBACK_KEY = 'ihui_voice_playback'
-const VOICE_PLAYBACK_EVENT = 'ihui-voice-playback-changed'
 const VOICE_HANDSFREE_EVENT = 'ihui-voice-handsfree-changed'
 
 export interface VoiceCompanionState {
@@ -129,11 +132,6 @@ export function toggleVoiceHandsFree(voiceId: string): void {
   window.localStorage.setItem(VOICE_HANDSFREE_KEY, next ? 'on' : 'off')
   window.dispatchEvent(new Event(VOICE_HANDSFREE_EVENT))
   store.publish({ handsFree: next })
-}
-
-function readPlaybackEnabled(): boolean {
-  if (typeof window === 'undefined') return false
-  return window.localStorage.getItem(VOICE_PLAYBACK_KEY) === 'on'
 }
 
 /**

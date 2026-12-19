@@ -30,6 +30,7 @@ import {
   deriveConnectionState,
   type ConnectionState,
 } from '@/components/ai/progress-sections/connection-status'
+import { subscribeListener } from '@ihui/shared/utils/listener-set'
 
 export interface ConnectionSignal {
   state: ConnectionState
@@ -76,10 +77,7 @@ export function markStreamDisconnected(error?: string | null): void {
 }
 
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+  return subscribeListener(listeners, listener)
 }
 
 function getSnapshot(): ConnectionSignal {

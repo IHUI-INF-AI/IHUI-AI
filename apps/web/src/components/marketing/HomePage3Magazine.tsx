@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { FileText, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card } from '@ihui/ui-react'
-import { fetchApi } from '@/lib/api'
+import { fetchApi, unwrapApiResultValue as unwrap } from '@/lib/api'
 import { formatDateByTemplate } from '@ihui/shared'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { ViewMoreLink } from '@/components/common/view-more-link'
@@ -39,11 +39,6 @@ const TAB_CATEGORY_MAP: Record<TabKey, string[]> = {
     '创业投资',
     '政策法规',
   ],
-}
-
-function unwrap<T>(r: { success: boolean; data?: T; error?: string }): T {
-  if (!r.success) throw new Error(r.error)
-  return r.data as T
 }
 
 function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {

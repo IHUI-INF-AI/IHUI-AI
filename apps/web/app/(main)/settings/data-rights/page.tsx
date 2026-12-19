@@ -37,6 +37,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
 import { exportGdprData, getGdprPortabilityData, eraseGdprAccount } from '@ihui/api-client'
+import { formatLocaleDateTimeSecondsOrRaw as formatDate } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAuthStore } from '@/stores/auth'
 
@@ -136,11 +137,6 @@ function formatValue(value: string | number | null | undefined): string {
 }
 
 /** ISO 时间 → 本地可读格式。 */
-function formatDate(value: string): string {
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleString()
-}
-
 /** 将对象序列化为 JSON 并触发浏览器下载。 */
 function downloadJson<T>(data: T, filename = 'my-data.json'): void {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })

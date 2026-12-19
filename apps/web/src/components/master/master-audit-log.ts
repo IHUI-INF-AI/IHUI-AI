@@ -10,6 +10,8 @@
  * "刚才总管到底做了什么"的本地凭据，配合已有批量撤销与智能体回收站使用。
  */
 
+import { subscribeListener } from '@ihui/shared/utils/listener-set'
+
 export type MasterAuditTone = 'default' | 'danger' | 'success'
 
 export interface MasterAuditEntry {
@@ -99,10 +101,7 @@ export function getMasterAuditSnapshot(): MasterAuditEntry[] {
 }
 
 export function subscribeMasterAudit(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+  return subscribeListener(listeners, listener)
 }
 
 /** 测试用：从 localStorage 重新读取并通知订阅者。 */

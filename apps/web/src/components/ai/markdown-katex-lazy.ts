@@ -12,6 +12,7 @@
  */
 import * as React from 'react'
 import type { Options } from 'react-markdown'
+import { subscribeListener } from '@ihui/shared/utils/listener-set'
 
 type RehypePlugins = NonNullable<Options['rehypePlugins']>
 
@@ -20,10 +21,7 @@ let loadPromise: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+  return subscribeListener(listeners, listener)
 }
 
 function getSnapshot(): RehypePlugins | null {
