@@ -41,6 +41,7 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { usePrompt } from '@/hooks/use-confirm'
 import type { GenAppApiCollection, GenAppDetail, GenAppPublicPayload } from './types'
 import { getGenApp, getPublicGenApp, listCollections } from './client'
@@ -130,7 +131,7 @@ export function GenAppWorkspaceHost() {
   const [role, setRole] = React.useState<'owner' | 'data_manager' | 'visitor'>('owner')
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
-  const [copied, setCopied] = React.useState(false)
+  const { copied, markCopied } = useCopyFeedback(1800)
   const [refreshKey, setRefreshKey] = React.useState(0)
   const { prompt, PromptDialogRenderer } = usePrompt()
 
@@ -241,9 +242,8 @@ export function GenAppWorkspaceHost() {
         confirmText: '知道了',
       })
     }
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1800)
-  }, [app, prompt])
+    markCopied()
+  }, [app, markCopied, prompt])
 
   if (!mounted) {
     return null

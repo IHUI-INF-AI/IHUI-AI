@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 type GenAppPlanPage = {
   title?: string
@@ -64,7 +65,7 @@ function asResult(value: unknown): GenAppToolResult | null {
 
 export function GenAppResultCard({ result }: { result: unknown }) {
   const data = asResult(result)
-  const [copied, setCopied] = React.useState(false)
+  const { copied, markCopied } = useCopyFeedback(1600)
   // 剪贴板被策略禁用(非 https 环境、无权限、WebView 拦截)时的兜底:
   // 不弹原生 prompt(门 47 禁 alert/confirm/prompt,且在 Electron/WebView 里还会被拦),
   // 改成露出一只只读输入框,用户点一下即全选、自己按 Ctrl+C。
@@ -88,9 +89,8 @@ export function GenAppResultCard({ result }: { result: unknown }) {
       : `${window.location.origin}${publicPath}`
     const ok = await copyTextToClipboard(absolute)
     if (ok) {
-      setCopied(true)
+      markCopied()
       setCopyFallback('')
-      window.setTimeout(() => setCopied(false), 1600)
     } else {
       setCopyFallback(absolute)
     }

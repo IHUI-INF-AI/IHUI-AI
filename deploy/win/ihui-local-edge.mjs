@@ -90,6 +90,13 @@ const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTM
 const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 32
 const dynamicHtmlCache = new Map()
 const DYNAMIC_HTML_CACHE_COOKIE_NAMES = ['locale', 'ihui-display-currency', 'ihui-fx-snapshot']
+// R49：应用内链接预取（Next 路由 RSC 预取）短缓存。侧栏几十个链接会在首屏后各发一次预取，
+// 原来每次都要回源 300~900ms 且互相排队；同页面壳按 URL + 路由状态树 + 匿名偏好共享缓存后 1ms 返回，
+// 降低后台请求排队与源站压力，用户点侧栏时不再等预取队列。只缓存 prefetch 请求，正式导航仍实时回源。
+const RSC_PREFETCH_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_RSC_CACHE_MS || 60000)
+const RSC_PREFETCH_CACHE_MAX_ENTRIES = 64
+const RSC_PREFETCH_CACHE_MAX_BODY = 1024 * 1024
+const rscPrefetchCache = new Map()
 
 // 2026-12-17 第六轮：公开页字体子集。线上 CSS 现有 core/rest + slices 两套声明，
 // 页面字体栈首选 'HarmonyOS Sans SC UI'，会下载 core/rest（每字重约 364KB）；本方案在边缘
@@ -608,6 +615,130 @@ function finishDynamicHtml(req, res, started, status, outHeaders, body, compress
   const pending = cached || compressBuffer(body, enc, 6)
   if (cacheEncoded && !cached) cacheEncoded[enc] = pending
   pending.then((compressed) => finish(compressed, enc), () => finish(body, null))
+}
+
+function rscPrefetchCacheKey(req) {
+  if (!(RSC_PREFETCH_CACHE_TTL_MS > 0) || !jsBundleManifest) return ''
+  if (req.method !== 'GET' || req.headers.authorization || req.headers.range) return ''
+  if (String(req.headers.rsc || '') !== '1') return ''
+  if (String(req.headers['next-router-prefetch'] || '') !== '1') return ''
+  const url = String(req.url || '')
+  if (!url.startsWith('/') || url.length > 2048) return ''
+  const pathname = url.split('?')[0]
+  if (!resolveBundleRouteKey(pathname)) return ''
+  const stateTree = String(req.headers['next-router-state-tree'] || '')
+  const segment = String(req.headers['next-router-segment-prefetch'] || '')
+  const nextUrl = String(req.headers['next-url'] || '')
+  if (stateTree.length + segment.length + nextUrl.length > 32768) return ''
+  const buildKey = String(jsBundleManifest.builtAt || jsBundleManifest.head || '')
+  return `${buildKey}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${String(req.headers['accept-language'] || '')}\n${segment}\n${nextUrl}\n${stateTree}`
+}
+
+function readRscPrefetchCache(key) {
+  const entry = rscPrefetchCache.get(key)
+  if (!entry) return null
+  if (entry.expiresAt <= Date.now()) {
+    rscPrefetchCache.delete(key)
+    return null
+  }
+  rscPrefetchCache.delete(key)
+  rscPrefetchCache.set(key, entry)
+  return entry
+}
+
+function storeRscPrefetchCache(key, status, outHeaders, body) {
+  if (!key || status !== 200 || !Buffer.isBuffer(body)) return
+  if (body.length > RSC_PREFETCH_CACHE_MAX_BODY) return
+  if (outHeaders['set-cookie'] || outHeaders['content-encoding']) return
+  if (/'nonce-/.test(String(outHeaders['content-security-policy'] || ''))) return
+  if (!/^text\/x-component/i.test(String(outHeaders['content-type'] || ''))) return
+  const headers = { ...outHeaders }
+  delete headers.etag
+  delete headers['content-length']
+  const entry = {
+    status,
+    headers,
+    body,
+    encoded: Object.create(null),
+    expiresAt: Date.now() + RSC_PREFETCH_CACHE_TTL_MS,
+  }
+  rscPrefetchCache.delete(key)
+  rscPrefetchCache.set(key, entry)
+  while (rscPrefetchCache.size > RSC_PREFETCH_CACHE_MAX_ENTRIES) {
+    const oldest = rscPrefetchCache.keys().next().value
+    if (oldest === undefined) break
+    rscPrefetchCache.delete(oldest)
+  }
+}
+
+function finishRscPrefetch(req, res, started, status, outHeaders, body, encodedCache, hit) {
+  const ct = String(outHeaders['content-type'] || '')
+  const compressible = status === 200 && body.length >= 512 && COMPRESSIBLE_TYPE.test(ct) && !outHeaders['content-encoding']
+  const enc = compressible ? pickEncoding(req.headers['accept-encoding']) : null
+  const finish = (finalBody, usedEnc) => {
+    if (res.headersSent || res.writableEnded || res.destroyed) return
+    const headers = { ...outHeaders }
+    const outBuf = Buffer.isBuffer(finalBody) ? finalBody : Buffer.from(String(finalBody), 'utf8')
+    if (usedEnc) Object.assign(headers, compressionHeaders(headers, usedEnc))
+    if (hit) headers['x-ihui-edge-cache'] = 'RSC-PREFETCH-HIT'
+    headers['content-length'] = String(outBuf.length)
+    res.writeHead(status, headers)
+    res.end(req.method === 'HEAD' ? undefined : outBuf)
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${status} ${Date.now() - started}ms rsc-prefetch${hit ? ' hit' : ''}${usedEnc ? ' ' + usedEnc : ''} ${outBuf.length}`)
+    }
+  }
+  if (!enc) { finish(body, null); return }
+  const cached = encodedCache ? encodedCache[enc] : null
+  const pending = cached || compressBuffer(body, enc, 6)
+  if (encodedCache && !cached) encodedCache[enc] = pending
+  pending.then((compressed) => finish(compressed, enc), () => finish(body, null))
+}
+
+function serveRscPrefetch(req, res, started, cacheKey) {
+  const hit = readRscPrefetchCache(cacheKey)
+  if (hit) {
+    finishRscPrefetch(req, res, started, hit.status, hit.headers, hit.body, hit.encoded, true)
+    return
+  }
+  const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
+  const upstream = http.request(
+    { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: req.url, headers, timeout: 120000 },
+    (up) => {
+      const chunks = []
+      let total = 0
+      let overflow = false
+      up.on('data', (chunk) => {
+        total += chunk.length
+        if (!overflow && total <= 16 * 1024 * 1024) chunks.push(chunk)
+        else { overflow = true; chunks.length = 0 }
+      })
+      up.on('error', (err) => { if (!res.headersSent) sendBadGateway(res, err) })
+      up.on('end', () => {
+        if (res.headersSent || res.writableEnded || res.destroyed) return
+        if (overflow) {
+          res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+          res.end('upstream rsc too large')
+          return
+        }
+        const outHeaders = applyAltSvc(responseHeaders(up))
+        const status = up.statusCode || 502
+        delete outHeaders.etag
+        delete outHeaders['content-length']
+        const body = Buffer.concat(chunks)
+        let encodedCache = null
+        if (cacheKey && status === 200) {
+          storeRscPrefetchCache(cacheKey, status, outHeaders, body)
+          const stored = rscPrefetchCache.get(cacheKey)
+          if (stored) encodedCache = stored.encoded
+        }
+        finishRscPrefetch(req, res, started, status, outHeaders, body, encodedCache, false)
+      })
+    },
+  )
+  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+  upstream.on('error', (err) => { if (!res.headersSent) sendBadGateway(res, err) })
+  upstream.end()
 }
 
 function serveDynamicBundleHtml(req, res, started, match) {
@@ -3668,6 +3799,11 @@ function handle(req, res) {
   const cacheKey = LOGIN_CACHE_TTL_MS > 0 ? loginCacheKey(req) : null
   if (cacheKey) {
     serveLogin(req, res, cacheKey, started)
+    return
+  }
+  const rscPrefetchKey = rscPrefetchCacheKey(req)
+  if (rscPrefetchKey) {
+    serveRscPrefetch(req, res, started, rscPrefetchKey)
     return
   }
   const dynamicRoute = dynamicBundleRoutePath(req) || staleAppBundleRoutePath(req)

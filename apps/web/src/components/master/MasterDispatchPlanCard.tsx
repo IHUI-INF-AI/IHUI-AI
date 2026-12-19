@@ -18,6 +18,7 @@ import { Check, Copy, Layers, Sparkles, Users } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 export interface DispatchPlanParticipant {
@@ -100,15 +101,14 @@ export function buildPlanConfirmText(
 
 export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
   const t = useTranslations('masterDispatch')
-  const [copied, setCopied] = React.useState(false)
+  const { copied, markCopied } = useCopyFeedback(1600)
   const confirmText = React.useMemo(() => buildPlanConfirmText(plan, t), [plan, t])
 
   const confirm = React.useCallback(() => {
     if (typeof window === 'undefined') return
     window.dispatchEvent(new CustomEvent(CONFIRM_PLAN_EVENT, { detail: { plan } }))
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1600)
-  }, [plan])
+    markCopied()
+  }, [markCopied, plan])
 
   return (
     <div
@@ -200,9 +200,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
           type="button"
           onClick={() => {
             void copyTextToClipboard(confirmText).then((ok) => {
-              if (!ok) return
-              setCopied(true)
-              window.setTimeout(() => setCopied(false), 1600)
+              if (ok) markCopied()
             })
           }}
           className="font-[weight:inherit] inline-flex h-8 items-center gap-1 rounded-md px-2 text-label text-master-ink-muted hover:text-master-ink"
