@@ -101,7 +101,10 @@ code{background:var(--muted-bg);border-radius:var(--radius-xs);padding:2px 6px;f
 .truncate:hover::after,.truncate:focus-visible::after{content:attr(data-tooltip);position:absolute;left:0;bottom:calc(100% + 4px);z-index:10;
   width:max-content;max-width:min(24rem,80vw);white-space:normal;overflow-wrap:anywhere;pointer-events:none;
   padding:6px 12px;border:1px solid rgba(15,23,42,.2);border-radius:6px;background:#fff;color:var(--fg);
-  font-size:12px;line-height:1.4;text-align:left;box-shadow:0 4px 12px rgba(15,23,42,.12)}
+  font-size:12px;line-height:1.4;text-align:left;box-shadow:0 4px 12px rgba(15,23,42,.12);
+  animation:ihui-tooltip-in 200ms cubic-bezier(0.65,0,0.35,1) both}
+@keyframes ihui-tooltip-in{from{opacity:0;transform:translateY(4px) scale(.95)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.truncate:hover::after,.truncate:focus-visible::after{animation-duration:.01ms}}
 .row-actions{display:flex;gap:4px;justify-content:flex-end}
 .row-actions .btn{height:28px;padding:0 8px;font-size:12px}
 .row-actions .danger{color:var(--destructive)}
