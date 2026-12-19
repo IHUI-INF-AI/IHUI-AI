@@ -15,6 +15,7 @@ import { escapeHtml } from '@ihui/shared/artifact/render'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob, downloadText } from '@/lib/download'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import {
   buildConversationMarkdown,
   buildConversationMessagesJson,
@@ -190,7 +191,11 @@ function renderSnapshotBlob(
   }
   ctx.font = '12px system-ui, sans-serif'
   ctx.fillStyle = '#8a8a8a'
-  ctx.fillText(new Date().toLocaleString() + ' · IHUI AI', SNAPSHOT.padding, y + 14)
+  ctx.fillText(
+    formatDateTimeWithSeconds(new Date(), { locale: null }) + ' · IHUI AI',
+    SNAPSHOT.padding,
+    y + 14,
+  )
   y = SNAPSHOT.headerHeight + titleLines.length * 28 + 16
 
   // 消息块:角色徽章色条 + 正文
@@ -307,7 +312,7 @@ export async function downloadConversationShareCard(
     title: sanitizeText(title) || 'ai-chat',
     firstUser: (firstUser?.content ?? '').slice(0, 80),
     firstAi: (firstAi?.content ?? '').slice(0, 200),
-    time: new Date().toLocaleString(),
+    time: formatDateTimeWithSeconds(new Date(), { locale: null }),
     model: firstAi?.model ?? 'IHUI AI',
     brandColor: SHARE_CARD_BRAND_COLOR,
     userLabel,

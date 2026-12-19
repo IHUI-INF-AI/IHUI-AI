@@ -31,6 +31,7 @@ import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app'
 import { toast } from 'sonner'
 import { usePrompt } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import { useGenAppRender } from './render-context'
 import type { GenAppApiRecord } from './types'
 import {
@@ -1171,7 +1172,7 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
               {statusLabel(record.status)}
             </span>
             <span className="font-[weight:inherit] text-label text-slate-400">
-              {new Date(record.createdAt).toLocaleString('zh-CN')}
+              {formatDateTimeWithSeconds(record.createdAt, { locale: 'zh-CN' })}
             </span>
           </div>
           <dl className="grid gap-4 sm:grid-cols-2">

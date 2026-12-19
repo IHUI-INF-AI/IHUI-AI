@@ -218,6 +218,28 @@ export function formatDateTimeFields(
 }
 
 /**
+ * 完整日期时间（年月日时分秒），跟随调用方指定的 locale（`null` 为运行环境默认语言）。
+ * 用于记录时间、版本时间、导出时间等需要看到秒的展示位；空值或非法日期返回 `empty`（默认空串）。
+ */
+export function formatDateTimeWithSeconds(
+  value: unknown,
+  options: DateTimeFieldsOptions = {},
+): string {
+  return formatDateTimeFields(
+    value,
+    {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    },
+    { empty: '', ...options },
+  )
+}
+
+/**
  * 跟随 locale 的默认数值日期(`2026/12/15` 这一格),无效值回 `-`。
  *
  * 与 `formatDate` 的区别:`formatDate` 走 `dateStyle: 'medium'`(输出"2026年12月15日"),

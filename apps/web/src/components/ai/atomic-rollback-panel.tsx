@@ -15,6 +15,7 @@ import { Loader2, Play, ShieldCheck, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Badge, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import { useToast } from '@/hooks/use-toast'
 import { useCheckpointAvailability } from '@/hooks/use-checkpoint-availability'
 
@@ -196,7 +197,7 @@ export function AtomicRollbackPanel() {
                   {s.id}
                 </Badge>
                 <span className="text-label text-muted-foreground">
-                  {new Date(s.createdAt).toLocaleString()}
+                  {formatDateTimeWithSeconds(s.createdAt, { locale: null })}
                 </span>
                 <span className="text-label text-muted-foreground">
                   {t('fileCount', { count: s.fileCount })}

@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Download, Loader2 } from 'lucide-react'
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { downloadBlob } from '@/lib/download'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { formatFileSize } from '@ihui/shared/utils/format'
 
@@ -127,7 +128,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
           <div className="min-w-0 flex-1">
             <p className="truncate">{row.changeLog || '—'}</p>
             <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
-              {formatBytes(row.size)} · {new Date(row.createdAt).toLocaleString()}
+              {formatBytes(row.size)} · {formatDateTimeWithSeconds(row.createdAt, { locale: null })}
             </p>
           </div>
           <TapTarget

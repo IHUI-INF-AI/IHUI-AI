@@ -5,6 +5,7 @@
 'use client'
 
 import { rnRadius } from '@ihui/design-tokens'
+import { formatDateTimeWithSeconds } from '@/lib/format'
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -100,7 +101,7 @@ export default function ContextCompactionPanel({ sessionId }: { sessionId: strin
                 <span
                   style={{ fontSize: 'var(--text-label)', color: 'var(--color-muted-foreground)' }}
                 >
-                  {new Date(rec.compacted_at * 1000).toLocaleString()}
+                  {formatDateTimeWithSeconds(rec.compacted_at * 1000, { locale: null })}
                 </span>
                 <span
                   style={{
