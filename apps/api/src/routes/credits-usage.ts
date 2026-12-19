@@ -34,7 +34,7 @@ export const creditsUsageRoutes: FastifyPluginAsync = async (server) => {
     '/usage/daily',
     {
       schema: {
-        summary: '按日积分消耗聚合(只读)',
+        summary: '按日智汇值消耗聚合(只读)',
         tags: ['credits'],
         // 参数校验一律交给下方 Zod(min 1 / max 365 / 越界 400),
         // 不声明 Fastify querystring JSON schema:那会让校验先于鉴权执行,

@@ -80,7 +80,7 @@ export async function grantVipIncludedPoints(
       input.userId,
       pointsIncluded,
       'vip_grant',
-      `${level.levelName} 赠送点数（订单 ${input.orderNo}）`,
+      `${level.levelName} 赠送智汇值（订单 ${input.orderNo}）`,
       referenceId,
       tx,
     )
@@ -206,7 +206,7 @@ export async function revokePurchasedCreditPoints(
     input.userId,
     amount,
     'credit_purchase_revoke',
-    `退款扣回算力包点数（订单 ${input.orderNo}）`,
+    `退款扣回智汇值（订单 ${input.orderNo}）`,
     revokeReference,
     tx,
   )
@@ -283,7 +283,7 @@ export async function revokeVipIncludedPoints(
     input.userId,
     amount,
     'vip_grant_revoke',
-    `退款扣回赠送点数（订单 ${input.orderNo}）`,
+    `退款扣回赠送智汇值（订单 ${input.orderNo}）`,
     revokeReference,
     tx,
   )

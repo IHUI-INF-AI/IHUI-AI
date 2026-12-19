@@ -179,9 +179,9 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
     '/ai-pricing/point-holds',
     {
       schema: {
-        summary: '积分冻结健康大盘',
+        summary: '智汇值冻结健康大盘',
         description:
-          '返回当前 held 积分数、过期未回收数、近 24 小时结算/释放/过期数、按 source 分布,以及 reserved_points 账面偏差。',
+          '返回当前 held 智汇值数、过期未回收数、近 24 小时结算/释放/过期数、按 source 分布,以及 reserved_points 账面偏差。',
         tags: ['admin'],
       },
     },
@@ -196,7 +196,7 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
     '/ai-pricing/point-holds/cleanup',
     {
       schema: {
-        summary: '手动回收过期积分冻结',
+        summary: '手动回收过期智汇值冻结',
         description:
           '立即把过期 held 置 expired 并回退 reserved_points,同时清理超过保留期的历史行。',
         tags: ['admin'],

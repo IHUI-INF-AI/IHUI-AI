@@ -578,7 +578,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       product.purchaseMode !== 'self_serve' ||
       product.priceCents <= 0
     ) {
-      return reply.status(404).send(error(404, '算力包不存在或未上架'))
+      return reply.status(404).send(error(404, '智汇值包不存在或未上架'))
     }
     const hasPrior = await hasPaidOrderForProduct(request.userId!, product.id)
     const discountBps = resolvePurchaseDiscountBps({

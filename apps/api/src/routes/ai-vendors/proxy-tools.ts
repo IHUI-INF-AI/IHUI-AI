@@ -860,7 +860,7 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
     {
       schema: buildSchema({
         summary: 'Agent 工作流对话',
-        description: '通过 Agent workflow 进行对话,推送通知 + 写入历史 + AI 积分计费',
+        description: '通过 Agent workflow 进行对话,推送通知 + 写入历史 + AI 智汇值计费',
         tags: ['AI', 'Agent'],
         body: agentWorkflowChatBody,
       }),

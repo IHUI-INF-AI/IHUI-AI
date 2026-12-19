@@ -723,7 +723,7 @@ export async function completeOrderWithSaga(
           order.userId,
           r.amount,
           'order_compensate',
-          `订单 ${orderNo} 补偿扣回积分`,
+          `订单 ${orderNo} 补偿扣回智汇值`,
           orderNo,
         )
       },

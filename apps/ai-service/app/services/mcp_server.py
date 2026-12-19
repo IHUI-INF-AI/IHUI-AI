@@ -18810,7 +18810,7 @@ _TOOLS: list[MCPTool] = [
         name="prepare_publish_draft",
         description=(
             "一句话需求一次完成“查可用账号 → 生成标题/正文/话题词 → 合规自检 → 写入发布草稿”。"
-            "先按 platforms 查当前用户已接入且可用的账号,没有账号直接失败,不先扣模型点数;"
+            "先按 platforms 查当前用户已接入且可用的账号,没有账号直接失败,不先扣模型智汇值;"
             "合规有阻断项时返回 PREFLIGHT_BLOCKED 且不落库。产物仍是 status=draft,"
             "必须由登录用户到 /publish/history 展开并点“确认发布”才会进调度。"
         ),

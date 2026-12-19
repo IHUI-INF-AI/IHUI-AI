@@ -294,7 +294,7 @@ export async function chargePointsForCall(
       promptTokens,
       completionTokens,
       source: 'llm_chat',
-      description: `LLM 调用扣分(model=${modelId}, tokens=${promptTokens + completionTokens})`,
+      description: `LLM 调用扣智汇值(model=${modelId}, tokens=${promptTokens + completionTokens})`,
       referenceId,
       holdReferenceId: request.id,
     })

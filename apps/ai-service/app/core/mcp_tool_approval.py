@@ -246,7 +246,7 @@ _MAX_EDGE = 8192
 
 
 def quote_image_credits(size: object) -> int | None:
-    """把 `宽x高` 折成积分报价。形状不对、边长越界 ⇒ None(未测定,不当 0)。"""
+    """把 `宽x高` 折成智汇值报价。形状不对、边长越界 ⇒ None(未测定,不当 0)。"""
     if not isinstance(size, str) or "x" not in size.lower():
         return None
     width_text, _, height_text = size.lower().partition("x")

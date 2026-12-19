@@ -156,14 +156,14 @@ describe('积分兑换:库存抢空时不得扣积分/落单', () => {
     expect(spendPoints).not.toHaveBeenCalled()
   })
 
-  it('并发扣光积分(spend 抛"积分余额不足")⇒ 400,不生成订单行', async () => {
+  it('并发扣光智汇值(spend 抛"智汇值余额不足")⇒ 400,不生成订单行', async () => {
     calls.length = 0
     plan.product = PRODUCT
     plan.stockRows = [{ id: 'p1' }]
-    spendPoints.mockRejectedValueOnce(new Error('积分余额不足'))
+    spendPoints.mockRejectedValueOnce(new Error('智汇值余额不足'))
     const res = await post()
     expect(res.statusCode).toBe(400)
-    expect(JSON.parse(res.body).message).toContain('积分余额不足')
+    expect(JSON.parse(res.body).message).toContain('智汇值余额不足')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
