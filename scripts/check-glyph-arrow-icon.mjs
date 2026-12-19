@@ -206,8 +206,8 @@ const MECHANISMS = [
   {
     file: 'packages/app/src/components/TextField.tsx',
     symbol: 'TextField',
-    icon: /borderColor:\s*(?:tk|tokens)\.(?:brand\.DEFAULT|stroke\.focus)\b/,
-    note: 'RN + 跨端共享屏层:输入框聚焦描边唯一实现(AGENTS §4「唯一例外位」那一档的载体)。判"在位"看的是它确实还把墨档画在聚焦边框上 —— 改成别的档就等于把这条例外位悄悄关掉,而 47 个消费点全都跟着变脸',
+    icon: /borderColor:\s*(?:tk|tokens)\.(?:line\.focus|brand\.DEFAULT|stroke\.focus)\b/,
+    note: 'RN + 跨端共享屏层:输入框聚焦描边唯一实现(AGENTS §4「唯一例外位」那一档的载体)。判"在位"看的是它确实还把墨档画在聚焦边框上 —— 改成别的档就等于把这条例外位悄悄关掉,而 47 个消费点全都跟着变脸；墨档在单层描边体系里叫 line.focus',
   },
 ]
 
@@ -2021,7 +2021,7 @@ const MECH_SNIPPETS = {
     "import { Pressable } from 'react-native'\nimport { ChevronLeft } from 'lucide-react-native'\nexport function BackChevron({ onPress }) {\n  return <Pressable onPress={onPress}><ChevronLeft size={18} /></Pressable>\n}\n",
   // 聚焦描边唯一实现:夹具必须真把墨档画在聚焦边框上,否则"机制在位"这一判据是在验空气
   'packages/app/src/components/TextField.tsx':
-    "import { useState } from 'react'\nimport { TextInput } from 'react-native'\nexport function TextField({ tk }) {\n  const [focused, setFocused] = useState(false)\n  return <TextInput style={focused ? { borderColor: tk.brand.DEFAULT } : null} onPressIn={setFocused} />\n}\n",
+    "import { useState } from 'react'\nimport { TextInput } from 'react-native'\nexport function TextField({ tk }) {\n  const [focused, setFocused] = useState(false)\n  return <TextInput style={focused ? { borderColor: tk.line.focus } : null} onPressIn={setFocused} />\n}\n",
 }
 
 function selfTest() {
