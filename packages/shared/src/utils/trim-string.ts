@@ -12,7 +12,12 @@ export function asString(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
+/** 仅保留非空字符串（不裁剪空白），其余回 undefined。 */
+export function asNonEmptyStringOrUndefined(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined
+}
+
 /** 仅保留非空字符串（不裁剪空白），其余回 null。 */
 export function asNonEmptyString(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null
+  return asNonEmptyStringOrUndefined(value) ?? null
 }

@@ -16,6 +16,7 @@
  * end.status 二值归一);任何形态不合按"无元素包"返回 undefined,坏值不炸渲染。
  * 本文件只做读侧消费,不参与落库写侧。
  */
+import { asNonEmptyStringOrUndefined as str } from '@ihui/shared/utils/trim-string'
 import type { SubAgentActivity } from '@/components/ai/types'
 import { finiteNumberOrUndefined as num } from '@ihui/shared/utils/number-guard'
 
@@ -31,10 +32,6 @@ const SUBAGENT_FRAME_KINDS: ReadonlySet<string> = new Set([
   'subagent_progress',
   'subagent_end',
 ])
-
-function str(v: unknown): string | undefined {
-  return typeof v === 'string' && v !== '' ? v : undefined
-}
 
 /** 读侧一帧的最小可辨形状:kind/id/timestamp 三键齐 + 关键枚举合法才算数。 */
 export interface ElementPackFrame {

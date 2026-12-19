@@ -19,6 +19,7 @@
  * `AiSkill` / `AiSkillDetail`(`GET /api/ai-skills`)是另一个域,字段与后端实现都不同,
  * 不得互相复用 —— 见 2026-10-25 跨端工单第 10 行。
  */
+import { asString as toText } from '@ihui/shared/utils/trim-string'
 import type { SkillMarketEntryView } from '@ihui/types'
 
 /** 裸条目形状:两条写路径都可能只带部分列,历史条目还会缺后加字段 */
@@ -39,10 +40,6 @@ export interface RawMarketEntry {
 export function toNumber(value: unknown): number {
   const n = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(n) ? n : 0
-}
-
-function toText(value: unknown): string {
-  return typeof value === 'string' ? value : ''
 }
 
 function toTextArray(value: unknown): string[] {
