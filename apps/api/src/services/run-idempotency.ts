@@ -74,6 +74,7 @@
  * —— 新表需要已应用的迁移,本票明令不得碰 `packages/database/drizzle/**` 与 journal,故只把三条
  * 语义收进这张可复用的槽位内核,表与其端点另计一票(判据写在该行台账)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash } from 'node:crypto'
 import { normalizeHeader } from '../utils/http-normalize.js'
 
@@ -403,7 +404,7 @@ function assertFactLocality<T>(
   try {
     refs = spec.refsOf(value)
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error)
+    const reason = errorMessage(error)
     throw new IdempotencyFactCorruptError(slotKey, `局部性回调读不出引用:${reason}`)
   }
   const child = new Set(spec.childSetOf?.(scope) ?? defaultChildSet(scope))

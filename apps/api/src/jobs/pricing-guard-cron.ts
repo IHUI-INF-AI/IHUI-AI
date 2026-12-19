@@ -13,6 +13,7 @@
  * 形态照抄 jobs/hr-jobs-cron.ts:node-cron + start/stop 成对导出。
  * ENABLE_PRICING_GUARD=false 禁用。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { getUnpricedAlerts, syncConfigPricesFromPricing } from '../services/model-pricing-admin.js'
@@ -73,7 +74,7 @@ export function startPricingGuardScheduler(): void {
         }
       } catch (e) {
         logger.error('[pricing-guard] tick 异常', {
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
     },
@@ -91,7 +92,7 @@ export function startPricingGuardScheduler(): void {
         }
       } catch (e) {
         logger.error('[point-holds] 周期回收异常', {
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
     },

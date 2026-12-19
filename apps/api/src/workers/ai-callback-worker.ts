@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyInstance } from 'fastify'
 import type { Worker } from 'bullmq'
 import { and, eq } from 'drizzle-orm'
@@ -115,7 +116,7 @@ export function startAiCallbackWorker(server: FastifyInstance): Worker {
           elementPackFrames = await readElementPackFrames(conversationId, messageId)
         } catch (e) {
           server.log.warn(
-            { err: e instanceof Error ? e.message : String(e), conversationId, messageId },
+            { err: errorMessage(e), conversationId, messageId },
             '[ElementPack] 暂存帧读取失败(不影响消息落库)',
           )
         }
@@ -184,7 +185,7 @@ export function startAiCallbackWorker(server: FastifyInstance): Worker {
           })
         } catch (e) {
           // 更新失败(消息不存在或权限不符)时降级创建,其他错误 rethrow 触发重试
-          const errMsg = e instanceof Error ? e.message : String(e)
+          const errMsg = errorMessage(e)
           if (
             errMsg.includes('不存在') ||
             errMsg.includes('not found') ||
@@ -237,7 +238,7 @@ export function startAiCallbackWorker(server: FastifyInstance): Worker {
           // F-498:落库失败 ⇒ 帧保留待重试
           server.log.warn(
             {
-              err: e instanceof Error ? e.message : String(e),
+              err: errorMessage(e),
               jobId: job.id,
               conversationId,
               messageId,
@@ -256,7 +257,7 @@ export function startAiCallbackWorker(server: FastifyInstance): Worker {
         } catch (e) {
           server.log.warn(
             {
-              err: e instanceof Error ? e.message : String(e),
+              err: errorMessage(e),
               jobId: job.id,
               conversationId,
               messageId,
@@ -349,7 +350,7 @@ export function startAiCallbackWorker(server: FastifyInstance): Worker {
                 ? {
                     billingPending: true,
                     billingError:
-                      settleError instanceof Error ? settleError.message : String(settleError),
+                      errorMessage(settleError),
                   }
                 : {}),
             }

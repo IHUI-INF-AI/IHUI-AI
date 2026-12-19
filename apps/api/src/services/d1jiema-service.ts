@@ -18,6 +18,7 @@
  *    → 随机取号遇脱敏号自动释放重取(上限 5 次)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { config } from '../config/index.js'
 
 const D1JIEMA_BASE_URL = 'https://api.d1jiema.com/zc/data.php'
@@ -151,7 +152,7 @@ async function callD1jiema(
     if (e instanceof Error && e.name === 'AbortError') {
       throw new D1jiemaError(`接码平台请求超时(${D1JIEMA_TIMEOUT_MS / 1000}s)`)
     }
-    throw new D1jiemaError(`接码平台调用失败: ${e instanceof Error ? e.message : String(e)}`)
+    throw new D1jiemaError(`接码平台调用失败: ${errorMessage(e)}`)
   } finally {
     clearTimeout(timer)
   }
@@ -312,7 +313,7 @@ export async function getRelatedMsgs(phone: string): Promise<RelatedMsgRecord[]>
     if (e instanceof Error && e.name === 'AbortError') {
       throw new D1jiemaError(`接码平台请求超时(${D1JIEMA_TIMEOUT_MS / 1000}s)`)
     }
-    throw new D1jiemaError(`接码平台调用失败: ${e instanceof Error ? e.message : String(e)}`)
+    throw new D1jiemaError(`接码平台调用失败: ${errorMessage(e)}`)
   } finally {
     clearTimeout(timer)
   }

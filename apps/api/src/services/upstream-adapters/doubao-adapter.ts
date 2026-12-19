@@ -34,6 +34,7 @@
  * - 工具调用 / 多模态:`content_block` 只发 10000 文本块,未实证 tool/image 块形状 ⇒ 不伪造。
  * - 国际版:豆包海外版 = Cici,DOUBAO_GLOBAL_BASE 常量预留(无本机取证,留位待实证)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import {
   buildTextToolProtocol as buildToolProtocolText,
@@ -510,7 +511,7 @@ async function listModelsDetailed(
       models: items.map((x) => ({ id: x.key, name: x.name })),
     }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -1214,7 +1215,7 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
       return {
         ok: false,
         indeterminate: true,
-        error: `IM 判活探测失败:${e instanceof Error ? e.message : String(e)}(未判定)`,
+        error: `IM 判活探测失败:${errorMessage(e)}(未判定)`,
       }
     }
 
@@ -1350,7 +1351,7 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
           '字段形状未实证 ⇒ 未判定(不猜字段读成数字)',
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       return { ok: false, error: `额度点查失败: ${msg}` }
     }
   },

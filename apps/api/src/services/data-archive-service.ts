@@ -27,6 +27,7 @@
  * 任何真实删除逻辑。教训：**注释里出现的表名，必须能对上下面某一段 try 里的 delete 调用**。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, lt, lte, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import type { AnyPgTable, AnyPgColumn } from 'drizzle-orm/pg-core'
@@ -306,7 +307,7 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
     // 分批主键删除:积压时单条 DELETE ... RETURNING 会把全部过期主键一次读回内存。
     auditLogsArchived = await purgeExpiredBatched(auditLogs, auditLogs.createdAt, auditThreshold)
   } catch (err) {
-    errors.push(`audit_logs archive failed: ${err instanceof Error ? err.message : String(err)}`)
+    errors.push(`audit_logs archive failed: ${errorMessage(err)}`)
   }
 
   try {
@@ -319,7 +320,7 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
     // 分批主键删除,与其余流水表同一形状(见 purgeExpiredBatched 注释)。
     messagesArchived = await purgeExpiredBatched(messages, messages.createdAt, messageThreshold)
   } catch (err) {
-    errors.push(`messages archive failed: ${err instanceof Error ? err.message : String(err)}`)
+    errors.push(`messages archive failed: ${errorMessage(err)}`)
   }
 
   try {
@@ -337,7 +338,7 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
     )
   } catch (err) {
     errors.push(
-      `relay_messages archive failed: ${err instanceof Error ? err.message : String(err)}`,
+      `relay_messages archive failed: ${errorMessage(err)}`,
     )
   }
 
@@ -351,7 +352,7 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
       eq(notifications.isRead, true),
     )
   } catch (err) {
-    errors.push(`notifications archive failed: ${err instanceof Error ? err.message : String(err)}`)
+    errors.push(`notifications archive failed: ${errorMessage(err)}`)
   }
 
   try {
@@ -368,7 +369,7 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
     )
   } catch (err) {
     errors.push(
-      `chat_messages archive failed: ${err instanceof Error ? err.message : String(err)}`,
+      `chat_messages archive failed: ${errorMessage(err)}`,
     )
   }
 
@@ -385,7 +386,7 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
     )
   } catch (err) {
     errors.push(
-      `conversation_message_archives archive failed: ${err instanceof Error ? err.message : String(err)}`,
+      `conversation_message_archives archive failed: ${errorMessage(err)}`,
     )
   }
 
@@ -412,7 +413,7 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
         logger.info('agent/team 记忆到期回收', { table: label, purged })
       }
     } catch (err) {
-      errors.push(`${label} purge failed: ${err instanceof Error ? err.message : String(err)}`)
+      errors.push(`${label} purge failed: ${errorMessage(err)}`)
     }
   }
   // agent_user_profile:主键是 user_id,按 ctid 删(见 purgeUserProfileExpired 注释)
@@ -424,7 +425,7 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
     }
   } catch (err) {
     errors.push(
-      `agent_user_profile(180d) purge failed: ${err instanceof Error ? err.message : String(err)}`,
+      `agent_user_profile(180d) purge failed: ${errorMessage(err)}`,
     )
   }
 

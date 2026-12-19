@@ -22,6 +22,7 @@
  * 实测 worker 会自动读取 cwd 下的 AGENTS.md 等上下文喂给上游
  * （在仓库根跑会触发 AGENTS_MD_SIZE_THRESHOLD_REACHED 96KB），必须隔离。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -333,7 +334,7 @@ export async function ensureQoderBridge(): Promise<QoderBridgeEndpoint | null> {
       } catch (e) {
         // 关停导致的失败不算启动错误，也不再重试
         if (stopped) return null
-        lastError = e instanceof Error ? e.message : String(e)
+        lastError = errorMessage(e)
         console.warn(`[qoder-bridge] 启动失败(${attempt}/${MAX_START_ATTEMPTS}): ${lastError}`)
         if (attempt < MAX_START_ATTEMPTS) {
           await new Promise((r) => setTimeout(r, Math.min(2000 * attempt, 6000)))
@@ -422,7 +423,7 @@ export async function fetchQoderModelsFromBridge(
   } catch (e) {
     return {
       ok: false,
-      error: redactCredentialText(e instanceof Error ? e.message : String(e)),
+      error: redactCredentialText(errorMessage(e)),
     }
   }
 }

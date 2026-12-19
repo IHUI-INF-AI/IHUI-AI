@@ -13,6 +13,7 @@
  *  - 不做自动重试：修复轮由前端按 ai-contract 的 buildRepairPrompt 驱动，服务端保持无状态。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { requireAdmin } from '../plugins/require-permission.js'
@@ -128,7 +129,7 @@ export async function genUiGenerateRoutes(server: FastifyInstance) {
           }),
         )
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err)
+        const message = errorMessage(err)
         attempts.push({ model, ok: false, error: message.slice(0, 300) })
         lastError = message
       }
@@ -244,7 +245,7 @@ export async function genUiGenerateRoutes(server: FastifyInstance) {
       )
     } catch (err) {
       if (!abort.signal.aborted) {
-        const message = err instanceof Error ? err.message : String(err)
+        const message = errorMessage(err)
         request.log.warn({ err }, '[gen-ui] 流式生成中断')
         if (!reply.raw.writableEnded && !reply.raw.destroyed) {
           reply.raw.write(

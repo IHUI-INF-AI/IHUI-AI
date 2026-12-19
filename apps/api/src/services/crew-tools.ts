@@ -16,6 +16,7 @@
  * 5. terminal_run      — Shell 命令执行(白名单)
  * 6. knowledge_search  — RAG 知识库检索
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { execFile } from 'node:child_process'
 import { mkdirSync, realpathSync } from 'node:fs'
 import * as os from 'node:os'
@@ -446,7 +447,7 @@ export const CREW_TOOLS: CrewTool[] = [
           duration: 0,
         }
       } catch (e) {
-        return { success: false, error: e instanceof Error ? e.message : String(e), duration: 0 }
+        return { success: false, error: errorMessage(e), duration: 0 }
       }
     },
   },
@@ -489,7 +490,7 @@ export async function executeCrewTool(
       error: result.error,
     }
   } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : String(e) }
+    return { success: false, error: errorMessage(e) }
   } finally {
     logger.info({ tool: name, elapsed: Date.now() - start }, '[CrewTools] 完成')
   }

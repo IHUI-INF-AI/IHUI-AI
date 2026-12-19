@@ -19,6 +19,7 @@
  * 发票上的货物/服务明细没有结构化落库(只有价税合计与税率),所以费用侧统一进
  * 管理费用;需要按存货/成本归集的,在后台改这张草稿凭证的科目即可,不影响税额与总额。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, isNull } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
@@ -182,7 +183,7 @@ export async function autoVoucherForInvoices(
       const voucherId = await autoVoucherForInvoice(ledgerId, id, userId)
       if (voucherId) created.push(voucherId)
     } catch (err) {
-      failed.push({ id, message: err instanceof Error ? err.message : String(err) })
+      failed.push({ id, message: errorMessage(err) })
     }
   }
   return { created, failed }

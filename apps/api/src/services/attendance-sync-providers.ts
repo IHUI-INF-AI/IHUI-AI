@@ -12,6 +12,7 @@
  * 凭证只从环境变量读取,任何错误消息都不回显 secret/token。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type {
   AttendanceSyncProviderId,
   NormalizedAttendanceRecord,
@@ -95,7 +96,7 @@ function asString(value: unknown): string | null {
 }
 
 function errorSummary(err: unknown): string {
-  const text = err instanceof Error ? err.message : String(err)
+  const text = errorMessage(err)
   return (text || 'unknown error').slice(0, 300)
 }
 

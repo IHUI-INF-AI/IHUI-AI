@@ -27,6 +27,7 @@
  * - 会话不存在 / 台账未归属(accountId=null)→ 拒绝搬移并明说。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { getFlag } from './script-args.js'
 import { sha256Hex as sha256Of } from '../src/utils/sha256.js'
 import { execFileSync } from 'node:child_process'
@@ -1187,7 +1188,7 @@ export function main(
       try {
         copyPlan = planCopy(conv, paths, new Date(), getFlag(argv, '--to'))
       } catch (e) {
-        console.error(e instanceof Error ? e.message : String(e))
+        console.error(errorMessage(e))
         return 2
       }
       const copyText = formatPlan(copyPlan, !apply)

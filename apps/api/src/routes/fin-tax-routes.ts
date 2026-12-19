@@ -9,6 +9,7 @@
  * 任务推进只认状态机(pending → computed → drafted → submitted → accepted),
  * accepted 是终态,再改需要新建下一期任务。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
@@ -275,7 +276,7 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
               taskId,
               ok: false,
               code: e instanceof AppError ? e.errorCode : 'UNKNOWN',
-              message: e instanceof Error ? e.message : String(e),
+              message: errorMessage(e),
             }
           }
         }),

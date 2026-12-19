@@ -16,6 +16,7 @@
  * 集成 RAG: researcher 角色注入知识库上下文
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { randomUUID } from 'node:crypto'
 import { eq, and, ne, desc } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -260,7 +261,7 @@ class CrewOrchestrator {
         userId: session.userId,
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       await this.updateSessionStatus(sessionId, 'failed', msg)
       return {
         success: false,
@@ -361,7 +362,7 @@ class CrewOrchestrator {
           await this.updateTaskStatus(taskId, 'completed', output)
           stepOk = true
         } catch (e) {
-          output = `[${plan.role} 执行失败: ${e instanceof Error ? e.message : String(e)}]`
+          output = `[${plan.role} 执行失败: ${errorMessage(e)}]`
           await this.updateTaskStatus(taskId, 'failed', undefined, output)
           yield { type: 'task_error', role: plan.role, content: output }
         }
@@ -433,7 +434,7 @@ class CrewOrchestrator {
         runId,
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       await this.updateSessionStatus(sessionId, 'failed', msg)
       yield {
         type: 'error',

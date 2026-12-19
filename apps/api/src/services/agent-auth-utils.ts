@@ -17,6 +17,7 @@
  * - AGENT_OAUTH_TOKEN_URL (默认 ${AGENT_API_BASE}/api/permission/oauth2/token)
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { env } from 'node:process'
 import { readFileSync } from 'node:fs'
 import { createPrivateKey, randomUUID, type KeyObject } from 'node:crypto'
@@ -107,7 +108,7 @@ function resolveAgentPrivateKey(): string | null {
   } catch (e) {
     console.error(
       '[agent-auth-utils] 读取 AGENT_PRIVATE_KEY_PATH 失败:',
-      e instanceof Error ? e.message : String(e),
+      errorMessage(e),
     )
     return null
   }
@@ -240,7 +241,7 @@ export async function getAgentAccessToken(
   } catch (e) {
     console.error(
       '[agent-auth-utils] getAgentAccessToken 失败:',
-      e instanceof Error ? e.message : String(e),
+      errorMessage(e),
     )
     return null
   }

@@ -34,6 +34,7 @@
  * 调度:cron 每 10 分钟一次(Asia/Shanghai)。由 index.ts 接线,ENABLE_OPS_WATCH_READER=false 禁用。
  * 停机:stopOpsWatchReaderScheduler 进 shutdown syncStopPhase 清单。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import cron, { type ScheduledTask } from 'node-cron'
 import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
@@ -117,7 +118,7 @@ export class OpsWatchDedupStore {
       }
       logger.warn('[ops-watch] 去重文件读取失败,拒绝按空记录覆盖', {
         file: this.file,
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
       })
       throw new Error(`去重记录读不到,不能按空记录覆盖 (${code ?? 'unknown'})`)
     }
@@ -127,7 +128,7 @@ export class OpsWatchDedupStore {
     } catch (e) {
       logger.warn('[ops-watch] 去重文件读取失败,拒绝按空记录覆盖', {
         file: this.file,
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
       })
       throw new Error('去重记录读不到,不能按空记录覆盖 (parse)')
     }
@@ -148,7 +149,7 @@ export class OpsWatchDedupStore {
     } catch (e) {
       logger.warn('[ops-watch] 去重文件写入失败(本轮仅内存态)', {
         file: this.file,
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
       })
     }
   }
@@ -414,7 +415,7 @@ export async function runOpsWatchTick(deps: OpsWatchDeps = {}): Promise<WatchFin
       } catch (e) {
         logger.error('[ops-watch] 告警投递失败(下一轮重试)', {
           key: f.key,
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
       continue
@@ -434,7 +435,7 @@ export async function runOpsWatchTick(deps: OpsWatchDeps = {}): Promise<WatchFin
     } catch (e) {
       logger.error('[ops-watch] 告警投递失败(下一轮重试)', {
         key: f.key,
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
       })
     }
   }
@@ -460,7 +461,7 @@ export function startOpsWatchReaderScheduler(): void {
         await runOpsWatchTick()
       } catch (e) {
         // 读方自身异常只记日志 —— 值守读方炸了不该带走 API 进程。
-        logger.error('[ops-watch] tick 异常', { err: e instanceof Error ? e.message : String(e) })
+        logger.error('[ops-watch] tick 异常', { err: errorMessage(e) })
       }
     },
     { timezone: 'Asia/Shanghai' },

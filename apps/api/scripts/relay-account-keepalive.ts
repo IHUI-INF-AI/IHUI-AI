@@ -23,6 +23,7 @@
  * 退出码:0 成功(含无事发生)/ 1 业务失败(标记落空、行不存在)/ 2 未判定(参数·环境·库不可用)。
  * 任何输出面不得含凭据明文(连密文列名都不回显)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -244,7 +245,7 @@ export async function setKeepAliveForever(
         and(eq(aiRelayAccountPool.providerCode, providerCode), eq(aiRelayAccountPool.uid, uid)),
       )
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     return { hit: false, id: null, reason: `取候选行失败(未判定): ${msg.slice(0, 900)}` }
   }
   const target = chooseSyncTargetRow(candidates)
@@ -274,7 +275,7 @@ export async function setKeepAliveForever(
       })
       .where(eq(aiRelayAccountPool.id, rowId))
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     // 现场教训:postgres.js 把「原因」行写在 query+params 之后,slice 太短就只剩参数尾巴,
     // 读的人看不到真正错因(900 够把最后一行原因带出来)。
     return { hit: false, id: rowId, reason: `写入失败: ${msg.slice(0, 900)}` }
@@ -377,7 +378,7 @@ export async function explainAccount(
         and(eq(aiRelayAccountPool.providerCode, providerCode), eq(aiRelayAccountPool.uid, uid)),
       )
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     return { ok: false, reason: `取候选行失败(未判定): ${msg.slice(0, 900)}`, providerCode, uid }
   }
   const target = chooseSyncTargetRow(candidates)
@@ -619,7 +620,7 @@ if (isDirectRun) {
     .then((code) => process.exit(code))
     .catch((e) => {
       console.error(
-        `❌ ${e instanceof Error ? e.message : String(e)}\n${e instanceof Error ? (e.stack ?? '') : ''}`,
+        `❌ ${errorMessage(e)}\n${e instanceof Error ? (e.stack ?? '') : ''}`,
       )
       process.exit(2)
     })

@@ -15,6 +15,7 @@
  * 仍由 business-notify / notification-worker 负责；本层失败不会让站内信失败。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, inArray } from 'drizzle-orm'
 import { deviceTokens, notificationPreferences, type Notification } from '@ihui/database'
 import { db } from '../db/index.js'
@@ -470,8 +471,8 @@ export async function sendMobilePushToUser(input: MobilePushInput): Promise<Mobi
     return {
       sent: false,
       skipped: false,
-      reason: err instanceof Error ? err.message : String(err),
-      error: err instanceof Error ? err.message : String(err),
+      reason: errorMessage(err),
+      error: errorMessage(err),
       results: [],
       deactivated: 0,
     }

@@ -20,6 +20,7 @@
  * 反对齐:UI/字体/icon 用本项目 token,分类 slug 全自定义,文案用原始源原文
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import RSSParser from 'rss-parser'
 import * as cheerio from 'cheerio'
@@ -1207,7 +1208,7 @@ async function syncOneSourceWithRetry(
       await writeSyncLog(result)
       return result
     } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err)
+      lastError = errorMessage(err)
       if (attempt < MAX_RETRY) {
         await new Promise((r) => setTimeout(r, 1000 * attempt))
       }
@@ -2417,7 +2418,7 @@ export async function syncRankings(): Promise<SyncSourceResult[]> {
         itemCount: 0,
         startedAt,
         finishedAt: new Date(),
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       }
       await writeSyncLog(result)
       results.push(result)
@@ -2688,7 +2689,7 @@ export async function syncTrendingMetrics(): Promise<SyncSourceResult[]> {
             itemCount: 0,
             startedAt,
             finishedAt: new Date(),
-            error: err instanceof Error ? err.message : String(err),
+            error: errorMessage(err),
           }
           await writeSyncLog(result)
           return result
@@ -2789,7 +2790,7 @@ export async function runDryRun(): Promise<
         source: feed.source,
         kind: 'rss',
         estimatedItems: 0,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   }
@@ -2802,7 +2803,7 @@ export async function runDryRun(): Promise<
       source: 'arxiv',
       kind: 'paper',
       estimatedItems: 0,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
   }
   // HF Papers
@@ -2814,7 +2815,7 @@ export async function runDryRun(): Promise<
       source: 'huggingface-papers',
       kind: 'paper',
       estimatedItems: 0,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
   }
   // GitHub Trending
@@ -2826,7 +2827,7 @@ export async function runDryRun(): Promise<
       source: 'github',
       kind: 'project',
       estimatedItems: 0,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
   }
   // AI Apps(35+)
@@ -2839,7 +2840,7 @@ export async function runDryRun(): Promise<
         source: entry.source,
         kind: 'app',
         estimatedItems: 0,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   }
@@ -2853,7 +2854,7 @@ export async function runDryRun(): Promise<
         source: entry.source,
         kind: 'tool',
         estimatedItems: 0,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   }
@@ -2867,7 +2868,7 @@ export async function runDryRun(): Promise<
         source,
         kind: 'ranking',
         estimatedItems: 0,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   }
@@ -2881,7 +2882,7 @@ export async function runDryRun(): Promise<
         source: repoInfo.source,
         kind: 'trending',
         estimatedItems: 0,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   }

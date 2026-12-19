@@ -19,6 +19,7 @@
  * 且共用同一配置行匹配键 (provider_code, base_url, owner_uuid IS NULL) ⇒ 谁后跑不再决定结果。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 export const WORKBUDDY_MODEL_PREFIX = 'workbuddy/'
 const WORKBUDDY_PROVIDER_CODE = 'workbuddy'
 
@@ -152,7 +153,7 @@ function parseWorkbuddyRegistration(
       try {
         o = JSON.parse(line)
       } catch (e) {
-        bad.push(`第 ${i + 1} 行不是合法 JSON(${e instanceof Error ? e.message : String(e)})`)
+        bad.push(`第 ${i + 1} 行不是合法 JSON(${errorMessage(e)})`)
         return
       }
       const rec = o as Record<string, unknown>

@@ -19,6 +19,7 @@
  * (不隐藏、不标代次)。绝不把"没判定"写成"旧代",那会把用户自己的号池打空。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { buildInternalCallHeaders } from '../utils/internal-call-headers.js'
 import { logger } from '../utils/logger.js'
@@ -171,7 +172,7 @@ export async function classifyPoolModels(
     return out
   } catch (err) {
     logger.warn(
-      `[account-pool] 模型代次判定异常(${err instanceof Error ? err.message : String(err)}),号池照常显示`,
+      `[account-pool] 模型代次判定异常(${errorMessage(err)}),号池照常显示`,
     )
     return null
   }

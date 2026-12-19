@@ -38,6 +38,7 @@
  *   refreshTokenEnc←refreshToken,secretsEnc←JSON{clientId,audience,region,…};
  *   到期←expiresAtMs(上游给的真值)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import type {
@@ -181,7 +182,7 @@ async function listModelsDetailed(
     }
     return { ok: true, scope: 'upstream-account', models }
   } catch (e) {
-    return { ok: false, error: `上游 /v1/models 拉取失败: ${e instanceof Error ? e.message : String(e)}` }
+    return { ok: false, error: `上游 /v1/models 拉取失败: ${errorMessage(e)}` }
   }
 }
 
@@ -405,7 +406,7 @@ async function getQuota(
       quota: { used, remaining, unit: 'token plan 余量' },
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     return { ok: false, error: `余量点查失败: ${msg}` }
   }
 }
@@ -484,7 +485,7 @@ async function checkHealth(
     return {
       ok: false,
       indeterminate: true,
-      error: `${e instanceof Error ? e.message : String(e)}(未判定)`,
+      error: `${errorMessage(e)}(未判定)`,
     }
   }
 }
@@ -631,7 +632,7 @@ async function refreshToken(
     throw new MinimaxRefreshError(
       0,
       'network',
-      `MiniMax oauth2/token 请求未送达:${e instanceof Error ? e.message : String(e)}`.slice(0, 300),
+      `MiniMax oauth2/token 请求未送达:${errorMessage(e)}`.slice(0, 300),
     )
   }
   const text = await res.text().catch(() => '')

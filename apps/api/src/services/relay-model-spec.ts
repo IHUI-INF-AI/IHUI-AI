@@ -23,6 +23,7 @@
 // 类型
 // =============================================================================
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 export interface ModelSpec {
   /** 能力标签(vision / tools / reasoning / code / audio);空数组 = 不宣告 */
   capabilities: string[]
@@ -316,7 +317,7 @@ export function parseModelSpecEnv(raw: string | undefined | null): ParsedSpecEnv
     return {
       overrides: [],
       rejected: [
-        { index: -1, reason: `JSON 解析失败:${e instanceof Error ? e.message : String(e)}` },
+        { index: -1, reason: `JSON 解析失败:${errorMessage(e)}` },
       ],
     }
   }

@@ -21,6 +21,7 @@
  * 同步器 owner 翻译全跳过(2026-11-21 实证)。读路径必须经 decryptCredential 解密:
  * 密文还原明文、存量明文原样透传(同函数兼容语义),两端因此都拿到明文 email、身份键才可比对。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { toRows } from '../src/utils/sql-rows.js'
 import { config } from 'dotenv'
 import { resolve as resolvePath, dirname } from 'node:path'
@@ -65,7 +66,7 @@ if (isDirectRun) {
       process.exitCode = code
     })
     .catch(async (e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       await closeDbPools()
       process.exitCode = 2
     })

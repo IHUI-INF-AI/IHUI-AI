@@ -100,6 +100,7 @@
  * `EDU_ATTENDANCE_ABSENT_DISABLED`(在 `scheduled-tasks-service.ts` 消费,本票文件外)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import {
   eduAttendanceRecord,
@@ -528,7 +529,7 @@ export async function runAbsentAttendance(
     logger.warn('edu attendance absent job: 排课表读不到 ⇒ 本轮不设排课门控,照旧判缺勤', {
       classes: classIds.length,
       ...listedIds(classIds),
-      reason: cause instanceof Error ? cause.message : String(cause),
+      reason: errorMessage(cause),
     })
   }
   // 读失败 ⇒ 连"该班到底排没排课"都量不到,不拿空答复冒充"没排课":整体不建档位,
@@ -690,7 +691,7 @@ export async function runAbsentAttendance(
       logger.error('edu attendance absent job: 该规则判定失败 ⇒ 隔离跳过,继续下一条规则', {
         ruleId: rule.id,
         classId: rule.classId,
-        reason: cause instanceof Error ? cause.message : String(cause),
+        reason: errorMessage(cause),
       })
     }
   }

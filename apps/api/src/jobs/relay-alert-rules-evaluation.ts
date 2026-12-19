@@ -11,6 +11,7 @@
  * - 单规则异常隔离
  * - 推送走既有 pushAlert 通道
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { evaluateAllAlertRules } from '../services/relay-alert-rules-service.js'
@@ -42,7 +43,7 @@ export function startRelayAlertEvaluationScheduler(): void {
         }
       } catch (e) {
         logger.error('[relay-alert] 定时评估异常', {
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
     },

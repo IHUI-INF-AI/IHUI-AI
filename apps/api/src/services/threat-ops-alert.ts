@@ -15,6 +15,7 @@
  * 也绝不设每日总量上限 —— 撞顶就是静默丢投递)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Redis } from 'ioredis'
 import { logger } from '../utils/logger.js'
 import { pushAlertWithResult } from './alert-notification-service.js'
@@ -91,7 +92,7 @@ async function acquireThrottleWindow(
       return { outcome: 'send', suppressed: Number.parseInt(raw ?? '0', 10) || 0 }
     } catch (e) {
       logger.warn('threat-alert: redis 节流不可用,回落进程内窗口', {
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
         kind,
       })
     }

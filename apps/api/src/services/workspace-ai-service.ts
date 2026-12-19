@@ -9,6 +9,7 @@
  * 所有模块采用内存存储 + 文件持久化（~/.ihui/ 风格），最小化外部依赖。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { nowIso } from '@ihui/shared/utils/date-utils'
 import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { exec, execFile, spawn } from 'node:child_process'
@@ -4298,7 +4299,7 @@ class PersonaRegistry {
       if (Array.isArray(saved)) for (const p of saved) this.personas.set(p.id, p)
       else if (saved !== null) this.blockedWrite = '人格档案读不到,不能按内置名单覆盖 (corrupt)'
     } catch (error) {
-      this.blockedWrite = error instanceof Error ? error.message : String(error)
+      this.blockedWrite = errorMessage(error)
     }
   }
 
@@ -4425,7 +4426,7 @@ class RoutineManager {
       if (Array.isArray(saved)) for (const r of saved) this.routines.set(r.id, r)
       else if (saved !== null) this.blockedWrite = '例行程序读不到,不能按空名单覆盖 (corrupt)'
     } catch (error) {
-      this.blockedWrite = error instanceof Error ? error.message : String(error)
+      this.blockedWrite = errorMessage(error)
     }
   }
 
@@ -4573,13 +4574,13 @@ class RoutineManager {
         } catch (error) {
           logger.error('例行程序触发失败,已跳过本轮', {
             routineId: r.id,
-            error: error instanceof Error ? error.message : String(error),
+            error: errorMessage(error),
           })
         }
       }
     } catch (error) {
       logger.error('例行程序调度 tick 失败,下一次心跳继续', {
-        error: error instanceof Error ? error.message : String(error),
+        error: errorMessage(error),
       })
     }
   }

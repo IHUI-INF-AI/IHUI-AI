@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -878,7 +879,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         }),
       )
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       request.log.error(e)
       return reply.status(502).send(error(502, `Agnes 生图请求失败：${msg.slice(0, 200)}`))
     }
@@ -921,7 +922,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         }
         images.push({ url, seed: useSeed })
       } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e)
+        const msg = errorMessage(e)
         failures.push(`#${i + 1} ${msg}`)
       }
     }
@@ -1016,7 +1017,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         // 403 = kudos 预算不够，降一档再试；其余错误降档无意义，直接停。
         if (sub.status !== 403) break
       } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e)
+        const msg = errorMessage(e)
         return reply.status(502).send(error(502, `AI Horde 提交失败：${msg}`))
       }
     }
@@ -1075,7 +1076,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
       const body = (await st.json().catch(() => null)) as { generations?: Array<{ img?: string; model?: string }> } | null
       gens = Array.isArray(body?.generations) ? body!.generations! : []
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       return reply.status(502).send(error(502, `AI Horde 取结果失败：${msg}`))
     }
 
@@ -1201,7 +1202,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         }),
       )
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       return reply.status(502).send(error(502, `AI Horde 查询失败：${msg}`))
     }
   })

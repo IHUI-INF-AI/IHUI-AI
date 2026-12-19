@@ -22,6 +22,7 @@
  * 错误面:HTTP 层 401/403 直接判鉴权失效;OpenAI 形 {"error":{...}} 帧(含 HTTP 200)
  * 识别为错误帧,不得当成功。degrade 纪律:形状不符 ⇒ indeterminate(不冒绿、不误杀好号)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import type { RelayProviderCode } from '../relay-account-format.js'
@@ -200,7 +201,7 @@ async function checkHealth(
     }
     return { ok: true }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     const m = msg.match(/^HTTP\s+(\d{3})/)
     const status = m ? Number(m[1]) : 0
     if (status === 401 || status === 403) return { ok: false, authFailed: true, error: msg }
@@ -360,7 +361,7 @@ async function getQuota(
       },
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     return { ok: false, error: `余额点查失败: ${msg}` }
   }
 }

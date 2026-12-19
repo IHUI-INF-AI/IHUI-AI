@@ -25,6 +25,7 @@
  * 前置:目标库已应用 packages/database/drizzle/20261127120000_agent_registry.sql。
  * 安全:缺 DATABASE_URL 拒绝执行;库名含 prod/production 拒绝执行。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import 'dotenv/config'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -508,7 +509,7 @@ async function main(): Promise<void> {
     }
     console.info('[seed-agent-definitions] ✅ 种子完成')
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = errorMessage(err)
     if (/relation .*agent_definitions.* does not exist|42P01/i.test(message)) {
       console.error(
         '[seed-agent-definitions] 目标库缺少 agent_definitions:请先应用 ' +

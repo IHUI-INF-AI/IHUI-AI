@@ -18,6 +18,7 @@
  * - admin/relay-param-ops.ts 路由(CRUD + dry-run)
  * - v1-public.ts / v1-messages.ts / v1-responses.ts 转发点(applyParamOpsToBody)
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 import { isFiniteNumber } from '@ihui/shared/utils/number-guard'
 import { eq } from 'drizzle-orm'
@@ -339,7 +340,7 @@ export async function applyParamOpsToBody(
     logger.warn('relay-param-ops-config: applyParamOpsToBody failed, fallback to original body', {
       model: context.model,
       channelId,
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
     return { body, appliedRules: [], modified: false }
   }

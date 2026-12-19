@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Redis } from 'ioredis'
 import { findUserById } from '../db/queries.js'
 import { logger } from '../utils/logger.js'
@@ -38,7 +39,7 @@ export async function recordTwoFactorStepUp(
     await redis.set(keyOf(userId), '1', 'EX', ttlSec)
   } catch (e) {
     logger.warn('step-up: redis 记账失败，已回落进程内窗口', {
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
   }
 }
@@ -55,7 +56,7 @@ export async function isTwoFactorStepUpFresh(
       // Redis 里没有 ⇒ 仍看进程内一层（Redis 刚抖动/键被清时不至于把刚验过的用户打回）
     } catch (e) {
       logger.warn('step-up: redis 查询失败，改判进程内窗口', {
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
       })
     }
   }
@@ -109,7 +110,7 @@ export async function consumeTotpCounter(
       return false
     } catch (e) {
       logger.warn('totp-counter: redis 记账失败，改判进程内账', {
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
       })
     }
   }
@@ -125,7 +126,7 @@ export async function revokeTwoFactorStepUp(userId: string, redis: Redis | null)
     await redis.del(keyOf(userId))
   } catch (e) {
     logger.warn('step-up: redis 撤销失败（进程内已清）', {
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
   }
 }
@@ -151,7 +152,7 @@ export async function requireStepUpForTwoFactorUser(params: {
     twoFactorEnabled = user.twoFactorEnabled === true
   } catch (e) {
     logger.warn('step-up: 账号 2FA 状态读不出，按需要验证处理（不默认放行）', {
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
     return { ok: false, code: 'ACCOUNT_UNJUDGED' }
   }

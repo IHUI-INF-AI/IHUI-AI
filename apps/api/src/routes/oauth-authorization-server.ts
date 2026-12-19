@@ -22,6 +22,7 @@
  * 若某能力因配置缺失而不可用(如未 provision OIDC 签名私钥),对应端点会明确报错,
  * 而不是让 discovery 撒谎。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { generateKeyPairSync, randomUUID } from 'node:crypto'
 import { and, desc, eq } from 'drizzle-orm'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
@@ -127,7 +128,7 @@ export async function getOidcSigningKeys(): Promise<SigningKeyRecord[]> {
       return keys
     } catch (err) {
       logger.warn('[oauth-as] OIDC 签名密钥加载失败(将不签发 id_token)', {
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
       return []
     } finally {
@@ -452,7 +453,7 @@ export async function issueIdToken(params: {
     )
   } catch (err) {
     logger.warn('[oauth-as] id_token 签发失败', {
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
     return null
   }

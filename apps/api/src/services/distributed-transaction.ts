@@ -10,6 +10,7 @@
  * 如果某步 execute 失败，自动逆序执行已完成步骤的 compensate。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { logger } from '../utils/logger.js'
 
 export interface SagaStep<T = unknown> {
@@ -60,7 +61,7 @@ export async function executeSaga(steps: SagaStep[]): Promise<SagaResult> {
         success: false,
         completedSteps: completedSteps.map((s) => s.name),
         compensatedSteps,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       }
     }
   }

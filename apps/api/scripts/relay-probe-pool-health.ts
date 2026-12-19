@@ -24,6 +24,7 @@
  * 用法:
  *   node apps/api/node_modules/tsx/dist/cli.mjs apps/api/scripts/relay-probe-pool-health.ts [--provider <code>] [--write] [--json] [--concurrency N]
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { dirname, resolve as resolvePath, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { config as dotenvConfig } from 'dotenv'
@@ -149,7 +150,7 @@ async function probeOne(row: typeof aiRelayAccountPool.$inferSelect): Promise<Pr
     credentials = decryptAccountCredentials(row)
   } catch (e) {
     base.indeterminate = true
-    base.error = `凭据解密失败:${e instanceof Error ? e.message : String(e)}`
+    base.error = `凭据解密失败:${errorMessage(e)}`
     return base
   }
   const proxyUrl = resolveAccountProxyUrl(row.proxyUrl)
@@ -161,7 +162,7 @@ async function probeOne(row: typeof aiRelayAccountPool.$inferSelect): Promise<Pr
     if (!outcome.ok) base.error = (outcome.error ?? '健康检查未通过').slice(0, 200)
   } catch (e) {
     base.indeterminate = true
-    base.error = `探测异常:${e instanceof Error ? e.message : String(e)}`
+    base.error = `探测异常:${errorMessage(e)}`
   }
   return base
 }
@@ -324,7 +325,7 @@ if (isDirectRun) {
   main()
     .then((code) => process.exit(code))
     .catch((e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       process.exit(2)
     })
 }

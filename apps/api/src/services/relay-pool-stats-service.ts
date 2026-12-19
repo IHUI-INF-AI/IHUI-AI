@@ -43,6 +43,7 @@
  * `isRelayPoolRowSchedulable` 一份**(§0.6)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { notInArray } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { aiRelayKeyPool, aiRelayAccountPool } from '@ihui/database'
@@ -582,7 +583,7 @@ export async function refreshRelayPoolGaugesSafely(
       accountRowsSkipped: 0,
       keyLabelCollisions: 0,
       accountLabelCollisions: 0,
-      reason: err instanceof Error ? err.message : String(err),
+      reason: errorMessage(err),
     }
   }
 }

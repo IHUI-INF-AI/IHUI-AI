@@ -22,6 +22,7 @@
  * 运营池行与个人池行合法并存 ⇒ `--to` 命中多行时不给"已切/无需切"的结论,只给具名歧义与定向
  * 后的下一步命令(判据单源 = scripts/lib/trae-client-switch.mjs 的 pickPoolCandidates)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import fs from 'node:fs'
 import { resolve as resolvePath, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -110,7 +111,7 @@ async function runCurrent(json: boolean): Promise<number> {
     extracted = ex.extractTraeAccount()
   } catch (e) {
     process.stderr.write(
-      `❌ 本机 Trae 客户端会话取不到(未判定): ${e instanceof Error ? e.message : String(e)}\n`,
+      `❌ 本机 Trae 客户端会话取不到(未判定): ${errorMessage(e)}\n`,
     )
     return 2
   }
@@ -280,7 +281,7 @@ async function runSwitch(options: {
     store = JSON.parse(fs.readFileSync(storageFile, 'utf8'))
   } catch (e) {
     process.stderr.write(
-      `❌ 读 storage.json 失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`,
+      `❌ 读 storage.json 失败(未判定): ${errorMessage(e)}\n`,
     )
     return 2
   }
@@ -344,7 +345,7 @@ export async function main(argv: string[]): Promise<number> {
     if (options.mode === 'current') return await runCurrent(options.json)
     return await runSwitch(options)
   } catch (e) {
-    process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(`❌ ${errorMessage(e)}\n`)
     return 1
   }
 }
@@ -354,7 +355,7 @@ if (isDirectRun) {
   main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       process.exit(2)
     })
 }

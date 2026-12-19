@@ -14,6 +14,7 @@
  * 绝不修改 .env / config.py / package.json / docker-compose.yml 的"当前值",
  * 仅在管理员显式触发迁移时把文件内容恢复到已确认的基线快照。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { readFile, writeFile, mkdir, readdir, copyFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -173,7 +174,7 @@ export async function migrateFile(
   } catch (error) {
     return {
       status: 'failed',
-      message: error instanceof Error ? error.message : String(error),
+      message: errorMessage(error),
     }
   }
   try {

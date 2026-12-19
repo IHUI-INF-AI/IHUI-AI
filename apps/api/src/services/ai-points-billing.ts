@@ -14,6 +14,7 @@
  * - 没有 token 定价行的模型 fail-closed,不允许零价放行;
  * - 开工前按 prompt + max_tokens 冻结积分,结算按真实 usage 多退少补。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
   LLM_COST_MARKUP,
@@ -431,7 +432,7 @@ export async function settleLlmPointsUsage(input: {
       logger.warn('[ai-points-billing] llm_chat 成本记账失败(不影响积分结算)', {
         userId: input.userId,
         model: input.modelId,
-        err: err instanceof Error ? err.message : String(err),
+        err: errorMessage(err),
       })
     }
   }

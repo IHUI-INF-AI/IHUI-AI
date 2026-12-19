@@ -14,6 +14,7 @@
  * 批量同步入口在发请求前先检查凭据，避免把 116 条全部写成 error。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import {
   agents,
@@ -188,7 +189,7 @@ async function agentGet<T>(
         statusCode: 504,
       })
     }
-    throw new AgentSyncError('AGENT_HTTP_ERROR', err instanceof Error ? err.message : String(err), {
+    throw new AgentSyncError('AGENT_HTTP_ERROR', errorMessage(err), {
       statusCode: 502,
     })
   } finally {

@@ -9,6 +9,7 @@
  *   plugins/audit.ts 仅在 onResponse 钩子中自动落库写操作。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { eq, and, desc, sql, gte, lte, lt } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { auditLogs, type AuditLog } from '@ihui/database'
@@ -158,7 +159,7 @@ export async function deleteOldLogs(days = 90): Promise<number> {
         table: 'audit_logs',
         deleted,
         batch,
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       })
       throw e
     }

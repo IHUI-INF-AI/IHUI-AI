@@ -22,6 +22,7 @@
  *    DISABLE TRIGGER <保护触发器> → UPDATE → ENABLE TRIGGER <保护触发器>
  * 4. 查询目标用户名+邮箱确认,打印结果
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isFlagValueToken } from './script-args.js'
 import 'dotenv/config'
 // 带值旗标取值口径(G-322):紧邻 token 必须非空且不以 `-` 开头。本地副本与
@@ -157,7 +158,7 @@ function generatePassword(length = 24): string {
 }
 
 function errMsg(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
+  return errorMessage(e)
 }
 
 async function main() {

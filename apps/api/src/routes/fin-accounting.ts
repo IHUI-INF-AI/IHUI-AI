@@ -12,6 +12,7 @@
  *     列表类接口把 finOwnerId(request) 传进服务层过滤。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
@@ -684,7 +685,7 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
               ledgerId,
               ok: false,
               code: e instanceof AppError ? e.errorCode : 'UNKNOWN',
-              message: e instanceof Error ? e.message : String(e),
+              message: errorMessage(e),
             }
           }
         }),

@@ -10,6 +10,7 @@
  * 由服务器上的 ai-diagnose 脚本或 web 管理页手动粘贴提供），
  * 转调 ai-service /api/llm/complete 让 AI 分析根因并给出修复命令建议。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { requireAdmin } from '../plugins/require-permission.js'
@@ -133,7 +134,7 @@ export const deployDiagnosisRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       return reply
         .status(502)
-        .send(error(502, `ai-service 不可达: ${e instanceof Error ? e.message : String(e)}`))
+        .send(error(502, `ai-service 不可达: ${errorMessage(e)}`))
     }
   })
 }

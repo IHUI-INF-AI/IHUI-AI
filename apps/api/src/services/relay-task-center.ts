@@ -52,6 +52,7 @@
  * 签到调度开关在 ai-service env(CHECKIN_CRON_ENABLED 总闸,默认 false;
  * WorkBuddy 任务巡检另需 WORKBUDDY_TASKS_ENABLED,默认 false)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -573,7 +574,7 @@ export function defaultProbeDeps(makeQueue: (queue: string) => BullMQLike | null
       } catch (e) {
         return judgeCheckinSchedulerStatus({
           kind: 'transport-error',
-          message: e instanceof Error ? e.message : String(e),
+          message: errorMessage(e),
         })
       }
       if (!res.ok) {

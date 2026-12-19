@@ -22,6 +22,7 @@
  * 退出码:0 写入(或 dry-run 判定可写)/ 1 DB 失败 / 2 未判定(无客户端/进程歧义/无模板/池内无行)。
  * 任何输出面零凭据:只报 uid/edition/键计数/文件路径。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolve as resolvePath, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -100,7 +101,7 @@ async function collectTemplate(): Promise<WorkbuddyTemplatePayload> {
     extracted = await mod.extractWorkbuddyAccount()
   } catch (e) {
     throw new UndeterminedError(
-      `提取本机 WorkBuddy 会话失败(未判定):${e instanceof Error ? e.message : String(e)}`,
+      `提取本机 WorkBuddy 会话失败(未判定):${errorMessage(e)}`,
     )
   }
   const meta = extracted?.meta ?? {}
@@ -210,7 +211,7 @@ export async function main(argv: string[]): Promise<number> {
       process.stderr.write(`❌ ${e.message}\n`)
       return 2
     }
-    process.stderr.write(`❌ 落库失败:${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(`❌ 落库失败:${errorMessage(e)}\n`)
     return 1
   }
   if (options.json) {
@@ -228,7 +229,7 @@ if (isDirectRun) {
   main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       process.exit(2)
     })
 }

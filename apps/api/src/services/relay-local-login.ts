@@ -22,6 +22,7 @@
  * 安全:凭据经 stdin 进子进程,不落盘、不回显;本服务任何返回值都不含 token 明文;
  * 写前备份/原子写/模板 uid 校验全部由脚本执行(四个平台共用同一份安全实现)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -394,7 +395,7 @@ async function loginTraeLocal(row: AiRelayAccountPool): Promise<LocalLoginResult
     outcome = await runScript(TRAE_SCRIPT, ['--stdin', '--json'], payload)
   } catch (e) {
     if (e instanceof LocalLoginError) throw e
-    const message = e instanceof Error ? e.message : String(e)
+    const message = errorMessage(e)
     throw new LocalLoginError(`启动写回脚本失败:${message}`, 'spawn-failed', 500)
   }
   if (outcome.code !== 0) {
@@ -474,7 +475,7 @@ async function loginViaScript(
     )
   } catch (e) {
     if (e instanceof LocalLoginError) throw e
-    const message = e instanceof Error ? e.message : String(e)
+    const message = errorMessage(e)
     throw new LocalLoginError(`启动写回脚本失败:${message}`, 'spawn-failed', 500)
   }
   if (outcome.code !== 0) {

@@ -34,6 +34,7 @@
  * - 提取器(2026-10-27):credentials.json 值为 enc:v1: AES-256-GCM 密文,解密配方见
  *   scripts/lib/zcode-auth-extract.mjs(实弹闭环)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
@@ -440,7 +441,7 @@ async function getQuota(
       },
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     return { ok: false, error: `套餐点查失败: ${msg}` }
   }
 }
@@ -538,7 +539,7 @@ async function listModelsDetailed(
       // 成功拿到清单(哪怕是空数组=该号确实没模型),如实 ok=true 返回,不再换站
       return { ok: true, scope: 'upstream-account', models }
     } catch (e) {
-      lastError.push(`${base}: ${e instanceof Error ? e.message : String(e)}`)
+      lastError.push(`${base}: ${errorMessage(e)}`)
     }
   }
   return { ok: false, error: `两站均取不到模型清单(${lastError.join('; ')})` }
@@ -591,7 +592,7 @@ async function checkHealth(
     return {
       ok: false,
       indeterminate: true,
-      error: `${e instanceof Error ? e.message : String(e)}(未判定)`,
+      error: `${errorMessage(e)}(未判定)`,
     }
   }
 }

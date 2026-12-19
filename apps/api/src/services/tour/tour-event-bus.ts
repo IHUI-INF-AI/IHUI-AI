@@ -13,6 +13,7 @@
  * - dispatcher 类型简化，便于旅游业务自定义分发逻辑。
  */
 
+import { errorMessage as sharedErrorMessage } from '@ihui/shared/utils/error-messages'
 import { eq, asc } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { tourEvents } from '@ihui/database'
@@ -92,7 +93,7 @@ export async function processEvents(
       processed++
     } catch (err) {
       const newAttempts = event.attempts + 1
-      const errorMessage = err instanceof Error ? err.message : String(err)
+      const errorMessage = sharedErrorMessage(err)
       const isFinal = newAttempts >= maxAttempts
       await db
         .update(tourEvents)

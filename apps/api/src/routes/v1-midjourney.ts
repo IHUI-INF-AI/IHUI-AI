@@ -21,6 +21,7 @@
  * 响应格式统一 { code, message, data },code=0 成功。
  * 上游未配置时返回 5016 "Midjourney-Proxy 渠道未配置"。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyBaseLogger, FastifyPluginAsync } from 'fastify'
 import type { Redis } from 'ioredis'
 import { z } from 'zod'
@@ -177,7 +178,7 @@ async function chargeMjCall(
     console.warn('[v1/midjourney] charge failed', {
       taskId,
       op,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
   })
 }

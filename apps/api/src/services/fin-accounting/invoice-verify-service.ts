@@ -12,6 +12,7 @@
  *     并原样告诉调用方"未接外部查验源",绝不冒充 verified。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, isNull } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
@@ -144,7 +145,7 @@ export async function verifyInvoice(invoiceId: string, providerId?: string) {
       payload = result.payload
     } catch (err) {
       verifyStatus = 'unavailable'
-      verifyMessage = `外部查验调用失败:${err instanceof Error ? err.message : String(err)}`
+      verifyMessage = `外部查验调用失败:${errorMessage(err)}`
     }
   }
 

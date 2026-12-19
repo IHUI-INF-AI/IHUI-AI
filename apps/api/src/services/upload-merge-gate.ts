@@ -27,6 +27,7 @@
  * 消费点唯一:`routes/chunked-upload.ts` 的 merge 处理器用 `withUploadMergeSlot` 包住
  * 整个磁盘段;回归见 `tests/upload-merge-gate.test.ts`(含"摘掉闸 ⇒ 必红"的装车证明)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep } from '@ihui/shared/utils/async'
 import { PROTOCOL_UPLOAD_LIMITS } from './upload-integrity.js'
 import { logger } from '../utils/logger.js'
@@ -552,7 +553,7 @@ export function createLayeredUploadMergeGate(
     // F-686:清掉已 resolve 为 null 的初始化句柄,让冷却到期后的半开能真正重建连接。
     semaphoreInit = null
     redisFailures += 1
-    degradeReason = `redis-error: ${err instanceof Error ? err.message : String(err)}`
+    degradeReason = `redis-error: ${errorMessage(err)}`
     outerShout(
       'degraded-to-in-process',
       'warn',

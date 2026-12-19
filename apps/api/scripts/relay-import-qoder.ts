@@ -41,6 +41,7 @@
  *   users.id 前 8 位;账号 JSON 与 session 文件含明文凭证,用完即删、勿入仓(见导入格式文档 §7)
  * - 退出码:0 全部成功 / 1 有失败或缺可导账号 / 2 参数·输入读取·归属判据装载失败(未判定)
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isFlagValueToken } from './script-args.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import 'dotenv/config'
@@ -335,7 +336,7 @@ async function main(): Promise<void> {
   try {
     args = parseArgs(process.argv.slice(2))
   } catch (e) {
-    console.error(`❌ ${e instanceof Error ? e.message : String(e)}`)
+    console.error(`❌ ${errorMessage(e)}`)
     process.exit(2)
   }
 
@@ -347,7 +348,7 @@ async function main(): Promise<void> {
     // 默认归属读不出 = 装载失败 = 未判定:非零退出、一个字节都不写库。
     // 这一档绝不能 catch 成 null —— 那等于把"判据坏了"洗成"这号本来就该进运营池"。
     console.error(
-      `❌ 归属判据装载失败(未判定): ${e instanceof Error ? e.message : String(e)}\n` +
+      `❌ 归属判据装载失败(未判定): ${errorMessage(e)}\n` +
         '   本次不导入。个人池请加 --owner <users.id>,确需运营池请加 --ops-pool。',
     )
     process.exit(2)
@@ -382,7 +383,7 @@ async function main(): Promise<void> {
       source = '本机 Qoder 登录态'
     }
   } catch (e) {
-    console.error(`❌ 输入读取失败: ${e instanceof Error ? e.message : String(e)}`)
+    console.error(`❌ 输入读取失败: ${errorMessage(e)}`)
     process.exit(2)
   }
 
@@ -461,7 +462,7 @@ const invokedDirectly =
   process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (invokedDirectly) {
   main().catch((e) => {
-    console.error(`❌ 导入失败: ${e instanceof Error ? e.message : String(e)}`)
+    console.error(`❌ 导入失败: ${errorMessage(e)}`)
     process.exit(1)
   })
 }

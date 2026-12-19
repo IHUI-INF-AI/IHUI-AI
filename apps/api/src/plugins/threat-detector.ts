@@ -22,6 +22,7 @@
  * - 本插件消费评分 → 自动封禁 → 后续请求被已有封禁拦截
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import fp from 'fastify-plugin'
 import type { Redis } from 'ioredis'
@@ -205,7 +206,7 @@ const threatDetectorPlugin: FastifyPluginAsync = async (server: FastifyInstance)
         recentBlocks: [...recentBlocks],
       }).catch((e) => {
         logger.warn('threat-detector: block alert dispatch failed', {
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       })
 
@@ -245,7 +246,7 @@ const threatDetectorPlugin: FastifyPluginAsync = async (server: FastifyInstance)
         watchedCount: watchedIps.size,
       }).catch((e) => {
         logger.warn('threat-detector: watch alert dispatch failed', {
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       })
     } else {

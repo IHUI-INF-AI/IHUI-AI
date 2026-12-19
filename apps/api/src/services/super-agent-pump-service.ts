@@ -9,6 +9,7 @@
  * 只做「端口持有 + 定时器装配 + 派发到既有 subagentDispatchService」三件事。
  * 归属主体随派单载荷（WorkerAssignment.ownerUserId）下传，不建第二份索引。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { z } from 'zod'
 import {
   SuperAgentHost,
@@ -152,7 +153,7 @@ async function drainSaves(): Promise<void> {
       if (!saveRequested) break
     }
   } catch (e) {
-    lastPersistError = e instanceof Error ? e.message : String(e)
+    lastPersistError = errorMessage(e)
     persistStatus = 'degraded'
     // 失败必须把脏标回：否则后续周期因 dirty=false 直接 return，重启丢最后一批状态。
     dirty = true
@@ -216,7 +217,7 @@ export async function loadSuperAgentSnapshotOnce(): Promise<LoadSnapshotResult> 
     }
   } catch (e) {
     persistStatus = 'degraded'
-    lastPersistError = e instanceof Error ? e.message : String(e)
+    lastPersistError = errorMessage(e)
     return { loaded: false, status: 'degraded', rejectedReasons: [], error: lastPersistError }
   }
 }
@@ -281,7 +282,7 @@ export async function dispatchWorkerWork(work: WorkerAssignment): Promise<{
       logger.warn('super-agent 工人启动被拒绝：目标目录 git config 不安全', {
         sessionId: work.sessionId,
         directory: workerDirectory,
-        reason: e instanceof Error ? e.message : String(e),
+        reason: errorMessage(e),
       })
       throw e
     }

@@ -14,6 +14,7 @@
  *
  * 零上游请求:只动本地文件。恢复路径 = 再切回旧快照(备份本身就在快照库里)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -290,7 +291,7 @@ export function applySwitch(plan: SwitchPlan): SwitchApplyResult {
       return { ok: false, error: '写后校验失败:authFile sha256 与目标不一致(已保留备份)' }
     return { ok: true, backupPath: plan.backupPath, newSha12: newSha.slice(0, 12) }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -310,7 +311,7 @@ export function rollbackAuth(plan: SwitchPlan): { ok: boolean; sha12?: string; e
       return { ok: false, error: '回滚写后校验失败:authFile sha256 与 pre-switch 快照不一致' }
     return { ok: true, sha12: expected.slice(0, 12) }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -551,7 +552,7 @@ function ensureSessionBackup(
     applyBackup(plan, { sessionsRoot: plan.sessionsRoot, projectsRoot: plan.projectsRoot })
     return { ok: true, path: plan.destDir }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   } finally {
     lock?.release()
   }
@@ -562,7 +563,7 @@ function sleepSync(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(0, ms))
 }
 
-const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+const errMsg = (e: unknown): string => (errorMessage(e))
 
 /**
  * 只读枚举:按映像名取**当前在跑的 PID**(`tasklist /FI`)。
@@ -882,7 +883,7 @@ export function main(
   try {
     plan = planSwitch(paths, targetName)
   } catch (e) {
-    console.error(e instanceof Error ? e.message : String(e))
+    console.error(errorMessage(e))
     return 2
   }
   // 一键模式会自动换桶,移除计划里"会话面不会自动跟随"的误导提示

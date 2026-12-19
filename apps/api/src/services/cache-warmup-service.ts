@@ -18,6 +18,7 @@
  *   await runWarmup()  // 启动时调用
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 export type WarmerPriority = 'critical' | 'normal' | 'lazy'
 
 /** 缓存后端接口（与 ioredis 兼容）。 */
@@ -103,7 +104,7 @@ async function runTask(task: ScheduledTask): Promise<void> {
     task.lastRunAt = new Date()
     task.lastError = null
   } catch (err) {
-    task.lastError = err instanceof Error ? err.message : String(err)
+    task.lastError = errorMessage(err)
   }
 }
 

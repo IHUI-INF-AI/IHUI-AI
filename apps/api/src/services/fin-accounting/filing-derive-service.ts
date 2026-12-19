@@ -14,6 +14,7 @@
  *   · 个税(IIT)没有扣缴端接口,不在这里假装能算;返回 unsupported 并说明出路。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, gte, isNull, lte } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
@@ -433,7 +434,7 @@ export async function markZeroFilingBulk(taskIds: readonly string[], userId?: st
           taskId,
           ok: false,
           code: e instanceof AppError ? e.errorCode : 'UNKNOWN',
-          message: e instanceof Error ? e.message : String(e),
+          message: errorMessage(e),
         }
       }
     }),

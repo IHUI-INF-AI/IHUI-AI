@@ -32,6 +32,7 @@
  *
  * 退出码:0 成功 / 1 生成或写盘失败 / 2 脚本自身异常。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { register } from 'node:module'
@@ -971,7 +972,7 @@ if (isDirectRun) {
   run(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((err: unknown) => {
-      const message = err instanceof Error ? err.message : String(err)
+      const message = errorMessage(err)
       console.error(`[openapi:export] ✗ 生成失败: ${message}`)
       if (err instanceof Error && err.stack) console.error(err.stack)
       process.exit(2)

@@ -18,6 +18,7 @@
  * - **答话不交给模型润色**：数字直接从结果行里拼，模型只负责写查询，不负责编数字。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sql } from 'drizzle-orm'
 import type { WechatAskSqlResult } from '@ihui/types'
 import { dbRead } from '../../db/index.js'
@@ -165,7 +166,7 @@ export function isDestructiveQuestion(question: string): boolean {
 
 /** 把失败原因压成一句话，给 note 用：只保留第一行、截断 60 字，避免把整段堆栈甩给用户。 */
 function briefReason(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error)
+  const text = errorMessage(error)
   const first = text.split('\n')[0]?.trim() ?? ''
   return first.length > 60 ? `${first.slice(0, 60)}…` : first || '未知原因'
 }

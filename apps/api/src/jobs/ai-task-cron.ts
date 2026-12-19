@@ -11,6 +11,7 @@
  * { manual:false });幂等键按业务日去重 ⇒ 同一天只有首轮真正执行,其余 skipped,预期行为。
  * ENABLE_AI_TASK_CRON=false 禁用(默认开启)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import {
@@ -65,13 +66,13 @@ export function startAiTaskCronScheduler(): void {
           } catch (e) {
             logger.error('[ai-task-cron] 单模板 tick 异常', {
               template: tpl.name,
-              err: e instanceof Error ? e.message : String(e),
+              err: errorMessage(e),
             })
           }
         }
       } catch (e) {
         logger.error('[ai-task-cron] 定时 tick 异常', {
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
     },

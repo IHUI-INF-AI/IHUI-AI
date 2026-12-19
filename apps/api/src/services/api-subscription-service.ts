@@ -20,6 +20,7 @@
  *
  * 不修改 plans 表结构,不依赖 user_subscriptions 表(不存在)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { eq, and, desc, gt, sql, type SQL } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import {
@@ -591,7 +592,7 @@ export async function extendApiSubscriptionPeriod(
       userId: input.userId,
       planId: input.planId,
       orderNo: input.orderNo ?? null,
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
     return { ok: false, reason: 'write_failed' }
   }
@@ -697,7 +698,7 @@ async function registerActivationCompensation(input: {
       planId: input.planId,
       orderNo: input.orderNo ?? null,
       warnings: input.warnings,
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
     return null
   }
@@ -960,13 +961,13 @@ export async function activateApiSubscription(
         postCommitWarnings.push({
           code: 'subscription_window_failed',
           step: 'subscription_window',
-          message: `订阅实例创建/续期异常:${e instanceof Error ? e.message : String(e)}`,
+          message: `订阅实例创建/续期异常:${errorMessage(e)}`,
         })
         logger.error('[api-subscription] 订阅实例创建/续期异常,已转入补偿', {
           userId,
           planId,
           orderNo,
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
     } else if (planRow.billingGroupCode) {
@@ -1023,12 +1024,12 @@ export async function activateApiSubscription(
         postCommitWarnings.push({
           code: 'billing_group_assign_failed',
           step: 'billing_group',
-          message: `计费分组入组失败:${e instanceof Error ? e.message : String(e)}`,
+          message: `计费分组入组失败:${errorMessage(e)}`,
         })
         logger.error('[api-subscription] 订阅入组失败,已转入补偿', {
           userId,
           groupName,
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
     }

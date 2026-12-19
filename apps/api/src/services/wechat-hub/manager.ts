@@ -14,6 +14,7 @@
  * 适配器只做协议，数据库与策略都在这里，避免"每个后端各写一套策略"。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import {
@@ -179,7 +180,7 @@ export class WechatHubManager {
       } catch (e) {
         logger.warn(
           `[wechat-hub] 恢复账号失败 ${row.id} backend=${row.backend} err=${
-            e instanceof Error ? e.message : String(e)
+            errorMessage(e)
           }`,
         )
       }
@@ -313,7 +314,7 @@ export class WechatHubManager {
         'success',
       )
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
+      const message = errorMessage(e)
       await this.writeAction(
         row.id,
         userId,
@@ -734,7 +735,7 @@ export class WechatHubManager {
       }
     } catch (e) {
       logger.warn('[wechat-hub] 日报调度失败', {
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       })
     }
   }
@@ -873,7 +874,7 @@ export class WechatHubManager {
       logger.warn('[wechat-hub] 出站 webhook 投递失败', {
         accountId,
         conversationId,
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       })
     }
   }
@@ -930,7 +931,7 @@ export class WechatHubManager {
         outcome.result.ok ? 'success' : 'failed',
       )
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
+      const message = errorMessage(e)
       logger.warn('[wechat-hub] 自动回复失败', { accountId, error: message })
       if (userId) {
         await this.writeAction(

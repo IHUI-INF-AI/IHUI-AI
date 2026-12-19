@@ -9,6 +9,7 @@
  * 服务层不伪造成功，UI 直接展示原因。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
 import { and, eq, notInArray, sql } from 'drizzle-orm'
@@ -92,7 +93,7 @@ function fireMemberMapPush(userId: string, accountId: string): void {
   void pushMemberMapForAccount(userId, accountId).catch((e) => {
     logger.warn('[wechat-hub] 成员映射自动下发失败', {
       accountId,
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
   })
 }
@@ -584,7 +585,7 @@ export async function runGroupAction(
       logger.warn('[wechat-hub] 群写审计落库失败', {
         accountId,
         action: input.action,
-        err: error instanceof Error ? error.message : String(error),
+        err: errorMessage(error),
       })
     }
   }
@@ -599,7 +600,7 @@ export async function runGroupAction(
       action: input.action,
       targetCount: asStringArray(input.memberIds).length,
       errorCode: errorCode ?? 'UNKNOWN',
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
     await recordOutcome(false, errorCode)
     throw e
@@ -893,7 +894,7 @@ export async function fetchMoments(
       )
     } catch (e) {
       logger.warn('[wechat-hub] 朋友圈归档入库失败', {
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
         accountId,
       })
     }
@@ -973,7 +974,7 @@ export async function listMomentArchive(
     const mediaStats = await countMomentsMediaStats(accountId)
     return { storage: 'database', total, moments, limit, offset, reason: null, mediaStats }
   } catch (dbError) {
-    const dbReason = dbError instanceof Error ? dbError.message : String(dbError)
+    const dbReason = errorMessage(dbError)
     const bridge = await wechatHubManager.readMomentArchive(userId, accountId, limit)
     if (bridge.ok) {
       const moments = bridge.moments

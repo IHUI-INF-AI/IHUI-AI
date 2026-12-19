@@ -7,6 +7,7 @@
  * 替代 admin-missing-routes.ts 中的 registerEmptyStub 空桩。
  * 复用现有 zhihuiValueAccounts/zhihuiValueTransactions/zhsProduct/withdrawalFlows/developerApiKeys 表。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { randomUUID } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
@@ -881,7 +882,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
                 paymentNo,
                 operatorId: request.userId ?? null,
               },
-              errorMessage: err instanceof Error ? err.message : String(err),
+              errorMessage: errorMessage(err),
             })
           } catch (auditErr) {
             request.log.error({ err: auditErr }, '手工完成回单冲突审计写入失败')
@@ -1059,7 +1060,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
                 reason: b.data.reason,
                 operatorId: request.userId ?? null,
               },
-              errorMessage: e instanceof Error ? e.message : String(e),
+              errorMessage: errorMessage(e),
             })
           } catch (auditErr) {
             request.log.error({ err: auditErr }, '退回凭证冲突审计写入失败')

@@ -39,6 +39,7 @@
  * 22. POST   /v1/images/generations/async  — 异步文生图(任务编排骨架,202 + task id)(images:write)
  * 23. GET    /v1/images/generations/async/:id — 异步图片任务状态轮询(images:read)
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type {
   FastifyInstance,
   FastifyPluginAsync,
@@ -134,7 +135,7 @@ function requireMultimodalPrice(): preHandlerAsyncHookHandler {
       logger.error('[billing] 多模态定价闸查询异常,拒绝调用', {
         route: routeUrl,
         model: ctx.model,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
       await reply.status(503).send(error(503, '定价服务暂不可用，请稍后重试'))
       return
@@ -179,7 +180,7 @@ function requireMultimodalPrice(): preHandlerAsyncHookHandler {
         logger.error('[billing] 多模态余额预检异常,拒绝调用', {
           route: routeUrl,
           model: ctx.model,
-          error: err instanceof Error ? err.message : String(err),
+          error: errorMessage(err),
         })
         await reply.status(503).send(error(503, '余额服务暂不可用，请稍后重试'))
         return
@@ -277,7 +278,7 @@ async function refundFailedTask(
     logger.error('[billing] 多模态任务失败退款异常', {
       taskId,
       endpoint,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
     return
   }
@@ -287,7 +288,7 @@ async function refundFailedTask(
         logger.warn('[billing] 清理退款 DLQ 记录失败(不影响已完成的退款)', {
           taskId,
           endpoint,
-          error: err instanceof Error ? err.message : String(err),
+          error: errorMessage(err),
         })
       })
     }
@@ -309,7 +310,7 @@ async function refundFailedTask(
     // DLQ 不可用也不能影响响应;待补偿事实已写在本行 metadata.refund_state
     logger.error('[billing] 退款 DLQ 写入失败(待补偿标记仍在业务表)', {
       ...detail,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
   }
 }

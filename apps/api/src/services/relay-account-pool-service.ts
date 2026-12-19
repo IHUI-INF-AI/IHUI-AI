@@ -17,6 +17,7 @@
  * 导入时**不校验账号有效性**(不碰上游),只做本地解析 —— 过期号允许入库(带 refreshToken
  * 的可被调度器续期;没有的直接标 down + 摘除),是否可用交给健康检查/转发链路判定。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asTrimmedString as cstr } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -1434,7 +1435,7 @@ export async function importAccounts(
     } catch (e) {
       logger.warn('[account-pool] 导入后写 checkinSync 同步态失败(徽章缺失,不影响导入)', {
         count: ids.length,
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       })
     }
   }

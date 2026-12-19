@@ -15,6 +15,7 @@
  *   POST /remote/tuneup/apply  — 一键优化:只动 编码/提示符/快速编辑
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { readFileSync } from 'node:fs'
 import { Client as SshClient } from 'ssh2'
@@ -90,7 +91,7 @@ function sshExec(
       client.exec(command, (err: unknown, stream: unknown) => {
         const channel = stream as SshChannelLike
         if (err) {
-          finish({ ok: false, stdout: '', error: err instanceof Error ? err.message : String(err) })
+          finish({ ok: false, stdout: '', error: errorMessage(err) })
           return
         }
         const chunks: Buffer[] = []

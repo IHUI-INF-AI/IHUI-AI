@@ -14,6 +14,7 @@
  *     白名单、敏感词、限流、只读账号、审计一律照旧生效。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { eq } from 'drizzle-orm'
 import { wechatHubAccounts } from '@ihui/database'
 import type {
@@ -287,7 +288,7 @@ async function runOne(
         jobId: job.id,
         kind: job.kind,
         ok: false,
-        detail: e instanceof Error ? e.message : String(e),
+        detail: errorMessage(e),
         at,
       }
     }
@@ -371,7 +372,7 @@ export async function runDueJobs(now = new Date()): Promise<WechatJobRunResult[]
       await writeJobs(account.id, metadata, stamped)
     } catch (error) {
       logger.warn(
-        `[wechat-hub] 定时任务标记失败，本轮跳过 account=${account.id}: ${error instanceof Error ? error.message : String(error)}`,
+        `[wechat-hub] 定时任务标记失败，本轮跳过 account=${account.id}: ${errorMessage(error)}`,
       )
       continue
     }
@@ -388,7 +389,7 @@ export async function runDueJobs(now = new Date()): Promise<WechatJobRunResult[]
           jobId: job.id,
           kind: job.kind,
           ok: false,
-          detail: error instanceof Error ? error.message : String(error),
+          detail: errorMessage(error),
           at: new Date().toISOString(),
         })
       }
@@ -409,7 +410,7 @@ export function startJobScheduler(): void {
     void runDueJobs()
       .catch((error) =>
         logger.warn(
-          `[wechat-hub] 定时任务扫描异常: ${error instanceof Error ? error.message : String(error)}`,
+          `[wechat-hub] 定时任务扫描异常: ${errorMessage(error)}`,
         ),
       )
       .finally(() => {

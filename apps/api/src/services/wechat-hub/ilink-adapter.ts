@@ -17,6 +17,7 @@
  * 保留 upstream 的能力说明与出处，遵守 MIT。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
 import { sleep } from '@ihui/shared/utils/async'
 import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
@@ -304,7 +305,7 @@ export class IlinkAdapter implements WechatAdapter {
         }
       } catch (e) {
         await this.ctx?.logger.warn(
-          { err: e instanceof Error ? e.message : String(e) },
+          { err: errorMessage(e) },
           '[wechat-hub/ilink] 扫码状态轮询失败',
         )
       }
@@ -370,13 +371,13 @@ export class IlinkAdapter implements WechatAdapter {
             await this.ctx?.onEvent(event)
           } catch (e) {
             await this.ctx?.logger.error(
-              { err: e instanceof Error ? e.message : String(e) },
+              { err: errorMessage(e) },
               '[wechat-hub/ilink] 入站消息入库失败',
             )
           }
         }
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e)
+        const message = errorMessage(e)
         // 长轮询超时是正常边界（服务端挂起到点仍未回），重连即可，不能写入账号错误态。
         if (isIlinkPollTimeoutError(message)) {
           await this.ctx?.logger.warn(
@@ -526,7 +527,7 @@ export class IlinkAdapter implements WechatAdapter {
           rejectedBy: null,
         }
       } catch (e) {
-        lastError = e instanceof Error ? e.message : String(e)
+        lastError = errorMessage(e)
         if (attempt === 1) await sleep(5_000)
       }
     }

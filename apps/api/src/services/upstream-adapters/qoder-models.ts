@@ -21,6 +21,7 @@
  * 纪律(不冒充可用):CLI 缺失/非零退出/超时/解析为空一律 ok:false 如实报错,
  * 绝不返回静态清单冒充上游点查结果。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { execFileSync as nodeExecFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -170,7 +171,7 @@ function describeExecError(e: unknown): string {
   if (typeof err?.status === 'number' && err.status !== 0) {
     return `Qoder CLI 非零退出(exit=${err.status})${err.message ? `: ${err.message.slice(0, 300)}` : ''}`
   }
-  return `Qoder CLI 执行失败: ${e instanceof Error ? e.message : String(e)}`
+  return `Qoder CLI 执行失败: ${errorMessage(e)}`
 }
 
 /**

@@ -17,6 +17,7 @@
  * 切换/捕获前当前态自动备份(pre-switch 快照,可逆闭环);临时名+改名+逐文件 sha256 对账;
  * 输出零凭据内容回显。快照格式:<snapDir>/<ide>/<name>/ 存原文件集 + meta.json。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash } from 'node:crypto'
 import {
   copyFileSync,
@@ -262,7 +263,7 @@ export function captureCurrent(
     writeSnapshotContent(paths, snapDir)
     return { ok: true, snapshotDir: snapDir }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -348,7 +349,7 @@ export function applyIdeSwitch(paths: IdeSwitchPaths, plan: IdeSwitchPlan): IdeS
     }
     return { ok: true, preSwitchBackupDir: plan.preSwitchBackupDir, newSha12s }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -435,7 +436,7 @@ export function main(argv: string[], profilesOverride?: Record<IdeId, IdeProfile
   try {
     plan = planIdeSwitch(paths, targetName)
   } catch (e) {
-    console.error(e instanceof Error ? e.message : String(e))
+    console.error(errorMessage(e))
     return 2
   }
   lines.push(`计划(${profile.label}): ${plan.targetDir} → ${resolveBaseDir(profile)}`)

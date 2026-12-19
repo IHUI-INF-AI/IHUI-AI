@@ -28,6 +28,7 @@
  * 加上 stats 层每 5 分钟按 provider 量容量归零(ihui_relay_account_pool_zero_capacity
  * + warn),不需要动它一根手指。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { SelectedChannelKey } from './relay-channel-router.js'
 export type { SelectedChannelKey }
 import { selectChannelCandidates, recordChannelResult } from './relay-channel-router.js'
@@ -450,7 +451,7 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
     await warnRelayFallback(
       'channel_query_error',
       rawModel,
-      `selectChannelCandidates 抛错(${err instanceof Error ? err.message : String(err)})` +
+      `selectChannelCandidates 抛错(${errorMessage(err)})` +
         ` ⇒ key 池与账号池都没被探测,本请求直接回退 ai-service;` +
         `下一步:查 ai_relay_channel_groups / ai_relay_key_pool 是否可读(库侧异常),以及渠道组是否还在`,
       null,
@@ -478,7 +479,7 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
       await warnRelayFallback(
         'account_pool_threw',
         rawModel,
-        `forwardToAccountPool 抛出 ${poolThrew instanceof Error ? poolThrew.message : String(poolThrew)}` +
+        `forwardToAccountPool 抛出 ${errorMessage(poolThrew)}` +
           ` ⇒ 本请求回退 ai-service;下一步:看 api 日志里同 model 的账号池异常栈`,
         null,
       )

@@ -28,6 +28,7 @@
  * 退出码:0 全部处理完(含 skip/自动入池)/ 1 有行写入失败 / 2 参数·输入·环境未判定。
  * 任何输出面不得含凭据明文。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { readStdin } from './relay-stdin.js'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -249,7 +250,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Qod
             uid,
             decision: 'auto-import',
             applied: false,
-            error: `归属判据装载失败(未判定): ${(e instanceof Error ? e.message : String(e)).slice(0, 160)}`,
+            error: `归属判据装载失败(未判定): ${(errorMessage(e)).slice(0, 160)}`,
           })
           continue
         }
@@ -363,7 +364,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Qod
         uid,
         decision: 'apply',
         applied: false,
-        error: (e instanceof Error ? e.message : String(e)).slice(0, 200),
+        error: (errorMessage(e)).slice(0, 200),
       })
     }
   }
@@ -404,7 +405,7 @@ export async function main(argv: string[]): Promise<number> {
     payloadText = await readStdin()
   } catch (e) {
     process.stderr.write(
-      `❌ 读 stdin 失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`,
+      `❌ 读 stdin 失败(未判定): ${errorMessage(e)}\n`,
     )
     return 2
   }
@@ -416,7 +417,7 @@ export async function main(argv: string[]): Promise<number> {
   try {
     summary = await runSync(payloadText, options.dryRun)
   } catch (e) {
-    process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(`❌ ${errorMessage(e)}\n`)
     return 2
   }
   if (options.json) {
@@ -439,7 +440,7 @@ if (isDirectRun) {
   main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       process.exit(2)
     })
 }

@@ -17,6 +17,7 @@
  * 判据取用面：`effectiveCapabilities()` / `authCapabilityFor()` 是本仓唯一出口，
  * 任何调用方（service / route / CLI）**不得**再抄一份 provider 白名单。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { AUTH_SESSION_KINDS, type AuthSessionKind } from '@ihui/database'
 
 /** 票据形态映射器标识：决定授权成功后如何组装 ImportAccountInput（映射实现住 service） */
@@ -111,7 +112,7 @@ export function parseEnvCapabilities(raw: string | undefined | null): {
     return {
       flows: [],
       rejected: [
-        { index: -1, reason: `JSON 解析失败：${e instanceof Error ? e.message : String(e)}` },
+        { index: -1, reason: `JSON 解析失败：${errorMessage(e)}` },
       ],
     }
   }

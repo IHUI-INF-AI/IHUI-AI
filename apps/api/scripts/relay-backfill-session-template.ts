@@ -29,6 +29,7 @@
  *   node node_modules/tsx/dist/cli.mjs scripts/relay-backfill-session-template.ts --apply --json
  *   node node_modules/tsx/dist/cli.mjs scripts/relay-backfill-session-template.ts --apply --provider qoder
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { config as dotenvConfig } from 'dotenv'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -228,7 +229,7 @@ async function main(): Promise<void> {
     try {
       secrets = decryptAccountCredentials(r as never).secrets
     } catch (e) {
-      brief('failed', { reason: `secretsEnc 解不开:${e instanceof Error ? e.message : String(e)}` })
+      brief('failed', { reason: `secretsEnc 解不开:${errorMessage(e)}` })
       continue
     }
     const existing = asObj(secrets['sessionTemplate'])
@@ -275,7 +276,7 @@ async function main(): Promise<void> {
       if (!identity && !uid.startsWith('auto:')) throw new Error('回读模板缺身份字段')
       brief('backfilled', { templateKeys: Object.keys(tpl).length })
     } catch (e) {
-      brief('failed', { reason: e instanceof Error ? e.message : String(e) })
+      brief('failed', { reason: errorMessage(e) })
     }
   }
 

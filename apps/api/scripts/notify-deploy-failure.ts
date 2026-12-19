@@ -21,6 +21,7 @@
  * 用法见 --help。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isFlagValueToken } from './script-args.js'
 import {
   appendFileSync,
@@ -640,7 +641,7 @@ interface DispatchResult {
 }
 
 function errText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
+  return errorMessage(e)
 }
 
 /**

@@ -29,6 +29,7 @@
 // 区域枚举与归一
 // =============================================================================
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 export const ROUTE_REGIONS = ['cn', 'global'] as const
 export type RouteRegion = (typeof ROUTE_REGIONS)[number]
 
@@ -246,7 +247,7 @@ export function parseModelRegionEnv(raw: string | undefined | null): ParsedModel
     return {
       rules: [],
       rejected: [
-        { index: -1, reason: `JSON 解析失败:${e instanceof Error ? e.message : String(e)}` },
+        { index: -1, reason: `JSON 解析失败:${errorMessage(e)}` },
       ],
     }
   }

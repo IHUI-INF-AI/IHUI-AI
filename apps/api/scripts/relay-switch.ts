@@ -25,6 +25,7 @@
  *  - 输出零凭据回显:只报命中数与 sha12,过 assertNoSecretLeak 守卫;
  *  - supported === false 的目标(list 如实标注,写操作直接拒绝并说明原因)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -169,7 +170,7 @@ function emit(lines: string[], secrets: string[]): boolean {
   try {
     assertNoSecretLeak(lines, secrets)
   } catch (e) {
-    console.error(`输出已被零泄漏守卫阻断:${e instanceof Error ? e.message : String(e)}`)
+    console.error(`输出已被零泄漏守卫阻断:${errorMessage(e)}`)
     return false
   }
   console.log(lines.join('\n'))
@@ -291,7 +292,7 @@ export function main(argv: string[], options: RelaySwitchOptions = {}): number {
   try {
     plan = planSwitch(paths, toName)
   } catch (e) {
-    console.error(e instanceof Error ? e.message : String(e))
+    console.error(errorMessage(e))
     return 2
   }
   lines.push(`计划(${target.label}): ${plan.targetDir} → ${resolveBaseDir(target)}`)

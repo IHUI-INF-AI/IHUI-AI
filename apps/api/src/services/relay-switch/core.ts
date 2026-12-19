@@ -23,6 +23,7 @@
  * 本文件只管**引擎**:不认识任何具体客户端(内置目标表在 ./profiles.ts,
  * 用户自定义目标从 ~/.wb-switch/switch-profiles/*.json 读)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash } from 'node:crypto'
 import {
   copyFileSync,
@@ -371,7 +372,7 @@ export function captureCurrent(
     writeSnapshotContent(paths, snapDir)
     return { ok: true, snapshotDir: snapDir }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -488,7 +489,7 @@ export function applySwitch(paths: SwitchPaths, plan: SwitchPlan): SwitchApplyRe
     }
     return { ok: true, preSwitchBackupDir: plan.preSwitchBackupDir, newSha12s }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -607,14 +608,14 @@ export function loadExternalTargets(
     try {
       raw = readFileSync(abs, 'utf8')
     } catch (e) {
-      errors.push({ file, error: `读取失败:${e instanceof Error ? e.message : String(e)}` })
+      errors.push({ file, error: `读取失败:${errorMessage(e)}` })
       continue
     }
     let parsed: unknown
     try {
       parsed = JSON.parse(raw)
     } catch (e) {
-      errors.push({ file, error: `非法 JSON:${e instanceof Error ? e.message : String(e)}` })
+      errors.push({ file, error: `非法 JSON:${errorMessage(e)}` })
       continue
     }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {

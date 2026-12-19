@@ -30,6 +30,7 @@
  *
  * 退出码:0 成功 / 1 有批次错误或归属冲突(不许动) / 2 参数或环境未判定。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { config } from 'dotenv'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -400,7 +401,7 @@ async function main(): Promise<number> {
 main()
   .then((code) => process.exit(code))
   .catch((e) => {
-    process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(`❌ ${errorMessage(e)}\n`)
     // 归属冲突是"判得出的拒绝"(exit 1,交人工二选一);其余仍按未判定 exit 2
     process.exit(e instanceof OwnershipBreachError ? e.exitCode : 2)
   })

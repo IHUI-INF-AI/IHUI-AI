@@ -24,6 +24,7 @@
  * - 独立锚点 admin_page_spec_audit_anchor.<specId> 记录最新 eventHash + signature，
  *   防止“删掉所有签名后重算链”的降级攻击；锚点同样走 configs 写保护。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
@@ -603,7 +604,7 @@ async function persistSpecEvent(
       await createConfig({ ...anchorBody, updatedBy: actorId })
     }
   } catch (error) {
-    anchorError = error instanceof Error ? error.message : String(error)
+    anchorError = errorMessage(error)
   }
 
   return { anchorError }

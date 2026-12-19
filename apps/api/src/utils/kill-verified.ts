@@ -29,6 +29,7 @@
  * (调用方拿不到"命令失败"这一维是本票点名的病灶);旧形注入(裸字符串)按未报失败处理,
  * 终局一律以 OS 存活复核结算。存活复核口异常 ⇒ 保守按"仍在"处理,不装成功。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { execFile } from 'node:child_process'
 import { existsSync, readFileSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
@@ -337,7 +338,7 @@ export async function killProcessVerified(
     snapshot = await inspect(pid)
   } catch (e) {
     snapshot = null
-    probeError = `;探针异常:${e instanceof Error ? e.message : String(e)}`
+    probeError = `;探针异常:${errorMessage(e)}`
   }
   if (snapshot === null) {
     return {
@@ -380,7 +381,7 @@ export async function killProcessVerified(
   } catch (e) {
     // 复核口自身异常 ⇒ 未判定 ⇒ 保守按"仍在"处理,不装成功
     alive = true
-    probeNote = `;存活复核口异常(${e instanceof Error ? e.message : String(e)})⇒ 按仍在处理`
+    probeNote = `;存活复核口异常(${errorMessage(e)})⇒ 按仍在处理`
   }
   if (!alive) {
     return {

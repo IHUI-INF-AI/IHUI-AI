@@ -59,6 +59,7 @@
  * 假象,而真正的闸门在 ai-service。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyRequest } from 'fastify'
 import { and, eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -172,7 +173,7 @@ async function pushConsentToAiService(
     return true
   } catch (e) {
     pushStats.failed += 1
-    lastPushError = e instanceof Error ? e.message : String(e)
+    lastPushError = errorMessage(e)
     // 库里那份仍然是对的,且 ai-service 启动自愈会从库里补回(见
     // code_index_consent.preload_opt_outs_from_db)—— 所以这里不是"数据丢了",
     // 是"闸门在本次推送前不反映用户选择"。这个区别决定了它只是 warn 级的关注点,

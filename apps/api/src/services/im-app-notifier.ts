@@ -15,6 +15,7 @@
  * 收件人从 GEN_APP_IM_* 读取；未配置时如实返回 not_configured，不伪装成功。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { env } from 'node:process'
 import { logger } from '../utils/logger.js'
 
@@ -106,7 +107,7 @@ async function sendDingtalk(content: string): Promise<ImAppResult> {
   } catch (e) {
     return {
       ok: false,
-      error: `dingtalk_call_failed:${e instanceof Error ? e.message : String(e)}`,
+      error: `dingtalk_call_failed:${errorMessage(e)}`,
     }
   }
 }
@@ -155,7 +156,7 @@ async function sendFeishu(content: string): Promise<ImAppResult> {
       ? { ok: true }
       : { ok: false, error: `feishu:${String(resp.code)}:${String(resp.msg ?? '')}` }
   } catch (e) {
-    return { ok: false, error: `feishu_call_failed:${e instanceof Error ? e.message : String(e)}` }
+    return { ok: false, error: `feishu_call_failed:${errorMessage(e)}` }
   }
 }
 
@@ -205,7 +206,7 @@ async function sendWecom(content: string): Promise<ImAppResult> {
     }
     return { ok: false, error: `wecom:${String(resp.errcode)}:${String(resp.errmsg ?? '')}` }
   } catch (e) {
-    return { ok: false, error: `wecom_call_failed:${e instanceof Error ? e.message : String(e)}` }
+    return { ok: false, error: `wecom_call_failed:${errorMessage(e)}` }
   }
 }
 

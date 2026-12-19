@@ -23,6 +23,7 @@
  * - chat 响应:推断上游可能 OpenAI SSE 同构 ⇒ 帧原样透传(零映射,§0.6);
  *   [DONE]/心跳由转发层统一处理,本适配器不发明字段。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import type {
   AdapterAccountContext,
@@ -415,7 +416,7 @@ export const loomyAdapter: RelayUpstreamAdapter = {
       return {
         ok: false,
         indeterminate: true,
-        error: `${e instanceof Error ? e.message : String(e)}(未判定)`,
+        error: `${errorMessage(e)}(未判定)`,
       }
     }
   },
@@ -451,7 +452,7 @@ export const loomyAdapter: RelayUpstreamAdapter = {
       }
       return { ok: false, error: probe.message }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       return { ok: false, error: `积分点查失败: ${msg}` }
     }
   },
@@ -549,7 +550,7 @@ export const loomyAdapter: RelayUpstreamAdapter = {
       }
       return { ok: true, scope: 'upstream-account', models }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       return { ok: false, error: `Loomy 模型清单拉取失败: ${msg}` }
     }
   },
