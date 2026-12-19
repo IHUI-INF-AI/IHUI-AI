@@ -11,6 +11,7 @@
  * 本文件成为唯一事实来源；各域页面退化为一行配置，类型/表单/确认框不再各写一份。
  */
 
+import { closeFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -423,10 +424,7 @@ export function AdminCategoryPage({
   }
 
   function closeDialog() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
-    setErr(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
 
   function submit(e: React.FormEvent) {

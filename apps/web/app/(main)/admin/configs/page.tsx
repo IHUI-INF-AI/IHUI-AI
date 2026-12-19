@@ -4,6 +4,7 @@
 
 'use client'
 
+import { openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -61,10 +62,7 @@ export default function AdminConfigsPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setErr(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(c: Config) {
     setEditing(c)

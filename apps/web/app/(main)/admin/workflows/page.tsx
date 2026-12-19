@@ -4,6 +4,7 @@
 
 'use client'
 
+import { openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -67,10 +68,7 @@ export default function AdminWorkflowsPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setErr(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(w: WorkflowItem) {
     setEditing(w)

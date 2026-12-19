@@ -4,6 +4,7 @@
 
 'use client'
 
+import { openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -71,10 +72,7 @@ export default function AdminMemberGroupsPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setErr(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(item: MemberGroup) {
     setEditing(item)

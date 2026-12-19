@@ -4,6 +4,7 @@
 
 'use client'
 
+import { openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -96,10 +97,7 @@ function QuestionsContent() {
     return body
   }
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY)
-    setErr(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(q: Question) {
     setEditing(q)

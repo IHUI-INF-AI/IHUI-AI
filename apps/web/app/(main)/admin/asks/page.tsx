@@ -4,6 +4,7 @@
 
 'use client'
 
+import { openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { NativeSelect } from '@ihui/ui-react'
 
@@ -110,8 +111,7 @@ export default function AdminAsksPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setOpen })
   }
   function openEdit(item: AskItem) {
     setEditing(item)

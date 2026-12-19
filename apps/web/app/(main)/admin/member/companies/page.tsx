@@ -4,6 +4,7 @@
 
 'use client'
 
+import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmAction } from '@/components/feedback'
 import Link from 'next/link'
@@ -89,10 +90,7 @@ export default function AdminMemberCompaniesPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setErr(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
 
   function openEdit(company: Company) {
@@ -111,10 +109,7 @@ export default function AdminMemberCompaniesPage() {
   }
 
   function closeDialog() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
-    setErr(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
 
   function submit(e: React.FormEvent) {

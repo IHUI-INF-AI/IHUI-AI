@@ -4,12 +4,20 @@
 
 'use client'
 
+import { openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { FolderTree, Plus, Users } from 'lucide-react'
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   type Channel,
@@ -74,8 +82,7 @@ export default function AdminLivePage() {
   const channels = data?.list ?? []
 
   function openCreate() {
-    setEditing(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setOpen })
   }
   function openEdit(ch: Channel) {
     setEditing(ch)

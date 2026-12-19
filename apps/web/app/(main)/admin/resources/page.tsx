@@ -4,12 +4,20 @@
 
 'use client'
 
+import { openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { FileText, FolderTree, Package, Plus } from 'lucide-react'
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { type Resource, type Category, fetchResources, api, selectClass, PAGE_SIZE } from './types'
 import { StatCard } from '@/components/common/stat-card'
@@ -55,8 +63,7 @@ export default function AdminResourcesPage() {
   const resources = data?.list ?? []
 
   function openCreate() {
-    setEditing(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setOpen })
   }
   function openEdit(res: Resource) {
     setEditing(res)
