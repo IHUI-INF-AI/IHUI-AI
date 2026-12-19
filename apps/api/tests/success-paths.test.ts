@@ -133,6 +133,7 @@ vi.mock('../src/db/billing-queries.js', () => ({
 // =============================================================================
 vi.mock('../src/db/content-queries.js', () => ({
   findAnnouncements: vi.fn(),
+  findAnnouncementsAdmin: vi.fn(),
   findAnnouncementById: vi.fn(),
   createAnnouncement: vi.fn(),
   updateAnnouncement: vi.fn(),

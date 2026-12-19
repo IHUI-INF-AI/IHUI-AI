@@ -28,14 +28,14 @@ export { apiOrThrow as api }
 export async function fetchList(): Promise<Announcement[]> {
   const raw = await apiOrThrow<
     { list?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>
-  >('/api/admin/messages/announcements?includeUnpublished=true')
+  >('/api/admin/announcements')
   const arr = Array.isArray(raw) ? raw : (raw.list ?? [])
   return arr.map((r) => ({
     id: String(r.id),
     title: String(r.title ?? ''),
     content: String(r.content ?? ''),
-    type: (r.type as AnnType) ?? 'info',
-    isPinned: Boolean(r.isTop ?? r.isPinned),
+    type: (r.type as AnnType) || 'info',
+    isPinned: Boolean(r.isPinned ?? r.isTop),
     isPublished: Boolean(r.isPublished),
     publishedAt: r.publishedAt ? String(r.publishedAt) : undefined,
     updatedAt: r.updatedAt ? String(r.updatedAt) : undefined,
@@ -49,6 +49,17 @@ export function announcementToForm(item: Announcement): AnnouncementForm {
     type: item.type,
     isPinned: item.isPinned,
     isPublished: item.isPublished,
+  }
+}
+
+/** 保存载荷（创建/更新共用）：type 必须随表单提交，否则首页「最新动态」拿不到上新/提醒/维护分类 */
+export function buildAnnouncementPayload(form: AnnouncementForm) {
+  return {
+    title: form.title,
+    content: form.content,
+    type: form.type,
+    isPinned: form.isPinned,
+    isPublished: form.isPublished,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

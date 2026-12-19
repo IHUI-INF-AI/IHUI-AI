@@ -57,6 +57,17 @@ export async function findAnnouncements(): Promise<Announcement[]> {
 }
 
 /**
+ * 管理端查询：返回全部公告（含未发布/待定时/已过期草稿），置顶在前、最新在前。
+ * 与公开 findAnnouncements 的可见性过滤不同，后台必须能看到自己的草稿与下架项。
+ */
+export async function findAnnouncementsAdmin(): Promise<Announcement[]> {
+  return dbRead
+    .select()
+    .from(announcements)
+    .orderBy(desc(announcements.isPinned), desc(announcements.createdAt))
+}
+
+/**
  * CLI 轻量列表：同一可见性谓词 + 置顶/发布时间排序 + SQL 层 LIMIT。
  * 只取 id/title/type/isPinned/publishedAt 与正文前 100 字符的 summary，不拉整段 content。
  */
