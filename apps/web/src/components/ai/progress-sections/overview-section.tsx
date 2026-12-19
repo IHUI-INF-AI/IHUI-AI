@@ -12,6 +12,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Tooltip } from '@/components/feedback'
 import { FoldableSection, formatDuration } from './foldable-section'
 import { buildOverviewSummaryMarkdown, STATUS_LABEL_KEY } from './overview-summary'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import type { AgentOverview } from '@/hooks/use-agent-progress'
 
 interface OverviewSectionProps {
@@ -63,8 +64,8 @@ export const OverviewSection = React.memo(function OverviewSection({
   const t = useTranslations('ai.pane')
   // Phase 20 P1-2:复制整个任务摘要为 Markdown(2026-07-28 立)
   // 注:Hooks 必须在条件 return 之前调用,避免 react-hooks/rules-of-hooks 错误
-  const [copied, setCopied] = React.useState<boolean>(false)
-  const onCopySummary = React.useCallback(async () => {
+  const { copied, copy } = useCopyFeedback()
+  const onCopySummary = React.useCallback(() => {
     const md = buildOverviewSummaryMarkdown({
       overview,
       isStreaming,
@@ -75,18 +76,8 @@ export const OverviewSection = React.memo(function OverviewSection({
       sessionStart: overview.sessionStart,
       t,
     })
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(md)
-        setCopied(true)
-        const id = window.setTimeout(() => setCopied(false), 1500)
-        return () => window.clearTimeout(id)
-      }
-    } catch {
-      // 忽略剪贴板权限错误
-    }
-    return undefined
-  }, [overview, isStreaming, totalTokens, tokenRate, etaMs, contextUsage, t])
+    void copy(md)
+  }, [overview, isStreaming, totalTokens, tokenRate, etaMs, contextUsage, t, copy])
 
   const hasData =
     overview.sessionStart !== null ||

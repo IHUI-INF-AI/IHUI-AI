@@ -153,10 +153,12 @@ export function PersonalOfficialPanel({
   profile,
   period,
   onChanged,
+  onOfficialSessionLoggedIn,
 }: {
   profile: PersonalProfile | null
   period: string
   onChanged?: () => Promise<void>
+  onOfficialSessionLoggedIn?: () => void
 }) {
   const [jobs, setJobs] = React.useState<JobRow[]>([])
   const [session, setSession] = React.useState<SessionState | null>(null)
@@ -213,6 +215,58 @@ export function PersonalOfficialPanel({
   React.useEffect(() => {
     void load()
   }, [load])
+
+  const sessionPollingRef = React.useRef(false)
+  const openedPortalsRef = React.useRef<Record<string, boolean>>({})
+  const lastSyncedSignatureRef = React.useRef('')
+
+  // 登录状态自动轮询：登录成功后无需手动刷新，页面自行感知并同步参保信息。
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible' || sessionPollingRef.current) return
+      if (session?.channels?.hrss?.loggedIn && session?.channels?.medical?.loggedIn) return
+      sessionPollingRef.current = true
+      void api<SessionState>(`${OFFICIAL}/session`)
+        .then((res) => setSession(res))
+        .catch(() => undefined)
+        .finally(() => {
+          sessionPollingRef.current = false
+        })
+    }, 8000)
+    return () => window.clearInterval(timer)
+  }, [session?.channels?.hrss?.loggedIn, session?.channels?.medical?.loggedIn])
+
+  // 首次进入且还没有官方网厅页面时，自动打开对应个人网厅，用户只需扫码登录。
+  React.useEffect(() => {
+    if (!profile || profile.insuredType === 'unit' || !session?.channels) return
+    const needed: Array<keyof typeof PORTALS> =
+      profile.insuredType === 'resident' ? ['medical'] : ['hrss', 'medical']
+    for (const key of needed) {
+      if (session.channels[key]?.available || openedPortalsRef.current[key]) continue
+      openedPortalsRef.current[key] = true
+      try {
+        const storageKey = `ihui:social-insurance:auto-open:${key}`
+        if (window.sessionStorage.getItem(storageKey)) continue
+        window.sessionStorage.setItem(storageKey, '1')
+      } catch {
+        continue
+      }
+      void openEmbeddedBrowser(PORTALS[key].url, PORTALS[key].label).catch(() => undefined)
+    }
+  }, [profile, session])
+
+  const officialLoginSignature = React.useMemo(() => {
+    if (!profile || profile.insuredType === 'unit') return ''
+    const keys: Array<keyof typeof PORTALS> =
+      profile.insuredType === 'resident' ? ['medical'] : ['hrss', 'medical']
+    return keys.filter((key) => session?.channels?.[key]?.loggedIn === true).join('+')
+  }, [profile, session])
+
+  React.useEffect(() => {
+    if (!officialLoginSignature || officialLoginSignature === lastSyncedSignatureRef.current) return
+    lastSyncedSignatureRef.current = officialLoginSignature
+    onOfficialSessionLoggedIn?.()
+  }, [officialLoginSignature, onOfficialSessionLoggedIn])
 
   const openPortal = async (portal: (typeof PORTALS)['hrss']) => {
     const err = await openEmbeddedBrowser(portal.url, portal.label)
@@ -276,6 +330,20 @@ export function PersonalOfficialPanel({
     return { job: created.job, reason }
   }
 
+  // 首次执行的步骤脚本自动在官方页面预检(只走到提交前一步),通过后自动标记校准再正式提交。
+  const ensureCalibrated = async (jobType: string, label: string, jobId: string) => {
+    const res = await api<{ script: ScriptState }>(`${OFFICIAL}/scripts/${jobType}`)
+    if (res.script.calibrated) return
+    await api<{ ok: boolean; logLines: string[] }>(`${OFFICIAL}/jobs/${jobId}/preflight`, {
+      method: 'POST',
+    })
+    await api(`${OFFICIAL}/scripts/${jobType}`, {
+      method: 'PUT',
+      body: JSON.stringify({ steps: res.script.steps, note: res.script.note }),
+    })
+    toast.success(`「${label}」步骤已自动预检校准，正在正式办理`)
+  }
+
   const createAndRunStop = async (jobType: string) => {
     if (busyKey) return
     if (!profile) {
@@ -299,6 +367,7 @@ export function PersonalOfficialPanel({
         setMaterials([])
         setFileInputKey((key) => key + 1)
       }
+      await ensureCalibrated(jobType, item?.label ?? '停保', job.id)
       const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
         `「${item?.label ?? '停保'}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
@@ -343,6 +412,7 @@ export function PersonalOfficialPanel({
     }))
     setBusyKey(`all:${profile.id}`)
     try {
+      const prepared = new Map<string, JobRow>()
       // 材料必须先挂到对应任务上,批处理只负责建任务并依次在官方页面执行
       if (fileList.length > 0) {
         for (const item of activeStopItems) {
@@ -351,11 +421,23 @@ export function PersonalOfficialPanel({
             throw new Error(`请选择「${itemMeta.label}」的停保原因`)
           }
           if ((itemMeta?.maxMaterials ?? 0) > 0) {
-            await ensureJob(item.jobType, fileList)
+            const { job } = await ensureJob(item.jobType, fileList)
+            prepared.set(item.jobType, job)
           }
         }
         setMaterials([])
         setFileInputKey((key) => key + 1)
+      }
+      // 未校准的步骤先自动预检(停在提交前,不发送申请),校准后再交给批处理正式执行。
+      for (const item of activeStopItems) {
+        let job =
+          prepared.get(item.jobType) ??
+          jobs.find((entry) => entry.jobType === item.jobType && entry.status !== 'succeeded')
+        if (!job && (metaByType[item.jobType]?.maxMaterials ?? 0) === 0) {
+          const made = await ensureJob(item.jobType, [])
+          job = made.job
+        }
+        if (job) await ensureCalibrated(item.jobType, item.label, job.id)
       }
       const res = await api<StopBatchResponse>(`${OFFICIAL}/stops/run-all`, {
         method: 'POST',
@@ -395,6 +477,7 @@ export function PersonalOfficialPanel({
         setMaterials([])
         setFileInputKey((key) => key + 1)
       }
+      await ensureCalibrated(job.jobType, job.jobLabel, job.id)
       const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
         `「${job.jobLabel}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
@@ -581,7 +664,7 @@ export function PersonalOfficialPanel({
     >
       <div className="space-y-3">
         <p className="text-label text-muted-foreground">
-          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
+          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。页面会自动打开对应官方个人网厅并每 8 秒检测登录状态，扫码登录后自动读取官方参保信息并更新档案；登录后在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
         </p>
 
         {error ? (

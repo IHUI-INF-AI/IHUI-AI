@@ -10,6 +10,7 @@ import { Check, Code2, Eye, History } from 'lucide-react'
 import { Button, CloseButton, SelectableChip, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { formatRelativeTimeCompact } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { useCanvasStore, type CanvasVersion } from '@/stores/canvas-store'
@@ -18,18 +19,6 @@ import { ArtifactTurnNav, useArtifactTurnNav } from '@/components/media/artifact
 
 /** 层栈 id(见 @/lib/overlay-stack):canvas overlay 是全屏 z-modal,Esc 只在栈顶时被消费 */
 const CANVAS_OVERLAY_ID = 'canvas-overlay'
-
-/** 相对时间格式化(Intl.RelativeTimeFormat,遵守 locale) */
-function formatRelativeTime(ts: number, locale: string): string {
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  const diffMs = Date.now() - ts
-  const minutes = Math.round(diffMs / 60000)
-  if (Math.abs(minutes) < 60) return rtf.format(-minutes, 'minute')
-  const hours = Math.round(diffMs / 3600000)
-  if (Math.abs(hours) < 24) return rtf.format(-hours, 'hour')
-  const days = Math.round(diffMs / 86400000)
-  return rtf.format(-days, 'day')
-}
 
 interface CanvasVersionMenuProps {
   versions: CanvasVersion[]
@@ -85,7 +74,7 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted/60"
           >
             <span className="w-20 shrink-0 text-size-badge text-muted-foreground">
-              {i === 0 ? t('canvasEdited') : formatRelativeTime(v.savedAt, locale)}
+              {i === 0 ? t('canvasEdited') : formatRelativeTimeCompact(v.savedAt, { locale })}
             </span>
             <span className="min-w-0 flex-1 truncate font-mono text-size-badge text-muted-foreground/70">
               {v.content.slice(0, 60) || '—'}

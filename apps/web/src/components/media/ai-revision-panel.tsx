@@ -36,6 +36,7 @@ import {
 import { previewExtOf } from '@/lib/file-preview-kind'
 import type { DiffHunk, HunkDiff } from '@/lib/hunk-diff'
 import { Button, TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { HighlightedLine, HunkBar } from './ai-revision-panel-parts'
 
 /**
@@ -164,7 +165,7 @@ export function AiRevisionPanel({
   const [projects, setProjects] = React.useState<Array<{ id: string; name: string }> | null>(null)
   const [pickerProjectId, setPickerProjectId] = React.useState('')
   const [loadingProjects, setLoadingProjects] = React.useState(false)
-  const [copied, setCopied] = React.useState(false)
+  const { copied, copy } = useCopyFeedback()
   // 多轮修订:baseText 非空 ⇒ 下一轮以"上一轮已接受的合并稿"为输入,而不是原文件;
   // rootOriginal 始终保留第一轮原文 —— docx 回写要靠它与原文件段落 1:1 对齐。
   const [baseText, setBaseText] = React.useState<string | null>(null)
@@ -318,13 +319,7 @@ export function AiRevisionPanel({
 
   const copyMerged = async () => {
     if (!mergedText) return
-    try {
-      await navigator.clipboard.writeText(mergedText)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      /* 剪贴板不可用时静默 */
-    }
+    await copy(mergedText)
   }
 
   /**

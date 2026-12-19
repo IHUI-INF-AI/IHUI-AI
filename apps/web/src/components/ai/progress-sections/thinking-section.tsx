@@ -12,6 +12,7 @@ import { Tooltip } from '@/components/feedback'
 import { StreamDetail, StreamRow } from '@/components/chat/stream/stream-ui'
 import { splitReasoningSections } from '@/lib/reasoning-sections'
 import type { ReasoningSection } from '@/lib/reasoning-sections'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 // Phase 22: localStorage key(ihui: 命名空间)
 const STORAGE_KEY = 'ihui:thinking-expanded'
@@ -227,7 +228,7 @@ export const ThinkingSection = React.memo(function ThinkingSection({
   }, [content])
 
   // v2: 复制状态
-  const [copied, setCopied] = React.useState<boolean>(false)
+  const { copied, copy } = useCopyFeedback()
   // P3 #33:容器由 <pre> 改为分节 <div>,ref 同步换型(自动滚动用,scrollTop/scrollHeight 通用)
   const preRef = React.useRef<HTMLDivElement>(null)
 
@@ -258,19 +259,9 @@ export const ThinkingSection = React.memo(function ThinkingSection({
     }
   }, [content, thinkingActive, expanded])
 
-  const onCopy = React.useCallback(async () => {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(content)
-        setCopied(true)
-        const id = window.setTimeout(() => setCopied(false), 1500)
-        return () => window.clearTimeout(id)
-      }
-    } catch {
-      // 忽略剪贴板权限错误
-    }
-    return undefined
-  }, [content])
+  const onCopy = React.useCallback(() => {
+    void copy(content)
+  }, [content, copy])
 
   // D64 ③(2026-09-24):双态标题 —— 判定在共享层 thinkingTitleView,端内只渲染。
   // 无思考内容但有引用 → 「使用了 {count} 个引用」;两者皆无 → 整段不渲染(与现状同口径)。

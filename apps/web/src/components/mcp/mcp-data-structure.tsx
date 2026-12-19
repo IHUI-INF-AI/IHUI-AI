@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 export interface McpDataStructureProps {
   data: unknown
@@ -102,16 +103,10 @@ function TreeNode({ name, value, depth }: TreeNodeProps) {
 
 export function McpDataStructure({ data, name }: McpDataStructureProps) {
   const t = useTranslations('mcp')
-  const [copied, setCopied] = React.useState(false)
+  const { copied, copy } = useCopyFeedback(2000)
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(data, null, 2))
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      /* clipboard unavailable */
-    }
+  const handleCopy = () => {
+    void copy(JSON.stringify(data, null, 2))
   }
 
   const type = getTypeLabel(data)

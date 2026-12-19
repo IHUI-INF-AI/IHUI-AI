@@ -60,8 +60,6 @@ export type {
   ApprovalCardState,
 } from './tool-approval-helpers'
 
-;('use client')
-
 /**
  * 工具调用审批弹窗(2026-08-30 立,遵循统一工程规范)。
  *

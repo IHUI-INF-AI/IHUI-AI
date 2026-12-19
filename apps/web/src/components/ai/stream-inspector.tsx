@@ -13,6 +13,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Copy, Download, Play, Square, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   clearStreamFrames,
   countStreamFrames,
@@ -75,10 +76,9 @@ export function StreamInspector() {
   }
 
   const copyFrame = async (f: RawStreamFrame) => {
-    try {
-      await navigator.clipboard.writeText(f.raw)
+    if (await copyTextToClipboard(f.raw)) {
       toast.success(t('copied'))
-    } catch {
+    } else {
       toast.error(t('copyFailed'))
     }
   }

@@ -62,6 +62,7 @@ import {
   officialStopMeta,
   preflightOfficialJob,
   probeOfficialSession,
+  readOfficialProfileHints,
   readOfficialEvidence,
   runOfficialJob,
   runOfficialStopBatch,
@@ -1104,6 +1105,112 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
               })
               .returning()
         reply.send(success({ profile: row, source: '实名认证信息', filled: ['insuredName', 'insuredIdCard', 'insuredPhone'] }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  // A1. 自动从已登录的官方个人网厅同步参保信息(只读已打开的页面文本,不填表、不提交)。
+  server.post(
+    '/profile/sync-official',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '从官方个人网厅同步参保信息' }),
+    },
+    async (_request, reply) => {
+      const userId = userIdOf(_request)
+      if (!userId) {
+        reply.status(401).send(error(401, '未登录', 'UNAUTHORIZED'))
+        return
+      }
+      try {
+        const [existing] = await db
+          .select()
+          .from(socialInsuranceProfile)
+          .where(eq(socialInsuranceProfile.userId, userId))
+          .limit(1)
+        if (!existing) {
+          reply
+            .status(400)
+            .send(error(400, '还没有参保档案，请先自动获取实名认证信息', 'PROFILE_MISSING'))
+          return
+        }
+        const sync = await readOfficialProfileHints()
+        if (!sync.loggedIn) {
+          reply.status(400).send(error(400, sync.message, 'OFFICIAL_NOT_LOGGED_IN'))
+          return
+        }
+        const hints = sync.hints
+        const patch: Partial<typeof socialInsuranceProfile.$inferInsert> = {}
+        const applied: string[] = []
+        if (hints.insuredName && !existing.insuredName.trim()) {
+          patch.insuredName = hints.insuredName
+          applied.push('姓名')
+        }
+        if (hints.insuredIdCard && !existing.insuredIdCard.trim()) {
+          patch.insuredIdCard = hints.insuredIdCard
+          applied.push('身份证号')
+        }
+        if (hints.insuredPhone && !existing.insuredPhone.trim()) {
+          patch.insuredPhone = hints.insuredPhone
+          applied.push('手机号')
+        }
+        if (hints.insuredType && hints.insuredType !== existing.insuredType) {
+          patch.insuredType = hints.insuredType
+          applied.push('参保类型')
+        }
+        if (hints.regionName && hints.regionName !== existing.regionName) {
+          patch.regionName = hints.regionName
+          applied.push('参保地')
+        }
+        if (hints.pensionStatus && hints.pensionStatus !== existing.pensionStatus) {
+          patch.pensionStatus = hints.pensionStatus
+          applied.push('养老参保状态')
+        }
+        if (hints.medicalStatus && hints.medicalStatus !== existing.medicalStatus) {
+          patch.medicalStatus = hints.medicalStatus
+          applied.push('医疗参保状态')
+        }
+        if (hints.pensionBase && hints.pensionBase !== existing.pensionBase) {
+          patch.pensionBase = hints.pensionBase
+          applied.push('养老基数')
+        }
+        if (hints.medicalBase && hints.medicalBase !== existing.medicalBase) {
+          patch.medicalBase = hints.medicalBase
+          applied.push('医疗基数')
+        }
+        if (hints.startMonth && hints.startMonth !== existing.startMonth) {
+          patch.startMonth = hints.startMonth
+          applied.push('起缴月份')
+        }
+        const source = sync.sources.join('、')
+        if (applied.length === 0) {
+          reply.send(
+            success({
+              profile: existing,
+              applied,
+              detectedFields: hints.detectedFields,
+              source,
+              message: sync.message,
+            }),
+          )
+          return
+        }
+        const [row] = await db
+          .update(socialInsuranceProfile)
+          .set({ ...patch, updatedAt: new Date() })
+          .where(eq(socialInsuranceProfile.id, existing.id))
+          .returning()
+        reply.send(
+          success({
+            profile: row,
+            applied,
+            detectedFields: hints.detectedFields,
+            source,
+            message: `已从${source || '官方个人网厅'}自动同步：${applied.join('、')}`,
+          }),
+        )
       } catch (err) {
         sendErr(err, reply)
       }

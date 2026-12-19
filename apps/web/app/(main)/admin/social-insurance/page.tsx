@@ -144,6 +144,8 @@ export default function SocialInsurancePage() {
   const [loading, setLoading] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
   const [autoFilling, setAutoFilling] = React.useState(false)
+  const [syncingOfficial, setSyncingOfficial] = React.useState(false)
+  const syncingOfficialRef = React.useRef(false)
   const [launching, setLaunching] = React.useState(false)
   const [tab, setTab] = React.useState<'unit' | 'personal'>('unit')
   const [form, setForm] = React.useState({ ...emptyProfile })
@@ -226,6 +228,36 @@ export default function SocialInsurancePage() {
       setAutoFilling(false)
     }
   }
+
+  const syncOfficialProfile = React.useCallback(
+    async (silent = false) => {
+      if (syncingOfficialRef.current) return
+      syncingOfficialRef.current = true
+      if (!silent) setSyncingOfficial(true)
+      try {
+        const res = await api<{ applied: string[]; message?: string }>(`${BASE}/profile/sync-official`, {
+          method: 'POST',
+          body: JSON.stringify({}),
+        })
+        if (res.applied?.length) {
+          toast.success(`已从官方网厅自动同步：${res.applied.join('、')}`)
+          await load()
+        } else if (!silent) {
+          toast.success(res.message || '官方网厅已核对，当前没有需要更新的参保信息')
+        }
+      } catch (err) {
+        if (!silent) toast.error(err instanceof Error ? err.message : '同步官方参保信息失败')
+      } finally {
+        syncingOfficialRef.current = false
+        if (!silent) setSyncingOfficial(false)
+      }
+    },
+    [load],
+  )
+
+  const handleOfficialSessionLoggedIn = React.useCallback(() => {
+    void syncOfficialProfile(true)
+  }, [syncOfficialProfile])
 
   const saveProfile = async () => {
     if (!form.insuredName.trim()) {
@@ -502,6 +534,16 @@ export default function SocialInsurancePage() {
                     >
                       {autoFilling ? '获取中…' : '自动获取实名信息'}
                     </Button>
+                    <Button
+                      type="button"
+                      size="2xs"
+                      variant="tertiary"
+                      disabled={syncingOfficial}
+                      onClick={() => void syncOfficialProfile()}
+                    >
+                      <RefreshCw className={`mr-1 h-3 w-3 ${syncingOfficial ? 'animate-spin' : ''}`} />
+                      {syncingOfficial ? '同步中…' : '同步官方参保信息'}
+                    </Button>
                     <Save className="h-4 w-4 text-muted-foreground" />
                   </div>
                 }
@@ -659,6 +701,7 @@ export default function SocialInsurancePage() {
                 profile={summary?.profile ?? null}
                 period={summary?.currentMonth ?? thisMonth()}
                 onChanged={load}
+                onOfficialSessionLoggedIn={handleOfficialSessionLoggedIn}
               />
 
               <Card

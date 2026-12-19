@@ -30,6 +30,7 @@ import {
   type SubagentStatus,
 } from '@/hooks/use-agent-progress'
 import { formatDuration } from './foldable-section'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { formatTokenCount } from '@ihui/shared/utils'
 import { useLiveElapsed } from '@/components/chat/stream/stream-ui'
 import { TapTarget } from '@ihui/ui-react'
@@ -87,18 +88,6 @@ export function buildSubagentDetailsText(sub: Subagent): string {
   if (sub.toolCalls !== undefined) lines.push(`toolCalls: ${sub.toolCalls}`)
   if (sub.failureReason) lines.push(`failureReason: ${sub.failureReason}`)
   return lines.join('\n')
-}
-
-/** 工具:尝试写入剪贴板(权限失败/无 API 时返回 false) */
-async function tryCopyToClipboard(text: string): Promise<boolean> {
-  if (typeof navigator === 'undefined') return false
-  if (!navigator.clipboard) return false
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    return false
-  }
 }
 
 interface SubAgentTaskTreeProps {
@@ -237,7 +226,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
       else if (action === 'handle') text = subagent.handle
       else if (action === 'nickname') text = subagent.nickname
       else text = buildSubagentDetailsText(subagent)
-      const ok = await tryCopyToClipboard(text)
+      const ok = await copyTextToClipboard(text)
       if (ok) {
         flashCopy(action)
         // 复制成功后自动关闭菜单,避免误触多次

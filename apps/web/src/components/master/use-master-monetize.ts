@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl'
 import { FileText, Store, Users } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
@@ -35,7 +36,6 @@ import { masterApi } from './master-api'
 export function useMasterMonetize(onClose: () => void) {
   const t = useTranslations('masterMonetize')
   const ledger = useMasterLedger()
-  const guest = ledger.guest === true
   const [reloadKey, setReloadKey] = React.useState(0)
   const [artifacts, setArtifacts] = React.useState<LoadState<ArtifactSummary>>({
     status: 'loading',
@@ -47,14 +47,6 @@ export function useMasterMonetize(onClose: () => void) {
 
   React.useEffect(() => {
     let alive = true
-    if (guest) {
-      // 游客态不拉产物库与市场上架，面板显示登录引导；登录后 guest 翻转为 false 会自动重拉。
-      setArtifacts({ status: 'error' })
-      setMarket({ status: 'error' })
-      return () => {
-        alive = false
-      }
-    }
     setArtifacts({ status: 'loading' })
     setMarket({ status: 'loading' })
 
@@ -85,7 +77,7 @@ export function useMasterMonetize(onClose: () => void) {
     return () => {
       alive = false
     }
-  }, [reloadKey, guest])
+  }, [reloadKey])
 
   const refreshAll = React.useCallback(() => {
     setReloadKey((key) => key + 1)
@@ -154,10 +146,9 @@ export function useMasterMonetize(onClose: () => void) {
 
   const copyDraft = React.useCallback(
     async (draft: ListingDraft) => {
-      try {
-        await navigator.clipboard.writeText(draftToText(draft))
+      if (await copyTextToClipboard(draftToText(draft))) {
         toast.success(t('copiedDraftTitle'), { description: t('copiedDraftDesc') })
-      } catch {
+      } else {
         toast.error(t('copyDraftFailed'))
       }
     },
@@ -215,7 +206,6 @@ export function useMasterMonetize(onClose: () => void) {
 
   return {
     ledger,
-    guest,
     reloadKey,
     artifacts,
     market,

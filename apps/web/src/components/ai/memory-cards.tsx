@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Copy, FolderOpen, Heart, Plus, ScrollText, StickyNote, Trash2 } from 'lucide-react'
 
 import { toast } from '@/components/common'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import { memoryToYaml, useMemoryStore, type MemoryCategory } from '@/stores/memory'
 import { Button, TapTarget, Input } from '@ihui/ui-react'
@@ -50,10 +51,9 @@ export function MemoryCards() {
   const handleCopyYaml = async () => {
     const yaml = memoryToYaml(items)
     if (!yaml) return
-    try {
-      await navigator.clipboard.writeText(yaml)
+    if (await copyTextToClipboard(yaml)) {
       toast.success(t('copied'))
-    } catch {
+    } else {
       toast.error(t('copyFailed'))
     }
   }

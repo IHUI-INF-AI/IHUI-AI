@@ -9,6 +9,7 @@ import { Check, Copy } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import type { Prism as PrismType } from 'react-syntax-highlighter'
 // 语法高亮主题(对象常量,体积小,可静态导入;dark/light 两份同批导入,运行时按档切换)
 // 形态照 src/components/ai/markdown-stream.tsx:74
@@ -96,16 +97,9 @@ function readHtmlDarkOnServer(): boolean {
  */
 export function CodeBlock({ code, language }: CodeBlockProps): React.ReactElement {
   const tA11y = useTranslations('a11y')
-  const [copied, setCopied] = React.useState(false)
-  const timerRef = React.useRef<number | null>(null)
+  const { copied, copy } = useCopyFeedback()
   const [Prism, setPrism] = React.useState<PrismComponent | null>(null)
   const isDark = React.useSyncExternalStore(subscribeHtmlClass, readHtmlDark, readHtmlDarkOnServer)
-
-  React.useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    }
-  }, [])
 
   React.useEffect(() => {
     let alive = true
@@ -124,15 +118,8 @@ export function CodeBlock({ code, language }: CodeBlockProps): React.ReactElemen
 
   // 复制结果在 promise 回调里落地,不读任何事件对象(§42 React 事件闭包陷阱)
   const handleCopy = React.useCallback(() => {
-    navigator.clipboard
-      ?.writeText(code)
-      .then(() => {
-        setCopied(true)
-        if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-        timerRef.current = window.setTimeout(() => setCopied(false), 1500)
-      })
-      .catch(() => {})
-  }, [code])
+    void copy(code)
+  }, [code, copy])
 
   const lang = (language ?? '').trim().toLowerCase()
   const isHighlighted = Prism !== null && !PLAIN_TEXT_LANGS.has(lang)
