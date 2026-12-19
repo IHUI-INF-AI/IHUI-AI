@@ -8,6 +8,7 @@ import {
   formatBytes,
   formatDate,
   formatDateTime,
+  formatDurationMinute,
   formatMoney,
   formatNumber,
   formatPercent,
@@ -98,6 +99,14 @@ describe('formatRelativeTime', () => {
     const now = new Date('2026-12-11T12:00:00+08:00')
     expect(formatRelativeTime(new Date('2026-12-11T11:57:00+08:00'), { now })).toContain('3')
     expect(formatRelativeTime(new Date('2026-12-13T12:00:00+08:00'), { now })).toBe('后天')
+  })
+})
+
+describe('formatDurationMinute', () => {
+  it('按毫秒/秒/分钟三档输出', () => {
+    expect(formatDurationMinute(850)).toBe('850ms')
+    expect(formatDurationMinute(1500)).toBe('1.5s')
+    expect(formatDurationMinute(90_000)).toBe('1.5min')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
