@@ -40,9 +40,7 @@ import {
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
-import { FieldError } from '../../components/FieldError'
+import { EmptyState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
@@ -137,8 +135,10 @@ export function GroupsScreen({
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [memberId, setMemberId] = useState('')
   const [addingId, setAddingId] = useState<string | null>(null)
+  const [memberError, setMemberError] = useState<string | null>(null)
+
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [toastError, setToastError] = useState<string | null>(null)
+  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null)
 
   const visible =
     filter === 'mine' && currentUserId ? groups.filter((g) => g.ownerId === currentUserId) : groups
@@ -158,13 +158,12 @@ export function GroupsScreen({
     }
     setCreating(true)
     setCreateError(null)
-    setToastError(null)
     try {
       await onCreate({ name: name.trim(), description: description.trim() })
       setName('')
       setDescription('')
     } catch (err) {
-      setToastError(toFriendlyOr(err, t('eduAi.groups.error')))
+      setCreateError(toFriendlyOr(err, t('eduAi.groups.error')))
     } finally {
       setCreating(false)
     }
@@ -178,12 +177,11 @@ export function GroupsScreen({
     }
     setSaving(true)
     setEditError(null)
-    setToastError(null)
     try {
       await onUpdate(editing.id, { name: editName.trim(), description: editDescription.trim() })
       setEditing(null)
     } catch (err) {
-      setToastError(toFriendlyOr(err, t('eduAi.groups.error')))
+      setEditError(toFriendlyOr(err, t('eduAi.groups.error')))
     } finally {
       setSaving(false)
     }
@@ -197,13 +195,13 @@ export function GroupsScreen({
     })
     if (!ok) return
     setBusyId(group.id)
-    setToastError(null)
+    setRowError(null)
     try {
       await onDelete(group.id)
       if (expandedId === group.id) setExpandedId(null)
       if (editing?.id === group.id) setEditing(null)
     } catch (err) {
-      setToastError(toFriendlyOr(err, t('eduAi.groups.error')))
+      setRowError({ id: group.id, message: toFriendlyOr(err, t('eduAi.groups.error')) })
     } finally {
       setBusyId(null)
     }
@@ -212,12 +210,12 @@ export function GroupsScreen({
   const handleAddMember = async (group: GroupView) => {
     if (!memberId.trim()) return
     setAddingId(group.id)
-    setToastError(null)
+    setMemberError(null)
     try {
       await onAddMember(group.id, memberId.trim())
       setMemberId('')
     } catch (err) {
-      setToastError(toFriendlyOr(err, t('eduAi.groups.error')))
+      setMemberError(toFriendlyOr(err, t('eduAi.groups.error')))
     } finally {
       setAddingId(null)
     }
@@ -225,12 +223,12 @@ export function GroupsScreen({
 
   const togglePanel = (group: GroupView) => {
     setMemberId('')
+    setMemberError(null)
     setExpandedId((current) => (current === group.id ? null : group.id))
   }
 
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-      <ErrorToast message={toastError} />
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
@@ -253,7 +251,7 @@ export function GroupsScreen({
           placeholder={t('eduAi.groups.description')}
           style={styles.input}
         />
-        <FieldError message={createError} colorScheme={colorScheme} />
+        {createError ? <Text style={styles.errorText}>{createError}</Text> : null}
         <Button
           variant="default"
           style={[styles.button, (creating || !name.trim()) && styles.buttonDisabled]}
@@ -283,7 +281,7 @@ export function GroupsScreen({
             placeholder={t('eduAi.groups.description')}
             style={styles.input}
           />
-          <FieldError message={editError} colorScheme={colorScheme} />
+          {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
           <View style={styles.actionsRow}>
             <Button
               variant="tertiary"
@@ -328,13 +326,14 @@ export function GroupsScreen({
       {loading ? (
         <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tk.text.secondary} />
       ) : error ? (
-        <ErrorState
-          dense
-          message={error}
-          onRetry={onRefresh ? () => void onRefresh() : undefined}
-          retryLabel={onRefresh ? t('common.retry') : undefined}
-          colorScheme={colorScheme}
-        />
+        <View style={styles.stateBox}>
+          <Text style={styles.errorText}>{error}</Text>
+          {onRefresh ? (
+            <Button variant="ghost" size="sm" onPress={() => void onRefresh()}>
+              <Text style={styles.retry}>{t('common.retry')}</Text>
+            </Button>
+          ) : null}
+        </View>
       ) : visible.length === 0 ? (
         <EmptyState dense icon={Users} title={t('eduAi.groups.empty')} colorScheme={colorScheme} />
       ) : (
@@ -399,6 +398,7 @@ export function GroupsScreen({
                         </Text>
                       </View>
                       <Text style={styles.hint}>{t('eduAi.groups.membersUnavailable')}</Text>
+                      {memberError ? <Text style={styles.errorText}>{memberError}</Text> : null}
                       <View style={styles.memberRow}>
                         <TextField
                           colorScheme={colorScheme}
@@ -422,6 +422,10 @@ export function GroupsScreen({
                         </Button>
                       </View>
                     </View>
+                  ) : null}
+
+                  {rowError && rowError.id === group.id ? (
+                    <Text style={styles.errorText}>{rowError.message}</Text>
                   ) : null}
 
                   <View style={styles.actionsRow}>
@@ -609,6 +613,16 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['5xl'],
+    },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
+    retry: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
     },
   })
 }

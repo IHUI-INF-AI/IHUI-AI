@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { isAppleKeyboardPlatform } from '@/lib/keyboard-shortcut-match'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { useDesktop } from '@/hooks/use-desktop'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
@@ -543,8 +544,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
   const plusLabel = t('topBar.plus')
   // 2026-07-30 用户规则:"可以做快捷键 组合键 你深度思考分析设计去做好"
   // Tooltip 显示快捷键提示(Ctrl+Shift+P 打开,VS Code 命令面板模式)
-  const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform)
-  const plusShortcut = isMac ? '⌘⇧P' : 'Ctrl+Shift+P'
+  const plusShortcut = isAppleKeyboardPlatform() ? '⌘⇧P' : 'Ctrl+Shift+P'
 
   return (
     <>

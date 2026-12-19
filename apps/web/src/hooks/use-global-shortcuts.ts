@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { isAppleKeyboardPlatform } from '@/lib/keyboard-shortcut-match'
 import {
   SHORTCUT_OVERRIDES_STORAGE_KEY,
   effectiveCombo,
@@ -158,7 +159,7 @@ function matchShortcut(event: KeyboardEvent, keyCombo: string): boolean {
   // keydown 同样带 ctrlKey 且 key='1',此前会被 Ctrl+1 这类应用级快捷键整条抢走
   // (候选选择被吞)。只在组合中判,不影响非组合态下正常的 Ctrl+数字切标签页。
   if (event.isComposing) return false
-  const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform)
+  const isMac = isAppleKeyboardPlatform()
 
   const parts = keyCombo.toLowerCase().split('+')
   const targetKey = parts.pop()

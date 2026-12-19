@@ -435,6 +435,9 @@ async function main() {
       throw new Error('upstream build changed during bundle build at ' + route + ' (refusing stale manifest)')
     }
   }
+  // R50：builtAt 必须取「真正写盘」这一刻，而不是压缩开始前的时刻。Brotli q11 压缩耗时可达数分钟，
+  // 期间若蓝绿部署重写活跃构建标记（即使页面 chunk 没有变化），旧时间戳会让边缘把刚生成的清单又判过期。
+  manifest.builtAt = new Date().toISOString()
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 1))
 
   const keep = new Set(outputs.keys())

@@ -164,6 +164,8 @@ async function main() {
     writeFileSync(join(OUT_DIR, name + '.br'), data.br)
     writeFileSync(join(OUT_DIR, name + '.gz'), data.gz)
   }
+  // R50：时间戳取实际写盘时刻，避免压缩/写文件期间活跃构建标记更新后清单被误判过期。
+  manifest.builtAt = new Date().toISOString()
   writeFileSync(join(OUT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 1))
   for (const file of readdirSync(OUT_DIR)) {
     if (!/^css-[0-9a-f]{12}\.css(?:\.br|\.gz)?$/.test(file)) continue
