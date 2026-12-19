@@ -411,8 +411,10 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
     )
     render(<MasterPulseRail />)
 
-    fireEvent.click(screen.getByRole('button', { name: /给「代码评审」补一句话/ }))
+    const talkButton = screen.getByRole('button', { name: /给「代码评审」补一句话/ })
+    fireEvent.click(talkButton)
     const input = screen.getByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })
+    expect(document.activeElement).toBe(input)
     fireEvent.change(input, { target: { value: '先别改样式，把接口接上' } })
     fireEvent.click(screen.getByRole('button', { name: '发出去' }))
 
@@ -426,12 +428,14 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
     await waitFor(() =>
       expect(screen.queryByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })).toBeNull(),
     )
+    expect(document.activeElement).toBe(talkButton)
   })
 
   it('补一句话空着时发不出去，按 Esc 收起不误发', () => {
     render(<MasterPulseRail />)
 
-    fireEvent.click(screen.getByRole('button', { name: /给「代码评审」补一句话/ }))
+    const talkButton = screen.getByRole('button', { name: /给「代码评审」补一句话/ })
+    fireEvent.click(talkButton)
     const input = screen.getByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })
     expect((screen.getByRole('button', { name: '发出去' }) as HTMLButtonElement).disabled).toBe(
       true,
@@ -439,6 +443,7 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
 
     fireEvent.keyDown(input, { key: 'Escape' })
     expect(screen.queryByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })).toBeNull()
+    expect(document.activeElement).toBe(talkButton)
   })
 })
 

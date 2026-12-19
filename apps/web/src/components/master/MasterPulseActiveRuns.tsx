@@ -12,14 +12,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  ChevronRight,
-  CircleHelp,
-  Loader2,
-  MessageSquare,
-  Pause,
-  Square,
-} from 'lucide-react'
+import { ChevronRight, CircleHelp, Loader2, MessageSquare, Pause, Square } from 'lucide-react'
 
 import type { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { Button, Input, TapTarget } from '@ihui/ui-react'
@@ -50,6 +43,18 @@ export function MasterPulseActiveRuns({
   onOpen: MasterPulseRailProps['onOpen']
 }) {
   const t = useTranslations('masterPulse')
+  const talkTriggerRefs = React.useRef(new Map<string, HTMLButtonElement>())
+  const talkInputRef = React.useRef<HTMLInputElement>(null)
+  const prevTalkRunIdRef = React.useRef(talkRunId)
+  React.useEffect(() => {
+    if (talkRunId) talkInputRef.current?.focus()
+  }, [talkRunId])
+  // 补一句话输入框收起（Esc / 发出成功）后焦点回该条的「补一句话」按钮，避免掉到 body。
+  React.useEffect(() => {
+    const previous = prevTalkRunIdRef.current
+    prevTalkRunIdRef.current = talkRunId
+    if (previous && !talkRunId) talkTriggerRefs.current.get(previous)?.focus()
+  }, [talkRunId])
   if (activeRuns.length === 0) return null
   return (
     <div className="mt-3 shrink-0 px-3">
@@ -95,6 +100,10 @@ export function MasterPulseActiveRuns({
                   </span>
                 </TapTarget>
                 <TapTarget
+                  ref={(node) => {
+                    if (node) talkTriggerRefs.current.set(run.id, node)
+                    else talkTriggerRefs.current.delete(run.id)
+                  }}
                   type="button"
                   disabled={busyThis}
                   onClick={() => toggleTalk(run.id)}
@@ -141,11 +150,14 @@ export function MasterPulseActiveRuns({
                   className="flex items-center gap-1 px-2 pb-2"
                 >
                   <Input
-                    autoFocus
+                    ref={talkInputRef}
                     value={talkText}
                     onChange={(event) => onTalkTextChange(event.target.value)}
                     onKeyDown={(event) => {
-                      if (event.key === 'Escape') toggleTalk(run.id)
+                      if (event.key === 'Escape') {
+                        event.stopPropagation()
+                        toggleTalk(run.id)
+                      }
                     }}
                     disabled={busyThis}
                     aria-label={t('talkInputAria', { name: agentName })}
