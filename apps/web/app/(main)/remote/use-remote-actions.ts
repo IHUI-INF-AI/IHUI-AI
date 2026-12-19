@@ -1,0 +1,150 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+
+'use client'
+
+import * as React from 'react'
+import { bytesToBase64 } from './remote-shared'
+import type {
+  RemoteTermLine,
+  RemoteTransferState,
+  SetStateLike,
+} from './use-remote-control-handler'
+
+export interface RemoteActionsContext {
+  audioOn: boolean
+  clipboardOn: boolean
+  termInput: string
+  downloadPath: string
+  audioCtxRef: { current: AudioContext | null }
+  audioOnRef: { current: boolean }
+  termSeqRef: { current: number }
+  sendJson: (payload: unknown) => void
+  setMessage: SetStateLike<string>
+  setTermInput: SetStateLike<string>
+  setTermLines: SetStateLike<RemoteTermLine[]>
+  setTransfer: SetStateLike<RemoteTransferState | null>
+  setAudioOn: SetStateLike<boolean>
+  setClipboardOn: SetStateLike<boolean>
+  tr: (key: string, values?: Record<string, string | number>) => string
+}
+
+export function useRemoteActions(ctx: RemoteActionsContext) {
+  const {
+    audioOn,
+    clipboardOn,
+    termInput,
+    downloadPath,
+    audioCtxRef,
+    audioOnRef,
+    termSeqRef,
+    sendJson,
+    setMessage,
+    setTermInput,
+    setTermLines,
+    setTransfer,
+    setAudioOn,
+    setClipboardOn,
+    tr,
+  } = ctx
+
+  const toggleAudio = React.useCallback(() => {
+    const next = !audioOn
+    setAudioOn(next)
+    audioOnRef.current = next
+    sendJson({ type: next ? 'audio_start' : 'audio_stop' })
+    if (next) {
+      // 必须在用户手势里建/恢复 AudioContext，否则浏览器会挂起播放
+      const ctx = audioCtxRef.current
+      if (!ctx) {
+        audioCtxRef.current = new AudioContext({ sampleRate: 24000 })
+      } else if (ctx.state === 'suspended') {
+        void ctx.resume()
+      }
+      setMessage(tr('audioOnHint'))
+    } else {
+      setMessage('')
+    }
+  }, [audioOn, sendJson])
+
+  const toggleClipboard = React.useCallback(() => {
+    const next = !clipboardOn
+    setClipboardOn(next)
+    sendJson({ type: 'clipboard_watch', on: next })
+    setMessage(next ? tr('clipboardSyncOn') : '')
+  }, [clipboardOn, sendJson])
+
+  // 远程终端：命令先乐观上屏，被控端执行完再把输出追加进来
+  const runTerm = React.useCallback(() => {
+    const command = termInput.trim()
+    if (!command) return
+    setTermLines((prev) => [
+      ...prev.slice(-200),
+      { id: termSeqRef.current++, kind: 'cmd', text: command },
+    ])
+    setTermInput('')
+    sendJson({ type: 'term_run', command })
+  }, [termInput, sendJson])
+
+  const pushClipboard = React.useCallback(async () => {
+    try {
+      const text = await navigator.clipboard.readText()
+      if (!text) {
+        setMessage(tr('clipboardEmpty'))
+        return
+      }
+      sendJson({ type: 'clipboard_set', text })
+      setMessage(tr('clipboardPasted'))
+    } catch {
+      setMessage(tr('clipboardReadDenied'))
+    }
+  }, [sendJson])
+
+  const uploadFile = React.useCallback(
+    async (file: File) => {
+      if (file.size <= 0) return
+      if (file.size > 200 * 1024 * 1024) {
+        setMessage(tr('fileTooLarge'))
+        return
+      }
+      const id = window.crypto?.randomUUID?.() ?? String(Date.now())
+      setTransfer({ name: file.name, pct: 0, note: tr('uploading') })
+      sendJson({ type: 'file_begin', id, name: file.name, size: file.size })
+      const buffer = new Uint8Array(await file.arrayBuffer())
+      const chunk = 128 * 1024
+      for (let off = 0; off < buffer.length; off += chunk) {
+        sendJson({ type: 'file_chunk', id, data: bytesToBase64(buffer.subarray(off, off + chunk)) })
+        setTransfer({
+          name: file.name,
+          pct: Math.min(99, Math.round(((off + chunk) / buffer.length) * 100)),
+          note: tr('uploading'),
+        })
+        // 让出主线程，否则连续 base64 会让画面卡住
+        await new Promise((resolve) => window.setTimeout(resolve, 8))
+      }
+      sendJson({ type: 'file_end', id })
+    },
+    [sendJson],
+  )
+
+  const downloadFile = React.useCallback(() => {
+    const path = downloadPath.trim()
+    if (!path) {
+      setMessage(tr('emptyDownloadPath'))
+      return
+    }
+    sendJson({ type: 'file_get', id: window.crypto?.randomUUID?.() ?? String(Date.now()), path })
+    setTransfer({ name: path.split(/[\\/]/).pop() || tr('downloadingFallback'), pct: 0, note: tr('retrieving') })
+  }, [downloadPath, sendJson])
+
+  // 手机/平板没有鼠标指针，手指动作必须翻译成鼠标事件才能操作被控电脑。
+  // 手势与 UU 远程（网易）通行手感对齐：
+  //   单指轻点 = 左键单击              单指拖动 = 移动光标（点按打哪指哪 / 触控板推光标）
+  //   双指轻点 = 右键单击              双指上下滑 = 滚轮
+  //   双指捏合张开 = 画面放大缩小      放大后双指拖动 = 平移画面
+  //   长按 = 按住左键不放（拖拽文件/框选），抬手才松开
+  //   三指轻点 = 唤起/收起软键盘
+
+  return { toggleAudio, toggleClipboard, runTerm, pushClipboard, uploadFile, downloadFile }
+}
