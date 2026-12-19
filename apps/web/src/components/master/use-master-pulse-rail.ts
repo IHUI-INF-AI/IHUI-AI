@@ -62,6 +62,7 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
   const tRun = useTranslations('masterRunControl')
   const pending = useMasterPendingCount()
   const pulse = useMasterRunPulse()
+  const guest = pulse.guest === true
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
   // 桌面通知开关：初值按「已授权 + 偏好开」判断，首帧不读浏览器对象以免 SSR 不一致。
   const [notifyOn, setNotifyOn] = React.useState(false)
@@ -70,6 +71,10 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
   }, [])
 
   const toggleNotify = React.useCallback(async () => {
+    if (guest) {
+      toast(t('guestNotifyTitle'), { description: t('guestNotifyDesc') })
+      return
+    }
     if (!desktopNotifySupported()) {
       toast(t('notifyUnsupportedTitle'), { description: t('notifyUnsupportedDesc') })
       return
@@ -90,7 +95,7 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
     }
     setNotifyOn(true)
     toast.success(t('notifyOnDoneTitle'), { description: t('notifyOnDoneDesc') })
-  }, [notifyOn, t])
+  }, [guest, notifyOn, t])
 
   /**
    * 在跑条目就地控制（2026-12-16）：暂停 / 停止 / 查原因不用再跳任务页。
@@ -185,6 +190,7 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
 
   return {
     onOpen,
+    guest,
     pending,
     unavailable,
     loading,

@@ -34237,7 +34237,14 @@
     "talkFailedTitle": "Note not delivered",
     "retryLater": "Try again later",
     "askWhyPrompt": "Check run {runId} ({agentName}): where is it stuck or what went wrong? Explain the cause.",
-    "unsynced": "Not synced"
+    "unsynced": "Not synced",
+    "guestBadge": "Signed out",
+    "guestTip": "Sign in to load the run ledger; running, pending and failed counts will sync automatically",
+    "guestLedger": "Sign in to view the run ledger: running, pending and recent runs will appear here.",
+    "guestAction": "Sign in to view",
+    "guestNotifyTitle": "Sign in to turn on desktop notifications",
+    "guestNotifyDesc": "Sign in first, then come back and turn on desktop notifications",
+    "tileGuestAria": "Sign in to view {label}"
   },
   "masterRunControl": {
     "compactTitle": "Control a specific task",

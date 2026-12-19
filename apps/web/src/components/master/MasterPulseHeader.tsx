@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { refreshMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
@@ -29,6 +30,7 @@ import { DIGEST_PROMPT } from './master-pulse-helpers'
 
 export function MasterPulseHeader({
   loading,
+  guest,
   unavailable,
   notifyOn,
   onToggleNotify,
@@ -41,6 +43,7 @@ export function MasterPulseHeader({
   onOpenMonetize,
 }: {
   loading: boolean
+  guest: boolean
   unavailable: boolean
   notifyOn: boolean
   onToggleNotify: () => void
@@ -65,6 +68,19 @@ export function MasterPulseHeader({
             />
             {t('syncing')}
           </span>
+        ) : guest ? (
+          <TooltipProvider>
+            <Tooltip content={t('guestTip')}>
+              <TapTarget
+                type="button"
+                onClick={() => openLoginDialogOnce('/master')}
+                aria-label={t('guestTip')}
+                className="cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
+              >
+                {t('guestBadge')}
+              </TapTarget>
+            </Tooltip>
+          </TooltipProvider>
         ) : unavailable ? (
           <TooltipProvider>
             <Tooltip content={t('unavailableTip')}>

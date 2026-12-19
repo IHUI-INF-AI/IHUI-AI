@@ -12,17 +12,20 @@ import { Activity, AlertTriangle, ChevronRight, ShieldCheck } from 'lucide-react
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { TapTarget } from '@ihui/ui-react'
 import type { MasterPulseRailProps } from './use-master-pulse-rail'
 
 export function MasterPulseTiles({
   loading,
+  guest,
   activeCount,
   pending,
   failedCount,
   onOpen,
 }: {
   loading: boolean
+  guest: boolean
   activeCount: number | null
   pending: number | null
   failedCount: number | null
@@ -37,7 +40,9 @@ export function MasterPulseTiles({
       icon: Activity,
       tone: 'text-master-green',
       bg: 'bg-master-green-soft',
-      onClick: () => onOpen?.('tasks', { statusGroup: 'running' }),
+      onClick: guest
+        ? () => openLoginDialogOnce('/master')
+        : () => onOpen?.('tasks', { statusGroup: 'running' }),
     },
     {
       key: 'pending',
@@ -46,7 +51,7 @@ export function MasterPulseTiles({
       icon: ShieldCheck,
       tone: 'text-master-gold',
       bg: 'bg-master-gold-soft',
-      onClick: () => onOpen?.('approvals'),
+      onClick: guest ? () => openLoginDialogOnce('/master') : () => onOpen?.('approvals'),
     },
     {
       key: 'failed',
@@ -55,7 +60,9 @@ export function MasterPulseTiles({
       icon: AlertTriangle,
       tone: 'text-master-red',
       bg: 'bg-master-red-soft',
-      onClick: () => onOpen?.('tasks', { statusGroup: 'failed' }),
+      onClick: guest
+        ? () => openLoginDialogOnce('/master')
+        : () => onOpen?.('tasks', { statusGroup: 'failed' }),
     },
   ] as const
 
@@ -64,6 +71,7 @@ export function MasterPulseTiles({
   const tileLabel = (tile: (typeof tiles)[number]): string => {
     const n = tile.value
     const has = typeof n === 'number'
+    if (guest) return t('tileGuestAria', { label: tile.label })
     if (tile.key === 'pending') {
       return has ? t('tilePendingAria', { count: n }) : t('tilePendingUnknownAria')
     }

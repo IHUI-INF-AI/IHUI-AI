@@ -34403,7 +34403,14 @@
     "talkFailedTitle": "話沒帶到",
     "retryLater": "稍後再試",
     "askWhyPrompt": "幫我看看運行 {runId}（{agentName}）現在卡在哪/出了什麼問題，講清楚原因",
-    "unsynced": "未同步"
+    "unsynced": "未同步",
+    "guestBadge": "未登入",
+    "guestTip": "登入後才會讀取運行帳本；在跑、待確認與失敗數會自動同步",
+    "guestLedger": "登入後查看運行帳本：在跑、待確認和最近運行都會出現在這裡。",
+    "guestAction": "登入查看",
+    "guestNotifyTitle": "登入後才能開啟桌面通知",
+    "guestNotifyDesc": "先登入帳號，再回來開啟桌面通知",
+    "tileGuestAria": "登入後查看{label}"
   },
   "masterRunControl": {
     "compactTitle": "精確控制某條任務",

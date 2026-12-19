@@ -15,7 +15,6 @@
  * 页头 / 三格数字卡 / 正在跑 / 最近运行各自独立文件（MasterPulse*）。
  */
 
-
 import { cn } from '@/lib/utils'
 import { MasterPulseActiveRuns } from './MasterPulseActiveRuns'
 import { MasterPulseHeader } from './MasterPulseHeader'
@@ -49,6 +48,7 @@ export function MasterPulseRail({
       >
         <MasterPulseHeader
           loading={r.loading}
+          guest={r.guest}
           unavailable={r.unavailable}
           notifyOn={r.notifyOn}
           onToggleNotify={r.toggleNotify}
@@ -62,6 +62,7 @@ export function MasterPulseRail({
         />
         <MasterPulseTiles
           loading={r.loading}
+          guest={r.guest}
           activeCount={r.activeCount}
           pending={r.pending}
           failedCount={r.failedCount}
@@ -83,6 +84,7 @@ export function MasterPulseRail({
           recent={r.recent}
           activeRunsCount={r.activeRuns.length}
           loading={r.loading}
+          guest={r.guest}
           unavailable={r.unavailable}
           onOpen={onOpen}
         />

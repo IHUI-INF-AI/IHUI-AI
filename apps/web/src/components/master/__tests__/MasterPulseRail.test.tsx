@@ -28,8 +28,10 @@ vi.mock('@/hooks/use-master-run-pulse', () => ({
   useMasterRunPulse: vi.fn(),
   refreshMasterRunPulse: vi.fn(),
 }))
+vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
 
 import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { MasterPulseRail } from '../MasterPulseRail'
@@ -201,6 +203,32 @@ describe('MasterPulseRail', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '重试读取运行账本' }))
     expect(vi.mocked(refreshMasterRunPulse)).toHaveBeenCalledTimes(1)
+  })
+
+  it('游客不报「未同步」，而是引导登录查看运行账本', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: null,
+      failed: null,
+      items: [],
+      unavailable: true,
+      settled: true,
+      guest: true,
+    })
+    render(<MasterPulseRail />)
+
+    expect(screen.getByText('未登录')).toBeTruthy()
+    expect(screen.getByText(/登录后查看运行账本/)).toBeTruthy()
+    expect(screen.queryByText('未同步')).toBeNull()
+    expect(screen.queryByRole('button', { name: '刷新运行账本' })).toBeNull()
+    expect(screen.getByRole('button', { name: '登录后查看在跑' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '登录查看' }))
+    expect(vi.mocked(openLoginDialogOnce)).toHaveBeenCalledWith('/master')
+    // 三格数字卡与「全部」同样直接唤起登录，不把游客带去需要登录的空页面。
+    fireEvent.click(screen.getByRole('button', { name: '登录后查看在跑' }))
+    expect(vi.mocked(openLoginDialogOnce)).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: '全部' }))
+    expect(vi.mocked(openLoginDialogOnce)).toHaveBeenCalledTimes(3)
   })
 
   it('正在跑的单独成段并显示已跑时长，不混进「最近运行」', () => {

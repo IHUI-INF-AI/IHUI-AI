@@ -25,8 +25,10 @@ vi.mock('@ihui/api-client', () => ({
 
 // 2026-12-15：auth-poll-guard 改为依赖 auth store 后会连带加载 lib/api 的令牌注册，
 // 与本用例要验证的轮询退避无关；直接把登录守卫固定为「已登录」，切断整条鉴权运行时。
+const authState = vi.hoisted(() => ({ loggedIn: true }))
+
 vi.mock('@/lib/auth-poll-guard', () => ({
-  isPollingLoggedIn: () => true,
+  isPollingLoggedIn: () => authState.loggedIn,
   onPollingAuthChange: () => () => {},
 }))
 
@@ -35,11 +37,16 @@ let mod: PulseMod
 
 function Probe() {
   const pulse = mod.useMasterRunPulse()
-  return <span data-testid="v">{pulse.unavailable ? 'unavailable' : `ok:${pulse.active}`}</span>
+  return (
+    <span data-testid="v">
+      {pulse.guest ? 'guest' : pulse.unavailable ? 'unavailable' : `ok:${pulse.active}`}
+    </span>
+  )
 }
 
 beforeEach(async () => {
   vi.resetModules()
+  authState.loggedIn = true
   fetchApiMock.mockReset()
   vi.useFakeTimers()
   mod = await import('../use-master-run-pulse')
@@ -77,6 +84,13 @@ describe('useMasterRunPulse 失败退避', () => {
     })
     expect(screen.getByTestId('v').textContent).toBe('ok:0')
     expect(fetchApiMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('游客不发轮询请求，快照标 guest 而不是读取失败', () => {
+    authState.loggedIn = false
+    render(<Probe />)
+    expect(screen.getByTestId('v').textContent).toBe('guest')
+    expect(fetchApiMock).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
