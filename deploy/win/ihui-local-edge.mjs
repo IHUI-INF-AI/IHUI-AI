@@ -385,6 +385,21 @@ function publicChunkScripts(html) {
   return urls
 }
 
+// R51：流式渲染首屏依赖 requestAnimationFrame 启动第一帧；当窗口被遮挡/最小化/无合成器（肉眼可见窗口但 Chrome 判定不可见）时
+// rAF 回调会被无限期挂起，页面永远停在“加载中”骨架（实测内置浏览器偶发 rAF 不触发，手动执行 $RV 才出页面）。
+// 在 HTML 头部注入极轻兜底：rAF 120ms 未触发就用定时器补一帧并取消原生回调；正常浏览器 16ms 内触发会清掉定时器，无额外开销。
+const RAF_FALLBACK_MARK = 'data-ihui-raf-fallback="1"'
+const RAF_FALLBACK_SCRIPT = `<script ${RAF_FALLBACK_MARK}>(function(){if(self.__ihuiRafFallback)return;self.__ihuiRafFallback=1;var raf=self.requestAnimationFrame,caf=self.cancelAnimationFrame;if(typeof raf!=="function")return;var seq=0,entries={};function wrapped(cb){var done=false,timer=null,id=null,key;function cleanup(){if(timer!==null){clearTimeout(timer);timer=null}if(id!==null){delete entries[id];id=null}if(key!==undefined){delete entries[key];key=undefined}}function fire(ts){if(done)return;done=true;cleanup();cb(ts)}var entry={stop:function(){if(done)return;done=true;var nid=id;cleanup();if(nid!==null&&typeof caf==="function"){try{caf.call(self,nid)}catch(e){}}}};try{id=raf.call(self,function(ts){fire(ts)})}catch(e){id=null}if(id!==null){entries[id]=entry;key=id}else{key=1000000000+(++seq);entries[key]=entry}timer=setTimeout(function(){timer=null;if(done)return;var nid=id;id=null;if(nid!==null){delete entries[nid];if(typeof caf==="function"){try{caf.call(self,nid)}catch(e){}}}fire(performance.now())},120);return key}self.requestAnimationFrame=wrapped;self.cancelAnimationFrame=function(k){var e=entries[k];if(e){e.stop();return}if(typeof caf==="function"){try{caf.call(self,k)}catch(e){}}}})();</script>`
+function injectRafFallbackHtml(raw) {
+  if (!raw) return raw
+  const html = raw.toString('utf8')
+  if (html.includes(RAF_FALLBACK_MARK)) return raw
+  const m = /<head\b[^>]*>/i.exec(html)
+  if (!m) return raw
+  const idx = m.index + m[0].length
+  return Buffer.from(html.slice(0, idx) + RAF_FALLBACK_SCRIPT + html.slice(idx), 'utf8')
+}
+
 function rewriteBundleScriptsHtml(raw, routePath) {
   if (!jsBundleManifest) return raw
   const route = jsBundleManifest.routes[routePath]
@@ -444,7 +459,7 @@ function rewriteBundleScriptsHtml(raw, routePath) {
     if (!/"runtimeModuleIds"/.test(body) || !/"otherChunks"/.test(body)) return tag
     return tag.replace(/"otherChunks":\[[^\]]*\]/, '"otherChunks":[]')
   })
-  return Buffer.from(out, 'utf8')
+  return injectRafFallbackHtml(Buffer.from(out, 'utf8'))
 }
 
 // 2026-12-19：登录后应用页（/chat、/master、/agent-workbench、/apps、/automations、各域首页等）也吃 JS 单包。
