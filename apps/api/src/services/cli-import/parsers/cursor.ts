@@ -18,14 +18,11 @@
  *
  * providerCode 根据 baseUrl / model 推断;apiFormat 根据 baseUrl / model 前缀推断。
  */
+import { asNonEmptyStringOrUndefined as str } from '@ihui/shared/utils/trim-string'
 import type { CliApiFormat, ImportedProvider } from '@ihui/types'
 
 import { inferProviderCode, normalizeProvider, sanitizeProviderName } from '../mapper.js'
 import type { ParserInput, ParserResult } from './types.js'
-
-function str(v: unknown): string | undefined {
-  return typeof v === 'string' && v ? v : undefined
-}
 
 function inferApiFormat(baseUrl: string, model?: string): CliApiFormat {
   const u = baseUrl.toLowerCase()

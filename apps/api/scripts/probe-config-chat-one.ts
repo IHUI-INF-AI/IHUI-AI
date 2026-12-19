@@ -11,6 +11,7 @@
  *   pnpm ... --id=45 --model=... --no-auth
  *   pnpm ... --id=18 --model=MiniMax-M2 --path=/text/chatcompletion_v2
  */
+import { getArgValue } from './script-args.js'
 import 'dotenv/config'
 import postgres from 'postgres'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
@@ -29,9 +30,7 @@ interface Row {
 }
 
 function arg(name: string): string | null {
-  const prefix = `--${name}=`
-  const hit = process.argv.find((a) => a.startsWith(prefix))
-  return hit ? hit.slice(prefix.length) : null
+  return getArgValue(process.argv, name)
 }
 
 async function main() {

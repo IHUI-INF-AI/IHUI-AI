@@ -18,14 +18,11 @@
  *
  * apiFormat 根据 cline.apiProvider 映射;providerCode 根据 baseUrl / model 推断。
  */
+import { asNonEmptyStringOrUndefined as str } from '@ihui/shared/utils/trim-string'
 import type { CliApiFormat, ImportedProvider } from '@ihui/types'
 
 import { inferProviderCode, normalizeProvider, sanitizeProviderName } from '../mapper.js'
 import type { ParserInput, ParserResult } from './types.js'
-
-function str(v: unknown): string | undefined {
-  return typeof v === 'string' && v ? v : undefined
-}
 
 function pickApiFormat(apiProvider?: string): CliApiFormat {
   if (!apiProvider) return 'openai_chat'

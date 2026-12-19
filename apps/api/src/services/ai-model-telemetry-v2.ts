@@ -13,6 +13,7 @@
  * - cost_cents 聚合与成本覆盖率,缺价不冒充 0;
  * - 10 秒进程内缓存,避免多个管理员同时打开时反复扫 llm_call_logs。
  */
+import { toFiniteNumberOrNull as toNullableNumber } from '@ihui/shared/utils/number-guard'
 import { and, desc, eq, gte, lte, sql } from 'drizzle-orm'
 import { aiModelConfig, aiModelConfigModels, llmCallLogs } from '@ihui/database'
 import { dbRead } from '../db/index.js'
@@ -310,12 +311,6 @@ function round0(value: number | null): number | null {
 
 function round1(value: number | null): number | null {
   return value === null ? null : Number(value.toFixed(1))
-}
-
-function toNullableNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const n = Number(value)
-  return Number.isFinite(n) ? n : null
 }
 
 function toIso(value: unknown): string | null {

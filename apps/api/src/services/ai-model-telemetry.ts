@@ -17,6 +17,7 @@
  * - config_id 为空或 <= 0 的流水无法归属到任何配置行,单列 unattributed,不摊进任何一行;
  * - 管理端连通测试(metadata.isTestCall=true)不计入任何读数,避免人工探测污染质量评级。
  */
+import { toFiniteNumberOrNull as toNullableNumber } from '@ihui/shared/utils/number-guard'
 import { and, gte, lte, sql } from 'drizzle-orm'
 import { llmCallLogs } from '@ihui/database'
 import { dbRead } from '../db/index.js'
@@ -180,12 +181,6 @@ export function gradeRuntime(input: {
   const tier: RuntimeGradeTier =
     score >= 90 ? 'excellent' : score >= 75 ? 'good' : score >= 60 ? 'fair' : 'poor'
   return { tier, score, sample }
-}
-
-function toNullableNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const n = Number(value)
-  return Number.isFinite(n) ? n : null
 }
 
 function round1(value: number | null): number | null {

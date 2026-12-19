@@ -22,17 +22,13 @@
  *
  * 单源纪律:本文件是**唯一**出口,别名表(config/index.ts)三处都指向它。
  */
+import { createWarnOnce } from './warn-once.js'
 import Taro from '@tarojs/taro'
 
 const MEM = new Map<string, string>()
-const warned = new Set<string>()
 const KEY = (uri: string) => `ihui-compat-fs:${uri}`
 
-function warnOnce(id: string, message: string): void {
-  if (warned.has(id)) return
-  warned.add(id)
-  console.warn(`[rn-compat] ${message}`)
-}
+const warnOnce = createWarnOnce()
 
 function fsRead(uri: string): string | null {
   if (MEM.has(uri)) return MEM.get(uri) ?? null

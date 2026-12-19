@@ -20,6 +20,7 @@
  *
  * 配置格式:JSON settings.json,扁平 dotted key 或嵌套 JSON
  */
+import { asNonEmptyStringOrUndefined as str } from '@ihui/shared/utils/trim-string'
 import type { CliApiFormat, ImportedProvider } from '@ihui/types'
 
 import { inferProviderCode, normalizeProvider, sanitizeProviderName } from '../mapper.js'
@@ -119,10 +120,6 @@ const CONFIGS: Record<string, IdeConfig> = {
     defaultProviderCode: 'google',
     defaultApiFormat: 'gemini_native',
   },
-}
-
-function str(v: unknown): string | undefined {
-  return typeof v === 'string' && v ? v : undefined
 }
 
 function inferApiFormat(baseUrl: string, model?: string, fallback?: CliApiFormat): CliApiFormat {

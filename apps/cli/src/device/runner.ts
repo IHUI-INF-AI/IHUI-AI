@@ -15,6 +15,7 @@
  * 跨端可见的实现:**每批 token/工具行都写进会话里那条 assistant 消息**,不是另发任务日志。
  * 手机/网页/桌面看到的因此是同一份内容(chat-sync 的 rev 契约,由服务端统一分配)。
  */
+import { truncateText } from '@ihui/shared/utils/truncate'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { nowIso } from '@ihui/shared/utils/date-utils'
 import { statSync, appendFileSync, renameSync, existsSync } from 'node:fs'
@@ -92,8 +93,7 @@ function progressOf(
 }
 
 function oneLine(text: string, max = 120): string {
-  const flat = text.replace(/\s+/g, ' ').trim()
-  return flat.length > max ? `${flat.slice(0, max)}…` : flat
+  return truncateText(text, max, { collapseWhitespace: true })
 }
 
 /**
