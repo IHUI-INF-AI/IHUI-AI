@@ -156,6 +156,16 @@ describe('LoginRedirectListener 懒触发策略', () => {
     expect(mocks.cookie.value).not.toContain('login_redirect=')
   })
 
+  it('login_redirect=/dashboard cookie 在 /news 资讯详情页(公开页) → 不弹窗 + cookie 被清理', () => {
+    mocks.cookie.value = 'login_redirect=' + encodeURIComponent('/dashboard')
+    window.history.replaceState({}, '', '/news/817848fc-feea-4f9b-8a43-2713673faeb3')
+
+    render(<LoginRedirectListener />)
+
+    expect(mocks.open).not.toHaveBeenCalled()
+    expect(mocks.cookie.value).not.toContain('login_redirect=')
+  })
+
   it('login_redirect=/dashboard cookie 在 /chat (受保护页面) → 弹窗 + cookie 被清理', () => {
     // 模拟用户场景:cookie 残留 /dashboard,但用户当前在 /chat 受保护页面
     // 当前路径是受保护 + target 也是受保护 → 弹窗(用户没登录访问受保护页面)

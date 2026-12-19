@@ -34321,7 +34321,9 @@
     "tileSchedule": "Scheduled today",
     "tileFailed": "Failed in 24h",
     "tileAria": "{label}: {value}, view",
-    "sectionAria": "Today summary"
+    "sectionAria": "Today summary",
+    "guestSubtitle": "Sign in to see running, pending, today's schedules and 24-hour failures.",
+    "guestTileAria": "Sign in to see {label}"
   },
   "masterStatusBar": {
     "loadingTip": "Loading task status, one moment",

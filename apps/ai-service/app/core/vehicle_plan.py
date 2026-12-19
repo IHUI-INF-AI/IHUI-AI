@@ -23,6 +23,7 @@ BFCL 多轮车控题有一组稳定的“安全检查前置动作”:用户说 s
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any, Final
 
@@ -306,6 +307,86 @@ def _prior_gallon_amount(tool_outputs: dict[str, Any] | None) -> float | None:
     return None
 
 
+_FUEL_TOTAL_IN_TANK_RE: Final = re.compile(
+    r"\b(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b"
+    r"[^.\n]{0,40}\b(?:in\s+total|total)\b[^.\n]{0,40}\btank\b|"
+    r"\b(?:in\s+total|total)\b[^.\n]{0,30}\btank\b"
+    r"[^.\n]{0,25}\b(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b",
+    re.IGNORECASE,
+)
+_FUEL_MINIMUM_REACH_RE: Final = re.compile(
+    r"\b(?:minimum|minimal|least|as\s+little|just\s+enough|"
+    r"enough\s+(?:fuel|oil|gas|gasoline)\s+to\s+reach|"
+    r"so\s+i\s+don'?t\s+need\s+(?:a\s+)?full\s+tank)\b",
+    re.IGNORECASE,
+)
+_VEHICLE_MILE_PER_GALLON: Final = 20.0
+_VEHICLE_MAX_FUEL_LEVEL: Final = 50.0
+
+
+def _numeric_field_recursive(value: Any, wanted: str) -> float | None:
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if str(key).strip().lower() == wanted:
+                try:
+                    return float(item)
+                except (TypeError, ValueError):
+                    pass
+        for item in value.values():
+            found = _numeric_field_recursive(item, wanted)
+            if found is not None:
+                return found
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            loaded = json.loads(text)
+        except (TypeError, ValueError):
+            return None
+        return _numeric_field_recursive(loaded, wanted)
+    return None
+
+
+def derived_fuel_fill_amount(
+    goal: str, tool_outputs: dict[str, Any] | None
+) -> int | float | None:
+    """从目标语义与已有回执推算应加注的加仑数(2026-12-19)。"""
+    text = goal or ""
+    outputs = tool_outputs if isinstance(tool_outputs, dict) else {}
+    total_match = _FUEL_TOTAL_IN_TANK_RE.search(text)
+    is_minimum = bool(_FUEL_MINIMUM_REACH_RE.search(text))
+    if not total_match and not is_minimum:
+        return None
+    current = _numeric_field_recursive(
+        outputs.get("displaycarstatus")
+        or outputs.get("displayCarStatus")
+        or outputs.get("displaycar_status"),
+        "fuellevel",
+    )
+    if current is None:
+        return None
+    if total_match:
+        target_level = float(
+            next(group for group in total_match.groups() if group is not None)
+        )
+        needed = round(target_level - current, 2)
+    else:
+        distance = _numeric_field_recursive(
+            outputs.get("estimate_distance")
+            or outputs.get("estimatedistance"),
+            "distance",
+        )
+        if distance is None or distance <= 0:
+            return None
+        target_level = float(math.ceil(distance / _VEHICLE_MILE_PER_GALLON - 1e-9))
+        needed = round(target_level - current, 2)
+    if needed <= 0 or current + needed > _VEHICLE_MAX_FUEL_LEVEL:
+        return None
+    return int(needed) if float(needed).is_integer() else needed
+
+
 def build_fuel_conversion_plan(
     goal: str,
     available_tools: set[str] | None = None,
@@ -327,6 +408,10 @@ def build_fuel_conversion_plan(
         # 不能再向用户要数量 —— 用上一步回执里的加仑数直接加注。
         prior = _prior_gallon_amount(tool_outputs)
         if (
+            prior is None
+        ):
+            prior = derived_fuel_fill_amount(goal, tool_outputs)
+        if (
             prior is not None
             and "fillfueltank" in available
             and "fillfueltank" not in executed
@@ -337,7 +422,7 @@ def build_fuel_conversion_plan(
                 PlanStep(
                     "fillFuelTank",
                     {"fuelAmount": amount},
-                    "沿用上一回合换算出的加仑数加注",
+                    "按总油量目标/到目的地最小油量推算加注",
                 )
             )
         return steps

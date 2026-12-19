@@ -34325,7 +34325,9 @@
     "tileSchedule": "本日の定期",
     "tileFailed": "直近 24 時間の失敗",
     "tileAria": "{label}：{value}、見る",
-    "sectionAria": "本日の総勘定"
+    "sectionAria": "本日の総勘定",
+    "guestSubtitle": "ログインすると実行中、承認待ち、本日の予定、過去24時間の失敗を確認できます。",
+    "guestTileAria": "ログインして{label}を表示"
   },
   "masterStatusBar": {
     "loadingTip": "タスク状態を読み込み中です。少々お待ちください",

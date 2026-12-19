@@ -144,7 +144,7 @@ def test_trim_post_write_readonly_keeps_explicit_verify() -> None:
     trimmed = trim_post_write_readonly(
         calls, "Create backup and copy files", {"mkdir", "cp"}
     )
-    assert [call.name for call in trimmed] == ["mkdir", "cp"]
+    assert [call.name for call in trimmed] == ["mkdir", "cp", "cd"]
     kept = trim_post_write_readonly(
         calls, "Create backup, copy files, then list the folder", {"mkdir", "cp"}
     )
@@ -155,7 +155,7 @@ def test_trim_post_write_readonly_keeps_explicit_verify() -> None:
         "After identifying them, copy the images and text files into backup_tests",
         {"mkdir", "cp"},
     )
-    assert [call.name for call in trimmed2] == ["mkdir", "cp"]
+    assert [call.name for call in trimmed2] == ["mkdir", "cp", "cd"]
     # 写已经发生在上一轮迭代：后续再 cd/ls 也要丢掉，避免跨迭代带偏 cwd。
     later = trim_post_write_readonly(
         calls[2:],

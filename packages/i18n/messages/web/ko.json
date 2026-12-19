@@ -34324,7 +34324,9 @@
     "tileSchedule": "오늘 예약",
     "tileFailed": "최근 24시간 실패",
     "tileAria": "{label}: {value}, 보기",
-    "sectionAria": "오늘 총괄"
+    "sectionAria": "오늘 총괄",
+    "guestSubtitle": "로그인하면 실행 중, 승인 대기, 오늘 예약, 최근 24시간 실패를 확인할 수 있습니다.",
+    "guestTileAria": "로그인 후 {label} 보기"
   },
   "masterStatusBar": {
     "loadingTip": "작업 상태를 읽는 중입니다. 잠시만 기다려 주세요",

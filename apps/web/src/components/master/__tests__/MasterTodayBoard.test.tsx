@@ -31,8 +31,12 @@ vi.mock('@/hooks/use-master-pending-count', () => ({
   useMasterPendingCount: vi.fn(),
   refreshMasterPendingCount: vi.fn(),
 }))
-vi.mock('@/lib/auth-poll-guard', () => ({ isPollingLoggedIn: () => true }))
+vi.mock('@/lib/auth-poll-guard', () => ({ isPollingLoggedIn: () => authState.loggedIn }))
+vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
 
+const authState = vi.hoisted(() => ({ loggedIn: true }))
+
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { refreshMasterPendingCount, useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { MasterTodayBoard, countTodaySchedules } from '../MasterTodayBoard'
@@ -54,6 +58,8 @@ const todayIso = noon.toISOString()
 const tomorrowIso = new Date(noon.getTime() + 24 * 60 * 60 * 1000).toISOString()
 
 beforeEach(() => {
+  authState.loggedIn = true
+  vi.mocked(openLoginDialogOnce).mockClear()
   vi.mocked(useMasterRunPulse).mockReturnValue({
     active: 3,
     failed: 4,
@@ -184,5 +190,29 @@ describe('MasterTodayBoard', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     expect(refreshMasterRunPulse).toHaveBeenCalled()
     expect(refreshMasterPendingCount).toHaveBeenCalled()
+  })
+
+  it('游客不读接口、不显示刷新键，四格改为登录引导', () => {
+    authState.loggedIn = false
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: null,
+      failed: null,
+      items: [],
+      unavailable: true,
+      settled: true,
+      guest: true,
+    })
+    render(<MasterTodayBoard />)
+
+    expect(screen.getByText('登录后查看在跑、待确认、今日定时与近 24 小时失败。')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '刷新今日总账' })).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: '登录后查看在跑' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '登录后查看近 24 小时失败' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '登录后查看待确认' }))
+    expect(vi.mocked(openLoginDialogOnce)).toHaveBeenCalledWith('/master')
   })
 })

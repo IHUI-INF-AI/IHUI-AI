@@ -166,13 +166,42 @@ export const ENTERPRISE_WECHAT_CONFIG: ThirdPartyPlatformConfig = {
 }
 
 /**
+ * 微信开放平台网站应用的注册回调域是 `aizhs.top`(2026-12-19 以 qrconnect 端点实测:
+ * 仅 `https://aizhs.top/callback?platform=wechat` 通过校验,www/bsm/fast/localhost 均被拒)。
+ * 生产构建机曾把开发用的 localhost 回调烤进客户端 chunk,导致扫码 iframe 报
+ * "redirect_uri 参数错误";非本机 origin 一律纠偏到该已登记地址。
+ */
+const WECHAT_PROD_REDIRECT_URI = 'https://aizhs.top/callback?platform=wechat'
+
+function isLoopbackHttpUrl(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase()
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]'
+  } catch {
+    return false
+  }
+}
+
+/** 解析微信扫码 redirect_uri:本机开发保留 localhost,线上拒绝把 localhost 回调发给微信。 */
+export function resolveWechatRedirectUri(configured: string, origin: string): string {
+  const nonLocalOrigin = Boolean(origin) && !isLoopbackHttpUrl(origin)
+  if (nonLocalOrigin && (!configured || isLoopbackHttpUrl(configured))) {
+    return WECHAT_PROD_REDIRECT_URI
+  }
+  return configured || `${origin}/callback?platform=wechat`
+}
+
+/**
  * 微信登录配置
  * 官方文档: https://open.weixin.qq.com/cgi-bin/showdocument?action=dir_list&t=resource/res_list&verify=1&id=open1419316505
  */
 export const WECHAT_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_WECHAT_ENABLED', true),
   appId: getEnv('NEXT_PUBLIC_WECHAT_APP_ID'),
-  redirectUri: getEnv('NEXT_PUBLIC_WECHAT_REDIRECT_URI', `${getOrigin()}/callback?platform=wechat`),
+  redirectUri: resolveWechatRedirectUri(
+    getEnv('NEXT_PUBLIC_WECHAT_REDIRECT_URI'),
+    getOrigin(),
+  ),
   scope: getEnv('NEXT_PUBLIC_WECHAT_SCOPE', 'snsapi_login'),
   proxyPath: '/api/auth/wechat/mini/login',
   authUrl: 'https://open.weixin.qq.com/connect/qrconnect',

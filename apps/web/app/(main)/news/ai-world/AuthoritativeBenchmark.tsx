@@ -9,7 +9,7 @@ import { Activity, BarChart3, Globe2, Layers, RefreshCw, Sparkles, Trophy, Users
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import raw from '@/data/authoritative-leaderboard.json'
 import { apiOrThrow } from '@/lib/api'
-import { MetricCard, formatTokens, type Data } from './benchmark-shared'
+import { formatTokens, MetricCard, type Data } from './benchmark-shared'
 import {
   AaTable,
   BoardsTable,

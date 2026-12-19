@@ -45,7 +45,26 @@ export const PUBLIC_PATHS = new Set<string>([
   // 而它内部的「我的额度卡册」等登录专属请求匿名时必然 401 —— 不登记在这里，
   // 访客一进页面就被全局 401 钩子弹登录框，等于把公开页做成拦注册页（2026-12-01 实测）。
   '/free-ai',
+  // 资讯频道整族对匿名开放(列表/详情/分类/公告/技术文章等),遗留的 login_redirect
+  // cookie 不得把访客第一次进资讯页就弹成登录墙(2026-12-19 实测回归)。
+  '/news',
 ])
+
+/**
+ * 公开路径前缀(含其下所有子路径)。
+ * 资讯频道的详情页、分类页、分享页等都在 `/news/` 之下,统一按公开区处理。
+ */
+export const PUBLIC_PATH_PREFIXES = ['/news'] as const
+
+/**
+ * 挂在公开前缀下、但仍需要登录的编辑/个人页:不得因为前缀公开而被放行。
+ */
+const PROTECTED_PATHS_UNDER_PUBLIC_PREFIX = [
+  '/news/articles/edit',
+  '/news/ai-world/create',
+  '/news/ai-world/edit',
+  '/news/ai-world/favorites',
+] as const
 
 /**
  * 判断路径是否为公开路径(不需要登录即可访问)。
@@ -55,7 +74,15 @@ export function isPublicPath(path: string): boolean {
   if (!path) return true
   // 取 path 部分(去掉 query/hash),因为白名单只匹配 path
   const pathOnly = path.split('?')[0]?.split('#')[0] ?? ''
-  return PUBLIC_PATHS.has(pathOnly)
+  if (PUBLIC_PATHS.has(pathOnly)) return true
+  for (const prefix of PUBLIC_PATH_PREFIXES) {
+    if (pathOnly !== prefix && !pathOnly.startsWith(`${prefix}/`)) continue
+    const isProtected = PROTECTED_PATHS_UNDER_PUBLIC_PREFIX.some(
+      (p) => pathOnly === p || pathOnly.startsWith(`${p}/`),
+    )
+    return !isProtected
+  }
+  return false
 }
 
 /**
