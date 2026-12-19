@@ -83,11 +83,12 @@ const ROUTES = [
   '/following',
   '/ranking',
   '/playground',
+  '/agent-canvas',
 ]
 // 第五轮：把站点其余 327 条可直出页一并纳入（清单与单包构建器共用同一份文件）。
 const EXTRA_ROUTE_FILE = join(HERE, 'edge-bundle-app-routes.json')
 const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE) ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8')) : []
-const ALL_ROUTES = Array.from(new Set([...ROUTES, ...EXTRA_ROUTES])).filter((r) => r !== '/agent-canvas')
+const ALL_ROUTES = Array.from(new Set([...ROUTES, ...EXTRA_ROUTES]))
 // 全局壳/AI 侧栏/模型选择器/用户菜单常驻组件会取词的小命名空间，统一保留避免首屏缺词。
 const GLOBAL_APP_NS = ['ai', 'models', 'user', 'llmSettings']
 
