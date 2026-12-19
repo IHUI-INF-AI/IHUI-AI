@@ -10,9 +10,79 @@ import { useTheme } from 'next-themes'
 import { Loader2 } from 'lucide-react'
 import type { EChartsOption } from 'echarts'
 import { cn } from '@/lib/utils'
-import { chartText } from '@ihui/design-tokens'
+import { chartText, TYPE_STEPS } from '@ihui/design-tokens'
+import {
+  TOOLTIP_MOTION_DURATION_MS,
+  TOOLTIP_PADDING_X_PX,
+  TOOLTIP_PADDING_Y_PX,
+} from '@ihui/shared/ui/tooltip-spec'
 
 const ReactECharts = dynamic(() => import('echarts-for-react'), { ssr: false })
+
+/**
+ * ECharts 悬停提示气泡统一皮肤(与全站 Tooltip 单源同档:popover 底、强档中性描边、
+ * 6px 圆角、12/6 内边距、12/16 字号行高、md 投影、200ms 统一缓动)。
+ *
+ * ECharts 把 tooltip 渲染在 DOM 里内联样式上,但 canvas 侧取不到计算色;
+ * 这里直接写 CSS 变量(`var(--color-popover)` 等),浏览器会按当前明暗/自定义主题解析,
+ * 同时保留各调用方的 trigger / formatter / axisPointer 等业务配置。
+ * 额外样式写在 extraCssText 末尾:压过 ECharts 自动追加的 nearPointColor 边框、
+ * 固定 0.23/1/0.32/1 缓动和默认投影。
+ */
+const CHART_TOOLTIP_EXTRA_CSS = [
+  'border-radius: var(--radius-md)',
+  'border-color: var(--color-line-container-strong)',
+  'box-shadow: var(--shadow-elevation-md)',
+  'font-family: inherit',
+  'transition-timing-function: var(--ease-unified)',
+].join('; ')
+
+function unifyTooltipConfig<T extends Record<string, unknown>>(tooltip: T): T {
+  const textStyle =
+    tooltip.textStyle && typeof tooltip.textStyle === 'object'
+      ? (tooltip.textStyle as Record<string, unknown>)
+      : {}
+  return {
+    ...tooltip,
+    backgroundColor: 'var(--color-popover)',
+    borderColor: 'var(--color-line-container-strong)',
+    borderWidth: 1,
+    padding: [TOOLTIP_PADDING_Y_PX, TOOLTIP_PADDING_X_PX],
+    shadowBlur: 0,
+    shadowOffsetX: 0,
+    shadowOffsetY: 0,
+    shadowColor: 'transparent',
+    textStyle: {
+      ...textStyle,
+      color: 'var(--color-popover-foreground)',
+      fontSize: TYPE_STEPS.label.size,
+      lineHeight: TYPE_STEPS.label.lineHeight,
+    },
+    extraCssText: CHART_TOOLTIP_EXTRA_CSS,
+    transitionDuration: TOOLTIP_MOTION_DURATION_MS / 1000,
+    className: 'ihui-chart-tip',
+  } as T
+}
+
+/** 给已声明 tooltip 的 ECharts option 套全站统一提示气泡皮肤;未声明 tooltip 的图保持原样。 */
+export function applyUnifiedChartTip(option: EChartsOption): EChartsOption {
+  if (option.tooltip === null || option.tooltip === undefined) return option
+  if (Array.isArray(option.tooltip)) {
+    return {
+      ...option,
+      tooltip: option.tooltip.map((item) =>
+        item && typeof item === 'object'
+          ? unifyTooltipConfig(item as unknown as Record<string, unknown>)
+          : item,
+      ),
+    } as EChartsOption
+  }
+  if (typeof option.tooltip !== 'object') return option
+  return {
+    ...option,
+    tooltip: unifyTooltipConfig(option.tooltip as unknown as Record<string, unknown>),
+  } as EChartsOption
+}
 
 export interface EChartProps {
   option: EChartsOption
@@ -60,11 +130,12 @@ export function EChart({
   }, [loading])
 
   const themedOption = React.useMemo<EChartsOption>(
-    () => ({
-      backgroundColor: 'transparent',
-      textStyle: isDark ? { color: textColor } : undefined,
-      ...option,
-    }),
+    () =>
+      applyUnifiedChartTip({
+        backgroundColor: 'transparent',
+        textStyle: isDark ? { color: textColor } : undefined,
+        ...option,
+      }),
     [option, isDark, textColor],
   )
 

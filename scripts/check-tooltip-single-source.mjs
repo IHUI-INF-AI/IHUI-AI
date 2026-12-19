@@ -24,6 +24,11 @@
  *   T4 禁止在 apps/web、packages/ui-react、apps/extension 新增第二个 *tooltip* 组件文件
  *   T5 禁止在非唯一实现文件内再声明名为 Tooltip 的本地组件(典型:为绕开统一实现
  *      手写 function Tooltip(...) 的悬浮气泡;一律改用 @ihui/ui-react/tooltip)
+ *   T6 Recharts 的 Tooltip 必须经唯一薄壳 apps/web/src/components/charts/ChartTip.tsx
+ *      (直接 import { Tooltip } from 'recharts' 会落成 Recharts 默认皮肤,与全站不一致)
+ *   T7 ECharts 实例必须经唯一包装 apps/web/src/components/charts/EChart.tsx
+ *      (绕开它会丢掉统一提示皮肤;禁止直接 import 'echarts-for-react')
+ *   T8 禁止在 JSX 中写 SVG 原生 <title>(浏览器原生提示,样式不统一;改用统一 <Tooltip>)
  * 原生 HTML title 提示窗由 scripts/check-native-title-tooltip.mjs 另门看管。
  *
  * 取材纪律:--staged 判索引面(pre-commit)、默认判 HEAD、--worktree 仅本地人工自检。
@@ -52,6 +57,12 @@ const SURFACE_RE = /\bTOOLTIP_SURFACE_CLASS\b/
 const EXEMPT_RE = /tooltip-exempt:\s*\S+/
 const SHIM_RE = /export\s*\{[^}]*\bTooltip\b[^}]*\}\s*from\s*['"]@ihui\/ui-react\/tooltip['"]/
 const INLINE_TOOLTIP_DECL_RE = /\b(?:function|const|let|var)\s+Tooltip\b/
+const CHART_TIP = 'apps/web/src/components/charts/ChartTip.tsx'
+const ECHART_WRAPPER = 'apps/web/src/components/charts/EChart.tsx'
+const RECHARTS_TOOLTIP_IMPORT_RE = /import\s*\{[^}]*\bTooltip\b[^}]*\}\s*from\s*['"]recharts['"]/
+const ECHARTS_REACT_IMPORT_RE =
+  /from\s*['"]echarts-for-react['"]|require\(\s*['"]echarts-for-react['"]\s*\)|import\(\s*['"]echarts-for-react['"]\s*\)/
+const NATIVE_SVG_TITLE_RE = /^<title(?:\s|>)/
 
 function git(args) {
   return execFileSync('git', args, {
@@ -133,6 +144,41 @@ function inlineTooltipProblems(src, file) {
   ]
 }
 
+function rechartsTooltipProblems(src, file) {
+  if (file === CHART_TIP) return []
+  return RECHARTS_TOOLTIP_IMPORT_RE.test(stripLineComments(src))
+    ? [
+        '直接从 recharts 导入 Tooltip(默认皮肤不进统一规范):改用 apps/web/src/components/charts/ChartTip.tsx',
+      ]
+    : []
+}
+
+function echartsReactProblems(src, file) {
+  if (file === ECHART_WRAPPER) return []
+  return ECHARTS_REACT_IMPORT_RE.test(stripLineComments(src))
+    ? [
+        '绕过统一 EChart 包装直接引入 echarts-for-react(会丢失统一提示气泡皮肤):改用 @/components/charts/EChart',
+      ]
+    : []
+}
+
+function nativeSvgTitleProblems(src, file = 'x.tsx') {
+  // 只在 JSX 文件里判:route.ts 等字符串里拼的 XML/HTML 文档标题不是 hover 提示
+  if (!/\.(tsx|jsx)$/.test(file)) return []
+  const hits = []
+  const lines = src.split(/\r?\n/)
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim()
+    if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*'))
+      continue
+    if (trimmed.includes('${')) continue // 模板字符串里的 HTML 文档标题(打印模板等),不是 JSX hover 提示
+    if (NATIVE_SVG_TITLE_RE.test(trimmed)) {
+      hits.push('JSX 中使用了 SVG 原生 <title>(浏览器原生提示):改用统一 <Tooltip> 包裹 SVG 图形')
+    }
+  }
+  return hits
+}
+
 // ─── 自检 ─────────────────────────────────────────────────────
 function selfTest() {
   const cases = [
@@ -184,6 +230,39 @@ function selfTest() {
         'apps/web/x.tsx',
       ).length === 0,
     ],
+    [
+      'T6 反例:直接从 recharts 导入 Tooltip',
+      rechartsTooltipProblems("import { BarChart, Tooltip } from 'recharts'", 'apps/web/x.tsx')
+        .length > 0,
+    ],
+    [
+      'T6 正例:统一薄壳 ChartTip 内部可导入',
+      rechartsTooltipProblems("import { Tooltip as RechartsTooltip } from 'recharts'", CHART_TIP)
+        .length === 0,
+    ],
+    [
+      'T7 反例:绕过 EChart 直接引入 echarts-for-react',
+      echartsReactProblems(
+        "const ReactECharts = dynamic(() => import('echarts-for-react'))",
+        'apps/web/x.tsx',
+      ).length > 0,
+    ],
+    [
+      'T7 正例:统一包装 EChart 内部可导入',
+      echartsReactProblems(
+        "const ReactECharts = dynamic(() => import('echarts-for-react'))",
+        ECHART_WRAPPER,
+      ).length === 0,
+    ],
+    [
+      'T8 反例:JSX 中 SVG 原生 <title>',
+      nativeSvgTitleProblems('  <title>{label}</title>', 'apps/web/x.tsx').length > 0,
+    ],
+    [
+      'T8 正例:打印模板字符串里的 HTML title 不算',
+      nativeSvgTitleProblems('  <title>${escapeHtml(cert.name)}</title>', 'apps/web/x.tsx')
+        .length === 0,
+    ],
   ]
   let failed = 0
   for (const [name, ok] of cases) {
@@ -234,7 +313,7 @@ function listCandidateFiles() {
       'grep',
       '-l',
       '-E',
-      'role[[:space:]]*=[[:space:]]*["\x27]tooltip["\x27]|@radix-ui/react-tooltip|TOOLTIP_SURFACE_CLASS|tooltip-exempt:|(function|const|let|var)[[:space:]]+Tooltip',
+      'role[[:space:]]*=[[:space:]]*["\x27]tooltip["\x27]|@radix-ui/react-tooltip|TOOLTIP_SURFACE_CLASS|tooltip-exempt:|(function|const|let|var)[[:space:]]+Tooltip|from[[:space:]]*[{][^}]*recharts|echarts-for-react',
       'HEAD',
       '--',
       ...SCAN_ROOTS,
@@ -291,6 +370,9 @@ for (const file of files) {
   }
   for (const detail of handwrittenProblems(src, file)) add('T3', file, detail)
   for (const detail of inlineTooltipProblems(src, file)) add('T5', file, detail)
+  for (const detail of rechartsTooltipProblems(src, file)) add('T6', file, detail)
+  for (const detail of echartsReactProblems(src, file)) add('T7', file, detail)
+  for (const detail of nativeSvgTitleProblems(src, file)) add('T8', file, detail)
 }
 
 // ─── 报告 ─────────────────────────────────────────────────────
@@ -308,7 +390,7 @@ for (const v of violations) {
 }
 if (REPORT) process.exit(0)
 console.error(
-  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>',
+  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

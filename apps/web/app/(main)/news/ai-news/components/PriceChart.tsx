@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CHART_BLUE, CHART_ORANGE, rnRadius, TYPE_STEPS } from '@ihui/design-tokens'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
+import { Tooltip } from '@/components/feedback'
 import { parseNumeric } from './text-utils'
 
 interface Props {
@@ -101,32 +102,40 @@ export function PriceChart({ entries }: Props) {
         return (
           <g key={i}>
             {inH > 0 ? (
-              <rect
-                x={gx}
-                y={PAD_T + plotH - inH}
-                width={BAR_W}
-                height={inH}
-                fill={CHART_BLUE}
-                rx={rnRadius.xs}
+              <Tooltip
+                content={
+                  d.inputRaw !== null
+                    ? t('priceChart.inputPrice', { name: d.name, price: d.inputRaw })
+                    : null
+                }
               >
-                {d.inputRaw !== null ? (
-                  <title>{t('priceChart.inputPrice', { name: d.name, price: d.inputRaw })}</title>
-                ) : null}
-              </rect>
+                <rect
+                  x={gx}
+                  y={PAD_T + plotH - inH}
+                  width={BAR_W}
+                  height={inH}
+                  fill={CHART_BLUE}
+                  rx={rnRadius.xs}
+                />
+              </Tooltip>
             ) : null}
             {outH > 0 ? (
-              <rect
-                x={gx + BAR_W + BAR_GAP}
-                y={PAD_T + plotH - outH}
-                width={BAR_W}
-                height={outH}
-                fill={CHART_ORANGE}
-                rx={rnRadius.xs}
+              <Tooltip
+                content={
+                  d.outputRaw !== null
+                    ? t('priceChart.outputPrice', { name: d.name, price: d.outputRaw })
+                    : null
+                }
               >
-                {d.outputRaw !== null ? (
-                  <title>{t('priceChart.outputPrice', { name: d.name, price: d.outputRaw })}</title>
-                ) : null}
-              </rect>
+                <rect
+                  x={gx + BAR_W + BAR_GAP}
+                  y={PAD_T + plotH - outH}
+                  width={BAR_W}
+                  height={outH}
+                  fill={CHART_ORANGE}
+                  rx={rnRadius.xs}
+                />
+              </Tooltip>
             ) : null}
             <text
               x={gx + BAR_W + BAR_GAP / 2}

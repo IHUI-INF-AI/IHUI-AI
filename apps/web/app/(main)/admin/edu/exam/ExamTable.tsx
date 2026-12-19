@@ -90,11 +90,16 @@ export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePend
       render: (p) => (
         <>
           <div className="flex items-center justify-end gap-1">
-            <Button asChild variant="ghost" size="sm" title={t('questionsTitle')}>
-              <Link href={`/admin/edu/exam/questions?paperId=${p.id}`}>
-                <ListChecks className="h-4 w-4" />
-              </Link>
-            </Button>
+            <Tooltip content={t('questionsTitle')}>
+              <Button asChild variant="ghost" size="sm">
+                <Link
+                  href={`/admin/edu/exam/questions?paperId=${p.id}`}
+                  aria-label={t('questionsTitle')}
+                >
+                  <ListChecks className="h-4 w-4" />
+                </Link>
+              </Button>
+            </Tooltip>
             <Tooltip content={t('editTitle')}>
               <Button variant="ghost" size="sm" onClick={() => onEdit(p)}>
                 <Edit className="h-4 w-4" />

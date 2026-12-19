@@ -10,6 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Ban, Play, Loader2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { getAllSubagentDispatches } from '@ihui/api-client'
 import {
   fetchDispatchDag,
@@ -144,9 +145,11 @@ export default function SubagentDetailClient() {
         <CardHeader className="p-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">
-              <CardTitle className="truncate text-base" title={dispatch?.goal ?? t('dispatchTitle', { id })}>
-                {dispatch?.goal ?? t('dispatchTitle', { id })}
-              </CardTitle>
+              <Tooltip content={dispatch?.goal ?? t('dispatchTitle', { id })}>
+                <CardTitle className="truncate text-base">
+                  {dispatch?.goal ?? t('dispatchTitle', { id })}
+                </CardTitle>
+              </Tooltip>
               <p className="text-label text-muted-foreground">ID: {id}</p>
             </div>
             {dispatch && (

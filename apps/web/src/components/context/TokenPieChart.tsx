@@ -7,6 +7,7 @@
 import type { TokenDistribution } from '@ihui/shared/context/index'
 import { CHART_INDIGO } from '@ihui/design-tokens'
 import { useTranslations } from 'next-intl'
+import { Tooltip } from '@/components/feedback'
 
 /** 5 类源的颜色映射(与 CONTEXT_TYPE_COLORS 共用色板) */
 export const TOKEN_COLORS = {
@@ -85,17 +86,14 @@ export function TokenPieChart({ distribution, size = 220 }: TokenPieChartProps) 
           <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--muted)" strokeWidth={2} />
         ) : (
           paths.map((p) => (
-            <path
-              key={p.key}
-              d={p.d}
-              style={{ fill: TOKEN_COLORS[p.key] }}
-              stroke="var(--card)"
-              strokeWidth={1.5}
-            >
-              <title>
-                {t(TOKEN_LABEL_KEYS[p.key])}: {p.value} tokens
-              </title>
-            </path>
+            <Tooltip key={p.key} content={`${t(TOKEN_LABEL_KEYS[p.key])}: ${p.value} tokens`}>
+              <path
+                d={p.d}
+                style={{ fill: TOKEN_COLORS[p.key] }}
+                stroke="var(--card)"
+                strokeWidth={1.5}
+              />
+            </Tooltip>
           ))
         )}
         <circle cx={cx} cy={cy} r={r * 0.55} fill="var(--card)" />

@@ -13,6 +13,8 @@ import { QrCodeScreen } from '@ihui/rn-app/pilot'
 import { QRCodeSVG } from 'qrcode.react'
 
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
+import { shareOnWeb } from '@/lib/share'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTheme } from '@/hooks/use-theme'
@@ -48,15 +50,16 @@ function QrPlaceholder({ content }: { content: string }) {
   }
 
   return (
-    <QRCodeSVG
-      value={value}
-      size={224}
-      level="M"
-      marginSize={3}
-      bgColor="#ffffff"
-      fgColor="#111111"
-      title="邀请二维码"
-    />
+    <span role="img" aria-label="邀请二维码" className="inline-block">
+      <QRCodeSVG
+        value={value}
+        size={224}
+        level="M"
+        marginSize={3}
+        bgColor="#ffffff"
+        fgColor="#111111"
+      />
+    </span>
   )
 }
 
@@ -90,23 +93,17 @@ export default function QrCodePage(): React.JSX.Element {
     const absoluteUrl = /^https?:\/\//i.test(url)
       ? url
       : `${window.location.origin}${url.startsWith('/') ? '' : '/'}${url}`
-    try {
-      await navigator.clipboard.writeText(absoluteUrl)
-      toast.success(t('copied'))
-    } catch {
-      toast.error(t('copyFailed'))
-    }
+    await shareOnWeb(
+      { url: absoluteUrl },
+      { copiedMessage: t('copied'), failedMessage: t('copyFailed') },
+    )
   }
 
   const onCopyCode = async () => {
     const code = data?.inviteCode
     if (!code) return
-    try {
-      await navigator.clipboard.writeText(code)
-      toast.success(t('codeCopied'))
-    } catch {
-      toast.error(t('copyFailed'))
-    }
+    if (await copyTextToClipboard(code)) toast.success(t('codeCopied'))
+    else toast.error(t('copyFailed'))
   }
 
   if (!allow) {

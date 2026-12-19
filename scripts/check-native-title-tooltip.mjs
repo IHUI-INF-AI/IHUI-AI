@@ -13,20 +13,23 @@
  * HTML title 属性(浏览器默认样式:无 border、无动画、字体/颜色与项目不一致、
  * 延迟 1s+ 才显示)。
  *
- * 违规模式:HTML 元素或 <Button> 上的 title= prop 用于 hover 提示
- *   - <button title="..."> / <Button title="...">
+ * 违规模式:HTML 元素或会把 title 透传到 DOM 的封装组件上的 title= prop 用于 hover 提示
+ *   - <button title="..."> / <Button title="..."> / <button asChild title="...">
  *   - <td title="..."> / <div title="..."> / <span title="..."> / <p title="..."> / <a title="...">
  *   - <img title="..."> / <svg title="...">
+ *   - 会把 title 透传成浏览器原生提示的封装:TapTarget / Button(含 asChild) / MasterButton /
+ *     CloseButton / Badge / Link(next/link) / QRCodeSVG(SVG <title>)
  *
  * 豁免(不视为违规):
  *   1. component 自己的 prop(非 HTML title):<Modal title=...> / <Alert title=...> /
  *      <StatCard title=...> / <ToolHeader title=...> / <Section title=...> /
  *      <ResultGroup title=...> / <Empty title=...> / <Card title=...> / <Accordion title=...> /
  *      <Drawer title=...> / <ConfirmDialog title=...> / <Toast title=...> 等
- *   2. <Button asChild title=...>:asChild 透传给子元素,Tooltip 包裹会破坏布局(后续由专门规则处理)
- *   3. iframe title=...:a11y 必需(WCAG)
- *   4. <html title=...> / <head title=...> / <Document title=...>:SEO 元数据
- *   5. 装饰元素 alt + title 共存(img alt 已有 fallback,title 重复无意义但不算违规)
+ *   2. iframe title=...:a11y 必需(WCAG)
+ *   3. <html title=...> / <head title=...> / <Document title=...>:SEO 元数据
+ *   4. 装饰元素 alt + title 共存(img alt 已有 fallback,title 重复无意义但不算违规)
+ *
+ * 注意:<Button asChild title> 同样会把 title 落到内层 DOM 生成浏览器原生提示,不再豁免。
  *
  * 用法:
  *   node scripts/check-native-title-tooltip.mjs --staged   (pre-commit, 新增违规则 exit 1)
@@ -98,9 +101,6 @@ const COMPONENT_TITLE_EXEMPT = new Set([
   'ResultGroup',
   'Empty',
   'Card',
-  'CardHeader',
-  'CardTitle',
-  'CardDescription',
   'Accordion',
   'AccordionItem',
   'Drawer',
@@ -139,38 +139,42 @@ const COMPONENT_TITLE_EXEMPT = new Set([
   'IframeWrapper',
 ])
 
-/** HTML 原生元素 + 项目 Button 组件,凡是 title= 都视为违规 */
+/** HTML 原生元素 + 会把 title 透传到 DOM 的项目组件,凡是 title= 都视为违规 */
 const HTML_ELEMENTS_WITH_TITLE =
-  /^(button|Button|td|div|span|p|a|img|svg|label|input|textarea|select|option|li|h[1-6]|form|fieldset|legend|table|thead|tbody|tfoot|tr|th|caption|dl|dt|dd|nav|header|footer|main|section|article|aside|figure|figcaption|video|audio|source|track|canvas|iframe|embed|object|param|map|area|details|summary|dialog|progress|meter|time|mark|abbr|address|cite|blockquote|q|pre|code|kbd|samp|var|wbr|bdi|bdo|dfn|ruby|rt|rp|b|strong|i|em|u|s|strike|del|ins|sub|sup|small|big|font|basefont|center|tt|marquee|blink|nobr|spacer|multicol|layer|ilayer|nolayer|bgsound)$/
+  /^(button|Button|TapTarget|MasterButton|CloseButton|Badge|Link|QRCodeSVG|CardTitle|CardDescription|CardHeader|CardContent|CardFooter|TableCell|TableRow|TableHead|TableHeader|TableBody|td|div|span|p|a|img|svg|label|input|textarea|select|option|li|h[1-6]|form|fieldset|legend|table|thead|tbody|tfoot|tr|th|caption|dl|dt|dd|nav|header|footer|main|section|article|aside|figure|figcaption|video|audio|source|track|canvas|iframe|embed|object|param|map|area|details|summary|dialog|progress|meter|time|mark|abbr|address|cite|blockquote|q|pre|code|kbd|samp|var|wbr|bdi|bdo|dfn|ruby|rt|rp|b|strong|i|em|u|s|strike|del|ins|sub|sup|small|big|font|basefont|center|tt|marquee|blink|nobr|spacer|multicol|layer|ilayer|nolayer|bgsound)$/
 
 /**
  * 违规判定 — 返回 true 表示该行违规(应使用 Tooltip 替代)。
  *
  * @param line  当前行内容
- * @param inJsxTag  当前正在跟踪的未关闭 JSX tag(由调用方维护),如 { tagName, hasAsChild }
+ * @param inJsxTag  当前正在跟踪的未关闭 JSX tag(由调用方维护),如 { tagName }
  *                  undefined 表示当前不在任何未关闭 tag 内
  */
-function isViolation(line, inJsxTag) {
+function isViolation(line, inJsxTag, ctx = {}) {
   const trimmed = line.trim()
 
   // 豁免 0: 注释行
   if (/^\s*(\/\/|\/\*|\*)/.test(trimmed)) return false
 
-  // 豁免 1: <Button asChild title=...>(asChild 透传,不在本守门范围)
-  if (/<Button\b[^>]*\basChild\b[^>]*(?<![\w-])title=/.test(trimmed)) return false
-
-  // 豁免 2: iframe title=...(a11y 必需,WCAG)
+  // 豁免 1: iframe title=...(a11y 必需,WCAG)
   if (/<iframe\b[^>]*(?<![\w-])title=/.test(trimmed)) return false
 
-  // 豁免 3: <Document title=...> / <html title=...> / <head title=...>(SEO 元数据)
+  // 豁免 2: <Document title=...> / <html title=...> / <head title=...>(SEO 元数据)
   if (/<(?:Document|html|head|title)\b[^>]*(?<![\w-])title=/.test(trimmed)) return false
 
-  // 豁免 4: component 自己的 prop(<Modal title=...> 等,即使跨多行)
+  // 特例:名为 Card 的本地 UI 壳(title 是可见面板标题,不是 DOM 属性)允许;
+  // 但从 @ihui/ui-react 导入的 Card 会把 title 透传到 div 变成原生提示,必须拦。
+  // 注意顺序要早于下方 COMPONENT_TITLE_EXEMPT(豁免表里仍有 Card 供本地同名壳用)。
+  if (ctx.importsUiCard) {
+    if (/<Card\b[^>]*(?<![\w-])title=/.test(trimmed)) return true
+    if (inJsxTag && inJsxTag.tagName === 'Card' && /(?<![\w-])title=/.test(trimmed)) return true
+  }
+
+  // 豁免 3: component 自己的 prop(<Modal title=...> 等,即使跨多行)
   if (inJsxTag && COMPONENT_TITLE_EXEMPT.has(inJsxTag.tagName)) return false
 
-  // 违规 1: <Button title=...>(非 asChild,单行)
+  // 违规 1: <Button title=...>(含 asChild,单行)
   if (/<Button\b[^>]*(?<![\w-])title=/.test(trimmed)) {
-    // 已经被豁免 1 排除 asChild,此处直接违规
     return true
   }
 
@@ -195,8 +199,7 @@ function isViolation(line, inJsxTag) {
     if (inJsxTag.tagName === 'iframe' && /(?<![\w-])title=/.test(trimmed)) return false
     if (
       /(?<![\w-])title=/.test(trimmed) &&
-      (inJsxTag.tagName === 'Button' || HTML_ELEMENTS_WITH_TITLE.test(inJsxTag.tagName)) &&
-      !inJsxTag.hasAsChild
+      (inJsxTag.tagName === 'Button' || HTML_ELEMENTS_WITH_TITLE.test(inJsxTag.tagName))
     ) {
       return true
     }
@@ -222,6 +225,7 @@ function scanFile(src) {
   const findings = []
   // 状态:最近一个未关闭的 JSX tag(同时只能跟踪 1 个,简化复杂度)
   let inJsxTag = null
+  const importsUiCard = /import\s*\{[^}]*\bCard\b[^}]*\}\s*from\s*['"]@ihui\/ui-react['"]/.test(src)
 
   for (let idx = 0; idx < lines.length; idx++) {
     const line = lines[idx]
@@ -229,7 +233,7 @@ function scanFile(src) {
     const trimmed = line.trim()
 
     // 1. 检测违规(利用当前 inJsxTag 状态)
-    if (isViolation(line, inJsxTag)) {
+    if (isViolation(line, inJsxTag, { importsUiCard })) {
       const m = line.match(/(?<![\w-])title=/)
       findings.push({
         line: lineNumber,
@@ -323,7 +327,7 @@ console.log(
   `${C.dim}规则: hover 提示必须用项目 <Tooltip>(@/components/feedback), 禁用原生 HTML title 属性${C.reset}`,
 )
 console.log(
-  `${C.dim}豁免: <Modal/Alert/StatCard/...> 等 component 自带 title prop / <Button asChild title> / <iframe title>(a11y)${C.reset}`,
+  `${C.dim}豁免: <Modal/Alert/StatCard/...> 等 component 自带 title prop / <iframe title>(a11y) / 本地语义 Card;Button asChild / TapTarget / MasterButton / CloseButton / Badge / Link / QRCodeSVG / CardTitle / TableCell / @ihui/ui-react Card 的 title 不再豁免${C.reset}`,
 )
 console.log(
   `${C.dim}模式: ${isStaged ? 'staged (新增违规阻塞 commit)' : '全量 (warn-only, exit 0)'}${C.reset}`,

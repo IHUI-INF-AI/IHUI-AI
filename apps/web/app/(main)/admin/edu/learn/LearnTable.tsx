@@ -95,11 +95,16 @@ export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePen
       render: (l) => (
         <>
           <div className="flex items-center justify-end gap-1">
-            <Button asChild variant="ghost" size="sm" title={t('chapters')}>
-              <Link href={`/admin/edu/course/chapters?lessonId=${l.id}`}>
-                <ListOrdered className="h-4 w-4" />
-              </Link>
-            </Button>
+            <Tooltip content={t('chapters')}>
+              <Button asChild variant="ghost" size="sm">
+                <Link
+                  href={`/admin/edu/course/chapters?lessonId=${l.id}`}
+                  aria-label={t('chapters')}
+                >
+                  <ListOrdered className="h-4 w-4" />
+                </Link>
+              </Button>
+            </Tooltip>
             <Tooltip content={t('edit')}>
               <Button variant="ghost" size="sm" onClick={() => onEdit(l)}>
                 <Edit className="h-4 w-4" />

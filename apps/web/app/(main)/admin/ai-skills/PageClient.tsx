@@ -4,14 +4,15 @@
 
 'use client'
 
-import { rnRadius, TYPE_STEPS } from '@ihui/design-tokens'
+import { TYPE_STEPS } from '@ihui/design-tokens'
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { BarChart3, CheckCircle2, Clock, Zap, AlertTriangle, ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts'
+import { ChartTip } from '@/components/charts/ChartTip'
 
 import {
   getAiSkillStats,
@@ -175,14 +176,7 @@ export default function AdminAiSkillStatsPage() {
                   stroke="var(--muted-foreground)"
                   allowDecimals={false}
                 />
-                <Tooltip
-                  contentStyle={{
-                    background: 'var(--popover)',
-                    border: '1px solid var(--border)',
-                    borderRadius: rnRadius.md,
-                    fontSize: TYPE_STEPS.label.size,
-                  }}
-                />
+                <ChartTip />
                 <Bar
                   dataKey="calls"
                   fill="var(--primary)"

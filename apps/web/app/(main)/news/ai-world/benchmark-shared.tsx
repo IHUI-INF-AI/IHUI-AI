@@ -1,12 +1,13 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import * as React from 'react'
-import type  { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
+import type { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
+import { Tooltip } from '@/components/feedback'
 
 export type Data = AiWorldAuthoritativeLeaderboard
 
@@ -112,7 +113,11 @@ export function formatDuration(n: number | null | undefined): string | null {
   return n >= 120 ? `${(n / 60).toFixed(1)} 分钟` : `${n.toFixed(1)}s`
 }
 
-export function PriceCell({ row }: { row: { inputPrice?: number | null; outputPrice?: number | null } }) {
+export function PriceCell({
+  row,
+}: {
+  row: { inputPrice?: number | null; outputPrice?: number | null }
+}) {
   const input = formatPrice(row.inputPrice)
   const output = formatPrice(row.outputPrice)
   if (!input && !output) return <span className="text-muted-foreground">—</span>
@@ -137,12 +142,13 @@ export function VendorLogo({ vendor, model }: { vendor: string; model: string })
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- 外链缩略图需保留原始比例,不走固定尺寸优化 */}
-      <img
-        src={brand.src}
-        alt={`${brand.label} logo`}
-        title={`${brand.label} 厂商图标`}
-        className="h-6 w-6 shrink-0 rounded-md bg-white object-contain p-0.5"
-      />
+      <Tooltip content={`${brand.label} 厂商图标`}>
+        <img
+          src={brand.src}
+          alt={`${brand.label} logo`}
+          className="h-6 w-6 shrink-0 rounded-md bg-white object-contain p-0.5"
+        />
+      </Tooltip>
     </>
   )
 }
@@ -177,19 +183,27 @@ export function ModelCell({
   )
 }
 
-export function MetricCard({ label, value, detail }: { label: string; value: string; detail: string }) {
+export function MetricCard({
+  label,
+  value,
+  detail,
+}: {
+  label: string
+  value: string
+  detail: string
+}) {
   return (
     <div className="min-w-0 rounded-lg bg-muted/20 p-2.5">
       <div className="text-badge font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
-      <div className="mt-1 truncate section-title-sm" title={value}>
-        {value}
-      </div>
-      <div className="mt-0.5 truncate text-badge text-muted-foreground" title={detail}>
-        {detail}
-      </div>
+      <Tooltip content={value}>
+        <div className="mt-1 truncate section-title-sm">{value}</div>
+      </Tooltip>
+      <Tooltip content={detail}>
+        <div className="mt-0.5 truncate text-badge text-muted-foreground">{detail}</div>
+      </Tooltip>
     </div>
   )
 }
-
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

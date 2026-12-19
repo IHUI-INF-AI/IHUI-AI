@@ -12,10 +12,10 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
   Legend,
   ResponsiveContainer,
 } from 'recharts'
+import { ChartTip } from '@/components/charts/ChartTip'
 
 // 平台特有:依赖 DOM/SVG(recharts 渲染),仅 web 端消费。
 // 色值一律取 @ihui/design-tokens 的 CHART_* 档(单一色源),组件内禁止十六进制字面量。
@@ -191,7 +191,7 @@ export function AttendanceTrendChart({
             unit="%"
             className="text-label"
           />
-          <Tooltip />
+          <ChartTip />
           <Legend />
           {visibleSegments.map((key) => (
             <Bar

@@ -5,6 +5,7 @@
 'use client'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { formatDateTimeFields } from '@/lib/format'
@@ -70,9 +71,9 @@ export function CompressionStatsTable({ stats, className }: CompressionStatsTabl
               const short = cid.length > 12 ? `${cid.slice(0, 6)}…${cid.slice(-4)}` : cid
               return (
                 <TableRow key={`${r.conversationId}-${i}`}>
-                  <TableCell className="font-mono text-label" title={cid}>
-                    {short}
-                  </TableCell>
+                  <Tooltip content={cid}>
+                    <TableCell className="font-mono text-label">{short}</TableCell>
+                  </Tooltip>
                   <TableCell className="text-label text-muted-foreground">
                     {fmtTime(r.timestamp, locale)}
                   </TableCell>

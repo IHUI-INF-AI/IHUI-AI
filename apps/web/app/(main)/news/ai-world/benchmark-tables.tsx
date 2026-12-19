@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -23,6 +23,7 @@ import {
   Input,
 } from '@ihui/ui-react'
 import { rankBadgeText } from '@ihui/shared'
+import { Tooltip } from '@/components/feedback'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
 import {
   SOURCE_LABEL,
@@ -151,14 +152,17 @@ export function OverallAllTable({ data }: { data: Data }) {
                         const source = row.sources[id]
                         if (!source) return null
                         return (
-                          <span
+                          <Tooltip
                             key={id}
-                            title={`${SOURCE_LABEL[id]} 第 ${source.rank} / ${source.total} 名，百分位 ${source.percentile}`}
-                            className="inline-flex items-center gap-1 rounded bg-muted/50 px-1.5 py-0.5 text-badge text-muted-foreground"
+                            content={`${SOURCE_LABEL[id]} 第 ${source.rank} / ${source.total} 名，百分位 ${source.percentile}`}
                           >
-                            <span className="font-medium text-foreground">{SOURCE_LABEL[id]}</span>
-                            <span className="tabular-nums">{rankBadgeText(source.rank)}</span>
-                          </span>
+                            <span className="inline-flex items-center gap-1 rounded bg-muted/50 px-1.5 py-0.5 text-badge text-muted-foreground">
+                              <span className="font-medium text-foreground">
+                                {SOURCE_LABEL[id]}
+                              </span>
+                              <span className="tabular-nums">{rankBadgeText(source.rank)}</span>
+                            </span>
+                          </Tooltip>
                         )
                       })}
                     </div>
@@ -382,19 +386,17 @@ export function AaTable({ data }: { data: Data }) {
                 {selected.benchmarks?.length ? (
                   <div className="grid grid-cols-1 gap-1.5 min-[640px]:grid-cols-2">
                     {selected.benchmarks.map((b) => (
-                      <div
-                        key={b.key}
-                        className="flex items-center justify-between gap-2 rounded bg-muted/20 px-2 py-1.5"
-                        title={b.key}
-                      >
-                        <span className="truncate text-caption text-muted-foreground">
-                          {b.label}
-                        </span>
-                        <span className="shrink-0 text-caption font-medium tabular-nums">
-                          {b.score.toFixed(1)}
-                          {b.unit === 'percent' ? '%' : ''}
-                        </span>
-                      </div>
+                      <Tooltip key={b.key} content={b.key}>
+                        <div className="flex items-center justify-between gap-2 rounded bg-muted/20 px-2 py-1.5">
+                          <span className="truncate text-caption text-muted-foreground">
+                            {b.label}
+                          </span>
+                          <span className="shrink-0 text-caption font-medium tabular-nums">
+                            {b.score.toFixed(1)}
+                            {b.unit === 'percent' ? '%' : ''}
+                          </span>
+                        </div>
+                      </Tooltip>
                     ))}
                   </div>
                 ) : (
@@ -819,3 +821,4 @@ export function SourcesFooter({ data }: { data: Data }) {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -23,7 +23,8 @@ import {
   BookOpen,
   Trophy,
 } from 'lucide-react'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts'
+import { ChartTip } from '@/components/charts/ChartTip'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
@@ -745,7 +746,7 @@ export default function GradesPage() {
                       <CartesianGrid strokeDasharray="3 3" className="stroke-line-container" />
                       <XAxis dataKey="range" className="text-label" />
                       <YAxis className="text-label" allowDecimals={false} />
-                      <Tooltip />
+                      <ChartTip />
                       <Bar dataKey="count" fill="var(--primary)" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>

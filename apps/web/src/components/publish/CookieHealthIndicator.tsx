@@ -28,7 +28,7 @@ import {
   type CookieHealthLevel,
 } from '@ihui/api-client'
 import { Tooltip } from '@/components/feedback'
-import { TOOLTIP_MOTION_CLASS } from '@ihui/ui-react/tooltip'
+import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import { useToast } from '@/hooks/use-toast'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -177,32 +177,34 @@ export function CookieHealthIndicator({
       )}
       {showButton && (
         <Tooltip content={t('cookieHealth.refresh')}>
-          <TapTarget
-            type="button"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className={cn(
-              'inline-flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50',
-              showBadge && 'ml-1',
-            )}
-            aria-label={t('cookieHealth.refresh')}
-          >
-            {refreshing ? (
-              <Loader2 className="h-2.5 w-2.5 animate-spin" />
-            ) : (
-              <RefreshCw className="h-2.5 w-2.5" />
-            )}
-          </TapTarget>
+          <span className="inline-flex">
+            <TapTarget
+              type="button"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className={cn(
+                'inline-flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50',
+                showBadge && 'ml-1',
+              )}
+              aria-label={t('cookieHealth.refresh')}
+            >
+              {refreshing ? (
+                <Loader2 className="h-2.5 w-2.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-2.5 w-2.5" />
+              )}
+            </TapTarget>
+          </span>
         </Tooltip>
       )}
 
       {hovered && detail && (
         <div
           className={cn(
-            // 富信息悬停详情卡(多行键值,需固定宽度),表面沿用统一气泡同档;
-            // 动效复用全站 Tooltip:200ms 淡入 + 95%→100% 缩放 + 4px 上移,统一缓动。
-            'font-[weight:inherit] pointer-events-none absolute bottom-full left-0 z-50 mb-1 w-48 rounded-md border border-line-container-strong bg-popover p-3 text-label shadow-elevation-md',
+            // 富信息悬停详情卡(多行键值,需固定宽度),表面与动效直接复用全站 Tooltip 单源。
+            'font-[weight:inherit] pointer-events-none absolute bottom-full left-0 z-50 mb-1 w-48',
             TOOLTIP_MOTION_CLASS,
+            TOOLTIP_SURFACE_CLASS,
             'slide-in-from-bottom-1',
           )}
         >

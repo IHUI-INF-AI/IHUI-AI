@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl'
 import { Download, Upload } from 'lucide-react'
 
 import { MasterButton } from './master-button'
+import { Tooltip } from '@/components/feedback'
 import { downloadBlob } from '@/lib/download'
 import { masterApi as api } from './master-api'
 import { describeMasterError } from './master-error-text'
@@ -133,28 +134,34 @@ export function CreatedAgentsTransfer({ ctx }: { ctx: CreatedAgentsCtx }) {
         aria-label={t('import')}
         onChange={(e) => void onImportFile(e)}
       />
-      <MasterButton
-        size="label"
-        type="button"
-        disabled={busy !== '' || chosen.length === 0}
-        onClick={() => void onExport()}
-        className="px-3"
-        title={chosen.length === 0 ? t('exportDisabledHint') : t('exportHint')}
-      >
-        <Download className="h-3.5 w-3.5" />
-        {ctx.selectedCount > 0 ? t('exportSelected', { count: chosen.length }) : t('exportAll')}
-      </MasterButton>
-      <MasterButton
-        size="label"
-        type="button"
-        disabled={busy !== ''}
-        onClick={() => fileRef.current?.click()}
-        className="px-3"
-        title={t('importHint')}
-      >
-        <Upload className="h-3.5 w-3.5" />
-        {busy === 'import' ? t('importing') : t('import')}
-      </MasterButton>
+      <Tooltip content={chosen.length === 0 ? t('exportDisabledHint') : t('exportHint')}>
+        <span className="inline-flex">
+          <MasterButton
+            size="label"
+            type="button"
+            disabled={busy !== '' || chosen.length === 0}
+            onClick={() => void onExport()}
+            className="px-3"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {ctx.selectedCount > 0 ? t('exportSelected', { count: chosen.length }) : t('exportAll')}
+          </MasterButton>
+        </span>
+      </Tooltip>
+      <Tooltip content={t('importHint')}>
+        <span className="inline-flex">
+          <MasterButton
+            size="label"
+            type="button"
+            disabled={busy !== ''}
+            onClick={() => fileRef.current?.click()}
+            className="px-3"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            {busy === 'import' ? t('importing') : t('import')}
+          </MasterButton>
+        </span>
+      </Tooltip>
     </>
   )
 }

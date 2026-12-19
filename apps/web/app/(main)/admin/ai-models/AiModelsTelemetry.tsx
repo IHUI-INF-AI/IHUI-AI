@@ -13,7 +13,6 @@
  * - 每个数字都来自 llm_call_logs 实测:0 就是 0,没有样本的延迟写「—」而不是 0ms,
  *   未归属到配置的流水在调用卡副标题里单独点名,不摊进任何一行。
  */
-import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowUpRight, CircleHelp, RefreshCw, TriangleAlert } from 'lucide-react'
@@ -83,13 +82,11 @@ export function AiModelsTelemetry({
 }: Props) {
   const t = useTranslations('adminAiModels')
   const locale = useLocale()
-  const [hover, setHover] = React.useState<number | null>(null)
 
   const totals = data?.totals
   const realtime = data?.realtime
   const series = data?.series ?? []
   const peak = series.reduce((max, p) => Math.max(max, p.calls), 0)
-  const hovered = hover !== null ? series[hover] : undefined
 
   const errorRate = totals?.errorRate ?? null
   const errorTone =
@@ -320,15 +317,7 @@ export function AiModelsTelemetry({
               <div className="mb-1 flex items-center justify-between gap-3 text-label text-muted-foreground">
                 <span>{t('telemetry.chartTitle')}</span>
                 <span className="truncate tabular-nums">
-                  {hovered
-                    ? t('telemetry.chartHover', {
-                        time: formatSeriesTick(hovered.t, window, locale),
-                        calls: formatNumber(hovered.calls),
-                        tokens: formatCompact(hovered.tokens, locale),
-                      })
-                    : peak > 0
-                      ? t('telemetry.chartPeak', { count: formatNumber(peak) })
-                      : null}
+                  {peak > 0 ? t('telemetry.chartPeak', { count: formatNumber(peak) }) : null}
                 </span>
               </div>
               {totals.calls > 0 ? (
@@ -337,28 +326,31 @@ export function AiModelsTelemetry({
                     className="flex h-9 items-end gap-px"
                     role="img"
                     aria-label={t('telemetry.chartTitle')}
-                    onMouseLeave={() => setHover(null)}
                   >
-                    {series.map((point, index) => (
-                      <div
+                    {series.map((point) => (
+                      <Tooltip
                         key={point.t}
-                        className="flex h-full min-w-0 flex-1 items-end"
-                        onMouseEnter={() => setHover(index)}
+                        content={t('telemetry.chartHover', {
+                          time: formatSeriesTick(point.t, window, locale),
+                          calls: formatNumber(point.calls),
+                          tokens: formatCompact(point.tokens, locale),
+                        })}
                       >
-                        <div
-                          className={cn(
-                            'w-full rounded-xs transition-colors',
-                            point.calls > 0 ? 'bg-primary/55' : 'bg-muted',
-                            hover === index && point.calls > 0 && 'bg-primary',
-                          )}
-                          style={{
-                            height:
-                              point.calls > 0
-                                ? `${Math.max((point.calls / peak) * 100, 6)}%`
-                                : '2px',
-                          }}
-                        />
-                      </div>
+                        <div className="flex h-full min-w-0 flex-1 items-end">
+                          <div
+                            className={cn(
+                              'w-full rounded-xs transition-colors hover:bg-primary',
+                              point.calls > 0 ? 'bg-primary/55' : 'bg-muted',
+                            )}
+                            style={{
+                              height:
+                                point.calls > 0
+                                  ? `${Math.max((point.calls / peak) * 100, 6)}%`
+                                  : '2px',
+                            }}
+                          />
+                        </div>
+                      </Tooltip>
                     ))}
                   </div>
                   <div className="mt-1 flex items-center justify-between text-size-badge tabular-nums text-muted-foreground">

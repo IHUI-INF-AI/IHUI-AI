@@ -25,6 +25,7 @@ import { ArrowLeft, Loader2, Network, Sparkles, Trash2, AlertCircle } from 'luci
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardHeader, CardTitle, CardContent, CardFooter } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
+import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
@@ -308,33 +309,34 @@ export default function KnowledgeGraphPage() {
                     const isHighlighted =
                       highlightId === null || e.id === highlightId || relatedEdgeIds.size > 0
                     return (
-                      <g
+                      <Tooltip
                         key={e.id}
-                        onMouseEnter={() => setHighlightId(e.id)}
-                        onMouseLeave={() => setHighlightId(null)}
-                        className="cursor-pointer"
+                        content={`${e.name} (${e.type}) · ${t('frequencyLabel', { count: e.frequency })}`}
                       >
-                        <circle
-                          cx={pos.x}
-                          cy={pos.y}
-                          r={r}
-                          fill="var(--primary)"
-                          fillOpacity={isHighlighted ? 0.85 : 0.35}
-                          stroke="var(--primary)"
-                          strokeWidth={2}
-                        />
-                        <text
-                          x={pos.x}
-                          y={pos.y + 4}
-                          textAnchor="middle"
-                          className="fill-primary-foreground text-size-label font-medium pointer-events-none"
+                        <g
+                          onMouseEnter={() => setHighlightId(e.id)}
+                          onMouseLeave={() => setHighlightId(null)}
+                          className="cursor-pointer"
                         >
-                          {e.name.length > 6 ? e.name.slice(0, 6) + '…' : e.name}
-                        </text>
-                        <title>
-                          {e.name} ({e.type}) · {t('frequencyLabel', { count: e.frequency })}
-                        </title>
-                      </g>
+                          <circle
+                            cx={pos.x}
+                            cy={pos.y}
+                            r={r}
+                            fill="var(--primary)"
+                            fillOpacity={isHighlighted ? 0.85 : 0.35}
+                            stroke="var(--primary)"
+                            strokeWidth={2}
+                          />
+                          <text
+                            x={pos.x}
+                            y={pos.y + 4}
+                            textAnchor="middle"
+                            className="fill-primary-foreground text-size-label font-medium pointer-events-none"
+                          >
+                            {e.name.length > 6 ? e.name.slice(0, 6) + '…' : e.name}
+                          </text>
+                        </g>
+                      </Tooltip>
                     )
                   })}
                 </svg>

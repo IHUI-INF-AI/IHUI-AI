@@ -16,6 +16,7 @@ import { openWorkspaceFileInIde } from '@/lib/workspace-file-open'
 import { openImageSource } from '@/lib/open-image-source'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { tryFocusArtifactFromLink } from '@/components/media/artifact-turn-badge'
+import { Tooltip } from '@/components/feedback'
 import { UniversalFilePreview } from './markdown-stream-primitives'
 
 // 图片放大容器:点击图片在 WorkPanel 打开(同源);外链在新标签页打开
@@ -186,19 +187,20 @@ export function MarkdownLink({
   const fileTarget = resolveWorkspaceFileTarget(hrefStr, workspacePath)
   if (fileTarget) {
     return (
-      <button
-        type="button"
-        title={fileTarget.path}
-        data-testid="markdown-workspace-file-link"
-        className="mx-0.5 inline-flex items-baseline gap-0.5 text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
-        onClick={(e) => {
-          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
-          if (tryFocusArtifactFromLink(hrefStr)) return
-          openWorkspaceFileInIde(fileTarget.path, fileTarget.line, fileTarget.column)
-        }}
-      >
-        {children}
-      </button>
+      <Tooltip content={fileTarget.path}>
+        <button
+          type="button"
+          data-testid="markdown-workspace-file-link"
+          className="mx-0.5 inline-flex items-baseline gap-0.5 text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+          onClick={(e) => {
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
+            if (tryFocusArtifactFromLink(hrefStr)) return
+            openWorkspaceFileInIde(fileTarget.path, fileTarget.line, fileTarget.column)
+          }}
+        >
+          {children}
+        </button>
+      </Tooltip>
     )
   }
 

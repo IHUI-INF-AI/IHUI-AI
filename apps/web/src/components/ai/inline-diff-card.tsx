@@ -336,14 +336,16 @@ export function InlineDiffCard({
       <CardHeader className="gap-2 p-3">
         <div className="flex w-full items-center gap-2">
           <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <CardTitle className="flex-1 break-all text-label font-medium" title={diffInfo.file_path}>
-            {diffInfo.file_path}
-            {diffInfo.is_new_file && (
-              <span className="ml-1.5 rounded-md bg-blue-500/15 px-1 py-0.5 text-size-badge text-blue-600">
-                {t('changes.newFile')}
-              </span>
-            )}
-          </CardTitle>
+          <Tooltip content={diffInfo.file_path}>
+            <CardTitle className="flex-1 break-all text-label font-medium">
+              {diffInfo.file_path}
+              {diffInfo.is_new_file && (
+                <span className="ml-1.5 rounded-md bg-blue-500/15 px-1 py-0.5 text-size-badge text-blue-600">
+                  {t('changes.newFile')}
+                </span>
+              )}
+            </CardTitle>
+          </Tooltip>
           {/* P3 #30:本文件已有待发送意见数(让用户知道评论已暂存、将随下一条消息发给 AI) */}
           {fileCommentCount > 0 && (
             <span

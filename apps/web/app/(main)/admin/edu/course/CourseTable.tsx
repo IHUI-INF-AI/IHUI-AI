@@ -175,16 +175,26 @@ export function CourseTable({
                 </span>
               </Tooltip>
             </HasPermi>
-            <Button asChild variant="ghost" size="sm" title={t('videoManageTitle')}>
-              <Link href={`/admin/edu/learn/recorded?courseId=${r.id}`}>
-                <Video className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm" title={t('priceManageTitle')}>
-              <Link href={`/admin/edu/course/pay?courseId=${r.id}`}>
-                <CreditCard className="h-4 w-4" />
-              </Link>
-            </Button>
+            <Tooltip content={t('videoManageTitle')}>
+              <Button asChild variant="ghost" size="sm">
+                <Link
+                  href={`/admin/edu/learn/recorded?courseId=${r.id}`}
+                  aria-label={t('videoManageTitle')}
+                >
+                  <Video className="h-4 w-4" />
+                </Link>
+              </Button>
+            </Tooltip>
+            <Tooltip content={t('priceManageTitle')}>
+              <Button asChild variant="ghost" size="sm">
+                <Link
+                  href={`/admin/edu/course/pay?courseId=${r.id}`}
+                  aria-label={t('priceManageTitle')}
+                >
+                  <CreditCard className="h-4 w-4" />
+                </Link>
+              </Button>
+            </Tooltip>
           </div>
         </>
       ),

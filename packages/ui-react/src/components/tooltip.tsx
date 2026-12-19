@@ -48,17 +48,25 @@ const TEXT_CLASS: Record<typeof TOOLTIP_TEXT_TIER, string> = { xs: 'text-xs' }
 const SHADOW_CLASS: Record<typeof TOOLTIP_SHADOW_TIER, string> = { md: 'shadow-elevation-md' }
 
 /**
+ * 提示气泡的统一表面骨架(描边/底色/文字色/圆角/投影)。
+ * 图片卡等富内容需要自定义内边距时只复用这一串,保持与文字气泡的边界、圆角和投影完全同档。
+ */
+const TOOLTIP_SURFACE_CHROME_CLASS = cn(
+  'border border-line-container-strong bg-popover text-popover-foreground',
+  RADIUS_CLASS[TOOLTIP_RADIUS_TIER],
+  SHADOW_CLASS[TOOLTIP_SHADOW_TIER],
+)
+
+/**
  * 提示气泡的统一外观(自全端 tooltip-spec 的取值档映射来的承载类)。
  * 自带外观的 TooltipContent 与需要自绘定位的提示气泡(如 SVG 拓扑图节点、进度条)共用这一串,
  * 保证全站气泡的描边/底色/圆角/内边距/字号/投影完全一致。
  */
 const TOOLTIP_SURFACE_CLASS = cn(
-  'border border-line-container-strong bg-popover text-popover-foreground',
-  RADIUS_CLASS[TOOLTIP_RADIUS_TIER],
+  TOOLTIP_SURFACE_CHROME_CLASS,
   PADDING_X_CLASS[TOOLTIP_PADDING_X_PX],
   PADDING_Y_CLASS[TOOLTIP_PADDING_Y_PX],
   TEXT_CLASS[TOOLTIP_TEXT_TIER],
-  SHADOW_CLASS[TOOLTIP_SHADOW_TIER],
 )
 
 /**
@@ -287,6 +295,7 @@ export {
   TooltipContent,
   TooltipProvider,
   TOOLTIP_SURFACE_CLASS,
+  TOOLTIP_SURFACE_CHROME_CLASS,
   TOOLTIP_MOTION_CLASS,
   TOOLTIP_HOVER_MOTION_CLASS,
 }

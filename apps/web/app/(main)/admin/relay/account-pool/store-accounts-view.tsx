@@ -1,12 +1,13 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import { Button, LogIn, ShieldCheck, Cpu, Trash2 } from '@ihui/ui-react'
 import { isStoreLoggedOutUrl } from '@ihui/shared/constants/store-platforms'
 import type { Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
 import { type AccountRow, type StoreSessionState, storePlatformLogin } from './account-pool-shared'
 
 export function storeSessionBadge(
@@ -31,10 +32,7 @@ export function storeSessionBadge(
   return { text: '已打开', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' }
 }
 
-export function storeSessionDetail(
-  state: StoreSessionState | undefined,
-  locale: string,
-): string {
+export function storeSessionDetail(state: StoreSessionState | undefined, locale: string): string {
   if (!state?.url) return '登录窗未打开'
   const cookie = state.cookie
   if (!cookie) return '窗口已打开,但未能读取 Cookie 摘要'
@@ -65,7 +63,14 @@ export interface StoreColumnsContext {
 }
 
 export function buildStoreColumns(ctx: StoreColumnsContext): Column<AccountRow>[] {
-  const { sessionStates, locale, openStoreLogin, detectStoreSession, analyzeStoreAccount, removeStoreAccount } = ctx
+  const {
+    sessionStates,
+    locale,
+    openStoreLogin,
+    detectStoreSession,
+    analyzeStoreAccount,
+    removeStoreAccount,
+  } = ctx
   return [
     {
       key: 'platform',
@@ -109,12 +114,13 @@ export function buildStoreColumns(ctx: StoreColumnsContext): Column<AccountRow>[
         const session = storeSessionBadge(sessionState, k)
         return (
           <>
-            <span
-              className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-label ${session.cls}`}
-              title={storeSessionDetail(sessionState, locale)}
-            >
-              {session.text}
-            </span>
+            <Tooltip content={storeSessionDetail(sessionState, locale)}>
+              <span
+                className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-label ${session.cls}`}
+              >
+                {session.text}
+              </span>
+            </Tooltip>
             {sessionState?.url && sessionState.cookie && (
               <div className="mt-0.5 whitespace-nowrap text-label text-muted-foreground">
                 持久 {sessionState.cookie.persistentCookies} · 会话{' '}
@@ -131,12 +137,11 @@ export function buildStoreColumns(ctx: StoreColumnsContext): Column<AccountRow>[
       render: (k) => {
         const { loginUrl } = storePlatformLogin(k)
         return loginUrl ? (
-          <span
-            className="block max-w-[20rem] truncate text-label text-muted-foreground"
-            title={loginUrl}
-          >
-            {loginUrl}
-          </span>
+          <Tooltip content={loginUrl}>
+            <span className="block max-w-[20rem] truncate text-label text-muted-foreground">
+              {loginUrl}
+            </span>
+          </Tooltip>
         ) : (
           <span className="text-label text-muted-foreground">未登记</span>
         )
@@ -174,6 +179,6 @@ export function buildStoreColumns(ctx: StoreColumnsContext): Column<AccountRow>[
         )
       },
     },
-  
   ]
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

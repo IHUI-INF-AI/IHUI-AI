@@ -1988,20 +1988,19 @@ iframe::-webkit-scrollbar {
   white-space: nowrap;
   background: var(--color-popover);
   color: var(--color-popover-foreground);
-  border: 1px solid var(--color-line-container);
+  border: 1px solid var(--color-line-container-strong);
   border-radius: var(--radius-md);
-  /* 居中交给 grid 处理,这里用对称 padding(8/6/8/6)让 box 物理宽 = text 13 + 12 = 25 整数。
-     实测 4px 时 box 渲染为 25.39 (sub-pixel),grid 居中后 text 中心相对 box 中心偏 0.195px
-     (肉眼无感但严格不绝对 0);改 6px 后 box 25 (整数),text 严格 6/6 对称,delta = 0。
-     padding 仍对称保留视觉呼吸空间,无功能差异。 */
-  padding: 8px 6px;
-  font-size: var(--text-caption);
-  line-height: 1.4;
-  box-shadow: var(--shadow-elevation-lg);
+  /* 与全站 Tooltip 单源同档:沿文字方向 12px、横向 6px(即旋转 90° 的 px-3 py-1.5),
+     竖排下物理宽 = line-height 16 + 左右 6+6 = 28 整数,grid 居中严格对称。 */
+  padding: 12px 6px;
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  box-shadow: var(--shadow-elevation-md);
   pointer-events: none;
   opacity: 0;
-  transform: translate(4px, -50%);
-  /* 与全站提示气泡统一动效同档:200ms + --ease-unified;4px 同向滑入,退场对称还原。 */
+  transform: translate(4px, -50%) scale(0.95);
+  transform-origin: center;
+  /* 与全站提示气泡统一动效同档:200ms + --ease-unified;4px 同向滑入 + 95%→100% 缩放。 */
   transition:
     opacity 200ms var(--ease-unified),
     transform 200ms var(--ease-unified);
@@ -2113,18 +2112,19 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   white-space: nowrap;
   background: var(--color-popover);
   color: var(--color-popover-foreground);
-  border: 1px solid var(--color-line-container);
+  border: 1px solid var(--color-line-container-strong);
   border-radius: var(--radius-md);
-  /* 对称 padding(8/6/8/6)与关闭态 tooltip 一致,box 物理宽 25 整数,text 居中 delta = 0。
-     关闭态注释:padding 4 时 box 渲染 25.39 sub-pixel 致 0.195px 偏心,改 6 整数化。 */
-  padding: 8px 6px;
-  font-size: var(--text-caption);
-  line-height: 1.4;
-  box-shadow: var(--shadow-elevation-lg);
+  /* 与全站 Tooltip 单源同档:沿文字方向 12px、横向 6px(对应横排 px-3 py-1.5),
+     竖排下物理宽 = line-height 16 + 左右 6+6 = 28 整数,grid 居中严格对称。 */
+  padding: 12px 6px;
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  box-shadow: var(--shadow-elevation-md);
   pointer-events: none;
   opacity: 0;
-  transform: translate(4px, -50%);
-  /* 与全站提示气泡统一动效同档:200ms + --ease-unified;4px 同向滑入,退场对称还原。 */
+  transform: translate(4px, -50%) scale(0.95);
+  transform-origin: center;
+  /* 与全站提示气泡统一动效同档:200ms + --ease-unified;4px 同向滑入 + 95%→100% 缩放。 */
   transition:
     opacity 200ms var(--ease-unified),
     transform 200ms var(--ease-unified);

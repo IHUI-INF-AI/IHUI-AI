@@ -9,6 +9,7 @@ import type { VisualizationData } from '@ihui/shared/context/index'
 import { formatDateByTemplate } from '@ihui/shared'
 import { rnRadius } from '@ihui/design-tokens'
 import { useTranslations } from 'next-intl'
+import { Tooltip } from '@/components/feedback'
 import { TOKEN_COLORS, TOKEN_LABEL_KEYS } from './TokenPieChart'
 
 interface TokenHistoryChartProps {
@@ -122,16 +123,16 @@ export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHist
         const coords = points.map((p, i) => `${xOf(i)},${yOf(p[k])}`).join(' ')
         return (
           <g key={k}>
-            <polyline
-              points={coords}
-              fill="none"
-              stroke={TOKEN_COLORS[k]}
-              strokeWidth={1.5}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            >
-              <title>{t(TOKEN_LABEL_KEYS[k])}</title>
-            </polyline>
+            <Tooltip content={t(TOKEN_LABEL_KEYS[k])}>
+              <polyline
+                points={coords}
+                fill="none"
+                stroke={TOKEN_COLORS[k]}
+                strokeWidth={1.5}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            </Tooltip>
             {points.length <= 30 &&
               points.map((p, i) => (
                 <rect

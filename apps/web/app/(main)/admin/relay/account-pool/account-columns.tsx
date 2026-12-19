@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -85,10 +85,7 @@ export interface AccountColumnsContext {
   startRelogin: (row: AccountRow) => void
 }
 
-export function accountRowState(
-  k: AccountRow,
-  checkinItems: Record<string, CheckinStatusItem>,
-) {
+export function accountRowState(k: AccountRow, checkinItems: Record<string, CheckinStatusItem>) {
   const expMs = k.tokenExpiresAt ? new Date(k.tokenExpiresAt).getTime() : null
   const now = Date.now()
   const expiringSoon = expMs !== null && expMs - now < 24 * 3600 * 1000
@@ -157,12 +154,11 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             )}
           </div>
           {k.lastErrorMessage && (
-            <div
-              className="max-w-[16rem] truncate text-label text-red-500"
-              title={k.lastErrorMessage}
-            >
-              {k.lastErrorMessage}
-            </div>
+            <Tooltip content={k.lastErrorMessage}>
+              <div className="max-w-[16rem] truncate text-label text-red-500">
+                {k.lastErrorMessage}
+              </div>
+            </Tooltip>
           )}
         </>
       ),
@@ -221,9 +217,11 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
       render: (k) =>
         k.uid ? (
           <div className="flex items-center gap-1">
-            <span className="font-mono text-label" title={k.uid}>
-              {k.uid.length > 12 ? `${k.uid.slice(0, 8)}…` : k.uid}
-            </span>
+            <Tooltip content={k.uid}>
+              <span className="font-mono text-label">
+                {k.uid.length > 12 ? `${k.uid.slice(0, 8)}…` : k.uid}
+              </span>
+            </Tooltip>
             <Tooltip content="复制 uid">
               <span className="inline-flex">
                 <Button size="icon-3xs" onClick={() => copyUid(k.uid!)} variant="icon-muted">
@@ -729,6 +727,6 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
         )
       },
     },
-  
   ]
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

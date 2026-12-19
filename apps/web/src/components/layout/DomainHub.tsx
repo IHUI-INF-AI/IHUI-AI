@@ -232,12 +232,7 @@ function HubCard({
 }) {
   const Icon = item.icon
   return (
-    <Link
-      href={item.href}
-      className={HUB_TOKENS.card}
-      title={label}
-      onClick={() => onVisit?.(item.href)}
-    >
+    <Link href={item.href} className={HUB_TOKENS.card} onClick={() => onVisit?.(item.href)}>
       <span className={HUB_TOKENS.cardIcon} aria-hidden="true">
         {Icon && <Icon className={HUB_TOKENS.cardGlyph} />}
       </span>
@@ -261,12 +256,7 @@ function QuickChip({
 }) {
   const Icon = item.icon
   return (
-    <Link
-      href={item.href}
-      className={HUB_TOKENS.quickChip}
-      title={label}
-      onClick={() => onVisit(item.href)}
-    >
+    <Link href={item.href} className={HUB_TOKENS.quickChip} onClick={() => onVisit(item.href)}>
       {Icon && <Icon className={HUB_TOKENS.quickIcon} aria-hidden="true" />}
       <span className="truncate">{label}</span>
     </Link>

@@ -6,19 +6,17 @@
 'use client'
 
 import * as React from 'react'
-import dynamic from 'next/dynamic'
 import { useTheme } from 'next-themes'
-import { Loader2 } from 'lucide-react'
 import type { EChartsOption } from 'echarts'
 import { cn } from '@/lib/utils'
-
-const ReactECharts = dynamic(() => import('echarts-for-react'), { ssr: false })
+import { EChart } from '@/components/charts/EChart'
 
 /**
  * StatChart — BI 仪表盘通用 ECharts 包装
  *
  * 提供 4 种图表类型(line / bar / pie / area)的统一 API,
  * 自动适配 dark mode 文字色,SSR-safe(dynamic import 关闭 ssr)。
+ * 画布与统一提示气泡皮肤复用 EChart,不另起第二套 echarts-for-react 实例。
  */
 
 export type StatChartType = 'line' | 'bar' | 'pie' | 'area'
@@ -195,18 +193,7 @@ export function StatChart({
 
   const heightStyle = typeof height === 'number' ? `${height}px` : height
 
-  if (loading) {
-    return (
-      <div
-        className={cn('flex items-center justify-center text-muted-foreground', className)}
-        style={{ height: heightStyle }}
-      >
-        <Loader2 className="h-5 w-5 animate-spin" />
-      </div>
-    )
-  }
-
-  if (data.length === 0) {
+  if (!loading && data.length === 0) {
     return (
       <div
         className={cn(
@@ -220,16 +207,6 @@ export function StatChart({
     )
   }
 
-  return (
-    <div className={cn('w-full', className)} style={{ height: heightStyle }}>
-      <ReactECharts
-        option={option}
-        notMerge
-        lazyUpdate
-        style={{ height: '100%', width: '100%' }}
-        opts={{ renderer: 'canvas' }}
-      />
-    </div>
-  )
+  return <EChart option={option} height={height} loading={loading} className={className} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

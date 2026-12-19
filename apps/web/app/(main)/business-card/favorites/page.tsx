@@ -7,10 +7,10 @@
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Star, Loader2, ArrowLeft, Trash2, Share2 } from 'lucide-react'
+import { Star, Loader2, ArrowLeft, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -107,7 +107,9 @@ export default function CardFavoritesPage() {
         <Empty
           icon={Star}
           title="暂无收藏名片"
-          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'business_card.favorites_empty' }} />}
+          action={
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'business_card.favorites_empty' }} />
+          }
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
@@ -141,13 +143,15 @@ export default function CardFavoritesPage() {
                       <div className="flex items-center gap-2 pt-1.5 text-label">
                         <span className="text-muted-foreground">收藏于 {fmt(entry.createdAt)}</span>
                         <div className="flex flex-1 justify-end gap-1">
-                          <Link
-                            href={`/business-card/share/${card.id}`}
-                            className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                            title="查看"
-                          >
-                            <Share2 className="h-3.5 w-3.5" />
-                          </Link>
+                          <Tooltip content="查看">
+                            <Link
+                              href={`/business-card/share/${card.id}`}
+                              aria-label="查看"
+                              className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                            >
+                              <ShareGlyph className="h-3.5 w-3.5" />
+                            </Link>
+                          </Tooltip>
                           <Tooltip content="取消收藏">
                             <span className="inline-flex">
                               <Button

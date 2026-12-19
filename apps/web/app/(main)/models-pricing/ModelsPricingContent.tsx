@@ -7,7 +7,20 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Boxes, ChevronDown, Loader2, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -445,12 +458,11 @@ export function ModelsPricingContent(): React.JSX.Element {
                           .join(' / ')
                         return (
                           <TableRow key={p.id}>
-                            <TableCell
-                              className="max-w-[180px] truncate font-mono text-label"
-                              title={p.modelId}
-                            >
-                              {p.modelId}
-                            </TableCell>
+                            <Tooltip content={p.modelId}>
+                              <TableCell className="max-w-[180px] truncate font-mono text-label">
+                                {p.modelId}
+                              </TableCell>
+                            </Tooltip>
                             {mode === 'token' ? (
                               <>
                                 <TableCell className="text-right tabular-nums">

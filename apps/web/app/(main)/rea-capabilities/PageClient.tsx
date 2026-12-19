@@ -16,6 +16,7 @@ import {
   type ReaSource,
 } from '@/data/rea-capabilities'
 import { Badge } from '@/components/data'
+import { Tooltip } from '@/components/feedback'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { PageShell } from '@/components/common'
@@ -174,10 +175,12 @@ export default function ReaCapabilitiesPageClient() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Search className="h-3 w-3 shrink-0" />
                       <span className="font-mono">{c.evidence.probe}</span>
-                      <Badge variant="default" title={c.evidence.file}>
-                        {c.evidence.version}
-                        {c.evidence.sha8 !== '—' ? ` @${c.evidence.sha8}` : ''}
-                      </Badge>
+                      <Tooltip content={c.evidence.file}>
+                        <Badge variant="default">
+                          {c.evidence.version}
+                          {c.evidence.sha8 !== '—' ? ` @${c.evidence.sha8}` : ''}
+                        </Badge>
+                      </Tooltip>
                     </div>
                     <div className="text-size-caption leading-relaxed">{c.evidence.measured}</div>
                     <div className="flex items-center gap-1.5">

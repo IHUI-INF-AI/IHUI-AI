@@ -40,7 +40,6 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
   const [cells, setCells] = React.useState<ErrorCell[]>([])
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState(false)
-  const [hover, setHover] = React.useState<{ time: string; tool: string } | null>(null)
 
   React.useEffect(() => {
     if (!allow) return
@@ -79,7 +78,6 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
     return m
   }, [cells])
 
-  const hoverCell = hover ? lookup.get(`${hover.time}|${hover.tool}`) : null
   const totalErrors = cells.reduce((s, c) => s + c.count, 0)
 
   return (
@@ -119,10 +117,10 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                 }}
               >
                 <div />
-                {times.map((t) => (
-                  <Tooltip content={t} key={t}>
+                {times.map((time) => (
+                  <Tooltip content={time} key={time}>
                     <div className="truncate text-center text-size-badge text-muted-foreground">
-                      {t}
+                      {time}
                     </div>
                   </Tooltip>
                 ))}
@@ -133,22 +131,38 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                         {tool}
                       </div>
                     </Tooltip>
-                    {times.map((t) => {
-                      const c = lookup.get(`${t}|${tool}`)
+                    {times.map((time) => {
+                      const c = lookup.get(`${time}|${tool}`)
                       const count = c?.count ?? 0
                       return (
-                        <div
-                          key={`${t}|${tool}`}
-                          className={`relative h-6 rounded-md border border-line-divider ${cellColor(count)} cursor-default transition-colors hover:ring-1 hover:ring-line-focus`}
-                          onMouseEnter={() => setHover({ time: t, tool })}
-                          onMouseLeave={() => setHover(null)}
+                        <Tooltip
+                          key={`${time}|${tool}`}
+                          content={
+                            <div className="flex flex-col gap-0.5 text-left">
+                              <div className="font-medium">
+                                {tool} @ {time}
+                              </div>
+                              <div className="text-popover-foreground/80">
+                                {t('errorCount', { count })}
+                              </div>
+                              {c?.lastError ? (
+                                <div className="mt-1 max-w-72 break-words text-red-500">
+                                  {t('lastError', { text: c.lastError.slice(0, 100) })}
+                                </div>
+                              ) : null}
+                            </div>
+                          }
                         >
-                          {count > 0 && (
-                            <span className="flex h-full items-center justify-center text-size-badge font-medium">
-                              {count}
-                            </span>
-                          )}
-                        </div>
+                          <div
+                            className={`relative h-6 rounded-md border border-line-divider ${cellColor(count)} cursor-default transition-colors hover:ring-1 hover:ring-line-focus`}
+                          >
+                            {count > 0 && (
+                              <span className="flex h-full items-center justify-center text-size-badge font-medium">
+                                {count}
+                              </span>
+                            )}
+                          </div>
+                        </Tooltip>
                       )
                     })}
                   </React.Fragment>
@@ -171,22 +185,6 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                 6+
               </span>
             </div>
-
-            {hoverCell && (
-              <div className="rounded-md bg-muted/40 p-2 text-label">
-                <div className="font-medium">
-                  {hoverCell.tool} @ {hoverCell.time}
-                </div>
-                <div className="text-muted-foreground">
-                  {t('errorCount', { count: hoverCell.count })}
-                </div>
-                {hoverCell.lastError && (
-                  <div className="mt-1 text-red-600">
-                    {t('lastError', { text: hoverCell.lastError.slice(0, 100) })}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         )}
       </CardContent>
