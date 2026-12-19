@@ -45,7 +45,8 @@ import { LoginDialogHost } from '@/components/login/login-dialog-host'
 import { LoginRedirectListener } from '@/components/login/LoginRedirectListener'
 import { GlobalShell } from '@/components/layout/GlobalShell'
 import { MobileLoginGate } from '@/components/layout/MobileLoginGate'
-import { AutoTooltipLayer, TooltipProvider } from '@/components/feedback/Tooltip'
+import { TooltipProvider as GlobalTooltipProvider } from '@/components/feedback/Tooltip'
+import { AutoTooltipLayerMount } from '@/components/feedback/AutoTooltipLayerMount'
 import { ConfirmServiceHost } from '@/components/feedback/confirm-service'
 import { DOC_BG, DOC_BG_DARK, rnGeometry } from '@ihui/design-tokens'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
@@ -686,7 +687,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <AppearanceProvider>
             <I18nProvider initialLocale={locale} initialMessages={initialMessages} messagesComplete={messagesComplete}>
               <QueryProvider>
-                <TooltipProvider>
+                <GlobalTooltipProvider>
                   <GlobalHooksProvider>
                     {/*
                     GlobalShell 提供真全局骨架:左侧 Sidebar + 内容槽 + 右侧 AISidePanel + PWA 提示。
@@ -714,9 +715,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     </Suspense>
                     <LoginDialogHost />
                     <ConfirmServiceHost />
-                    <AutoTooltipLayer />
+                    <AutoTooltipLayerMount />
                   </GlobalHooksProvider>
-                </TooltipProvider>
+                </GlobalTooltipProvider>
               </QueryProvider>
               <Toaster
                 position="top-center"
