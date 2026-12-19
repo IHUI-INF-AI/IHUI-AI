@@ -7,6 +7,8 @@
 import { useTranslations } from 'next-intl'
 import { Check, X } from 'lucide-react'
 import { RevealOnView } from '@/components/common/RevealOnView'
+import { overviewValue, useHomeOverview } from '@/hooks/use-home-overview'
+import { DOWNLOADS } from '@/lib/downloads'
 
 /**
  * 第 5 页:智汇 AI vs Claude Code vs Cursor vs ChatGPT 8 行竞品对比表
@@ -86,6 +88,13 @@ const COMPARISON_ROW_KEY: Record<
 
 export function HomeComparison() {
   const t = useTranslations('marketing.comparison')
+  const overview = useHomeOverview()
+  const liveValues = {
+    platforms: DOWNLOADS.length,
+    models: overviewValue(overview?.models),
+    apis: overviewValue(overview?.apis),
+    agents: overviewValue(overview?.agents),
+  }
 
   return (
     <section className="relative space-y-6">
@@ -103,7 +112,7 @@ export function HomeComparison() {
           {t('titleEn')}
         </h3>
         <p className="mx-auto max-w-3xl text-body text-muted-foreground min-[640px]:text-base">
-          {t('subtitle')}
+          {t('subtitle', liveValues)}
         </p>
       </RevealOnView>
 
@@ -146,7 +155,7 @@ export function HomeComparison() {
             <tbody>
               {COMPARISON_ROWS.map((n, i) => {
                 const rowKey = COMPARISON_ROW_KEY[n]
-                const us = t(rowKey?.Us ?? 'rowUnknown')
+                const us = t(rowKey?.Us ?? 'rowUnknown', liveValues)
                 const feature = t(rowKey?.Feature ?? 'rowUnknown')
                 const claude = t(rowKey?.Claude ?? 'rowUnknown')
                 const cursor = t(rowKey?.Cursor ?? 'rowUnknown')

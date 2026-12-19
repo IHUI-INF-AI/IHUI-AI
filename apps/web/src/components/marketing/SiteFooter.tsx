@@ -496,7 +496,7 @@ export function SiteFooter({ className }: { className?: string }) {
             {t('modelRecord')}
           </Link>
           <span className="text-line-container">·</span>
-          <span>{t('copyright')}</span>
+          <span>{t('copyright', { year: new Date().getFullYear() })}</span>
         </div>
       </div>
 

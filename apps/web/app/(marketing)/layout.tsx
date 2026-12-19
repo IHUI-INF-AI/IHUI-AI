@@ -47,20 +47,20 @@ import './marketing-fonts.css'
  *   工作区卡片顶部
  */
 const MARKETING_TITLES: Record<LocaleKey, string> = {
-  zh: '智汇 AI 社区 — 8 端全覆盖 · 100+ LLM · 自研 CLI · 省 ¥18 万/年',
-  'zh-TW': '智匯 AI 社群 — 8 端全覆蓋 · 100+ LLM · 自研 CLI · 省 ¥18 萬/年',
-  en: 'IHUI AI Community — 8 Platforms · 100+ LLMs · In-House CLI · Save ¥180K/Year',
-  ja: 'IHUI AI コミュニティ — 8 プラットフォーム · 100+ LLM · 自社 CLI · 年間 ¥18 万節約',
-  ko: 'IHUI AI 커뮤니티 — 8개 플랫폼 · 100+ LLM · 자체 CLI · 연 ¥18만 절감',
+  zh: '智汇 AI 社区 — 多端全覆盖 · 全量大模型 · 自研 CLI',
+  'zh-TW': '智匯 AI 社群 — 多端全覆蓋 · 全量大模型 · 自研 CLI',
+  en: 'IHUI AI Community — Multi-Platform · Full Model Catalog · In-House CLI',
+  ja: 'IHUI AI コミュニティ — マルチプラットフォーム · 全モデル · 自社 CLI',
+  ko: 'IHUI AI 커뮤니티 — 멀티 플랫폼 · 전체 모델 · 자체 CLI',
 }
 
 const MARKETING_DESCRIPTIONS: Record<LocaleKey, string> = {
-  zh: '8 端全覆盖(Web/桌面/移动/小程序/CLI/扩展/API/AI-Service)企业级 AI 平台,覆盖范围较广。100+ LLM 大模型一个 API Key 全访问(国际 30+/国产 15+/云 40+),LangGraph+MCP+A2A 三栈合一,11 MCP 工具+5 A2A 端点+6 ACP 扩展,17 项 pre-commit 守门+122+ migrations 工业级严谨。5 大决策者场景(降本/提效/学习/创新/决策)· 8 项可量化 ROI(省 ¥18-30 万/年 · 10× 加速 · 60% 降本 · 99.9% SLA)· 8 行竞品对比多维度可对齐统一规范。免费版每天 100 点,创作者版 ¥69/月起(体验月 ¥19.9),专业版 ¥199/月起,企业版支持私有化与按范围报价。',
+  zh: '多端全覆盖(Web/桌面/移动/小程序/CLI/扩展/API/AI-Service)企业级 AI 平台。全量大模型一个 API Key 全访问,LangGraph+MCP+A2A 三栈合一;模型数、接口数与智能体数量由首页实时更新。免费版可体验,创作者版、专业版与企业版按需选择。',
   'zh-TW':
-    '8 端全覆蓋(Web/桌面/行動/小程式/CLI/擴充/API/AI-Service)企業級 AI 平台。100+ LLM 大模型一個 API Key 全存取(國際 30+/國產 15+/雲 40+),LangGraph+MCP+A2A 三棧合一,11 MCP 工具+5 A2A 端點+6 ACP 擴充。5 大決策者場景(降本/提效/學習/創新/決策)· 8 項可量化 ROI(省 ¥18-30 萬/年 · 10× 加速 · 60% 降本 · 99.9% SLA)。免費版每天 100 點,創作者版 ¥69/月起(體驗月 ¥19.9),專業版 ¥199/月起,企業版支持私有化與按範圍報價。',
-  en: 'Enterprise AI platform across 8 platforms (Web, Desktop, Mobile, Mini Program, CLI, Extension, API, AI-Service). 100+ LLMs through one API key, LangGraph + MCP + A2A in one stack, 11 MCP tools, 5 A2A endpoints and 6 ACP extensions. Five decision-maker scenarios and eight quantifiable ROI levers — save ¥180K-300K per year, 10x speed-up, 60% cost reduction, 99.9% SLA.',
-  ja: '8 プラットフォーム(Web/デスクトップ/モバイル/ミニプログラム/CLI/拡張/API/AI-Service)対応のエンタープライズ AI プラットフォーム。100+ LLM を 1 つの API キーで利用、LangGraph + MCP + A2A の三段構成、11 の MCP ツールと 5 の A2A エンドポイント。5 つの意思決定シーンと 8 つの定量 ROI(年間 ¥18-30 万の削減、10 倍高速化、60% コスト削減、99.9% SLA)。',
-  ko: '8개 플랫폼(Web/데스크톱/모바일/미니프로그램/CLI/확장/API/AI-Service)을 지원하는 엔터프라이즈 AI 플랫폼. 하나의 API 키로 100+ LLM 사용, LangGraph + MCP + A2A 통합, 11개 MCP 도구와 5개 A2A 엔드포인트. 5대 의사결정 시나리오와 8가지 정량 ROI(연 ¥18-30만 절감, 10배 가속, 60% 비용 절감, 99.9% SLA).',
+    '多端全覆蓋(Web/桌面/行動/小程式/CLI/擴充/API/AI-Service)企業級 AI 平台。全量大模型一個 API Key 全存取,LangGraph+MCP+A2A 三棧合一;模型數、介面數與智慧體數量由首頁即時更新。免費版可體驗,創作者版、專業版與企業版按需選擇。',
+  en: 'Enterprise AI platform across web, desktop, mobile, mini program, CLI, extension, API and AI service. Access the full model catalog through one API key, with LangGraph + MCP + A2A in one stack. Live model, API and agent counts update automatically on the homepage.',
+  ja: 'Web・デスクトップ・モバイル・ミニプログラム・CLI・拡張・API・AI-Service に対応するエンタープライズ AI プラットフォーム。全モデルを 1 つの API キーで利用でき、LangGraph + MCP + A2A を統合。モデル数・API 数・エージェント数はホームページで自動更新されます。',
+  ko: '웹·데스크톱·모바일·미니프로그램·CLI·확장·API·AI-Service를 지원하는 엔터프라이즈 AI 플랫폼. 하나의 API 키로 전체 모델을 사용하며 LangGraph + MCP + A2A를 통합했습니다. 모델·API·에이전트 수는 홈페이지에서 자동으로 업데이트됩니다.',
 }
 
 const OG_LOCALES: Record<LocaleKey, string> = {
@@ -87,8 +87,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     keywords: [
       'AI 平台',
-      '8 端全覆盖',
-      '100+ LLM',
+      '多端全覆盖',
+      '全量大模型',
       'LangGraph',
       'MCP',
       'A2A',
@@ -114,7 +114,7 @@ export async function generateMetadata(): Promise<Metadata> {
       'AI 直播',
       '企业 AI 平台',
       '决策者 AI 顾问',
-      '18 席决策者',
+      '团队协作',
       'AI 工作流',
       '智能体',
     ],

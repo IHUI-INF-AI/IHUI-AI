@@ -17597,7 +17597,7 @@
     "contactWechatHint": "掃碼添加客服微信,或搜索微信號 ok502319984",
     "copyFailed": "復制失敗,請手動復制",
     "copyRepoUrl": "復制倉庫地址",
-    "copyright": "© 2025 智匯AI集團 · 中國",
+    "copyright": "© {year} 智匯AI集團 · 中國",
     "databases": {
       "mongodb": "火山引擎",
       "mysql": "阿裡雲",
@@ -19262,12 +19262,12 @@
       "row1Claude": "CLI",
       "row1Cursor": "桌面端",
       "row1Feature": "端覆蓋",
-      "row1Us": "8 端全覆蓋",
+      "row1Us": "{platforms} 端全覆蓋",
       "row2Chatgpt": "OpenAI 模型",
       "row2Claude": "Claude 模型",
       "row2Cursor": "多模型可選",
       "row2Feature": "大模型數量",
-      "row2Us": "100+ LLM",
+      "row2Us": "{models} 大模型",
       "row3Chatgpt": "無",
       "row3Claude": "MCP 單棧",
       "row3Cursor": "MCP 單棧",
@@ -19277,7 +19277,7 @@
       "row4Claude": "無",
       "row4Cursor": "無",
       "row4Feature": "API 端點",
-      "row4Us": "7 端點",
+      "row4Us": "{apis}+ API 端點",
       "row5Chatgpt": "無",
       "row5Claude": "無",
       "row5Cursor": "無",
@@ -19297,8 +19297,8 @@
       "row8Claude": "無",
       "row8Cursor": "無",
       "row8Feature": "智能體廣場",
-      "row8Us": "5+ 職能",
-      "subtitle": "智匯 AI vs Claude Code vs Cursor vs ChatGPT · 8 端 + 100+ LLM + 三棧合一 + 智能體廣場",
+      "row8Us": "{agents} 個智慧體",
+      "subtitle": "智匯 AI vs Claude Code vs Cursor vs ChatGPT · {platforms} 端 + {models} 大模型 + 三棧合一 + 智慧體廣場",
       "title": "平臺能力一覽",
       "titleEn": "競品對比"
     },
@@ -19320,9 +19320,9 @@
         "title": "智能體廣場"
       },
       "appStore": {
-        "benefit": "省 ¥18 萬/年",
+        "benefit": "一個 Key 全部訪問",
         "description": "國際 30+ (OpenAI/Claude/Gemini/Llama) + 國產 15+ (通義/GLM/DeepSeek) + 雲廠商 40+ ,一 key 走天下",
-        "title": "100+ LLM"
+        "title": "{models} 大模型"
       },
       "contentCreation": {
         "benefit": "省 ¥17000/年",
@@ -19335,9 +19335,9 @@
         "title": "AI 教育"
       },
       "modelIntegration": {
-        "benefit": "1 賬號 8 端",
+        "benefit": "1 帳號 {platforms} 端通用",
         "description": "Web/Desktop/Mobile/小程式/CLI/Extension 6 + API/AI-Service 2,全棧覆蓋,統一賬號無縫切換",
-        "title": "8 端全覆蓋"
+        "title": "{platforms} 端全覆蓋"
       },
       "multimodal": {
         "benefit": "省 ¥5 萬/年",
@@ -19489,14 +19489,14 @@
         "value": "省 ¥10 萬/年"
       },
       "models": {
-        "calculation": "國際 30+ 國產 15+ 雲 40+ = 100+ 模型一個 API Key 全訪問",
+        "calculation": "目前已上架 {models} 個模型 · 一個 API Key 全訪問",
         "description": "國際 + 國產 + 雲廠商全覆蓋,一個 API Key 統一訪問",
         "title": "大模型覆蓋",
-        "value": "100+ LLM"
+        "value": "{models} 大模型"
       },
       "quality": {
-        "calculation": "17 守門 + 4 鉤子 + 122 migrations = 99.9% 不出錯",
-        "description": "17 項 pre-commit 守門 + 4 husky 鉤子 + 122+ migrations",
+        "calculation": "{models} 個模型 · {apis}+ API 介面 · {agents} 個智慧體穩定運行",
+        "description": "自動巡檢 + 多重校驗 + 全鏈路留痕",
         "title": "工程質量",
         "value": "99.9% 不出錯"
       },
@@ -19504,7 +19504,7 @@
         "calculation": "專業版 10 席位 · 企業版不限席位 · 旗艦版專屬客戶經理",
         "description": "團隊協作席位,支持多人共享工作空間與權限管控",
         "title": "團隊席位",
-        "value": "18 席位"
+        "value": "按需擴展"
       },
       "sla": {
         "calculation": "全年停機 < 8.76 小時 · AES-256-GCM 加密 · RBAC 按鈕級權限",
@@ -19559,18 +19559,20 @@
       "titleEn": "決策場景"
     },
     "stats": {
-      "models": "+ LLM 大模型接入",
+      "models": "LLM 大模型接入",
       "platforms": "端全覆蓋 · 覆蓋範圍較廣",
-      "seats": "席限量 · 決策者專屬"
+      "seats": "席限量 · 決策者專屬",
+      "apis": "API 端點 · 全部開放",
+      "agents": "智慧體 · 開箱即用"
     },
     "title": "標題",
     "typewriter": {
       "brand": "自研 CLI 多維對標 Claude Code · ACP 嵌入 Zed/VSCode/Cursor",
-      "connect": "LangGraph + MCP + A2A 三棧 · 1029+ API 端點 · 工業級嚴謹",
-      "content": "8 端全覆蓋 · 覆蓋較廣的全棧 AI 平臺",
+      "connect": "LangGraph + MCP + A2A 三棧 · {apis}+ API 端點 · 工業級嚴謹",
+      "content": "{platforms} 端全覆蓋 · 覆蓋較廣的全棧 AI 平臺",
       "ctaPrimary": "立即體驗",
       "ctaSecondary": "瞭解更多",
-      "explore": "100+ LLM 大模型 · 一個 API Key 全部訪問 · 省 ¥18 萬/年",
+      "explore": "{models} 大模型 · 一個 API Key 全部訪問 · 省 ¥18 萬/年",
       "miniappBtn": "微信小程式",
       "qrAlt": "小程式二維碼",
       "scanTip": "掃碼體驗小程式",
@@ -19590,10 +19592,10 @@
         "benefit5": "AI 助手優先體驗",
         "benefit6": "不滿意全額退款"
       },
-      "brandSubtitle": "8 端全覆蓋 · 100+ 大模型 · 1029+ API · 省 ¥18 萬/年",
+      "brandSubtitle": "{platforms} 端全覆蓋 · {models} 大模型 · {apis}+ API · 省 ¥18 萬/年",
       "description": "智匯 AI 集成 Agent 市場、知識庫 RAG、多模型統一調度、MCP 工具協議,支持 Web / 桌面 / 小程式 / 瀏覽器插件 / React Native / CLI 六端同源,Apache 2.0 開源,支持私有化部署。",
-      "earlyBird": "早鳥價 ¥6000/年 · 3.3 折",
-      "multiEnd": "8 端全覆蓋 · 覆蓋範圍較廣",
+      "earlyBird": "體驗月 {price} · 每人限一次",
+      "multiEnd": "{platforms} 端全覆蓋 · 覆蓋範圍較廣",
       "perYear": "/年",
       "seats": "限 18 席 · 決策者專屬",
       "subtitle": "全棧 AI 操作系統,8 端同源,一站式智能體協作",

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, submitRequiredForm } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
@@ -83,10 +83,13 @@ export default function EduLearnHomeworkPage() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
   function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.title.trim()) return setErr(t('titleRequired'))
-    saveMut.mutate()
+    submitRequiredForm({
+      event: e,
+      setErr,
+      requiredValue: form.title,
+      requiredMessage: t('titleRequired'),
+      onSubmit: () => saveMut.mutate(),
+    })
   }
 
   const total = data?.total ?? 0

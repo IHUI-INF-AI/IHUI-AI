@@ -4,6 +4,10 @@
 
 'use client'
 
+import {
+  eduTermListQueryOptions,
+  eduClassListQueryOptions,
+} from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -22,7 +26,6 @@ import {
 
 import { cn } from '@/lib/utils'
 import {
-  eduClassList,
   eduFeeReminderBatch,
   eduFeeReminderList,
   eduFeeReminderStats,
@@ -35,7 +38,6 @@ import {
   eduRefundCreate,
   eduRefundList,
   eduStudentRoster,
-  eduTermList,
   eduTuitionStandardCreate,
   eduTuitionStandardDelete,
   eduTuitionStandardList,
@@ -108,20 +110,12 @@ export default function FinancePage() {
 
   /* ── Queries ── */
   const { data: termsData } = useQuery({
-    queryKey: ['edu-ai-management', 'term'],
-    queryFn: async () => {
-      const r = await eduTermList<{ list: Term[] }>()
-      return unwrapApiResult(r)
-    },
+    ...eduTermListQueryOptions<{ list: Term[] }>(),
   })
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
 
   const { data: classesData } = useQuery({
-    queryKey: ['edu-ai-management', 'class'],
-    queryFn: async () => {
-      const r = await eduClassList<{ list: EduClass[] }>()
-      return unwrapApiResult(r)
-    },
+    ...eduClassListQueryOptions<{ list: EduClass[] }>(),
   })
   const classes = React.useMemo(() => classesData?.list ?? [], [classesData])
 

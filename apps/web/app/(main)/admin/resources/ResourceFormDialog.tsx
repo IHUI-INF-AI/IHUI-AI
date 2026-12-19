@@ -33,6 +33,7 @@ import {
   selectClass,
   api,
 } from './types'
+import { submitRequiredForm } from '@/lib/form-dialog'
 
 export function ResourceFormDialog({
   open,
@@ -111,13 +112,13 @@ export function ResourceFormDialog({
   }
 
   function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.title.trim()) {
-      setErr(t('titleRequired'))
-      return
-    }
-    saveMut.mutate()
+    submitRequiredForm({
+      event: e,
+      setErr,
+      requiredValue: form.title,
+      requiredMessage: t('titleRequired'),
+      onSubmit: () => saveMut.mutate(),
+    })
   }
 
   return (

@@ -4,6 +4,10 @@
 
 'use client'
 
+import {
+  eduTermListQueryOptions,
+  eduClassListQueryOptions,
+} from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -25,7 +29,6 @@ import {
 import { cn } from '@/lib/utils'
 import {
   eduClassCreate,
-  eduClassList,
   eduScheduleCopyLastWeek,
   eduScheduleCreate,
   eduScheduleDelete,
@@ -33,7 +36,6 @@ import {
   eduScheduleList,
   eduScheduleUpdate,
   eduTermCreate,
-  eduTermList,
   eduTermUpdate,
 } from '@ihui/api-client'
 import { toast, AuthGatePrompt, PageShell } from '@/components/common'
@@ -96,12 +98,8 @@ export default function SchedulePage() {
     isLoading: termsLoading,
     error: termsError,
   } = useQuery({
-    queryKey: ['edu-ai-management', 'term'],
+    ...eduTermListQueryOptions<{ list: Term[] }>(),
     enabled: allow,
-    queryFn: async () => {
-      const r = await eduTermList<{ list: Term[] }>()
-      return unwrapApiResult(r)
-    },
   })
 
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
@@ -115,11 +113,8 @@ export default function SchedulePage() {
   }, [terms, selectedTermId])
 
   const { data: classesData, isLoading: classesLoading } = useQuery({
-    queryKey: ['edu-ai-management', 'class', selectedTermId],
-    queryFn: async () => {
-      const r = await eduClassList<{ list: EduClass[] }>({ termId: selectedTermId })
-      return unwrapApiResult(r)
-    },
+    ...eduClassListQueryOptions<{ list: EduClass[] }>(selectedTermId),
+
     enabled: allow && !!selectedTermId,
   })
 
@@ -458,12 +453,7 @@ export default function SchedulePage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button
-              aria-label="新建学期"
-              variant="outline"
-              size="sm"
-              onClick={() => setTermDialogOpen(true)}
-            >
+            <Button variant="outline" size="sm" onClick={() => setTermDialogOpen(true)}>
               <Plus className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -496,12 +486,7 @@ export default function SchedulePage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button
-              aria-label="新建班级"
-              variant="outline"
-              size="sm"
-              onClick={() => setClassDialogOpen(true)}
-            >
+            <Button variant="outline" size="sm" onClick={() => setClassDialogOpen(true)}>
               <Plus className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -580,12 +565,7 @@ export default function SchedulePage() {
                   : ''}
               </CardTitle>
               <div className="flex items-center gap-1">
-                <Button
-                  aria-label="上一周"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setWeekOffset((o) => o - 1)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => setWeekOffset((o) => o - 1)}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
@@ -596,12 +576,7 @@ export default function SchedulePage() {
                 >
                   {t('thisWeek')}
                 </Button>
-                <Button
-                  aria-label="下一周"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setWeekOffset((o) => o + 1)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => setWeekOffset((o) => o + 1)}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -692,12 +667,7 @@ export default function SchedulePage() {
                 })}
               </CardTitle>
               <div className="flex items-center gap-1">
-                <Button
-                  aria-label="上个月"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setMonthOffset((o) => o - 1)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => setMonthOffset((o) => o - 1)}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
@@ -708,12 +678,7 @@ export default function SchedulePage() {
                 >
                   {t('thisMonth')}
                 </Button>
-                <Button
-                  aria-label="下个月"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setMonthOffset((o) => o + 1)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => setMonthOffset((o) => o + 1)}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>

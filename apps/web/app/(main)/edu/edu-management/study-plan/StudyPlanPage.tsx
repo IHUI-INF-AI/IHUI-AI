@@ -4,6 +4,10 @@
 
 'use client'
 
+import {
+  eduTermListQueryOptions,
+  eduClassListQueryOptions,
+} from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -14,7 +18,6 @@ import { FeaturePageShell } from '@/components/layout'
 
 import {
   eduClassCreate,
-  eduClassList,
   eduPlanItemDelete,
   eduPlanItemUpdate,
   eduStudyPlanAutoSplit,
@@ -27,7 +30,6 @@ import {
   eduStudyPlanProgressTimeline,
   eduStudyPlanUpdate,
   eduTermCreate,
-  eduTermList,
   eduTermUpdate,
 } from '@ihui/api-client'
 import {
@@ -82,11 +84,7 @@ export default function StudyPlanPage() {
     error: termsError,
     refetch: refetchTerms,
   } = useQuery({
-    queryKey: ['edu-ai-management', 'term'],
-    queryFn: async () => {
-      const r = await eduTermList<{ list: Term[] }>()
-      return unwrapApiResult(r)
-    },
+    ...eduTermListQueryOptions<{ list: Term[] }>(),
   })
 
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
@@ -100,11 +98,8 @@ export default function StudyPlanPage() {
   }, [terms, selectedTermId])
 
   const { data: classesData, isLoading: classesLoading } = useQuery({
-    queryKey: ['edu-ai-management', 'class', selectedTermId],
-    queryFn: async () => {
-      const r = await eduClassList<{ list: EduClass[] }>({ termId: selectedTermId })
-      return unwrapApiResult(r)
-    },
+    ...eduClassListQueryOptions<{ list: EduClass[] }>(selectedTermId),
+
     enabled: !!selectedTermId,
   })
 

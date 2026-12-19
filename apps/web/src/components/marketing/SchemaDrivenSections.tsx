@@ -21,6 +21,9 @@ import { TypewriterHeroSection } from '@/components/marketing/TypewriterHero'
 import { SiteFooter } from '@/components/marketing/SiteFooter'
 import { useTranslations } from 'next-intl'
 import { formatCny } from '@/lib/display-currency'
+import { DOWNLOADS } from '@/lib/downloads'
+import { getHomeEntryPlan } from '@/lib/home-pricing'
+import { useHomeOverview } from '@/hooks/use-home-overview'
 import type { HomeSchema, SectionComponentType } from '@/components/marketing/home-schema'
 
 /**
@@ -84,6 +87,15 @@ interface SectionProps {
 function HeroSection({ pageIndex }: SectionProps) {
   const t = useTranslations('marketing')
   const benefits = BENEFITS_KEYS.map((k) => t(`welcome.benefits.${k}`))
+  const platforms = DOWNLOADS.length
+  const entryPlan = getHomeEntryPlan()
+  const entryPrice = entryPlan
+    ? formatCny(entryPlan.priceCents / 100, {
+        digits:
+          entryPlan.priceCents % 100 === 0 ? 0 : entryPlan.priceCents % 10 === 0 ? 1 : 2,
+      })
+    : null
+  const earlyBirdText = entryPrice ? t('welcome.earlyBird', { price: entryPrice }) : null
   return (
     <HomeSectionFrame page={pageIndex} ariaLabel={t('indicator.page1', { fallback: 'Hero' })}>
       <div className="relative z-10 flex w-full flex-col gap-2 px-4 pt-4 min-[768px]:px-8 min-[768px]:pt-6">
@@ -105,13 +117,15 @@ function HeroSection({ pageIndex }: SectionProps) {
             <Users className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
             {t('welcome.seats')}
           </span>
-          <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
-            <Zap className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
-            {t('welcome.earlyBird')}
-          </span>
+          {earlyBirdText ? (
+            <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
+              <Zap className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
+              {earlyBirdText}
+            </span>
+          ) : null}
           <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
             <Globe className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
-            {t('welcome.multiEnd')}
+            {t('welcome.multiEnd', { platforms })}
           </span>
         </RevealOnView>
         <ul className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-2 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4 min-[1280px]:grid-cols-6">
@@ -158,7 +172,25 @@ function createSingleComponentSection(
 /** Page 6: 4 定价卡 + 4 Stat 数据条 + 品牌跑马灯 */
 function PricingSection({ pageIndex }: SectionProps) {
   const t = useTranslations('marketing')
-  const te = useTranslations('enterprise')
+  const overview = useHomeOverview()
+  const liveStats: { value: number | null; suffix: string; label: string }[] = [
+    { value: DOWNLOADS.length, suffix: '', label: t('stats.platforms') },
+    {
+      value: overview?.models && overview.models > 0 ? overview.models : null,
+      suffix: '+',
+      label: t('stats.models'),
+    },
+    {
+      value: overview?.apis && overview.apis > 0 ? overview.apis : null,
+      suffix: '+',
+      label: t('stats.apis'),
+    },
+    {
+      value: overview?.agents && overview.agents > 0 ? overview.agents : null,
+      suffix: '+',
+      label: t('stats.agents'),
+    },
+  ]
   return (
     <HomeSectionFrame page={pageIndex} ariaLabel={t('pricing.title', { fallback: 'Pricing' })}>
       <div className="relative z-10 flex h-full w-full flex-1 flex-col items-center justify-center gap-3 overflow-hidden">
@@ -167,26 +199,20 @@ function PricingSection({ pageIndex }: SectionProps) {
         </div>
         <div className="mx-auto w-full max-w-5xl px-4">
           <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2 min-[768px]:gap-3 min-[1024px]:grid-cols-4">
-            {[
-              { value: 8, suffix: '', label: t('stats.platforms') },
-              { value: 100, suffix: '+', label: t('stats.models') },
-              { value: 6000, prefix: '', label: te('hero.priceEarlyBird'), money: true },
-              { value: 18, suffix: '', label: t('stats.seats') },
-            ].map((s, i) => (
+            {liveStats.map((s, i) => (
               <RevealOnView
                 key={i}
                 delay={0.2 + 0.08 * i}
                 className="group relative flex flex-col items-center gap-0.5 overflow-hidden rounded-lg border border-line-container bg-card px-3 py-2 text-center transition-all duration-300 hover:bg-primary/5 min-[768px]:py-3"
               >
                 <span className="bg-gradient-to-r from-primary to-emerald-500 bg-clip-text text-heading font-bold tracking-tight text-transparent transition-transform duration-300 group-hover:scale-110 min-[768px]:text-display">
-                  {s.money ? (
-                    formatCny(s.value, { digits: 0 })
-                  ) : (
+                  {s.value !== null ? (
                     <>
-                      {s.prefix && <span>{s.prefix}</span>}
                       <AnimatedNumber value={s.value} duration={1500} />
                       {s.suffix && <span>{s.suffix}</span>}
                     </>
+                  ) : (
+                    <span className="opacity-60">…</span>
                   )}
                 </span>
                 <span className="line-clamp-2 text-size-badge text-muted-foreground min-[768px]:text-label">

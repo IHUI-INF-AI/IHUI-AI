@@ -37,6 +37,7 @@ import {
   selectClass,
   api,
 } from './types'
+import { submitRequiredForm } from '@/lib/form-dialog'
 
 // 动态导入 tiptap 富文本编辑器(~500KB,9 个扩展),仅 admin 页按需加载
 const TiptapRichText = dynamic(
@@ -147,13 +148,13 @@ export function ChannelFormDialog({
   }
 
   function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.title.trim()) {
-      setErr(t('titleRequired'))
-      return
-    }
-    saveMut.mutate()
+    submitRequiredForm({
+      event: e,
+      setErr,
+      requiredValue: form.title,
+      requiredMessage: t('titleRequired'),
+      onSubmit: () => saveMut.mutate(),
+    })
   }
 
   return (

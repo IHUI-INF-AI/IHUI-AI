@@ -63,6 +63,7 @@ import { aiSkillsProxyRoutes } from './ai-skills-proxy.js'
 import { aiToolsProxyRoutes } from './ai-tools-proxy.js'
 import { contentRoutes, adminContentRoutes } from './content.js'
 import { homeHighlightsRoutes } from './home-highlights.js'
+import { homeOverviewRoutes } from './home-overview.js'
 import { learnRoutes, adminLearnRoutes } from './learn.js'
 import { deployDiagnosisRoutes } from './deploy-diagnosis.js'
 import { systemRoutes, adminSystemRoutes } from './system.js'
@@ -742,6 +743,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(contentRoutes, { prefix: '/api' })
   // 首页「最新动态」全自动播报源(应用版本 + 能力上新),与后台公告/活动并行供首页聚合
   server.register(homeHighlightsRoutes, { prefix: '/api' })
+  // 首页各分页实时数据(大模型数 / 接口数 / 智能体数),60 秒缓存
+  server.register(homeOverviewRoutes, { prefix: '/api' })
   server.register(adminContentRoutes, { prefix: '/api/admin' })
   // 学习模块：/api/learn/* + /api/admin/learn/*
   server.register(learnRoutes, { prefix: '/api' })

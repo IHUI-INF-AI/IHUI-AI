@@ -11,7 +11,7 @@
  * 本文件成为唯一事实来源；各域页面退化为一行配置，类型/表单/确认框不再各写一份。
  */
 
-import { closeFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, submitRequiredForm } from '@/lib/form-dialog'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -428,13 +428,13 @@ export function AdminCategoryPage({
   }
 
   function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.name.trim()) {
-      setErr(t('nameRequired'))
-      return
-    }
-    saveMut.mutate()
+    submitRequiredForm({
+      event: e,
+      setErr,
+      requiredValue: form.name,
+      requiredMessage: t('nameRequired'),
+      onSubmit: () => saveMut.mutate(),
+    })
   }
 
   return (

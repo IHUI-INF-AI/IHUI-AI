@@ -62,7 +62,7 @@ export default async function Image() {
           marginBottom: '60px',
         }}
       >
-        8 Platforms · 100+ LLMs · Open Source
+        Multi-Platform · Full Model Catalog · Open API
       </div>
       <div
         style={{

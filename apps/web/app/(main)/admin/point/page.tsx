@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, submitRequiredForm } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmAction } from '@/components/feedback'
 import Link from 'next/link'
@@ -103,13 +103,13 @@ export default function AdminPointPage() {
   }
 
   function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.name.trim()) {
-      setErr(t('nameRequired'))
-      return
-    }
-    saveMut.mutate()
+    submitRequiredForm({
+      event: e,
+      setErr,
+      requiredValue: form.name,
+      requiredMessage: t('nameRequired'),
+      onSubmit: () => saveMut.mutate(),
+    })
   }
 
   function handleDelete(channel: Channel) {

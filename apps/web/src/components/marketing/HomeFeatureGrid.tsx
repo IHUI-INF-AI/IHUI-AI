@@ -15,6 +15,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { RevealOnView } from '@/components/common/RevealOnView'
+import { overviewValue, useHomeOverview } from '@/hooks/use-home-overview'
+import { DOWNLOADS } from '@/lib/downloads'
 
 /**
  * 第 2 页:核心能力 — Bento 数字网格
@@ -39,11 +41,18 @@ const BENTO_KEYS = [
 
 export function HomeFeatureGrid() {
   const t = useTranslations('marketing.features')
+  const overview = useHomeOverview()
+  const liveValues = {
+    platforms: DOWNLOADS.length,
+    models: overviewValue(overview?.models),
+    apis: overviewValue(overview?.apis),
+    agents: overviewValue(overview?.agents),
+  }
 
   const items: BentoItem[] = BENTO_KEYS.map(({ key, icon }) => ({
     icon,
-    title: t(`${key}.title`),
-    benefit: t(`${key}.benefit`),
+    title: t(`${key}.title`, liveValues),
+    benefit: t(`${key}.benefit`, liveValues),
   }))
 
   return (

@@ -60,6 +60,9 @@ export const AUTH_PUBLIC_EXACT_PATHS: ReadonlySet<string> = new Set([
   '/.well-known/assetlinks.json',
   '/api/configs',
   '/api/announcements',
+  // 官网首页公开只读内容:动态播报与各分页实时数据,均不含用户数据
+  '/api/home/highlights',
+  '/api/home/overview',
   '/api/ai-education/teacher-certification',
   '/api/docs',
   // 免费额度雷达(2026-12-01):列表与汇总是公开内容,匿名访客进来就要看见羊毛——
@@ -232,6 +235,9 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   '/api/news',
   '/api/articles',
   '/api/announcements',
+  // 官网首页公开只读内容:动态播报与各分页实时数据,浏览器匿名访问不带租户头
+  '/api/home/highlights',
+  '/api/home/overview',
   // 讲师目录(公开读):与 /api/learn/ 同属课程内容面,浏览器端不携带租户头;
   // 关注写端点自带 requireAuth,免租户不免鉴权。
   '/api/teacher/',

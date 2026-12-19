@@ -17631,7 +17631,7 @@
     "contactWechatHint": "QR 코드로 고객 서비스 WeChat 추가 또는 ID ok502319984 검색",
     "copyFailed": "복사 실패,수동으로 복사하세요",
     "copyRepoUrl": "저장소 URL 복사",
-    "copyright": "© 2025 Zhihui AI 그룹 · 중국",
+    "copyright": "© {year} Zhihui AI 그룹 · 중국",
     "databases": {
       "mongodb": "화산 엔진",
       "mysql": "알리바바 클라우드",
@@ -19296,12 +19296,12 @@
       "row1Claude": "CLI",
       "row1Cursor": "데스크톱",
       "row1Feature": "플랫폼 지원",
-      "row1Us": "8플랫폼 전면 지원",
+      "row1Us": "{platforms}개 플랫폼 전면 지원",
       "row2Chatgpt": "OpenAI 모델",
       "row2Claude": "Claude 모델",
       "row2Cursor": "다중 모델 선택",
       "row2Feature": "LLM 수",
-      "row2Us": "100+ LLM",
+      "row2Us": "{models} LLM",
       "row3Chatgpt": "없음",
       "row3Claude": "MCP 단일 스택",
       "row3Cursor": "MCP 단일 스택",
@@ -19311,7 +19311,7 @@
       "row4Claude": "없음",
       "row4Cursor": "없음",
       "row4Feature": "API 엔드포인트",
-      "row4Us": "7 엔드포인트",
+      "row4Us": "{apis}+ API 엔드포인트",
       "row5Chatgpt": "없음",
       "row5Claude": "없음",
       "row5Cursor": "없음",
@@ -19331,8 +19331,8 @@
       "row8Claude": "없음",
       "row8Cursor": "없음",
       "row8Feature": "에이전트 마켓",
-      "row8Us": "5+ 직무",
-      "subtitle": "지후이 AI vs Claude Code vs Cursor vs ChatGPT · 8플랫폼 전체 커버 + 100+ LLM + 트리플 스택결합 + 에이전트 광장",
+      "row8Us": "{agents}개 에이전트",
+      "subtitle": "지후이 AI vs Claude Code vs Cursor vs ChatGPT · {platforms}개 플랫폼 + {models} LLM + 트리플 스택 + 에이전트 광장",
       "title": "플랫폼 기능 목록",
       "titleEn": "COMPETITIVE COMPARISON"
     },
@@ -19354,9 +19354,9 @@
         "title": "에이전트 광장"
       },
       "appStore": {
-        "benefit": "종합 ¥18만/년 절약 · Claude Pro + GPT Plus + Cursor + 다중 모델 API 대체",
+        "benefit": "하나의 키로 모든 모델 액세스",
         "description": "해외 30+ (OpenAI/Claude/Gemini/Llama) + 국산 15+ (Tongyi/GLM/DeepSeek) + 클라우드 40+, 1개 키로 모두 접속",
-        "title": "100+ LLM 대모델"
+        "title": "{models} LLM"
       },
       "contentCreation": {
         "benefit": "Claude Pro ¥17000/년 절약 · 개발 효율 10× 향상 · 6 소스 설정 원클릭 가져오기",
@@ -19369,9 +19369,9 @@
         "title": "AI 교육 풀스택"
       },
       "modelIntegration": {
-        "benefit": "8배 중복 구매 비용 절약 · 1개 계정으로 8플랫폼 공용 · 데이터 마이그레이션 제로",
+        "benefit": "1개 계정으로 {platforms}개 플랫폼 사용 · 데이터 마이그레이션 불필요",
         "description": "Web/Desktop/Mobile/미니앱/CLI/Extension 6 + API/AI-Service 2, 풀스택 지원, 통합 계정으로 원활한 전환",
-        "title": "8플랫폼 전체 커버 아키텍처"
+        "title": "{platforms}개 플랫폼 풀스택 아키텍처"
       },
       "multimodal": {
         "benefit": "¥5만/년 디자인비 절약 · 5대 모달 전체 연동 · 콘텐츠 생산 10× 가속",
@@ -19517,14 +19517,14 @@
         "value": "연 10만 절약"
       },
       "models": {
-        "calculation": "해외 30+ 국내 15+ 클라우드 40+ = 100+ 모델 하나의 API 키로 접근",
+        "calculation": "현재 {models}개 모델 등록 · 하나의 API 키로 모두 액세스",
         "description": "해외+국내+클라우드 완전 지원, 하나의 API 키로 통합 접근",
         "title": "LLM 커버리지",
-        "value": "100+ LLM"
+        "value": "{models} LLM"
       },
       "quality": {
-        "calculation": "17 가드 + 4 훅 + 122 migrations = 99.9% 무오류",
-        "description": "17개 pre-commit 가드 + 4 husky 훅 + 122+ migrations",
+        "calculation": "{models}개 모델 · {apis}+ API · {agents}개 에이전트 안정 운영",
+        "description": "자동 점검 + 다중 검증 + 전체 이력 기록",
         "title": "엔지니어링 품질",
         "value": "99.9% 무오류"
       },
@@ -19532,7 +19532,7 @@
         "calculation": "프로 10시트 · 엔터프라이즈 무제한 · 플래그십 전담 매니저",
         "description": "팀 협업 시트, 다중 사용자 공유 워크스페이스 및 권한 관리",
         "title": "팀 시트",
-        "value": "18 시트"
+        "value": "유연한 확장"
       },
       "sla": {
         "calculation": "연간 다운타임 < 8.76시간 · AES-256-GCM 암호화 · RBAC 버튼 수준 권한",
@@ -19589,16 +19589,18 @@
     "stats": {
       "models": "LLM 통합",
       "platforms": "플랫폼 커버리지",
-      "seats": "석 · 의사결정자"
+      "seats": "석 · 의사결정자",
+      "apis": "API 엔드포인트 · 모두 공개",
+      "agents": "에이전트 · 바로 사용"
     },
     "title": "제목",
     "typewriter": {
       "brand": "자체 개발 CLI, Claude Code 대안",
-      "connect": "LangGraph + MCP + A2A 트리플 스택",
-      "content": "8플랫폼 전체 커버리지 · 업계 최초",
+      "connect": "LangGraph + MCP + A2A 트리플 스택 · {apis}+ API 엔드포인트 · 산업급 엄격함",
+      "content": "{platforms}개 플랫폼 전체 커버리지 · 풀스택 AI 플랫폼",
       "ctaPrimary": "지금 체험",
       "ctaSecondary": "더 알아보기",
-      "explore": "100+ LLM 원스톱 액세스",
+      "explore": "{models} LLM · 하나의 API 키로 모두 액세스 · 연간 ¥18만 절약",
       "miniappBtn": "WeChat 미니프로그램",
       "qrAlt": "미니프로그램 QR코드",
       "scanTip": "스캔하여 미니프로그램 체험",
@@ -19618,10 +19620,10 @@
         "benefit5": "AI 어시스턴트 우선 체험",
         "benefit6": "불만족 시 전액 환불"
       },
-      "brandSubtitle": "8플랫폼 기업급 AI 플랫폼",
+      "brandSubtitle": "{platforms}개 플랫폼 · {models} LLM · {apis}+ API · 연간 ¥18만 절약",
       "description": "Zhihui AI는 Agent 마켓플레이스, 지식 베이스 RAG, 다중 모델 통합 디스패치, MCP 도구 프로토콜을 통합합니다. Web / Desktop / 미니 프로그램 / 브라우저 확장 / React Native / CLI 6개 플랫폼을 지원하며 Apache 2.0 오픈소스, 프라이빗 배포를 지원합니다.",
-      "earlyBird": "얼리버드 ¥6000/년",
-      "multiEnd": "8플랫폼 전체 커버리지",
+      "earlyBird": "체험 월 {price} · 1인 1회 한정",
+      "multiEnd": "{platforms}개 플랫폼 전체 커버리지 · 폭넓은 지원",
       "perYear": "/년",
       "seats": "18석 한정 의사결정자",
       "subtitle": "풀스택 AI OS · 8개 플랫폼 지원 · 원스톱 에이전트 협업",

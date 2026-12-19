@@ -4,6 +4,10 @@
 
 'use client'
 
+import {
+  eduTermListQueryOptions,
+  eduClassListQueryOptions,
+} from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -22,11 +26,9 @@ import {
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import {
-  eduClassList,
   eduHomeworkSubmissionGrade,
   eduHomeworkSubmissionList,
   eduHomeworkSubmissionStats,
-  eduTermList,
 } from '@ihui/api-client'
 import { TruncatedText } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
@@ -303,11 +305,7 @@ export default function HomeworkPage() {
 
   /* ── Queries ── */
   const { data: termsData } = useQuery({
-    queryKey: ['edu-ai-management', 'term'],
-    queryFn: async () => {
-      const r = await eduTermList<{ list: Term[] }>()
-      return unwrapApiResult(r)
-    },
+    ...eduTermListQueryOptions<{ list: Term[] }>(),
   })
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
 
@@ -319,11 +317,8 @@ export default function HomeworkPage() {
   }, [terms, selectedTermId])
 
   const { data: classesData } = useQuery({
-    queryKey: ['edu-ai-management', 'class', selectedTermId],
-    queryFn: async () => {
-      const r = await eduClassList<{ list: EduClass[] }>({ termId: selectedTermId })
-      return unwrapApiResult(r)
-    },
+    ...eduClassListQueryOptions<{ list: EduClass[] }>(selectedTermId),
+
     enabled: !!selectedTermId,
   })
   const classes = React.useMemo(() => classesData?.list ?? [], [classesData])
