@@ -560,6 +560,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '提现管理',
       },
       {
+        href: '/admin/fiat-account',
+        labelKey: 'dashboard',
+        icon: Wallet,
+        dynamicLabel: '真钱账户',
+      },
+      {
         href: '/admin/invoices/applications',
         labelKey: 'dashboard',
         icon: ClipboardCheck,

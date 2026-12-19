@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { getArtifactToken, fetchMediaDownload } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
+import { downloadBlob } from '@/lib/download'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
 import { useClipboard } from '@/hooks/use-clipboard'
@@ -475,14 +476,7 @@ export function ImageResultBlock({
     if (saving) return
     setSaving(true)
     const saveBlob = (blob: Blob) => {
-      const objUrl = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = objUrl
-      a.download = fileName
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(objUrl)
+      downloadBlob(blob, fileName)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     }
@@ -695,14 +689,7 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
     if (saving) return
     setSaving(true)
     const saveBlob = (blob: Blob) => {
-      const objUrl = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = objUrl
-      a.download = fileName
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(objUrl)
+      downloadBlob(blob, fileName)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     }

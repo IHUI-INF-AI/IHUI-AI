@@ -9,6 +9,7 @@ import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } fro
 import { Check, Copy, Download } from 'lucide-react'
 import type { GenResult } from '@ihui/api-client'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
+import { downloadBlob } from '@/lib/download'
 
 interface GenResultViewerProps {
   result: GenResult
@@ -31,15 +32,10 @@ export function GenResultViewer({ result }: GenResultViewerProps) {
 
   function download() {
     if (!active) return
-    const blob = new Blob([active.content], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = active.path.split('/').pop() ?? 'generated.txt'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    downloadBlob(
+      new Blob([active.content], { type: 'text/plain;charset=utf-8' }),
+      active.path.split('/').pop() ?? 'generated.txt',
+    )
   }
 
   if (!active) return null

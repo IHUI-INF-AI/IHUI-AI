@@ -28,6 +28,22 @@ interface MallData {
   balance?: number
 }
 
+interface MallOrder {
+  id: string
+  productName: string | null
+  pointsCost: number
+  status: string
+  fulfillmentNote: string | null
+  fulfilledAt: string | null
+  createdAt: string
+}
+
+const ORDER_STATUS_LABEL: Record<string, string> = {
+  pending: '待处理',
+  fulfilled: '已完成',
+  cancelled: '已取消',
+}
+
 /** 积分中心「兑换」标签：余额 + 商品网格 + 兑换（与 RN 同用 /points/mall/redeem 新端点）。 */
 export function PointsMallTab({ active }: { active: boolean }) {
   const t = useTranslations('points')
@@ -40,6 +56,12 @@ export function PointsMallTab({ active }: { active: boolean }) {
     enabled: active,
   })
 
+  const ordersQ = useQuery({
+    queryKey: ['points', 'mall', 'orders'],
+    queryFn: () => apiOrThrow<{ list: MallOrder[] }>('/api/zhihui-value/mall/redeem/orders'),
+    enabled: active,
+  })
+
   const redeemQ = useMutation({
     mutationFn: (id: string) =>
       apiOrThrow<{ orderId?: string; points?: number }>(`/api/zhihui-value/mall/redeem/${id}`, {
@@ -48,6 +70,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
     onSuccess: () => {
       toast.success(t('redeemSuccess'))
       void qc.invalidateQueries({ queryKey: ['points', 'mall', 'redeem'] })
+      void qc.invalidateQueries({ queryKey: ['points', 'mall', 'orders'] })
       void qc.invalidateQueries({ queryKey: ['zhihui-value'] })
     },
     onError: (err: Error) => {
@@ -123,6 +146,47 @@ export function PointsMallTab({ active }: { active: boolean }) {
           })}
         </div>
       )}
+
+      <Card>
+        <CardContent className="space-y-3 p-3">
+          <p className="text-body font-medium">我的兑换记录</p>
+          {ordersQ.isLoading ? (
+            <div className="flex items-center gap-2 py-3 text-label text-muted-foreground">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+              <span>{t('loading')}</span>
+            </div>
+          ) : (ordersQ.data?.list ?? []).length === 0 ? (
+            <p className="py-2 text-label text-muted-foreground">还没有兑换记录</p>
+          ) : (
+            <div className="space-y-2">
+              {(ordersQ.data?.list ?? []).map((order) => (
+                <div
+                  key={order.id}
+                  className="flex items-start justify-between gap-3 rounded-lg bg-muted/30 px-3 py-2"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="truncate text-label font-medium">
+                      {order.productName ?? '商品已下架'}
+                    </p>
+                    <p className="text-label text-muted-foreground">
+                      {new Date(order.createdAt).toLocaleString('zh-CN')} · 消耗{' '}
+                      {formatZhihui(order.pointsCost)} 智汇值
+                    </p>
+                    {order.fulfillmentNote ? (
+                      <p className="text-label text-muted-foreground">
+                        处理说明：{order.fulfillmentNote}
+                      </p>
+                    ) : null}
+                  </div>
+                  <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                    {ORDER_STATUS_LABEL[order.status] ?? '待处理'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

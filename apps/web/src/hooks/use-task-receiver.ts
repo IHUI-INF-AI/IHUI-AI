@@ -31,6 +31,7 @@ import type { TaskDispatch, TaskResult, TaskWsMessage } from '@ihui/shared/tasks
 import { delegationApprovalAudienceOf } from '@ihui/shared/tasks/delegation-approval'
 import { useWebSocket } from '@/hooks/use-websocket'
 import { fetchApi } from '@/lib/api'
+import { downloadBlob } from '@/lib/download'
 import { logger } from '@/lib/logger'
 
 const DEVICE_ID_STORAGE_KEY = 'ihui-device-id'
@@ -338,17 +339,9 @@ export function useTaskReceiver(token: string | null): UseTaskReceiverReturn {
         for (let i = 0; i < binary.length; i++) {
           bytes[i] = binary.charCodeAt(i)
         }
-        // Uint8Array → Blob → ObjectURL → 触发下载
+        // Uint8Array → Blob → 触发浏览器下载(延迟 1 秒释放 ObjectURL)
         const blob = new Blob([bytes], { type: fp.mimeType })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = fp.filename
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        // 释放 ObjectURL(浏览器异步下载已触发,可立即释放)
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
+        downloadBlob(blob, fp.filename, { revokeDelayMs: 1000 })
         return { ok: true, message: `Downloaded ${fp.filename}` }
       } catch (err) {
         return {

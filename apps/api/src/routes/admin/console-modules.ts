@@ -16,9 +16,21 @@
  * prizes 为 JSONB(管理端配置展示;真实抽奖引擎上线时再拆 prizes 表,避免过早建模)。
  */
 import type { FastifyPluginAsync } from 'fastify'
-import { lotteries, pointsMallProducts, promotionRules, billingTaxRates } from '@ihui/database'
+import { and, desc, eq, ilike, or, sql } from 'drizzle-orm'
+import {
+  lotteries,
+  pointsMallOrders,
+  pointsMallProducts,
+  promotionRules,
+  billingTaxRates,
+  users,
+} from '@ihui/database'
 import { registerCrud, fields } from './_shared.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
+import { db } from '../../db/index.js'
+import { earnPoints } from '../../services/points-service.js'
+import { logAction } from '../../services/audit-service.js'
+import { success, error } from '../../utils/response.js'
 
 export const consoleModulesRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
@@ -87,6 +99,167 @@ export const consoleModulesRoutes: FastifyPluginAsync = async (server) => {
       status: 'string',
       effectiveAt: 'date',
     }),
+  })
+
+  // 2.1 智汇值商城兑换订单履约（2026-12-19 补：用户兑换后后台可查看、发货/完成、取消并退回智汇值）
+  server.get('/points/mall/orders', async (request, reply) => {
+    const q = (request.query ?? {}) as Record<string, string | undefined>
+    const page = Math.max(1, Number(q.page) || 1)
+    const pageSize = Math.min(100, Math.max(1, Number(q.pageSize) || 20))
+    const status = (q.status || '').trim()
+    const search = (q.search || '').trim()
+    const conds = []
+    if (status && status !== 'all') conds.push(eq(pointsMallOrders.status, status))
+    if (search) {
+      conds.push(
+        or(
+          sql`${pointsMallOrders.id}::text ilike ${`%${search}%`}`,
+          ilike(pointsMallProducts.name, `%${search}%`),
+          ilike(users.email, `%${search}%`),
+          ilike(users.nickname, `%${search}%`),
+          ilike(users.phone, `%${search}%`),
+        )!,
+      )
+    }
+    const where = conds.length > 0 ? and(...conds) : undefined
+    const [rows, totalRow] = await Promise.all([
+      db
+        .select({
+          id: pointsMallOrders.id,
+          userId: pointsMallOrders.userId,
+          productName: pointsMallProducts.name,
+          productCategory: pointsMallProducts.category,
+          pointsCost: pointsMallOrders.pointsCost,
+          status: pointsMallOrders.status,
+          fulfillmentNote: pointsMallOrders.fulfillmentNote,
+          fulfilledAt: pointsMallOrders.fulfilledAt,
+          cancelledAt: pointsMallOrders.cancelledAt,
+          cancelReason: pointsMallOrders.cancelReason,
+          createdAt: pointsMallOrders.createdAt,
+          email: users.email,
+          phone: users.phone,
+          nickname: users.nickname,
+        })
+        .from(pointsMallOrders)
+        .leftJoin(pointsMallProducts, eq(pointsMallProducts.id, pointsMallOrders.productId))
+        .leftJoin(users, eq(users.id, pointsMallOrders.userId))
+        .where(where)
+        .orderBy(desc(pointsMallOrders.createdAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+      db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(pointsMallOrders)
+        .leftJoin(pointsMallProducts, eq(pointsMallProducts.id, pointsMallOrders.productId))
+        .leftJoin(users, eq(users.id, pointsMallOrders.userId))
+        .where(where),
+    ])
+    const list = rows.map((r) => ({
+      ...r,
+      userLabel: r.nickname || r.email || r.phone || r.userId,
+    }))
+    return reply.send(success({ list, total: Number(totalRow[0]?.total ?? 0), page, pageSize }))
+  })
+
+  server.post('/points/mall/orders/:id/fulfill', async (request, reply) => {
+    const params = request.params as { id?: string }
+    const body = (request.body ?? {}) as { note?: string }
+    const id = (params.id || '').trim()
+    const note = (body.note || '').trim().slice(0, 500)
+    try {
+      const updated = await db.transaction(async (tx) => {
+        const [order] = await tx
+          .select()
+          .from(pointsMallOrders)
+          .where(eq(pointsMallOrders.id, id))
+          .for('update')
+          .limit(1)
+        if (!order) throw Object.assign(new Error('兑换订单不存在'), { statusCode: 404 })
+        if (order.status !== 'pending') {
+          throw Object.assign(new Error('只有待履约订单可以标记完成'), { statusCode: 409 })
+        }
+        const [row] = await tx
+          .update(pointsMallOrders)
+          .set({
+            status: 'completed',
+            fulfillmentNote: note || null,
+            fulfilledBy: request.userId!,
+            fulfilledAt: new Date(),
+          })
+          .where(eq(pointsMallOrders.id, id))
+          .returning()
+        return row!
+      })
+      await logAction({
+        userId: request.userId!,
+        action: 'points_mall.order_fulfill',
+        resourceType: 'points_mall_order',
+        resourceId: id,
+        details: { note },
+      })
+      return reply.send(success(updated))
+    } catch (e) {
+      const status = Number((e as { statusCode?: number }).statusCode) || 500
+      if (status < 500) return reply.status(status).send(error(status, (e as Error).message))
+      request.log.error({ err: e }, '[points-mall] fulfill order failed')
+      return reply.status(500).send(error(500, '订单履约失败，请稍后重试'))
+    }
+  })
+
+  server.post('/points/mall/orders/:id/cancel', async (request, reply) => {
+    const params = request.params as { id?: string }
+    const body = (request.body ?? {}) as { reason?: string }
+    const id = (params.id || '').trim()
+    const reason = (body.reason || '').trim().slice(0, 255) || '管理员取消兑换'
+    try {
+      const updated = await db.transaction(async (tx) => {
+        const [order] = await tx
+          .select()
+          .from(pointsMallOrders)
+          .where(eq(pointsMallOrders.id, id))
+          .for('update')
+          .limit(1)
+        if (!order) throw Object.assign(new Error('兑换订单不存在'), { statusCode: 404 })
+        if (order.status !== 'pending') {
+          throw Object.assign(new Error('只有待履约订单可以取消并退回智汇值'), { statusCode: 409 })
+        }
+        const [row] = await tx
+          .update(pointsMallOrders)
+          .set({ status: 'cancelled', cancelledAt: new Date(), cancelReason: reason })
+          .where(eq(pointsMallOrders.id, id))
+          .returning()
+        await tx
+          .update(pointsMallProducts)
+          .set({
+            stock: sql`${pointsMallProducts.stock} + 1`,
+            sold: sql`greatest(${pointsMallProducts.sold} - 1, 0)`,
+            updatedAt: new Date(),
+          })
+          .where(eq(pointsMallProducts.id, order.productId))
+        await earnPoints(
+          order.userId,
+          order.pointsCost,
+          'mall-refund',
+          `智汇值商城兑换取消退回：${id}`,
+          `mall-refund:${id}`,
+          tx,
+        )
+        return row!
+      })
+      await logAction({
+        userId: request.userId!,
+        action: 'points_mall.order_cancel',
+        resourceType: 'points_mall_order',
+        resourceId: id,
+        details: { reason },
+      })
+      return reply.send(success(updated))
+    } catch (e) {
+      const status = Number((e as { statusCode?: number }).statusCode) || 500
+      if (status < 500) return reply.status(status).send(error(status, (e as Error).message))
+      request.log.error({ err: e }, '[points-mall] cancel order failed')
+      return reply.status(500).send(error(500, '取消兑换失败，请稍后重试'))
+    }
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

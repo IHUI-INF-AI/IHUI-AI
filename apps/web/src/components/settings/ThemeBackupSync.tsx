@@ -13,6 +13,7 @@ import { Download, Upload, Sparkles, Loader2 } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
+import { downloadBlob } from '@/lib/download'
 
 const SIDEBAR_KEY = 'sidebar-collapsed'
 const THEME_BACKUP_KEY = 'theme-backup'
@@ -45,13 +46,10 @@ export function ThemeBackupSync() {
   const handleExport = () => {
     const config = buildConfig()
     localStorage.setItem(THEME_BACKUP_KEY, JSON.stringify(config))
-    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `theme-config-${Date.now()}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(
+      new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }),
+      `theme-config-${Date.now()}.json`,
+    )
   }
 
   const handleImportClick = () => fileRef.current?.click()

@@ -41,6 +41,7 @@ import {
   type LlmUpstreamModelView,
 } from '@ihui/rn-app/features/llm-settings/LlmSettingsScreen'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { downloadBlob } from '@/lib/download'
 import { confirmDialog } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
@@ -561,13 +562,7 @@ export function SharedLlmSettingsPage() {
 
     /** 导出的 JSON 交给浏览器下载 */
     const downloadText = (filename: string, content: string, mime: string) => {
-      const blob = new Blob([content], { type: mime })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(new Blob([content], { type: mime }), filename)
     }
 
     /** 让用户挑一个本地文件并把文本读回来 */

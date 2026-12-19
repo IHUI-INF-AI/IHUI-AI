@@ -10,6 +10,7 @@ import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'l
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchApi, fetchRaw } from '@/lib/api'
+import { downloadBlob } from '@/lib/download'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
@@ -275,7 +276,8 @@ export function PersonalOfficialPanel({
 
   const stopItems = React.useMemo(() => itemsForProfile(profile), [profile])
   const metaByType = React.useMemo(
-    () => Object.fromEntries(meta.map((item) => [item.jobType, item])) as Record<string, StopMetaItem>,
+    () =>
+      Object.fromEntries(meta.map((item) => [item.jobType, item])) as Record<string, StopMetaItem>,
     [meta],
   )
   const activeStopItems = React.useMemo(
@@ -307,10 +309,14 @@ export function PersonalOfficialPanel({
       throw new Error(`请选择「${itemMeta.label}」的停保原因`)
     }
     if (itemMeta && itemMeta.maxMaterials > 0 && files.length === 0) {
-      const existing = jobs.find((job) => job.jobType === jobType && (job.materials?.length ?? 0) > 0)
+      const existing = jobs.find(
+        (job) => job.jobType === jobType && (job.materials?.length ?? 0) > 0,
+      )
       if (!existing) {
         const label = itemMeta.label.replace(/（.*）/, '')
-        throw new Error(`${label}按官方要求需上传参保材料（如身份证件、参保登记表），请先选择材料文件`)
+        throw new Error(
+          `${label}按官方要求需上传参保材料（如身份证件、参保登记表），请先选择材料文件`,
+        )
       }
     }
     const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
@@ -407,7 +413,9 @@ export function PersonalOfficialPanel({
     }
     const items = activeStopItems.map((item) => ({
       jobType: item.jobType,
-      stopReason: (reasons[item.jobType] ?? metaByType[item.jobType]?.defaultReason ?? '').trim() || undefined,
+      stopReason:
+        (reasons[item.jobType] ?? metaByType[item.jobType]?.defaultReason ?? '').trim() ||
+        undefined,
       stopNote: notes[item.jobType]?.trim() || undefined,
     }))
     setBusyKey(`all:${profile.id}`)
@@ -497,14 +505,7 @@ export function PersonalOfficialPanel({
     try {
       const blob = await fetchRaw(`${OFFICIAL}/jobs/${job.id}/evidence`)
       const ext = blob.type.includes('png') ? 'png' : 'pdf'
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `社保-${job.periodMonth}-${job.jobLabel}.${ext}`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      downloadBlob(blob, `社保-${job.periodMonth}-${job.jobLabel}.${ext}`)
       toast.success('官方凭据已下载')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '下载官方凭据失败')
@@ -597,8 +598,7 @@ export function PersonalOfficialPanel({
     {
       key: 'stopReason',
       title: '原因 / 备注',
-      render: (row) =>
-        [row.stopReason, row.stopNote].filter(Boolean).join('；') || '—',
+      render: (row) => [row.stopReason, row.stopNote].filter(Boolean).join('；') || '—',
     },
     { key: 'stopDate', title: '停保日期', render: (row) => row.stopDate ?? '—' },
     { key: 'officialRef', title: '官方编号', render: (row) => row.officialRef ?? '—' },
@@ -664,7 +664,9 @@ export function PersonalOfficialPanel({
     >
       <div className="space-y-3">
         <p className="text-label text-muted-foreground">
-          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。页面会自动打开对应官方个人网厅并每 8 秒检测登录状态，扫码登录后自动读取官方参保信息并更新档案；登录后在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
+          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。页面会自动打开对应官方个人网厅并每
+          8
+          秒检测登录状态，扫码登录后自动读取官方参保信息并更新档案；登录后在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
         </p>
 
         {error ? (
@@ -706,7 +708,8 @@ export function PersonalOfficialPanel({
                   {loggedIn
                     ? `已登录：${state?.url ?? ''}`
                     : available
-                      ? state?.message ?? (loginPage ? '已打开登录页，尚未登录' : '已打开，登录状态待确认')
+                      ? (state?.message ??
+                        (loginPage ? '已打开登录页，尚未登录' : '已打开，登录状态待确认'))
                       : (state?.message ?? '正在检查登录状态…')}
                 </p>
               </div>
@@ -750,14 +753,17 @@ export function PersonalOfficialPanel({
               const reasonValue = reasons[item.jobType] ?? itemMeta?.defaultReason ?? ''
               const jobForItem = jobs.find((job) => job.jobType === item.jobType)
               const attached = jobForItem?.materials ?? []
-              const busyThis = busyKey === `${item.jobType}:${profile.id}` || busyKey === `all:${profile.id}`
+              const busyThis =
+                busyKey === `${item.jobType}:${profile.id}` || busyKey === `all:${profile.id}`
               return (
                 <div key={item.jobType} className="rounded-md bg-surface-container/40 p-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-label font-medium">
                         {item.label}
-                        <span className={`ml-2 ${active ? 'text-success' : 'text-muted-foreground'}`}>
+                        <span
+                          className={`ml-2 ${active ? 'text-success' : 'text-muted-foreground'}`}
+                        >
                           {statusText(currentStatus)}
                         </span>
                       </p>
@@ -767,10 +773,7 @@ export function PersonalOfficialPanel({
                       size="sm"
                       variant={item.channel === 'hrss' ? 'default' : 'outline'}
                       disabled={
-                        busyKey !== null ||
-                        !period ||
-                        !profile.insuredIdCard?.trim() ||
-                        !active
+                        busyKey !== null || !period || !profile.insuredIdCard?.trim() || !active
                       }
                       onClick={() => void createAndRunStop(item.jobType)}
                     >
@@ -826,7 +829,8 @@ export function PersonalOfficialPanel({
                   {active && (itemMeta?.maxMaterials ?? 0) > 0 ? (
                     <div className="mt-2 rounded-md border border-dashed border-line-container p-2 text-label">
                       <p className="font-medium">
-                        参保材料（最多 {itemMeta?.maxMaterials ?? 3} 份，支持 PDF/PNG/JPG，单份不超过 10MB）
+                        参保材料（最多 {itemMeta?.maxMaterials ?? 3} 份，支持
+                        PDF/PNG/JPG，单份不超过 10MB）
                       </p>
                       <p className="mt-0.5 text-muted-foreground">
                         按官方要求上传有效身份证件、城乡居民基本医疗保险参保登记表等材料；上传后会挂到该办理任务上，在官方页面自动填入上传控件。
@@ -862,7 +866,9 @@ export function PersonalOfficialPanel({
                         }}
                       />
                       {selectedMaterials ? (
-                        <p className="mt-1 break-all text-muted-foreground">已选择：{selectedMaterials}</p>
+                        <p className="mt-1 break-all text-muted-foreground">
+                          已选择：{selectedMaterials}
+                        </p>
                       ) : null}
                       {attached.length ? (
                         <p className="mt-1 break-all text-success">
@@ -882,7 +888,9 @@ export function PersonalOfficialPanel({
                   disabled={busyKey !== null || !period || !profile.insuredIdCard?.trim()}
                   onClick={() => void runAllStops()}
                 >
-                  {busyKey === `all:${profile.id}` ? '一键停保办理中…' : `一键办理全部停保（${activeStopItems.length} 项）`}
+                  {busyKey === `all:${profile.id}`
+                    ? '一键停保办理中…'
+                    : `一键办理全部停保（${activeStopItems.length} 项）`}
                 </Button>
                 <span className="text-label text-muted-foreground">
                   按顺序办理当前在缴的全部险种；任一渠道未登录或未校准会在结果中逐项说明，不会重复提交已办成的事项。
@@ -891,7 +899,8 @@ export function PersonalOfficialPanel({
             ) : null}
 
             <p className="text-label text-muted-foreground">
-              当前参保状态：养老 {statusText(profile.pensionStatus)}，医疗 {statusText(profile.medicalStatus)}。
+              当前参保状态：养老 {statusText(profile.pensionStatus)}，医疗{' '}
+              {statusText(profile.medicalStatus)}。
               停保成功后，个人台账的对应状态会自动改为“已暂停”。
             </p>
           </div>
@@ -935,7 +944,10 @@ export function PersonalOfficialPanel({
                 </ol>
                 {!script.calibrated ? (
                   <div className="mt-2 space-y-2">
-                    {scriptJobId && scriptJob && scriptJob.status !== 'succeeded' && scriptJob.status !== 'running' ? (
+                    {scriptJobId &&
+                    scriptJob &&
+                    scriptJob.status !== 'succeeded' &&
+                    scriptJob.status !== 'running' ? (
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
                           size="sm"
@@ -960,7 +972,12 @@ export function PersonalOfficialPanel({
                         />
                         或：我已在官方页面按这份步骤完整走通并核对
                       </label>
-                      <Button size="sm" variant="outline" onClick={() => void markCalibrated()} disabled={!confirmed}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void markCalibrated()}
+                        disabled={!confirmed}
+                      >
                         标记为已校准
                       </Button>
                     </div>

@@ -21,6 +21,7 @@ import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchRaw } from '@/lib/api'
+import { downloadBlob } from '@/lib/download'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 
@@ -380,14 +381,7 @@ export function UnitOfficialPanel({
     try {
       const blob = await fetchRaw(`${OFFICIAL}/jobs/${job.id}/evidence`)
       const ext = blob.type.includes('png') ? 'png' : 'pdf'
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `社保-${job.periodMonth}-${job.jobLabel}.${ext}`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      downloadBlob(blob, `社保-${job.periodMonth}-${job.jobLabel}.${ext}`)
       toast.success('官方凭据已下载')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '下载官方凭据失败')
@@ -614,7 +608,12 @@ export function UnitOfficialPanel({
                       />
                       或：我已在官方页面按这份步骤完整走通并核对
                     </label>
-                    <Button size="sm" variant="outline" onClick={() => void markCalibrated()} disabled={!confirmed}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void markCalibrated()}
+                      disabled={!confirmed}
+                    >
                       标记为已校准
                     </Button>
                   </div>

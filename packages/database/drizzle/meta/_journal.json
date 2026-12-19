@@ -3770,6 +3770,20 @@
       "when": 1797673200000,
       "tag": "20261219174000_social_insurance_personal_stop_complete",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 541,
+      "when": 1797681600000,
+      "tag": "20261219200000_fiat_account_hardening",
+      "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 542,
+      "when": 1797682200000,
+      "tag": "20261219201000_points_mall_order_fulfillment",
+      "breakpoints": true
     }
   ]
 }

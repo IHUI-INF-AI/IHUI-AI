@@ -19,6 +19,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
+import { downloadBlob } from '@/lib/download'
 import { useAppearanceStore } from '@/stores/appearance-settings'
 import { useAppearancePresetsStore } from '@/stores/appearance-presets'
 import { useAppearanceScopeStore } from '@/stores/appearance-scope'
@@ -217,15 +218,10 @@ export function DataCard() {
       scope: useAppearanceScopeStore.getState().exportSnapshot(),
       presets: exportPresets(),
     }
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json;charset=utf-8',
-    })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = 'ihui-appearance.json'
-    anchor.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(
+      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }),
+      'ihui-appearance.json',
+    )
     toast.success(t('exportSuccess'))
   }
 
