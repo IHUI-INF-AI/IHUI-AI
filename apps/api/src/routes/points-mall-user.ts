@@ -105,6 +105,8 @@ export const pointsMallUserRoutes: FastifyPluginAsync = async (server) => {
         status: pointsMallOrders.status,
         fulfillmentNote: pointsMallOrders.fulfillmentNote,
         fulfilledAt: pointsMallOrders.fulfilledAt,
+        cancelReason: pointsMallOrders.cancelReason,
+        cancelledAt: pointsMallOrders.cancelledAt,
         createdAt: pointsMallOrders.createdAt,
       })
       .from(pointsMallOrders)

@@ -96,6 +96,7 @@ export default function AdminFiatAccountPage() {
   const [keyword, setKeyword] = React.useState('')
   const [appliedKeyword, setAppliedKeyword] = React.useState('')
   const [loading, setLoading] = React.useState(false)
+  const [refreshToken, setRefreshToken] = React.useState(0)
   const [adjustUserId, setAdjustUserId] = React.useState('')
   const [adjustBucket, setAdjustBucket] = React.useState<'principal' | 'profit' | 'gift'>('gift')
   const [adjustYuan, setAdjustYuan] = React.useState('')
@@ -136,7 +137,7 @@ export default function AdminFiatAccountPage() {
     run()
       .catch((e) => toast.error(e instanceof Error ? e.message : '加载失败'))
       .finally(() => setLoading(false))
-  }, [tab, appliedKeyword, loadOverview, toast])
+  }, [tab, appliedKeyword, refreshToken, loadOverview, toast])
 
   const onAdjust = async () => {
     const yuan = Number(adjustYuan)
@@ -210,13 +211,10 @@ export default function AdminFiatAccountPage() {
           variant="ghost"
           size="sm"
           className="ml-auto"
-          onClick={() => {
-            setLoading(true)
-            loadOverview().catch((e) => toast.error(e instanceof Error ? e.message : '刷新失败')).finally(() => setLoading(false))
-          }}
+          onClick={() => setRefreshToken((v) => v + 1)}
         >
           <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-          刷新概览
+          刷新当前页
         </Button>
       </div>
 
