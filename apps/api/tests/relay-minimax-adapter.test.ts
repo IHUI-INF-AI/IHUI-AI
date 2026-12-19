@@ -507,7 +507,7 @@ describe('minimax listModelsDetailed', () => {
     expect(r.ok).toBe(false)
   })
 
-  it('上游失败 + 本机 config.yaml 有模型 → ok,scope=local-cli-login', async () => {
+  it('上游失败即使本机 config.yaml 有模型也 ok:false(2026-12-20 起不依赖客户端缓存)', async () => {
     mockFetch.mockResolvedValue({ ok: false, status: 401, text: async () => '' })
     const cfg = resolve(tmpdir(), `ihui-mm-cfg-${Date.now()}.yaml`)
     writeFileSync(cfg, `provider:
@@ -524,9 +524,10 @@ defaultModel: minimax/MiniMax-M3.1-Flash
     tmpRoots.push(cfg)
     process.env['IHUI_MINIMAX_CONFIG'] = cfg
     const r = await minimaxAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })
-    expect(r.ok).toBe(true)
-    expect(r.scope).toBe('local-cli-login')
-    expect(r.models?.map((x) => x.id)).toEqual(['MiniMax-M3.1-Flash', 'MiniMax-M3'])
+    expect(r.ok).toBe(false)
+    expect(r.scope).toBeUndefined()
+    expect(r.error).toContain('HTTP 401')
+    expect(r.models).toBeUndefined()
   })
 })
 

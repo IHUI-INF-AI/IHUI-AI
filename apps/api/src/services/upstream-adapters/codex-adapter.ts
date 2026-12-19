@@ -273,8 +273,27 @@ async function listModelsDetailed(
         (typeof rec['slug'] === 'string' ? rec['slug'] : typeof rec['id'] === 'string' ? rec['id'] : '').trim()
       if (!id || seen.has(id)) continue
       seen.add(id)
-      const name = typeof rec['name'] === 'string' ? rec['name'].trim() : id
-      models.push({ id, name })
+      const name = typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
+      const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name }
+      const ctxLen = rec['context_window'] ?? rec['context_length'] ?? rec['max_context_length']
+      if (typeof ctxLen === 'number' && ctxLen > 0) entry.contextLength = ctxLen
+      const maxOut = rec['max_output_tokens'] ?? rec['max_tokens']
+      if (typeof maxOut === 'number' && maxOut > 0) entry.maxOutputTokens = maxOut
+      if (typeof rec['supports_vision'] === 'boolean') entry.supportsVision = rec['supports_vision']
+      const toolFlag = rec['supports_tool_call'] ?? rec['supports_function_calling'] ?? rec['supports_tools']
+      if (typeof toolFlag === 'boolean') entry.supportsToolCall = toolFlag
+      const rawMeta = Object.fromEntries(
+        Object.entries({
+          context_window: rec['context_window'],
+          context_length: rec['context_length'],
+          max_output_tokens: rec['max_output_tokens'],
+          supports_reasoning: rec['supports_reasoning'],
+          priority: rec['priority'],
+          visibility: rec['visibility'],
+        }).filter(([, v]) => v !== undefined),
+      )
+      if (Object.keys(rawMeta).length > 0) entry.rawMetadata = rawMeta
+      models.push(entry)
     }
     return models.length > 0
       ? { ok: true, scope: 'upstream-account', models }

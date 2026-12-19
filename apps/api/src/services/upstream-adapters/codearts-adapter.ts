@@ -24,8 +24,10 @@ import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
+  ModelListCallOptions,
   NormalizedChatRequest,
   QuotaCallOptions,
+  RelayModelListResult,
   RelayQuotaResult,
   RelayUpstreamAdapter,
   StreamState,
@@ -520,6 +522,90 @@ async function listModels(
   return out
 }
 
+function codeArtsNum(v: unknown): number | undefined {
+  if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v
+  if (typeof v === 'string' && v.trim() && Number.isFinite(Number(v))) {
+    const n = Number(v)
+    return n > 0 ? n : undefined
+  }
+  return undefined
+}
+
+/** 解析 credit[].ratio_display(上游前端实际展示的消耗系数,如 "0.7x" / "0.08x~0.18x");
+ *  区间保守取最大档。注意 credit[].ratio 同值不同模型,不是倍率,不能用。 */
+export function parseCodeArtsRatioDisplay(v: unknown): number | undefined {
+  if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v
+  if (typeof v !== 'string') return undefined
+  const nums = [...v.matchAll(/\d+(?:\.\d+)?/g)]
+    .map((m) => Number(m[0]))
+    .filter((n) => Number.isFinite(n) && n >= 0)
+  if (nums.length === 0) return undefined
+  return Math.max(...nums)
+}
+
+export function parseCodeArtsModelEntries(
+  json: Record<string, unknown>,
+): NonNullable<RelayModelListResult['models']> | null {
+  const models = Array.isArray(json['builtinModels']) ? json['builtinModels'] : null
+  if (!models) return null
+  const out: NonNullable<RelayModelListResult['models']> = []
+  const seen = new Set<string>()
+  for (const m of models) {
+    if (!m || typeof m !== 'object') continue
+    const rec = m as Record<string, unknown>
+    if (rec['enable'] === false) continue
+    const id = typeof rec['model_id'] === 'string' ? rec['model_id'].trim() : ''
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    const name =
+      typeof rec['model_name'] === 'string' && rec['model_name'].trim()
+        ? rec['model_name'].trim()
+        : id
+    const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name }
+    const credits = Array.isArray(rec['credit']) ? rec['credit'] : []
+    let multiplier: number | undefined
+    for (const c of credits) {
+      if (!c || typeof c !== 'object') continue
+      const v = parseCodeArtsRatioDisplay((c as Record<string, unknown>)['ratio_display'])
+      if (v !== undefined && (multiplier === undefined || v > multiplier)) multiplier = v
+    }
+    if (multiplier !== undefined) entry.pointsMultiplier = multiplier
+    const contextLength = codeArtsNum(rec['context_window'])
+    if (contextLength !== undefined) entry.contextLength = contextLength
+    const maxOutputTokens = codeArtsNum(rec['max_tokens'])
+    if (maxOutputTokens !== undefined) entry.maxOutputTokens = maxOutputTokens
+    if (typeof rec['supports_images'] === 'boolean') entry.supportsVision = rec['supports_images']
+    const toolFlag = rec['supports_tool_call'] ?? rec['supports_function_call']
+    if (typeof toolFlag === 'boolean') entry.supportsToolCall = toolFlag
+    entry.rawMetadata = Object.fromEntries(
+      Object.entries({
+        model_desc: rec['model_desc'],
+        model_category: rec['model_category'],
+        credit: rec['credit'],
+        time_slots: rec['time_slots'],
+        model_mode: rec['model_mode'],
+        display_enabled: rec['display_enabled'],
+      }).filter(([, v]) => v !== undefined),
+    )
+    out.push(entry)
+  }
+  return out
+}
+
+async function listModelsDetailed(
+  ctx: AdapterAccountContext,
+  opts?: ModelListCallOptions,
+): Promise<RelayModelListResult> {
+  try {
+    const json = await fetchBuiltinModels(ctx, opts)
+    const models = parseCodeArtsModelEntries(json)
+    if (!models) return { ok: false, error: '模型清单响应缺少 builtinModels' }
+    return { ok: true, scope: 'upstream-account', models }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
 // =============================================================================
 // 认证失败判定
 // =============================================================================
@@ -785,6 +871,7 @@ export const codeartsAdapter: RelayUpstreamAdapter = {
   checkHealth,
   getQuota,
   listModels,
+  listModelsDetailed,
   isAuthFailure,
   isAuthError,
   classifyUpstreamFailure,

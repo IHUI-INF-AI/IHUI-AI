@@ -535,15 +535,44 @@ export const loomyAdapter: RelayUpstreamAdapter = {
       if (!Array.isArray(body['data'])) {
         return { ok: false, error: 'Loomy 模型清单响应 data 非数组' }
       }
-      const models = (body['data'] as unknown[])
-        .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x))
-        .filter((x) => x['type'] === undefined || x['type'] === 'chat') // 图像档不入对话清单
-        .map((x) => {
-          const id = typeof x['id'] === 'string' ? x['id'].trim() : ''
-          const name = typeof x['name'] === 'string' ? x['name'].trim() : ''
-          return id ? { name: name || id, id } : null
-        })
-        .filter((x): x is { name: string; id: string } => x !== null)
+      const models: NonNullable<RelayModelListResult['models']> = []
+      for (const x of body['data'] as unknown[]) {
+        if (!x || typeof x !== 'object' || Array.isArray(x)) continue
+        const rec = x as Record<string, unknown>
+        if (rec['type'] !== undefined && rec['type'] !== 'chat') continue // 图像档不入对话清单
+        const id = typeof rec['id'] === 'string' ? rec['id'].trim() : ''
+        if (!id) continue
+        const name =
+          typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
+        const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name }
+        if (typeof rec['context_length'] === 'number' && rec['context_length'] > 0) {
+          entry.contextLength = rec['context_length']
+        }
+        if (typeof rec['max_output_tokens'] === 'number' && rec['max_output_tokens'] > 0) {
+          entry.maxOutputTokens = rec['max_output_tokens']
+        }
+        const caps =
+          rec['capabilities'] && typeof rec['capabilities'] === 'object'
+            ? (rec['capabilities'] as Record<string, unknown>)
+            : null
+        if (typeof caps?.['function_calling'] === 'boolean') {
+          entry.supportsToolCall = caps['function_calling']
+        }
+        if (typeof caps?.['vision'] === 'boolean') entry.supportsVision = caps['vision']
+        const rawMeta = Object.fromEntries(
+          Object.entries({
+            capabilities: rec['capabilities'],
+            reasoning_efforts: rec['reasoning_efforts'],
+            default_reasoning_effort: rec['default_reasoning_effort'],
+            owned_by: rec['owned_by'],
+            protocol: rec['protocol'],
+            context_length: rec['context_length'],
+            max_output_tokens: rec['max_output_tokens'],
+          }).filter(([, v]) => v !== undefined),
+        )
+        if (Object.keys(rawMeta).length > 0) entry.rawMetadata = rawMeta
+        models.push(entry)
+      }
       return { ok: true, scope: 'upstream-account', models }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)

@@ -36,7 +36,6 @@ import { extractTokenExpiry } from '../relay-account-format.js'
 import {
   describeQoderBridgeFailure,
   ensureQoderBridge,
-  fetchQoderModelsFromBridge,
   getQoderBridgeEndpoint,
 } from '../qoder-bridge-client.js'
 import {
@@ -67,7 +66,6 @@ import {
   qoderCliChatChunks,
   renderQoderPrompt,
 } from './qoder-cli-bridge.js'
-import { listQoderModels } from './qoder-models.js'
 import { isCreditFailure } from './failure-classify.js'
 
 // =============================================================================
@@ -92,6 +90,12 @@ const QODER_QUOTA_BASE = endpoint('QODER_QUOTA_BASE', 'https://openapi.qoder.com
 
 const PATH_REFRESH = '/api/v1/deviceToken/refresh'
 const PATH_QUOTA = '/api/v2/quota/usage'
+/** 官方云端模型目录(2026-12-20 实测):国内 api.qoder.com.cn 优先,国际 api.qoder.com 兜底 */
+const QODER_MODELS_BASES: readonly string[] = [
+  endpoint('QODER_MODELS_BASE', 'https://api.qoder.com.cn'),
+  endpoint('QODER_MODELS_BASE_GLOBAL', 'https://api.qoder.com'),
+]
+const PATH_CLOUD_MODELS = '/api/v1/cloud/models'
 const USER_AGENT = 'Qoder/claim'
 const CLIENT_TYPE_DEFAULT = '10'
 const MACHINE_OS_DEFAULT = 'x86_64_windows'
@@ -633,52 +637,95 @@ export const qoderAdapter: RelayUpstreamAdapter = {
   },
 
   /**
-   * 富模型清单(2026-10-27 立;2026-11-24 改走 SDK 推送帧;契约见 RelayModelListResult)。
-   *
-   * 事实源优先级:
-   *   ① 桥 GET /v1/models —— SDK 每次 query 主动推的 available_models_update 帧
-   *      (本机 2026-11-24 实弹:14 个模型,含 isNew 的 Qwen4-Max/DeepSeek-V4-Pro/GLM-5.4 等)。
-   *      这是"上游声明了哪些模型"的唯一客户端同源通路,scope 如实标注为 sdk 推送帧。
-   *   ② 回落 CLI listQoderModels(本机登录态)—— 桥不可用/取不到时兜底,scope 为 local-cli-login。
-   * 永不抛:两条都取不到归 ok:false(「取不到 ≠ 没模型」,同步器据此整块跳过,不判下架)。
-   * 取证:上游无 models HTTP 端点(docs/RELAY_QODER_LISTMODELS_EVIDENCE.md)。
+   * 富模型清单(2026-12-20 改为官方云端直连):GET {api.qoder.com.cn|api.qoder.com}/api/v1/cloud/models
+   * + 账号自己的 Bearer token,不再依赖本机桥/CLI 登录态。实测国内 token 打国际站回 401
+   * TOKEN_EXPIRE,故按国内 → 国际双站顺序尝试(同样是上游节点自动探测的一环)。
+   * 字段:price_factor=真实计费倍率、max_input_tokens/default_context_window=窗口、
+   * is_vl=视觉;上游 is_enabled 实测对全部 16 个模型都为 false,不能据此过滤(会清空整家)。
+   * 永不抛,取不到归 ok:false。
    */
   async listModelsDetailed(
     ctx: AdapterAccountContext,
-    _opts?: ModelListCallOptions,
+    opts?: ModelListCallOptions,
   ): Promise<RelayModelListResult> {
-    // ① 桥推送帧(优先):用代表号 token,缓存过期时桥会主动跑一次最小 query 刷新
-    try {
-      const token = ctx.credentials.token
-      const expRaw = ctx.row.tokenExpiresAt
-      const expiresAt =
-        expRaw instanceof Date && Number.isFinite(expRaw.getTime())
-          ? expRaw.getTime()
-          : Date.now() + 3_600_000
-      const viaBridge = await fetchQoderModelsFromBridge(token, expiresAt)
-      if (viaBridge.ok) {
-        return {
-          ok: true,
-          scope: viaBridge.scope,
-          models: viaBridge.models.map((m) => ({ name: m.displayName || m.id, id: m.id })),
+    const token = ctx.credentials.token
+    if (!token) return { ok: false, error: 'Qoder 账号缺少访问令牌' }
+    const errors: string[] = []
+    const fetchImpl = resolveFetchImpl(opts ?? {})
+    for (const base of QODER_MODELS_BASES) {
+      try {
+        const res = await fetchImpl(`${base}${PATH_CLOUD_MODELS}`, {
+          method: 'GET',
+          headers: { accept: 'application/json', authorization: `Bearer ${token}` },
+          ...(opts?.signal ? { signal: opts.signal } : {}),
+        })
+        const text = await res.text().catch(() => '')
+        if (!res.ok) {
+          errors.push(`${base}: HTTP ${res.status}${text ? ` ${text.slice(0, 100)}` : ''}`)
+          continue
         }
+        let parsed: unknown
+        try {
+          parsed = JSON.parse(text)
+        } catch {
+          errors.push(`${base}: 响应非 JSON`)
+          continue
+        }
+        const arr =
+          parsed && typeof parsed === 'object' && Array.isArray((parsed as Record<string, unknown>)['data'])
+            ? ((parsed as Record<string, unknown>)['data'] as unknown[])
+            : null
+        if (!arr) {
+          errors.push(`${base}: 响应缺少 data 数组`)
+          continue
+        }
+        const models: NonNullable<RelayModelListResult['models']> = []
+        const seen = new Set<string>()
+        for (const item of arr) {
+          if (!item || typeof item !== 'object') continue
+          const rec = item as Record<string, unknown>
+          const id = typeof rec['id'] === 'string' ? rec['id'].trim() : ''
+          if (!id || seen.has(id)) continue
+          seen.add(id)
+          const name =
+            typeof rec['display_name'] === 'string' && rec['display_name'].trim()
+              ? rec['display_name'].trim()
+              : id
+          const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name }
+          if (typeof rec['price_factor'] === 'number' && Number.isFinite(rec['price_factor']) && rec['price_factor'] >= 0) {
+            entry.pointsMultiplier = rec['price_factor']
+          }
+          const ctxLen =
+            typeof rec['max_input_tokens'] === 'number' && rec['max_input_tokens'] > 0
+              ? rec['max_input_tokens']
+              : typeof rec['default_context_window'] === 'number' && rec['default_context_window'] > 0
+                ? rec['default_context_window']
+                : undefined
+          if (ctxLen !== undefined) entry.contextLength = ctxLen
+          if (typeof rec['is_vl'] === 'boolean') entry.supportsVision = rec['is_vl']
+          const rawMeta = Object.fromEntries(
+            Object.entries({
+              price_factor: rec['price_factor'],
+              is_enabled: rec['is_enabled'],
+              is_new: rec['is_new'],
+              default_context_window: rec['default_context_window'],
+              available_context_windows: rec['available_context_windows'],
+              efforts: rec['efforts'],
+              default_effort: rec['default_effort'],
+              support_disable_reasoning: rec['support_disable_reasoning'],
+              input_audio: rec['input_audio'],
+              input_video: rec['input_video'],
+            }).filter(([, v]) => v !== undefined),
+          )
+          if (Object.keys(rawMeta).length > 0) entry.rawMetadata = rawMeta
+          models.push(entry)
+        }
+        return { ok: true, scope: 'upstream-account', models }
+      } catch (e) {
+        errors.push(`${base}: ${e instanceof Error ? e.message : String(e)}`)
       }
-    } catch {
-      /* 桥路径失败 → 回落 CLI */
     }
-    // ② 回落 CLI(本机登录态)
-    try {
-      const r = listQoderModels()
-      if (!r.ok) return { ok: false, error: r.error }
-      const models = [
-        ...(r.auto ? [{ name: 'auto' }] : []),
-        ...r.official.map((name) => ({ name, id: name })),
-        ...r.custom.map((c) => ({ name: c.name, id: c.idPrefix, idTruncated: true as const })),
-      ]
-      return { ok: true, scope: r.scope, models }
-    } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) }
-    }
+    return { ok: false, error: `Qoder 云端模型目录取不到(${errors.join('; ')})` }
   },
 
   isAuthFailure(statusCode: number, _bodyText: string): boolean {

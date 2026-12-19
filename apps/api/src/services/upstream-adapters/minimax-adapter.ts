@@ -54,7 +54,6 @@ import type {
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
 import { isCreditFailure } from './failure-classify.js'
-import { readLocalMinimaxModels } from './minimax-models.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里;双域名常量都是公开文档口径,未本机实弹)
@@ -144,69 +143,75 @@ function regionBase(ctx: AdapterAccountContext): string {
 const MODELS_PATH = '/v1/models'
 
 /**
- * MiniMax 模型清单(detailed),双路:
- *  ① 上游 GET /v1/models(Bearer):API key 号型可用,scope='upstream-account';
- *  ② 失败回落本机 mcode config.yaml(CLI 自己用的模型),scope='local-cli-login'。
- * 两条都取不到才 ok:false。永不抛,绝不返回静态清单冒充点查结果(§0.3)。
+ * MiniMax 模型清单(detailed):只认上游 GET /v1/models(Bearer)。
+ * 2026-12-20 起移除「本机 mcode config.yaml」回落:自动同步必须直接取上游真实信息,
+ * 不能把本机客户端缓存当号池账号的清单;OAuth 票打上游 401 1004 时如实 ok:false,
+ * 由同步器跳过(取不到 ≠ 没模型),绝不拿客户端文件冒充。
  */
 async function listModelsDetailed(
   ctx: AdapterAccountContext,
   opts?: ModelListCallOptions,
 ): Promise<RelayModelListResult> {
-  // ① 上游优先(API key 号型)
+  const token = ctx.credentials.token
+  if (!token) return { ok: false, error: 'MiniMax 账号缺少访问令牌' }
   try {
-    const token = ctx.credentials.token
-    if (token) {
-      const res = await resolveFetchImpl(opts ?? {})(`${regionBase(ctx)}${MODELS_PATH}`, {
-        method: 'GET',
-        headers: { accept: 'application/json', authorization: `Bearer ${token}` },
-      })
-      if (res.ok) {
-        const body: unknown = JSON.parse(await res.text())
-        // MiniMax 特有信封:base_resp.status_code 非 0 = 业务拒绝,不读成空清单
-        const baseResp = body && typeof body === 'object' ? (body as Record<string, unknown>)['base_resp'] : undefined
-        const bizCode = baseResp && typeof baseResp === 'object'
-          ? (baseResp as Record<string, unknown>)['status_code']
-          : undefined
-        if (bizCode === undefined || Number(bizCode) === 0) {
-          const arr = body && typeof body === 'object' ? (body as Record<string, unknown>)['data'] : undefined
-          if (Array.isArray(arr)) {
-            const models: RelayModelListResult['models'] = []
-            const seen = new Set<string>()
-            for (const item of arr) {
-              if (!item || typeof item !== 'object') continue
-              const rec = item as Record<string, unknown>
-              const id = typeof rec['id'] === 'string' ? rec['id'].trim() : ''
-              if (!id || seen.has(id)) continue
-              seen.add(id)
-              const name = typeof rec['name'] === 'string' ? rec['name'].trim() : id
-              models.push({ id, name })
-            }
-            if (models.length > 0) return { ok: true, scope: 'upstream-account', models }
-          }
-        }
+    const res = await resolveFetchImpl(opts ?? {})(`${regionBase(ctx)}${MODELS_PATH}`, {
+      method: 'GET',
+      headers: { accept: 'application/json', authorization: `Bearer ${token}` },
+    })
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      return {
+        ok: false,
+        error: `上游 /v1/models HTTP ${res.status}${text ? `: ${text.slice(0, 160)}` : ''}`,
       }
     }
-  } catch {
-    // 上游失败 → 回落本机 CLI,如实记在 scope
+    const body: unknown = JSON.parse(await res.text())
+    // MiniMax 特有信封:base_resp.status_code 非 0 = 业务拒绝,不读成空清单
+    const baseResp =
+      body && typeof body === 'object' ? (body as Record<string, unknown>)['base_resp'] : undefined
+    const bizCode =
+      baseResp && typeof baseResp === 'object'
+        ? (baseResp as Record<string, unknown>)['status_code']
+        : undefined
+    if (bizCode !== undefined && Number(bizCode) !== 0) {
+      return { ok: false, error: `上游 /v1/models 业务拒绝 status_code=${String(bizCode)}` }
+    }
+    const arr =
+      body && typeof body === 'object' ? (body as Record<string, unknown>)['data'] : undefined
+    if (!Array.isArray(arr)) return { ok: false, error: '上游 /v1/models 响应缺少 data 数组' }
+    const models: NonNullable<RelayModelListResult['models']> = []
+    const seen = new Set<string>()
+    for (const item of arr) {
+      if (!item || typeof item !== 'object') continue
+      const rec = item as Record<string, unknown>
+      const id = typeof rec['id'] === 'string' ? rec['id'].trim() : ''
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      const name = typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
+      const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name }
+      const ctxLen = rec['context_length'] ?? rec['context_window'] ?? rec['max_input_tokens']
+      if (typeof ctxLen === 'number' && ctxLen > 0) entry.contextLength = ctxLen
+      const maxOut = rec['max_output_tokens'] ?? rec['max_tokens']
+      if (typeof maxOut === 'number' && maxOut > 0) entry.maxOutputTokens = maxOut
+      if (typeof rec['supports_vision'] === 'boolean') entry.supportsVision = rec['supports_vision']
+      const toolFlag = rec['supports_tool_call'] ?? rec['supports_function_call']
+      if (typeof toolFlag === 'boolean') entry.supportsToolCall = toolFlag
+      const rawMeta = Object.fromEntries(
+        Object.entries({
+          owned_by: rec['owned_by'],
+          created: rec['created'],
+          context_length: rec['context_length'],
+          max_output_tokens: rec['max_output_tokens'],
+        }).filter(([, v]) => v !== undefined),
+      )
+      if (Object.keys(rawMeta).length > 0) entry.rawMetadata = rawMeta
+      models.push(entry)
+    }
+    return { ok: true, scope: 'upstream-account', models }
+  } catch (e) {
+    return { ok: false, error: `上游 /v1/models 拉取失败: ${e instanceof Error ? e.message : String(e)}` }
   }
-
-  // ② 本机 mcode config.yaml(CLI 登录态配置)
-  const local = readLocalMinimaxModels()
-  if (!local) return { ok: false, error: '上游 /v1/models 不可用且本机 mcode config.yaml 无模型' }
-  const ids = local.models.length > 0
-    ? local.models
-    : local.whitelist
-  const models = ids
-    .map((raw) => {
-      // defaultModel 形如 'minimax/MiniMax-M3.1-Flash',config.models 键为 'MiniMax-M3.1-Flash'
-      const id = raw.includes('/') ? (raw.split('/').pop() ?? raw) : raw
-      return { id, name: id }
-    })
-    .filter((x, i, a) => x.id && a.findIndex((y) => y.id === x.id) === i)
-  return models.length > 0
-    ? { ok: true, scope: 'local-cli-login', models }
-    : { ok: false, error: '本机 mcode 清单为空' }
 }
 
 // =============================================================================

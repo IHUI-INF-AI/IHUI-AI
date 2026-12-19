@@ -307,6 +307,9 @@ export interface RelayModelEntry {
    * 不得用缺省值冒充真值)。
    */
   contextLength?: number
+  supportedEfforts?: string[]
+  /** 上游明示的积分/计费倍率;同上,仅上游响应含该字段时填,读不到不得猜 1.0 */
+  pointsMultiplier?: number
   /** 最大输出 token;同上,仅上游明示时填 */
   maxOutputTokens?: number
   /** 上游明示支持图片输入(模态列表含 image/vision/visual 之一) */

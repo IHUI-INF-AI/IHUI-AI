@@ -291,59 +291,123 @@ describe('listQoderModels: 假 exec 全流程', () => {
 })
 
 // =============================================================================
-// adapter.listModelsDetailed:永不抛(vi.doMock 模块缝,绝不 spawn 真 CLI)
+// adapter.listModelsDetailed:2026-12-20 起官方云端直连(api.qoder.com.cn / api.qoder.com)
 // =============================================================================
 
-describe('qoderAdapter.listModelsDetailed', () => {
-  /** 最小 ctx(listModelsDetailed 不消费 ctx 凭据,CLI 用本机登录态) */
-  const ctx = { row: {}, credentials: {} } as unknown as AdapterAccountContext
+describe('qoderAdapter.listModelsDetailed(官方云端直连)', () => {
+  const ctx = {
+    row: {},
+    credentials: { token: 'qoder-token' },
+  } as unknown as AdapterAccountContext
 
-  async function loadAdapterWith(modelsMock: Record<string, unknown>) {
+  async function loadAdapter() {
     vi.resetModules()
-    vi.doMock(MODELS_PATH, () => modelsMock)
     const mod = await import(ADAPTER_PATH)
     return mod.qoderAdapter as RelayUpstreamAdapter
   }
 
-  it('成功:富形状(auto 打头 + official + custom 截断标记),scope 如实', async () => {
-    const adapter = await loadAdapterWith({
-      listQoderModels: () => ({
-        ok: true,
-        scope: 'local-cli-login',
-        auto: true,
-        official: ['GLM-5.3'],
-        custom: [{ name: 'glm-5.3-flash', idPrefix: 'qoder-custom-abc…', idTruncated: true }],
-        source: 'cli --list-models',
-      }),
+  it('国内云端 200:price_factor 真实倍率、max_input_tokens 窗口、is_vl 视觉,全量收录', async () => {
+    const mockFetch = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          data: [
+            {
+              id: 'auto',
+              display_name: 'Auto',
+              is_enabled: false,
+              is_vl: false,
+              price_factor: 0.3,
+              max_input_tokens: 200000,
+              default_context_window: 200000,
+              efforts: ['low'],
+              default_effort: 'low',
+            },
+            {
+              id: 'qmodel_38max',
+              display_name: 'Qwen3.8-Max',
+              is_enabled: false,
+              is_vl: true,
+              price_factor: 0.2,
+              default_context_window: 1000000,
+            },
+          ],
+        }),
+    }))
+    const adapter = await loadAdapter()
+    const r = await adapter.listModelsDetailed!(ctx, {
+      fetchImpl: mockFetch as unknown as typeof fetch,
     })
-    const r = await adapter.listModelsDetailed!(ctx)
     expect(r.ok).toBe(true)
     if (r.ok) {
-      expect(r.scope).toBe('local-cli-login')
-      expect(r.models).toEqual([
-        { name: 'auto' },
-        { name: 'GLM-5.3', id: 'GLM-5.3' },
-        { name: 'glm-5.3-flash', id: 'qoder-custom-abc…', idTruncated: true },
-      ])
+      expect(r.scope).toBe('upstream-account')
+      expect(r.models).toHaveLength(2)
+      expect(r.models?.[0]).toMatchObject({
+        id: 'auto',
+        name: 'Auto',
+        pointsMultiplier: 0.3,
+        contextLength: 200000,
+        supportsVision: false,
+      })
+      expect(r.models?.[1]).toMatchObject({
+        id: 'qmodel_38max',
+        name: 'Qwen3.8-Max',
+        pointsMultiplier: 0.2,
+        contextLength: 1000000,
+        supportsVision: true,
+      })
     }
+    const [url, init] = mockFetch.mock.calls[0] as unknown as [string, { headers: Record<string, string> }]
+    expect(url).toBe('https://api.qoder.com.cn/api/v1/cloud/models')
+    expect(init.headers.authorization).toBe('Bearer qoder-token')
   })
 
-  it('失败归 ok:false 如实带 error(永不抛)', async () => {
-    const adapter = await loadAdapterWith({
-      listQoderModels: () => ({ ok: false, error: 'Qoder CLI 缺失(未找到 qoderclicn.exe)' }),
+  it('国内 401 TOKEN_EXPIRE → 自动切国际站云目录', async () => {
+    const mockFetch = vi.fn(async (url: string) => {
+      if (url.includes('api.qoder.com.cn')) {
+        return { ok: false, status: 401, text: async () => '{"error":"TOKEN_EXPIRE"}' }
+      }
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ data: [{ id: 'gmodel', price_factor: 0.8 }] }),
+      }
     })
-    const r = await adapter.listModelsDetailed!(ctx)
-    expect(r).toEqual({ ok: false, error: 'Qoder CLI 缺失(未找到 qoderclicn.exe)' })
+    const adapter = await loadAdapter()
+    const r = await adapter.listModelsDetailed!(ctx, {
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.models?.[0]).toMatchObject({ id: 'gmodel', name: 'gmodel', pointsMultiplier: 0.8 })
+    expect(mockFetch).toHaveBeenCalledTimes(2)
+    expect(mockFetch.mock.calls[1]?.[0]).toBe('https://api.qoder.com/api/v1/cloud/models')
   })
 
-  it('内部异常也兜底归 ok:false(永不抛)', async () => {
-    const adapter = await loadAdapterWith({
-      listQoderModels: () => {
-        throw new Error('boom')
-      },
+  it('无访问令牌 → 直接 ok:false,不发请求', async () => {
+    const mockFetch = vi.fn()
+    const adapter = await loadAdapter()
+    const r = await adapter.listModelsDetailed!(
+      { row: {}, credentials: {} } as unknown as AdapterAccountContext,
+      { fetchImpl: mockFetch as unknown as typeof fetch },
+    )
+    expect(r).toEqual({ ok: false, error: 'Qoder 账号缺少访问令牌' })
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it('双站均失败 → ok:false 如实带错误(永不抛)', async () => {
+    const mockFetch = vi.fn(async () => ({
+      ok: false,
+      status: 503,
+      text: async () => 'upstream down',
+    }))
+    const adapter = await loadAdapter()
+    const r = await adapter.listModelsDetailed!(ctx, {
+      fetchImpl: mockFetch as unknown as typeof fetch,
     })
-    const r = await adapter.listModelsDetailed!(ctx)
-    expect(r).toEqual({ ok: false, error: 'boom' })
+    expect(r.ok).toBe(false)
+    expect(r.error).toContain('云端模型目录取不到')
+    expect(mockFetch).toHaveBeenCalledTimes(2)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

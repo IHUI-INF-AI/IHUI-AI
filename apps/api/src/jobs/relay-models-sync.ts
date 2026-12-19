@@ -37,15 +37,17 @@ import { db, dbRead } from '../db/index.js'
 import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { logger } from '../utils/logger.js'
 import { isRelayProviderCode, type RelayProviderCode } from '../services/relay-account-format.js'
-import { fetchUpstreamModelIdsForProvider } from '../services/relay-account-pool-service.js'
+import { fetchUpstreamModelsDetailedForProvider } from '../services/relay-account-pool-service.js'
+import type { UpstreamModelDetail } from '../services/relay-account-pool-service.js'
 import { inferPointsMultiplier } from '../services/points-multiplier.js'
 
-// 逐条写入的结局:新增 / 已存在跳过(不覆盖管理员手置的展示名/定价)
-type RelayModelWriteOutcome = 'inserted' | 'exists'
+// 逐条写入的结局:新增 / 已存在(含元数据未变) / 已存在且本轮更新了元数据
+type RelayModelWriteOutcome = 'inserted' | 'exists' | 'updated'
 
 export type RelayModelWriter = (
   configId: number,
   modelId: string,
+  detail?: UpstreamModelDetail,
 ) => Promise<RelayModelWriteOutcome>
 
 /** 单平台同步结果 */
@@ -54,6 +56,8 @@ export interface RelayModelSyncResult {
   configId: number | null
   upstreamModelCount: number
   inserted: number
+  /** 已有行但上游元数据(倍率/上下文/能力/展示名占位)发生真实变化并更新的条数 */
+  updated: number
   exists: number
   deduped: number
   /** 上游清单里消失、本轮自动软下架的模型数 */
@@ -73,6 +77,7 @@ export interface RelayModelSyncLoopResult {
   /** 无 listModels 能力而跳过的平台(无法自动拉清单) */
   providersNoListModels: number
   inserted: number
+  updated: number
   exists: number
   deduped: number
   delisted: number
@@ -82,6 +87,7 @@ export interface RelayModelSyncLoopResult {
     ok: boolean
     upstreamCount: number
     inserted: number
+    updated: number
     deduped: number
     delisted: number
   }>
@@ -132,37 +138,125 @@ export function hasModelCatalogCapability(
   return Boolean(adapter?.listModels || adapter?.listModelsDetailed)
 }
 
+function upstreamMultiplier(detail?: UpstreamModelDetail): string | null {
+  const v = detail?.pointsMultiplier
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 999.99) return null
+  return v.toFixed(2)
+}
+
 /** 单模型 upsert:按 (config_id, model_id) 唯一约束。
  *  2026-11-26 全收费闸门:
  *  - 新行按 enabled=false / is_relay_public=false 写入;若无 ai_pricing 正价,
  *    数据库准入触发器会直接拒绝该行(连登记行都不落库)。同步腿拿不到可核实
  *    成本价,所以自动同步的未定价模型不会再污染售卖面。
- *  - 已存在行一律不动(onConflictDoNothing),不再自动复活 enabled=false 的旧行;
- *    上游重新上架时由管理员补价后显式上架,避免每轮同步把隔离状态翻回去。 */
+ *  - 已存在行绝不动 enabled / isRelayPublic / 定价 / relay 展示名,仅当上游这次
+ *    真的返回了元数据字段且与库内现值不同,才更新这些事实字段(2026-12-20 立:
+ *    此前 onConflictDoNothing 导致倍率/上下文/能力永远停在首轮猜测值)。
+ *    上游没给的字段一律不碰,避免把管理员手置或旧值清成空。 */
 async function upsertRelayModel(
   configId: number,
   modelId: string,
+  detail?: UpstreamModelDetail,
 ): Promise<RelayModelWriteOutcome> {
   // 非聊天模型(embedding/rerank/图像/视频/音频/翻译/审核)与 free 变体
   // 不进 LLM 售卖面。这里在写入前拦截,避免上游清单每 15 分钟又把它们插回来。
   if (shouldDisableOnMissingCost(classifyModelKind(modelId))) {
     return 'exists'
   }
+  const realMultiplier = upstreamMultiplier(detail)
+  const displayName = (detail?.name ?? '').trim().slice(0, 256) || modelId
   const rows = await db
     .insert(aiModelConfigModels)
     .values({
       configId,
       modelId,
-      displayName: modelId,
+      displayName,
       enabled: false,
       isRelayPublic: false,
-      pointsMultiplier: inferPointsMultiplier(modelId).toFixed(2),
+      pointsMultiplier: realMultiplier ?? inferPointsMultiplier(modelId).toFixed(2),
+      ...(typeof detail?.contextLength === 'number' && detail.contextLength > 0
+        ? { contextLength: detail.contextLength }
+        : {}),
+      ...(typeof detail?.maxOutputTokens === 'number' && detail.maxOutputTokens > 0
+        ? { maxOutputTokens: detail.maxOutputTokens }
+        : {}),
+      ...(typeof detail?.supportsToolCall === 'boolean'
+        ? { supportsToolCall: detail.supportsToolCall }
+        : {}),
+      ...(typeof detail?.supportsVision === 'boolean'
+        ? { supportsVision: detail.supportsVision }
+        : {}),
     })
     .onConflictDoNothing({
       target: [aiModelConfigModels.configId, aiModelConfigModels.modelId],
     })
     .returning({ id: aiModelConfigModels.id })
-  return rows.length > 0 ? 'inserted' : 'exists'
+  if (rows.length > 0) return 'inserted'
+
+  if (!detail) return 'exists'
+  const [existing] = await db
+    .select({
+      id: aiModelConfigModels.id,
+      displayName: aiModelConfigModels.displayName,
+      pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+      contextLength: aiModelConfigModels.contextLength,
+      maxOutputTokens: aiModelConfigModels.maxOutputTokens,
+      supportsToolCall: aiModelConfigModels.supportsToolCall,
+      supportsVision: aiModelConfigModels.supportsVision,
+    })
+    .from(aiModelConfigModels)
+    .where(
+      and(
+        eq(aiModelConfigModels.configId, configId),
+        eq(aiModelConfigModels.modelId, modelId),
+      ),
+    )
+    .limit(1)
+  if (!existing) return 'exists'
+
+  const changes: Partial<typeof aiModelConfigModels.$inferInsert> = {}
+  // displayName 是上游展示名元数据(不是管理员自设的 relayDisplayName),上游给出真实名
+  // 且与库内不同就自动更新 —— 否则早期写错的展示名(如把用途说明当名字)永远无法自愈。
+  const curName = (existing.displayName ?? '').trim()
+  const upstreamName = (detail.name ?? '').trim()
+  if (upstreamName && upstreamName !== modelId && upstreamName !== curName) {
+    changes.displayName = upstreamName.slice(0, 256)
+  }
+  if (realMultiplier && Number(existing.pointsMultiplier) !== Number(realMultiplier)) {
+    changes.pointsMultiplier = realMultiplier
+  }
+  if (
+    typeof detail.contextLength === 'number' &&
+    detail.contextLength > 0 &&
+    existing.contextLength !== detail.contextLength
+  ) {
+    changes.contextLength = detail.contextLength
+  }
+  if (
+    typeof detail.maxOutputTokens === 'number' &&
+    detail.maxOutputTokens > 0 &&
+    existing.maxOutputTokens !== detail.maxOutputTokens
+  ) {
+    changes.maxOutputTokens = detail.maxOutputTokens
+  }
+  if (
+    typeof detail.supportsToolCall === 'boolean' &&
+    existing.supportsToolCall !== detail.supportsToolCall
+  ) {
+    changes.supportsToolCall = detail.supportsToolCall
+  }
+  if (
+    typeof detail.supportsVision === 'boolean' &&
+    existing.supportsVision !== detail.supportsVision
+  ) {
+    changes.supportsVision = detail.supportsVision
+  }
+  if (Object.keys(changes).length === 0) return 'exists'
+  await db
+    .update(aiModelConfigModels)
+    .set({ ...changes, updatedAt: new Date() })
+    .where(eq(aiModelConfigModels.id, existing.id))
+  return 'updated'
 }
 
 /** 跨上游去重:同 model_id 重复行保留最早(最小 id)一条 enabled=true,其余置 false。
@@ -277,14 +371,16 @@ async function delistStaleModels(
 /** 串行写入:逐条 await,单条失败只计 failed 并继续(不整批中断)。 */
 async function persistModels(
   configId: number,
-  modelIds: string[],
+  models: UpstreamModelDetail[],
   write: RelayModelWriter,
-): Promise<{ inserted: number; exists: number; failed: number; errors: string[] }> {
-  const stats = { inserted: 0, exists: 0, failed: 0, errors: [] as string[] }
-  for (const modelId of modelIds) {
+): Promise<{ inserted: number; updated: number; exists: number; failed: number; errors: string[] }> {
+  const stats = { inserted: 0, updated: 0, exists: 0, failed: 0, errors: [] as string[] }
+  for (const model of models) {
+    const modelId = model.id
     try {
-      const outcome = await write(configId, modelId)
+      const outcome = await write(configId, modelId, model)
       if (outcome === 'inserted') stats.inserted++
+      else if (outcome === 'updated') stats.updated++
       else if (outcome === 'exists') stats.exists++
     } catch (err) {
       stats.failed++
@@ -330,11 +426,14 @@ export async function ensureProviderConfigRow(
   return { configId: created.id, created: true }
 }
 
-/** 单平台同步:现拉上游 → 逐条 upsert → 跨上游去重,返回完整统计。永不抛。 */
+/** 单平台同步:现拉上游 → 逐条 upsert/元数据更新 → 跨上游去重,返回完整统计。永不抛。 */
 export async function syncRelayProviderModels(options: {
   providerCode: string
   write?: RelayModelWriter
   fetchUpstream?: (code: RelayProviderCode) => Promise<{ ok: boolean; ids: string[] }>
+  fetchDetailedUpstream?: (
+    code: RelayProviderCode,
+  ) => Promise<{ ok: boolean; models: UpstreamModelDetail[] }>
 }): Promise<RelayModelSyncResult> {
   const providerCode = options.providerCode
   const empty = (configId: number | null, configRowCreated = false): RelayModelSyncResult => ({
@@ -342,6 +441,7 @@ export async function syncRelayProviderModels(options: {
     configId,
     upstreamModelCount: 0,
     inserted: 0,
+    updated: 0,
     exists: 0,
     deduped: 0,
     delisted: 0,
@@ -357,25 +457,40 @@ export async function syncRelayProviderModels(options: {
     return { ...empty(null), errors: [msg] }
   }
 
-  const fetchUpstream = options.fetchUpstream ?? fetchUpstreamModelIdsForProvider
   // 把平台码绑进默认 writer(2026-11-26 起全平台新行统一不公开/不启用;
   // 显式注入 options.write 的调用方(测试/admin)仍完全掌控写入语义。
-  const write: RelayModelWriter = options.write ?? ((cid, mid) => upsertRelayModel(cid, mid))
+  const write: RelayModelWriter =
+    options.write ?? ((cid, mid, detail) => upsertRelayModel(cid, mid, detail))
 
-  // 1. 现拉上游清单(适配器无 listModels ⇒ ok=false 跳过)
-  let upstreamIds: string[] = []
+  // 1. 现拉上游清单。默认走富清单(倍率/上下文/能力一并拿),老调用方传 fetchUpstream
+  //    时继续按纯 id 运行(测试/运维兼容),新逻辑优先 fetchDetailedUpstream。
+  let upstreamModels: UpstreamModelDetail[] = []
   let fetchOk = false
   let fetchErr: string | null = null
   try {
-    const outcome = await fetchUpstream(providerCode)
-    if (outcome.ok) {
-      upstreamIds = outcome.ids
-      fetchOk = true
+    if (options.fetchUpstream) {
+      const outcome = await options.fetchUpstream(providerCode)
+      if (outcome.ok) {
+        upstreamModels = outcome.ids.map((id) => ({ id }))
+        fetchOk = true
+      } else {
+        fetchErr = 'upstream fetch returned ok=false (取不到 ≠ 没模型,本轮跳过)'
+      }
+    } else {
+      const fetchDetailed = options.fetchDetailedUpstream ?? fetchUpstreamModelsDetailedForProvider
+      const outcome = await fetchDetailed(providerCode)
+      if (outcome.ok) {
+        upstreamModels = outcome.models.filter((m) => m.id.trim() !== '')
+        fetchOk = true
+      } else {
+        fetchErr = 'upstream fetch returned ok=false (取不到 ≠ 没模型,本轮跳过)'
+      }
+    }
+    if (fetchOk) {
       logger.info(
-        `[relay-models-sync] ${providerCode} upstream returned ${upstreamIds.length} models`,
+        `[relay-models-sync] ${providerCode} upstream returned ${upstreamModels.length} models`,
       )
     } else {
-      fetchErr = 'upstream fetch returned ok=false (取不到 ≠ 没模型,本轮跳过)'
       logger.warn(`[relay-models-sync] ${providerCode}: ${fetchErr}`)
     }
   } catch (err) {
@@ -387,8 +502,9 @@ export async function syncRelayProviderModels(options: {
   // 2. 父表行(缺则自动建)
   const { configId, created } = await ensureProviderConfigRow(providerCode)
 
-  // 3. 串行 upsert(新增 / 复活已下架行)
-  const stats = await persistModels(configId, upstreamIds, write)
+  // 3. 串行 upsert(新增 / 已有行元数据更新;绝不碰 enabled/定价)
+  const stats = await persistModels(configId, upstreamModels, write)
+  const upstreamIds = upstreamModels.map((m) => m.id)
 
   // 4. 自动下架:上游本轮清单里消失的启用中模型软下架。
   //    空清单保护:上游返回 0 个模型视为异常(取不到 ≠ 没模型),本轮不下架整家。
@@ -416,6 +532,7 @@ export async function syncRelayProviderModels(options: {
     configId,
     upstreamModelCount: upstreamIds.length,
     inserted: stats.inserted,
+    updated: stats.updated,
     exists: stats.exists,
     deduped,
     delisted,
@@ -432,6 +549,9 @@ export async function runRelayModelsSyncLoop(
     providers?: RelayProviderCode[]
     write?: RelayModelWriter
     fetchUpstream?: (code: RelayProviderCode) => Promise<{ ok: boolean; ids: string[] }>
+    fetchDetailedUpstream?: (
+      code: RelayProviderCode,
+    ) => Promise<{ ok: boolean; models: UpstreamModelDetail[] }>
     listModelsCapable?: (code: RelayProviderCode) => Promise<boolean>
   } = {},
 ): Promise<RelayModelSyncLoopResult> {
@@ -441,6 +561,7 @@ export async function runRelayModelsSyncLoop(
     providersSkipped: 0,
     providersNoListModels: 0,
     inserted: 0,
+    updated: 0,
     exists: 0,
     deduped: 0,
     delisted: 0,
@@ -461,12 +582,15 @@ export async function runRelayModelsSyncLoop(
   } else if (envProviders.length > 0) {
     providers = [...new Set(envProviders)].sort()
   } else {
-    const { accountSchedulableCondition } =
-      await import('../services/relay-account-pool-scheduler.js')
     const accounts = await dbRead
       .select({ providerCode: aiRelayAccountPool.providerCode })
       .from(aiRelayAccountPool)
-      .where(and(accountSchedulableCondition(), isNotNull(aiRelayAccountPool.providerCode)))
+      .where(
+        and(
+          eq(aiRelayAccountPool.isEnabled, true),
+          isNotNull(aiRelayAccountPool.providerCode),
+        ),
+      )
     const set = new Set<string>()
     for (const row of accounts) {
       if (isRelayProviderCode(row.providerCode)) set.add(row.providerCode)
@@ -494,6 +618,7 @@ export async function runRelayModelsSyncLoop(
         ok: false,
         upstreamCount: 0,
         inserted: 0,
+        updated: 0,
         deduped: 0,
         delisted: 0,
       })
@@ -504,10 +629,12 @@ export async function runRelayModelsSyncLoop(
         providerCode,
         write: options.write,
         fetchUpstream: options.fetchUpstream,
+        fetchDetailedUpstream: options.fetchDetailedUpstream,
       })
       result.providersOk += r.fetchOk ? 1 : 0
       if (!r.fetchOk) result.providersSkipped += 1
       result.inserted += r.inserted
+      result.updated += r.updated
       result.exists += r.exists
       result.deduped += r.deduped
       result.delisted += r.delisted
@@ -517,6 +644,7 @@ export async function runRelayModelsSyncLoop(
         ok: r.fetchOk,
         upstreamCount: r.upstreamModelCount,
         inserted: r.inserted,
+        updated: r.updated,
         deduped: r.deduped,
         delisted: r.delisted,
       })
@@ -530,6 +658,7 @@ export async function runRelayModelsSyncLoop(
         ok: false,
         upstreamCount: 0,
         inserted: 0,
+        updated: 0,
         deduped: 0,
         delisted: 0,
       })
@@ -571,7 +700,7 @@ export function startRelayModelsSyncScheduler(): void {
         logger.info(
           `[relay-models-sync] loop done: scanned=${r.providersScanned} ok=${r.providersOk} ` +
             `skipped=${r.providersSkipped} noListModels=${r.providersNoListModels} ` +
-            `inserted=${r.inserted} exists=${r.exists} deduped=${r.deduped} failed=${r.failed}`,
+            `inserted=${r.inserted} updated=${r.updated} exists=${r.exists} deduped=${r.deduped} failed=${r.failed}`,
         )
         if (r.failed > 0) {
           logger.warn('[relay-models-sync] failures:', { failed: r.failed })

@@ -29,8 +29,10 @@ import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
+  ModelListCallOptions,
   NormalizedChatRequest,
   QuotaCallOptions,
+  RelayModelListResult,
   RelayQuotaResult,
   RelayUpstreamAdapter,
   StreamState,
@@ -532,6 +534,142 @@ async function listModels(
   return visibleOnly.length > 0 ? visibleOnly : out
 }
 
+function raccoonRecordId(rec: Record<string, unknown>): string {
+  if (typeof rec['model_name'] === 'string' && rec['model_name'].trim()) {
+    return rec['model_name'].trim()
+  }
+  if (typeof rec['name'] === 'string' && rec['name'].trim()) return rec['name'].trim()
+  if (typeof rec['id'] === 'string') return rec['id']
+  if (typeof rec['model_id'] === 'string') return rec['model_id']
+  return ''
+}
+
+function raccoonNumber(v: unknown): number | undefined {
+  if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v
+  if (typeof v === 'string' && v.trim() && Number.isFinite(Number(v))) {
+    const n = Number(v)
+    return n >= 0 ? n : undefined
+  }
+  return undefined
+}
+
+/** 解析真实 model_catalog:倍率取 billing_effective_multiplier(缺省回 billing_multiplier),
+ *  上下文/输出取 params.context_window / params.max_tokens,视觉按 tags/文案判。 */
+export function parseRaccoonModelEntries(
+  json: Record<string, unknown> | null,
+): NonNullable<RelayModelListResult['models']> | null {
+  if (!json) return null
+  const container =
+    json['data'] && typeof json['data'] === 'object' && !Array.isArray(json['data'])
+      ? (json['data'] as Record<string, unknown>)
+      : json
+  const categories = Array.isArray(container['categories']) ? container['categories'] : null
+  const flat: Record<string, unknown>[] = []
+  if (categories) {
+    for (const c of categories) {
+      if (!c || typeof c !== 'object') continue
+      const models = (c as Record<string, unknown>)['models']
+      if (Array.isArray(models)) {
+        for (const m of models) {
+          if (m && typeof m === 'object' && !Array.isArray(m)) {
+            flat.push(m as Record<string, unknown>)
+          }
+        }
+      }
+    }
+  }
+  let arr: unknown[] | null = flat.length > 0 ? flat : null
+  if (!arr) {
+    arr = Array.isArray(container['models'])
+      ? container['models']
+      : Array.isArray(container['data'])
+        ? container['data']
+        : Array.isArray(json)
+          ? (json as unknown[])
+          : null
+  }
+  if (!arr || arr.length === 0) return null
+  const records = arr.filter(
+    (m): m is Record<string, unknown> => !!m && typeof m === 'object' && !Array.isArray(m),
+  )
+  const visibleRecords = records.filter((r) => r['visible'] !== false)
+  const chosen = visibleRecords.length > 0 ? visibleRecords : records
+  const out: NonNullable<RelayModelListResult['models']> = []
+  const seen = new Set<string>()
+  for (const rec of chosen) {
+    const id = raccoonRecordId(rec)
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    // description 是模型展示名(如 GLM-5.4),display_description 是中文用途说明;
+    // 展示名必须优先取 description,否则会把一整句能力介绍写进 display_name。
+    const display =
+      (typeof rec['description'] === 'string' && rec['description'].trim()) ||
+      (typeof rec['display_description'] === 'string' && rec['display_description'].trim()) ||
+      id
+    const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name: display }
+    const effective = raccoonNumber(rec['billing_effective_multiplier'])
+    const base = raccoonNumber(rec['billing_multiplier'])
+    const multiplier = effective ?? base
+    if (multiplier !== undefined) entry.pointsMultiplier = multiplier
+    const params =
+      rec['params'] && typeof rec['params'] === 'object'
+        ? (rec['params'] as Record<string, unknown>)
+        : null
+    const ctxLen = raccoonNumber(params?.['context_window'])
+    if (ctxLen && ctxLen > 0) entry.contextLength = ctxLen
+    const maxOut = raccoonNumber(params?.['max_tokens'])
+    if (maxOut && maxOut > 0) entry.maxOutputTokens = maxOut
+    const tags = Array.isArray(rec['tags']) ? rec['tags'].filter((t): t is string => typeof t === 'string') : []
+    if (tags.some((t) => /vision|image/i.test(t))) entry.supportsVision = true
+    else if (typeof rec['supports_vision'] === 'boolean') entry.supportsVision = rec['supports_vision']
+    const toolFlag = rec['supports_tool_call'] ?? rec['supports_function_call']
+    if (typeof toolFlag === 'boolean') entry.supportsToolCall = toolFlag
+    entry.rawMetadata = Object.fromEntries(
+      Object.entries({
+        billing_multiplier: rec['billing_multiplier'],
+        billing_effective_multiplier: rec['billing_effective_multiplier'],
+        billing_status: rec['billing_status'],
+        billing_discounts: rec['billing_discounts'],
+        tags: rec['tags'],
+        ability_level: rec['ability_level'],
+        api_protocol: rec['api_protocol'],
+        params: rec['params'],
+      }).filter(([, v]) => v !== undefined),
+    )
+    out.push(entry)
+  }
+  return out
+}
+
+async function listModelsDetailed(
+  ctx: AdapterAccountContext,
+  opts?: ModelListCallOptions,
+): Promise<RelayModelListResult> {
+  try {
+    const token = readToken(ctx)
+    const res = await resolveFetchImpl(opts ?? {})(`${RACCOON_API_BASE}${MODELS_PATH}`, {
+      method: 'GET',
+      headers: authBrowserHeaders(token, 'application/json'),
+    })
+    const text = await res.text().catch(() => '')
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}${text ? `: ${text.slice(0, 160)}` : ''}` }
+    let json: Record<string, unknown> | null = null
+    try {
+      const parsed = JSON.parse(text)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        json = parsed as Record<string, unknown>
+      }
+    } catch {
+      /* 非 JSON */
+    }
+    const models = parseRaccoonModelEntries(json)
+    if (!models) return { ok: false, error: 'HTTP 200 但清单形状未实证 ⇒ 未判定' }
+    return { ok: true, scope: 'upstream-account', models }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
 // =============================================================================
 // 认证失败判定与错误分级
 // =============================================================================
@@ -610,6 +748,7 @@ export const raccoonAdapter: RelayUpstreamAdapter = {
   checkHealth,
   getQuota,
   listModels,
+  listModelsDetailed,
   isAuthFailure,
   isAuthError,
   classifyUpstreamFailure,

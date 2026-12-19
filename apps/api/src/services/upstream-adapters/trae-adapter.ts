@@ -70,7 +70,10 @@ import {
   TERMINAL_EVENT_NAMES,
   type OpenAiUsage,
 } from './trae-protocol.js'
-import { fetchTraeUpstreamCatalog } from './trae-upstream-catalog.js'
+import {
+  fetchTraeUpstreamCatalog,
+  type TraeUpstreamModelEntry,
+} from './trae-upstream-catalog.js'
 import {
   buildTraeToolProtocolHint,
   extractTraeToolSpecs,
@@ -119,11 +122,6 @@ const TRAE_GET_USER_TOKEN_URL = endpoint(
 )
 /** 换票请求的站点身份(请求出自 work.trae.cn 页面,与 chat 的 solo.trae.cn 不同源) */
 const WEB_LOGIN_ORIGIN = 'https://work.trae.cn'
-/** 模型列表端点(健康检查 + listModels 共用,轻量不耗配额) */
-const TRAE_MODEL_LIST_URL = endpoint(
-  'TRAE_MODEL_LIST_URL',
-  'https://trae-api-cn.mchost.guru/api/ide/v1/model_list?type=chat',
-)
 /** 积分余额端点(线上实证 2026-10-23:带 `Authorization: Cloud-IDE-JWT` ⇒ 200 且回
  *  usage_summary;无凭据 ⇒ 401 body.code=1001。只读,不进调度轮询) */
 const TRAE_ENT_USAGE_URL = endpoint(
@@ -370,20 +368,6 @@ const modelConfigCache = new Map<string, { at: number; configs: TraeModelConfig[
 /** 缓存键 = 账号 uid + token(换 token 即失效,避免跨账号串数据) */
 function modelConfigCacheKey(ctx: AdapterAccountContext): string {
   return `${ctx.row.uid}\x1f${ctx.credentials.token}`
-}
-
-/** 宽松取 model_configs(兼容顶层与 data 包裹) */
-function extractModelConfigs(body: unknown): TraeModelConfig[] | null {
-  if (body === null || typeof body !== 'object') return null
-  const top = body as Record<string, unknown>
-  const candidates: unknown[] = [top.model_configs]
-  if (top.data !== null && typeof top.data === 'object') {
-    candidates.push((top.data as Record<string, unknown>).model_configs)
-  }
-  for (const c of candidates) {
-    if (Array.isArray(c)) return c as TraeModelConfig[]
-  }
-  return null
 }
 
 /** 命中缓存(不论是否过期都返回,过期标记供调用方决定是否刷新) */
@@ -714,7 +698,7 @@ const MULTI_PATH_MSG = 'trae 走 executeChat 多段式路径'
  * 不再回落本机 state.vscdb 客户端缓存:取不到就如实失败。
  */
 type TraeModelProbe =
-  | { ok: true; names: string[]; scope: 'upstream-model-list' }
+  | { ok: true; entries: TraeUpstreamModelEntry[]; scope: 'upstream-model-list' }
   | { ok: false; error: Error }
 
 async function probeTraeModelNames(
@@ -731,9 +715,9 @@ async function probeTraeModelNames(
       },
       { fetchImpl: resolveFetchImpl(opts ?? {}), signal: opts?.signal },
     )
-    const names = catalog.entries.map((e) => e.name)
+    const entries = catalog.entries
     if (catalog.configs.length > 0) rememberModelConfigs(ctx, catalog.configs)
-    if (names.length > 0) return { ok: true, names, scope: 'upstream-model-list' }
+    if (entries.length > 0) return { ok: true, entries, scope: 'upstream-model-list' }
     return {
       ok: false,
       error: new TraeUpstreamError(0, 'Trae 云端目录未返回可用模型'),
@@ -1219,13 +1203,14 @@ export const traeAdapter: RelayUpstreamAdapter = {
    */
   async listModels(ctx: AdapterAccountContext, opts?: AdapterCallOptions): Promise<string[]> {
     const r = await probeTraeModelNames(ctx, opts)
-    if (r.ok) return r.names
+    if (r.ok) return r.entries.map((e) => e.name)
     throw r.error
   },
 
   /**
-   * 富清单(2026-12-20 改云端直取):scope 固定 `upstream-model-list`,
+   * 富清单(2026-12-20 改云端直取并保留全部元数据):scope 固定 `upstream-model-list`,
    * 来源为 Trae IDE 云端 batch_get_detail_param,不再回落客户端缓存。
+   * 倍率取保守 consumptionRate、上下文/输出/工具/视觉取云端目录明示字段。
    */
   async listModelsDetailed(
     ctx: AdapterAccountContext,
@@ -1236,7 +1221,33 @@ export const traeAdapter: RelayUpstreamAdapter = {
     return {
       ok: true,
       scope: r.scope,
-      models: r.names.map((id) => ({ id, name: id })),
+      models: r.entries.map((e) => {
+        const entry: NonNullable<RelayModelListResult['models']>[number] = {
+          id: e.name,
+          name: e.displayName || e.name,
+        }
+        if (typeof e.consumptionRate === 'number' && e.consumptionRate >= 0) {
+          entry.pointsMultiplier = e.consumptionRate
+        }
+        if (typeof e.contextWindow === 'number' && e.contextWindow > 0) {
+          entry.contextLength = e.contextWindow
+        }
+        if (typeof e.maxOutputTokens === 'number' && e.maxOutputTokens > 0) {
+          entry.maxOutputTokens = e.maxOutputTokens
+        }
+        entry.supportsToolCall = e.supportsToolCall
+        entry.supportsVision = e.multimodal
+        entry.rawMetadata = {
+          consumptionRate: e.consumptionRate,
+          minConsumptionRate: e.minConsumptionRate,
+          maxConsumptionRate: e.maxConsumptionRate,
+          activityFree: e.activityFree,
+          activityFreeIds: e.activityFreeIds,
+          feeModelLevel: e.feeModelLevel,
+          baseUrl: e.baseUrl,
+        }
+        return entry
+      }),
     }
   },
 

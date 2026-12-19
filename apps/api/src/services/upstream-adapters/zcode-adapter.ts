@@ -540,8 +540,29 @@ async function listModelsDetailed(
       const models: RelayModelListResult['models'] = []
       for (const item of json.data) {
         if (!item || typeof item !== 'object') continue
-        const id = str((item as Record<string, unknown>)['id'])
-        if (id) models.push({ name: id, id })
+        const rec = item as Record<string, unknown>
+        const id = str(rec['id'])
+        if (!id) continue
+        const entry: NonNullable<RelayModelListResult['models']>[number] = {
+          id,
+          name: str(rec['name']) || id,
+        }
+        const ctxLen = rec['context_length'] ?? rec['context_window'] ?? rec['max_input_tokens']
+        if (typeof ctxLen === 'number' && ctxLen > 0) entry.contextLength = ctxLen
+        const maxOut = rec['max_output_tokens'] ?? rec['max_tokens']
+        if (typeof maxOut === 'number' && maxOut > 0) entry.maxOutputTokens = maxOut
+        if (typeof rec['supports_vision'] === 'boolean') entry.supportsVision = rec['supports_vision']
+        const toolFlag = rec['supports_tool_call'] ?? rec['supports_function_call']
+        if (typeof toolFlag === 'boolean') entry.supportsToolCall = toolFlag
+        const rawMeta = Object.fromEntries(
+          Object.entries({
+            owned_by: rec['owned_by'],
+            context_length: rec['context_length'],
+            max_output_tokens: rec['max_output_tokens'],
+          }).filter(([, v]) => v !== undefined),
+        )
+        if (Object.keys(rawMeta).length > 0) entry.rawMetadata = rawMeta
+        models.push(entry)
       }
       // 成功拿到清单(哪怕是空数组=该号确实没模型),如实 ok=true 返回,不再换站
       return { ok: true, scope: 'upstream-account', models }

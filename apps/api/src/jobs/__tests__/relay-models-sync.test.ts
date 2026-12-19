@@ -15,6 +15,7 @@ const {
   mockSchedule,
   mockStop,
   mockFetchUpstream,
+  mockFetchDetailed,
   fromResults,
   insertReturning,
   insertValues,
@@ -60,6 +61,7 @@ const {
     mockSchedule: vi.fn(),
     mockStop: vi.fn(),
     mockFetchUpstream: vi.fn(),
+    mockFetchDetailed: vi.fn(),
     fromResults,
     insertReturning,
     insertValues,
@@ -84,11 +86,12 @@ vi.mock('@ihui/database', async (importOriginal) => {
       enabled: 'enabled',
     },
     aiModelConfig: { id: 'id', providerCode: 'provider_code', ownerUuid: 'owner_uuid' },
-    aiRelayAccountPool: { providerCode: 'provider_code' },
+    aiRelayAccountPool: { providerCode: 'provider_code', isEnabled: 'is_enabled' },
   }
 })
 vi.mock('../services/relay-account-pool-service.js', () => ({
   fetchUpstreamModelIdsForProvider: mockFetchUpstream,
+  fetchUpstreamModelsDetailedForProvider: mockFetchDetailed,
 }))
 vi.mock('../utils/logger.js', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -168,6 +171,45 @@ describe('syncRelayProviderModels — 编排与早退', () => {
     expect(r.configRowCreated).toBe(false)
     expect(insertValues.find((v) => v.modelId === 'gpt-x')?.isRelayPublic).toBe(false)
     expect(insertValues.find((v) => v.modelId === 'gpt-x')?.enabled).toBe(false)
+  })
+
+  it('detailed 上游 → 元数据作为第三参数透传,updated 单独计数(不再被 onConflict 丢掉)', async () => {
+    fromResults.push([{ id: 48 }]) // 父表已存在
+    fromResults.push([]) // 下架子表空
+    fromResults.push([]) // dedup 子表空
+    const seen: Array<Record<string, unknown> | undefined> = []
+    const r = await syncRelayProviderModels({
+      providerCode: 'trae',
+      fetchDetailedUpstream: async () => ({
+        ok: true,
+        models: [
+          {
+            id: 'Doubao-Seed-2.1-Turbo',
+            name: 'Doubao Seed 2.1 Turbo',
+            pointsMultiplier: 0.2,
+            contextLength: 256000,
+            maxOutputTokens: 32000,
+            supportsVision: true,
+            supportsToolCall: true,
+          },
+        ],
+      }),
+      write: async (_cid, _mid, detail) => {
+        seen.push(detail as unknown as Record<string, unknown> | undefined)
+        return 'updated'
+      },
+    })
+    expect(r.fetchOk).toBe(true)
+    expect(r.updated).toBe(1)
+    expect(r.inserted).toBe(0)
+    expect(seen[0]).toMatchObject({
+      id: 'Doubao-Seed-2.1-Turbo',
+      pointsMultiplier: 0.2,
+      contextLength: 256000,
+      maxOutputTokens: 32000,
+      supportsVision: true,
+      supportsToolCall: true,
+    })
   })
 
   it('qoder 新上架模型默认不公开(跟现有 qoder 口径;不自动放开)', async () => {

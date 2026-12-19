@@ -120,7 +120,7 @@ function decodeJwtPayloadUid(token: string): string {
   const parts = token.split('.')
   if (parts.length < 2) return ''
   try {
-    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as Record<
+    const payload = JSON.parse(Buffer.from(parts[1] ?? '', 'base64url').toString('utf8')) as Record<
       string,
       unknown
     >
@@ -221,7 +221,9 @@ export function traeInDiscountWindows(
       number
     >)[valueOf('weekday')]
     const minute = Number(valueOf('hour')) * 60 + Number(valueOf('minute'))
-    if (!Number.isFinite(weekday) || !Number.isFinite(minute)) return false
+    if (typeof weekday !== 'number' || !Number.isFinite(weekday) || !Number.isFinite(minute)) {
+      return false
+    }
     for (const raw of windows) {
       const w = asRecord(raw)
       const weekdays = Array.isArray(w.weekdays) ? w.weekdays.map(Number) : []

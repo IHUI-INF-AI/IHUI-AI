@@ -231,14 +231,82 @@ async function listModelsDetailed(
     if (!res.ok) return { ok: false, error: `上游返回 ${res.status}` }
     const json = (await res.json()) as { data?: unknown }
     if (!Array.isArray(json?.data)) return { ok: false, error: '清单形状非法(data 非数组)' }
-    const models: RelayModelListResult['models'] = []
+    const models: NonNullable<RelayModelListResult['models']> = []
     for (const item of json.data) {
       if (!item || typeof item !== 'object') continue
       const rec = item as Record<string, unknown>
       const type = typeof rec['type'] === 'string' ? rec['type'] : ''
       if (type && type !== 'chat') continue
       const id = typeof rec['id'] === 'string' ? rec['id'].trim() : ''
-      if (id) models.push({ name: id, id })
+      if (!id) continue
+      const name =
+        typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
+      const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name }
+      const limit = rec['limit'] && typeof rec['limit'] === 'object'
+        ? (rec['limit'] as Record<string, unknown>)
+        : null
+      if (limit) {
+        const ctxLen = limit['context']
+        if (typeof ctxLen === 'number' && ctxLen > 0) entry.contextLength = ctxLen
+        const outLen = limit['output']
+        if (typeof outLen === 'number' && outLen > 0) entry.maxOutputTokens = outLen
+      }
+      const caps = rec['capabilities'] && typeof rec['capabilities'] === 'object'
+        ? (rec['capabilities'] as Record<string, unknown>)
+        : null
+      const tools = caps?.['tools'] && typeof caps['tools'] === 'object'
+        ? (caps['tools'] as Record<string, unknown>)
+        : null
+      if (typeof tools?.['supported'] === 'boolean') entry.supportsToolCall = tools['supported']
+      const modalities = rec['modalities'] && typeof rec['modalities'] === 'object'
+        ? (rec['modalities'] as Record<string, unknown>)
+        : null
+      const inputs = Array.isArray(modalities?.['input']) ? modalities['input'] : []
+      if (inputs.some((x) => typeof x === 'string' && /image|vision|visual/i.test(x))) {
+        entry.supportsVision = true
+      } else if (inputs.length > 0) {
+        entry.supportsVision = false
+      }
+      const cost = rec['cost'] && typeof rec['cost'] === 'object'
+        ? (rec['cost'] as Record<string, unknown>)
+        : null
+      const textCost = cost?.['text'] && typeof cost['text'] === 'object'
+        ? (cost['text'] as Record<string, unknown>)
+        : null
+      const inputNode = textCost?.['input'] && typeof textCost['input'] === 'object'
+        ? (textCost['input'] as Record<string, unknown>)
+        : null
+      const outputNode = textCost?.['output'] && typeof textCost['output'] === 'object'
+        ? (textCost['output'] as Record<string, unknown>)
+        : null
+      const price = textCost?.['price'] && typeof textCost['price'] === 'object'
+        ? (textCost['price'] as Record<string, unknown>)
+        : null
+      const inPrice =
+        typeof inputNode?.['price'] === 'number'
+          ? inputNode['price']
+          : typeof price?.['input'] === 'number'
+            ? price['input']
+            : undefined
+      const outPrice =
+        typeof outputNode?.['price'] === 'number'
+          ? outputNode['price']
+          : typeof price?.['output'] === 'number'
+            ? price['output']
+            : undefined
+      if (inPrice === 0 && outPrice === 0) entry.pointsMultiplier = 0
+      const rawMeta = Object.fromEntries(
+        Object.entries({
+          family: rec['family'],
+          api: rec['api'],
+          limit: rec['limit'],
+          capabilities: rec['capabilities'],
+          modalities: rec['modalities'],
+          cost: rec['cost'],
+        }).filter(([, v]) => v !== undefined),
+      )
+      if (Object.keys(rawMeta).length > 0) entry.rawMetadata = rawMeta
+      models.push(entry)
     }
     return { ok: true, scope: 'upstream-account', models }
   } catch (e) {

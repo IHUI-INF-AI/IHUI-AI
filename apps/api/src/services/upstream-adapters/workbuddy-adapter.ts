@@ -29,8 +29,10 @@ import { config } from '../../config/index.js'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
+  ModelListCallOptions,
   NormalizedChatRequest,
   QuotaCallOptions,
+  RelayModelListResult,
   RelayQuotaResult,
   RelayUpstreamAdapter,
   StreamState,
@@ -254,6 +256,71 @@ function extractModelIds(envelopeText: string): string[] | null {
     if (typeof id === 'string' && id) ids.push(id)
   }
   return ids
+}
+
+function positiveNumber(v: unknown): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined
+}
+
+function parseCreditsMultiplier(v: unknown): number | undefined {
+  if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v
+  if (typeof v !== 'string') return undefined
+  const m = v.match(/(-?\d+(?:\.\d+)?)/)
+  if (!m) return undefined
+  const n = Number(m[1])
+  return Number.isFinite(n) && n >= 0 ? n : undefined
+}
+
+/** 真实上游模型目录解析(data.models 全字段):倍率来自 credits、窗口/输出/能力取上游明示字段。
+ *  2026-12-20 实弹:WorkBuddy 的 console/enterprises/personal/models 就返回这些字段,
+ *  旧 listModels 只抽 id 把富信息全丢了。导出供单测钉死。 */
+export function parseWorkbuddyModelEntries(
+  envelopeText: string,
+): NonNullable<RelayModelListResult['models']> | null {
+  const env = parseEnvelope(envelopeText)
+  if (!env || env.code !== 0) return null
+  const data = env.data
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+  const models = (data as Record<string, unknown>)['models']
+  if (!Array.isArray(models)) return null
+  const out: NonNullable<RelayModelListResult['models']> = []
+  const seen = new Set<string>()
+  for (const m of models) {
+    if (!m || typeof m !== 'object' || Array.isArray(m)) continue
+    const rec = m as Record<string, unknown>
+    const id = typeof rec['id'] === 'string' ? rec['id'].trim() : ''
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    const name = typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
+    const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name }
+    const multiplier = parseCreditsMultiplier(rec['credits'])
+    if (multiplier !== undefined) entry.pointsMultiplier = multiplier
+    const contextLength =
+      positiveNumber(rec['maxInputTokens']) ?? positiveNumber(rec['contextWindow'])
+    if (contextLength !== undefined) entry.contextLength = contextLength
+    const maxOutputTokens = positiveNumber(rec['maxOutputTokens'])
+    if (maxOutputTokens !== undefined) entry.maxOutputTokens = maxOutputTokens
+    if (typeof rec['supportsImages'] === 'boolean') entry.supportsVision = rec['supportsImages']
+    if (typeof rec['supportsToolCall'] === 'boolean') {
+      entry.supportsToolCall = rec['supportsToolCall']
+    }
+    entry.rawMetadata = Object.fromEntries(
+      Object.entries({
+        credits: rec['credits'],
+        maxInputTokens: rec['maxInputTokens'],
+        maxOutputTokens: rec['maxOutputTokens'],
+        contextWindow: rec['contextWindow'],
+        maxAllowedSize: rec['maxAllowedSize'],
+        supportsReasoning: rec['supportsReasoning'],
+        vendor: rec['vendor'],
+        tags: rec['tags'],
+        aliases: rec['aliases'],
+        modelPromotions: rec['modelPromotions'],
+      }).filter(([, v]) => v !== undefined),
+    )
+    out.push(entry)
+  }
+  return out
 }
 
 // =============================================================================
@@ -598,6 +665,21 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
     if (!ids) throw new Error('workbuddy listModels 失败: models 结构非法')
     modelsCache.set(realm, { ids, at: Date.now() })
     return ids
+  },
+
+  async listModelsDetailed(
+    ctx: AdapterAccountContext,
+    opts?: ModelListCallOptions,
+  ): Promise<RelayModelListResult> {
+    try {
+      const { status, text } = await fetchModels(ctx, opts)
+      if (status >= 400) return { ok: false, error: `workbuddy listModels 失败: HTTP ${status}` }
+      const models = parseWorkbuddyModelEntries(text)
+      if (!models) return { ok: false, error: 'workbuddy listModels 失败: models 结构非法' }
+      return { ok: true, scope: 'upstream-account', models }
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    }
   },
 
   /**

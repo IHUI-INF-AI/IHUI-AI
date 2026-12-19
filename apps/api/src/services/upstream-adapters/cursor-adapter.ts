@@ -39,8 +39,10 @@ import {
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
+  ModelListCallOptions,
   NormalizedChatRequest,
   QuotaCallOptions,
+  RelayModelListResult,
   RelayQuotaResult,
   RelayUpstreamAdapter,
   StreamState,
@@ -879,6 +881,72 @@ async function listModels(
   return out
 }
 
+/** 富清单:同一 AvailableModels 响应里的展示名/上下文/视觉/思考/Agent 变体全部保留。
+ *  Cursor 响应无倍率数字字段,不猜倍率(缺省由消费方按未知处理)。 */
+async function listModelsDetailed(
+  ctx: AdapterAccountContext,
+  opts?: ModelListCallOptions,
+): Promise<RelayModelListResult> {
+  try {
+    const { status, body, text } = await postUnaryJson(
+      ctx,
+      MODELS_PATH,
+      { useModelParameters: true },
+      opts,
+    )
+    if (status !== 200) return { ok: false, error: `HTTP ${status}: ${text.slice(0, 160)}` }
+    const models = body?.['models']
+    if (!Array.isArray(models)) {
+      return {
+        ok: false,
+        error: `HTTP 200 但清单形状不符(键=[${body ? Object.keys(body).join(',') : '(非对象)'}]) ⇒ 未判定`,
+      }
+    }
+    const out: NonNullable<RelayModelListResult['models']> = []
+    const seen = new Set<string>()
+    for (const m of models) {
+      if (!m || typeof m !== 'object') continue
+      const rec = m as Record<string, unknown>
+      const id = typeof rec['name'] === 'string' ? rec['name'].trim() : ''
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      const display =
+        typeof rec['clientDisplayName'] === 'string' && rec['clientDisplayName'].trim()
+          ? rec['clientDisplayName'].trim()
+          : id
+      const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name: display }
+      const c1 = rec['contextTokenLimit']
+      const c2 = rec['contextTokenLimitForMaxMode']
+      const ctxLen = Math.max(
+        typeof c1 === 'number' && c1 > 0 ? c1 : 0,
+        typeof c2 === 'number' && c2 > 0 ? c2 : 0,
+      )
+      if (ctxLen > 0) entry.contextLength = ctxLen
+      if (typeof rec['supportsImages'] === 'boolean') entry.supportsVision = rec['supportsImages']
+      const rawMeta = Object.fromEntries(
+        Object.entries({
+          supportsImages: rec['supportsImages'],
+          supportsThinking: rec['supportsThinking'],
+          supportsAgent: rec['supportsAgent'],
+          contextTokenLimit: rec['contextTokenLimit'],
+          contextTokenLimitForMaxMode: rec['contextTokenLimitForMaxMode'],
+          defaultOn: rec['defaultOn'],
+          variants: rec['variants'],
+          vendor: rec['vendor'],
+          vendorName: rec['vendorName'],
+          idAliases: rec['idAliases'],
+          parameterDefinitions: rec['parameterDefinitions'],
+        }).filter(([, v]) => v !== undefined),
+      )
+      if (Object.keys(rawMeta).length > 0) entry.rawMetadata = rawMeta
+      out.push(entry)
+    }
+    return { ok: true, scope: 'upstream-account', models: out }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
 // =============================================================================
 // 认证失败判定与错误分级
 // =============================================================================
@@ -1114,6 +1182,7 @@ export const cursorAdapter: RelayUpstreamAdapter = {
   },
   checkHealth,
   listModels,
+  listModelsDetailed,
   getQuota,
   // GetSandUsageStatus 真弹 200(usagePercent/套餐/重置时刻)⇒ 余额能力为真
   quotaSupported: true,

@@ -2646,6 +2646,8 @@ export async function fetchUpstreamModelIdsForProvider(
 /** 上游模型富条目(带能力元数据;2026-12-07 立,补「类型层丢能力」根因) */
 export interface UpstreamModelDetail {
   id: string
+  name?: string
+  pointsMultiplier?: number
   contextLength?: number
   maxOutputTokens?: number
   supportsVision?: boolean
@@ -2666,11 +2668,18 @@ export interface UpstreamModelDetail {
 export async function fetchUpstreamModelsDetailedForProvider(
   providerCode: RelayProviderCode,
 ): Promise<{ ok: boolean; models: UpstreamModelDetail[] }> {
-  const { accountSchedulableCondition } = await import('./relay-account-pool-scheduler.js')
+  // 2026-12-20:清单是资源面、不消耗对话配额,不再被「额度耗尽/冷却/degraded」挡住。
+  // 只要账号启用就允许作为目录探测候选(健康号仍排最前),否则像 opencode/raccoon
+  // 这种仅有的号一进冷却,整平台元数据就永远停在旧值。
   const rows = await dbRead
     .select()
     .from(aiRelayAccountPool)
-    .where(and(eq(aiRelayAccountPool.providerCode, providerCode), accountSchedulableCondition()))
+    .where(
+      and(
+        eq(aiRelayAccountPool.providerCode, providerCode),
+        eq(aiRelayAccountPool.isEnabled, true),
+      ),
+    )
   if (rows.length === 0) return { ok: false, models: [] }
 
   const [{ getRelayAdapter }, { registerAllRelayAdapters }] = await Promise.all([
@@ -2697,6 +2706,15 @@ export async function fetchUpstreamModelsDetailedForProvider(
               const id = (m.id ?? m.name ?? '').trim()
               if (!id) return null
               const out: UpstreamModelDetail = { id }
+              const displayName = (m.name ?? '').trim()
+              if (displayName && displayName !== id) out.name = displayName
+              if (
+                typeof m.pointsMultiplier === 'number' &&
+                Number.isFinite(m.pointsMultiplier) &&
+                m.pointsMultiplier >= 0
+              ) {
+                out.pointsMultiplier = m.pointsMultiplier
+              }
               if (typeof m.contextLength === 'number' && m.contextLength > 0) out.contextLength = m.contextLength
               if (typeof m.maxOutputTokens === 'number' && m.maxOutputTokens > 0) out.maxOutputTokens = m.maxOutputTokens
               if (typeof m.supportsVision === 'boolean') out.supportsVision = m.supportsVision
