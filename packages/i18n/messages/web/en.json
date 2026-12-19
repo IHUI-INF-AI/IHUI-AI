@@ -33697,7 +33697,9 @@
     "followupTitle": "After listing: follow up daily, don’t just publish and forget",
     "followupDesc": "Have the supervisor set a daily 20:00 reminder to review impressions, inquiries, and orders, and suggest one improvement for the day.",
     "followupAria": "Have the supervisor set a daily post-listing follow-up reminder",
-    "followupBtn": "Set a daily follow-up reminder"
+    "followupBtn": "Set a daily follow-up reminder",
+    "guestDesc": "Sign in to see monetization paths: review staff, artifacts and marketplace listings, then let the Master draft pricing and delivery plans from real data.",
+    "guestAction": "Sign in to view monetization"
   },
   "masterMemory": {
     "panelAria": "Supervisor memory",
@@ -34170,7 +34172,9 @@
     "rosterLoading": "Loading roster…",
     "rosterUnread": "Roster unavailable",
     "rosterUnreadNote": "Staff roster is unavailable — cannot tell which roles are already active, so nothing is created to avoid duplicates.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "guestDesc": "Sign in to expand your team: break a business goal into roles or fill missing roles from ready-made kits, creating dispatchable agents directly.",
+    "guestAction": "Sign in to expand"
   },
   "masterPulse": {
     "title": "Supervisor activity",

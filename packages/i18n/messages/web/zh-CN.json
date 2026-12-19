@@ -33863,7 +33863,9 @@
     "followupTitle": "上架之后：每天跟进，别挂上去就不管",
     "followupDesc": "让总管建一个每天 20:00 的定时提醒：复盘曝光、咨询、成交，并给当天 1 个改进动作。",
     "followupAria": "让总管排上架后每天跟进提醒",
-    "followupBtn": "让总管排每天跟进提醒"
+    "followupBtn": "让总管排每天跟进提醒",
+    "guestDesc": "登录后查看变现路径：盘点在编员工、产物库与市场上架，让总管按真实数据写卖点、定价与交付方案。",
+    "guestAction": "登录查看变现路径"
   },
   "masterMemory": {
     "panelAria": "总管记忆",
@@ -34336,7 +34338,9 @@
     "rosterLoading": "正在读花名册…",
     "rosterUnread": "花名册暂时读不到",
     "rosterUnreadNote": "在编花名册暂时读不到 —— 现在不能判断哪些岗位已在位，先不建岗以免重复。",
-    "retry": "再试一次"
+    "retry": "再试一次",
+    "guestDesc": "登录后查看扩编：按经营目标拆岗位，或从现成班组一键补齐缺的岗位，总管会直接建好可派活的智能体。",
+    "guestAction": "登录查看扩编"
   },
   "masterPulse": {
     "title": "总管动态",

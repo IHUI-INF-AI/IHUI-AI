@@ -33863,7 +33863,9 @@
     "followupTitle": "上架之後：每天跟進，別掛上去就不管",
     "followupDesc": "讓總管建一個每天 20:00 的定時提醒：複盤曝光、諮詢、成交，並給當天 1 個改進動作。",
     "followupAria": "讓總管排上架後每天跟進提醒",
-    "followupBtn": "讓總管排每天跟進提醒"
+    "followupBtn": "讓總管排每天跟進提醒",
+    "guestDesc": "登入後查看變現路徑：盤點在編員工、產物庫與市場上架，讓總管按真實資料寫賣點、定價與交付方案。",
+    "guestAction": "登入查看變現路徑"
   },
   "masterMemory": {
     "panelAria": "總管記憶",
@@ -34336,7 +34338,9 @@
     "rosterLoading": "正在讀名冊…",
     "rosterUnread": "名冊暫時讀不到",
     "rosterUnreadNote": "在編名冊暫時讀不到 —— 現在不能判斷哪些崗位已在位，先不建崗以免重複。",
-    "retry": "再試一次"
+    "retry": "再試一次",
+    "guestDesc": "登入後查看擴編：按經營目標拆崗位，或從現成班組一鍵補齊缺的崗位，總管會直接建好可派活的智慧體。",
+    "guestAction": "登入查看擴編"
   },
   "masterPulse": {
     "title": "總管動態",

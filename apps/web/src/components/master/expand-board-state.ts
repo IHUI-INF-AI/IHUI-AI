@@ -36,8 +36,9 @@ export type ExpandBatch = { teamName: string; goal: string; members: AlwaysOnMem
 export function useExpandBoard() {
   const t = useTranslations('masterExpand')
   const ledger = useMasterLedger()
-  const loading = !ledger.settled
-  const staffUnread = ledger.settled && ledger.roster === null
+  const guest = ledger.guest === true
+  const loading = !guest && !ledger.settled
+  const staffUnread = !guest && ledger.settled && ledger.roster === null
   const existing = React.useMemo(() => kitExistingNames(ledger.staff), [ledger.staff])
 
   const [busyKit, setBusyKit] = React.useState('')
@@ -64,7 +65,10 @@ export function useExpandBoard() {
           made.push(item.displayName)
           madeMembers.push({ name: item.displayName, duty: item.summary })
         } catch (err) {
-          failed.push({ name: item.displayName, reason: describeMasterError(err, t('buildFailed')) })
+          failed.push({
+            name: item.displayName,
+            reason: describeMasterError(err, t('buildFailed')),
+          })
         }
       }
       setResults((prev) => ({ ...prev, [kit.id]: { created: made, failed } }))
@@ -224,6 +228,7 @@ export function useExpandBoard() {
 
   return {
     ledger,
+    guest,
     loading,
     staffUnread,
     existing,
