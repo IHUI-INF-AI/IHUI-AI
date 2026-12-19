@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { Input } from '@ihui/ui-react'
+import { MonitorSmartphone, Power } from 'lucide-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import type { KnownDevice, OnlineDevice, Phase } from '../remote-shared'
 import type { SetStateLike } from '../use-remote-control-handler'
