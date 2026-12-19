@@ -15,11 +15,13 @@
  *   ② 预扣冻结:开工前按本次报价冻结积分，结算按真实用量扣费并释放差额；
  *   ③ 幂等:同一 `referenceId` 只扣一次，重试/重复推送不会二次扣费。
  */
+import { randomUUID } from 'node:crypto'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
   getActivePointsHoldAmount,
   getPointsHoldPricingSnapshot,
   markPointHoldPendingSettlement,
+  releasePointsHold as releasePointsHoldEntry,
   reservePointsUsage,
   settlePointsUsage,
 } from './points-service.js'
@@ -40,6 +42,37 @@ export const MEDIA_BILLING_SOURCE = 'ai_media'
 
 /** 媒体任务(尤其视频)排队+生成可能超过 15 分钟;冻结期放宽到 60 分钟。 */
 const MEDIA_HOLD_TTL_MS = 60 * 60 * 1000
+
+/**
+ * 单次请求的媒体冻结引用。不能用 `request.id`：Fastify 默认请求编号是进程内递增
+ * 的 base36 计数器，进程重启后从 `req-1` 重来；若上一进程留下未释放的 hold，
+ * 新进程的请求会撞上同名 hold 被判 409 REQUEST_IN_PROGRESS。这里用「请求号 + UUID」
+ * 保证跨进程唯一，并在结算时取回同一引用。
+ */
+const mediaHoldRefByRequest = new WeakMap<FastifyRequest, string>()
+
+function mediaHoldReferenceOf(request: FastifyRequest): string {
+  const existing = mediaHoldRefByRequest.get(request)
+  if (existing) return existing
+  const created = `${request.id}:${randomUUID()}`
+  mediaHoldRefByRequest.set(request, created)
+  return created
+}
+
+/** 上游失败/未交付产物时，主动释放本次预检冻结的积分（已结算/待结算不在此列）。 */
+export async function releaseMediaPointsHold(request: FastifyRequest): Promise<void> {
+  const userId = request.userId
+  const referenceId = mediaHoldRefByRequest.get(request)
+  if (!userId || !referenceId) return
+  try {
+    await releasePointsHoldEntry({ userId, source: MEDIA_BILLING_SOURCE, referenceId })
+  } catch (err) {
+    request.log?.warn?.(
+      { err, userId, referenceId },
+      '[media-billing] 释放预扣失败，等待到期自动回收',
+    )
+  }
+}
 
 /**
  * 解析当前模型/类别的唯一报价。
@@ -94,11 +127,12 @@ export async function ensureMediaPointsBalance(
   if (!userId) return true
 
   try {
+    const holdReferenceId = mediaHoldReferenceOf(request)
     const reservation = await reservePointsUsage({
       userId,
       amount: quote.points,
       source: MEDIA_BILLING_SOURCE,
-      referenceId: request.id,
+      referenceId: holdReferenceId,
       modelId,
       ttlMs: MEDIA_HOLD_TTL_MS,
       pricingSnapshot: {
@@ -163,8 +197,8 @@ export async function ensureMediaPointsBalance(
 /**
  * 生成成功后扣分。返回实际扣掉的积分(0 = 已扣过/扣分失败)。
  *
- * `referenceId` 必须是稳定唯一的业务引用(任务 id / request.id)；
- * `holdReferenceId` 默认 request.id，与预检冻结的 hold 对齐。
+ * `referenceId` 必须是稳定唯一的业务引用(任务 id / 生成记录 id)；
+ * `holdReferenceId` 默认取本次预检冻结的请求级唯一引用(见 mediaHoldReferenceOf)，与 hold 对齐。
  */
 /**
  * 用预扣时的单位价快照重建报价。管理员在 60 分钟冻结窗口内调价/下架,
@@ -200,7 +234,7 @@ export async function chargeMediaPoints(
   category: MediaCategory,
   units: number,
   referenceId: string,
-  holdReferenceId = request.id,
+  holdReferenceId = mediaHoldRefByRequest.get(request) ?? request.id,
 ): Promise<number> {
   const userId = request.userId
   if (!userId || !referenceId) return 0

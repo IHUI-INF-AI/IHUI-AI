@@ -15,7 +15,11 @@ import { db, dbRead } from '../../db/index.js'
 import { aiGcContent, contentGenerationTemplates, imageGenFavorites } from '@ihui/database'
 import { parsePagination } from './_shared.js'
 import { callVendor, recordUsage, VENDORS } from '../ai-vendors/_shared.js'
-import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import {
+  chargeMediaPoints,
+  ensureMediaPointsBalance,
+  releaseMediaPointsHold,
+} from '../../services/media-billing.js'
 import { bareMediaModelId, isExecutableMediaModel } from '@ihui/shared'
 import { generateSwiftApiImage, isSwiftApiImageModel } from '../../services/swiftapi-image.js'
 
@@ -154,94 +158,102 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
     // 其余厂商要新配凭据,未接通前不静默回落。失败一律显式 5xx,绝不伪造 imageUrl 冒充成功。
     // 显式点名了非 agnes 的图像模型 ⇒ 明确 400,不静默用 agnes 顶替(否则用户以为出的是自己选的模型)。
     let imageUrl = explicitImageUrl
-    if (!imageUrl) {
-      const requestedModel = body.data.model?.trim() ?? ''
-      // 目录 id 带 provider 前缀(`agnes/agnes-image-2.5-flash`),上游只认裸名。
-      // 此前用整串 startsWith 判 ⇒ 前端按目录 id 传过来必然 400(2026-11-21 实测)。
-      const bareModel = bareMediaModelId(requestedModel)
-      if (bareModel && !isExecutableMediaModel(bareModel, 'image')) {
-        return reply
-          .status(400)
-          .send(
-            error(
-              400,
-              `图像模型「${requestedModel}」当前没有接通的生成通道;可用: gpt-image-2.5 / gpt-image-2 / gpt-image-2.5-flare / gpt-image-2.6-flare`,
-            ),
+    let holdActive = false
+    try {
+      if (!imageUrl) {
+        const requestedModel = body.data.model?.trim() ?? ''
+        // 目录 id 带 provider 前缀(`agnes/agnes-image-2.5-flash`),上游只认裸名。
+        // 此前用整串 startsWith 判 ⇒ 前端按目录 id 传过来必然 400(2026-11-21 实测)。
+        const bareModel = bareMediaModelId(requestedModel)
+        if (bareModel && !isExecutableMediaModel(bareModel, 'image')) {
+          return reply
+            .status(400)
+            .send(
+              error(
+                400,
+                `图像模型「${requestedModel}」当前没有接通的生成通道;可用: gpt-image-2.5 / gpt-image-2 / gpt-image-2.5-flare / gpt-image-2.6-flare`,
+              ),
+            )
+        }
+        const model = bareModel || 'agnes-image-2.5-flash'
+        // 计费预检(2026-11-21):按本次预估积分判余额,不足即 402,不让用户跑到上游才发现。
+        // 显式给了 imageUrl 的请求(不真生成)不预检、不扣费 —— 没有上游消耗。
+        if (!(await ensureMediaPointsBalance(request, reply, model, 'image', 1))) return
+        holdActive = true
+        const size = body.data.size?.trim()
+        if (isSwiftApiImageModel(model)) {
+          // 2026-12-14:SwiftAPI GPT Image 通道(与 Agnes 并列,key/网关从 DB 现读)
+          let raw: unknown
+          try {
+            raw = await generateSwiftApiImage({ model, prompt: content, size })
+          } catch (e) {
+            const msg = e instanceof Error ? e.message : '智汇AI 生图失败'
+            return reply.status(502).send(error(502, msg.slice(0, 300)))
+          }
+          const generatedSwift = pickGeneratedImageUrl(raw)
+          if (!generatedSwift) {
+            return reply.status(502).send(error(502, '图像生成失败: 上游未返回可渲染的图片地址'))
+          }
+          imageUrl = generatedSwift
+          recordUsage(request.userId!, 'swiftapi_image')
+        } else {
+          const payload = {
+            model,
+            prompt: content,
+            ...(size && AGNES_SIZE_TIERS.has(size) ? { size } : {}),
+          }
+          const raw = await callVendor(
+            'agnes',
+            `${VENDORS.agnes!.baseUrl}/images/generations`,
+            reply,
+            { method: 'POST', body: JSON.stringify(payload) },
+            90_000,
           )
+          if (raw === null) return
+          const upstreamError = (raw as { error?: { message?: string } | string }).error
+          if (upstreamError) {
+            const msg =
+              typeof upstreamError === 'string'
+                ? upstreamError
+                : upstreamError.message || JSON.stringify(upstreamError)
+            return reply.status(502).send(error(502, `图像生成失败: ${msg.slice(0, 300)}`))
+          }
+          const generated = pickGeneratedImageUrl(raw)
+          if (!generated) {
+            return reply.status(502).send(error(502, '图像生成失败: 上游未返回可渲染的图片地址'))
+          }
+          imageUrl = generated
+          recordUsage(request.userId!, 'agnes')
+        }
       }
-      const model = bareModel || 'agnes-image-2.5-flash'
-      // 计费预检(2026-11-21):按本次预估积分判余额,不足即 402,不让用户跑到上游才发现。
-      // 显式给了 imageUrl 的请求(不真生成)不预检、不扣费 —— 没有上游消耗。
-      if (!(await ensureMediaPointsBalance(request, reply, model, 'image', 1))) return
-      const size = body.data.size?.trim()
-      if (isSwiftApiImageModel(model)) {
-        // 2026-12-14:SwiftAPI GPT Image 通道(与 Agnes 并列,key/网关从 DB 现读)
-        let raw: unknown
-        try {
-          raw = await generateSwiftApiImage({ model, prompt: content, size })
-        } catch (e) {
-          const msg = e instanceof Error ? e.message : '智汇AI 生图失败'
-          return reply.status(502).send(error(502, msg.slice(0, 300)))
-        }
-        const generatedSwift = pickGeneratedImageUrl(raw)
-        if (!generatedSwift) {
-          return reply.status(502).send(error(502, '图像生成失败: 上游未返回可渲染的图片地址'))
-        }
-        imageUrl = generatedSwift
-        recordUsage(request.userId!, 'swiftapi_image')
-      } else {
-        const payload = {
-          model,
-          prompt: content,
-          ...(size && AGNES_SIZE_TIERS.has(size) ? { size } : {}),
-        }
-        const raw = await callVendor(
-          'agnes',
-          `${VENDORS.agnes!.baseUrl}/images/generations`,
-          reply,
-          { method: 'POST', body: JSON.stringify(payload) },
-          90_000,
-        )
-        if (raw === null) return
-        const upstreamError = (raw as { error?: { message?: string } | string }).error
-        if (upstreamError) {
-          const msg =
-            typeof upstreamError === 'string'
-              ? upstreamError
-              : upstreamError.message || JSON.stringify(upstreamError)
-          return reply.status(502).send(error(502, `图像生成失败: ${msg.slice(0, 300)}`))
-        }
-        const generated = pickGeneratedImageUrl(raw)
-        if (!generated) {
-          return reply.status(502).send(error(502, '图像生成失败: 上游未返回可渲染的图片地址'))
-        }
-        imageUrl = generated
-        recordUsage(request.userId!, 'agnes')
-      }
-    }
 
-    const [item] = await db
-      .insert(aiGcContent)
-      .values({
-        userUuid: request.userId!,
-        agentId: body.data.agentId ?? null,
-        gcType: 'image',
-        content,
-        status: 1,
-      })
-      .returning()
-    // 计费(2026-11-21):产物与记录都已成立才扣分,referenceId 用记录 id ⇒ 重试/重复推送不会二次扣费。
-    // 只对"真调用上游生成"的路径扣;显式 imageUrl 直传(转存/引用)不计费。
-    if (!explicitImageUrl && item?.id) {
-      await chargeMediaPoints(
-        request,
-        bareMediaModelId(body.data.model) || 'agnes-image-2.5-flash',
-        'image',
-        1,
-        item.id,
-      )
+      const [item] = await db
+        .insert(aiGcContent)
+        .values({
+          userUuid: request.userId!,
+          agentId: body.data.agentId ?? null,
+          gcType: 'image',
+          content,
+          status: 1,
+        })
+        .returning()
+      // 计费(2026-11-21):产物与记录都已成立才扣分,referenceId 用记录 id ⇒ 重试/重复推送不会二次扣费。
+      // 只对"真调用上游生成"的路径扣;显式 imageUrl 直传(转存/引用)不计费。
+      if (!explicitImageUrl && item?.id) {
+        await chargeMediaPoints(
+          request,
+          bareMediaModelId(body.data.model) || 'agnes-image-2.5-flash',
+          'image',
+          1,
+          item.id,
+        )
+        holdActive = false
+      }
+      return reply.status(201).send(success({ item, imageUrl }))
+    } finally {
+      // 上游失败/落库失败等未交付产物的路径:立即释放预扣积分,避免冻结残留挡住用户重试。
+      if (holdActive) await releaseMediaPointsHold(request)
     }
-    return reply.status(201).send(success({ item, imageUrl }))
   })
 
   // GET /image-gen/templates — 图像生成模板列表(contentGenerationTemplates)
