@@ -101,7 +101,7 @@ export const CAPABILITY_APP_CALLS: Record<CapabilityAppCallName, CapabilityAppCa
   },
   'usage.daily': {
     name: 'usage.daily',
-    summary: '当前用户按日积分消耗与新建会话数(上海业务日)',
+    summary: '当前用户按日智汇值消耗与新建会话数(上海业务日)',
     params: [{ key: 'days', kind: 'number', min: 1, max: 90, description: '回溯天数,默认 30' }],
   },
 }

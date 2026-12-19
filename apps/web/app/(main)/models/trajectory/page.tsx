@@ -22,7 +22,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
 /* ─── API helpers ─── */
@@ -297,20 +297,13 @@ function TrajectoryErrorState({
 
 function EmptyState({ t }: { t: ReturnType<typeof useTranslations<'models'>> }) {
   return (
-    <PageShell className="space-y-4">
-      <div className="flex items-center gap-2">
-        <History className="h-5 w-5" />
-        <h1 className="section-title">{t('trajectory.title')}</h1>
-      </div>
-      <div className="flex flex-col items-center justify-center rounded-lg bg-card py-16 text-center">
-        <Activity className="mb-3 h-10 w-10 text-muted-foreground/40" />
-        <p className="text-body text-muted-foreground">{t('trajectory.noData')}</p>
-        {/* 无轨迹记录不再只有一行说明:让 AI 解释轨迹是什么、怎么产生第一条(§0b) */}
-        <div className="mt-3">
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.trajectory_empty' }} />
-        </div>
-      </div>
-    </PageShell>
+    <div className="rounded-lg bg-card">
+      <Empty
+        icon={Activity}
+        title={t('trajectory.noData')}
+        action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'models.trajectory_empty' }} />}
+      />
+    </div>
   )
 }
 

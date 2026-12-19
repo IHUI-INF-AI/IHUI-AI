@@ -63,9 +63,9 @@ export interface Capability {
 const SLA_NOTE = '目标值，未实测'
 const METERED = {
   mode: 'metered',
-  note: '按模型点数计费，倍率以 /api/pricing/models 为准',
+  note: '按模型智汇值计费，倍率以 /api/pricing/models 为准',
 } as const
-const FREE = { mode: 'free', note: '不扣点数；平台侧限额另计' } as const
+const FREE = { mode: 'free', note: '不扣智汇值；平台侧限额另计' } as const
 
 const WEB = ['web'] as const
 const WEB_AGENT = ['web', 'agent'] as const

@@ -19,7 +19,7 @@ import {
   TooltipProvider,
   TapTarget,
 } from '@ihui/ui-react'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -261,13 +261,12 @@ function UsageErrorState({ error, onRetry }: { error: string; onRetry: () => voi
 function EmptyState({ t }: { t: ReturnType<typeof useTranslations> }) {
   return (
     <PageShell className="space-y-4">
-      <div className="flex flex-col items-center justify-center rounded-lg bg-card py-16 text-center">
-        <BarChart3 className="mb-3 h-10 w-10 text-muted-foreground/40" />
-        <p className="text-body text-muted-foreground">{t('usage.chart.noData')}</p>
-        {/* 无用量数据不再只有说明:让 AI 告诉用户怎么产生第一次调用与看板口径(§0b) */}
-        <div className="mt-3">
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.usage_empty' }} />
-        </div>
+      <div className="rounded-lg bg-card">
+        <Empty
+          icon={BarChart3}
+          title={t('usage.chart.noData')}
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'models.usage_empty' }} />}
+        />
       </div>
     </PageShell>
   )
