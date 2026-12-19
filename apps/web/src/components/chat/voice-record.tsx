@@ -11,6 +11,7 @@ import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
+import { triggerAnchorDownload } from '@/lib/download'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
 
@@ -139,10 +140,7 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
 
   const downloadRecording = () => {
     if (!audioUrl) return
-    const a = document.createElement('a')
-    a.href = audioUrl
-    a.download = `voice-${Date.now()}.webm`
-    a.click()
+    triggerAnchorDownload(audioUrl, `voice-${Date.now()}.webm`)
   }
 
   const formatTime = (s: number) => {

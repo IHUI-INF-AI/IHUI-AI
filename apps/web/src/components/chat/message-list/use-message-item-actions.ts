@@ -9,6 +9,7 @@ import type { ChatStore } from '@/stores/chat-pane-context'
 import { plainTextForClipboard } from '@/components/ai/progress-sections/message-context-menu'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { triggerAnchorDownload } from '@/lib/download'
 import { buildTurnDeepLinkUrl } from '@/lib/turn-deeplink'
 import { toast } from '@/components/common'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -289,14 +290,10 @@ export function useMessageItemActions({
   const handleDownloadImages = React.useCallback(() => {
     if (messageImages.length === 0) return
     messageImages.forEach((url, idx) => {
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `ai-image-${m.id}-${idx + 1}`
-      a.target = '_blank'
-      a.rel = 'noopener noreferrer'
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
+      triggerAnchorDownload(url, `ai-image-${m.id}-${idx + 1}`, {
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      })
     })
     toast.success(
       t('downloadStarted') === 'downloadStarted' ? 'Download started' : t('downloadStarted'),

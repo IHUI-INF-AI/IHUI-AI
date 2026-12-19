@@ -13,6 +13,7 @@ import { Globe, Camera, ExternalLink, Loader2, Wrench, Download, MessageSquare }
 
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { listOpenclawTools, executeBrowserTool, type OpenclawToolItem } from '@/lib/openclaw-api'
+import { triggerAnchorDownload } from '@/lib/download'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
 import { toMediaImageUrl } from '@/lib/media-proxy'
 
@@ -69,12 +70,10 @@ export function BrowserPanel() {
   const handleDownload = () => {
     if (!screenshot) return
     if (typeof window !== 'undefined') {
-      const link = window.document.createElement('a')
-      link.href = screenshot.startsWith('data:')
+      const href = screenshot.startsWith('data:')
         ? screenshot
         : `data:image/png;base64,${screenshot}`
-      link.download = `screenshot-${Date.now()}.png`
-      link.click()
+      triggerAnchorDownload(href, `screenshot-${Date.now()}.png`)
       toast.success(t('browserDownloadSuccess'))
     }
   }

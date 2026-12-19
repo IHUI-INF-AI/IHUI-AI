@@ -11,6 +11,7 @@ import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'l
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchApi, fetchRaw } from '@/lib/api'
 import { localDayKey } from '@/lib/date-utils'
+import { downloadBlob } from '@/lib/download'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
@@ -643,14 +644,7 @@ export function PersonalOfficialPanel({
     try {
       const blob = await fetchRaw(`${OFFICIAL}/jobs/${job.id}/evidence`)
       const ext = blob.type.includes('png') ? 'png' : 'pdf'
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `社保-${job.periodMonth}-${job.jobLabel}.${ext}`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      downloadBlob(blob, `社保-${job.periodMonth}-${job.jobLabel}.${ext}`)
       toast.success('官方凭据已下载')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '下载官方凭据失败')

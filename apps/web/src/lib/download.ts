@@ -9,6 +9,27 @@ export interface DownloadBlobOptions {
   revokeDelayMs?: number
 }
 
+export interface AnchorDownloadOptions {
+  target?: string
+  rel?: string
+}
+
+/** 用临时 anchor 触发已有 URL 的下载，不接管 URL 生命周期（供需复用 ObjectURL/远程地址的调用方）。 */
+export function triggerAnchorDownload(
+  url: string,
+  filename: string,
+  options: AnchorDownloadOptions = {},
+): void {
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  if (options.target) a.target = options.target
+  if (options.rel) a.rel = options.rel
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
 /** 统一的浏览器文件下载：Blob → ObjectURL → 临时 anchor 点击 → 释放 URL。 */
 export function downloadBlob(
   blob: Blob,
@@ -16,12 +37,7 @@ export function downloadBlob(
   options: DownloadBlobOptions = {},
 ): string {
   const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
+  triggerAnchorDownload(url, filename)
   const delay = options.revokeDelayMs
   if (delay === undefined) {
     URL.revokeObjectURL(url)
