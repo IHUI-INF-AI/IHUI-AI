@@ -24,7 +24,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -52,11 +52,12 @@ export function ChatSettingsScreen() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
   const [saved, setSaved] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError('')
+    setToastError('')
     try {
       const res = await fetchApi<ChatSettings>('/api/chat/settings')
       if (!res.success) throw new Error(res.error || '聊天设置加载失败')
@@ -68,7 +69,7 @@ export function ChatSettingsScreen() {
         systemPrompt: data.systemPrompt ?? '',
       })
     } catch (e) {
-      setError(e instanceof Error ? e.message : '聊天设置加载失败')
+      setToastError(e instanceof Error ? e.message : '聊天设置加载失败')
     } finally {
       setLoading(false)
     }
@@ -80,6 +81,7 @@ export function ChatSettingsScreen() {
 
   const save = async () => {
     setError('')
+    setToastError('')
     setSaved(false)
     const temp = Number(form.temperature)
     const maxTokens = Number(form.maxTokens)
@@ -106,7 +108,7 @@ export function ChatSettingsScreen() {
       setSaved(true)
       navigation.goBack()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存失败')
+      setToastError(e instanceof Error ? e.message : '保存失败')
     } finally {
       setSaving(false)
     }
@@ -151,6 +153,7 @@ export function ChatSettingsScreen() {
             title={'聊天参数'}
             style={{ marginBottom: rnSpacing.sm }}
           />
+          <ErrorToast message={toastError} />
           <Text style={[styles.label, { color: tk.text.secondary }]}>默认模型 ID</Text>
           <Input
             plain
@@ -189,9 +192,7 @@ export function ChatSettingsScreen() {
             placeholderTextColor={tk.text.medium}
             style={[fieldStyle, styles.textarea]}
           />
-          {error ? (
-            <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text>
-          ) : null}
+          {error ? <FieldError message={error} colorScheme={resolvedTheme} /> : null}
           {saved ? <Text style={[styles.hint, { color: tk.text.secondary }]}>已保存</Text> : null}
           <Button onPress={() => void save()} disabled={saving} style={{ marginTop: rnSpacing.sm }}>
             {saving ? '保存中…' : '保存设置'}
@@ -225,7 +226,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
   },
   textarea: { minHeight: 110, textAlignVertical: 'top' },
-  error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: rnType.body.lineHeight },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

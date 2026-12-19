@@ -20,7 +20,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, ErrorState, TextField } from '@ihui/rn-app'
+import { BrandHero, ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -86,6 +86,7 @@ export default function AskEditScreen() {
   const [loadError, setLoadError] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
 
   const loadDetail = useCallback(async () => {
     if (!editingId) return
@@ -148,6 +149,7 @@ export default function AskEditScreen() {
     }
     setSaving(true)
     setError('')
+    setToastError('')
     try {
       const payload = { title, content, tags }
       const res = editingId ? await updateAsk(editingId, payload) : await createAsk(payload)
@@ -155,7 +157,7 @@ export default function AskEditScreen() {
       if (editingId) navigation.navigate('AskDetail', { id: editingId })
       else navigation.navigate('AskList')
     } catch (e) {
-      setError(toFriendlyOr(e, t('askEdit.saveFailed')))
+      setToastError(toFriendlyOr(e, t('askEdit.saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -192,6 +194,7 @@ export default function AskEditScreen() {
             title={editingId ? t('askEdit.titleEdit') : t('askEdit.titleCreate')}
             style={{ marginBottom: rnSpacing.sm }}
           />
+          <ErrorToast message={toastError} />
 
           <Text style={styles.subtitle}>{t('askEdit.subtitle')}</Text>
           <View style={styles.card}>
@@ -240,7 +243,7 @@ export default function AskEditScreen() {
               <Text style={styles.hint}>{t('askEdit.tagsHint')}</Text>
             </View>
 
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <FieldError message={error} colorScheme={resolvedTheme} /> : null}
 
             <Button
               variant="default"
@@ -279,7 +282,6 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   card: {
     ...cardSurface(tokens),
     gap: rnSpacing.md,
