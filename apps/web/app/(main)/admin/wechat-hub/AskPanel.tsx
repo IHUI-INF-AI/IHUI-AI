@@ -29,48 +29,9 @@ import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 const EXAMPLES = ['上周关于预算聊了什么', '最近3天客户投诉了哪些问题', '这个月谁最活跃']
-
-/** 先走 navigator.clipboard；不可用或抛错时降级到隐藏 textarea + execCommand，返回是否成功。 */
-async function copyTextToClipboard(text: string): Promise<boolean> {
-  if (
-    typeof navigator !== 'undefined' &&
-    navigator.clipboard &&
-    typeof navigator.clipboard.writeText === 'function'
-  ) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch {
-      // 落到 execCommand 降级路径
-    }
-  }
-  if (typeof document === 'undefined') return false
-  const textarea = document.createElement('textarea')
-  textarea.value = text
-  textarea.readOnly = true
-  textarea.style.position = 'fixed'
-  textarea.style.top = '0'
-  textarea.style.left = '0'
-  textarea.style.width = '1px'
-  textarea.style.height = '1px'
-  textarea.style.opacity = '0'
-  textarea.style.pointerEvents = 'none'
-  textarea.style.border = '0'
-  textarea.style.padding = '0'
-  textarea.style.margin = '0'
-  document.body.appendChild(textarea)
-  textarea.select()
-  textarea.setSelectionRange(0, textarea.value.length)
-  try {
-    return document.execCommand('copy')
-  } catch {
-    return false
-  } finally {
-    document.body.removeChild(textarea)
-  }
-}
 
 export default function AskPanel({ accountId }: { accountId: string }) {
   const [question, setQuestion] = React.useState('')
