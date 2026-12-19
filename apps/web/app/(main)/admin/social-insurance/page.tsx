@@ -76,6 +76,14 @@ interface Payment {
   note: string | null
 }
 
+interface ArrearsItem {
+  periodMonth: string
+  insurance: 'pension' | 'medical' | 'both'
+  label: string
+  amount: number | null
+  guidance: string
+}
+
 interface Summary {
   profile: Profile | null
   currentMonth: string
@@ -85,6 +93,9 @@ interface Summary {
   yearPaid: string
   expectedMonths: string[]
   missingMonths: string[]
+  arrears: ArrearsItem[]
+  hasArrears: boolean
+  hasMedicalArrears: boolean
   payments: Payment[]
   unitRate: {
     regionName: string
@@ -148,6 +159,8 @@ export default function SocialInsurancePage() {
   const syncingOfficialRef = React.useRef(false)
   const [launching, setLaunching] = React.useState(false)
   const [tab, setTab] = React.useState<'unit' | 'personal'>('unit')
+  const [syncingPayments, setSyncingPayments] = React.useState(false)
+  const syncingPaymentsRef = React.useRef(false)
   const [form, setForm] = React.useState({ ...emptyProfile })
   const [pay, setPay] = React.useState({
     periodMonth: thisMonth(),
@@ -267,9 +280,45 @@ export default function SocialInsurancePage() {
     [load],
   )
 
-  const handleOfficialSessionLoggedIn = React.useCallback(() => {
-    void syncOfficialProfile(true)
-  }, [syncOfficialProfile])
+  const syncOfficialPayments = React.useCallback(
+    async (silent = false) => {
+      if (syncingPaymentsRef.current) return
+      syncingPaymentsRef.current = true
+      if (!silent) setSyncingPayments(true)
+      try {
+        const res = await api<{
+          syncedCount: number
+          arrears: ArrearsItem[]
+          hasArrears: boolean
+          message: string
+        }>(`${BASE}/payments/sync-official`, {
+          method: 'POST',
+          body: JSON.stringify({}),
+        })
+        if (res.syncedCount > 0) {
+          toast.success(res.message || `已从官方网厅自动同步 ${res.syncedCount} 个月缴费记录`)
+          await load()
+        } else if (!silent) {
+          toast.success(res.message || '官方缴费记录已同步')
+        }
+        if (res.hasArrears) {
+          toast.warning(`官方记录显示有 ${res.arrears.length} 个月欠费，请查看清欠提示`)
+        }
+      } catch (err) {
+        if (!silent) toast.error(err instanceof Error ? err.message : '同步官方缴费记录失败')
+      } finally {
+        syncingPaymentsRef.current = false
+        if (!silent) setSyncingPayments(false)
+      }
+    },
+    [load],
+  )
+
+  const handleOfficialSessionLoggedIn = React.useCallback(async () => {
+    // 登录官方网厅后自动串行读取:先同步参保档案,再同步缴费与欠费记录,避免同时抢同一个页面
+    await syncOfficialProfile(true)
+    await syncOfficialPayments(true)
+  }, [syncOfficialPayments, syncOfficialProfile])
 
   const saveProfile = async () => {
     if (!form.insuredName.trim()) {
@@ -375,10 +424,21 @@ export default function SocialInsurancePage() {
     {
       key: 'status',
       title: '状态',
-      render: (p) => <Badge status={STATUS_LABEL[p.status] ?? p.status} />,
+      render: (p) => (
+        <Badge
+          status={
+            p.note?.startsWith('官方欠费：') ? '欠费' : (STATUS_LABEL[p.status] ?? p.status)
+          }
+        />
+      ),
     },
     { key: 'paidAt', title: '缴费日', render: (p) => p.paidAt ?? '—' },
     { key: 'voucherNo', title: '凭证号', render: (p) => p.voucherNo || '—' },
+    {
+      key: 'source',
+      title: '来源',
+      render: (p) => (p.source === 'portal' ? '官方网厅' : '手工记账'),
+    },
     {
       key: 'actions',
       title: '操作',
@@ -532,6 +592,28 @@ export default function SocialInsurancePage() {
                   </ul>
                 </div>
               )}
+
+              {summary?.arrears?.length ? (
+                <div className="rounded-lg bg-warning/10 p-3 text-body">
+                  <p className="flex items-center gap-1.5 font-medium text-warning">
+                    <AlertTriangle className="h-4 w-4" />
+                    {summary.hasMedicalArrears
+                      ? `官方记录显示有 ${summary.arrears.length} 个月欠费（含医保欠费）`
+                      : `官方记录显示有 ${summary.arrears.length} 个月欠费`}
+                  </p>
+                  <ul className="mt-1 space-y-1 text-label">
+                    {summary.arrears.map((item) => (
+                      <li key={`${item.periodMonth}-${item.insurance}`}>
+                        <span className="font-medium">
+                          {item.periodMonth} {item.label}
+                        </span>
+                        {item.amount ? `，欠费 ${moneyText(String(item.amount))} 元` : ''}
+                        <span className="text-muted-foreground">：{item.guidance}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
 
               <Card
                 title="参保档案"
@@ -718,7 +800,23 @@ export default function SocialInsurancePage() {
 
               <Card
                 title="每月缴费台账"
-                actions={<Plus className="h-4 w-4 text-muted-foreground" />}
+                actions={
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="2xs"
+                      variant="tertiary"
+                      disabled={syncingPayments || !summary?.profile}
+                      onClick={() => void syncOfficialPayments()}
+                    >
+                      <RefreshCw
+                        className={`mr-1 h-3 w-3 ${syncingPayments ? 'animate-spin' : ''}`}
+                      />
+                      {syncingPayments ? '同步中…' : '自动同步缴费记录'}
+                    </Button>
+                    <Plus className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                }
               >
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6">
                   <label className="text-label">
