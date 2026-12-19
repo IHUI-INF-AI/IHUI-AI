@@ -25,7 +25,7 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import { MasterScheduleComposer } from './MasterScheduleComposer'
 import { MasterScheduleItemRow } from './MasterScheduleItemRow'
 import { useMasterSchedule } from './use-master-schedule'
-import { useMasterLayerEscape } from './use-master-layer-escape'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 export interface MasterScheduleDialogProps {
   open: boolean
@@ -42,15 +42,40 @@ export function MasterScheduleDialog({
   pendingCount,
   onOpenApprovals,
 }: MasterScheduleDialogProps) {
-  const s = useMasterSchedule(open)
-
-  // 浮层层栈（2026-12-14）+ 捕获阶段截断（2026-12-18）：
-  // 定时任务弹窗常叠在驾驶舱工作区/编辑器之上，只在栈顶消费 Esc；
-  // 捕获阶段先吃掉，关弹窗不会穿到底层 AI 面板把它一并收掉。
-  const overlayId = `master-schedule:${React.useId()}`
-  useMasterLayerEscape(open, overlayId, onClose)
-
   if (!open) return null
+  // 真正打开时才挂载内部体：焦点圈定 / Esc 退栈 / 关闭后焦点归还由 useMasterOverlayTrap 统一负责，
+  // 不打开时不登记浮层、也不发定时任务请求。
+  return (
+    <MasterScheduleDialogBody
+      onClose={onClose}
+      pendingCount={pendingCount}
+      onOpenApprovals={onOpenApprovals}
+    />
+  )
+}
+
+function MasterScheduleDialogBody({
+  onClose,
+  pendingCount,
+  onOpenApprovals,
+}: Omit<MasterScheduleDialogProps, 'open'>) {
+  const s = useMasterSchedule(true)
+  const { composing, setComposing, setEditing } = s
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  const overlayId = `master-schedule:${React.useId()}`
+  // 浮层层栈（2026-12-14）+ 捕获阶段截断：
+  // 定时任务弹窗常叠在驾驶舱工作区/编辑器之上，只在栈顶消费 Esc（只退最上面那层）；
+  // Tab 圈在面板内循环，关闭后焦点还给打开它的按钮。
+  // 新建/编辑表单展开时，Esc 先收起表单（不丢写到一半的内容），再按一次才关整个弹窗。
+  const handleEscape = React.useCallback(() => {
+    if (composing) {
+      setComposing(false)
+      setEditing(null)
+      return
+    }
+    onClose()
+  }, [onClose, composing, setComposing, setEditing])
+  useMasterOverlayTrap(overlayId, panelRef, handleEscape)
 
   return (
     <div
@@ -59,7 +84,10 @@ export function MasterScheduleDialog({
       aria-modal="true"
       aria-label="待办"
     >
-      <div className="flex max-h-[80vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-line-container bg-master-surface shadow-elevation-lg">
+      <div
+        ref={panelRef}
+        className="flex max-h-[80vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-line-container bg-master-surface shadow-elevation-lg"
+      >
         <header className="flex h-11 shrink-0 items-center justify-between border-b border-line-container px-3">
           <span className="inline-flex items-center gap-1.5 text-body font-medium text-master-ink">
             <Clock className="h-4 w-4 text-master-ink-muted" aria-hidden />

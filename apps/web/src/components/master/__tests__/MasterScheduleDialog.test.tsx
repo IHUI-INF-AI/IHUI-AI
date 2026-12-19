@@ -9,6 +9,7 @@
  * 只 stub 全局 fetch，不连真接口；归属过滤与配额在服务端，这里不管。
  */
 
+import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -81,6 +82,24 @@ function stubSchedule(items: unknown[]): Call[] {
     })
   })
   return calls
+}
+
+function ScheduleHarness({ onClose }: { onClose?: () => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        打开待办
+      </button>
+      <MasterScheduleDialog
+        open={open}
+        onClose={() => {
+          onClose?.()
+          setOpen(false)
+        }}
+      />
+    </>
+  )
 }
 
 describe('MasterScheduleDialog', () => {
@@ -218,11 +237,54 @@ describe('MasterScheduleDialog', () => {
     render(<MasterScheduleDialog open onClose={onClose} />)
 
     pushOverlay('agent-brief:above')
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).not.toHaveBeenCalled()
 
     popOverlay('agent-brief:above')
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('焦点圈在弹层内：Tab 首尾循环，Esc 关闭后还给打开它的按钮', async () => {
+    stubSchedule([])
+    render(<ScheduleHarness />)
+
+    const trigger = screen.getByRole('button', { name: '打开待办' })
+    trigger.focus()
+    fireEvent.click(trigger)
+    await screen.findByRole('dialog', { name: '待办' })
+
+    const first = screen.getByRole('button', { name: '新建定时任务' })
+    const close = screen.getByRole('button', { name: '关闭待办' })
+    await waitFor(() => expect(document.activeElement).toBe(first))
+
+    close.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(first)
+
+    first.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(close)
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '待办' })).toBeNull())
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('新建表单展开后自动聚焦文本栏；Esc 先收起表单，再按一次才关弹窗', async () => {
+    stubSchedule([])
+    const onClose = vi.fn()
+    render(<MasterScheduleDialog open onClose={onClose} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '新建定时任务' }))
+    const textarea = await screen.findByLabelText('提醒什么')
+    await waitFor(() => expect(document.activeElement).toBe(textarea))
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByLabelText('提醒什么')).toBeNull())
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
@@ -292,13 +354,11 @@ describe('MasterScheduleDialog', () => {
   })
 
   it('读不到定时任务时可点「重新读取」，不用关掉重开', async () => {
-    let scheduleCalls = 0
     let failSchedule = true
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: { method?: string }) => {
         if (String(url).endsWith('/api/master/schedule') && (init?.method ?? 'GET') === 'GET') {
-          scheduleCalls += 1
           if (failSchedule) {
             return new Response(JSON.stringify({ detail: '暂时不可用' }), {
               status: 503,

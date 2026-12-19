@@ -23,6 +23,8 @@ import { CreatedAgentsHeader } from './created-agents-header'
 import { useCreatedAgents } from './created-agents-data'
 import { CreatedAgentsUnified } from './created-agents-unified'
 import { CreatedAgentsEmptyStart } from './created-agents-empty-starters'
+import { matchesUnifiedKeyword } from './created-agents-unified-label'
+import { masterRoleLabelKey } from './master-role-label-keys'
 import { MasterButton } from './master-button'
 
 interface MasterCreatedAgentsPanelProps {
@@ -31,6 +33,7 @@ interface MasterCreatedAgentsPanelProps {
 
 export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgentsPanelProps) {
   const t = useTranslations('createdAgents')
+  const roleT = useTranslations('masterAgentForm')
   const locale = useLocale()
   const ctx = useCreatedAgents(className)
   const setNotice = ctx.setNotice
@@ -62,14 +65,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     setKeyword,
   } = ctx
 
-  // 搜索只在本地过滤（2026-12-11）：两份视图各握整份清单，边打边滤比远程搜索快；
-  // 名字/描述/工具一起匹配，用户往往记得的是「能写周报」而不是机器名。
+  // 搜索只在本地过滤（2026-12-11）：两份视图各握整份清单，边打边滤比远程搜索快。
+  // 2026-12-20：命中范围改用与「全部（三套）」共用的 matchesUnifiedKeyword，
+  // 名字/描述/工具/角色（含已翻译角色名）口径一处维护；搜「审查」「写作」也能命中。
   const keywordLc = keyword.trim().toLowerCase()
   const shownDefinitions = keywordLc
     ? visibleDefinitions.filter((item) =>
-        `${item.displayName ?? ''} ${item.name} ${item.description ?? ''} ${(item.tools ?? []).join(' ')}`
-          .toLowerCase()
-          .includes(keywordLc),
+        matchesUnifiedKeyword(item, keyword, roleT(masterRoleLabelKey(item.role))),
       )
     : visibleDefinitions
   // 当前筛选结果里能批量操作的（内置定义不属于个人，不能停用/恢复）；全选按钮只动这一批，
@@ -91,10 +93,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           </p>
         ) : !hasDefinitions ? (
           view === 'deleted' ? (
-            <EmptyState
-              title={t('recycleEmptyTitle')}
-              body={t('recycleEmptyBody')}
-            />
+            <EmptyState title={t('recycleEmptyTitle')} body={t('recycleEmptyBody')} />
           ) : (
             // 2026-12-14：这里不再用 `!error` 卡住空态。清单读失败（常见 429）时
             // 过去整块空态会被换成一条红条，主区又回到大片空白；而「能派活的」那份
@@ -128,7 +127,9 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                         )
                       }
                     >
-                      {allShownSelected ? t('cancelSelectAll') : t('selectAllCurrent', { count: selectableShown.length })}
+                      {allShownSelected
+                        ? t('cancelSelectAll')
+                        : t('selectAllCurrent', { count: selectableShown.length })}
                     </MasterButton>
                   )}
                   <SearchInput

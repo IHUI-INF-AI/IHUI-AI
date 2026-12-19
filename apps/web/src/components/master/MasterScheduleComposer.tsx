@@ -52,6 +52,11 @@ export function MasterScheduleComposer({
 }) {
   const seed = React.useMemo(() => (initial ? draftOf(initial) : null), [initial])
   const isEdit = Boolean(initial)
+  const textRef = React.useRef<HTMLTextAreaElement>(null)
+  // 新建/编辑表单展开后直接把光标放进要写的那一栏，少按一次 Tab。
+  React.useEffect(() => {
+    textRef.current?.focus()
+  }, [])
   const [text, setText] = React.useState(seed?.text ?? '')
   const [kind, setKind] = React.useState<TriggerKind>(seed?.kind ?? 'daily')
   const [dailyAt, setDailyAt] = React.useState(seed?.dailyAt ?? '09:00')
@@ -190,6 +195,7 @@ export function MasterScheduleComposer({
         </label>
         <Textarea
           id="schedule-text"
+          ref={textRef}
           value={text}
           onChange={(event) => setText(event.target.value)}
           rows={2}

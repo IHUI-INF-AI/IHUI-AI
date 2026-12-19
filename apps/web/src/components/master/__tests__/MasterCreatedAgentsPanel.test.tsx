@@ -1507,6 +1507,11 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.change(input, { target: { value: '' } })
     await waitFor(() => expect(screen.getByText('内容策划助手')).toBeTruthy())
 
+    // 与「全部（三套）」共用命中口径：按角色名（这里「自定义」）也能搜到。
+    fireEvent.change(input, { target: { value: '自定义' } })
+    await waitFor(() => expect(screen.getByText('内容策划助手')).toBeTruthy())
+    expect(screen.getByText('数据复盘助手')).toBeTruthy()
+
     // Escape 一键清空（与「全部（三套）」的搜索框同一手感）。
     fireEvent.change(input, { target: { value: '复盘' } })
     await waitFor(() => expect(screen.queryByText('内容策划助手')).toBeNull())
