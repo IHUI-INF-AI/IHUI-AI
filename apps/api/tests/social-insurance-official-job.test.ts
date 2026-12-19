@@ -13,10 +13,12 @@ import {
   officialChannelOfUrl,
 } from '../src/services/official-channel/official-domains.js'
 import {
+  checkProfileStopEligibility,
   defaultScriptFor,
   isStopJobType,
   JOB_TYPE_LABELS,
   officialJobChannel,
+  stopSubjectKind,
 } from '../src/services/official-channel/social-insurance-scripts.js'
 import {
   decodeDataUrl,
@@ -207,6 +209,9 @@ describe('全部官方事项的脚本初稿', () => {
     'personnel_change',
     'personnel_stop',
     'medical_stop',
+    'flexible_hrss_stop',
+    'flexible_medical_stop',
+    'resident_medical_stop',
     'declaration',
     'assessment',
     'payment',
@@ -220,7 +225,7 @@ describe('全部官方事项的脚本初稿', () => {
     'personal',
   ]
 
-  it('16 类事项都有脚本且结构合法，说明不为空', () => {
+  it('19 类事项都有脚本且结构合法，说明不为空', () => {
     expect(Object.keys(JOB_TYPE_LABELS).sort()).toEqual([...ALL].sort())
     for (const jobType of ALL) {
       const script = defaultScriptFor(jobType)
@@ -262,6 +267,110 @@ describe('全部官方事项的脚本初稿', () => {
     expect(
       medical.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
     ).toBe(true)
+  })
+
+  it('个人停保三类事项分别归到人社/医保个人网厅，步骤模板带停保原因与停保日期', () => {
+    expect(officialJobChannel('flexible_hrss_stop')).toBe('hrss')
+    expect(officialJobChannel('flexible_medical_stop')).toBe('medical')
+    expect(officialJobChannel('resident_medical_stop')).toBe('medical')
+    expect(isStopJobType('flexible_hrss_stop')).toBe(true)
+    expect(isStopJobType('flexible_medical_stop')).toBe(true)
+    expect(isStopJobType('resident_medical_stop')).toBe(true)
+    expect(stopSubjectKind('personnel_stop')).toBe('employee')
+    expect(stopSubjectKind('medical_stop')).toBe('employee')
+    expect(stopSubjectKind('flexible_hrss_stop')).toBe('profile')
+    expect(stopSubjectKind('flexible_medical_stop')).toBe('profile')
+    expect(stopSubjectKind('resident_medical_stop')).toBe('profile')
+    expect(stopSubjectKind('declaration')).toBeNull()
+
+    const flexHrss = defaultScriptFor('flexible_hrss_stop')
+    expect(flexHrss.steps[0]).toMatchObject({
+      type: 'goto',
+      url: 'https://ggfw.jlsi.jl.gov.cn/',
+    })
+    expect(
+      flexHrss.steps.some((step) => step.type === 'clickText' && step.text === '个体人员停保登记'),
+    ).toBe(true)
+    const flexHrssText = JSON.stringify(flexHrss.steps)
+    expect(flexHrssText).toContain('${subjectName}')
+    expect(flexHrssText).toContain('${stopReason}')
+    expect(flexHrssText).toContain('${stopDate}')
+    expect(
+      flexHrss.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
+    ).toBe(true)
+
+    const flexMedical = defaultScriptFor('flexible_medical_stop')
+    expect(flexMedical.steps[0]).toMatchObject({
+      type: 'goto',
+      url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin',
+    })
+    expect(
+      flexMedical.steps.some(
+        (step) => step.type === 'clickText' && step.text === '灵活就业人员暂停缴费',
+      ),
+    ).toBe(true)
+    expect(
+      flexMedical.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
+    ).toBe(true)
+
+    const residentMedical = defaultScriptFor('resident_medical_stop')
+    expect(residentMedical.steps[0]).toMatchObject({
+      type: 'goto',
+      url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin',
+    })
+    expect(
+      residentMedical.steps.some(
+        (step) => step.type === 'clickText' && step.text === '城乡居民停保登记',
+      ),
+    ).toBe(true)
+    expect(
+      residentMedical.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
+    ).toBe(true)
+  })
+
+  it('个人停保资格按参保身份和险种状态判定，不允许跨身份或重复停保', () => {
+    const flexibleActive = {
+      insuredType: 'flexible',
+      pensionStatus: 'active',
+      medicalStatus: 'active',
+    }
+    expect(checkProfileStopEligibility('flexible_hrss_stop', flexibleActive)).toEqual({ ok: true })
+    expect(checkProfileStopEligibility('flexible_medical_stop', flexibleActive)).toEqual({
+      ok: true,
+    })
+    expect(
+      checkProfileStopEligibility('flexible_hrss_stop', {
+        ...flexibleActive,
+        pensionStatus: 'suspended',
+      }),
+    ).toMatchObject({ ok: false, code: 'PROFILE_ALREADY_STOPPED' })
+    expect(
+      checkProfileStopEligibility('flexible_medical_stop', {
+        ...flexibleActive,
+        medicalStatus: 'none',
+      }),
+    ).toMatchObject({ ok: false, code: 'PROFILE_NOT_ENROLLED' })
+    expect(
+      checkProfileStopEligibility('flexible_hrss_stop', {
+        insuredType: 'unit',
+        pensionStatus: 'active',
+        medicalStatus: 'active',
+      }),
+    ).toMatchObject({ ok: false, code: 'PROFILE_INSURED_TYPE_MISMATCH' })
+    expect(
+      checkProfileStopEligibility('resident_medical_stop', {
+        insuredType: 'resident',
+        pensionStatus: 'none',
+        medicalStatus: 'active',
+      }),
+    ).toEqual({ ok: true })
+    expect(
+      checkProfileStopEligibility('resident_medical_stop', {
+        insuredType: 'flexible',
+        pensionStatus: 'active',
+        medicalStatus: 'active',
+      }),
+    ).toMatchObject({ ok: false, code: 'PROFILE_INSURED_TYPE_MISMATCH' })
   })
 
   it('缴款脚本先确认登录再进单位社保费扣款，避免在别的页面瞎点', () => {

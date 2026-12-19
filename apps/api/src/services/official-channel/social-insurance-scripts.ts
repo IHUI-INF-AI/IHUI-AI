@@ -25,6 +25,9 @@ export const JOB_TYPE_LABELS: Record<string, string> = {
   personnel_change: '参保人员信息变更',
   personnel_stop: '单位职工停保登记（社保）',
   medical_stop: '参保人员暂停缴费（医保）',
+  flexible_hrss_stop: '灵活就业人员停保登记（社保）',
+  flexible_medical_stop: '灵活就业人员暂停缴费（医保）',
+  resident_medical_stop: '城乡居民停保登记（医保）',
   declaration: '单位社保申报',
   assessment: '费款核定',
   payment: '费款缴款',
@@ -59,6 +62,16 @@ export const HRSS_PORTAL_ENTRY = 'https://ggfw.jlsi.jl.gov.cn/'
 export const MEDICAL_PORTAL_ENTRY =
   'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin'
 
+/**
+ * 医保个人网厅:灵活就业人员暂停缴费、城乡居民停保登记等个人业务在这里办,
+ * 用“国家医保服务平台”APP 扫码登录个人账号(个人网厅与单位网厅同一大厅)。
+ */
+export const MEDICAL_PERSONAL_PORTAL_ENTRY =
+  'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin'
+
+/** 人社个人网厅与单位共用吉林省社会保险公共服务平台入口,进页面选“个人登录”(吉事办扫码) */
+export const HRSS_PERSONAL_PORTAL_ENTRY = HRSS_PORTAL_ENTRY
+
 /** 每类事项在哪个官方平台办理:税务、人社(社保)、医保 */
 export const OFFICIAL_JOB_CHANNEL: Record<string, OfficialChannel> = {
   salary: 'tax',
@@ -66,6 +79,9 @@ export const OFFICIAL_JOB_CHANNEL: Record<string, OfficialChannel> = {
   personnel_change: 'tax',
   personnel_stop: 'hrss',
   medical_stop: 'medical',
+  flexible_hrss_stop: 'hrss',
+  flexible_medical_stop: 'medical',
+  resident_medical_stop: 'medical',
   declaration: 'tax',
   assessment: 'tax',
   payment: 'tax',
@@ -79,8 +95,91 @@ export const OFFICIAL_JOB_CHANNEL: Record<string, OfficialChannel> = {
   personal: 'tax',
 }
 
-/** 停保类事项:必须指定职工档案,成功后把结果写回职工台账 */
-export const STOP_JOB_TYPES = new Set<string>(['personnel_stop', 'medical_stop'])
+/** 单位职工停保类事项:必须指定职工档案,成功后把结果写回职工台账 */
+export const EMPLOYEE_STOP_JOB_TYPES = new Set<string>(['personnel_stop', 'medical_stop'])
+
+/** 个人停保类事项:必须指定个人参保档案,成功后把结果写回个人台账 */
+export const PROFILE_STOP_JOB_TYPES = new Set<string>([
+  'flexible_hrss_stop',
+  'flexible_medical_stop',
+  'resident_medical_stop',
+])
+
+/** 全部停保类事项 */
+export const STOP_JOB_TYPES = new Set<string>([
+  ...EMPLOYEE_STOP_JOB_TYPES,
+  ...PROFILE_STOP_JOB_TYPES,
+])
+
+export type StopSubjectKind = 'employee' | 'profile'
+
+/** 停保对象属于职工档案还是个人参保档案;非停保返回 null */
+export function stopSubjectKind(jobType: string): StopSubjectKind | null {
+  if (EMPLOYEE_STOP_JOB_TYPES.has(jobType)) return 'employee'
+  if (PROFILE_STOP_JOB_TYPES.has(jobType)) return 'profile'
+  return null
+}
+
+export interface StopProfileLike {
+  insuredType: string
+  pensionStatus: string
+  medicalStatus: string
+}
+
+export type ProfileStopEligibility =
+  | { ok: true }
+  | { ok: false; code: string; message: string }
+
+function insuredTypeLabel(value: string): string {
+  if (value === 'unit') return '单位职工'
+  if (value === 'resident') return '城乡居民'
+  if (value === 'flexible') return '灵活就业'
+  return '未知类型'
+}
+
+/**
+ * 个人参保档案能不能办这类停保(纯规则,服务层与单测共用):
+ *   · 灵活就业社保停保:灵活就业身份 + 养老在缴;
+ *   · 灵活就业医保停保:灵活就业身份 + 医疗在缴;
+ *   · 居民医保停保:城乡居民身份 + 医疗在缴。
+ */
+export function checkProfileStopEligibility(
+  jobType: string,
+  profile: StopProfileLike,
+): ProfileStopEligibility {
+  const check = (
+    insuredType: 'flexible' | 'resident',
+    statusField: 'pensionStatus' | 'medicalStatus',
+    insuranceLabel: string,
+  ): ProfileStopEligibility => {
+    if (profile.insuredType !== insuredType) {
+      return {
+        ok: false,
+        code: 'PROFILE_INSURED_TYPE_MISMATCH',
+        message: `当前参保档案是${insuredTypeLabel(profile.insuredType)}，该停保事项只适用于${insuredTypeLabel(insuredType)}参保人员`,
+      }
+    }
+    if (profile[statusField] === 'suspended') {
+      return {
+        ok: false,
+        code: 'PROFILE_ALREADY_STOPPED',
+        message: `当前${insuranceLabel}已是暂停状态，无需重复办理`,
+      }
+    }
+    if (profile[statusField] !== 'active') {
+      return {
+        ok: false,
+        code: 'PROFILE_NOT_ENROLLED',
+        message: `当前档案没有在缴的${insuranceLabel}，无需办理停保`,
+      }
+    }
+    return { ok: true }
+  }
+  if (jobType === 'flexible_hrss_stop') return check('flexible', 'pensionStatus', '养老保险')
+  if (jobType === 'flexible_medical_stop') return check('flexible', 'medicalStatus', '医疗保险')
+  if (jobType === 'resident_medical_stop') return check('resident', 'medicalStatus', '居民医疗保险')
+  return { ok: true }
+}
 
 export function officialJobChannel(jobType: string): OfficialChannel {
   return OFFICIAL_JOB_CHANNEL[jobType] ?? 'tax'
@@ -358,6 +457,125 @@ function medicalStopDraft(): OfficialStep[] {
   ]
 }
 
+/** 吉林省社会保险公共服务平台 → 个人网厅 → 个体人员停保登记(灵活就业养老) */
+function hrssPersonalStopDraft(): OfficialStep[] {
+  return [
+    { type: 'goto', url: HRSS_PERSONAL_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'assertText', expression: 'document.body.innerText', expect: '社会保险' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('个体人员停保登记')",
+      timeoutMs: 30000,
+    },
+    { type: 'clickText', text: '个体人员停保登记' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('停保原因')",
+      timeoutMs: 30000,
+    },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('${subjectName}')",
+      timeoutMs: 30000,
+    },
+    { type: 'typeByLabel', label: '停保原因', value: '${stopReason}' },
+    { type: 'typeByLabel', label: '停保日期', value: '${stopDate}' },
+    { type: 'clickText', text: '提交' },
+    {
+      type: 'waitFor',
+      expression:
+        "document.body.innerText.includes('成功') || document.body.innerText.includes('受理')",
+      timeoutMs: 45000,
+    },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression: STOP_REF_EXPRESSION,
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+    summaryStep(),
+  ]
+}
+
+function medicalPersonalPreamble(): OfficialStep[] {
+  return [
+    { type: 'goto', url: MEDICAL_PERSONAL_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'assertText', expression: 'document.body.innerText', expect: '个人' },
+  ]
+}
+
+/** 医保个人网厅 → 我要办 → 灵活就业人员暂停缴费 */
+function flexibleMedicalStopDraft(): OfficialStep[] {
+  return [
+    ...medicalPersonalPreamble(),
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('灵活就业人员暂停缴费')",
+      timeoutMs: 30000,
+    },
+    { type: 'clickText', text: '灵活就业人员暂停缴费' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('${subjectName}')",
+      timeoutMs: 30000,
+    },
+    { type: 'clickText', text: '${subjectName}' },
+    { type: 'sleep', ms: 800 },
+    { type: 'typeByLabel', label: '暂停原因', value: '${stopReason}' },
+    { type: 'clickText', text: '提交' },
+    {
+      type: 'waitFor',
+      expression:
+        "document.body.innerText.includes('成功') || document.body.innerText.includes('受理')",
+      timeoutMs: 45000,
+    },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression: STOP_REF_EXPRESSION,
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+    summaryStep(),
+  ]
+}
+
+/** 医保个人网厅 → 我要办 → 城乡居民停保登记 */
+function residentMedicalStopDraft(): OfficialStep[] {
+  return [
+    ...medicalPersonalPreamble(),
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('城乡居民停保登记')",
+      timeoutMs: 30000,
+    },
+    { type: 'clickText', text: '城乡居民停保登记' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('${subjectName}')",
+      timeoutMs: 30000,
+    },
+    { type: 'clickText', text: '${subjectName}' },
+    { type: 'sleep', ms: 800 },
+    { type: 'typeByLabel', label: '停保原因', value: '${stopReason}' },
+    { type: 'clickText', text: '提交' },
+    {
+      type: 'waitFor',
+      expression:
+        "document.body.innerText.includes('成功') || document.body.innerText.includes('受理')",
+      timeoutMs: 45000,
+    },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression: STOP_REF_EXPRESSION,
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+    summaryStep(),
+  ]
+}
+
 function assessmentDraft(): OfficialStep[] {
   return [
     ...portalPreamble(),
@@ -431,6 +649,24 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
     return {
       steps: medicalStopDraft(),
       note: '医保渠道：吉林省医疗保障信息平台网上服务大厅 → 业务办理 → 参保人员暂停缴费（医疗、生育）。需先用单位经办人账号登录并确认单位；每月 1—20 日办理，盖章的《职工基本医疗保险参保登记表》和身份证复印件在页面现场上传。',
+    }
+  }
+  if (jobType === 'flexible_hrss_stop') {
+    return {
+      steps: hrssPersonalStopDraft(),
+      note: '人社渠道（个人）：吉林省社会保险公共服务平台 → 个人登录（“吉事办”扫码）→ 个体人员停保登记 → 确认本人信息 → 选择停保原因和停保日期 → 提交。需先以本人身份登录个人网厅并核对页面菜单，校准后启用。',
+    }
+  }
+  if (jobType === 'flexible_medical_stop') {
+    return {
+      steps: flexibleMedicalStopDraft(),
+      note: '医保渠道（个人）：吉林省医疗保障信息平台网上服务大厅个人网厅 → 我要办 → 灵活就业人员暂停缴费。用“国家医保服务平台”APP 扫码登录个人账号；有欠费时需先缴清欠费或按官方流程撤销欠费数据。校准后启用。',
+    }
+  }
+  if (jobType === 'resident_medical_stop') {
+    return {
+      steps: residentMedicalStopDraft(),
+      note: '医保渠道（个人）：吉林省医疗保障信息平台网上服务大厅个人网厅 → 我要办 → 城乡居民停保登记。用“国家医保服务平台”APP 扫码登录个人账号；按页面提示核对信息、上传材料后提交。校准后启用。',
     }
   }
   if (jobType === 'personnel_change') {

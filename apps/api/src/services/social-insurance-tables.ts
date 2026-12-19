@@ -59,11 +59,15 @@ export const socialInsuranceOfficialJob = pgTable(
     evidencePath: text('evidence_path'),
     evidenceSha256: varchar('evidence_sha256', { length: 64 }),
     evidenceSourceUrl: text('evidence_source_url'),
-    /** 停保类事项对应的职工档案与人员快照(非停保事项为空) */
+    /** 停保类事项对应的单位职工档案与人员快照(非停保事项为空) */
     employeeId: uuid('employee_id'),
+    /** 停保类事项对应的个人参保档案(灵活就业/城乡居民停保) */
+    profileId: uuid('profile_id'),
     subjectName: varchar('subject_name', { length: 60 }),
     subjectIdCard: varchar('subject_id_card', { length: 32 }),
     stopReason: varchar('stop_reason', { length: 200 }),
+    /** 停保日期(YYYY-MM-DD),灵活就业/居民停保办理时按官方表单填写 */
+    stopDate: varchar('stop_date', { length: 10 }),
     message: varchar('message', { length: 500 }),
     logLines: jsonb('log_lines').$type<string[]>().default([]).notNull(),
     attempts: integer('attempts').default(0).notNull(),
@@ -76,12 +80,45 @@ export const socialInsuranceOfficialJob = pgTable(
   (t) => ({
     periodIdx: index('ix_social_ins_official_job_period').on(t.periodMonth),
     statusIdx: index('ix_social_ins_official_job_status').on(t.status),
+    profileIdx: index('ix_social_ins_official_job_profile').on(t.profileId),
     periodTypeUq: uniqueIndex('uq_social_ins_official_job_period_type_plain')
       .on(t.periodMonth, t.jobType)
-      .where(sql`${t.employeeId} IS NULL`),
+      .where(sql`${t.employeeId} IS NULL AND ${t.profileId} IS NULL`),
     periodTypeEmployeeUq: uniqueIndex('uq_social_ins_official_job_period_type_employee')
       .on(t.periodMonth, t.jobType, t.employeeId)
       .where(sql`${t.employeeId} IS NOT NULL`),
+    periodTypeProfileUq: uniqueIndex('uq_social_ins_official_job_period_type_profile')
+      .on(t.periodMonth, t.jobType, t.profileId)
+      .where(sql`${t.profileId} IS NOT NULL`),
+  }),
+)
+
+/** 个人参保台账(灵活就业/城乡居民):一人一条,按登录用户归属 */
+export const socialInsuranceProfile = pgTable(
+  'social_insurance_profile',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull(),
+    insuredName: varchar('insured_name', { length: 100 }).notNull(),
+    insuredType: varchar('insured_type', { length: 20 }).notNull(),
+    insuredIdCard: varchar('insured_id_card', { length: 32 }).default('').notNull(),
+    insuredPhone: varchar('insured_phone', { length: 20 }).default('').notNull(),
+    regionName: varchar('region_name', { length: 100 }).notNull(),
+    pensionStatus: varchar('pension_status', { length: 20 }).default('active').notNull(),
+    medicalStatus: varchar('medical_status', { length: 20 }).default('active').notNull(),
+    pensionBase: numeric('pension_base', { precision: 12, scale: 2 }),
+    medicalBase: numeric('medical_base', { precision: 12, scale: 2 }),
+    monthlyPension: numeric('monthly_pension', { precision: 12, scale: 2 }),
+    monthlyMedical: numeric('monthly_medical', { precision: 12, scale: 2 }),
+    payDay: integer('pay_day').default(15).notNull(),
+    startMonth: varchar('start_month', { length: 7 }),
+    note: varchar('note', { length: 500 }),
+    enabled: boolean('enabled').default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    userUq: uniqueIndex('uq_social_ins_profile_user').on(t.userId),
   }),
 )
 

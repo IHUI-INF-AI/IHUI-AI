@@ -32,7 +32,7 @@ const CHANNEL_ITEMS: { key: string; label: string; hint: string }[] = [
   {
     key: 'hrss',
     label: '吉林省社会保险公共服务平台',
-    hint: '养老、失业、工伤停保（“吉事办”扫码登录）',
+    hint: '养老、失业、工伤停保（“吉事办”扫码登录，单位/个人身份均可）',
   },
   {
     key: 'medical',
@@ -56,7 +56,7 @@ const STOP_ITEMS: { jobType: string; label: string; action: string; hint: string
   },
 ]
 
-const STATUS_COPY: Record<string, { label: string; tone: string }> = {
+export const STATUS_COPY: Record<string, { label: string; tone: string }> = {
   pending: { label: '待执行', tone: 'text-muted-foreground' },
   running: { label: '执行中', tone: 'text-brand' },
   succeeded: { label: '已完成', tone: 'text-success' },
@@ -65,9 +65,9 @@ const STATUS_COPY: Record<string, { label: string; tone: string }> = {
   session_missing: { label: '官方未登录', tone: 'text-warning' },
 }
 
-const FALLBACK_STATUS = { label: '待执行', tone: 'text-muted-foreground' }
+export const FALLBACK_STATUS = { label: '待执行', tone: 'text-muted-foreground' }
 
-interface StepLike {
+export interface StepLike {
   type: string
   url?: string
   selector?: string
@@ -85,7 +85,7 @@ interface ChannelSession {
   message: string
 }
 
-interface SessionState {
+export interface SessionState {
   available: boolean
   url: string | null
   title: string | null
@@ -93,14 +93,14 @@ interface SessionState {
   channels?: Record<string, ChannelSession>
 }
 
-interface ScriptState {
+export interface ScriptState {
   calibrated: boolean
   steps: StepLike[]
   note: string | null
   version: number
 }
 
-interface JobRow {
+export interface JobRow {
   id: string
   periodMonth: string
   jobType: string
@@ -110,9 +110,12 @@ interface JobRow {
   officialRef: string | null
   hasEvidence: boolean
   employeeId: string | null
+  profileId?: string | null
+  subjectKind?: string | null
   subjectName: string | null
   subjectIdCard: string | null
   stopReason: string | null
+  stopDate?: string | null
   message: string | null
   logLines: string[]
   finishedAt: string | null
@@ -126,14 +129,14 @@ interface EmployeeRow {
   insuranceLabels: string[]
 }
 
-const CAPTURE_LABELS: Record<string, string> = {
+export const CAPTURE_LABELS: Record<string, string> = {
   officialRef: '官方编号',
   summary: '页面摘要',
   certificateUrl: '凭据下载地址',
 }
 
 /** 把每一步翻成一句人话，界面里不出现英文字段名 */
-function describeStep(step: StepLike, index: number): string {
+export function describeStep(step: StepLike, index: number): string {
   const nth = `第 ${index + 1} 步`
   switch (step.type) {
     case 'goto':
@@ -191,7 +194,7 @@ export function UnitOfficialPanel({
     try {
       const [jobRes, sessionRes, employeeRes] = await Promise.all([
         api<{ period: string; jobs: JobRow[] }>(
-          `${OFFICIAL}/jobs?period=${encodeURIComponent(period)}`,
+          `${OFFICIAL}/jobs?period=${encodeURIComponent(period)}&scope=unit`,
         ),
         api<SessionState>(`${OFFICIAL}/session`),
         api<EmployeeRow[]>(`${WORKBENCH}/employees?status=active`).catch(() => []),
