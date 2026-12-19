@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { readTextFromClipboard } from '@/lib/clipboard'
 import { bytesToBase64 } from './remote-shared'
 import type {
   RemoteTermLine,
@@ -88,17 +89,17 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
   }, [termInput, sendJson])
 
   const pushClipboard = React.useCallback(async () => {
-    try {
-      const text = await navigator.clipboard.readText()
-      if (!text) {
-        setMessage(tr('clipboardEmpty'))
-        return
-      }
-      sendJson({ type: 'clipboard_set', text })
-      setMessage(tr('clipboardPasted'))
-    } catch {
+    const text = await readTextFromClipboard()
+    if (text === null) {
       setMessage(tr('clipboardReadDenied'))
+      return
     }
+    if (!text) {
+      setMessage(tr('clipboardEmpty'))
+      return
+    }
+    sendJson({ type: 'clipboard_set', text })
+    setMessage(tr('clipboardPasted'))
   }, [sendJson])
 
   const uploadFile = React.useCallback(

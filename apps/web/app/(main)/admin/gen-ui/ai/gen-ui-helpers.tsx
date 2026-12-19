@@ -6,6 +6,7 @@
 'use client'
 
 import * as React from 'react'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { PageSpecSource } from '@/gen-ui/spec/store'
 
@@ -55,10 +56,6 @@ export function FieldLabel({ children, hint }: { children: React.ReactNode; hint
 
 /** 写剪贴板并生成结果提示；浏览器禁止写入时给出降级提示 */
 export async function copyTextFeedback(text: string, okText: string): Promise<string> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return okText
-  } catch {
-    return '复制失败（浏览器不允许写剪贴板），请手动全选复制下方预览。'
-  }
+  const ok = await copyTextToClipboard(text)
+  return ok ? okText : '复制失败（浏览器不允许写剪贴板），请手动全选复制下方预览。'
 }

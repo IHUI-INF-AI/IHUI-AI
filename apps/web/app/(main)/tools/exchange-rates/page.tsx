@@ -32,6 +32,7 @@ import {
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import {
   DEFAULT_AMOUNT,
@@ -270,11 +271,11 @@ export default function ExchangeRatesToolPage() {
 
   const copyLink = async () => {
     const url = window.location.href
-    try {
-      await navigator.clipboard.writeText(url)
+    const ok = await copyTextToClipboard(url)
+    if (ok) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
-    } catch {
+    } else {
       window.prompt(t('promptCopyLink'), url)
     }
   }
