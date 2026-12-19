@@ -72,8 +72,7 @@ describe('表单基座的聚焦环写法', () => {
       // 裸写形态必须为 0:不带 focus-visible 前缀的 outline 宽度/样式/颜色/偏移都会漏到静息态。
       const bare = [...tokens].filter(
         (t) =>
-          !t.startsWith('focus-visible:') &&
-          /^outline(-2|-solid|-offset-0|-line-focus)?$/.test(t),
+          !t.startsWith('focus-visible:') && /^outline(-2|-solid|-offset-0|-line-focus)?$/.test(t),
       )
       expect(bare, `禁止裸写描边档(实测静息态会真画出来): ${bare.join(', ')}`).toEqual([])
 
@@ -85,6 +84,41 @@ describe('表单基座的聚焦环写法', () => {
       expect(outlineNone, `不得用 outline-none 吞掉聚焦环: ${outlineNone.join(', ')}`).toEqual([])
     },
   )
+})
+
+describe('调用方显式关闭轮廓时不再叠加共享默认聚焦环', () => {
+  it('Input 传 outline-none 时不输出默认 focus-visible 聚焦环', () => {
+    const tokens = new Set(
+      renderClass(<Input className="outline-none" />)
+        .split(/\s+/)
+        .filter(Boolean),
+    )
+    expect(tokens.has('outline-none')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+    expect(tokens.has('focus-visible:outline-2')).toBe(false)
+  })
+
+  it('Textarea 传 outline-none 与自定义 focus 环时只保留调用方写法', () => {
+    const tokens = new Set(
+      renderClass(
+        <Textarea className="outline-none focus:outline-solid focus:outline-2 focus:outline-line-focus" />,
+      )
+        .split(/\s+/)
+        .filter(Boolean),
+    )
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+    expect(tokens.has('focus:outline-solid')).toBe(true)
+    expect(tokens.has('focus:outline-2')).toBe(true)
+  })
+
+  it('NativeSelect 传 focus-visible:ring-0 时不叠加默认 focus-visible 轮廓', () => {
+    const tokens = new Set(
+      renderClass(<NativeSelect className="focus-visible:ring-0" />)
+        .split(/\s+/)
+        .filter(Boolean),
+    )
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+  })
 })
 
 describe('InputShell 单描边不变量', () => {
@@ -150,8 +184,35 @@ describe('InputShell 单描边不变量', () => {
     expect(tokens.has('focus-visible:outline-solid')).toBe(false)
   })
 
+  it('InputShellProvider 托管的地址栏外壳内 Input 自动去描边并关闭默认聚焦环', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    React.act(() => {
+      root.render(
+        <InputShellProvider>
+          <div className="flex h-7 items-center rounded-md px-2.5 focus-within:ring-1 focus-within:ring-line-focus">
+            <Input className="h-5 min-w-0 flex-1 px-0 text-label" />
+          </div>
+        </InputShellProvider>,
+      )
+    })
+    const tokens = new Set(
+      (host.querySelector('input') as HTMLElement).className.split(/\s+/).filter(Boolean),
+    )
+    expect(tokens.has('border-0')).toBe(true)
+    expect(tokens.has('border-line-container')).toBe(false)
+    expect(tokens.has('shadow-elevation-sm')).toBe(false)
+    expect(tokens.has('focus-visible:outline-none')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+  })
+
   it('未进入输入壳的独立 Textarea 仍保留表单默认描边', () => {
-    const tokens = new Set(renderClass(<Textarea />).split(/\s+/).filter(Boolean))
+    const tokens = new Set(
+      renderClass(<Textarea />)
+        .split(/\s+/)
+        .filter(Boolean),
+    )
     expect(tokens.has('border')).toBe(true)
     expect(tokens.has('border-line-container')).toBe(true)
     expect(tokens.has('focus-visible:outline-solid')).toBe(true)

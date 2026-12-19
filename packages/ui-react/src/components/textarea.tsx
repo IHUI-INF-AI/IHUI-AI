@@ -12,7 +12,7 @@ import {
   INPUT_RADIUS_TIER,
   INPUT_TEXT_TIER,
 } from '@ihui/shared/ui/input-spec'
-import { useInInputShell } from './input'
+import { fieldFocusRingClass, useInInputShell } from './input'
 
 /**
  * 多行输入框(2026-12-15 补):与 input.tsx 同源的几何薄壳。
@@ -48,7 +48,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'tex
             : cn(
                 RADIUS_CLASS[INPUT_RADIUS_TIER],
                 BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
-                'border-line-container shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                'border-line-container shadow-elevation-sm',
+                fieldFocusRingClass(className),
               ),
           className,
         )}

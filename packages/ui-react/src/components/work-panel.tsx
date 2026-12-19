@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
-import { Input } from './input'
+import { Input, InputShellProvider } from './input'
 import { Button } from './button'
 import { TapTarget } from './tap-target'
 import { CloseButton } from './close-button'
@@ -380,21 +380,23 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                   onAddressSubmit?.()
                 }}
               >
-                <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
-                  {isSecure === false ? null : isSecure ? (
-                    <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
-                  ) : null}
-                  <Input
-                    type="text"
-                    value={addressValue ?? ''}
-                    onChange={(e) => onAddressChange?.(e.target.value)}
-                    placeholder={labels.addressPlaceholder}
-                    className="h-5 min-w-0 flex-1 border-0 bg-transparent px-0 text-label shadow-none outline-none"
-                  />
-                  {isLoading && (
-                    <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
-                  )}
-                </div>
+                <InputShellProvider>
+                  <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
+                    {isSecure === false ? null : isSecure ? (
+                      <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
+                    ) : null}
+                    <Input
+                      type="text"
+                      value={addressValue ?? ''}
+                      onChange={(e) => onAddressChange?.(e.target.value)}
+                      placeholder={labels.addressPlaceholder}
+                      className="h-5 min-w-0 flex-1 px-0 text-label"
+                    />
+                    {isLoading && (
+                      <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
+                    )}
+                  </div>
+                </InputShellProvider>
               </form>
             )}
           </div>

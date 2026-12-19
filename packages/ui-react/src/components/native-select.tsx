@@ -11,6 +11,7 @@ import {
   INPUT_RADIUS_TIER,
   INPUT_TEXT_TIER,
 } from '@ihui/shared/ui/input-spec'
+import { fieldFocusRingClass } from './input'
 
 /**
  * 原生下拉选择基座(2026-12-15 补):与 Input/Textarea 同源几何的薄壳。
@@ -48,13 +49,14 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, React.ComponentProps<'s
       <select
         ref={ref}
         className={cn(
-          'flex w-full cursor-pointer bg-transparent py-1 shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50',
+          'flex w-full cursor-pointer bg-transparent py-1 shadow-elevation-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50',
           HEIGHT_CLASS[INPUT_HEIGHT_PX],
           RADIUS_CLASS[INPUT_RADIUS_TIER],
           BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
           PADDING_X_CLASS[INPUT_PADDING_X_PX],
           TEXT_CLASS[INPUT_TEXT_TIER],
           'border-line-container',
+          fieldFocusRingClass(className),
           className,
         )}
         {...props}

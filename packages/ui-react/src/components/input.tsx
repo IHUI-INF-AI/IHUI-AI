@@ -41,6 +41,19 @@ const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border' }
  */
 const InputShellContext = React.createContext(false)
 
+/**
+ * 调用方显式关闭原生轮廓(outline-none/outline-hidden)或关闭自绘环(focus-visible:ring-0)时,
+ * 共享基座不得再把 focus-visible 默认环叠回去。否则业务写的 outline-none 在 Tailwind v4
+ * 下与 focus-visible:outline-* 不同组,twMerge 不会合并,聚焦时就会出现「一层外框 + 又描一圈」。
+ */
+const CALLER_OUTLINE_OFF_RE =
+  /(?:^|\s)!?(?:outline-none|outline-hidden)(?:\s|$)|\bfocus-visible:ring-0\b/
+
+function fieldFocusRingClass(className?: string): string {
+  if (CALLER_OUTLINE_OFF_RE.test(className ?? '')) return ''
+  return 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
+}
+
 function useInInputShell(): boolean {
   return React.useContext(InputShellContext)
 }
@@ -89,7 +102,8 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
             : cn(
                 RADIUS_CLASS[INPUT_RADIUS_TIER],
                 BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
-                'border-line-container shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                'border-line-container shadow-elevation-sm',
+                fieldFocusRingClass(className),
               ),
           className,
         )}
@@ -101,5 +115,5 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
 )
 Input.displayName = 'Input'
 
-export { Input, InputShell, InputShellProvider, useInInputShell }
+export { Input, InputShell, InputShellProvider, useInInputShell, fieldFocusRingClass }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -6,7 +6,14 @@
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { WorkPanel, WebViewFrame, TapTarget, Button, Input } from '@ihui/ui-react'
+import {
+  WorkPanel,
+  WebViewFrame,
+  TapTarget,
+  Button,
+  Input,
+  InputShellProvider,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -215,20 +222,22 @@ const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
         handleSubmit()
       }}
     >
-      <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
-        {isSecure === false ? null : isSecure ? (
-          <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
-        ) : null}
-        <Input
-          data-ihui-address-input=""
-          type="text"
-          value={addressInput}
-          onChange={onChange}
-          placeholder={placeholder}
-          className="font-[weight:inherit] h-5 min-w-0 flex-1 border-0 bg-transparent px-0 text-label shadow-none outline-none"
-        />
-        {isLoading && <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />}
-      </div>
+      <InputShellProvider>
+        <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
+          {isSecure === false ? null : isSecure ? (
+            <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
+          ) : null}
+          <Input
+            data-ihui-address-input=""
+            type="text"
+            value={addressInput}
+            onChange={onChange}
+            placeholder={placeholder}
+            className="font-[weight:inherit] h-5 min-w-0 flex-1 px-0 text-label"
+          />
+          {isLoading && <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />}
+        </div>
+      </InputShellProvider>
     </form>
   )
 })
