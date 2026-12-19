@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -117,7 +118,7 @@ export function usePermissionRequest({ userId }: UsePermissionRequestOptions = {
         await resolvePermissionRequest(requestId, approved, reason)
         dismiss(requestId)
       } catch (error: unknown) {
-        const msg = error instanceof Error ? error.message : String(error)
+        const msg = errorMessage(error)
         toast.error(msg)
         // 不 dismiss, 保留请求让用户可重试
       }

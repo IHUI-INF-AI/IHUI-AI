@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -75,7 +76,7 @@ export default function MemoryDetailPage() {
       router.push('/memory')
       return null
     } catch (err) {
-      return err instanceof Error ? err.message : String(err)
+      return errorMessage(err)
     }
   }
 
@@ -87,7 +88,7 @@ export default function MemoryDetailPage() {
       router.push('/memory')
       return null
     } catch (err) {
-      return err instanceof Error ? err.message : String(err)
+      return errorMessage(err)
     }
   }
 

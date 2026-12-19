@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
@@ -493,7 +494,7 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
         void refreshCheckpoints(conversationId)
       } catch (e) {
         toast.error(t('restoreFailed'), {
-          description: e instanceof Error ? e.message : String(e),
+          description: errorMessage(e),
         })
       }
     },

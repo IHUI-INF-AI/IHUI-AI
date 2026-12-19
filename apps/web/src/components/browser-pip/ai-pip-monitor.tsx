@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronDown,
@@ -717,7 +718,7 @@ export function AiPipMonitor({
           if (body.data?.phase?.phase === 'running') setPhase('running')
         }
       } catch (error) {
-        setError(error instanceof Error ? error.message : String(error))
+        setError(errorMessage(error))
       } finally {
         window.setTimeout(() => setResumeBusy(false), 600)
       }

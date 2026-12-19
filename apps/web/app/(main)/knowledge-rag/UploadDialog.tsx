@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -72,7 +73,7 @@ export function UploadDialog({
         reset()
       }, 1200)
     },
-    onError: (e) => setFeedback({ type: 'error', msg: e instanceof Error ? e.message : String(e) }),
+    onError: (e) => setFeedback({ type: 'error', msg: errorMessage(e) }),
   })
 
   const textMut = useMutation({
@@ -97,7 +98,7 @@ export function UploadDialog({
         reset()
       }, 1200)
     },
-    onError: (e) => setFeedback({ type: 'error', msg: e instanceof Error ? e.message : String(e) }),
+    onError: (e) => setFeedback({ type: 'error', msg: errorMessage(e) }),
   })
 
   const pending = fileMut.isPending || textMut.isPending

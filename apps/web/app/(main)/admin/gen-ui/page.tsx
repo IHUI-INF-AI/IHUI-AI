@@ -13,6 +13,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -145,7 +146,7 @@ export default function GenUiConsolePage() {
       const data = await exportAllSpecEvents()
       downloadJson(`gen-ui-audit-all-${data.exportedAt.slice(0, 10)}.json`, data)
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error))
+      setError(errorMessage(error))
     }
   }
 
@@ -164,7 +165,7 @@ export default function GenUiConsolePage() {
       await queryClient.invalidateQueries({ queryKey: ['gen-ui', 'spec-events', selected] })
       setMessage(`已补记审计事件 #${event.version}（人工确认当前生产内容）`)
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error))
+      setError(errorMessage(error))
     } finally {
       setAuditReconciling(false)
     }
@@ -191,7 +192,7 @@ export default function GenUiConsolePage() {
     } catch (error) {
       setAuditVerify({
         status: 'invalid',
-        message: `校验请求失败：${error instanceof Error ? error.message : String(error)}`,
+        message: `校验请求失败：${errorMessage(error)}`,
       })
     }
   }
@@ -281,7 +282,7 @@ export default function GenUiConsolePage() {
           baseVersion: result.meta?.baseVersion ?? null,
         })
       } catch (error) {
-        auditError = error instanceof Error ? error.message : String(error)
+        auditError = errorMessage(error)
       }
       return { ...result, auditError }
     },
@@ -343,7 +344,7 @@ export default function GenUiConsolePage() {
           baseVersion: entry.version,
         })
       } catch (error) {
-        auditError = error instanceof Error ? error.message : String(error)
+        auditError = errorMessage(error)
       }
       return { ...result, auditError }
     },

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { toast } from '@/components/common'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -144,7 +145,7 @@ export async function tryHandleAutoTaskSlash(
     lines.push(`\n请在「定时自动化 → 自媒体定时任务」中查看详情,点击"立即触发"可测试运行。`)
     onResult(lines.join('\n'))
   } catch (e: unknown) {
-    onResult(`❌ /auto-task 调用失败: ${e instanceof Error ? e.message : String(e)}`)
+    onResult(`❌ /auto-task 调用失败: ${errorMessage(e)}`)
   }
   return true
 }
@@ -513,7 +514,7 @@ export async function tryHandleBtwSlash(
     })
     toast.info(t('btwNotSaved'))
   } catch (e: unknown) {
-    toast.error(t('btwFailed', { error: e instanceof Error ? e.message : String(e) }))
+    toast.error(t('btwFailed', { error: errorMessage(e) }))
   }
   return true
 }
@@ -701,7 +702,7 @@ export async function tryHandleCommitSlash(
       meta: { sidechat: true },
     })
   } catch (e: unknown) {
-    toast.error(t('commitFailed', { error: e instanceof Error ? e.message : String(e) }))
+    toast.error(t('commitFailed', { error: errorMessage(e) }))
   }
   return true
 }
@@ -755,7 +756,7 @@ export async function tryHandleBestOfSlash(
     if (d.rationale) lines.push('', `📌 评审理由: ${d.rationale}`)
     onResult(lines.join('\n'), { bestOfRunId: d.runId })
   } catch (e: unknown) {
-    onResult(`❌ /bestof 调用失败: ${e instanceof Error ? e.message : String(e)}`)
+    onResult(`❌ /bestof 调用失败: ${errorMessage(e)}`)
   }
   return true
 }
@@ -784,7 +785,7 @@ export async function tryHandleSelfMediaSlash(
     })
     onResult(cfg.format(r))
   } catch (e: unknown) {
-    onResult(`❌ ${matched} 调用失败: ${e instanceof Error ? e.message : String(e)}`)
+    onResult(`❌ ${matched} 调用失败: ${errorMessage(e)}`)
   }
   return true
 }

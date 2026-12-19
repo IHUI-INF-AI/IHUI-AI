@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -159,7 +160,7 @@ export default function VoicesPage() {
       setInfo(t('cloneSubmitted'))
       await queryClient.invalidateQueries({ queryKey: ['voices'] })
     } catch (e) {
-      setError(`${t('upload')}失败: ${e instanceof Error ? e.message : String(e)}`)
+      setError(`${t('upload')}失败: ${errorMessage(e)}`)
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -180,7 +181,7 @@ export default function VoicesPage() {
       if (expanded === id) setExpanded(null)
       await queryClient.invalidateQueries({ queryKey: ['voices'] })
     } catch (e) {
-      setError(`${t('delete')}失败: ${e instanceof Error ? e.message : String(e)}`)
+      setError(`${t('delete')}失败: ${errorMessage(e)}`)
     } finally {
       setDeleting(null)
     }

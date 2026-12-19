@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
@@ -344,7 +345,7 @@ export function TerminalViewport({
                     })
                     .catch((e: unknown) => {
                       // 2026-08-02 修复: Bug 4 — diagnoseError rejection 设 wsError
-                      setWsError(e instanceof Error ? e.message : String(e))
+                      setWsError(errorMessage(e))
                     })
                 }
                 lastCommandRef.current = ''
@@ -577,7 +578,7 @@ export function TerminalViewport({
       })
       .catch((e: unknown) => {
         // 2026-08-02 修复: Bug 4 — autoFix rejection 设 wsError(用户可见)
-        setWsError(e instanceof Error ? e.message : String(e))
+        setWsError(errorMessage(e))
       })
   }, [aiDiagnoseResult, sessionId, autoFix, setAiDiagnoseOpen])
 

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Braces, Copy, Check, ExternalLink, Globe, Link2, FileText, Loader2 } from 'lucide-react'
@@ -110,7 +111,7 @@ export default function WebToolsPage() {
       setElapsed(Math.round(performance.now() - t0))
       if (res.result?.ok === false) setError(res.result.message || t('errorFailed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     } finally {
       setRunning(false)
     }

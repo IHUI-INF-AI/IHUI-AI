@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -67,14 +68,14 @@ export function WecomQrPanel({ refreshKey }: WecomQrPanelProps) {
           if (!cancelled) setStatus('ready')
         } catch (e) {
           if (cancelled) return
-          const msg = e instanceof Error ? e.message : String(e)
+          const msg = errorMessage(e)
           setErrorMsg(msg)
           setStatus('error')
         }
       })
       .catch((e: unknown) => {
         if (cancelled) return
-        const msg = e instanceof Error ? e.message : String(e)
+        const msg = errorMessage(e)
         setErrorMsg(msg)
         setStatus('error')
       })

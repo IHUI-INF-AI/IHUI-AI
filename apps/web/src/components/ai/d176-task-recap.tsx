@@ -29,6 +29,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { ScrollText } from 'lucide-react'
@@ -132,7 +133,7 @@ export function TaskRecapDialog({
       setNextAction(res.data.nextAction)
       setPhase('done')
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : String(e))
+      setErrorMsg(errorMessage(e))
       setPhase('error')
     }
   }, [conversationId, purpose])

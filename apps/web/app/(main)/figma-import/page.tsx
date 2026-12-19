@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Palette, Copy, Check, Loader2, AlertTriangle, Code2 } from 'lucide-react'
@@ -66,7 +67,7 @@ export default function FigmaImportPage() {
       })
       setResult(res)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     } finally {
       setRunning(false)
     }

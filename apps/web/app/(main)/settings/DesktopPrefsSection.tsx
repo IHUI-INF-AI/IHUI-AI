@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Eye, MousePointerClick, BadgeCheck, Rocket, SquareX, MonitorPlay } from 'lucide-react'
@@ -256,7 +257,7 @@ export function DesktopPrefsSection({ prefs, disabled, onPatch }: DesktopPrefsSe
                 checked ? t('desktopHomeWallpaperOn') : t('desktopHomeWallpaperOff'),
               )
             } catch (error) {
-              const message = error instanceof Error ? error.message : String(error)
+              const message = errorMessage(error)
               toast.error(message || t('desktopHomeWallpaperFailed'))
             } finally {
               setHomeWallpaperBusy(false)

@@ -24,6 +24,7 @@
  * WS 重连(connected: false→true)时调 GET /api/tasks?since=<lastSeenTs> 补拉断线期间错过的任务,
  * 收到 task-cancelled 消息时把对应任务状态置为 cancelled。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TaskDispatch, TaskResult, TaskWsMessage } from '@ihui/shared/tasks/dispatch'
 // 2026-10-26 立:审批跟人判据 —— 审批卡只推给提问方(origin)与执行方(target),
@@ -346,7 +347,7 @@ export function useTaskReceiver(token: string | null): UseTaskReceiverReturn {
       } catch (err) {
         return {
           ok: false,
-          message: `Download failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: `Download failed: ${errorMessage(err)}`,
         }
       }
     },

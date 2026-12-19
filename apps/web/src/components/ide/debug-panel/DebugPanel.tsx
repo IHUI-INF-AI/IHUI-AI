@@ -6,6 +6,7 @@
 // Variables 行/Watch/断点/调用栈/Console 已拆至同目录子组件。
 
 'use client'
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
@@ -60,7 +61,7 @@ export function DebugPanel() {
       if (!cancelled) {
         appendLog({
           level: 'error',
-          text: `[scopes] ${e instanceof Error ? e.message : String(e)}`,
+          text: `[scopes] ${errorMessage(e)}`,
         })
       }
     })
@@ -81,7 +82,7 @@ export function DebugPanel() {
         evaluateExpression(sessionId, expr, currentFrameId ?? undefined)
           .then((r) => [i, r.result] as const)
           .catch(
-            (e: unknown) => [i, `Error: ${e instanceof Error ? e.message : String(e)}`] as const,
+            (e: unknown) => [i, `Error: ${errorMessage(e)}`] as const,
           ),
       ),
     ).then((entries) => {
@@ -150,7 +151,7 @@ export function DebugPanel() {
       if (!cancelled) {
         appendLog({
           level: 'error',
-          text: `[breakpoints] ${e instanceof Error ? e.message : String(e)}`,
+          text: `[breakpoints] ${errorMessage(e)}`,
         })
       }
     })
@@ -195,13 +196,13 @@ export function DebugPanel() {
       const stack = await getStackTrace(sid)
       setStackFrames(stack.stackFrames)
     } catch (e) {
-      appendLog({ level: 'error', text: `[stack] ${e instanceof Error ? e.message : String(e)}` })
+      appendLog({ level: 'error', text: `[stack] ${errorMessage(e)}` })
     }
   }
 
   const onError = (tag: string, e: unknown) => {
     toast.error(t('debug.launchFailed'))
-    appendLog({ level: 'error', text: `[${tag}] ${e instanceof Error ? e.message : String(e)}` })
+    appendLog({ level: 'error', text: `[${tag}] ${errorMessage(e)}` })
   }
 
   const onPlay = async () => {
