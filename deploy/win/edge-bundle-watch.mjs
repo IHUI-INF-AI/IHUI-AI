@@ -11,19 +11,23 @@
 
 import http from 'node:http'
 import zlib from 'node:zlib'
-import { readFileSync, writeFileSync, existsSync, unlinkSync, appendFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, unlinkSync, appendFileSync, mkdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO_ROOT = join(HERE, '..', '..')
 const BUNDLE_DIR = join(HERE, 'public-edge', 'js-bundles')
-const MANIFEST = join(BUNDLE_DIR, 'manifest.json')
+const MANIFEST = process.env.IHUI_EDGE_WATCH_MANIFEST || join(BUNDLE_DIR, 'manifest.json')
 const LOCK = join(BUNDLE_DIR, '.bundle-watch.lock')
 const BUILDER = join(HERE, 'build-edge-js-bundles.mjs')
 const CSS_DIR = join(HERE, 'public-edge', 'css-bundles')
-const CSS_MANIFEST = join(CSS_DIR, 'manifest.json')
+const CSS_MANIFEST = process.env.IHUI_EDGE_WATCH_CSS_MANIFEST || join(CSS_DIR, 'manifest.json')
 const CSS_BUILDER = join(HERE, '_r24_build_css.mjs')
+const ACTIVE_WEB_BG_FILE = process.env.IHUI_EDGE_WATCH_WEB_BG_FILE || join(REPO_ROOT, 'deploy', 'run', 'web-bluegreen.json')
+const ACTIVE_WEB_DIR = process.env.IHUI_EDGE_WATCH_WEB_DIR || join(REPO_ROOT, 'apps', 'web')
+const DRY_RUN = process.env.IHUI_EDGE_WATCH_DRY_RUN === '1'
 const NODE = process.execPath
 const BASE = 'http://127.0.0.1:8801'
 const HOST = 'fast.aizhs.top'
@@ -90,6 +94,31 @@ function stylesheetLinks(html) {
   return out
 }
 
+function readActiveWebBuild() {
+  try {
+    const state = JSON.parse(readFileSync(ACTIVE_WEB_BG_FILE, 'utf8'))
+    const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
+    if (!color) return { mtimeMs: 0, label: '' }
+    const shaFile = join(ACTIVE_WEB_DIR, `.next-${color}`, 'IHUI_BUILD_SHA')
+    let sha = ''
+    let mtimeMs = 0
+    try { sha = readFileSync(shaFile, 'utf8').trim() } catch {}
+    try { mtimeMs = statSync(shaFile).mtimeMs || 0 } catch {}
+    return { mtimeMs, label: `${color}:${sha || 'nosha'}` }
+  } catch {
+    return { mtimeMs: 0, label: '' }
+  }
+}
+
+// 与 ihui-local-edge.mjs 的 edgeManifestIsFresh 保持同一口径：
+// 单包清单必须在当前活跃构建落盘后生成，否则边缘会因防 chunk 错配而禁用单包优化。
+function manifestIsFresh(manifest, activeBuildMtimeMs) {
+  if (!activeBuildMtimeMs) return true
+  const stamp = Date.parse(String(manifest?.builtAt || ''))
+  if (!Number.isFinite(stamp)) return false
+  return stamp >= activeBuildMtimeMs - 2000
+}
+
 function pidAlive(pid) {
   try { process.kill(pid, 0); return true } catch { return false }
 }
@@ -138,35 +167,62 @@ async function main() {
 
     const actual = chunkScripts(html)
     const chunksSame = actual.length === expected.length && actual.every((u, i) => u === expected[i])
+    const activeBuild = readActiveWebBuild()
+    const jsStale = !manifestIsFresh(manifest, activeBuild.mtimeMs)
 
     let cssDrift = false
+    let cssStale = false
     let cssNote = ''
     try {
       const cssManifest = JSON.parse(readFileSync(CSS_MANIFEST, 'utf8'))
+      if (!manifestIsFresh(cssManifest, activeBuild.mtimeMs)) {
+        cssStale = true
+        cssNote = `CSS STALE: manifest builtAt=${cssManifest.builtAt || 'missing'} < active web build ${activeBuild.label}@${activeBuild.mtimeMs ? new Date(activeBuild.mtimeMs).toISOString() : 'unknown'}`
+      }
       const cssMeta = cssManifest.routes && cssManifest.routes[ROUTE]
       if (cssMeta && Array.isArray(cssMeta.links) && cssMeta.links.length) {
         const htmlCss = stylesheetLinks(html)
         const sameCss = htmlCss.length === cssMeta.links.length && htmlCss.every((u, i) => u === cssMeta.links[i])
         if (!sameCss) {
           cssDrift = true
-          cssNote = `CSS DRIFT: upstream ${htmlCss.length} links vs manifest ${cssMeta.links.length}`
+          if (!cssNote) cssNote = `CSS DRIFT: upstream ${htmlCss.length} links vs manifest ${cssMeta.links.length}`
         }
       }
     } catch {}
 
-    if (chunksSame && !cssDrift) { log(`ok: ${actual.length} chunks + css aligned (builtAt=${manifest.builtAt})`); return }
+    if (chunksSame && !jsStale && !cssDrift && !cssStale) {
+      log(`ok: ${actual.length} chunks + css aligned (builtAt=${manifest.builtAt}, active=${activeBuild.label || 'unknown'})`)
+      return
+    }
 
+    const reasons = []
     if (!chunksSame) {
       const missing = expected.filter((u) => !actual.includes(u)).length
-      log(`DRIFT: upstream ${actual.length} chunks vs manifest ${expected.length} (mismatch ${missing}) -> rebuild js`)
-      const built = await run(NODE, [BUILDER], 15 * 60 * 1000)
-      if (built.code !== 0) { log(`js rebuild FAILED code=${built.code} :: ${built.out}`); return }
+      reasons.push(`JS DRIFT: upstream ${actual.length} chunks vs manifest ${expected.length} (mismatch ${missing})`)
     }
-    if (cssDrift) {
-      log(cssNote + ' -> rebuild css')
-      const builtCss = await run(NODE, [CSS_BUILDER], 10 * 60 * 1000)
-      if (builtCss.code !== 0) { log(`css rebuild FAILED code=${builtCss.code} :: ${builtCss.out}`); return }
+    if (jsStale) {
+      reasons.push(`JS STALE: manifest builtAt=${manifest.builtAt || 'missing'} < active web build ${activeBuild.label}@${activeBuild.mtimeMs ? new Date(activeBuild.mtimeMs).toISOString() : 'unknown'}`)
     }
+    if (cssNote) reasons.push(cssNote)
+    log(reasons.join('; ') + (DRY_RUN ? ' [DRY_RUN]' : ''))
+
+    if (!chunksSame || jsStale) {
+      if (DRY_RUN) {
+        log('DRY_RUN would rebuild js')
+      } else {
+        const built = await run(NODE, [BUILDER], 15 * 60 * 1000)
+        if (built.code !== 0) { log(`js rebuild FAILED code=${built.code} :: ${built.out}`); return }
+      }
+    }
+    if (cssDrift || cssStale) {
+      if (DRY_RUN) {
+        log('DRY_RUN would rebuild css')
+      } else {
+        const builtCss = await run(NODE, [CSS_BUILDER], 10 * 60 * 1000)
+        if (builtCss.code !== 0) { log(`css rebuild FAILED code=${builtCss.code} :: ${builtCss.out}`); return }
+      }
+    }
+    if (DRY_RUN) { log('DRY_RUN skipped restart IHUI-PUBLIC-EDGE'); return }
     log('rebuild ok -> restart IHUI-PUBLIC-EDGE')
     const restart = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', 'Restart-Service IHUI-PUBLIC-EDGE'], 120000)
     log(`restart code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
