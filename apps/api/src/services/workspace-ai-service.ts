@@ -9,6 +9,7 @@
  * 所有模块采用内存存储 + 文件持久化（~/.ihui/ 风格），最小化外部依赖。
  */
 
+import { nowIso } from '@ihui/shared/utils/date-utils'
 import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { exec, execFile, spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
@@ -109,9 +110,6 @@ function ensureDir(dir: string): void {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
 }
 
-function nowIso(): string {
-  return new Date().toISOString()
-}
 
 function nowSec(): number {
   return Date.now() / 1000
