@@ -642,6 +642,17 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         ),
     ),
     (
+        "mean",
+        "计算数值均值",
+        "mean",
+        re.compile(
+            r"(?:\b(?:compute|calculate|find|get|what(?:'s|\s+is)|tell\s+me)"
+            r"[^.\n]{0,50}\b(?:mean|average)\b|"
+            r"\b(?:mean|average)\s+(?:of|score|pressure|revenue|amount|tire)\b)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         "sort",
         "按字母顺序排序文件内容",
         "sort",

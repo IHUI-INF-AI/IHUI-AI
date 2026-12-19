@@ -313,7 +313,11 @@ function loadJsBundleManifest() {
       const gz = readFileSync(join(JS_BUNDLE_DIR, name + '.gz'))
       jsBundleCache.set(name, { raw, br, gz })
     }
-    jsBundleCoreChunks = new Set(manifest.coreChunks.filter((u) => typeof u === 'string'))
+    // 2026-12-19(webpack 兼容)：核心 chunk 注册桩只对 Turbopack 运行时成立（它按原 chunk URL 重新拉脚本去 resolve Promise）。
+    // webpack 构建的 chunk 是 JSONP 注册表，若把核心 chunk URL 改发 Turbopack 桩，任何动态 import 到这些 chunk 的页面
+    // 都会拿到无效脚本。只有 manifest 核心块里存在 turbopack 运行时才启用桩；webpack 构建一律原样走静态缓存/上游。
+    const hasTurbopackRuntime = manifest.coreChunks.some((u) => typeof u === 'string' && /\/turbopack-[^/]+\.js$/.test(u))
+    jsBundleCoreChunks = hasTurbopackRuntime ? new Set(manifest.coreChunks.filter((u) => typeof u === 'string')) : null
     return manifest
   } catch (err) {
     if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} js bundles disabled: ${err.message}`)
@@ -394,6 +398,80 @@ function rewriteBundleScriptsHtml(raw, routePath) {
     return tag.replace(/"otherChunks":\[[^\]]*\]/, '"otherChunks":[]')
   })
   return Buffer.from(out, 'utf8')
+}
+
+// 2026-12-19：登录后应用页（/chat、/master、/agent-workbench、/apps、/automations、各域首页等）也吃 JS 单包。
+// 这些页按登录态/访客动态 SSR，不能像公开页那样按路由分桶缓存，所以逐请求缓冲回源 HTML，
+// 只把首屏 <script src=/_next/static/chunks/*.js> 换成 head → 本页 extra → tail 三个合并包
+// （HTML 其余字节原样保留，不动词库/flight/字体），再由边缘按客户端 Accept-Encoding 压缩下发。
+// 脚本集合与 manifest 清单对不上（例如登录态额外注入 chunk）时原样回退上游内容，不会把页面改坏。
+function dynamicBundleRoutePath(req) {
+  if (!jsBundleManifest || !jsBundleManifest.routes) return null
+  if (req.method !== 'GET') return null
+  if (req.headers.authorization || req.headers.rsc || req.headers['next-router-state-tree'] ||
+      req.headers['next-router-prefetch'] || req.headers.purpose) return null
+  const pathname = String(req.url || '').split('?')[0]
+  const route = jsBundleManifest.routes[pathname]
+  if (!route || !route.head || !route.tail) return null
+  return pathname
+}
+
+function serveDynamicBundleHtml(req, res, started, routePath) {
+  const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
+  const upstream = http.request(
+    { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: req.url, headers, timeout: 120000 },
+    (up) => {
+      const chunks = []
+      let total = 0
+      let overflow = false
+      up.on('data', (chunk) => {
+        total += chunk.length
+        if (!overflow && total <= 16 * 1024 * 1024) chunks.push(chunk)
+        else { overflow = true; chunks.length = 0 }
+      })
+      up.on('error', (err) => { if (!res.headersSent) sendBadGateway(res, err) })
+      up.on('end', () => {
+        if (res.headersSent || res.writableEnded || res.destroyed) return
+        const outHeaders = applyAltSvc(responseHeaders(up))
+        const status = up.statusCode || 502
+        if (overflow) {
+          res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+          res.end('upstream html too large')
+          return
+        }
+        let body = Buffer.concat(chunks)
+        const ct = String(outHeaders['content-type'] || '')
+        const compressible = status === 200 && /^text\/html/i.test(ct) && !outHeaders['content-encoding']
+        let rewrote = false
+        if (compressible) {
+          const next = rewriteBundleScriptsHtml(body, routePath)
+          if (next !== body) { body = next; rewrote = true }
+        }
+        delete outHeaders.etag
+        delete outHeaders['content-length']
+        const finish = (finalBody, enc) => {
+          if (res.headersSent || res.writableEnded || res.destroyed) return
+          if (enc) Object.assign(outHeaders, compressionHeaders(outHeaders, enc))
+          if (rewrote) outHeaders['x-ihui-edge-jsbundle'] = '1'
+          outHeaders['content-length'] = String(finalBody.length)
+          res.writeHead(status, outHeaders)
+          res.end(req.method === 'HEAD' ? undefined : finalBody)
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${status} ${Date.now() - started}ms dynamic-html${rewrote ? ' bundle' : ''}${enc ? ' ' + enc : ''} ${finalBody.length}`)
+          }
+        }
+        const enc = compressible ? pickEncoding(req.headers['accept-encoding']) : null
+        if (enc) {
+          compressBuffer(body, enc, 4).then((compressed) => finish(compressed, enc), () => finish(body, null))
+        } else {
+          finish(body, null)
+        }
+      })
+    },
+  )
+  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+  upstream.on('error', (err) => { if (!res.headersSent) sendBadGateway(res, err) })
+  upstream.end()
 }
 
 
@@ -3210,6 +3288,11 @@ function handle(req, res) {
   const cacheKey = LOGIN_CACHE_TTL_MS > 0 ? loginCacheKey(req) : null
   if (cacheKey) {
     serveLogin(req, res, cacheKey, started)
+    return
+  }
+  const dynamicRoute = dynamicBundleRoutePath(req)
+  if (dynamicRoute) {
+    serveDynamicBundleHtml(req, res, started, dynamicRoute)
     return
   }
   proxyToUpstream(req, res, started)
