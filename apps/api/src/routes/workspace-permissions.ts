@@ -26,7 +26,8 @@
  *   GET    /permission/requests                 列出待决人工审计请求
  *   POST   /permission/requests/:requestId/resolve  决策(允许/拒绝)解锁审计 Promise
  */
-import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 // 权限档唯一真源(G-161/G-164):本文件曾有 3 份档位清单,读侧还会把不认识的档位静默归 null
 import {
@@ -39,7 +40,6 @@ import {
   type PermissionModeId,
   type PermissionModeWire,
 } from '@ihui/types/permission-mode'
-import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { permissionManager } from '../services/workspace-ai-service.js'
 import { SAFE_TEMPLATES } from '../services/workspace-permission-presets.js'
@@ -142,16 +142,6 @@ const toWirePermission = (row: WorkspacePermission): WorkspacePermission => ({
 // =============================================================================
 
 export const workspacePermissionRoutes: FastifyPluginAsync = async (server) => {
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
-
   /**
    * 用户全局默认档位的**读**判定(G-164:消掉本文件第 4 份档位清单)。
    *

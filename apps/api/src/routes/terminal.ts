@@ -18,9 +18,9 @@
  * 限额:单用户最多 5 个并发 session,超出返回 403。
  */
 
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { authenticate } from '../plugins/auth.js'
 import { isSystemAdmin, requireAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { appendRemoteAudit, readRemoteAccess } from '../services/remote-access.js'
@@ -39,15 +39,6 @@ import { permissionDeniedMessage, requireEntryPermission } from '../services/per
 
 export const terminalRoutes: FastifyPluginAsync = async (server) => {
   // 鉴权 helper(同 v1-apply-diff.ts 模式)
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
 
   /**
    * 终端访问闸(2026-10-27 立,2026-12-09 加账号级开通)。

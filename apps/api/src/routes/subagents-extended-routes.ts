@@ -27,13 +27,13 @@
  *  - 响应:{ code: 0, message: 'success', data: ... }
  */
 
-import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { and, asc, eq, ne } from 'drizzle-orm'
 import { subagentCustomRoles } from '@ihui/database'
 import { db } from '../db/index.js'
 import { isUuidString } from '../utils/uuid.js'
-import { authenticate } from '../plugins/auth.js'
 import { requireAdminRouteGuard } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
@@ -467,15 +467,6 @@ function normalizeTeamAgent(raw: unknown): TeamPlanAgent | null {
 
 export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 鉴权 helper(复用 subagent-dispatch.ts 模式)
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
 
   // ---------- Zod schemas ----------
 

@@ -19,10 +19,10 @@
  *  - 鉴权复用 plugins/auth 的 authenticate（同 subagents-extended 模式）。
  */
 
-import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
-import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { MONETIZE_DRAFT_SYSTEM_PROMPT, normalizeListingDraft } from '../utils/monetize-draft.js'
 import { callAiService, safeParseLlmJson } from './subagents-extended-routes.js'
@@ -59,16 +59,6 @@ const monetizeDraftSchema = z.object({
 })
 
 export const masterMonetizeRoutes: FastifyPluginAsync = async (server) => {
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
-
   server.post('/monetize-draft', async (request, reply) => {
     await requireAuth(request, reply)
     if (!request.userId) return

@@ -9,6 +9,7 @@
  * 路由前缀：/api/workspace（在 server.ts 注册）。
  */
 
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
@@ -17,7 +18,6 @@ import { join } from 'node:path'
 import { checkpointAvailabilityEvent } from '@ihui/types'
 // 权限档唯一真源(G-161):授权入参必须先归一再判定,认不出即 400
 import { PERMISSION_MODES, normalizePermissionMode } from '@ihui/types/permission-mode'
-import { authenticate } from '../plugins/auth.js'
 import { recordAuditLog } from '../services/audit-log-service.js'
 import { success, error } from '../utils/response.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
@@ -103,15 +103,6 @@ class WorkspaceAgentBillingError extends Error {
 
 export const workspaceAiRoutes: FastifyPluginAsync = async (server) => {
   // 鉴权：复用 workspace.ts 的模式
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
 
   // 初始化权限推送函数（复用 ws-notifications 的 pushNotification 装饰器）
   const pushFn =

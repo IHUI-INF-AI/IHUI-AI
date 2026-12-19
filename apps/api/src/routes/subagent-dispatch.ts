@@ -33,9 +33,9 @@
  * 响应:{ code: 0, message: 'success', data: ... }
  */
 
-import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import {
   subagentDispatchService,
@@ -241,15 +241,6 @@ export const subagentDispatchRoutes: FastifyPluginAsync = async (server) => {
   }
 
   // 鉴权 helper
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
 
   // 按 id 端点的归属闸:直接复用 utils/dispatch-ownership.ts 的唯一实现(ownsDispatchById)。
 

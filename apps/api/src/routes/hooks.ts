@@ -39,9 +39,9 @@
  * 全部转发到 ai-service /api/hooks/*,自身不存状态。
  */
 
-import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import {
   autoOrchestrateHooks,
@@ -197,15 +197,6 @@ function parseLogsFilter(query: Record<string, string | undefined>): HookLogsFil
 
 export const hooksRoutes: FastifyPluginAsync = async (server) => {
   // JWT 鉴权 hook(复用 v1-apply-diff.ts 模式)
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
 
   // 1. GET /hooks — 列表
   server.get('/hooks', async (request, reply) => {

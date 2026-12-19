@@ -18,9 +18,9 @@
  * 响应:{ code: 0, message: 'success', data: ... }
  */
 
-import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { authenticate } from '../plugins/auth.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { contextEngineService, workspacePathViolation } from '../services/context-engine-service.js'
 import { getConversationAccess } from '../db/chat-conversation-access.js'
@@ -132,15 +132,6 @@ export const contextMentionRoutes: FastifyPluginAsync = async (server) => {
   // 是客户端可整写的字段 —— 攻击者填别人的 uuid 就能读/写他人上下文(检索结果、可视化、
   // 压缩统计、会话记忆含偏好)。请求形状不动(schema 仍接受该字段,老客户端不炸),但值只作
   // 展示、不作归属;归属由承载层显式入参传入,这正是"令牌主体不得被丢弃"那条要求的形状。
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
 
   // GET /mentions — 统一检索入口(按 type 分发)
   server.get('/mentions', async (request, reply) => {

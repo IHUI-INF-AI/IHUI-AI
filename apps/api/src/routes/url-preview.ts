@@ -31,12 +31,12 @@
  * 展示质量,不影响三态判定。
  */
 
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
 import * as dns from 'node:dns'
 
-import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
-import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 
 /** 探测总时限:覆盖重定向各跳 + 首段正文(票面:显式 3s)。 */
@@ -353,16 +353,6 @@ function isRateLimited(key: string): boolean {
 }
 
 export const urlPreviewRoutes: FastifyPluginAsync = async (server) => {
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
-
   // GET /preview — 轻量探测一条链接(三态封闭;结果仅供提示,不得阻断发送)
   server.get('/preview', async (request, reply) => {
     await requireAuth(request, reply)

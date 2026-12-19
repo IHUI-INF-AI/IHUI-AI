@@ -25,6 +25,7 @@
  *   POST   /remote/probe             — 用 ssh2 真连一次目标主机,返回握手耗时与主机名
  */
 
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -44,7 +45,6 @@ import {
   deleteUserPreference,
   USER_PREFERENCE_GROUPS,
 } from '../db/user-preferences-queries.js'
-import { authenticate } from '../plugins/auth.js'
 import { requireAdmin, isSystemAdmin } from '../plugins/require-permission.js'
 import { error, success } from '../utils/response.js'
 import { registerRemoteTuneupRoutes } from './remote-tuneup.js'
@@ -227,16 +227,6 @@ function runTask(taskName: string): Promise<{ ok: boolean; detail: string }> {
 }
 
 export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
-
   /**
    * 主机库/通道/体检/审计的准入闸(2026-12-09 加账号级开通,与 /terminal/sessions 同口径):
    *   - 管理员:永远可用(沿用 requireAdmin,含 TOTP/active 校验);
@@ -454,7 +444,11 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
     const direct = tunnel.ok ? null : await probeTcp(22, '127.0.0.1', 2000)
     const online = tunnel.ok || Boolean(direct?.ok)
     const port = tunnel.ok ? TUNNEL_PORT : 22
-    const latencyMs = tunnel.ok ? (tunnel.latencyMs ?? null) : direct?.ok ? (direct.latencyMs ?? null) : null
+    const latencyMs = tunnel.ok
+      ? (tunnel.latencyMs ?? null)
+      : direct?.ok
+        ? (direct.latencyMs ?? null)
+        : null
     return reply.send(
       success({
         port,

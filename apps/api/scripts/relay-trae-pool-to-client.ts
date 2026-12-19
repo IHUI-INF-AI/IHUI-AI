@@ -19,6 +19,7 @@
 // - 写盘/备份/原子写 = scripts/trae-login-local.mjs(本脚本只构造载荷)。
 //
 //   node apps/api/node_modules/tsx/dist/cli.mjs apps/api/scripts/relay-trae-pool-to-client.ts [--dry-run] [--json]
+import { createOnceTimeoutSettler } from '../src/utils/once-timeout-settler.js'
 import { spawn } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -85,13 +86,7 @@ function writeClient(
     })
     const out: Buffer[] = []
     const err: Buffer[] = []
-    let settled = false
-    const finish = (fn: () => void) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      fn()
-    }
+    const finish = createOnceTimeoutSettler(() => timer)
     const timer = setTimeout(() => {
       try {
         child.kill()

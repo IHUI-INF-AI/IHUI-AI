@@ -42,9 +42,9 @@
  * 响应格式:{ code: 0, message: 'success', data: ... }
  */
 
-import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { rulesServiceFor } from '../services/rules-service.js'
 
@@ -60,15 +60,6 @@ const rules = (request: FastifyRequest) => rulesServiceFor(request.headers.autho
 
 export const rulesRoutes: FastifyPluginAsync = async (server) => {
   // 鉴权 helper(同 v1-apply-diff.ts 模式)
-  const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
-  }
 
   const ruleCreateSchema = z.object({
     name: z.string().min(1).max(128),

@@ -22,6 +22,7 @@
  * 安全:凭据经 stdin 进子进程,不落盘、不回显;本服务任何返回值都不含 token 明文;
  * 写前备份/原子写/模板 uid 校验全部由脚本执行(四个平台共用同一份安全实现)。
  */
+import { createOnceTimeoutSettler } from '../utils/once-timeout-settler.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -202,13 +203,7 @@ function runScript(
     })
     const out: Buffer[] = []
     const errBuf: Buffer[] = []
-    let settled = false
-    const finish = (fn: () => void) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      fn()
-    }
+    const finish = createOnceTimeoutSettler(() => timer)
     const timer = setTimeout(() => {
       try {
         child.kill()

@@ -22,6 +22,7 @@
  * 实测 worker 会自动读取 cwd 下的 AGENTS.md 等上下文喂给上游
  * （在仓库根跑会触发 AGENTS_MD_SIZE_THRESHOLD_REACHED 96KB），必须隔离。
  */
+import { createOnceTimeoutSettler } from '../utils/once-timeout-settler.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess } from 'node:child_process'
 import crypto from 'node:crypto'
@@ -190,17 +191,10 @@ function launchOnce(): Promise<QoderBridgeEndpoint> {
     })
     child = proc
 
-    let settled = false
     let buffer = ''
     const errTail: string[] = []
 
-    const finish = (fn: () => void) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      fn()
-    }
-
+    const finish = createOnceTimeoutSettler(() => timer)
     const timer = setTimeout(() => {
       finish(() => {
         try {
