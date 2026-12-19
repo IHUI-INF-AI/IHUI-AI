@@ -32,7 +32,7 @@ import { useCanvasStore } from '@/stores/canvas-store'
 import { applyCodeBlockToFile } from '@/lib/apply-code-block'
 import { useCodeBlockPrefsStore } from '@/stores/code-block-prefs'
 import { codeTextToPngBlob } from '@/lib/copy-as-image'
-import { copyBlobToClipboard } from '@/lib/clipboard'
+import { copyBlobToClipboard, canCopyBlobToClipboard } from '@/lib/clipboard'
 import { PLAIN_TEXT_LANGS } from '@/lib/code-highlight-style'
 import { useCodeBlockRun, isRunnableLanguage, type RunResult } from '@/components/ai/code-block-run'
 import { TapTarget, Button } from '@ihui/ui-react'
@@ -246,25 +246,16 @@ export const CodeBlockImpl = function CodeBlock({
   const toggleWrap = useCodeBlockPrefsStore((s) => s.toggleWrap)
 
   // D198:「复制为图片」状态(成功后短暂显示 Check,与 applyState/copy 回退同型)
-  const [imageCopied, setImageCopied] = React.useState(false)
-  const imageTimerRef = React.useRef<number | null>(null)
-  React.useEffect(() => {
-    return () => {
-      if (imageTimerRef.current !== null) window.clearTimeout(imageTimerRef.current)
-    }
-  }, [])
+  const { copied: imageCopied, markCopied: markImageCopied } = useCopyFeedback(1500)
 
   const handleCopyImage = React.useCallback(() => {
-    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return
+    if (!canCopyBlobToClipboard()) return
     void codeTextToPngBlob(code, { dark })
       .then(async (blob) => {
-        if (!(await copyBlobToClipboard(blob))) return
-        setImageCopied(true)
-        if (imageTimerRef.current !== null) window.clearTimeout(imageTimerRef.current)
-        imageTimerRef.current = window.setTimeout(() => setImageCopied(false), 1500)
+        if (await copyBlobToClipboard(blob)) markImageCopied()
       })
       .catch(() => {})
-  }, [code, dark])
+  }, [code, dark, markImageCopied])
 
   // P0-2「应用到文件」状态:idle / applying / done(成功后短暂显示 Check)
   const [applyState, setApplyState] = React.useState<'idle' | 'applying' | 'done'>('idle')

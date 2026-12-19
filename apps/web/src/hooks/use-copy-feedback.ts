@@ -37,22 +37,26 @@ export function useCopyFeedback(
     }
   }, [])
 
+  const markCopied = React.useCallback(() => {
+    setCopied(true)
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+    }
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
+      setCopied(false)
+    }, resetMs)
+  }, [resetMs])
+
   const copy = React.useCallback(
     async (text: string): Promise<boolean> => {
       const ok = await writeText(text)
       if (!ok) return false
-      setCopied(true)
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current)
-      }
-      timerRef.current = window.setTimeout(() => {
-        timerRef.current = null
-        setCopied(false)
-      }, resetMs)
+      markCopied()
       return true
     },
-    [resetMs, writeText],
+    [markCopied, writeText],
   )
 
-  return { copied, copy, reset }
+  return { copied, copy, reset, markCopied }
 }
