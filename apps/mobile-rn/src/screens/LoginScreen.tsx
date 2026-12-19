@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
   useCallback,
   useEffect,
@@ -955,7 +956,7 @@ export function LoginScreen() {
             form.setError(apiFailureToText(res, t('auth.loginFailed')))
           }
         } catch (err) {
-          const raw = err instanceof Error ? err.message : String(err)
+          const raw = errorMessage(err)
           // 用户取消授权(errCode=-2)不算错误,不弹错误提示;判定吃原始文本,显示走中文归一化
           if (!raw.includes('取消') && !raw.includes('cancel') && !raw.includes('Cancel')) {
             form.setError(toUserFriendlyMessage(err))
@@ -1002,7 +1003,7 @@ export function LoginScreen() {
             await applyOAuthResult(redirectRes)
           }
         } catch (err) {
-          const raw = err instanceof Error ? err.message : String(err)
+          const raw = errorMessage(err)
           // 取消判定必须吃原始文本:本地化会把 cancel 归一成"操作失败",拿中文判会误弹。
           // 显示一律走共享层中文归一化,不再把 fetch failed / aborted 这类英文漏给用户。
           if (!raw.includes('取消') && !raw.includes('cancel') && !raw.includes('Cancel')) {
@@ -1033,7 +1034,7 @@ export function LoginScreen() {
             await applyOAuthResult(redirectRes)
           }
         } catch (err) {
-          const raw = err instanceof Error ? err.message : String(err)
+          const raw = errorMessage(err)
           // 取消判定必须吃原始文本:本地化会把 cancel 归一成"操作失败",拿中文判会误弹。
           // 显示一律走共享层中文归一化,不再把 fetch failed / aborted 这类英文漏给用户。
           if (!raw.includes('取消') && !raw.includes('cancel') && !raw.includes('Cancel')) {
@@ -1069,7 +1070,7 @@ export function LoginScreen() {
           }
           await applyOAuthResult(res)
         } catch (err) {
-          const raw = err instanceof Error ? err.message : String(err)
+          const raw = errorMessage(err)
           // 取消判定必须吃原始文本:本地化会把 cancel 归一成"操作失败",拿中文判会误弹。
           // 显示一律走共享层中文归一化,不再把 fetch failed / aborted 这类英文漏给用户。
           if (!raw.includes('取消') && !raw.includes('cancel') && !raw.includes('Cancel')) {

@@ -12,6 +12,7 @@
  * 零 node: 内建、零定时器 — setInterval 由宿主（apps/api）注入。
  */
 
+import { errorMessage } from '../utils/error-messages'
 import type { IncomingTrigger, SuperAgentHost } from './engine'
 import type { WorkerAssignment } from './roles'
 import type { SuperAgentSnapshot } from './persist'
@@ -120,7 +121,7 @@ export class SuperAgentPump {
         } catch (e) {
           const n = (this.portFailures.get(port.sourceId) ?? 0) + 1
           this.portFailures.set(port.sourceId, n)
-          this.log('port_error', port.sourceId, e instanceof Error ? e.message : String(e))
+          this.log('port_error', port.sourceId, errorMessage(e))
           continue
         }
         for (const trigger of triggers) {
@@ -139,7 +140,7 @@ export class SuperAgentPump {
             this.log('dispatch_error', work.sessionId, r.error ?? 'dispatch_failed')
           }
         } catch (e) {
-          this.log('dispatch_error', work.sessionId, e instanceof Error ? e.message : String(e))
+          this.log('dispatch_error', work.sessionId, errorMessage(e))
         }
       }
       // 慢路径：本轮涉及的 inferred 积压交注入判定器（无判定器=零动作，既有行为不变）。
@@ -178,7 +179,7 @@ export class SuperAgentPump {
             this.log('dispatch_error', work.sessionId, r.error ?? 'dispatch_failed')
           }
         } catch (e) {
-          this.log('dispatch_error', work.sessionId, e instanceof Error ? e.message : String(e))
+          this.log('dispatch_error', work.sessionId, errorMessage(e))
         }
       }
       for (const owner of owners) {
@@ -197,7 +198,7 @@ export class SuperAgentPump {
               this.log('dispatch_error', work.sessionId, r.error ?? 'dispatch_failed')
             }
           } catch (e) {
-            this.log('dispatch_error', work.sessionId, e instanceof Error ? e.message : String(e))
+            this.log('dispatch_error', work.sessionId, errorMessage(e))
           }
         }
       }

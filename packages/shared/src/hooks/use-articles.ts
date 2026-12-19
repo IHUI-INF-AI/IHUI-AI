@@ -28,6 +28,7 @@
  * })
  * ```
  */
+import { errorMessage } from '../utils/error-messages'
 import * as React from 'react'
 
 /**
@@ -157,7 +158,7 @@ export function useArticles<TArticle extends Article = Article>(
       setTotal(res.total ?? 0)
       setPageState(1)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -174,7 +175,7 @@ export function useArticles<TArticle extends Article = Article>(
       setTotal(res.total ?? 0)
       setPageState(nextPage)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorMessage(err))
     } finally {
       setLoadingMore(false)
     }
