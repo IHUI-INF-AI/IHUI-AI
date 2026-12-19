@@ -86,4 +86,41 @@ export function generateVideoDoubao(
     body: JSON.stringify(body),
   })
 }
+
+/**
+ * Agnes 视频生成入参(proxy-media.ts:70 agnesVideoBody)。
+ * 2.5 系列默认免费档 `agnes-video-2.5-flash`:mode=text|image、size=720P。
+ */
+export interface AgnesVideoGenerateBody {
+  prompt: string
+  model?: string
+  mode?: 'text' | 'image'
+  size?: string
+  image?: string
+}
+
+/** POST /api/ai/agnes/video 响应(`{ taskId, status, raw }`,异步任务,需轮询)。 */
+export interface AgnesVideoTaskAck {
+  taskId: string
+  status: AsyncTask['status']
+  raw?: unknown
+}
+
+/** POST /api/ai/agnes/video —— Agnes 视频生成(默认 agnes-video-2.5-flash 免费档) */
+export function generateAgnesVideo(
+  body: AgnesVideoGenerateBody,
+): Promise<ApiResult<AgnesVideoTaskAck>> {
+  return fetchApi<AgnesVideoTaskAck>('/api/ai/agnes/video', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+/** GET /api/ai/agnes/video/tasks/:taskId 响应(结果地址归一化在 result.video_url)。 */
+export type AgnesVideoTask = AsyncTask
+
+/** GET /api/ai/agnes/video/tasks/:taskId —— 轮询 Agnes 视频任务状态与成片地址 */
+export function getAgnesVideoTask(taskId: string): Promise<ApiResult<AgnesVideoTask>> {
+  return fetchApi<AgnesVideoTask>(`/api/ai/agnes/video/tasks/${encodeURIComponent(taskId)}`)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

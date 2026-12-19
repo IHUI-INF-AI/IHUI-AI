@@ -5,24 +5,19 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Download,
-  Image as ImageIcon,
-  Loader2,
-  Music,
-  Sparkles,
-  Upload,
-  Video,
-} from 'lucide-react'
+import { Download, Image as ImageIcon, Loader2, Music, Sparkles, Upload, Video } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Input, Textarea } from '@ihui/ui-react'
 import {
   fetchMediaDownload,
+  generateAgnesVideo,
   generateImage,
+  getAgnesVideoTask,
   resolveFileUrl,
   uploadFileMultipart,
 } from '@ihui/api-client'
 import type { CanvasNode } from '@ihui/shared/canvas'
+import { toMediaStreamUrl } from '@/lib/media-proxy'
 import { useCanvasWorkbench } from './canvas-context'
 
 const MAX_MEDIA_UPLOAD_BYTES = 100 * 1024 * 1024
@@ -62,6 +57,84 @@ function normalizeMediaUrl(raw: string): string {
   return value
 }
 
+const VIDEO_POLL_INTERVAL_MS = 4000
+const VIDEO_POLL_MAX_MS = 15 * 60 * 1000
+
+function abortError(): DOMException {
+  return new DOMException('Aborted', 'AbortError')
+}
+
+function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(abortError())
+      return
+    }
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      window.clearTimeout(timer)
+      reject(abortError())
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+function formatElapsed(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return minutes > 0 ? `${minutes}分${String(seconds).padStart(2, '0')}秒` : `${seconds}秒`
+}
+
+function pickAgnesVideoUrl(result: unknown): string {
+  if (!result || typeof result !== 'object') return ''
+  const record = result as Record<string, unknown>
+  const metadata =
+    record.metadata && typeof record.metadata === 'object'
+      ? (record.metadata as Record<string, unknown>)
+      : null
+  const nested =
+    record.result && typeof record.result === 'object'
+      ? (record.result as Record<string, unknown>)
+      : null
+  const candidates = [
+    record.video_url,
+    record.videoUrl,
+    record.url,
+    record.output_url,
+    metadata?.url,
+    nested?.video_url,
+  ]
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && /^https?:\/\//i.test(candidate)) return candidate
+  }
+  return ''
+}
+
+/** 轮询 Agnes 异步视频任务直到出片;返回真实成片地址。 */
+async function waitForAgnesVideoUrl(
+  taskId: string,
+  signal: AbortSignal,
+  onProgress: (status: string, elapsedMs: number) => void,
+): Promise<string> {
+  const startedAt = Date.now()
+  while (Date.now() - startedAt < VIDEO_POLL_MAX_MS) {
+    if (signal.aborted) throw abortError()
+    const res = await getAgnesVideoTask(taskId)
+    if (!res.success) throw new Error(res.error || '视频任务查询失败')
+    const task = res.data
+    if (task.status === 'failed') throw new Error(task.error || '视频生成失败')
+    const videoUrl = pickAgnesVideoUrl(task.result)
+    if (videoUrl) return videoUrl
+    onProgress(task.status, Date.now() - startedAt)
+    await sleepWithSignal(VIDEO_POLL_INTERVAL_MS, signal)
+  }
+  throw new Error('视频生成超时，请稍后再试')
+}
+
 function useNodeField(node: CanvasNode, field: 'text' | 'prompt' | 'url') {
   const { store, beginEdit, endEdit } = useCanvasWorkbench()
   const value = String(node.data[field] ?? '')
@@ -88,8 +161,17 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
   const prompt = useNodeField(node, 'prompt')
   const url = useNodeField(node, 'url')
   const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const videoAbortRef = React.useRef<AbortController | null>(null)
   const [busy, setBusy] = React.useState<MediaBusy>(null)
+  const [generateNote, setGenerateNote] = React.useState('')
   const displayUrl = normalizeMediaUrl(url.value)
+
+  React.useEffect(
+    () => () => {
+      videoAbortRef.current?.abort()
+    },
+    [],
+  )
 
   if (node.type === 'text' || node.type === 'script') {
     return (
@@ -106,9 +188,12 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
     )
   }
 
-  const mediaType: MediaNodeType = node.type === 'video' ? 'video' : node.type === 'audio' ? 'audio' : 'image'
+  const mediaType: MediaNodeType =
+    node.type === 'video' ? 'video' : node.type === 'audio' ? 'audio' : 'image'
   const isImage = mediaType === 'image'
   const isVideo = mediaType === 'video'
+  // CSP media-src 只放行同源与 blob:,外部音视频直链必须走 /api/media/stream(支持 Range/seek)。
+  const streamUrl = isVideo || mediaType === 'audio' ? toMediaStreamUrl(displayUrl) : displayUrl
 
   const handleUploadClick = () => {
     if (busy) return
@@ -167,6 +252,59 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
     }
   }
 
+  const handleGenerateVideo = async () => {
+    const trimmed = prompt.value.trim()
+    if (!trimmed) {
+      toast.error('先写下想生成的视频描述')
+      return
+    }
+    if (busy) return
+    setBusy('generate')
+    setGenerateNote('AI 正在提交视频任务…')
+    const controller = new AbortController()
+    videoAbortRef.current = controller
+    try {
+      const res = await generateAgnesVideo({
+        prompt: trimmed,
+        model: 'agnes-video-2.5-flash',
+        mode: 'text',
+        size: '720P',
+      })
+      if (!res.success) throw new Error(res.error ?? '视频任务创建失败')
+      const taskId = res.data?.taskId
+      if (!taskId) throw new Error('视频任务创建失败: 未返回任务编号')
+      const videoUrl = await waitForAgnesVideoUrl(
+        taskId,
+        controller.signal,
+        (status, elapsedMs) => {
+          if (!controller.signal.aborted) {
+            const phase = status === 'pending' ? '排队中' : '生成中'
+            setGenerateNote(`AI 正在生成视频 · ${phase} ${formatElapsed(elapsedMs)}`)
+          }
+        },
+      )
+      store.setNodeData(node.id, {
+        url: normalizeMediaUrl(videoUrl),
+        prompt: trimmed,
+        filename: `ai-video-${Date.now()}.mp4`,
+        mimeType: 'video/mp4',
+        source: 'ai',
+      })
+      toast.success('视频已生成并填入节点')
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      toast.error(error instanceof Error ? error.message : 'AI 生视频失败')
+    } finally {
+      videoAbortRef.current = null
+      setGenerateNote('')
+      setBusy(null)
+    }
+  }
+
+  const handleGeneratePrompt = () => {
+    void (isVideo ? handleGenerateVideo() : handleGenerateImage())
+  }
+
   const handleDownload = async () => {
     if (!displayUrl || busy) return
     setBusy('download')
@@ -195,7 +333,14 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
     }
   }
 
-  const busyLabel = busy === 'generate' ? 'AI 正在生成图片…' : busy === 'upload' ? '正在上传素材…' : ''
+  const busyLabel =
+    busy === 'generate'
+      ? isVideo
+        ? 'AI 正在生成视频…'
+        : 'AI 正在生成图片…'
+      : busy === 'upload'
+        ? '正在上传素材…'
+        : ''
 
   return (
     <div className="nodrag nopan nowheel flex h-full min-h-0 flex-col gap-1.5">
@@ -219,7 +364,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
           (displayUrl ? (
             // eslint-disable-next-line jsx-a11y/media-has-caption
             <video
-              src={displayUrl}
+              src={streamUrl}
               controls
               preload="metadata"
               className="h-full w-full bg-black object-contain"
@@ -237,7 +382,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
           ) : (
             <MediaPlaceholder
               icon={<Video className="h-5 w-5" />}
-              text="上传视频或粘贴地址即预览"
+              text="AI 生视频或上传视频即预览"
             />
           ))}
         {mediaType === 'audio' && (
@@ -245,21 +390,23 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             <Music className="h-4 w-4 shrink-0 text-muted-foreground" />
             {displayUrl ? (
               // eslint-disable-next-line jsx-a11y/media-has-caption
-              <audio src={displayUrl} controls className="w-full" />
+              <audio src={streamUrl} controls className="w-full" />
             ) : (
-              <span className="text-size-caption text-muted-foreground">上传音频或粘贴地址即播放</span>
+              <span className="text-size-caption text-muted-foreground">
+                上传音频或粘贴地址即播放
+              </span>
             )}
           </div>
         )}
         {busy && busy !== 'download' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-background/80 text-size-caption text-muted-foreground">
             <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
-            <span>{busyLabel}</span>
+            <span className="px-3 text-center">{generateNote || busyLabel}</span>
           </div>
         )}
       </div>
 
-      {isImage ? (
+      {isImage || isVideo ? (
         <div className="flex items-center gap-1.5">
           <Input
             value={prompt.value}
@@ -269,10 +416,10 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
-                void handleGenerateImage()
+                handleGeneratePrompt()
               }
             }}
-            placeholder="描述画面，点右侧 AI 生图"
+            placeholder={isVideo ? '描述镜头，点右侧 AI 生视频' : '描述画面，点右侧 AI 生图'}
             className="h-7 min-w-0 flex-1 text-size-caption"
           />
           <Button
@@ -280,7 +427,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             size="xs"
             variant="secondary"
             disabled={busy !== null}
-            onClick={() => void handleGenerateImage()}
+            onClick={handleGeneratePrompt}
             className="shrink-0"
           >
             {busy === 'generate' ? (
@@ -288,7 +435,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            AI 生图
+            {isVideo ? 'AI 生视频' : 'AI 生图'}
           </Button>
         </div>
       ) : (

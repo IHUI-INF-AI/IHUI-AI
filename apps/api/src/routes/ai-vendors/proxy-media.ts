@@ -28,7 +28,11 @@ import {
   type FastifyPluginAsync,
 } from './_shared.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
-import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import {
+  chargeMediaPoints,
+  ensureMediaPointsBalance,
+  releaseMediaPointsHold,
+} from '../../services/media-billing.js'
 import { bareMediaModelId } from '@ihui/shared'
 
 // Suno 音乐生成:官方完整参数(custom_mode/instrumental/style/title/seed 等)
@@ -341,41 +345,49 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
         ? 5
         : Math.max(1, Math.round((rest.num_frames ?? 121) / (rest.frame_rate ?? 24)))
       const billingUnits = isV25 ? 5 : fallbackSeconds
-      if (!(await ensureMediaPointsBalance(request, reply, model, 'video', billingUnits))) return
-      const payload = isV25
-        ? {
-            model,
-            prompt: rest.prompt ?? '',
-            mode: rest.mode ?? (image ? 'image' : 'text'),
-            size: rest.size ?? '720P',
-            ...(image ? { image } : {}),
-          }
-        : {
-            model,
-            prompt: rest.prompt ?? '',
-            width: rest.width ?? 1152,
-            height: rest.height ?? 768,
-            num_frames: rest.num_frames ?? 121,
-            frame_rate: rest.frame_rate ?? 24,
-            ...(image ? { image } : {}),
-          }
       const channel = resolveAgnesVideoChannel()
       if (!channel) {
         return reply.status(503).send(error(503, `${VENDORS.agnes!.name} 服务未配置`))
       }
-      const data = await callVendorWithKey(
-        'agnes',
-        `${channel.baseUrl}/videos`,
-        reply,
-        { method: 'POST', body: JSON.stringify(payload) },
-        channel.key,
-      )
-      if (data === null) return
-      const task = createTask(request.userId!, 'agnes', 'video', data)
-      recordUsage(request.userId!, 'agnes')
-      // 任务已在上游创建成功(失败分支在上方已 return)才扣分,referenceId=任务 id ⇒ 幂等。
-      await chargeMediaPoints(request, model, 'video', billingUnits, task.taskId)
-      return reply.send(success({ taskId: task.taskId, status: task.status, raw: data }))
+      let holdActive = false
+      try {
+        if (!(await ensureMediaPointsBalance(request, reply, model, 'video', billingUnits))) return
+        holdActive = true
+        const payload = isV25
+          ? {
+              model,
+              prompt: rest.prompt ?? '',
+              mode: rest.mode ?? (image ? 'image' : 'text'),
+              size: rest.size ?? '720P',
+              ...(image ? { image } : {}),
+            }
+          : {
+              model,
+              prompt: rest.prompt ?? '',
+              width: rest.width ?? 1152,
+              height: rest.height ?? 768,
+              num_frames: rest.num_frames ?? 121,
+              frame_rate: rest.frame_rate ?? 24,
+              ...(image ? { image } : {}),
+            }
+        const data = await callVendorWithKey(
+          'agnes',
+          `${channel.baseUrl}/videos`,
+          reply,
+          { method: 'POST', body: JSON.stringify(payload) },
+          channel.key,
+        )
+        if (data === null) return
+        const task = createTask(request.userId!, 'agnes', 'video', data)
+        recordUsage(request.userId!, 'agnes')
+        // 任务已在上游创建成功(失败分支在上方已 return)才扣分,referenceId=任务 id ⇒ 幂等。
+        await chargeMediaPoints(request, model, 'video', billingUnits, task.taskId)
+        holdActive = false
+        return reply.send(success({ taskId: task.taskId, status: task.status, raw: data }))
+      } finally {
+        // 上游队列满/网关失败/建任务异常:立即释放预扣智汇值,不让冻结残留挡住用户重试。
+        if (holdActive) await releaseMediaPointsHold(request)
+      }
     },
   )
 
