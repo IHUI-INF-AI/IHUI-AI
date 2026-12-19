@@ -134,7 +134,7 @@ import type {
 import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
 import { DockSettingsModal } from './dock-settings-modal'
 import { DockLibraryModal } from './dock-library-modal'
-import { formatBytes, formatDuration } from './dock-format'
+import { formatBytes, formatDurationShort as formatDuration } from '@/lib/format'
 import { ADD_TEXT_REFERENCE_EVENT } from '@/components/chat/annotation-anchor'
 import { parseEmbedMessage } from '@/lib/embed-message-trust'
 import { Tooltip } from '@/components/feedback'
