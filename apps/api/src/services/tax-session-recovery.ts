@@ -336,14 +336,19 @@ export async function probeTpassSso(
       Referer: `${TAX_ETAX_ORIGIN}/loginb/`,
       Cookie: tpassCookieHeader,
     })
-    if (res.error) return { alive: false, reason: res.error, setCookies: [] }
+    const ssoCookies = res.setCookies ?? []
+    if (res.error) return { alive: false, reason: res.error, setCookies: ssoCookies }
     if (res.status >= 300 && res.status < 400 && res.location) {
       const loc = new URL(res.location)
       if (loc.searchParams.get('code') && loc.hostname === TAX_ETAX_HOST) {
-        return { alive: true, reason: '统一身份认证 SSO 会话有效', setCookies: res.setCookies ?? [] }
+        return { alive: true, reason: '统一身份认证 SSO 会话有效', setCookies: ssoCookies }
       }
     }
-    return { alive: false, reason: `统一身份认证 SSO 未授权（HTTP ${res.status}）`, setCookies: [] }
+    return {
+      alive: false,
+      reason: `统一身份认证 SSO 未授权（HTTP ${res.status}）`,
+      setCookies: ssoCookies,
+    }
   } catch (error) {
     return { alive: false, reason: (error as Error).message, setCookies: [] }
   }

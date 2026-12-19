@@ -164,7 +164,7 @@ function findArrayWithField(node: unknown, keyPattern: RegExp, depth = 0): unkno
 export type EtaxFetchFailReason = 'session_invalid' | 'gateway_blocked' | 'network' | 'bad_payload'
 
 export type EtaxFetchResult<T> =
-  | { ok: true; items: T[]; raw: unknown; setCookies: string[] }
+  | { ok: true; items: T[]; raw: unknown; setCookies?: string[] }
   | { ok: false; reason: EtaxFetchFailReason; status?: number; message: string }
 
 function fail(reason: EtaxFetchFailReason, message: string, status?: number): {
@@ -250,7 +250,7 @@ export async function fetchEtaxFilingHistoryRaw(
       if (rows.length < pageSize) break
       if (total >= 0 && all.length >= total) break
     }
-    return { ok: true, items: all, raw: { total, count: all.length }, setCookies: [] }
+    return { ok: true, items: all, raw: { total, count: all.length } }
   } catch (err) {
     return fail('network', `税局申报历史接口请求失败:${(err as Error).message}`)
   }

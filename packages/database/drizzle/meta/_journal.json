@@ -3749,6 +3749,13 @@
       "when": 1797620400000,
       "tag": "20261219030000_social_insurance_official_stop",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 538,
+      "when": 1797658200000,
+      "tag": "20261219133000_social_insurance_personal_stop",
+      "breakpoints": true
     }
   ]
 }

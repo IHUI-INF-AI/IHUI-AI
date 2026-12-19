@@ -96,7 +96,9 @@ import {
   workbenchOverview,
 } from '../services/social-insurance-workbench-settle.js'
 import {
+  HRSS_PERSONAL_PORTAL_ENTRY,
   HRSS_PORTAL_ENTRY,
+  MEDICAL_PERSONAL_PORTAL_ENTRY,
   MEDICAL_PORTAL_ENTRY,
   TAX_PORTAL_ENTRY,
 } from '../services/official-channel/social-insurance-scripts.js'
@@ -113,6 +115,8 @@ const socialInsuranceProfile = pgTable(
     userId: uuid('user_id').notNull(),
     insuredName: varchar('insured_name', { length: 100 }).notNull(),
     insuredType: varchar('insured_type', { length: 20 }).notNull(),
+    insuredIdCard: varchar('insured_id_card', { length: 32 }).default('').notNull(),
+    insuredPhone: varchar('insured_phone', { length: 20 }).default('').notNull(),
     regionName: varchar('region_name', { length: 100 }).notNull(),
     pensionStatus: varchar('pension_status', { length: 20 }).default('active').notNull(),
     medicalStatus: varchar('medical_status', { length: 20 }).default('active').notNull(),
@@ -194,6 +198,8 @@ function money(v: string | null | undefined): string {
 const profileSchema = z.object({
   insuredName: z.string().trim().min(1).max(100),
   insuredType: z.enum(['unit', 'flexible', 'resident']),
+  insuredIdCard: z.string().trim().max(32).optional().nullable(),
+  insuredPhone: z.string().trim().max(20).optional().nullable(),
   regionName: z.string().trim().min(1).max(100),
   pensionStatus: z.enum(['active', 'suspended', 'none']).optional(),
   medicalStatus: z.enum(['active', 'suspended', 'none']).optional(),
@@ -249,7 +255,9 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         success({
           taxBureauUrl: TAX_BUREAU_URL,
           hrssPortalUrl: HRSS_PORTAL_ENTRY,
+          hrssPersonalPortalUrl: HRSS_PERSONAL_PORTAL_ENTRY,
           medicalPortalUrl: MEDICAL_PORTAL_ENTRY,
+          medicalPersonalPortalUrl: MEDICAL_PERSONAL_PORTAL_ENTRY,
           personalPaymentGuide: PERSONAL_PAYMENT_GUIDE,
           client: {
             installed: existsSync(CLIENT_EXE),
@@ -261,9 +269,10 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           },
           notes: [
             '电子税务局是主路径,申报、缴费、证明开具都在里面',
-            '养老、失业、工伤的停保（减员）在吉林省社会保险公共服务平台办理；医疗、生育的停保在吉林省医疗保障信息平台网上服务大厅办理',
+            '单位职工停保：养老、失业、工伤在吉林省社会保险公共服务平台办理，医疗、生育在吉林省医疗保障信息平台网上服务大厅办理',
+            '灵活就业/城乡居民个人停保：人社在吉林省社会保险公共服务平台个人登录（吉事办扫码）办理“个体人员停保登记”；医保在吉林省医疗保障信息平台网上服务大厅个人登录（国家医保服务平台 APP 扫码）办理“灵活就业人员暂停缴费”或“城乡居民停保登记”',
             '社保费管理客户端只做年度缴费工资申报和特殊业务兜底',
-            '个人灵活就业/居民不使用单位客户端,请走个人缴费渠道',
+            '个人灵活就业/居民不使用单位客户端,请走个人网厅或个人缴费渠道',
             '客户端首次使用必须选“吉林省”,选错不可修改',
           ],
         }),
@@ -484,7 +493,12 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       schema: buildSchema({ tags: ['社保医保'], summary: '单位社保代办任务列表' }),
     },
     async (request, reply) => {
-      const parsed = z.object({ period: monthSchema.optional() }).safeParse(request.query ?? {})
+      const parsed = z
+        .object({
+          period: monthSchema.optional(),
+          scope: z.enum(['unit', 'personal']).optional(),
+        })
+        .safeParse(request.query ?? {})
       if (!parsed.success) {
         reply.status(400).send(error(400, '账期格式必须是 YYYY-MM', 'INVALID_PERIOD'))
         return
@@ -494,7 +508,33 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         parsed.data.period ??
         `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`
       try {
-        reply.send(success({ period, jobs: await listOfficialJobs(period) }))
+        let profileId: string | null = null
+        if (parsed.data.scope === 'personal') {
+          const userId = userIdOf(request)
+          if (!userId) {
+            reply.send(success({ period, jobs: [] }))
+            return
+          }
+          const [profile] = await db
+            .select({ id: socialInsuranceProfile.id })
+            .from(socialInsuranceProfile)
+            .where(eq(socialInsuranceProfile.userId, userId))
+            .limit(1)
+          if (!profile) {
+            reply.send(success({ period, jobs: [] }))
+            return
+          }
+          profileId = profile.id
+        }
+        reply.send(
+          success({
+            period,
+            jobs: await listOfficialJobs(period, {
+              scope: parsed.data.scope,
+              profileId,
+            }),
+          }),
+        )
       } catch (err) {
         sendErr(err, reply)
       }
@@ -505,7 +545,13 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
     periodMonth: monthSchema,
     jobType: z.enum(OFFICIAL_JOB_TYPES),
     employeeId: z.string().uuid().optional(),
+    profileId: z.string().uuid().optional(),
     stopReason: z.string().trim().max(200).optional(),
+    stopDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, '停保日期格式必须是 YYYY-MM-DD')
+      .optional(),
   })
 
   server.post(
@@ -529,13 +575,20 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           userIdOf(request),
           {
             employeeId: parsed.data.employeeId ?? null,
+            profileId: parsed.data.profileId ?? null,
             stopReason: parsed.data.stopReason ?? null,
+            stopDate: parsed.data.stopDate ?? null,
           },
         )
         reply.status(201).send(success({ job }))
       } catch (err) {
         const code = (err as { code?: string } | null)?.code
-        if (code && code.startsWith('EMPLOYEE_')) {
+        if (
+          code &&
+          (code.startsWith('EMPLOYEE_') ||
+            code.startsWith('PROFILE_') ||
+            code.startsWith('STOP_'))
+        ) {
           reply.status(400).send(error(400, (err as Error).message, code))
           return
         }
@@ -565,6 +618,11 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         // 业务受阻(未校准/未登录/执行失败)按 409 返回,页面据此给出可操作提示
         reply.status(409).send(error(409, result.message ?? '代办未完成', result.status.toUpperCase()))
       } catch (err) {
+        const code = (err as { code?: string } | null)?.code
+        if (code === 'PROFILE_FORBIDDEN') {
+          reply.status(403).send(error(403, (err as Error).message, code))
+          return
+        }
         sendErr(err, reply)
       }
     },
@@ -794,6 +852,8 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
             userId,
             insuredName: d.insuredName,
             insuredType: d.insuredType,
+            insuredIdCard: d.insuredIdCard ?? '',
+            insuredPhone: d.insuredPhone ?? '',
             regionName: d.regionName,
             pensionStatus: d.pensionStatus ?? 'active',
             medicalStatus: d.medicalStatus ?? 'active',
@@ -811,6 +871,8 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
             set: {
               insuredName: d.insuredName,
               insuredType: d.insuredType,
+              insuredIdCard: d.insuredIdCard ?? '',
+              insuredPhone: d.insuredPhone ?? '',
               regionName: d.regionName,
               pensionStatus: d.pensionStatus ?? 'active',
               medicalStatus: d.medicalStatus ?? 'active',
