@@ -12,9 +12,8 @@ import { Newspaper } from 'lucide-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { ArticlesList } from './ArticlesList'
 import { ArticlesSidebar } from './ArticlesSidebar'
-import { listArticleCategories, listArticles } from '@ihui/api-client'
+import { getNews, getNewsCategories } from '@ihui/api-client'
 import { PAGE_SIZE } from './helpers'
-import type { ArticleCategory, ArticlesData } from './types'
 import { PageShell } from '@/components/common'
 
 export default function ArticlesPageClient() {
@@ -37,16 +36,16 @@ export default function ArticlesPageClient() {
   const { data: categories = [] } = useQuery({
     queryKey: ['articles', 'categories'],
     queryFn: async () => {
-      const r = await listArticleCategories<{ list: ArticleCategory[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data.list ?? []
+      const data = unwrapApiResult(await getNewsCategories())
+      return data.list ?? []
     },
   })
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['articles', debounced, categoryId, page],
     queryFn: async () => {
-      const r = await listArticles<ArticlesData>({
+      // 公开阅读页必须走匿名可读的 /api/news/articles，禁止回退到需登录的 /api/article/*
+      const r = await getNews({
         page,
         pageSize: PAGE_SIZE,
         categoryId: categoryId !== 'all' ? categoryId : undefined,

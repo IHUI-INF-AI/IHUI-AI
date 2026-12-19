@@ -18,11 +18,20 @@ export default function PaperTradingView() {
   const [loading, setLoading] = React.useState(true)
   const [busy, setBusy] = React.useState('')
   const [expanded, setExpanded] = React.useState(false)
+  const [syncedAt, setSyncedAt] = React.useState('')
 
   const load = React.useCallback(async () => {
     const r = await fetchApi<PaperState>('/api/paper-trading/account')
     if (!r.success) throw new Error(r.error || '加载模拟盘失败')
     setState(r.data)
+    setSyncedAt(
+      new Date().toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      }),
+    )
   }, [])
 
   React.useEffect(() => {
@@ -247,6 +256,7 @@ export default function PaperTradingView() {
         sourceLabel={sourceLabel}
         sourceLive={sourceLive}
         expanded={expanded}
+        syncedAt={syncedAt}
         onToggleExpanded={() => setExpanded((value) => !value)}
       />
     </div>

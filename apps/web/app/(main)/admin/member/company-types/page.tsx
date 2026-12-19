@@ -4,6 +4,7 @@
 
 'use client'
 
+import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog, Tooltip } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -73,10 +74,7 @@ export default function AdminMemberCompanyTypesPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setErr(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(type: CompanyType) {
     setEditing(type)
@@ -85,10 +83,7 @@ export default function AdminMemberCompanyTypesPage() {
     setOpen(true)
   }
   function closeDialog() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
-    setErr(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
   function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -127,7 +122,10 @@ export default function AdminMemberCompanyTypesPage() {
             )}
           >
             <span
-              className={cn('h-1.5 w-1.5 rounded-full', enabled ? 'bg-emerald-500' : 'bg-muted-foreground')}
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                enabled ? 'bg-emerald-500' : 'bg-muted-foreground',
+              )}
             />
             {enabled ? '启用' : '禁用'}
           </span>

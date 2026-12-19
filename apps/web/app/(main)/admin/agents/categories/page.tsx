@@ -4,6 +4,7 @@
 
 'use client'
 
+import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -93,10 +94,7 @@ export default function AdminCategoriesPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setErr(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(cat: Category) {
     setEditing(cat)
@@ -105,10 +103,7 @@ export default function AdminCategoriesPage() {
     setOpen(true)
   }
   function closeDialog() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
-    setErr(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
   function submit(e: React.FormEvent) {
     e.preventDefault()

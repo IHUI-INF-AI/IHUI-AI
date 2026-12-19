@@ -4,6 +4,7 @@
 
 'use client'
 
+import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -54,17 +55,14 @@ export default function AdminTagsPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setOpen })
   }
   function openEdit(tag: TagItem) {
     setEditing(tag)
     setOpen(true)
   }
   function close() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
   }
   function onValid(values: TagForm) {
     saveMut.mutate(values)

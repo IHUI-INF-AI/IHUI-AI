@@ -1,0 +1,34 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export interface FormDialogOpenOptions<TForm = unknown> {
+  setEditing?: (value: null) => void
+  setForm?: (value: TForm) => void
+  form?: TForm
+  setErr?: (value: null) => void
+  setOpen: (open: boolean) => void
+}
+
+/** 打开新建/编辑弹层：清空编辑对象与错误、写入初始表单并打开。 */
+export function openFormDialog<TForm = unknown>(options: FormDialogOpenOptions<TForm>): void {
+  options.setEditing?.(null)
+  if (options.setForm) options.setForm(options.form as TForm)
+  options.setErr?.(null)
+  options.setOpen(true)
+}
+
+export interface FormDialogCloseOptions {
+  pending?: boolean
+  setOpen: (open: boolean) => void
+  setEditing?: (value: null) => void
+  setErr?: (value: null) => void
+}
+
+/** 关闭表单弹层：保存中不关闭，否则收起弹层并清空编辑对象与错误。 */
+export function closeFormDialog(options: FormDialogCloseOptions): void {
+  if (options.pending) return
+  options.setOpen(false)
+  options.setEditing?.(null)
+  options.setErr?.(null)
+}

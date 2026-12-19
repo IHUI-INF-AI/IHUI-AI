@@ -4,6 +4,7 @@
 
 'use client'
 
+import { closeFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
@@ -68,9 +69,7 @@ export default function AgreementsPage() {
     setOpen(true)
   }
   function close() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
   }
   function submit(e: React.FormEvent) {
     e.preventDefault()

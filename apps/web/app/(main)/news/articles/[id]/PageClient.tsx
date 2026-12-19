@@ -7,17 +7,17 @@
 import { unwrapApiResult } from '@/lib/api-result'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { ArrowLeft, Loader2, Eye, Newspaper } from 'lucide-react'
 import * as React from 'react'
 
-import { getArticleDetail, recordBrowseVisit } from '@ihui/api-client'
+import { getNewsById, recordBrowseVisit } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Empty, SafeHtml } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { formatLocaleDate } from '@/lib/format'
@@ -49,9 +49,24 @@ export default function ArticleDetailPage() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['articles', 'detail', id],
-    queryFn: async () => {
-      const r = await getArticleDetail<DetailResponse>(id)
-      return unwrapApiResult(r)
+    queryFn: async (): Promise<DetailResponse> => {
+      // 公开详情页走匿名可读的 /api/news/articles/:id，禁止调用需登录的 /api/article/detail/:id
+      const { article } = unwrapApiResult(await getNewsById(id))
+      return {
+        article: {
+          id: article.id,
+          title: article.title,
+          summary: article.summary ?? null,
+          content: article.content ?? '',
+          coverImage: article.coverImage ?? null,
+          authorName: article.authorName ?? null,
+          categoryId: article.categoryId ?? null,
+          categoryName: article.categoryName ?? null,
+          viewCount: article.viewCount ?? 0,
+          publishedAt: article.publishedAt ?? null,
+          isPinned: Boolean(article.isPinned),
+        },
+      }
     },
   })
 
@@ -151,11 +166,12 @@ export default function ArticleDetailPage() {
 
       {article.coverImage && (
         <div className="overflow-hidden rounded-lg">
-          <Image
+          <NewsCoverImage
             src={article.coverImage}
             alt={article.title}
             width={1200}
             height={630}
+            priority
             className="max-h-[420px] w-full object-cover"
             style={{ width: '100%', height: 'auto' }}
           />

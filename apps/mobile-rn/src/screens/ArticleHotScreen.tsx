@@ -9,7 +9,7 @@ import { cardSurface, AppImage, Loading, Tappable, Refreshable, Button } from '@
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Eye, Flame, Newspaper } from 'lucide-react-native'
-import { listHotArticles, resolveFileUrl } from '@ihui/api-client'
+import { getNews, resolveFileUrl } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
   ICON_SIZES,
@@ -27,15 +27,12 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 /**
- * 文章热榜 —— 对齐 web `/articles/hot`。
+ * 文章热榜 —— 对齐 web `/news/articles/hot`。
  *
- * 端点按 apps/api/src/routes/user/articles-routes.ts 现读:
- *  - `GET /api/article/hot` → `{ list }`,handler 显式忽略 query 且固定
- *    `page=1, pageSize=10`,**不返回 total/page/pageSize**。
- *  - web 页传 `?page&pageSize` 并读 `data.total`(undefined)⇒ 分页 UI 实际只有 1 页。
- *    本屏不造假分页:一次展示后端给的 10 条,下拉刷新重新取。
- *  - 列表项字段来自 news_articles 表:title/summary/coverImage/authorName/
- *    publishedAt/viewCount;没有 hotScore(web 接口里那个字段后端不产出)。
+ * 2026-12-20 收口：旧实现调用需登录的 `GET /api/article/hot`，匿名必 401 白屏；
+ * 现与 Web 共用公开资讯分页接口 `GET /api/news/articles?page=1&pageSize=10&sort=score`
+ * (api-client `getNews`，与 `/api/news/hot` 同按 AI 评分排序)，返回 total/page 字段，
+ * 本屏仍按原设计一次展示前 10 条、下拉刷新重新取，不造假分页。
  */
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -64,7 +61,7 @@ export default function ArticleHotScreen() {
       else setLoading(true)
       setError('')
       try {
-        const res = await listHotArticles<{ list: HotArticle[] }>()
+        const res = await getNews({ page: 1, pageSize: 10, sort: 'score' })
         if (!res.success) throw new Error(apiFailureToText(res, t('articleHot.loadFailed')))
         setItems(res.data?.list ?? [])
       } catch (e) {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -86,10 +87,7 @@ export default function EduExamPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY)
-    setErr(null)
-    setOpen(true)
+    openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(p: Paper) {
     setEditing(p)
@@ -113,10 +111,7 @@ export default function EduExamPage() {
     setOpen(true)
   }
   function closeDialog() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
-    setErr(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
   function submit(e: React.FormEvent) {
     e.preventDefault()

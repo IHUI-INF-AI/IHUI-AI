@@ -4,6 +4,7 @@
 
 'use client'
 
+import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -133,9 +134,7 @@ export function AuthGrantPage({
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY)
-    setOpen(true)
+    openFormDialog({ setEditing, setForm, form: EMPTY, setOpen })
   }
 
   function openEdit(item: AuthGrantItem) {
@@ -149,9 +148,7 @@ export function AuthGrantPage({
   }
 
   function close() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
   }
 
   function submit(e: React.FormEvent) {

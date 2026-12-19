@@ -4,6 +4,7 @@
 
 'use client'
 
+import { closeFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -92,9 +93,7 @@ export default function AuthUserVipPage() {
     setOpen(true)
   }
   function close() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
   }
   function submit(e: React.FormEvent) {
     e.preventDefault()
