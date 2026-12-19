@@ -31,6 +31,23 @@ const ROUTES = [
   '/domains/content',
   '/domains/trade',
   '/domains/personal',
+  '/dashboard',
+  '/settings',
+  '/models',
+  '/workspace',
+  '/knowledge-base',
+  '/notifications',
+  '/orders',
+  '/favorites',
+  '/tools',
+  '/memory',
+  '/deep-research',
+  '/design',
+  '/stock',
+  '/teams',
+  '/mcp-store',
+  '/developers',
+  '/docs',
 ]
 // 全局壳/AI 侧栏/模型选择器/用户菜单常驻组件会取词的小命名空间，统一保留避免首屏缺词。
 const GLOBAL_APP_NS = ['ai', 'models', 'user', 'llmSettings']
