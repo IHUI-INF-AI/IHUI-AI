@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils'
 // 2026-11-23:会话标题显示兜底(历史脏数据不进侧栏,净化规则与生成侧同一份)。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import { downloadText, slugifyForFilename, buildTimestamp } from '@/lib/download'
+import { formatMonthDayTime } from '@/lib/format'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import {
@@ -185,13 +186,6 @@ export function ConversationList({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [pendingBatchDelete, setPendingBatchDelete] = useState(false)
   const [batchBusy, setBatchBusy] = useState(false)
-
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 
   // 行级六动作(删除/收藏/置顶/归档/取消归档/重命名)统一取自共享出口
   // (2026-10-28 片A:抽自本件,历史页与 /chat/workbench rail 同连一份实现,§0.6)。
@@ -522,7 +516,7 @@ export function ConversationList({
                   <span className="min-w-0 truncate">{item.model}</span>
                   <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap tabular-nums">
                     <Clock className="h-3 w-3" />
-                    {dateFmt.format(new Date(item.lastMessageAt))}
+                    {formatMonthDayTime(item.lastMessageAt, { locale })}
                   </span>
                   <span className="shrink-0 whitespace-nowrap tabular-nums">
                     {t('messageCount', { count: item.messageCount })}

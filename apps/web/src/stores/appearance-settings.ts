@@ -24,6 +24,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { clampNumber as clamp } from '@ihui/shared/utils/clamp'
 
 import { createPersistConfig } from './persist-helpers'
 
@@ -390,10 +391,6 @@ const COLOR_VISIONS: readonly ColorVisionMode[] = [
 ]
 
 /* ============================== 工具 ============================== */
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
-}
 
 function roundScale(value: number): number {
   return Math.round(value * 100) / 100

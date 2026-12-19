@@ -11,6 +11,7 @@ import { useLocale } from 'next-intl'
 import { ArrowLeft, LayoutTemplate, Loader2, Sparkles } from 'lucide-react'
 
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { formatDateTimeFields } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, Empty } from '@/components/common'
@@ -81,15 +82,12 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
     enabled: allow,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
+  const fmt = (v: string) =>
+    formatDateTimeFields(
+      v,
+      { year: 'numeric', month: '2-digit', day: '2-digit' },
+      { locale, empty: '-' },
+    )
 
   const categories = data?.categories ?? []
   const allTemplates = data?.list ?? []

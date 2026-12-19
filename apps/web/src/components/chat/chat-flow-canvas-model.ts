@@ -3,6 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import * as React from 'react'
+import { clampNumber } from '@ihui/shared/utils/clamp'
+import { truncateText } from '@ihui/shared/utils/truncate'
 import type { ChatMessage, ToolCall } from '@/stores/chat'
 import type { InlineDiffInfo } from '@/components/ai/types'
 
@@ -57,7 +59,7 @@ export interface ChatFlowCanvasProps {
 }
 
 export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
+  return clampNumber(value, min, max)
 }
 
 let clockFormatter: Intl.DateTimeFormat | null = null
@@ -148,7 +150,7 @@ export function safePreview(value: unknown, maxLength = 320): string {
     }
   }
   if (!text) return ''
-  return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text
+  return truncateText(text, maxLength)
 }
 
 export function toolStatusLabel(tc: ToolCall): string {

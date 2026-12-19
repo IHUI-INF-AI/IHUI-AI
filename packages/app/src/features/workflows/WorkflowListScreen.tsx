@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo, useState } from 'react'
 import { Clock, ListChecks, Plus, Workflow, Zap } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -18,11 +19,8 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
-import { FieldError } from '../../components/FieldError'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
-import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -102,7 +100,6 @@ export function WorkflowListScreen({
   const [trigger, setTrigger] = useState<WfTriggerType>('manual')
   const [stepsJson, setStepsJson] = useState(DEFAULT_STEPS_JSON)
   const [formErr, setFormErr] = useState<string | null>(null)
-  const [toastError, setToastError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const resetForm = () => {
@@ -111,13 +108,11 @@ export function WorkflowListScreen({
     setTrigger('manual')
     setStepsJson(DEFAULT_STEPS_JSON)
     setFormErr(null)
-    setToastError(null)
   }
 
   const handleSubmit = async () => {
     if (submitting) return
     setFormErr(null)
-    setToastError(null)
     if (!name.trim()) {
       setFormErr(t('workflowsPage.nameRequired'))
       return
@@ -146,7 +141,7 @@ export function WorkflowListScreen({
       setCreateOpen(false)
       onOpen(id)
     } else {
-      setToastError(t('workflowsPage.createdFailed'))
+      setFormErr(t('workflowsPage.createdFailed'))
     }
   }
 
@@ -154,12 +149,16 @@ export function WorkflowListScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('workflowsPage.title')}</Text>
-      <HeaderIconButton
-        icon={Plus}
-        onPress={() => setCreateOpen((o) => !o)}
+      <Button
+        variant="default"
+        size="sm"
+        style={styles.createBtn}
         accessibilityLabel={t('workflowsPage.create')}
-        colorScheme={colorScheme}
-      />
+        onPress={() => setCreateOpen((o) => !o)}
+      >
+        <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+        <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
+      </Button>
     </PageShell.Header>
   )
 
@@ -178,7 +177,6 @@ export function WorkflowListScreen({
           style={{ marginBottom: rnSpacing.sm }}
           testID="workflow-list-hero"
         />
-        <ErrorToast message={toastError} />
 
         {createOpen ? (
           <View style={styles.card}>
@@ -243,7 +241,7 @@ export function WorkflowListScreen({
               placeholderTextColor={tk.text.secondary}
             />
 
-            {formErr ? <FieldError message={formErr} colorScheme={colorScheme} /> : null}
+            {formErr ? <Text style={styles.formErr}>{formErr}</Text> : null}
 
             <View style={styles.formActions}>
               <Button
@@ -265,13 +263,12 @@ export function WorkflowListScreen({
         ) : null}
 
         {error && !loading ? (
-          <ErrorState
-            dense
-            message={error}
-            onRetry={onRefresh}
-            retryLabel={t('common.retry')}
-            colorScheme={colorScheme}
-          />
+          <View style={styles.card}>
+            <Text style={styles.errorText}>{error}</Text>
+            <Button variant="tertiary" style={styles.secondaryBtn} onPress={onRefresh}>
+              <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
+            </Button>
+          </View>
         ) : loading && items.length === 0 ? (
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : items.length === 0 ? (
@@ -345,6 +342,16 @@ export function WorkflowListScreen({
 function createStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    createBtn: {
+      gap: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.md,
+    },
+    createBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -437,6 +444,16 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
+    },
+    formErr: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
+    },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
     },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {

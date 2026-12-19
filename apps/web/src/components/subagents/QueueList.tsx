@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ListOrdered, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { formatDateTimeFields } from '@/lib/format'
 import type { SubagentQueueEntry, DispatchPriority } from '@ihui/shared/subagents/index'
 
 const PRIORITY_BADGE: Record<DispatchPriority, string> = {
@@ -33,16 +34,6 @@ interface QueueListProps {
 export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
   const t = useTranslations('subagentQueue')
   const locale = useLocale()
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
   const sorted = React.useMemo(
     () => [...(queue ?? [])].sort((a, b) => a.position - b.position),
     [queue],
@@ -99,7 +90,11 @@ export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
                   {entry.goal}
                 </span>
                 <span className="font-[weight:inherit] shrink-0 text-label text-muted-foreground">
-                  {dateFmt.format(new Date(entry.createdAt))}
+                  {formatDateTimeFields(
+                    entry.createdAt,
+                    { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+                    { locale },
+                  )}
                 </span>
               </li>
             ))}

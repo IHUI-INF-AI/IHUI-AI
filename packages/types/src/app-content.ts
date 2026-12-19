@@ -61,6 +61,14 @@ export interface ArticleListItem {
   source?: string
   /** 是否置顶(资讯域;置顶卡优先取此条) */
   pinned?: boolean
+  /** 智能评分/推荐理由/精选标记(资讯域;可为空) */
+  aiScore?: number | null
+  recommendReason?: string | null
+  isSelected?: boolean
+  /** 原文地址/专题公开编号/话题标签(资讯域;可为空) */
+  sourceUrl?: string | null
+  storyPublicId?: string | null
+  topicTags?: string[]
 }
 
 /** ArticleList 屏 props

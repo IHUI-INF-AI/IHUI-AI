@@ -39,6 +39,7 @@ import {
   type BackgroundTaskState,
   type ElementPackTone,
 } from '@ihui/shared/chat/element-pack'
+import { graphemeLength, truncateByGrapheme } from '@ihui/shared/utils/truncate'
 import type { BackgroundAgent } from './types'
 
 interface BackgroundAgentsPanelProps {
@@ -95,8 +96,9 @@ const TONE_HINT_CLASS: Record<ElementPackTone, string> = {
  * 与模型侧的预算截断叠成"二次静默截断")。文案由调用方经 i18n 注入,这里不硬编码语言。
  */
 function truncate(text: string, max: number, omitted: (count: number) => string) {
-  if (text.length <= max) return text
-  return `${text.slice(0, max)}... ${omitted(text.length - max)}`
+  const total = graphemeLength(text)
+  if (total <= max) return text
+  return `${truncateByGrapheme(text, max)}... ${omitted(total - max)}`
 }
 
 /** 通知关闭时的稳定空表(不让每次 render 生成新引用把 effect 反复触发) */

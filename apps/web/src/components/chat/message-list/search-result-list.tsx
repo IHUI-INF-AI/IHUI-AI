@@ -21,6 +21,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 
 import type { SearchResult } from '@/hooks/use-chat-search'
+import { formatDateTimeFields } from '@/lib/format'
 import { TapTarget } from '@ihui/ui-react'
 
 /** 列表最多渲染的条数:长会话里一个常见词能命中上百条,全渲染既没意义又拖慢输入 */
@@ -44,12 +45,11 @@ function formatResultTime(raw: string, locale: string): string {
   const ms = Number(raw)
   const date = Number.isFinite(ms) ? new Date(ms) : new Date(raw)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat(locale, {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
+  return formatDateTimeFields(
+    date,
+    { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    { locale, empty: '' },
+  )
 }
 
 /**

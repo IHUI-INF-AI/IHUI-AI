@@ -30,7 +30,7 @@ const teamJsonLd = {
       '@id': 'https://www.aizhs.top/docs/team#article',
       headline: '智汇 AI 团队协作完整指南',
       description:
-        '智汇 AI 团队协作:RBAC 权限管理、SSO 单点登录、操作审计、积分共享、团队 Agent 共建、API Key 管理。',
+        '智汇 AI 团队协作:RBAC 权限管理、SSO 单点登录、操作审计、智汇值共享、团队 Agent 共建、API Key 管理。',
       author: { '@id': 'https://www.aizhs.top/#organization' },
       publisher: { '@id': 'https://www.aizhs.top/#organization' },
       datePublished: '2024-01-01',
@@ -57,7 +57,7 @@ const teamJsonLd = {
 export const metadata: Metadata = {
   title: '团队协作 — 智汇 AI 文档',
   description:
-    '智汇 AI 团队协作完整指南:RBAC 权限管理(7 级角色)、SSO 单点登录(SAML/OIDC)、操作审计、积分共享、团队 Agent 共建、API Key 管理。',
+    '智汇 AI 团队协作完整指南:RBAC 权限管理(7 级角色)、SSO 单点登录(SAML/OIDC)、操作审计、智汇值共享、团队 Agent 共建、API Key 管理。',
   alternates: {
     canonical: '/docs/team',
     // hreflang 死链已删(2026-11-02 实测):/zh-cn /zh-tw /ko /ja 目录与 /en 子页均 404,只留 canonical + x-default
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: '团队协作 — 智汇 AI',
-    description: 'RBAC + SSO + 审计 + 积分共享,企业级团队 AI 协作。',
+    description: 'RBAC + SSO + 审计 + 智汇值共享,企业级团队 AI 协作。',
     url: `${SITE_URL}/docs/team`,
     type: 'article',
     images: [
@@ -94,7 +94,7 @@ export default function TeamDocsPage() {
           团队协作完整指南
         </h1>
         <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
-          RBAC 7 级角色权限 + SSO 单点登录 + 操作审计 + 积分共享 + Agent 共建。 从 3 人小团队到
+          RBAC 7 级角色权限 + SSO 单点登录 + 操作审计 + 智汇值共享 + Agent 共建。 从 3 人小团队到
           1000+ 人企业,智汇 AI 全覆盖。
         </p>
       </header>
@@ -110,7 +110,7 @@ export default function TeamDocsPage() {
             </p>
             <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 text-body text-muted-foreground">
               <li>独立 Agent / 知识库</li>
-              <li>独立积分账户</li>
+              <li>独立智汇值账户</li>
               <li>独立 API Key</li>
               <li>无协作,无审计</li>
               <li>适合个人开发者</li>
@@ -123,7 +123,7 @@ export default function TeamDocsPage() {
             </p>
             <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 text-body text-muted-foreground">
               <li>共享 Agent / 知识库(权限管控)</li>
-              <li>共享积分池(Admin 统一充值)</li>
+              <li>共享智汇值池(Admin 统一充值兑换)</li>
               <li>统一 API Key 管理 + 配额</li>
               <li>SSO 单点登录 + 操作审计</li>
               <li>适合企业 / 团队 / 教育机构</li>
@@ -165,8 +165,8 @@ export default function TeamDocsPage() {
                     '系统超级管理员(唯一,不可删除/修改)',
                     '运维 / 安全 / 全部权限',
                   ],
-                  ['Admin', '10', '团队管理员', '成员管理 + 积分充值 + Agent 审计 + 全部团队资源'],
-                  ['Manager', '5', '项目负责人', '本组 Agent / 知识库 + 组员管理(无积分权限)'],
+                  ['Admin', '10', '团队管理员', '成员管理 + 智汇值充值 + Agent 审计 + 全部团队资源'],
+                  ['Manager', '5', '项目负责人', '本组 Agent / 知识库 + 组员管理(无智汇值管理权限)'],
                   ['Developer', '3', '开发者', '创建 / 编辑 / 发布 Agent + 知识库读写'],
                   ['Editor', '2', '内容编辑', '编辑 Agent 提示词 + 知识库上传(不能发布)'],
                   ['Viewer', '1', '只读成员', '查看 Agent / 知识库 / 对话记录(不能修改)'],
@@ -270,7 +270,7 @@ export default function TeamDocsPage() {
               <strong>权限变更</strong>:角色分配 / 移除 / 资源权限调整
             </li>
             <li>
-              <strong>积分消耗</strong>:每笔 Token 消耗(谁 / 哪个 Agent / 多少积分)
+              <strong>智汇值消耗</strong>:每笔 Token 消耗(谁 / 哪个 Agent / 多少智汇值)
             </li>
             <li>
               <strong>API 调用</strong>:API Key 调用记录(哪个 Key / 调用哪个接口 / 耗时)
@@ -288,16 +288,16 @@ export default function TeamDocsPage() {
         </div>
       </section>
 
-      {/* 积分共享 */}
+      {/* 智汇值共享 */}
       <section id="shared-credits" className="mt-16 space-y-6">
-        <h2 className="page-title">积分共享池</h2>
+        <h2 className="page-title">智汇值共享池</h2>
         <div className="rounded-lg bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
-            Admin 统一充值,团队成员共享消耗,告别"每个员工单独报销 OpenAI 账单":
+            Admin 统一充值并兑换智汇值,团队成员共享消耗,告别"每个员工单独报销 OpenAI 账单":
           </p>
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
             <li>
-              <strong>统一充值</strong>:Admin 一次充值 100 万积分,全团队可用
+              <strong>统一充值</strong>:Admin 充值真钱账户并兑换智汇值,全团队共享使用
             </li>
             <li>
               <strong>配额管控</strong>:可给每个成员 / 部门设月度配额(超限禁用 / 告警)
@@ -309,19 +309,19 @@ export default function TeamDocsPage() {
               <strong>预警机制</strong>:余额低于阈值自动邮件 / 飞书通知 Admin
             </li>
             <li>
-              <strong>多支付方式</strong>:支付宝 / 微信 / PayPal / USDT / 公对公转账
+              <strong>多支付方式</strong>:微信 / 支付宝 / USDT
             </li>
           </ul>
           <CodeBlock
             language="json"
             code={`# Admin 配额配置示例
 {
-  "team_quota_monthly": 100000,        // 团队月度 10 万积分
+  "team_quota_monthly": 1000,          // 团队月度 1000 智汇值
   "member_quotas": {
-    "dev_lead@corp.com": 30000,        // 开发组长 3 万
-    "dev_001@corp.com": 10000,         // 开发 1 万
-    "editor_001@corp.com": 5000,       // 编辑 5 千
-    "viewer_*": 1000                   // 只读成员 1 千
+    "dev_lead@corp.com": 300,          // 开发组长 300
+    "dev_001@corp.com": 100,           // 开发 100
+    "editor_001@corp.com": 50,         // 编辑 50
+    "viewer_*": 10                     // 只读成员 10
   },
   "over_limit_action": "warn",         // 超限仅告警(可选 block)
   "alert_threshold": 0.2               // 余额 < 20% 预警
@@ -370,7 +370,7 @@ export default function TeamDocsPage() {
             <p className="font-[weight:inherit] text-label text-muted-foreground">/ 5 人</p>
             <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-body text-muted-foreground">
               <li>5 个成员席位</li>
-              <li>共享 5 万积分 / 月</li>
+              <li>共享 500 智汇值 / 月</li>
               <li>基础 RBAC(Admin / Member)</li>
               <li>基础审计日志(30 天)</li>
               <li>邮件支持</li>
@@ -382,7 +382,7 @@ export default function TeamDocsPage() {
             <p className="font-[weight:inherit] text-label text-muted-foreground">/ 20 人</p>
             <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-body text-muted-foreground">
               <li>20 个成员席位</li>
-              <li>共享 30 万积分 / 月</li>
+              <li>共享 3000 智汇值 / 月</li>
               <li>完整 7 级 RBAC</li>
               <li>SSO 单点登录</li>
               <li>审计日志 180 天</li>
@@ -399,7 +399,7 @@ export default function TeamDocsPage() {
             <p className="font-[weight:inherit] text-label text-muted-foreground">/ 不限人数</p>
             <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-body text-muted-foreground">
               <li>不限席位</li>
-              <li>不限积分(按需购买)</li>
+              <li>智汇值额度按需购买</li>
               <li>私有化部署</li>
               <li>SSO + LDAP / AD 同步</li>
               <li>审计日志 3 年 + SIEM 对接</li>

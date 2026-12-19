@@ -54,7 +54,7 @@ export function getAllRoutesForFeed(): FeedItem[] {
       title: '定价方案 — 智汇 AI',
       path: '/pricing',
       description:
-        '智汇 AI 定价:个人免费 + Pro ¥49/月 + Team ¥299/月/人 + Enterprise 私有化定制。统一积分,无隐藏费用。',
+        '智汇 AI 定价:个人免费 + Pro ¥49/月 + Team ¥299/月/人 + Enterprise 私有化定制。统一智汇值,无隐藏费用。',
       category: '产品',
       publishedAt: PUBLISHED_BATCH,
     },
@@ -123,7 +123,7 @@ export function getAllRoutesForFeed(): FeedItem[] {
       title: 'AI 内容创作用例 — 多模态一站生成',
       path: '/use-cases/content-generation',
       description:
-        '基于智汇 AI 搭建内容创作 Agent:文/图/音/视频多模态生成,统一积分池,一键分发 6 端。',
+        '基于智汇 AI 搭建内容创作 Agent:文/图/音/视频多模态生成,统一智汇值池,一键分发 6 端。',
       category: '用例',
       publishedAt: PUBLISHED_BATCH,
     },

@@ -808,7 +808,7 @@ export function VipScreen() {
         bullets={[
           '畅享全站 VIP 课程与直播',
           '专属客服优先响应',
-          '每月赠送积分,可兑换礼品',
+          '每月赠送智汇值,可兑换好礼',
           '专享会员折扣与活动',
         ]}
         primaryLabel={t('vip.viewNow')}

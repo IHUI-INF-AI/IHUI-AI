@@ -177,7 +177,7 @@ export function SharedDemoScreen() {
             levelName="黄金会员"
             expireDate="2027-07-25T00:00:00.000Z"
             daysRemaining={365}
-            benefits={['专属客服', '每日双倍积分', '课程 8 折', '会员专享', '生日礼遇']}
+            benefits={['专属客服', '每日双倍智汇值', '课程 8 折', '会员专享', '生日礼遇']}
             price={29900}
             colorScheme={resolvedTheme}
             onPurchasePress={() => log.info('vip:purchase')}

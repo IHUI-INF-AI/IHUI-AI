@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, Ban } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { formatDateTimeFields } from '@/lib/format'
 import { Badge } from '@/components/data'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import {
@@ -35,22 +36,12 @@ export function ContractManager() {
   const cancelMutation = useCancelContract()
   const [cancelTarget, setCancelTarget] = React.useState<WechatPayContract | null>(null)
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-
-  const fmt = (input?: string): string => {
-    if (!input) return '-'
-    const d = new Date(input)
-    if (Number.isNaN(d.getTime())) return '-'
-    return dateFmt.format(d)
-  }
+  const fmt = (input?: string): string =>
+    formatDateTimeFields(
+      input,
+      { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+      { locale, timeZone: 'Asia/Shanghai', hour12: false, empty: '-' },
+    )
 
   const chargeStatusText = (status?: WechatPayContract['lastChargeStatus']): string => {
     if (!status) return '-'

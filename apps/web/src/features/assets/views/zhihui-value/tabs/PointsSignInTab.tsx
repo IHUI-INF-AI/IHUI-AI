@@ -9,6 +9,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Calendar, Check, Flame, Gift, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { formatDateTimeFields } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -75,22 +76,14 @@ export function PointsSignInTab({ active }: { active: boolean }) {
     return <AuthGatePrompt message="请先登录后签到并查看记录" />
   }
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
-  const fullFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-  const fmtShort = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
-  const fmtFull = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : fullFmt.format(d)
-  }
+  const fmtShort = (v?: string) =>
+    formatDateTimeFields(v, { month: '2-digit', day: '2-digit' }, { locale, empty: '-' })
+  const fmtFull = (v?: string) =>
+    formatDateTimeFields(
+      v,
+      { year: 'numeric', month: '2-digit', day: '2-digit' },
+      { locale, empty: '-' },
+    )
 
   const today = todayQ.data
   const week = today?.week ?? []

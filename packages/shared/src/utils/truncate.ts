@@ -42,4 +42,26 @@ export function splitGraphemes(text: string): string[] {
   // 回退:按码位切分,至少不会把代理对劈成两半
   return Array.from(text)
 }
+
+export interface TruncateTextOptions {
+  /** 省略号文案,默认 `…`。 */
+  ellipsis?: string
+  /** 省略号是否计入总长度上限,默认 false(先截到 max 再追加省略号)。 */
+  reserveEllipsis?: boolean
+  /** 是否先把连续空白折叠为单个空格并去掉首尾空白。 */
+  collapseWhitespace?: boolean
+}
+
+/**
+ * 面向展示的文本截断统一出口:按字素簇计数,不劈开 emoji / 代理对。
+ * 支持按需折叠空白、追加省略号、把省略号长度计入上限。
+ */
+export function truncateText(text: string, max: number, options: TruncateTextOptions = {}): string {
+  const { ellipsis = '…', reserveEllipsis = false, collapseWhitespace = false } = options
+  const normalized = collapseWhitespace ? text.replace(/\s+/g, ' ').trim() : text
+  const total = graphemeLength(normalized)
+  if (total <= max) return normalized
+  const limit = reserveEllipsis ? Math.max(0, max - graphemeLength(ellipsis)) : max
+  return `${truncateByGrapheme(normalized, limit)}${ellipsis}`
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

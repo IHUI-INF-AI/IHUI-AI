@@ -147,7 +147,7 @@ export default function ManualAgentPage() {
           </ol>
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
-            <strong>免费 Agent</strong>:直接使用,消耗你的积分。
+            <strong>免费 Agent</strong>:直接使用,消耗你的智汇值。
             <strong>付费 Agent</strong>:作者定价(如 ¥9.9/月),购买后无限次使用。
           </p>
         </div>
