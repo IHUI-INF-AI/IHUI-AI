@@ -22,7 +22,6 @@
  */
 
 import * as React from 'react'
-import Script from 'next/script'
 
 export interface TurnstileWidgetProps {
   /** 验证通过回调，接收 Turnstile token */
@@ -75,6 +74,73 @@ function readTurnstileApi(): TurnstileApi | null {
   const api = (window as TurnstileHost).turnstile
   if (!api || typeof api.render !== 'function' || typeof api.remove !== 'function') return null
   return api as TurnstileApi
+}
+
+/* -------------------------------------------------------------------------- */
+/* api.js 单例加载器（2026-12-20 根因修复）                                     */
+/* -------------------------------------------------------------------------- */
+
+const TURNSTILE_SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+
+/**
+ * 模块级单例加载：跨组件实例、跨重挂共享同一个 Promise。
+ *
+ * 2026-12-20 实测根因（<1024px 视口登录弹窗里人机验证组件永不渲染 → 密码登录恒 403）：
+ * 旧实现用 next/script 的 onReady 把 sdkReady 置真。next/script（见 next/dist/client/script.js）
+ * 的 onReady 只在「第一个创建 script 的那个实例」的 load 回调里调一次；脚本还在加载途中组件被
+ * 卸载重挂时（LoginDialog 的 useIsMobile 首帧 false → layout effect 翻转 true，桌面/移动两棵
+ * 子树整体换掉；弹窗关闭重开、登录/注册/找回切换同理），新实例走 ScriptCache 分支只挂 onLoad，
+ * onReady 永远不会触发 ⇒ sdkReady 恒 false ⇒ widget 永不 render ⇒ 弹窗里空一块、没有 token。
+ * 现在谁挂载都 await 同一个 promise：加载完成后每个在位实例各自置 sdkReady，重挂多少次都成立。
+ * 失败时清空单例并在下次挂载重试。
+ */
+let turnstileScriptPromise: Promise<void> | null = null
+
+export function ensureTurnstileScript(): Promise<void> {
+  if (readTurnstileApi()) return Promise.resolve()
+  if (turnstileScriptPromise) return turnstileScriptPromise
+
+  const promise = new Promise<void>((resolve, reject) => {
+    if (typeof document === 'undefined') {
+      reject(new Error('turnstile loader requires DOM'))
+      return
+    }
+    const el = document.createElement('script')
+    el.src = TURNSTILE_SCRIPT_SRC
+    el.async = true
+    el.defer = true
+    el.setAttribute('data-ihui-turnstile-script', '1')
+    const cleanup = (): void => {
+      el.removeEventListener('load', handleLoad)
+      el.removeEventListener('error', handleError)
+    }
+    const handleLoad = (): void => {
+      cleanup()
+      if (readTurnstileApi()) resolve()
+      else reject(new Error('turnstile api unavailable after script load'))
+    }
+    const handleError = (): void => {
+      cleanup()
+      // 坏脚本不留场：下一次挂载会重新建一枚新标签再试
+      el.remove()
+      reject(new Error('turnstile script failed to load'))
+    }
+    el.addEventListener('load', handleLoad)
+    el.addEventListener('error', handleError)
+    document.head.appendChild(el)
+  })
+
+  turnstileScriptPromise = promise
+  // 失败后允许后续挂载重新加载（避免把一次网络抖动钉死成永久不可用）
+  void promise.catch(() => {
+    if (turnstileScriptPromise === promise) turnstileScriptPromise = null
+  })
+  return promise
+}
+
+/** 仅供测试：清空模块级加载单例。 */
+export function __resetTurnstileScriptLoaderForTests(): void {
+  turnstileScriptPromise = null
 }
 
 /* -------------------------------------------------------------------------- */
@@ -146,11 +212,27 @@ export function TurnstileWidget({
     }
   }, [siteKey])
 
-  // api.js 可能在本组件挂载前就已加载完成（同页多个 widget / WebView 内二次进入）:
-  // 先认现成的 window.turnstile，onReady 只作补位。
+  // 挂载即确保 api.js 就绪（单例加载器：已加载 / 正在加载 / 加载途中重挂 都能拿到结果）
   React.useEffect(() => {
     if (!siteKey) return
-    if (readTurnstileApi()) setSdkReady(true)
+    if (readTurnstileApi()) {
+      setSdkReady(true)
+      return
+    }
+    let alive = true
+    ensureTurnstileScript().then(
+      () => {
+        if (!alive) return
+        setLoadError(false)
+        setSdkReady(true)
+      },
+      () => {
+        if (alive) setLoadError(true)
+      },
+    )
+    return () => {
+      alive = false
+    }
   }, [siteKey])
 
   React.useEffect(() => {
@@ -183,16 +265,6 @@ export function TurnstileWidget({
 
   return (
     <>
-      <Script
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        strategy="afterInteractive"
-        async
-        defer
-        onReady={() => {
-          if (readTurnstileApi()) setSdkReady(true)
-        }}
-        onError={() => setLoadError(true)}
-      />
       {loadError ? (
         <div
           className="rounded-md bg-amber-50 px-3 py-2 text-label leading-relaxed text-amber-700"
