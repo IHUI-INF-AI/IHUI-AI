@@ -5,7 +5,7 @@
 
 // stroke-exempt-file: PPTX 演示文稿形状原始描边(还原演示文件数据,非宿主 UI 描边)
 
-import JSZip from 'jszip'
+import type JSZip from 'jszip'
 import { imageMimeOfFile } from '@ihui/shared/utils'
 
 export const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'

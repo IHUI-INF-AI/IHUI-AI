@@ -7,7 +7,7 @@ import * as React from 'react'
 import { OFFICE_RENDER_EXTS } from '@/lib/file-preview-kind'
 import { type AiReviewBlock } from '@/lib/document-annotations'
 import { PREVIEW_SOURCE_MAX_CHARS, type PreviewSourceAvailability, type PreviewSourceText as SourceTextValue } from './preview-view-switch'
-import * as XlsxTypes from 'xlsx'
+import type * as XlsxTypes from 'xlsx'
 
 /** 超过该体积不自动加载,等用户点"加载预览"(默认 10MB)。 */
 export const OFFICE_LAZY_THRESHOLD = 10 * 1024 * 1024
