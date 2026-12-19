@@ -8,8 +8,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PIL import Image, ImageDraw
+
 from app.services.news_ingestor import (
     NEWS_SOURCE_MARKER,
+    _load_font,
+    _wrap_text,
     build_content_html,
     classify_category,
     extract_og_image_from_html,
@@ -82,6 +86,23 @@ def test_extract_og_image_from_html_and_url_safety():
     assert not is_fetchable_url("http://192.168.1.2/x.png")
     assert not is_fetchable_url("file:///etc/passwd")
     assert is_fetchable_url("https://cdn.example.com/x.png")
+
+
+def test_wrap_text_keeps_english_words_whole():
+    canvas = Image.new("RGB", (960, 540))
+    draw = ImageDraw.Draw(canvas)
+    font = _load_font(52, bold=True)
+    lines = _wrap_text(
+        draw,
+        "Jan Leike 转发 Neel Nanda 从 Google 辞职：AI 发展过快，需放缓开发、加快安全",
+        font,
+        max_width=820,
+        max_lines=3,
+    )
+    joined = "".join(line.replace(" ", "") for line in lines)
+    assert "Google" in joined
+    assert all("G" != line[-1:] for line in lines)
+    assert all(draw.textlength(line, font=font) <= 820 for line in lines)
 
 
 def test_generate_branded_cover_writes_jpeg(tmp_path: Path, monkeypatch):
