@@ -839,6 +839,15 @@ class OpenAICompatLLM:
                     )
             except Exception as exc:  # noqa: BLE001 - 供給故障要留痕,不吞
                 self.last_error = f"{type(exc).__name__}: {exc}"
+                # 2026-12-20:号池网关进程热重启时本地端口会短暂拒连;
+                # 仅对连接类瞬时故障重试,读超时不重试(避免成倍拖长回合)。
+                transient_connect = isinstance(
+                    exc,
+                    (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError),
+                )
+                if transient_connect and attempt < self.attempts - 1:
+                    await asyncio.sleep(3 * (attempt + 1))
+                    continue
                 raise
             if response.status_code == 200:
                 self.last_error = ""

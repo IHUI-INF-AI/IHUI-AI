@@ -247,7 +247,11 @@ from .multi_action_guard import (
     tweet_args_from_goal,
     twitter_credentials_from_text,
 )
-from .precondition_repair import build_precondition_nudge, error_text_of
+from .precondition_repair import (
+    build_path_not_found_nudge,
+    build_precondition_nudge,
+    error_text_of,
+)
 from .task_contract import (
     build_contract_nudge,
     build_domain_action_nudge,
@@ -3710,6 +3714,8 @@ class AgentLoopV2:
         self._evidence_gap_nudges: int = 0
         # 前置条件修复提示(2026-12-13):同一 (工具, 报错签名) 只提一次。
         self._precondition_nudged: set[tuple[str, str]] = set()
+        # 路径不存在纠偏提示(2026-12-20):同一 (工具, 报错签名) 只提一次。
+        self._path_not_found_nudged: set[tuple[str, str]] = set()
         self._write_attempts: dict[str, int] = {}
         # 续步守卫(2026-12-08):历史里已有真实工具结果、本回合却只用文本续答时补步。
         # 既有四道守卫都要求"本轮零动作"或"写任务/多动作目标",跨回合这一档落在射程外
@@ -4298,6 +4304,7 @@ class AgentLoopV2:
         self._write_state_epoch = 0
         self._write_state_epoch_dirty = False
         self._precondition_nudged = set()
+        self._path_not_found_nudged = set()
         self._write_attempts = {}
         self._multi_action_nudges = 0
         self._directory_removal_nudges = 0
@@ -12707,6 +12714,25 @@ class AgentLoopV2:
                         messages.append({"role": "user", "content": _pc_note})
                 except Exception as _pc_err:  # noqa: BLE001 - 提示失败不阻塞主链路
                     logger.warning("前置条件修复提示注入失败(跳过): %s", _pc_err)
+                # 2026-12-20 路径不存在纠偏提示:模型把目录名拼错被工具拒绝后,
+                # 常直接新建近名目录把错别字固化(Trae base_2 实测);先提醒列目录
+                # 核对准确名称,不自动改参数、不拦截原调用。
+                try:
+                    _pn_failed = [
+                        (tr.name, error_text_of(tr.result) or str(tr.error or ""))
+                        for tr in tool_results
+                        if not self._tool_result_succeeded(tr)
+                    ]
+                    _pn_note, _pn_keys = build_path_not_found_nudge(
+                        _pn_failed,
+                        self._tools,
+                        already=self._path_not_found_nudged,
+                    )
+                    if _pn_note:
+                        self._path_not_found_nudged.update(_pn_keys)
+                        messages.append({"role": "user", "content": _pn_note})
+                except Exception as _pn_err:  # noqa: BLE001 - 提示失败不阻塞主链路
+                    logger.warning("路径不存在纠偏提示注入失败(跳过): %s", _pn_err)
                 # 2026-12-14 动作覆盖前置提示:只在本回合预算只剩最后 2 轮时介入。
                 # 每批工具都提示会打断正常多步流程(BFCL base_5 由 4/4 掉到 1/4);
                 # 收尾分支已有同一判据,这里只救“模型还在反复 cd、马上要把预算

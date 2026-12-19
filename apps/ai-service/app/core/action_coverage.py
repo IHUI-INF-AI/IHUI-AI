@@ -113,11 +113,42 @@ _ACTION_SPECS: Final[tuple[ActionSpec, ...]] = (
         ("post", "tweet", "发布", "发推"),
         frozenset({"post_tweet", "post", "publish", "tweet"}),
     ),
+    # 2026-12-20 补:base_171 实测用户说 "Logging in as USR001 ... peruse my
+    # recent messages to ensure the communique was transmitted"。模型只调
+    # message_login 就结束,漏 send_message 与 view_messages_sent。
+    ActionSpec(
+        "view_sent",
+        "查看已发送消息",
+        (
+            "view sent messages",
+            "view messages sent",
+            "view my sent messages",
+            "view my recent messages",
+            "check sent messages",
+            "peruse my recent messages",
+            "peruse my sent messages",
+            "查看已发送消息",
+            "查看发送记录",
+            "已发送消息",
+        ),
+        frozenset({"view_messages_sent", "get_sent_messages", "list_sent_messages"}),
+    ),
     ActionSpec(
         "login",
         "登录",
-        ("login", "sign in", "登录", "登入"),
-        frozenset({"authenticate", "login", "sign_in"}),
+        ("login", "log in", "logging in", "log into", "sign in", "登录", "登入"),
+        frozenset(
+            {
+                "authenticate",
+                "login",
+                "sign_in",
+                "message_login",
+                "ticket_login",
+                "trading_login",
+                "authenticate_twitter",
+                "authenticate_travel",
+            }
+        ),
     ),
     ActionSpec(
         "cd",

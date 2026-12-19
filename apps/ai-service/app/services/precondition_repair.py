@@ -134,4 +134,102 @@ def build_precondition_nudge(
     if not notes:
         return None, []
     return "\n".join(notes), new_keys
+
+
+# ── 路径不存在纠偏提示（2026-12-20）──────────────────────────────────────────
+# 实测 Trae / BFCL multi_turn_base_2：模型把 documents 拼成 document，cd 报
+# No such file or directory 后不去列目录，反而 mkdir('document') 把错别字固化
+# 成新目录，后续状态与标准答案永久分叉。做法是在路径不存在的失败回执后补一条
+# 一次性提示：先列目录核对准确名称，不要凭猜测新建同名/近名路径。
+_PATH_NOT_FOUND_CUES = (
+    "no such file or directory",
+    "no such file",
+    "no such directory",
+    "cannot find the path",
+    "path not found",
+    "file not found",
+    "directory not found",
+    "folder not found",
+    "does not exist",
+    "路径不存在",
+    "目录不存在",
+    "文件不存在",
+)
+
+_MUTATING_TOOL_PREFIXES = (
+    "mkdir",
+    "touch",
+    "write",
+    "create",
+    "delete",
+    "remove",
+    "edit",
+    "move",
+    "rename",
+)
+
+_LIST_TOOL_NAMES = frozenset(
+    {"ls", "dir", "list", "list_dir", "list_directory", "list_files", "listdir", "find", "find_files", "search_files", "glob"}
+)
+
+_LIST_DESC_HINTS = ("list", "directory", "folder", "contents", "search", "find", "files")
+
+
+def build_path_not_found_nudge(
+    failed: list[tuple[str, str]],
+    tools: dict[str, Any],
+    *,
+    already: set[tuple[str, str]],
+) -> tuple[str | None, list[tuple[str, str]]]:
+    """failed = [(tool_name, error_text)]；返回 (提示文本, 新增去重键)。"""
+    if not failed:
+        return None, []
+
+    notes: list[str] = []
+    new_keys: list[tuple[str, str]] = []
+    for tool_name, error in failed:
+        if len(new_keys) >= _MAX_NUDGES:
+            break
+        low = error.lower()
+        if not any(cue in low for cue in _PATH_NOT_FOUND_CUES):
+            continue
+        key = (tool_name, low[:60])
+        if key in already or key in set(new_keys):
+            continue
+        best_list = ""
+        best_score = 0
+        for name, td in (tools or {}).items():
+            if name == tool_name:
+                continue
+            lower_name = name.lower()
+            if lower_name.startswith(_MUTATING_TOOL_PREFIXES):
+                continue
+            desc = str(getattr(td, "description", "") or "")
+            hay = f"{lower_name} {desc}".lower()
+            score = 0
+            if lower_name in _LIST_TOOL_NAMES:
+                score += 8
+            score += sum(1 for hint in _LIST_DESC_HINTS if hint in hay)
+            if score > best_score:
+                best_list, best_score = name, score
+        if best_list and best_score >= 2:
+            hint = (
+                f"下一步必须立即调用 `{best_list}` 查看当前/父目录里已有的准确名称；"
+                "如果存在拼写相近的已有名称，就改用那个准确名称重试"
+            )
+        else:
+            hint = (
+                "下一步必须立即调用列目录/搜索工具查看当前/父目录里已有的准确名称"
+                "（如 `ls` / `find`）；如果存在拼写相近的已有名称，就改用那个准确名称重试"
+            )
+        notes.append(
+            f"上一步 `{tool_name}` 报路径不存在：{error[:120]}。"
+            f"不要凭猜测直接新建同名或只差一两个字母的目录/文件，也不要先向用户提问；{hint}，"
+            "确认确实不存在再创建。"
+        )
+        new_keys.append(key)
+
+    if not notes:
+        return None, []
+    return "\n".join(notes), new_keys
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

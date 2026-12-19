@@ -118,4 +118,31 @@ def test_plain_parallel_phrase_is_not_delegate() -> None:
     """普通语境的“并行”不能算派活:关键词只认组合词。"""
     assert "delegate" not in _kinds("这两个任务可以并行下载,注意带宽。")
     assert "delegate" not in _kinds("Use parallel tool calls to read two files.")
+
+
+def test_base171_login_send_and_view_sent_actions() -> None:
+    goal = (
+        "Switching gears, could you draft a quick note to my travel agent "
+        "(id: 'travel_agent') expressing gratitude for their efficient handling "
+        "of this booking? Logging in as USR001 Your message should be 'Thank you "
+        "for your efficient handling of my booking to Beijing.' Once done, peruse "
+        "my recent messages to ensure the communique was transmitted without a hitch."
+    )
+    kinds = _kinds(goal)
+    assert {"login", "send", "view_sent"} <= kinds
+    assert [spec.kind for spec in missing_actions(goal, {"message_login"})] == [
+        "send",
+        "view_sent",
+    ]
+    assert missing_actions(
+        goal, {"message_login", "send_message"}
+    ) == [spec for spec in extract_requested_actions(goal) if spec.kind == "view_sent"]
+
+
+def test_message_login_variants_covered_but_status_probe_is_not_login() -> None:
+    assert missing_actions("Please log in and send the message.", {"message_login"}) == [
+        spec for spec in extract_requested_actions("Please log in and send the message.")
+        if spec.kind == "send"
+    ]
+    assert "login" not in _kinds("Check message_get_login_status is logged in, then send it.")
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

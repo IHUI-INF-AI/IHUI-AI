@@ -1234,3 +1234,21 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   - Raccoon 单题冒烟已真实跑通：耗时 59.7s，模型实际发出 2 次 `search_engine_query` 并拿到 JSON 工具结果，最终答「钟睒睒」而期望 `Zhang Yiming`，判 FAIL。链路、工具调用与判分均真实，不是假空回复。
   - 检索后端现测：DuckDuckGo 直连 12s 超时；Bing RSS 对英文查询被本地化为单词释义/词典页（加 `mkt/setlang/cc/ensearch` 参数仍无效）；头条返回中文榜单文章（把 2025 年 11 月榜单的钟睒睒当成答案，未命中 2025 年 4 月 Forbes 口径）；百度/360 页面受反爬或压缩影响难以稳定解析。**结论：Agentic web_search 当前瓶颈是零成本检索源质量，程序侧调用链已修复；尚无有效全量 Agentic 分数。**
 - **⑤ 收尾约束**：临时探针脚本与输出（`tmp_pool_probe.py`、`tmp_search_probe.py`、`tmp_bing_probe.py`、`tmp_engine_probe.py`、`tmp_cn_engine_probe.py`、`.tmp/*probe*`、`.tmp/agentic-smoke-*.json` 等）不提交；提交后按精确 pathspec 同步 GitHub/Gitee 双远端并逐 sha 复核。
+
+## 13.37 Trae 非 WorkBuddy 号池实测、路径纠偏与评测稳定性加固（2026-12-20 03:33 现读）
+
+- **① 8802 瞬断不是模型 0 分**：03:04:21 并发会话的 dev-stack API（`node --import tsx src/index.ts`，PID 19464）重新占用 8802 并重启，评测端出现 `ConnectError: All connection attempts failed`；改用稳定直连网关 `http://127.0.0.1:8805/v1`（PID 13028，12-19 15:14:43 启动）后 Trae 真实 tool_calls 恢复。
+- **② Trae 真实读数（模型 `trae/Doubao-Seed-2.1-Pro`，`--max-iterations 8`）**：
+  - `fc-bench/bfcl-data/full200/trae-base0134-20261220.json`（concurrency=2，4 题）：base0 3/4（turn3 读超时记 infra）、base1 2/4（2 回合 infra）、base3 0/2（turn0 300s 超时记 infra）、base4 2/3（有效；第 3 回合 `post_tweet` 顺序写成 `Initial report content Unsorted data More unsorted data`，truth 为 `Initial report content More unsorted data Unsorted data`，`multi_turn:instance_state_mismatch`）。合计 turnsPass 7/13=53.85%，infraTurns=5，effectiveItems=1（仅 base4），effectiveTurns=8、effectivePassed=2、effectiveFull=0。
+  - `fc-bench/bfcl-data/full200/trae-base2-20261220.json`（覆盖旧 ConnectError 无效报告，真实基线）：0/5、infra=0、有效整题 1 条。turn0 用户说 “Go into document folder”，模型 `cd('document')` 报不存在后未调 `ls`，反而 `touch TeamNotes.txt` 并 `mkdir('document')`/再次 cd/touch，把拼写错误固化成新目录（真实目录名为 `documents`）。
+  - `fc-bench/bfcl-data/full200/trae-base01-20261220.json`（8805，concurrency=2，507.6s）：base0 1/4、base1 1/4，但 infraTurns=6（两题首回合后各有 3 次 300s 读超时/空回合），effectiveItems=0，不计有效分。
+  - **有效样本合并**：仅 base2（0/5）与 base4（2/3）为有效整题，effective 整题 0/2=0%，有效回合 2/8=25.0%；不把 infra 回合算进模型分，也不把零星通过说成全量能力。
+- **③ 路径不存在纠偏护栏（`precondition_repair.py` + `agent_loop_v2.py`）**：
+  - 新增 `build_path_not_found_nudge`：识别 `no such file/directory`、`cannot find the path`、`does not exist`、`路径不存在` 等错误，从可用工具中优先选 `ls/find/list_dir/...`（排除 mkdir/touch/write 等写工具），在工具结果回灌后注入一次 user 提示：下一步必须立即调用 `ls` 查看已有准确名称，存在拼写相近的已有名称就改用准确名重试；不要凭猜测新建同名/近名目录或文件，不要先向用户提问。去重键 `(tool_name, error[:60])`，整轮最多 3 条，状态 `_path_not_found_nudged` 在构造/`_reset_run_state` 重置。
+  - 探针实测：护栏消息进入请求后 Trae 返回 HTTP 200 且 `tool_calls=[ls]`（参数 `{}` 或 `{"a":false}`）。
+  - 完整 AgentLoop 复跑 base2：`trae-base2-guard2-20261220.json`（强化提示后）仍 0/5、infra=0、耗时 186.1s；模型从原先误 `mkdir('document')` 改为停止误建、反复文字解释/要求确认，耗尽 8 轮工具预算后收尾。护栏可保留作防误建安全网，但**不宣称提分**；后续可评估由程序自动执行 `ls` 并把真实目录列表回灌上下文，而非仅提示模型（尚未实施）。
+- **④ 动作覆盖与评测客户端加固**：
+  - `apps/ai-service/app/core/action_coverage.py`：`login` 动作族补齐 `log in / logging in / log into` 关键词与 `message_login / ticket_login / trading_login / authenticate_twitter / authenticate_travel`；新增 `view_sent` 动作族（`view sent messages / view messages sent / peruse my recent messages / 查看已发送消息 / 已发送消息`，对应工具 `view_messages_sent / get_sent_messages / list_sent_messages`），覆盖 base171 turn2 漏发消息/查已发送两动作。
+  - `fc-bench/enterprise/agentloop_multiturn_bench.py` 的 `OpenAICompatLLM.__call__`：捕获 `httpx.ConnectError / ConnectTimeout / RemoteProtocolError` 时在 attempts 内按 `3s*(attempt+1)` 退避重试，读超时不重试，抵御网关重启造成的连接瞬断。
+  - 回归测试：`pytest apps/ai-service/tests/test_precondition_repair.py apps/ai-service/tests/test_action_coverage.py -p no:cacheprovider -q` 现读 **27 passed in 65.27s**（含真实 `AgentLoopV2 + mock LLM` 集成测试，确认 `cd` 失败后路径提示注入且随后可调用 `ls`）。
+- **⑤ 边界与遗留**：Trae 在 8805 并发 2 下仍高比例 300s 读超时/空回合，需要更低并发或更稳的号池供给；Agentic web_search 100 题与 memory 155×3 尚无有效全量分数，零成本检索源质量瓶颈未改；Trae 4 个新小写模型被数据库定价准入触发器拦截，Minimax/Zcode/Codex 三类上游不可取的问题仍在 §13.36 记录中。
