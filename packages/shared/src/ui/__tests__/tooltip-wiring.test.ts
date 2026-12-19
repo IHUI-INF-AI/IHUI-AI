@@ -412,10 +412,16 @@ function motionWiringProblems(webSrc: string, rnSrc: string): string[] {
   const out: string[] = []
   if (!/\[&\.animate-in\.animate-in\]:\[animation-duration:200ms\]/.test(web))
     out.push('web 壳未用抬高特异度的 [animation-duration:200ms] 压过 tw-animate 默认 150ms')
+  if (!/\[&\.animate-out\.animate-out\]:\[animation-duration:200ms\]/.test(web))
+    out.push('web 壳退场仍落 tw-animate 默认 150ms(进场 200ms/退场 150ms 不对称)')
   if (
     !/\[&\.animate-in\.animate-in\]:\[animation-timing-function:var\(--ease-unified\)\]/.test(web)
   )
-    out.push('web 壳未把 animation-timing-function 落到项目统一 --ease-unified')
+    out.push('web 壳未把进场 animation-timing-function 落到项目统一 --ease-unified')
+  if (
+    !/\[&\.animate-out\.animate-out\]:\[animation-timing-function:var\(--ease-unified\)\]/.test(web)
+  )
+    out.push('web 壳未把退场 animation-timing-function 落到项目统一 --ease-unified')
   if (/duration-\(--duration-unified\)/.test(web))
     out.push('web 壳回潮到 duration-(--duration-unified)(对 animation-duration 无效)')
   if (
@@ -440,6 +446,12 @@ describe('⑦ 统一动效落地', () => {
       '[&.animate-in.animate-in]:[animation-duration:200ms]',
       'duration-(--duration-unified)',
     )
+    expect(dirty).not.toBe(WEB_SRC)
+    expect(motionWiringProblems(dirty, RN_SRC).length).toBeGreaterThan(0)
+  })
+
+  it('本锁有牙:web 只统一进场、退场退回默认 150ms ⇒ 判据必须红', () => {
+    const dirty = WEB_SRC.replace('[&.animate-out.animate-out]:[animation-duration:200ms]', '')
     expect(dirty).not.toBe(WEB_SRC)
     expect(motionWiringProblems(dirty, RN_SRC).length).toBeGreaterThan(0)
   })

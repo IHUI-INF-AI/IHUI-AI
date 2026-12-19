@@ -86,7 +86,7 @@ const MOTION_TRAVEL_CLASS: Record<number, string> = {
 }
 const MOTION_ANIMATION_CLASS: Record<number, string> = {
   [TOOLTIP_MOTION_DURATION_MS]:
-    '[&.animate-in.animate-in]:[animation-duration:200ms] [&.animate-in.animate-in]:[animation-timing-function:var(--ease-unified)]',
+    '[&.animate-in.animate-in]:[animation-duration:200ms] [&.animate-in.animate-in]:[animation-timing-function:var(--ease-unified)] [&.animate-out.animate-out]:[animation-duration:200ms] [&.animate-out.animate-out]:[animation-timing-function:var(--ease-unified)]',
 }
 const MOTION_HOVER_DURATION_CLASS: Record<number, string> = {
   [TOOLTIP_MOTION_DURATION_MS]: 'duration-200',
