@@ -20,7 +20,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const BUNDLE_DIR = join(HERE, 'public-edge', 'js-bundles')
 const MANIFEST = join(BUNDLE_DIR, 'manifest.json')
 const LOCK = join(BUNDLE_DIR, '.bundle-watch.lock')
-const BUILDER = join(HERE, '_r24_build_js.mjs')
+const BUILDER = join(HERE, 'build-edge-js-bundles.mjs')
 const CSS_DIR = join(HERE, 'public-edge', 'css-bundles')
 const CSS_MANIFEST = join(CSS_DIR, 'manifest.json')
 const CSS_BUILDER = join(HERE, '_r24_build_css.mjs')
@@ -172,7 +172,7 @@ async function main() {
     log(`restart code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
     try {
       const next = JSON.parse(readFileSync(MANIFEST, 'utf8'))
-      log(`new manifest builtAt=${next.builtAt} core=${next.core} homeApp=${next.routes['/']?.app}`)
+      log(`new manifest builtAt=${next.builtAt} core=${next.core} homeHead=${next.routes['/']?.head} homeTail=${next.routes['/']?.tail} homeExtra=${next.routes['/']?.extra}`)
     } catch {}
   } finally {
     releaseLock()
