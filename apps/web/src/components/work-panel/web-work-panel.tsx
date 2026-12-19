@@ -137,6 +137,7 @@ import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
 import { DockSettingsModal } from './dock-settings-modal'
 import { DockLibraryModal } from './dock-library-modal'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
+import { useDockMenuFocus } from './use-dock-menu-focus'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { formatBytes, formatDurationShort as formatDuration } from '@/lib/format'
 import {
@@ -222,9 +223,10 @@ function DockMenuItem({
     <button
       type="button"
       role="menuitem"
+      tabIndex={-1}
       disabled={disabled}
       onClick={onClick}
-      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
+      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted focus-visible:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-40"
     >
       <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">{icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -1098,8 +1100,14 @@ export function WebWorkPanel() {
   const [permissionData, setPermissionData] = React.useState<DockedBrowserPermissions | null>(null)
   const downloadsPanelRef = React.useRef<HTMLDivElement>(null)
   const permissionsPanelRef = React.useRef<HTMLDivElement>(null)
+  const pageToolsMenuRef = React.useRef<HTMLDivElement>(null)
+  const tabMenuRef = React.useRef<HTMLDivElement>(null)
   useDockDialogFocus(downloadsPanelRef, downloadsOpen)
   useDockDialogFocus(permissionsPanelRef, permissionsOpen)
+  useDockMenuFocus(pageToolsMenuRef, isDockedMode && pageToolsMenu !== null, () =>
+    setPageToolsMenu(null),
+  )
+  useDockMenuFocus(tabMenuRef, tabMenu !== null, () => setTabMenu(null))
   const permissionPromptOpen = permissionRequests.length > 0
   const modalOpen =
     downloadsOpen ||
@@ -3444,6 +3452,7 @@ export function WebWorkPanel() {
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭页面工具菜单 */}
           <div className="absolute inset-0 z-[1390]" onMouseDown={() => setPageToolsMenu(null)} />
           <div
+            ref={pageToolsMenuRef}
             role="menu"
             aria-label={tr('pageTools')}
             data-testid="dock-page-tools-menu"
@@ -3525,6 +3534,7 @@ export function WebWorkPanel() {
             }}
           />
           <div
+            ref={tabMenuRef}
             role="menu"
             aria-label={tr('browserTab')}
             data-testid="dock-tab-context-menu"
