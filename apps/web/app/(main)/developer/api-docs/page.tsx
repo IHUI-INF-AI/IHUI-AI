@@ -11,6 +11,7 @@ import { Code, Loader2, Copy, Rocket, KeyRound, Zap, Coins } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
@@ -171,11 +172,10 @@ export default function ApiDocsPage() {
     if (!selectedId && allEndpoints.length > 0) setSelectedId(allEndpoints[0]?.id ?? null)
   }, [allEndpoints, selectedId])
 
-  function copyPath(path: string) {
-    navigator.clipboard?.writeText(path).then(
-      () => toast.success(t('toastCopied')),
-      () => toast.error(t('toastCopyFailed')),
-    )
+  async function copyPath(path: string) {
+    const ok = await copyTextToClipboard(path)
+    if (ok) toast.success(t('toastCopied'))
+    else toast.error(t('toastCopyFailed'))
   }
 
   return (

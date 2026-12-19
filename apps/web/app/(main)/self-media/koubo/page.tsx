@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Mic, CheckCircle2, XCircle, History, Copy, Check } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -175,13 +176,10 @@ export default function KouboPage() {
   }
 
   const copyArticle = async (idx: number, content: string) => {
-    try {
-      await navigator.clipboard.writeText(content)
-      setCopiedIdx(idx)
-      setTimeout(() => setCopiedIdx(null), 1500)
-    } catch {
-      // 静默失败(浏览器拒绝 clipboard 权限)
-    }
+    const ok = await copyTextToClipboard(content)
+    if (!ok) return
+    setCopiedIdx(idx)
+    setTimeout(() => setCopiedIdx(null), 1500)
   }
 
   const downloadAllArticles = () => {

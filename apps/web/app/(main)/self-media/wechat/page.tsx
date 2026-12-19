@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Tooltip } from '@/components/feedback'
 import {
   Card,
@@ -110,13 +111,10 @@ export default function WechatPage() {
 
   const copyMd = async () => {
     if (!mdContent) return
-    try {
-      await navigator.clipboard.writeText(mdContent)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // 静默失败(浏览器拒绝 clipboard 权限)
-    }
+    const ok = await copyTextToClipboard(mdContent)
+    if (!ok) return
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   const downloadMd = () => {
