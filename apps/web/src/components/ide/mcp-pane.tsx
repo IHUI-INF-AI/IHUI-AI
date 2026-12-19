@@ -11,6 +11,7 @@
  * 布局:左侧 5 个垂直分类 tab + 右侧(列表 + 详情/调用 + 结果区)。
  * 数据懒加载:切换 tab 时加载对应列表,刷新按钮强制重载当前 tab。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -76,7 +77,6 @@ interface SchemaField {
   required: boolean
   type?: string
 }
-
 
 function extractSchemaFields(schema: unknown): SchemaField[] {
   if (!isRecord(schema)) return []
@@ -372,29 +372,24 @@ async function callTabItem(
   switch (tab) {
     case 'tools': {
       const r = await callMCPTool(item.key, args)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     }
     case 'resources': {
       const r = await readMCPResource(item.key)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     }
     case 'prompts': {
       const r = await invokeMCPPrompt(item.key, args)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     }
     case 'skills': {
       const r = await executeSkill(item.key, args)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     }
     case 'slash': {
       const argList = typeof args.args === 'string' ? parseSlashArgs(args.args) : []
       const r = await executeSlashCommand(item.key, argList)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     }
   }
 }

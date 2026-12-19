@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -48,8 +49,7 @@ export default function MemberAddressesPage() {
   const saveMut = useMutation({
     mutationFn: async (input: AddressInput) => {
       const res = editId ? await updateAddress(editId, input) : await createAddress(input)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['member', 'addresses'] })
@@ -60,16 +60,14 @@ export default function MemberAddressesPage() {
   const delMut = useMutation({
     mutationFn: async (id: string) => {
       const res = await deleteAddress(id)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', 'addresses'] }),
   })
   const defaultMut = useMutation({
     mutationFn: async (id: string) => {
       const res = await setDefaultAddress(id)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', 'addresses'] }),
   })

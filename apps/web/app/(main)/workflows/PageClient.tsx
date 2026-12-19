@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -52,8 +53,7 @@ export default function WorkflowsPageClient() {
         triggerType: form.triggerType,
         steps,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       qc.invalidateQueries({ queryKey: ['workflows'] })

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, RefreshCw, ShieldOff, Undo2 } from 'lucide-react'
@@ -86,8 +87,7 @@ export default function GenAppReportsPage() {
           body: JSON.stringify({ action: input.action, note: input.note }),
         },
       )
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: (result) => {
       toast.success(result.action === 'takedown' ? '已强制下架' : '已驳回举报')

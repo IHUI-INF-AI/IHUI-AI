@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -94,7 +95,10 @@ interface BatchToggleResp {
   failed: number
 }
 
-const STRATEGY_KEYS: Record<Strategy, 'strategyWeight' | 'strategyRoundRobin' | 'strategyLeastLatency'> = {
+const STRATEGY_KEYS: Record<
+  Strategy,
+  'strategyWeight' | 'strategyRoundRobin' | 'strategyLeastLatency'
+> = {
   weight: 'strategyWeight',
   'round-robin': 'strategyRoundRobin',
   'least-latency': 'strategyLeastLatency',
@@ -189,8 +193,7 @@ export default function AdminRelayChannelsPage() {
         headers: vars.body ? { 'Content-Type': 'application/json' } : undefined,
         body: vars.body ? JSON.stringify(vars.body) : undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (_d, vars) => {
       const isGroup = !vars.url.includes('/members')
@@ -251,8 +254,7 @@ export default function AdminRelayChannelsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(vars),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d, vars) => {
       if (d.failed > 0) {
@@ -285,7 +287,8 @@ export default function AdminRelayChannelsPage() {
       return { fulfilled, rejected }
     },
     onSuccess: (d) => {
-      if (d.rejected > 0) toast.warning(t('batchDeletedPartial', { deleted: d.fulfilled, failed: d.rejected }))
+      if (d.rejected > 0)
+        toast.warning(t('batchDeletedPartial', { deleted: d.fulfilled, failed: d.rejected }))
       else toast.success(t('batchDeleted', { deleted: d.fulfilled }))
       setSelected(new Set())
       invalidate()
@@ -304,8 +307,7 @@ export default function AdminRelayChannelsPage() {
           body: JSON.stringify({ model: vars.model, prompt: vars.prompt }),
         },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       setTestResult(d)
@@ -455,7 +457,9 @@ export default function AdminRelayChannelsPage() {
             {selected.size > 0 && (
               <Card>
                 <CardContent className="flex flex-wrap items-center gap-2 py-3">
-                  <span className="text-body font-medium">{t('selectedCount', { count: selected.size })}</span>
+                  <span className="text-body font-medium">
+                    {t('selectedCount', { count: selected.size })}
+                  </span>
                   <Button
                     size="sm"
                     variant="outline"
@@ -665,15 +669,15 @@ export default function AdminRelayChannelsPage() {
                           size="icon-sm"
                           className="text-destructive hover:text-destructive"
                           onClick={() => {
-                            void confirmDialog({ title: t('confirmDeleteGroup', { name: g.name }) }).then(
-                              (ok) => {
-                                if (ok)
-                                  actMut.mutate({
-                                    url: `/api/admin/relay/channels/groups/${g.id}`,
-                                    method: 'DELETE',
-                                  })
-                              },
-                            )
+                            void confirmDialog({
+                              title: t('confirmDeleteGroup', { name: g.name }),
+                            }).then((ok) => {
+                              if (ok)
+                                actMut.mutate({
+                                  url: `/api/admin/relay/channels/groups/${g.id}`,
+                                  method: 'DELETE',
+                                })
+                            })
                           }}
                           aria-label={t('delete')}
                         >
@@ -714,7 +718,9 @@ export default function AdminRelayChannelsPage() {
                           columns={memberColumns}
                           data={members}
                           rowKey={(m) => m.memberId}
-                          emptyState={<span className="text-muted-foreground">{t('noMembers')}</span>}
+                          emptyState={
+                            <span className="text-muted-foreground">{t('noMembers')}</span>
+                          }
                         />
                       </div>
                     </CardContent>
@@ -783,7 +789,8 @@ export default function AdminRelayChannelsPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={actMut.isPending}>
-                {actMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />} {t('create')}
+                {actMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}{' '}
+                {t('create')}
               </Button>
             </DialogFooter>
           </form>

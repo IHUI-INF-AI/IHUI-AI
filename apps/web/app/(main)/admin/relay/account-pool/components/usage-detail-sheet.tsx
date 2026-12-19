@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
@@ -48,8 +49,7 @@ export function UsageDetailSheet({
       const r = await fetchApi<UsageData>(
         `/api/admin/relay/account-pool/usage/${account?.id}?days=7`,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 

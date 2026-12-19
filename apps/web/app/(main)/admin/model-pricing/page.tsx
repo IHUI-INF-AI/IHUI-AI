@@ -8,6 +8,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -44,8 +45,7 @@ export default function ModelPricingPage() {
     queryKey: ['model-pricing'],
     queryFn: async () => {
       const res = await fetchApi<PricingSnapshot>('/api/model-pricing')
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     refetchInterval: 60_000,
   })

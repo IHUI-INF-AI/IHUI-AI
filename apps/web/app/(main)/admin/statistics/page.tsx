@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Save, Loader2 } from 'lucide-react'
@@ -50,8 +51,7 @@ export default function StatisticsPage() {
     queryKey: ['statistics', 'admin'],
     queryFn: async () => {
       const r = await fetchApi<StatisticsData>('/api/admin/statistics')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     staleTime: 60_000,
   })

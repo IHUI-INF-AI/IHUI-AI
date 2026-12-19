@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -125,8 +126,7 @@ export default function EduAiMarkingPage() {
         '/api/ai-marking/models',
         { method: 'GET' },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     staleTime: 10 * 60 * 1000,
     retry: 1,

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { Globe, AlertCircle, Clock, Loader2, ArrowRight } from 'lucide-react'
@@ -22,8 +23,7 @@ export default function I18nDashboardPage() {
     queryKey: ['i18n', 'overview'],
     queryFn: async () => {
       const r = await fetchApi<I18nOverview>('/api/admin/i18n-dashboard')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     staleTime: 60_000,
   })

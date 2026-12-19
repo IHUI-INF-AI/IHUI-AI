@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { UserCheck, UserPlus, Activity, Users, MapPin, Shield } from 'lucide-react'
@@ -37,8 +38,7 @@ export default function UserStatPage() {
     queryKey: ['admin', 'stats', 'users'],
     queryFn: async () => {
       const r = await fetchApi<UserStatResponse>('/api/admin/stats/users')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     retry: false,
   })

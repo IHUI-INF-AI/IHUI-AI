@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -33,8 +34,7 @@ export default function LiveHostPage() {
     queryKey: ['srs', 'streams'],
     queryFn: async () => {
       const r = await getSrsStreams({ page: 1, pageSize: 50 })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     select: (d) => d.list.filter((s) => (s.userId ? s.userId === currentUserId : false)),
     enabled: allow,
@@ -43,8 +43,7 @@ export default function LiveHostPage() {
   const createQ = useMutation({
     mutationFn: async () => {
       const r = await createSrsStream({ title: title.trim() })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (stream) => {
       setCreated(stream)
@@ -58,8 +57,7 @@ export default function LiveHostPage() {
   const endQ = useMutation({
     mutationFn: async (id: string) => {
       const r = await updateSrsStream(id, { status: 'inactive' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success(t('endSuccess'))

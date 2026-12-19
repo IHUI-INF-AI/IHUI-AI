@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   deleteWorkspacePermission,
@@ -108,8 +109,7 @@ export function useDeleteWorkspacePermission() {
   return useMutation({
     mutationFn: async (workspacePath: string) => {
       const res = await deleteWorkspacePermission(workspacePath)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['workspace', 'permissions'] })

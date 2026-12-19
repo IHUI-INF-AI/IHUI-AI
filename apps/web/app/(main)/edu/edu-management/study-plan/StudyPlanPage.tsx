@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -84,8 +85,7 @@ export default function StudyPlanPage() {
     queryKey: ['edu-ai-management', 'term'],
     queryFn: async () => {
       const r = await eduTermList<{ list: Term[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -103,8 +103,7 @@ export default function StudyPlanPage() {
     queryKey: ['edu-ai-management', 'class', selectedTermId],
     queryFn: async () => {
       const r = await eduClassList<{ list: EduClass[] }>({ termId: selectedTermId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedTermId,
   })
@@ -134,8 +133,7 @@ export default function StudyPlanPage() {
         planType: planFilter !== 'all' ? planFilter : undefined,
         status: statusFilter !== 'all' ? statusFilter : undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedTermId && !!selectedClassId,
   })
@@ -172,8 +170,7 @@ export default function StudyPlanPage() {
     queryKey: ['edu-ai-management', 'study-plan', selectedPlan?.id, 'items'],
     queryFn: async () => {
       const r = await eduStudyPlanItems<{ list: PlanItem[] }>(selectedPlan!.id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedPlan,
   })
@@ -256,8 +253,7 @@ export default function StudyPlanPage() {
         endDate: data.endDate,
         description: data.description || null,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -265,8 +261,7 @@ export default function StudyPlanPage() {
   const updatePlan = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<StudyPlanFormData> }) => {
       const r = await eduStudyPlanUpdate(id, data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (_, vars) => {
       invalidate()
@@ -281,8 +276,7 @@ export default function StudyPlanPage() {
   const deletePlan = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduStudyPlanDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -295,8 +289,7 @@ export default function StudyPlanPage() {
   const autoSplitPlan = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduStudyPlanAutoSplit<{ count: number; plans: StudyPlan[] }>(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -304,8 +297,7 @@ export default function StudyPlanPage() {
   const updatePlanStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: PlanStatus }) => {
       const r = await eduStudyPlanUpdate(id, { status })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -326,8 +318,7 @@ export default function StudyPlanPage() {
         parentItemId: data.parentItemId ?? null,
         sortOrder: allItems.length,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -340,8 +331,7 @@ export default function StudyPlanPage() {
   const updateItem = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> }) => {
       const r = await eduPlanItemUpdate(id, data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -354,8 +344,7 @@ export default function StudyPlanPage() {
   const deleteItem = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduPlanItemDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -368,8 +357,7 @@ export default function StudyPlanPage() {
   const toggleItemCompleted = useMutation({
     mutationFn: async ({ id, completed }: { id: string; completed: boolean }) => {
       const r = await eduPlanItemUpdate(id, { completed })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -383,12 +371,10 @@ export default function StudyPlanPage() {
     mutationFn: async (data: Partial<Term>) => {
       if (data.id) {
         const r = await eduTermUpdate(data.id, data)
-        if (!r.success) throw new Error(r.error)
-        return r.data
+        return unwrapApiResult(r)
       }
       const r = await eduTermCreate(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -396,8 +382,7 @@ export default function StudyPlanPage() {
   const saveClass = useMutation({
     mutationFn: async (data: { name: string; grade: string }) => {
       const r = await eduClassCreate({ ...data, termId: selectedTermId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -551,8 +536,7 @@ export default function StudyPlanPage() {
         classId: selectedClassId,
         termId: selectedTermId,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedClassId && !!selectedTermId,
   })
@@ -563,8 +547,7 @@ export default function StudyPlanPage() {
       const r = await eduStudyPlanProgressTimeline<ProgressTimelineResponse>({
         planId: selectedPlan!.id,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: false,
   })

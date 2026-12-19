@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -80,15 +81,13 @@ function formatTime(iso: string): string {
 
 async function fetchBalance(): Promise<TokenBalance> {
   const res = await fetchApi<TokenBalance>('/api/stock/token-balance')
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 async function fetchHistory(): Promise<StockHistoryData> {
   const qs = new URLSearchParams({ page: '1', pageSize: String(HISTORY_PAGE_SIZE) })
   const res = await fetchApi<StockHistoryData>(`/api/stock/history?${qs.toString()}`)
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 export default function StockAnalysePage() {

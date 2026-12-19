@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
@@ -111,8 +112,7 @@ async function createHookApi(input: CreateHookInput): Promise<Hook> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 async function updateHookApi(id: string, input: UpdateHookInput): Promise<Hook> {
@@ -121,8 +121,7 @@ async function updateHookApi(id: string, input: UpdateHookInput): Promise<Hook> 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 async function deleteHookApi(id: string): Promise<boolean> {
@@ -140,8 +139,7 @@ async function toggleHookApi(id: string, enabled: boolean): Promise<Hook> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ enabled }),
   })
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 async function testHookApi(id: string, input: TestHookInput): Promise<TestHookResult> {
@@ -150,16 +148,14 @@ async function testHookApi(id: string, input: TestHookInput): Promise<TestHookRe
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 /** 获取 Hook 执行统计(2026-07-22 立)。可选 hookId 过滤单个 Hook。 */
 async function fetchHookStats(hookId?: string): Promise<HookStats> {
   const qs = hookId ? `?hookId=${encodeURIComponent(hookId)}` : ''
   const res = await fetchApi<HookStats>(`/api/hooks/stats${qs}`)
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 /** 批量启用/禁用 Hook(2026-07-22 立) */
@@ -169,8 +165,7 @@ async function batchToggleApi(hookIds: string[], enabled: boolean): Promise<Batc
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ hookIds, enabled }),
   })
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 const HOOKS_QUERY_KEY = ['hooks'] as const

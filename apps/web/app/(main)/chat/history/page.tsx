@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -38,8 +39,7 @@ async function fetchConversations(search: string): Promise<ConversationsResponse
   const qs = new URLSearchParams({ pageSize: '100' })
   if (search) qs.set('search', search)
   const res = await fetchApi<ConversationsResponse>(`/api/chat/conversations?${qs.toString()}`)
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 export default function ChatHistoryPage() {

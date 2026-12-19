@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { Loader2, Upload } from 'lucide-react'
@@ -93,8 +94,7 @@ export function VisionAnalysis() {
         method: 'POST',
         body: JSON.stringify(payload),
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => toast.success(t('generateSuccess')),
     onError: (err: Error) => toast.error(err.message),

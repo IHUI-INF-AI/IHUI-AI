@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -113,8 +114,7 @@ export default function EduShopPage() {
           targetTitle: course.title,
         }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success(tShop('eduShop.orderCreated'))
@@ -131,8 +131,7 @@ export default function EduShopPage() {
         method: 'POST',
         body: '{}',
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success(t('cancelSuccess'))
@@ -159,8 +158,18 @@ export default function EduShopPage() {
   const renderPager = (tab: 'courses' | 'orders') => {
     const cfg =
       tab === 'courses'
-        ? { page: coursesPage, totalPages: coursesTotalPages, hasMore: coursesTotal > COURSES_PAGE_SIZE, setPage: setCoursesPage }
-        : { page: ordersPage, totalPages: ordersTotalPages, hasMore: ordersTotal > ORDERS_PAGE_SIZE, setPage: setOrdersPage }
+        ? {
+            page: coursesPage,
+            totalPages: coursesTotalPages,
+            hasMore: coursesTotal > COURSES_PAGE_SIZE,
+            setPage: setCoursesPage,
+          }
+        : {
+            page: ordersPage,
+            totalPages: ordersTotalPages,
+            hasMore: ordersTotal > ORDERS_PAGE_SIZE,
+            setPage: setOrdersPage,
+          }
     if (!cfg.hasMore) return null
     return (
       <div className="mt-3 flex items-center justify-between">
@@ -173,7 +182,8 @@ export default function EduShopPage() {
             size="sm"
             disabled={cfg.page <= 1}
             onClick={() => cfg.setPage(cfg.page - 1)}
-           aria-label={t('prev')}>
+            aria-label={t('prev')}
+          >
             <ChevronLeft className="size-4" />
           </Button>
           <Button
@@ -181,7 +191,8 @@ export default function EduShopPage() {
             size="sm"
             disabled={cfg.page >= cfg.totalPages}
             onClick={() => cfg.setPage(cfg.page + 1)}
-           aria-label={t('next')}>
+            aria-label={t('next')}
+          >
             <ChevronRight className="size-4" />
           </Button>
         </div>
@@ -226,9 +237,7 @@ export default function EduShopPage() {
         renderOrderExtra={(o) =>
           o.status === 'pending' ? (
             <Button size="sm" asChild>
-              <Link
-                href={`/learn/payment/confirm?orderNo=${encodeURIComponent(o.orderNo)}`}
-              >
+              <Link href={`/learn/payment/confirm?orderNo=${encodeURIComponent(o.orderNo)}`}>
                 {t('payNow')}
               </Link>
             </Button>

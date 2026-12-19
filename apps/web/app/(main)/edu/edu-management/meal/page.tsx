@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -170,8 +171,7 @@ export default function MealPage() {
         startDate: dateRange.startDate,
         endDate: dateRange.endDate,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -181,8 +181,7 @@ export default function MealPage() {
     queryKey: ['edu-ai-management', 'meal', 'template'],
     queryFn: async () => {
       const r = await eduMealTemplateList<{ list: MealTemplate[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -192,8 +191,7 @@ export default function MealPage() {
     queryKey: ['edu-ai-management', 'meal', 'template-names'],
     queryFn: async () => {
       const r = await eduMealTemplateNames<{ list: string[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -215,8 +213,7 @@ export default function MealPage() {
         imageUrl: data.imageUrl || null,
         notes: data.notes || null,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -232,8 +229,7 @@ export default function MealPage() {
         imageUrl: data.imageUrl || null,
         notes: data.notes || null,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -241,8 +237,7 @@ export default function MealPage() {
   const deleteMeal = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduMealDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -253,8 +248,7 @@ export default function MealPage() {
       const existingIds = templates.filter((tpl) => tpl.name === name).map((tpl) => tpl.id)
       const deletePromises = existingIds.map(async (id) => {
         const r = await eduMealTemplateDelete(id)
-        if (!r.success) throw new Error(r.error)
-        return r.data
+        return unwrapApiResult(r)
       })
       const filledEntries = entries.filter((e) => e.dishName.trim())
       const createPromises = filledEntries.map(async (e) => {
@@ -266,8 +260,7 @@ export default function MealPage() {
           ingredients: e.ingredients || null,
           nutrition: e.nutrition || null,
         })
-        if (!r.success) throw new Error(r.error)
-        return r.data
+        return unwrapApiResult(r)
       })
       return Promise.all([...deletePromises, ...createPromises])
     },
@@ -283,8 +276,7 @@ export default function MealPage() {
       return Promise.all(
         ids.map(async (id) => {
           const r = await eduMealTemplateDelete(id)
-          if (!r.success) throw new Error(r.error)
-          return r.data
+          return unwrapApiResult(r)
         }),
       )
     },
@@ -297,8 +289,7 @@ export default function MealPage() {
   const applyTemplateMutation = useMutation({
     mutationFn: async ({ name, startDate }: { name: string; startDate: string }) => {
       const r = await eduMealApplyTemplate({ name, startDate })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -336,8 +327,7 @@ export default function MealPage() {
         startDate: dateRange.startDate,
         endDate: dateRange.endDate,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: false,
   })

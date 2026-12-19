@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
@@ -60,8 +61,7 @@ export default function ProfilePage() {
     queryKey: ['user', 'profile', user?.id],
     queryFn: async () => {
       const res = await fetchApi<ProfileResponse>(`/api/users/${user!.id}`)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: allow && !!user?.id,
   })
@@ -70,8 +70,7 @@ export default function ProfilePage() {
     queryKey: ['user', 'ai-usage', user?.id],
     queryFn: async () => {
       const res = await fetchApi<ChatHistoryData>('/api/ai/history?pageSize=100')
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: allow && !!user?.id,
   })

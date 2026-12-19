@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -95,8 +96,7 @@ export default function AdminRelayParamOpsPage() {
     queryKey,
     queryFn: async () => {
       const r = await fetchApi<ParamOpRule[]>('/api/admin/relay-param-ops')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -129,8 +129,7 @@ export default function AdminRelayParamOpsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success(editing ? t('updated') : t('created'))
@@ -148,8 +147,7 @@ export default function AdminRelayParamOpsPage() {
           method: 'DELETE',
         },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success(t('deleted'))
@@ -175,8 +173,7 @@ export default function AdminRelayParamOpsPage() {
           body: JSON.stringify({ sampleBody: body }),
         },
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: setDryRunResult,
     onError: (e: Error) => toast.error(e.message),

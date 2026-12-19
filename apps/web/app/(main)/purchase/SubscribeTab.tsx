@@ -14,6 +14,7 @@
  *
  * 窗口额度口径见 apps/api 的 subscription-window-service(UTC+8 日/周/月)。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -98,9 +99,7 @@ function PlanCard({
   ].filter((x) => x.value !== 0)
 
   return (
-    <Card
-      className={cn('flex flex-col', isCurrent && 'bg-emerald-500/5')}
-    >
+    <Card className={cn('flex flex-col', isCurrent && 'bg-emerald-500/5')}>
       <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">
         <div className="flex items-center gap-2">
           <div className="rounded-md bg-muted p-1.5">{planIcon(plan.name)}</div>
@@ -179,16 +178,14 @@ export function SubscribeTab() {
     enabled: allow,
     queryFn: async () => {
       const r = await fetchApiSubscriptionPlans()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
   const subscribeMutation = useMutation({
     mutationFn: async (planId: string) => {
       const r = await subscribeApiPlan(planId, 'wechat')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (res) => {
       toast.success(t('orderCreated', { orderNo: res.orderNo }))

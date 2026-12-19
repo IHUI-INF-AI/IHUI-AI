@@ -4,16 +4,14 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { Cpu, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { formatNumber } from '@/lib/date-utils'
-import {
-  FeatureCenterListPage,
-  type FeatureCenterListItem,
-} from '@/components/feature-center'
+import { FeatureCenterListPage, type FeatureCenterListItem } from '@/components/feature-center'
 
 interface ModelItem extends FeatureCenterListItem {
   provider: string
@@ -25,8 +23,7 @@ interface ModelItem extends FeatureCenterListItem {
 
 async function fetchModels(): Promise<ModelItem[]> {
   const res = await fetchApi<ModelItem[]>('/api/feature-center/models')
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 const PROVIDERS = ['openai', 'anthropic', 'google', 'groq', 'openrouter', 'meta', 'local']

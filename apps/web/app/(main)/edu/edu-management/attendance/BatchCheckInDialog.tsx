@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -91,8 +92,7 @@ export function BatchCheckInDialog({
   const mutation = useMutation<BatchCheckInResult, Error, BatchCheckInPayload>({
     mutationFn: async (body) => {
       const r = await eduAttendanceBatchCheckIn<BatchCheckInResult>(body)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (data) => {
       setResult(data)
@@ -135,9 +135,7 @@ export function BatchCheckInDialog({
           {mutation.error ? (
             <ErrorState
               message={t('batchFailed')}
-              hint={
-                mutation.error.message.trim().length > 0 ? mutation.error.message : undefined
-              }
+              hint={mutation.error.message.trim().length > 0 ? mutation.error.message : undefined}
               dense
             />
           ) : null}

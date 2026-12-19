@@ -4,12 +4,34 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
-import { Activity, Button, CheckCircle2, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, Loader2, ScanLine, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, XCircle, Zap, Textarea } from '@ihui/ui-react'
+import {
+  Activity,
+  Button,
+  CheckCircle2,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Loader2,
+  ScanLine,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  XCircle,
+  Zap,
+  Textarea,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -82,8 +104,7 @@ export default function AdminRelayDiscoveryPage() {
     queryKey: ['admin', 'relay', 'discovery', qs],
     queryFn: async () => {
       const r = await fetchApi<ListData>(`/api/admin/relay/discovery/pending?${qs}`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -224,8 +245,7 @@ export default function AdminRelayDiscoveryPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success('已通过审批')
@@ -243,8 +263,7 @@ export default function AdminRelayDiscoveryPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reviewNote: vars.reviewNote }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success('已驳回')

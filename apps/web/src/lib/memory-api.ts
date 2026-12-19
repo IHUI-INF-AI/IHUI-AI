@@ -14,6 +14,7 @@
  * `@ihui/types`(agent-runtime-memory.ts)。这里不再有任何本地定义 —— 同一份契约在 web 与
  * 移动端各写一份时,一边加字段另一边不会红,而端上表现是"移动端拿不到 web 能拿的数据"。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import {
   createMemoryEntry,
   deleteMemoryEntry,
@@ -85,14 +86,12 @@ export function getMemoryScopeOption(scope: MemoryScope) {
 
 export async function fetchMemory(query: MemoryListQuery = {}): Promise<MemoryListResponse> {
   const r = await listMemoryEntries<MemoryListResponse>(query as MemoryQuery)
-  if (!r.success) throw new Error(r.error)
-  return r.data
+  return unwrapApiResult(r)
 }
 
 export async function createMemory(input: MemoryCreateInput): Promise<MemoryEntry> {
   const r = await createMemoryEntry<MemoryEntry>(input)
-  if (!r.success) throw new Error(r.error)
-  return r.data
+  return unwrapApiResult(r)
 }
 
 export async function deleteMemory(
@@ -100,7 +99,6 @@ export async function deleteMemory(
   query: MemoryListQuery = {},
 ): Promise<MemoryDeleteResponse> {
   const r = await deleteMemoryEntry<MemoryDeleteResponse>(id, query as MemoryQuery)
-  if (!r.success) throw new Error(r.error)
-  return r.data
+  return unwrapApiResult(r)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

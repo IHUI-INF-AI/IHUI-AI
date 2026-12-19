@@ -9,6 +9,7 @@
  * status page 形态:整体概览 + 渠道卡片(状态徽章/延迟/模型数/最近检查),
  * 数据源 GET /api/relay/monitor/status(公开脱敏,不含上游 Key/账号/URL),60s 自动刷新。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Activity, Loader2, RefreshCw } from 'lucide-react'
@@ -58,8 +59,7 @@ export default function ChannelStatusClient() {
     queryKey: ['relay', 'monitor', 'status'],
     queryFn: async () => {
       const r = await fetchApi<MonitorStatus>('/api/relay/monitor/status')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     refetchInterval: 60_000,
   })

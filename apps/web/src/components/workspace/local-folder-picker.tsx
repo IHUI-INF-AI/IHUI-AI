@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -187,8 +188,7 @@ export function LocalFolderPicker({
         return { entries }
       }
       const res = await browseDirectory(currentPath || undefined)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: open,
     staleTime: 5_000,
@@ -209,8 +209,7 @@ export function LocalFolderPicker({
         }
       }
       const res = await openWorkspace(path)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: (data) => {
       // 本机执行模式:把 IPC 包装成的句柄登记进共享句柄表 ⇒ 对话侧工具执行器

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
@@ -65,8 +66,7 @@ function AnswerOnlineContent() {
   const startMut = useMutation({
     mutationFn: async () => {
       const r = await startExam<{ record: { id: string } }>(paperId)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d) => {
       setRecordId(d.record.id)
@@ -82,8 +82,7 @@ function AnswerOnlineContent() {
     mutationFn: async () => {
       const arr = Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer }))
       const r = await submitExamRecord(recordId ?? '', { answers: arr })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d: unknown) => {
       toast.success(t('submitSuccess'))

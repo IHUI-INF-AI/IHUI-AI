@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -50,8 +51,7 @@ export default function MemberHistoryPage() {
   const clearMut = useMutation({
     mutationFn: async () => {
       const res = await clearBrowseHistory()
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', 'history'] }),
   })
@@ -106,5 +106,3 @@ export default function MemberHistoryPage() {
     </div>
   )
 }
-
-

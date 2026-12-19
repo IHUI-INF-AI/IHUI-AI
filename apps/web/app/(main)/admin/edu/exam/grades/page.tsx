@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -31,8 +32,7 @@ export default function EduExamGradesPage() {
     queryKey: ['edu', 'exam', 'pending-marks', page],
     queryFn: async (): Promise<PageData<MarkRecord>> => {
       const r = await listPendingMarks<PageData<MarkRecord>>({ page, pageSize: PAGE_SIZE })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 

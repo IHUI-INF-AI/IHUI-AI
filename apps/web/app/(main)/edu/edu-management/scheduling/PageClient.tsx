@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -111,8 +112,7 @@ export default function SchedulingPage() {
     enabled: allow,
     queryFn: async () => {
       const r = await eduTermList<{ list: Term[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
@@ -128,8 +128,7 @@ export default function SchedulingPage() {
     queryKey: ['edu-ai-management', 'class', selectedTermId],
     queryFn: async () => {
       const r = await eduClassList<{ list: EduClass[] }>({ termId: selectedTermId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedTermId,
   })
@@ -141,8 +140,7 @@ export default function SchedulingPage() {
       const r = await eduSchedulingRuleList<{ list: SchedulingRule[] }>({
         termId: selectedTermId,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedTermId,
   })
@@ -153,8 +151,7 @@ export default function SchedulingPage() {
     enabled: allow,
     queryFn: async () => {
       const r = await eduTeacherList<{ list: EduTeacher[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const teachers = React.useMemo(() => teachersData?.list ?? [], [teachersData])
@@ -165,8 +162,7 @@ export default function SchedulingPage() {
       const r = await eduTeacherScheduleList<{ list: TeacherSchedule[] }>({
         termId: selectedTermId,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedTermId,
   })
@@ -178,8 +174,7 @@ export default function SchedulingPage() {
       const r = await eduScheduleChangeList<{ list: ScheduleChange[] }>({
         termId: selectedTermId,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: !!selectedTermId,
   })
@@ -193,8 +188,7 @@ export default function SchedulingPage() {
   const createRule = useMutation({
     mutationFn: async (data: RuleFormData) => {
       const r = await eduSchedulingRuleCreate({ ...data, termId: selectedTermId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -202,8 +196,7 @@ export default function SchedulingPage() {
   const updateRule = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: RuleFormData }) => {
       const r = await eduSchedulingRuleUpdate(id, data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -211,8 +204,7 @@ export default function SchedulingPage() {
   const deleteRule = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduSchedulingRuleDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -222,8 +214,7 @@ export default function SchedulingPage() {
       const r = await eduSchedulingAutoGenerate<{ success: boolean; message: string }>({
         termId: selectedTermId,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -233,8 +224,7 @@ export default function SchedulingPage() {
       const r = await eduSchedulingCheckConflicts<{ conflicts: string[] }>({
         termId: selectedTermId,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (data) => {
       setConflicts(data.conflicts)
@@ -245,8 +235,7 @@ export default function SchedulingPage() {
   const createTeacherSchedule = useMutation({
     mutationFn: async (data: TeacherScheduleFormData) => {
       const r = await eduTeacherScheduleCreate({ ...data, termId: selectedTermId })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -254,8 +243,7 @@ export default function SchedulingPage() {
   const updateTeacherSchedule = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: TeacherScheduleFormData }) => {
       const r = await eduTeacherScheduleUpdate(id, data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -263,8 +251,7 @@ export default function SchedulingPage() {
   const deleteTeacherSchedule = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduTeacherScheduleDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -272,8 +259,7 @@ export default function SchedulingPage() {
   const approveChange = useMutation({
     mutationFn: async ({ id, action }: { id: string; action: 'approve' | 'reject' }) => {
       const r = await eduScheduleChangeAction(id, action, {})
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })

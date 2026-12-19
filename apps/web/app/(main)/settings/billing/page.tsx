@@ -23,6 +23,7 @@
  * 历史扣费可按当时结算的规则版本回查(后端软下线纪律保证 ruleId 永远可回查)。
  */
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -135,8 +136,7 @@ export default function BillingPage() {
       const res = await fetchApi<PageData<InvoiceApplication>>(
         `/invoices/applications${buildQs({ page: invoicePage, pageSize: PAGE_SIZE })}`,
       )
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: allow,
   })
@@ -146,8 +146,7 @@ export default function BillingPage() {
     queryKey: ['settings', 'billing', 'credits-usage-daily'],
     queryFn: async () => {
       const res = await getDailyCreditsUsage({ days: 90 })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: allow,
   })
@@ -170,8 +169,7 @@ export default function BillingPage() {
     queryKey: ['settings', 'billing', 'pricing-rules'],
     queryFn: async () => {
       const res = await listPricingRules()
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: allow,
   })
@@ -182,8 +180,7 @@ export default function BillingPage() {
     queryKey: ['settings', 'billing', 'ai-usage-30d'],
     queryFn: async () => {
       const res = await fetchApi<AiUsageStats>('/api/v1/ai/usage/stats?days=30')
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: allow,
   })
@@ -382,9 +379,7 @@ export default function BillingPage() {
                       <TableRow key={b.date} data-testid={`usage-daily-row-${b.date}`}>
                         <TableCell className="text-label">{b.date}</TableCell>
                         <TableCell className="text-label">{b.count}</TableCell>
-                        <TableCell className="text-label">
-                          {(b.points / 100).toFixed(2)}
-                        </TableCell>
+                        <TableCell className="text-label">{(b.points / 100).toFixed(2)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

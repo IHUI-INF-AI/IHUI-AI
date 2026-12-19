@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -74,8 +75,7 @@ export function MusicGenMureka() {
       const res = await fetchApi<MurekaTaskResult>(`/api/ai/mureka/tasks/${upstreamId}`, {
         method: 'GET',
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: !!upstreamId,
     refetchInterval: (query) => {

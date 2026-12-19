@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { toast } from 'sonner'
@@ -72,8 +73,7 @@ export default function AiFeedHealthPage() {
         '/api/ai-feed/collect',
         { method: 'POST' },
       )
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: (d) => {
       qc.invalidateQueries({ queryKey: ['admin', 'ai-feed', 'stats'] })

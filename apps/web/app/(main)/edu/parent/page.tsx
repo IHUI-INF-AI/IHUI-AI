@@ -4,19 +4,13 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  Users,
-  Link2,
-  CalendarDays,
-} from 'lucide-react'
+import { Users, Link2, CalendarDays } from 'lucide-react'
 
-
-import {
-  eduParentChildren,
-} from '@ihui/api-client'
+import { eduParentChildren } from '@ihui/api-client'
 
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
@@ -24,19 +18,9 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 
-
-
-
-
 /* ─── Types ─── */
-import {
-  type ChildInfo,
-} from './parent-shared'
-import {
-  ChildrenListView,
-  ChildDetailView,
-  BindingsManagement,
-} from './parent-views'
+import { type ChildInfo } from './parent-shared'
+import { ChildrenListView, ChildDetailView, BindingsManagement } from './parent-views'
 
 export default function ParentPortalPage() {
   const t = useTranslations('eduParent')
@@ -53,8 +37,7 @@ export default function ParentPortalPage() {
     queryKey: ['parent', 'children'],
     queryFn: async () => {
       const r = await eduParentChildren<{ children: ChildInfo[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })

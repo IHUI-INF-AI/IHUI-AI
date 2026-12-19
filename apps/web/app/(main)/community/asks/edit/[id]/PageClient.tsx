@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -64,8 +65,7 @@ export default function AskEditByIdPage() {
         content: content.trim(),
         tags,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['asks'] })

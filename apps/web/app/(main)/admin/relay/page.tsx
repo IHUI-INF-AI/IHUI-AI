@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -109,8 +110,7 @@ export default function AdminRelayOverviewPage() {
     queryKey: ['admin', 'relay', 'stats'],
     queryFn: async () => {
       const r = await fetchApi<RelayStats>('/api/admin/relay/models/stats')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 

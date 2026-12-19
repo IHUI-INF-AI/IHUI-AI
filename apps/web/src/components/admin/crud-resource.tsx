@@ -8,6 +8,7 @@
 // 设计原则:一处实现、各页声明式配置字段,避免四份重复的查询/分页/表单/删除样板。
 // 后端契约:registerCrud 统一形态 —— GET list(search 分页) / POST / PUT :id / DELETE :id。
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -67,8 +68,7 @@ export function useCrudResource<T extends { id: string }>(opts: {
       const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
       if (search.trim()) qs.set(opts.searchParam ?? 'search', search.trim())
       const r = await fetchApi<CrudListResp<T>>(`${opts.basePath}?${qs}`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 

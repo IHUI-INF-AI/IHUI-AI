@@ -17,6 +17,7 @@
  *
  * 文案零新增 i18n 键:全部复用 `comments` 顶层命名空间既有键。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -104,8 +105,7 @@ export function MessageCommentPanel({
   const deleteMutation = useMutation({
     mutationFn: async (commentId: string) => {
       const res = await deleteMessageComment(conversationId, messageId, commentId)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey }),
     onError: (e: Error) => toast.error(e.message || t('delete')),

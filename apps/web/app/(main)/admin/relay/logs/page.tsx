@@ -4,12 +4,25 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Clock, Coins, Eye, FileText } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -94,8 +107,7 @@ export default function AdminRelayLogsPage() {
     queryKey: ['admin', 'relay', 'logs', qs],
     queryFn: async () => {
       const r = await fetchApi<ListData>(`/api/admin/relay/logs?${qs}`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -108,8 +120,7 @@ export default function AdminRelayLogsPage() {
     queryKey: ['admin', 'relay', 'logs', 'stats', statsQs],
     queryFn: async () => {
       const r = await fetchApi<StatsData>(`/api/admin/relay/logs/stats?${statsQs}`)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -194,7 +205,11 @@ export default function AdminRelayLogsPage() {
         </div>
       ),
     },
-    { key: 'model', title: t('colModel'), render: (l) => <span className="text-label">{l.model}</span> },
+    {
+      key: 'model',
+      title: t('colModel'),
+      render: (l) => <span className="text-label">{l.model}</span>,
+    },
     {
       key: 'tokens',
       title: 'Tokens',
@@ -376,7 +391,9 @@ export default function AdminRelayLogsPage() {
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-label font-medium uppercase text-muted-foreground">{t('aggregateStats')}</h3>
+          <h3 className="text-label font-medium uppercase text-muted-foreground">
+            {t('aggregateStats')}
+          </h3>
           <Select value={groupBy} onValueChange={(v) => setGroupBy(v as 'model' | 'day' | 'user')}>
             <SelectTrigger className={selectClass} aria-label={t('colGroup')}>
               <SelectValue />
@@ -410,7 +427,9 @@ export default function AdminRelayLogsPage() {
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-label font-medium uppercase text-muted-foreground">{t('callDetails')}</h3>
+        <h3 className="text-label font-medium uppercase text-muted-foreground">
+          {t('callDetails')}
+        </h3>
         {error ? (
           <ErrorState
             message={t('listFailed')}

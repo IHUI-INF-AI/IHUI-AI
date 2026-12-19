@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -57,8 +58,7 @@ export function McpPromptManager() {
     queryKey: ['mcp', 'prompts'],
     queryFn: async () => {
       const res = await fetchApi<McpPrompt[]>('/api/ai/mcp/prompts')
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
   })
 
@@ -71,8 +71,7 @@ export function McpPromptManager() {
           body: JSON.stringify(input.args),
         },
       )
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onError: (err: Error) => toast.error(err.message),
   })

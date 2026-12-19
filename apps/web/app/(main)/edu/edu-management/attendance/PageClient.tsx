@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -85,11 +86,7 @@ import {
 import { AttendanceRulePanel } from './AttendanceRulePanel'
 import { CheckInQrPanel } from './CheckInQrPanel'
 import { ErrorState } from '@/components/common/ErrorState'
-import {
-  bizDay,
-  buildAttendanceListParams,
-  type CheckInPayload,
-} from './check-in-contract'
+import { bizDay, buildAttendanceListParams, type CheckInPayload } from './check-in-contract'
 
 /* ─── Types ─── */
 
@@ -124,8 +121,7 @@ export default function AttendancePage() {
       const r = await eduAttendanceList<{ list: AttendanceRecord[] }>(
         buildAttendanceListParams(attendanceDate, attendanceStatusFilter),
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -149,8 +145,7 @@ export default function AttendancePage() {
         endDate: statsEndDate,
         classId: selectedClassId || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -162,8 +157,7 @@ export default function AttendancePage() {
         startDate: leaveStartDate || undefined,
         endDate: leaveEndDate || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -183,8 +177,7 @@ export default function AttendancePage() {
   const checkInMutation = useMutation({
     mutationFn: async (data: CheckInPayload) => {
       const r = await eduAttendanceCheckIn(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidateAttendance,
   })
@@ -200,8 +193,7 @@ export default function AttendancePage() {
       date: string
     }) => {
       const r = await eduAttendanceCheckOut({ studentId, classId, date, checkOutMethod: 'manual' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidateAttendance,
   })
@@ -209,8 +201,7 @@ export default function AttendancePage() {
   const deleteAttendanceMutation = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduAttendanceDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidateAttendance,
   })
@@ -218,8 +209,7 @@ export default function AttendancePage() {
   const createLeaveMutation = useMutation({
     mutationFn: async (data: LeaveFormData) => {
       const r = await eduLeaveCreate(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidateLeave,
   })
@@ -235,8 +225,7 @@ export default function AttendancePage() {
       remark: string
     }) => {
       const r = await eduLeaveApprove(id, { status, approveRemark: remark || null })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidateLeave,
   })
@@ -244,8 +233,7 @@ export default function AttendancePage() {
   const deleteLeaveMutation = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduLeaveDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidateLeave,
   })

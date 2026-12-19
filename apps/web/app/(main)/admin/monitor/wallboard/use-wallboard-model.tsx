@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
@@ -17,12 +18,10 @@ import { useWallboardChartOptions } from './use-wallboard-chart-options'
 
 async function fetchJson<T>(url: string): Promise<T> {
   const r = await fetchApi<T>(url)
-  if (!r.success) throw new Error(r.error)
-  return r.data
+  return unwrapApiResult(r)
 }
 
 export function useWallboardModel() {
-
   const t = useTranslations('admin.wallboard')
   const tChat = useTranslations('chat')
   const locale = useLocale()
@@ -214,7 +213,6 @@ export function useWallboardModel() {
     edgeOption,
   } = useWallboardChartOptions({ trend, host, http, traffic, biz, edge, isDark, locale, now, t })
 
-
   // 「无 5xx」好消息徽章:刻意定义在组件作用域(脱离 <Panel right> 开标签区间),
   // 避免被圆角角色门按 panel 角色误判须 xl;该徽章自身无角色类名,落「未判定」射程外,不计入红。
   const no5xxBadge =
@@ -243,7 +241,6 @@ export function useWallboardModel() {
     apexRedirect: 'edgeLegApex',
     edgeStatic: 'edgeLegStatic',
   }
-
 
   return {
     EDGE_LEG_LABEL,

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -110,8 +111,7 @@ export function WorkspacePermissionDialog({
     queryKey: ['workspace', 'permission-rules', workspacePath],
     queryFn: async () => {
       const res = await listPermissionRules(workspacePath)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: open && selectedMode === 'accept-edits',
   })
@@ -315,8 +315,7 @@ function RulesEditor({
         pattern: newPattern,
         decision: newDecision,
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['workspace', 'permission-rules', workspacePath] })
@@ -327,8 +326,7 @@ function RulesEditor({
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await deletePermissionRule(id)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['workspace', 'permission-rules', workspacePath] })
@@ -338,8 +336,7 @@ function RulesEditor({
   const resetMutation = useMutation({
     mutationFn: async () => {
       const res = await resetPermissionRules(workspacePath)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['workspace', 'permission-rules', workspacePath] })

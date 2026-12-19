@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -36,8 +37,7 @@ interface TreeData {
 
 async function fetchTree(): Promise<TreeData> {
   const r = await fetchApi<TreeData>('/api/admin/resources/products/tree')
-  if (!r.success) throw new Error(r.error)
-  return r.data
+  return unwrapApiResult(r)
 }
 
 function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {

@@ -26,6 +26,7 @@
  * 错误一律诚实上屏:解析失败带服务端原文、truncated 与 warnings 在预览区逐条列出、
  * 逐会话 commit 失败原因去重后展示 —— 不做静默吞掉。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
@@ -246,8 +247,7 @@ export function ConversationImportPanel() {
     queryKey: ['conversation-import-history'],
     queryFn: async () => {
       const r = await getConversationImportHistory()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ApiResult } from '@ihui/types'
 import {
@@ -18,8 +19,7 @@ import {
 
 async function unwrap<T>(p: Promise<ApiResult<T>>): Promise<T> {
   const r = await p
-  if (!r.success) throw new Error(r.error)
-  return r.data
+  return unwrapApiResult(r)
 }
 
 export function useSubscriptionStatus(enabled = true) {

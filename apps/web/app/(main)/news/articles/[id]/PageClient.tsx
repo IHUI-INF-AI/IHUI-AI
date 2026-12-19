@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -50,8 +51,7 @@ export default function ArticleDetailPage() {
     queryKey: ['articles', 'detail', id],
     queryFn: async () => {
       const r = await getArticleDetail<DetailResponse>(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 

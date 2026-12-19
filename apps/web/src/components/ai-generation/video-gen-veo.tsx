@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
 import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import * as React from 'react'
@@ -51,8 +52,7 @@ export function VideoGenVeo() {
         method: 'POST',
         body: JSON.stringify(payload),
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: (data) => {
       setTaskId(data.taskId)

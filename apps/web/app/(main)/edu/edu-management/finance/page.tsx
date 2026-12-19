@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -79,11 +80,7 @@ import type {
   FeeReminder,
   ReminderStats,
 } from './finance-shared'
-import {
-  BILLING_CYCLE_KEYS,
-  TUITION_STATUS_KEYS,
-  TUITION_STATUS_COLOR_MAP,
-} from './finance-shared'
+import { BILLING_CYCLE_KEYS, TUITION_STATUS_KEYS, TUITION_STATUS_COLOR_MAP } from './finance-shared'
 
 export default function FinancePage() {
   const t = useTranslations('eduFinance')
@@ -114,8 +111,7 @@ export default function FinancePage() {
     queryKey: ['edu-ai-management', 'term'],
     queryFn: async () => {
       const r = await eduTermList<{ list: Term[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
@@ -124,8 +120,7 @@ export default function FinancePage() {
     queryKey: ['edu-ai-management', 'class'],
     queryFn: async () => {
       const r = await eduClassList<{ list: EduClass[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const classes = React.useMemo(() => classesData?.list ?? [], [classesData])
@@ -134,8 +129,7 @@ export default function FinancePage() {
     queryKey: ['edu-ai-management', 'tuition-standard'],
     queryFn: async () => {
       const r = await eduTuitionStandardList<{ list: TuitionStandard[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const tuitions = (tuitionQuery.data?.list ?? []).filter((t) => !t.deletedAt)
@@ -150,8 +144,7 @@ export default function FinancePage() {
         classId: paymentClassFilter || undefined,
         status: paymentStatusFilter || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const payments = (paymentQuery.data?.list ?? []).filter((p) => !p.deletedAt)
@@ -165,8 +158,7 @@ export default function FinancePage() {
       const r = await eduPaymentRecordSummary<PaymentSummary>({
         classId: paymentClassFilter || undefined,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const summary = summaryQuery.data
@@ -179,8 +171,7 @@ export default function FinancePage() {
         list: UnattributedPayment[]
         total: number
       }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: activeTab === 'payments',
   })
@@ -190,8 +181,7 @@ export default function FinancePage() {
     queryKey: ['edu-ai-management', 'refund'],
     queryFn: async () => {
       const r = await eduRefundList<{ list: RefundRecord[] }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const refunds = (refundQuery.data?.list ?? []).filter((r) => !r.deletedAt)
@@ -212,8 +202,7 @@ export default function FinancePage() {
         page: 1,
         pageSize: 100,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const arrearsList = arrearsQuery.data?.list ?? []
@@ -231,8 +220,7 @@ export default function FinancePage() {
         page: 1,
         pageSize: 100,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const payableEnrollments = payableRosterQuery.data?.list ?? []
@@ -245,8 +233,7 @@ export default function FinancePage() {
         page: 1,
         pageSize: 50,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const reminderRecords = reminderRecordsQuery.data?.list ?? []
@@ -256,8 +243,7 @@ export default function FinancePage() {
     queryKey: ['edu-ai-management', 'fee-reminder', 'stats'],
     queryFn: async () => {
       const r = await eduFeeReminderStats<ReminderStats>({ days: 30 })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: activeTab === 'reminders',
   })
@@ -271,8 +257,7 @@ export default function FinancePage() {
   const createTuition = useMutation({
     mutationFn: async (data: TuitionFormData) => {
       const r = await eduTuitionStandardCreate(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -280,8 +265,7 @@ export default function FinancePage() {
   const updateTuition = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: TuitionFormData }) => {
       const r = await eduTuitionStandardUpdate(id, data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -289,8 +273,7 @@ export default function FinancePage() {
   const deleteTuition = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduTuitionStandardDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -298,8 +281,7 @@ export default function FinancePage() {
   const createPayment = useMutation({
     mutationFn: async (data: PaymentFormData) => {
       const r = await eduPaymentRecordCreate(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -310,8 +292,7 @@ export default function FinancePage() {
   const createRefund = useMutation({
     mutationFn: async (data: RefundFormData) => {
       const r = await eduRefundCreate<{ unattributed: boolean }>(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -321,8 +302,7 @@ export default function FinancePage() {
   const voidPayment = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduPaymentRecordDelete<{ deleted: boolean; unattributed: boolean }>(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -338,8 +318,7 @@ export default function FinancePage() {
       remark: string
     }) => {
       const r = await eduRefundApprove(id, { status, approveRemark: remark || null })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -354,8 +333,7 @@ export default function FinancePage() {
         sms?: { sent: number; failed: number; not_configured: number; no_phone: number }
         skipped: Array<{ enrollmentId: string; reason: string }>
       }>(data)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: invalidate,
   })
@@ -392,8 +370,7 @@ export default function FinancePage() {
   const handleAddRefund = async (data: RefundFormData) => {
     const res = await createRefund.mutateAsync(data)
     // 无归属退费 = 退了钱但任何期次的已缴额都没动,必须当场点名,不等对账。
-    if (res.unattributed)
-      toast.warning(t('refundUnattributed'))
+    if (res.unattributed) toast.warning(t('refundUnattributed'))
   }
 
   const handleVoidPayment = async (p: PaymentRow) => {
@@ -459,9 +436,7 @@ export default function FinancePage() {
               res.sms.failed > 0 ? t('smsFailed', { n: res.sms.failed }) : '',
             ].filter(Boolean)
           : []
-      const smsPart = smsTally.length
-        ? `(${smsTally.join(t('listSeparator'))})`
-        : ''
+      const smsPart = smsTally.length ? `(${smsTally.join(t('listSeparator'))})` : ''
       const skippedPart = res.skipped.length > 0 ? t('skippedPart', { n: res.skipped.length }) : ''
       if (res.sent > 0) {
         toast.success(
@@ -595,7 +570,9 @@ export default function FinancePage() {
                             {item.termName}
                           </td>
                           <td className="px-4 py-3 text-label font-medium">{item.feeName}</td>
-                          <td className="px-4 py-3 text-label">{item.amount.toLocaleString(locale)}</td>
+                          <td className="px-4 py-3 text-label">
+                            {item.amount.toLocaleString(locale)}
+                          </td>
                           <td className="px-4 py-3 text-label text-muted-foreground">
                             {BILLING_CYCLE_KEYS.get(item.billingCycle)
                               ? t(BILLING_CYCLE_KEYS.get(item.billingCycle)!)

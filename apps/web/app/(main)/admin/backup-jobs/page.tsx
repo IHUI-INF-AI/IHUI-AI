@@ -13,6 +13,7 @@
  * 数据源 /api/admin/backup-jobs*(列表 / 立即备份 / 删除 / 读配置 / 改配置)。
  * 注意:立即备份为**同步执行** pg_dump + gzip,大库可能耗时数十秒到数分钟(请求超时放宽到 10 分钟)。
  */
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -96,8 +97,7 @@ export default function BackupJobsPage() {
     queryKey: ['admin', 'backup-jobs', 'settings'],
     queryFn: async () => {
       const r = await fetchApi<BackupSettings>('/api/admin/backup-jobs/settings')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
 
@@ -129,8 +129,7 @@ export default function BackupJobsPage() {
         body: JSON.stringify({ name }),
         timeoutMs: 600_000,
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (job) => {
       invalidate()
@@ -148,8 +147,7 @@ export default function BackupJobsPage() {
   const deleteMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await fetchApi(`/api/admin/backup-jobs/${id}`, { method: 'DELETE' })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       invalidate()
@@ -177,8 +175,7 @@ export default function BackupJobsPage() {
           backupDir: settingsForm.backupDir.trim(),
         }),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (s) => {
       setSettingsLoaded(false)

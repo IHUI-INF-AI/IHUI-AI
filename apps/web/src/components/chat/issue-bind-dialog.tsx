@@ -13,6 +13,7 @@
  * 绑定只落会话业务元数据(chat_conversations.metadata.issueBinding),不碰身份元数据。
  */
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import {
   QueryClient,
@@ -24,7 +25,15 @@ import {
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Link2, Loader2, Search, Unlink } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  TapTarget,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   bindIssue,
@@ -167,8 +176,7 @@ export function IssueBindDialog({
         provider: submitted?.provider ?? 'github',
         query: submitted?.query ?? '',
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     enabled: open && submitted !== null,
   })
@@ -181,8 +189,7 @@ export function IssueBindDialog({
         title: item.title,
         url: item.url,
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: (data) => {
       setCurrent(data.issueBinding)
@@ -196,8 +203,7 @@ export function IssueBindDialog({
   const unbindMutation = useMutation({
     mutationFn: async () => {
       const res = await unbindIssue(conversationId ?? '')
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       setCurrent(null)

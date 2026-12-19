@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -83,8 +84,7 @@ export default function ParentBindPage() {
     queryKey: ['parent', 'bindings'],
     queryFn: async () => {
       const r = await eduParentBindingRecords<BindingListResponse>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -94,8 +94,7 @@ export default function ParentBindPage() {
   const createMutation = useMutation({
     mutationFn: async (body: { parentId: string; studentId: string; relationship: string }) => {
       const r = await eduParentBindingCreate(body)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })
@@ -108,8 +107,7 @@ export default function ParentBindPage() {
   const confirmMutation = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduParentBindingConfirm(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })
@@ -120,8 +118,7 @@ export default function ParentBindPage() {
   const rejectMutation = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduParentBindingReject(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })
@@ -131,8 +128,7 @@ export default function ParentBindPage() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const r = await eduParentBindingDelete(id)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })

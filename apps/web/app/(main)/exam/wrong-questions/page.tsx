@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -78,8 +79,7 @@ export default function WrongQuestionsPage() {
     queryKey: ['exam', 'wrong-questions', 'stats'],
     queryFn: async () => {
       const r = await getWrongQuestionStats<{ stats: WrongQuestionStats }>()
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -94,8 +94,7 @@ export default function WrongQuestionsPage() {
         ...(filter === 'unresolved' ? { isResolved: 'false' } : {}),
         ...(filter === 'resolved' ? { isResolved: 'true' } : {}),
       })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     enabled: allow,
   })
@@ -103,8 +102,7 @@ export default function WrongQuestionsPage() {
   const resolveMut = useMutation({
     mutationFn: async (questionId: string) => {
       const r = await resolveWrongQuestion(questionId)
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: () => {
       toast.success(t('exam.wrongQuestions.markSuccess'))
@@ -118,8 +116,7 @@ export default function WrongQuestionsPage() {
       const r = await explainWrongQuestion<{ explanation: string; cached: boolean }>(
         item.questionId,
       )
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     onSuccess: (d, item) => {
       setExplanation({

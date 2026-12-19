@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
@@ -93,8 +94,7 @@ export function VideoGenJimeng() {
         method: 'POST',
         body: JSON.stringify(payload),
       })
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: (data) => {
       setTaskId(String(data.taskId))
@@ -128,7 +128,6 @@ export function VideoGenJimeng() {
       return []
     }
   }, [task])
-
 
   const onSubmit = () => {
     if (!prompt.trim()) {

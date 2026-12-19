@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -23,8 +24,7 @@ export function useClasses(): { classes: ClassOption[]; isLoading: boolean } {
     queryKey: ['edu-ai-management', 'class', 'options'],
     queryFn: async () => {
       const r = await eduClassList<{ list: ClassOption[] }>({ page: 1, pageSize: 200 })
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
   })
   const classes = React.useMemo(() => query.data?.list ?? [], [query.data])

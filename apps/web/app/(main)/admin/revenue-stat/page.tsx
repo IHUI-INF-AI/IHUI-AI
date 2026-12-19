@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { Wallet, TrendingUp, ShoppingCart, RotateCcw, Coins, Receipt } from 'lucide-react'
@@ -39,8 +40,7 @@ export default function RevenueStatPage() {
     queryKey: ['admin', 'stats', 'revenue'],
     queryFn: async () => {
       const r = await fetchApi<RevenueStatResponse>('/api/admin/stats/revenue')
-      if (!r.success) throw new Error(r.error)
-      return r.data
+      return unwrapApiResult(r)
     },
     retry: false,
   })
