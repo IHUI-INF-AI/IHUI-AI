@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { getNewsArticles, getNewsCategories } from '@ihui/api-client'
+import { getNews, getNewsCategories } from '@ihui/api-client'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import {
   buildNewsArticlesQuery,
@@ -93,7 +93,7 @@ export function NewsCategoryScreen() {
         return { success: true as const, data: { list: [] as NewsCategoryArticle[], total: 0 } }
       }
       try {
-        const res = await getNewsArticles(buildNewsArticlesQuery({ page, pageSize, categoryId }))
+        const res = await getNews(buildNewsArticlesQuery({ page, pageSize, categoryId }))
         if (!res.success || !res.data) {
           return { success: false as const, error: res.error ?? t('news.categoryLoadFailed') }
         }

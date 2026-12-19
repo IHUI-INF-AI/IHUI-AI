@@ -28,7 +28,7 @@ import {
   type LedgerUnifiedPayload,
   type MasterLedger,
 } from '@ihui/shared/master'
-import { isPollingLoggedIn } from '@/lib/auth-poll-guard'
+import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
 export { buildLedgerEmployees, buildLedgerStaff, foldLedgerSchedule } from '@ihui/shared/master'
 export type {
@@ -47,16 +47,19 @@ interface ScheduleListBody {
   items?: Array<{ enabled?: boolean; nextRunAt?: string | null }>
 }
 
-export function useMasterLedger(): MasterLedger & { refresh: () => void } {
+export function useMasterLedger(): MasterLedger & { refresh: () => void; guest: boolean } {
   const [state, setState] = React.useState<MasterLedger>(EMPTY_MASTER_LEDGER)
+  const [guest, setGuest] = React.useState(false)
   const [tick, setTick] = React.useState(0)
   const inFlightRef = React.useRef(false)
 
   const load = React.useCallback(async () => {
     if (!isPollingLoggedIn()) {
+      setGuest(true)
       setState({ ...EMPTY_MASTER_LEDGER, settled: true })
       return
     }
+    setGuest(false)
     if (inFlightRef.current) return
     inFlightRef.current = true
     try {
@@ -103,10 +106,23 @@ export function useMasterLedger(): MasterLedger & { refresh: () => void } {
     return () => window.clearInterval(timer)
   }, [load, tick])
 
+  React.useEffect(
+    () =>
+      onPollingAuthChange((loggedIn) => {
+        if (loggedIn) {
+          setTick((n) => n + 1)
+        } else {
+          setGuest(true)
+          setState({ ...EMPTY_MASTER_LEDGER, settled: true })
+        }
+      }),
+    [],
+  )
+
   const refresh = React.useCallback(() => {
     // 踢一下依赖：effect 重挂时立刻重拉一次，与轮询共用同一条取数路径。
     setTick((n) => n + 1)
   }, [])
 
-  return { ...state, refresh }
+  return { ...state, refresh, guest }
 }

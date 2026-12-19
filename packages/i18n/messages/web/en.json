@@ -33452,7 +33452,9 @@
     "wakeLabel": "Wake idle employees for a first order ({count})",
     "expandMasterAria": "Ask the supervisor to expand digital employees to the target",
     "expandMasterLabel": "Ask the supervisor to staff a team for my goal (expand)",
-    "ledgerMasterLabel": "Ask the supervisor to read the ledger and suggest next steps"
+    "ledgerMasterLabel": "Ask the supervisor to read the ledger and suggest next steps",
+    "guestDesc": "Sign in to see the operating ledger: runs, success rate, cost points and tokens over the last 7 days, plus each agent's output.",
+    "guestAction": "Sign in to view ledger"
   },
   "masterPersona": {
     "styleBrief": "Brief",

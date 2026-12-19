@@ -33,12 +33,16 @@ const healthState = {
   windowDays: 7,
   unavailable: false,
   settled: true,
+  guest: false,
 }
 
 vi.mock('@/hooks/use-master-health', () => ({
   useMasterHealth: () => healthState,
   refreshMasterHealth: vi.fn(),
 }))
+vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
+
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 
 const enqueue = vi.fn()
 const openMaster = vi.fn()
@@ -78,6 +82,8 @@ beforeEach(() => {
   healthState.counts = { agents: 0, healthy: 0, watch: 0, critical: 0, idle: 0 }
   healthState.unavailable = false
   healthState.settled = true
+  healthState.guest = false
+  vi.mocked(openLoginDialogOnce).mockClear()
   enqueue.mockClear()
   openMaster.mockClear()
 })
@@ -124,7 +130,9 @@ describe('MasterHealthBoard', () => {
   })
 
   it('点一行就把这只递进总管面板，且带上它的结论', async () => {
-    healthState.rows = [row({ displayName: '调试助手', verdict: 'critical', reason: '最近 10 次里失败 6 次' })]
+    healthState.rows = [
+      row({ displayName: '调试助手', verdict: 'critical', reason: '最近 10 次里失败 6 次' }),
+    ]
     healthState.counts = { agents: 1, healthy: 0, watch: 0, critical: 1, idle: 0 }
 
     const onClose = vi.fn()
@@ -140,7 +148,11 @@ describe('MasterHealthBoard', () => {
 
   it('失败红条在点击区外面：读报错不会误触「派给总管」', async () => {
     healthState.rows = [
-      row({ verdict: 'critical', reason: '最近 10 次里失败 6 次', lastErrorMessage: '模型调用超时（120s）' }),
+      row({
+        verdict: 'critical',
+        reason: '最近 10 次里失败 6 次',
+        lastErrorMessage: '模型调用超时（120s）',
+      }),
     ]
     healthState.counts = { agents: 1, healthy: 0, watch: 0, critical: 1, idle: 0 }
 
@@ -172,6 +184,18 @@ describe('MasterHealthBoard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '看全部' }))
     expect(screen.getByText('绿的')).toBeTruthy()
+  })
+
+  it('游客不报「读不到」，改为引导登录查看全员体检', () => {
+    healthState.guest = true
+    healthState.unavailable = true
+    const { container } = render(<MasterHealthBoard onClose={() => {}} />)
+
+    expect(container.textContent).toContain('登录后查看全员体检')
+    expect(container.textContent).not.toContain('暂时读不到')
+    expect(screen.queryByRole('button', { name: '重新体检' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '登录查看' }))
+    expect(vi.mocked(openLoginDialogOnce)).toHaveBeenCalledWith('/master')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

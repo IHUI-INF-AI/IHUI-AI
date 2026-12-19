@@ -33455,7 +33455,9 @@
     "wakeLabel": "유휴 직원 깨워 첫 작업 맡기기({count}명)",
     "expandMasterAria": "슈퍼바이저가 목표에 맞게 디지털 직원 증원하기",
     "expandMasterLabel": "슈퍼바이저가 목표에 맞게 팀을 꾸려 주기(증원)",
-    "ledgerMasterLabel": "슈퍼바이저가 장부를 읽고 다음 단계 제안하기"
+    "ledgerMasterLabel": "슈퍼바이저가 장부를 읽고 다음 단계 제안하기",
+    "guestDesc": "로그인하면 경영 장부(최근 7일 실행 수, 성공률, 소비 포인트, 토큰, 에이전트별 성과)를 확인할 수 있습니다.",
+    "guestAction": "로그인 후 장부 보기"
   },
   "masterPersona": {
     "styleBrief": "간단히",

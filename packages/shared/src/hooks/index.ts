@@ -5,6 +5,8 @@
 export * from './use-debounce'
 // 资讯列表跨端共享状态 hook(2026-12-19 立;Web 资讯页与 RN NewsScreen 唯一行为源)
 export * from './use-news-feed'
+// 资讯已读状态跨端共享 hook(2026-12-19 立;Web 资讯页与 RN NewsScreen 唯一已读行为源)
+export * from './use-news-read-ids'
 export * from './use-countdown'
 export * from './use-mounted'
 export * from './use-reload-key'

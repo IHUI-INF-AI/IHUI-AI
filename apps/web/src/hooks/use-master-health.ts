@@ -55,6 +55,8 @@ export interface MasterHealth {
   unavailable: boolean
   /** false = 第一次读取还没回来（写「体检中」而不是「读不到」）。 */
   settled: boolean
+  /** true = 未登录，未发起轮询；界面引导登录而不是报「读不到」。 */
+  guest: boolean
 }
 
 const EMPTY: MasterHealth = {
@@ -65,6 +67,7 @@ const EMPTY: MasterHealth = {
   rows: [],
   unavailable: true,
   settled: false,
+  guest: false,
 }
 
 let snapshot: MasterHealth = EMPTY
@@ -82,7 +85,7 @@ function emit(): void {
 
 async function load(): Promise<void> {
   if (!isPollingLoggedIn()) {
-    snapshot = { ...EMPTY, settled: true }
+    snapshot = { ...EMPTY, settled: true, guest: true }
     emit()
     return
   }
@@ -127,7 +130,11 @@ function scheduleRetry(): void {
 
 function start(): void {
   if (timer !== undefined) return
-  if (!isPollingLoggedIn()) return
+  if (!isPollingLoggedIn()) {
+    snapshot = { ...EMPTY, settled: true, guest: true }
+    emit()
+    return
+  }
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
   void load()
   timer = window.setInterval(() => void load(), POLL_MS)
@@ -186,10 +193,12 @@ function attachWindowEvents(): void {
   unsubAuth = onPollingAuthChange((loggedIn) => {
     if (loggedIn) {
       stop()
+      snapshot = { ...EMPTY, settled: false }
+      emit()
       start()
     } else {
       stop()
-      snapshot = { ...EMPTY, settled: true }
+      snapshot = { ...EMPTY, settled: true, guest: true }
       emit()
     }
   })
