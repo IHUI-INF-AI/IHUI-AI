@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
 'use client'
 
-import * as React from 'react'
 import { isNum } from './unknown-state'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { ArrowRight, BarChart3, Clock3, Layers, LineChart, MousePointerClick, Route, Share2, UserRoundCheck, Waypoints, Sparkles, Users } from 'lucide-react'

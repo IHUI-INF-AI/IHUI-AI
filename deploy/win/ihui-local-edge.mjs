@@ -659,7 +659,9 @@ function externalizeFlightHtml(raw) {
   // 原先 tag 留在 body 原位置，85 个 async 分片会抢在 100KB+ 外置 flight 之前执行，
   // React 客户端把空流提前关闭（#412），页面永远停在骨架屏。把 preload 与阻塞脚本
   // 一起提升到 <head> 最前面，并从 body 原位置移除，兼顾外置体积优化与确定性水合。
-  const tag = `<script src="${FLIGHT_PREFIX}${name}" data-ihui-flight="1"></script>`
+  // R44：外置 flight 改用 defer，不再卡住 <head> 解析，让浏览器先解析并绘制首屏骨架；
+  // 它仍排在 head/route/tail 三个 defer 包之前（defer 严格按文档顺序执行），水合前数据流就绪，#412 风险不变。
+  const tag = `<script src="${FLIGHT_PREFIX}${name}" data-ihui-flight="1" defer=""></script>`
   let next = html.slice(0, pair.index) + html.slice(pair.index + pair[0].length)
   const preload = `<link rel="preload" href="${FLIGHT_PREFIX}${name}" as="script"/>`
   if (/<head[^>]*>/i.test(next)) next = next.replace(/<head[^>]*>/i, (head) => head + preload + tag)
