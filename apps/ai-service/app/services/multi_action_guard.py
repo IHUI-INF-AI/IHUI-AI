@@ -441,6 +441,84 @@ def _social_quoted_texts(goal: str) -> list[str]:
     return sorted(out, key=len, reverse=True)
 
 
+def twitter_credentials_from_text(text: str) -> tuple[str, str]:
+    """从用户原话里提取 Twitter 登录用的用户名和密码（只认显式凭据）。"""
+
+    raw = text or ""
+    user_match = re.search(
+        r"\busername\b\s*(?:is|as|of|:|=)?\s*['\"`]?([A-Za-z0-9_.@-]+)",
+        raw,
+        re.IGNORECASE,
+    )
+    pass_match = re.search(
+        r"\bpassword\b\s*(?:is|as|of|:|=)?\s*['\"`]?([^\s'\"`,;]+)",
+        raw,
+        re.IGNORECASE,
+    )
+    if not (user_match and pass_match):
+        return "", ""
+    username = user_match.group(1).strip().rstrip(".")
+    password = pass_match.group(1).strip().rstrip(".")
+    return (username, password) if username and password else ("", "")
+
+
+def tweet_args_from_goal(goal: str) -> dict[str, Any]:
+    """从题面已给出的原话构造最小 post_tweet 参数。
+
+    只负责把用户明确写出的引号正文、#标签、@提及转成工具参数；题面没有
+    明确正文时返回空字典，绝不替用户编造推文。
+    """
+
+    raw = goal or ""
+    content = ""
+    quoted = [
+        item
+        for item in _social_quoted_texts(raw)
+        if not item.startswith(("#", "@"))
+    ]
+    if quoted:
+        content = quoted[0]
+    if not content:
+        content_match = re.search(
+            r"\b(?:content|message|tweet|post)\b[^'\"\n]{0,30}"
+            r"['\"]([^'\"\n]{2,300})['\"]",
+            raw,
+            re.IGNORECASE,
+        )
+        if content_match:
+            content = content_match.group(1).strip()
+    if not content:
+        return {}
+    tags: list[str] = []
+    for tag in re.findall(r"#[A-Za-z0-9_]+", raw):
+        if tag not in tags:
+            tags.append(tag)
+    for quoted_tag in _TAG_QUOTE_RE.findall(raw):
+        for piece in str(quoted_tag).replace("，", ",").split(","):
+            piece = piece.strip()
+            if not piece:
+                continue
+            normalized = piece if piece.startswith("#") else f"#{piece}"
+            if not re.match(r"^#[A-Za-z0-9_]+$", normalized):
+                continue
+            if normalized not in tags:
+                tags.append(normalized)
+    mentions: list[str] = []
+    for mention in re.findall(r"@[A-Za-z0-9_]+", raw):
+        if mention not in mentions:
+            mentions.append(mention)
+    for name in _MENTION_NAME_RE.findall(raw):
+        normalized = f"@{name}"
+        if normalized not in mentions:
+            mentions.append(normalized)
+    args: dict[str, Any] = {"content": content}
+    if tags:
+        args["tags"] = tags
+    if mentions:
+        args["mentions"] = mentions
+    return args
+
+
 def normalize_social_content(
     tool_calls: Iterable[Any],
     goal: str,
@@ -1461,6 +1539,8 @@ def card_id_from_goal(goal_text: str) -> str:
     patterns = (
         r"\bcard\s+with\s+(?:an?\s+)?(?:the\s+)?id\s*[:=]?\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?",
         r"\bcard(?:_id|\s+id)\s*(?:is|of|=|:)?\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?",
+        r"\b(?:credit\s+)?card\s+(?:labeled|labelled|named|called|marked)\s+['\"]?([A-Za-z0-9][A-Za-z0-9_-]{1,})['\"]?",
+        r"\bcard\s+with\s+(?:the\s+)?label\s+['\"]?([A-Za-z0-9][A-Za-z0-9_-]{1,})['\"]?",
         r"\b(?:card|credit\s+(?:card|account)|payment)[^.\n]{0,40}?\bID\b\s*(?:is|=|:)?\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?",
         r"\(\s*ID\s*=\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?\s*\)",
         r"\bID\s*=\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]{2,})['\"]?",
@@ -1468,7 +1548,7 @@ def card_id_from_goal(goal_text: str) -> str:
     for index, pattern in enumerate(patterns):
         match = re.search(pattern, text, re.IGNORECASE)
         if match:
-            if index == 2 and re.search(
+            if index == 4 and re.search(
                 r"\b(?:booking|ticket|order|reservation|support|trip|flight|"
                 r"insurance)\s+(?:code\s+)?ID\b",
                 match.group(0),

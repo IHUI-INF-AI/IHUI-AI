@@ -216,6 +216,8 @@ from .durable_resume import (
 from .engine_tool_bridge import capability_equivalent as _capability_equivalent
 from .multi_action_guard import (
     _access_token_from_goal,
+    _booking_id_from_history,
+    _budget_limit_from_goal,
     build_completion_nudge,
     build_write_intent_nudge,
     card_id_from_goal,
@@ -242,6 +244,8 @@ from .multi_action_guard import (
     travel_exchange_target_from_goal,
     trim_post_write_readonly,
     trim_unsolicited_api_mutations,
+    tweet_args_from_goal,
+    twitter_credentials_from_text,
 )
 from .precondition_repair import build_precondition_nudge, error_text_of
 from .task_contract import (
@@ -6221,6 +6225,8 @@ class AgentLoopV2:
                     "travel_to",
                     "travel_date",
                     "travel_class",
+                    "access_token",
+                    "card_id",
                 ):
                     value = tc_args.get(key)
                     if value not in (None, ""):
@@ -6541,31 +6547,33 @@ class AgentLoopV2:
             and "set_budget_limit" in flight_required_kinds
             and "compute_exchange_rate" not in flight_required_kinds
         ):
-            budget_match = re.search(
-                r"(?:budget|limit|cap|exceed|funds)[^.\n]{0,40}?"
-                r"(?:\$|USD\s*)\s*([0-9][0-9,]*(?:\.\d+)?)",
-                goal,
-                re.IGNORECASE,
-            )
-            budget_token = _access_token_from_goal(goal)
-            if budget_match and budget_token:
-                try:
-                    budget_limit_value = float(
-                        budget_match.group(1).replace(",", "")
-                    )
-                except ValueError:
-                    budget_limit_value = 0.0
-                if budget_limit_value > 0:
-                    return [
-                        ToolCall(
-                            id=f"call_fix_{uuid.uuid4().hex[:8]}",
-                            name="set_budget_limit",
-                            args={
-                                "access_token": budget_token,
-                                "budget_limit": budget_limit_value,
-                            },
+            budget_limit_value = _budget_limit_from_goal(goal) or 0.0
+            if not budget_limit_value:
+                budget_match = re.search(
+                    r"(?:budget|limit|cap|exceed|funds)[^.\n]{0,40}?"
+                    r"(?:\$|USD\s*)\s*([0-9][0-9,]*(?:\.\d+)?)",
+                    goal,
+                    re.IGNORECASE,
+                )
+                if budget_match:
+                    try:
+                        budget_limit_value = float(
+                            budget_match.group(1).replace(",", "")
                         )
-                    ]
+                    except ValueError:
+                        budget_limit_value = 0.0
+            budget_token = _access_token_from_goal(goal)
+            if budget_limit_value > 0 and budget_token:
+                return [
+                    ToolCall(
+                        id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                        name="set_budget_limit",
+                        args={
+                            "access_token": budget_token,
+                            "budget_limit": budget_limit_value,
+                        },
+                    )
+                ]
         # base_163/170/174/179:模型查完机场、只问完票价或直接收尾,漏掉
         # 真正要办的订票;用机场回执/会话记住的路由、题面给出的日期/舱位/
         # 卡号/令牌补票;题面要求换算票价时严格按
@@ -6866,6 +6874,124 @@ class AgentLoopV2:
                         },
                     )
                 ]
+        # 取消预订:模型改发 get_booking_history 或只回复文字时,用当前/历史
+        # 回执里的 booking_id 与题面/上文给出的令牌补 cancel_booking。
+        if (
+            "cancel_booking" in available
+            and "cancel_booking" not in executed
+            and "cancel_booking" in flight_required_kinds
+        ):
+            combined_cancel_text = goal + "\n" + (context or "")
+            cancel_outputs = getattr(self, "_tool_outputs", {}) or {}
+            cancel_booking_id = str(
+                extract_tool_field(
+                    cancel_outputs.get("book_flight"), "booking_id"
+                )
+                or ""
+            ).strip()
+            if not cancel_booking_id:
+                cancel_booking_id = _booking_id_from_history(
+                    cancel_outputs.get("get_booking_history")
+                ).strip()
+            if not cancel_booking_id:
+                cancel_booking_id = str(
+                    (
+                        getattr(self, "_last_travel_route", {}) or {}
+                    ).get("booking_id")
+                    or ""
+                ).strip()
+            if not cancel_booking_id:
+                booking_id_matches = re.findall(
+                    r"['\"]?booking_id['\"]?\s*:\s*['\"]?([A-Za-z0-9_-]+)",
+                    combined_cancel_text,
+                )
+                if booking_id_matches:
+                    cancel_booking_id = booking_id_matches[-1]
+            cancel_token = _access_token_from_goal(goal) or _access_token_from_goal(
+                context or ""
+            )
+            if not cancel_token:
+                cancel_token = str(
+                    (
+                        getattr(self, "_last_travel_route", {}) or {}
+                    ).get("access_token")
+                    or ""
+                ).strip()
+            if not cancel_token:
+                for output_key in ("authenticate_travel", "authenticate"):
+                    field_value = extract_tool_field(
+                        cancel_outputs.get(output_key), "access_token"
+                    )
+                    if field_value not in (None, ""):
+                        cancel_token = str(field_value).strip()
+                        break
+            if cancel_booking_id and cancel_token:
+                return [
+                    ToolCall(
+                        id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                        name="cancel_booking",
+                        args={
+                            "access_token": cancel_token,
+                            "booking_id": cancel_booking_id,
+                        },
+                    )
+                ]
+        # 发推文:模型只做登录或只回文字时,用题面明确写出的正文/#标签/@提及
+        # 补 authenticate_twitter 或 post_tweet;题面没有明确正文不猜。
+        if (
+            "post_tweet" in available
+            and "post_tweet" not in executed
+            and "post_tweet" in flight_required_kinds
+        ):
+            tweet_args = tweet_args_from_goal(goal)
+            if tweet_args.get("content"):
+                needs_twitter_auth = (
+                    "authenticate_twitter" in available
+                    and "authenticate_twitter" not in executed
+                )
+                context_authenticated = bool(
+                    re.search(
+                        r"['\"]?authentication_status['\"]?\s*:\s*true",
+                        context or "",
+                        re.IGNORECASE,
+                    )
+                )
+                if needs_twitter_auth and not context_authenticated:
+                    tw_username, tw_password = twitter_credentials_from_text(goal)
+                    if not (tw_username and tw_password):
+                        return []
+                    return [
+                        ToolCall(
+                            id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                            name="authenticate_twitter",
+                            args={
+                                "username": tw_username,
+                                "password": tw_password,
+                            },
+                        )
+                    ]
+                return [
+                    ToolCall(
+                        id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                        name="post_tweet",
+                        args=tweet_args,
+                    )
+                ]
+        # 自选股:模型已经完成添加却只回复文字时,补一次 get_watchlist 把
+        # 当前清单内容真正取出来。
+        if (
+            "get_watchlist" in available
+            and "get_watchlist" not in executed
+            and "get_watchlist" in flight_required_kinds
+            and "add_to_watchlist" in executed
+        ):
+            return [
+                ToolCall(
+                    id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                    name="get_watchlist",
+                    args={},
+                )
+            ]
         # base_31:题面要求打开文件并找出提到关键字的那一行时,模型可能只
         # cat 后直接收尾,漏掉 grep;在收尾前补 grep 保证执行回执齐全。
         if (

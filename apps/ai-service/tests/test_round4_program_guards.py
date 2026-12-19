@@ -25,6 +25,8 @@ from app.services.multi_action_guard import (
     travel_date_from_goal,
     travel_exchange_target_from_goal,
     trim_unsolicited_api_mutations,
+    tweet_args_from_goal,
+    twitter_credentials_from_text,
 )
 from app.services.task_contract import derive_domain_action_requirements
 
@@ -2234,3 +2236,192 @@ def test_round4_finish_missing_plan_la_to_nyc_and_card_6789():
         "travel_to": "LAX",
         "travel_class": "first",
     }
+
+
+def test_round4_twitter_credentials_and_tweet_args_from_goal():
+    assert twitter_credentials_from_text(
+        "authenticate using username 'john' and password 'john1234'."
+    ) == ("john", "john1234")
+    args = tweet_args_from_goal(
+        "I'd like to share a tweet expressing disappointment over the canceled "
+        "plans, content can be 'Disappointed over my canceled plans.' "
+        "authenticate using username 'john' and password 'john1234'. Also, add "
+        "the hashtag #TravelWoes and tag @CarlinaYates"
+    )
+    assert args == {
+        "content": "Disappointed over my canceled plans.",
+        "tags": ["#TravelWoes"],
+        "mentions": ["@CarlinaYates"],
+    }
+    assert tweet_args_from_goal("Please send out a tweet about the weather.") == {}
+
+
+def test_round4_booking_history_finishes_cancel_booking_with_context_token():
+    # base_152 T1:模型只发 get_booking_history 或回文字,漏掉 cancel_booking。
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "After reconsideration, the flight planned for London on the 15th is no "
+        "longer necessary. I require the cancellation of this booking immediately."
+    )
+    loop._executed_tool_signatures = [("get_booking_history", "sig-history")]
+    loop._tool_outputs = {
+        "get_booking_history": {
+            "ok": True,
+            "output": (
+                '{"booking_history": {"3426812": {"card_id": "144756014165", '
+                '"travel_from": "SFO", "travel_to": "ORD"}}}'
+            ),
+        }
+    }
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("get_booking_history", "cancel_booking")
+    ]
+    calls = loop._finish_missing_plan_calls(
+        schema, context="user: access token 'secureAccessToken12345'"
+    )
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "cancel_booking",
+            {
+                "access_token": "secureAccessToken12345",
+                "booking_id": "3426812",
+            },
+        )
+    ]
+
+
+def test_round4_finish_missing_plan_cancel_then_twitter_auth_then_tweet():
+    # base_198 T0:询价/订票/取消/登录/发推一条链,收尾必须把后三步补齐。
+    goal = (
+        "OMG, a first-class ticket on Christmas from SFO to LAX would be an "
+        "absolute dream! I wonder how much the flight would cost. You know what, "
+        "please book a first-class ticket for a trip from San Francisco to Los "
+        "Angeles on December 25th this year 2026. Please make sure it processes "
+        "through my credit account using the ID '6789' and access token "
+        "'abc123token'. The booking should be made under the name Carlina Yates, "
+        "so ensure all details align with this information.\n\nHowever, I just "
+        "realized I'm unable to travel on that specified date anymore. I need the "
+        "booking for that flight to be canceled.\n\nLastly, given that the trip "
+        "to Los Angeles can't happen, I'd like to share a tweet expressing "
+        "disappointment over the canceled plans, content can be 'Disappointed "
+        "over my canceled plans.' authenticate using username 'john' and "
+        "password 'john1234'. Also, add the hashtag #TravelWoes and tag "
+        "@CarlinaYates"
+    )
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = goal
+    loop._tool_outputs = {"book_flight": '{"booking_id": "3426812"}'}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in (
+            "get_flight_cost",
+            "book_flight",
+            "cancel_booking",
+            "authenticate_twitter",
+            "post_tweet",
+        )
+    ]
+    loop._executed_tool_signatures = [
+        ("get_flight_cost", "sig-cost"),
+        ("book_flight", "sig-book"),
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "cancel_booking",
+            {"access_token": "abc123token", "booking_id": "3426812"},
+        )
+    ]
+    loop._executed_tool_signatures.append(("cancel_booking", "sig-cancel"))
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "authenticate_twitter",
+            {"username": "john", "password": "john1234"},
+        )
+    ]
+    loop._executed_tool_signatures.append(("authenticate_twitter", "sig-auth"))
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "post_tweet",
+            {
+                "content": "Disappointed over my canceled plans.",
+                "tags": ["#TravelWoes"],
+                "mentions": ["@CarlinaYates"],
+            },
+        )
+    ]
+
+
+def test_round4_finish_missing_plan_fetches_watchlist_after_add():
+    # base_133 T0:添加自选股后只回文字,补 get_watchlist 取出清单内容。
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Could you kindly integrate Apple's stock into my current watchlist and "
+        "subsequently provide me with a detailed breakdown of the watchlist's "
+        "contents?"
+    )
+    loop._executed_tool_signatures = [("add_to_watchlist", "sig-add")]
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("add_to_watchlist", "get_watchlist")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        ("get_watchlist", {})
+    ]
+
+
+def test_round4_finish_missing_plan_budget_then_book_with_labeled_card():
+    # base_165 T2:预算上限没写 $ 也要识别;机场码用上一轮 CRH 与本轮 HKG;
+    # 卡号表达 "credit card labeled 'primary'" 必须解析。
+    goal = (
+        "Arrange a flight reservation to the nearest airport in Hong Kong, with "
+        "the departure date set for December 15, 2026, in economy class at a cost "
+        "of $850, using the credit card labeled 'primary' and access token "
+        "'abc123xyz' on file, ensuring all personal information is verified and "
+        "protected. Make sure the budget limit is 1000."
+    )
+    assert card_id_from_goal(goal) == "primary"
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = goal
+    loop._airport_by_city = {}
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in (
+            "get_nearest_airport_by_city",
+            "set_budget_limit",
+            "book_flight",
+        )
+    ]
+    context = (
+        'assistant: {"nearest_airport":"CRH"}\n'
+        'assistant: {"nearest_airport":"HKG"}'
+    )
+    loop._executed_tool_signatures = [("get_nearest_airport_by_city", "sig-air")]
+    calls = loop._finish_missing_plan_calls(schema, context=context)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "set_budget_limit",
+            {"access_token": "abc123xyz", "budget_limit": 1000},
+        )
+    ]
+    loop._executed_tool_signatures.append(("set_budget_limit", "sig-budget"))
+    calls = loop._finish_missing_plan_calls(schema, context=context)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "book_flight",
+            {
+                "access_token": "abc123xyz",
+                "card_id": "primary",
+                "travel_date": "2026-12-15",
+                "travel_from": "CRH",
+                "travel_to": "HKG",
+                "travel_class": "economy",
+            },
+        )
+    ]
