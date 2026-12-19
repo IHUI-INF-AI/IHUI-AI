@@ -70,5 +70,16 @@ describe('统一智汇值账本 · 旧体系零回潮', () => {
       expect(existsSync(fileURLToPath(new URL(`../../../${rel}`, import.meta.url)))).toBe(false)
     }
   })
+
+  it('智汇值流水来源统一业务中文且 Web 复用客户端单一映射', () => {
+    const client = read('packages/api-client/src/endpoints/wallet.ts')
+    expect(client).toContain("mall_redeem: '智汇值商城兑换'")
+    expect(client).toContain("'mall-refund': '智汇值商城退回'")
+    expect(client).toContain("fiat_exchange: '真钱账户兑换'")
+    expect(client).not.toContain('积分商城兑换')
+    const webFormat = read('apps/web/src/features/assets/views/zhihui-value/format.ts')
+    expect(webFormat).toContain("import { zhihuiValueSourceLabel } from '@ihui/api-client'")
+    expect(webFormat).not.toContain('ZHIHUI_SOURCE_LABEL')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

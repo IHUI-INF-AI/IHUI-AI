@@ -835,7 +835,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/points-mall',
         labelKey: 'dashboard',
         icon: ShoppingBag,
-        dynamicLabel: '积分商城',
+        dynamicLabel: '智汇值商城',
       },
       {
         href: '/admin/promotion-rule',
