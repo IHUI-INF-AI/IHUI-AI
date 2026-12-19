@@ -5,6 +5,7 @@
 'use client'
 
 import { memo } from 'react'
+import dynamic from 'next/dynamic'
 import { ArrowUp, Square, Zap, ListFilter, ListTodo } from 'lucide-react'
 import {
   ICON_BUTTON_ACTION_BASE_CLASS,
@@ -98,7 +99,11 @@ import { refillDraftAfterWithdraw } from '@ihui/shared/chat/steer-admission'
 import { type FollowUpMode } from '@ihui/shared/chat/queue-interactions'
 
 import { useChatDocRevisionStore } from '@/stores/chat-doc-revision'
-import { ChatRevisionDialog } from '@/components/chat/chat-revision-dialog'
+// AI 修订对话框只在附件卡点魔棒后打开，连同其修订面板按需加载，不占全站首屏核心包。
+const ChatRevisionDialog = dynamic(
+  () => import('@/components/chat/chat-revision-dialog').then((m) => m.ChatRevisionDialog),
+  { ssr: false },
+)
 
 // 连接器能力的虚拟 pluginId(2026-11-25 立,同日扩写):与 use-chat/tool-config.ts 的
 // PLUGIN_ID_TO_TOOLS['connectors-readonly'] 一一对应;挂载后 mergeAgentTools 会并入
@@ -291,10 +296,12 @@ function MessageInputImpl(props: MessageInputProps) {
         />
         {/* 对话侧「AI 修订」对话框:附件卡点魔棒 → 带输入区正文自动出一版修订稿,
             双栏 diff / 逐处接受驳回 / 导出都复用文档中心那一份 AiRevisionPanel */}
-        <ChatRevisionDialog
-          request={chatRevisionRequest}
-          onClose={() => useChatDocRevisionStore.getState().close()}
-        />
+        {chatRevisionRequest ? (
+          <ChatRevisionDialog
+            request={chatRevisionRequest}
+            onClose={() => useChatDocRevisionStore.getState().close()}
+          />
+        ) : null}
         {/* D166 链接预览卡(2026-10-02 接线):粘贴 URL 的可达性三态提示 —— 竞品
             previewLoading / previewUnavailable 之外补"未判定"态(需登录/超时/内网,
             未判定 ≠ 读不到)。未探测/已关闭时零占位;发送或点 × 关闭。 */}

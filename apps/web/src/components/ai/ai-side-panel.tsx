@@ -100,8 +100,18 @@ const ImportAnalysisDialog = dynamic(
   { ssr: false },
 )
 import { WorkspaceSelector } from '@/components/ai/workspace-selector'
-import { MasterAssistantPanel } from '@/components/master/MasterAssistantPanel'
-import { BrowserTaskTemplateEditor } from '@/components/browser-pip/browser-task-template-editor'
+// 总管面板与浏览器任务模板编辑器仅在对应场景出现，按需加载避免拖进全站首屏核心包。
+const MasterAssistantPanel = dynamic(
+  () => import('@/components/master/MasterAssistantPanel').then((m) => m.MasterAssistantPanel),
+  { ssr: false },
+)
+const BrowserTaskTemplateEditor = dynamic(
+  () =>
+    import('@/components/browser-pip/browser-task-template-editor').then(
+      (m) => m.BrowserTaskTemplateEditor,
+    ),
+  { ssr: false },
+)
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { useChatStore, type ChatMessage } from '@/stores/chat'
 import { PageAssistChip } from '@/components/ai/page-assist-chip'
@@ -4269,11 +4279,13 @@ export function AISidePanel() {
               {tc('resizeHandleHint')}
             </div>
           </div>
-          <BrowserTaskTemplateEditor
-            open={templateEditorOpen}
-            onOpenChange={setTemplateEditorOpen}
-            onStart={(templateId) => startPipFromTemplate(templateId)}
-          />
+          {templateEditorOpen ? (
+            <BrowserTaskTemplateEditor
+              open={templateEditorOpen}
+              onOpenChange={setTemplateEditorOpen}
+              onStart={(templateId) => startPipFromTemplate(templateId)}
+            />
+          ) : null}
         </div>
       </>
     </TooltipProvider>
