@@ -84,8 +84,8 @@ function install() {
     fs.mkdirSync(path.dirname(altFile), { recursive: true });
     fs.writeFileSync(altFile, commonObj + '\n');
     git(['config', 'core.logAllRefUpdates', 'true'], { cwd: dir });
-    git(['config', 'receive.denyNonFastForwards', 'true'], { cwd: dir });
-    git(['config', 'receive.denyDeletes', 'true'], { cwd: dir });
+    git(['config', '--unset', 'receive.denyNonFastForwards'], { cwd: dir, allowFail: true });
+    git(['config', '--unset', 'receive.denyDeletes'], { cwd: dir, allowFail: true });
     git(['config', 'ihui.forwardUrl', t.url], { cwd: dir });
     const hookFile = path.join(dir, 'hooks', 'pre-receive');
     fs.mkdirSync(path.dirname(hookFile), { recursive: true });
