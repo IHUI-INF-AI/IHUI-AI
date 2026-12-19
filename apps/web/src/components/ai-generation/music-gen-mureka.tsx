@@ -4,10 +4,10 @@
 
 'use client'
 
-import { unwrapApiResult } from '@/lib/api-result'
+import { useAiTask } from '@/lib/ai-task-query'
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
@@ -69,19 +69,10 @@ export function MusicGenMureka() {
     onError: (err: Error) => toast.error(err.message),
   })
 
-  const { data: task } = useQuery({
-    queryKey: ['mureka-task', upstreamId],
-    queryFn: async () => {
-      const res = await fetchApi<MurekaTaskResult>(`/api/ai/mureka/tasks/${upstreamId}`, {
-        method: 'GET',
-      })
-      return unwrapApiResult(res)
-    },
-    enabled: !!upstreamId,
-    refetchInterval: (query) => {
-      const st = query.state.data?.status
-      return st === 'succeeded' || st === 'failed' ? false : 5000
-    },
+  const { data: task } = useAiTask<MurekaTaskResult>(upstreamId, {
+    key: 'mureka-task',
+    path: (id) => `/api/ai/mureka/tasks/${id}`,
+    intervalMs: 5000,
   })
 
   const taskStatus = task?.status

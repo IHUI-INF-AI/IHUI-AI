@@ -4,11 +4,11 @@
 
 'use client'
 
-import { unwrapApiResult } from '@/lib/api-result'
+import { useAiTask } from '@/lib/ai-task-query'
 import * as React from 'react'
 import Image from 'next/image'
 import { Download, Loader2 } from 'lucide-react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
@@ -68,19 +68,15 @@ export function ImageGenFreepik() {
     onError: (err: Error) => toast.error(err.message),
   })
 
-  const { data: task } = useQuery({
-    queryKey: ['freepik-task', poll?.taskId, poll?.model],
-    queryFn: async () => {
-      const res = await fetchApi<FreepikTaskResult>(
-        `/api/ai/freepik/tasks/${poll?.taskId}?model=${encodeURIComponent(poll?.model ?? '')}`,
-        { method: 'GET' },
-      )
-      return unwrapApiResult(res)
-    },
-    enabled: !!poll,
-    refetchInterval: (query) => {
-      const status = query.state.data?.data?.status
-      return status === 'COMPLETED' || status === 'FAILED' ? false : 5000
+  const { data: task } = useAiTask<FreepikTaskResult>(poll?.taskId ?? null, {
+    key: 'freepik-task',
+    extraKey: poll?.model,
+    path: () =>
+      `/api/ai/freepik/tasks/${poll?.taskId}?model=${encodeURIComponent(poll?.model ?? '')}`,
+    intervalMs: 5000,
+    isTerminal: (result) => {
+      const status = result.data?.status
+      return status === 'COMPLETED' || status === 'FAILED'
     },
   })
 

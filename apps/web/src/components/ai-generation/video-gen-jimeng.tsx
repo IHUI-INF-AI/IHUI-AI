@@ -4,11 +4,12 @@
 
 'use client'
 
+import { useAiTask } from '@/lib/ai-task-query'
 import { unwrapApiResult } from '@/lib/api-result'
 import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
@@ -103,20 +104,12 @@ export function VideoGenJimeng() {
     onError: (err: Error) => toast.error(err.message),
   })
 
-  const { data: task } = useQuery({
-    queryKey: ['jimeng-video-task', taskId],
-    queryFn: async () => {
-      const res = await fetchApi<{ task: JimengVideoTask }>(
-        `/api/ai/jimeng4/video/tasks/${taskId}`, // method: GET
-      )
-      if (!res.success) throw new Error(res.error)
-      return res.data.task
-    },
-    enabled: !!taskId,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status
-      return status === 'success' || status === 'failed' ? false : 4000
-    },
+  const { data: task } = useAiTask<JimengVideoTask>(taskId, {
+    key: 'jimeng-video-task',
+    path: (id) => `/api/ai/jimeng4/video/tasks/${id}`,
+    intervalMs: 4000,
+    transform: (raw) => (raw as { task: JimengVideoTask }).task,
+    isTerminal: (task) => task.status === 'success' || task.status === 'failed',
   })
 
   const videos = React.useMemo(() => {
