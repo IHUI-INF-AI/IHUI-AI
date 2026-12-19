@@ -22,6 +22,7 @@ import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -185,12 +186,13 @@ export function AiWorldEditScreen({
                 color={tk.text.secondary}
               />
             ) : categoriesError ? (
-              <View style={styles.inlineError}>
-                <Text style={styles.errorText}>{categoriesError}</Text>
-                <Button variant="ghost" size="sm" onPress={onRetryCategories}>
-                  <Text style={styles.retryText}>{t('common.retry')}</Text>
-                </Button>
-              </View>
+              <ErrorState
+                dense
+                message={categoriesError}
+                onRetry={onRetryCategories}
+                retryLabel={t('common.retry')}
+                colorScheme={colorScheme}
+              />
             ) : (
               <>
                 {/* 分类选择统一走 CategoryMenu(换行平铺);''=无分类 */}
@@ -230,7 +232,7 @@ export function AiWorldEditScreen({
             />
           </View>
 
-          {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
+          <FieldError message={formError} colorScheme={colorScheme} />
 
           <Button
             variant="default"
@@ -296,17 +298,6 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     },
     textarea: { minHeight: 120, lineHeight: 21 },
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
-    inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
-    errorText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
-    },
-    retryText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     primaryBtn: {
       gap: rnSpacing['xs-loose'],
     },
