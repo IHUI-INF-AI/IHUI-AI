@@ -25,32 +25,13 @@ import {
   KnowledgeBaseListScreen,
   type KnowledgeBaseListItem,
 } from '@ihui/rn-app/pilot'
+import { toKnowledgeBaseItem, type KBArticle } from '../kb-list-item'
 
 const PAGE_SIZE = 50
-
-interface KBArticle {
-  id: string
-  title: string
-  summary?: string | null
-  categoryName?: string | null
-  authorName?: string | null
-  updatedAt?: string | null
-}
 
 interface KBSearchData {
   list: KBArticle[]
   total: number
-}
-
-function toItem(a: KBArticle): KnowledgeBaseListItem {
-  return {
-    id: a.id,
-    title: a.title,
-    summary: a.summary ?? null,
-    categoryName: a.categoryName ?? null,
-    authorName: a.authorName ?? null,
-    updatedAt: a.updatedAt ?? null,
-  }
 }
 
 function SearchContent() {
@@ -88,7 +69,7 @@ function SearchContent() {
         )
         if (!res.success) throw new Error(res.error || 'searchFailed')
         const data = res.data
-        setItems((data.list ?? []).map(toItem))
+        setItems((data.list ?? []).map(toKnowledgeBaseItem))
         setTotal(data.total ?? 0)
       } catch (e) {
         setError((e as Error).message)
