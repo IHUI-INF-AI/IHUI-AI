@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
+import { useDocumentColorScheme } from '@/hooks/use-document-color-scheme'
 import { ONE_DARK, ONE_LIGHT, PLAIN_TEXT_LANGS } from '@/lib/code-highlight-style'
 import type { Prism as PrismType } from 'react-syntax-highlighter'
 
@@ -34,26 +35,6 @@ function loadPrism(): Promise<PrismComponent> {
 }
 
 /**
- * 暗色档事实源 = `<html>` 的 `.dark` 类(next-themes ThemeProvider `attribute="class"` 写入,
- * 见 src/stores/theme.ts:23 注记)。取 class 而非 `resolvedTheme` 的理由与观察者写法照抄
- * src/hooks/use-desktop.ts:350-362:`resolvedTheme` 在 `theme='system'` 下首帧可能 undefined,
- * 而 class 是三条切题通路共同落到的那一个事实。服务端快照恒 light(水合后再纠偏,不闪空)。
- */
-function subscribeHtmlClass(onStoreChange: () => void): () => void {
-  const observer = new MutationObserver(onStoreChange)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  return () => {
-    observer.disconnect()
-  }
-}
-function readHtmlDark(): boolean {
-  return document.documentElement.classList.contains('dark')
-}
-function readHtmlDarkOnServer(): boolean {
-  return false
-}
-
-/**
  * 围栏代码块:语言角标 + 复制按钮 + 语法高亮(Prism,懒加载,亮/暗双档)。
  * props 签名是跨席契约(9 个 docs 页的 37 个裸 <pre> 正换成本组件),只能改内部、不可改签名。
  */
@@ -61,7 +42,7 @@ export function CodeBlock({ code, language }: CodeBlockProps): React.ReactElemen
   const tA11y = useTranslations('a11y')
   const { copied, copy } = useCopyFeedback()
   const [Prism, setPrism] = React.useState<PrismComponent | null>(null)
-  const isDark = React.useSyncExternalStore(subscribeHtmlClass, readHtmlDark, readHtmlDarkOnServer)
+  const isDark = useDocumentColorScheme() === 'dark'
 
   React.useEffect(() => {
     let alive = true

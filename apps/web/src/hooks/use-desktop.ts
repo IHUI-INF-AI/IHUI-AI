@@ -44,6 +44,7 @@ import {
   type DesktopPrefsPatch,
 } from '@/lib/desktop-prefs-bridge'
 import { logger } from '@/lib/logger'
+import { readDocumentColorScheme, subscribeDocumentColorScheme } from './use-document-color-scheme'
 
 /**
  * useDesktop — 客户端(Tauri WebView)能力统一 hook(2026-07-25 立)
@@ -374,14 +375,12 @@ export function useDesktopCaptionTheme(): void {
 
   React.useEffect(() => {
     if (!ipcReady) return
-    const readDark = () => document.documentElement.classList.contains('dark')
     // 挂载即同步一次:原生侧建窗时读到的是 slot 里的默认档,首帧必须纠偏。
-    void setCaptionButtonTheme(readDark())
-    const observer = new MutationObserver(() => {
-      void setCaptionButtonTheme(readDark())
-    })
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-    return () => observer.disconnect()
+    const sync = () => {
+      void setCaptionButtonTheme(readDocumentColorScheme() === 'dark')
+    }
+    sync()
+    return subscribeDocumentColorScheme(sync)
   }, [ipcReady])
 }
 
