@@ -45,6 +45,7 @@ import { usePathname } from 'next/navigation'
 import { LayoutGrid, Menu } from 'lucide-react'
 import { Sheet, SheetContent, SheetTrigger } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { useMounted } from '@/hooks/use-mounted'
 import {
   HERO_GLOW,
   HERO_SURFACE,
@@ -194,10 +195,7 @@ export function CategoryShell({
   // React19 prerender 中 Radix 内部 context 断裂导致 SheetTrigger/DialogPortal 抛
   // "must be used within Dialog"(CI 4 平台实证,run#42-44;/models 与 /developer/api-docs)。
   // 该抽屉 <640px 显示且 open=false,SSR HTML 无 SEO/首屏价值——延迟到客户端挂载后渲染。
-  const [mounted, setMounted] = React.useState(false)
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useMounted()
 
   // 路由变化时关闭移动端抽屉
   React.useEffect(() => {

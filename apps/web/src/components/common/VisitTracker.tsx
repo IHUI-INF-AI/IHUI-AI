@@ -23,22 +23,10 @@ import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import { stripUrlCredentialSegments } from '@ihui/shared/utils/sanitize-url'
 import { useAuthStore } from '@/stores/auth'
+import { getVisitSessionId } from '@/lib/visit-session'
 import { bizTodayKey } from '@/lib/biz-day'
 
 const REPORT_API = '/api/visit-tracking/visit-log' // method: POST
-
-function getSessionId(): string {
-  try {
-    let sid = sessionStorage.getItem('ihui_visit_sid')
-    if (!sid) {
-      sid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-      sessionStorage.setItem('ihui_visit_sid', sid)
-    }
-    return sid
-  } catch {
-    return ''
-  }
-}
 
 function isIgnored(path: string): boolean {
   if (!path || path === '/') return false
@@ -73,7 +61,7 @@ export function VisitTracker() {
     const payload = JSON.stringify({
       url: path,
       referer: stripUrlCredentialSegments(document.referrer?.slice(0, 500) ?? '') || undefined,
-      sessionId: getSessionId(),
+      sessionId: getVisitSessionId(),
       userId: userId ?? undefined,
       // 业务日(Asia/Shanghai):原实现取 UTC 日 ⇒ 北京时间 00:00–07:59 的访问会被记到前一天,
       // 而管理端报表按 +08 口径读同一条记录,两边对不上。口径单源见 lib/biz-day。

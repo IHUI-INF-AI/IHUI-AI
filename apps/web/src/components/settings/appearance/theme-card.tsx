@@ -13,12 +13,12 @@
  * 细调仍走下方「自定义主题」。
  */
 
-import * as React from 'react'
 import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
 import { Monitor, Palette } from 'lucide-react'
 
 import { useAppearanceStore } from '@/stores/appearance-settings'
+import { useMounted } from '@/hooks/use-mounted'
 import { applySkinChoice, resolveSkinChoice } from '@/lib/theme-skins'
 
 import { OptionGrid, SectionCard } from './controls'
@@ -34,8 +34,7 @@ export function ThemeCard() {
   const config = useAppearanceStore()
   const { theme, setTheme } = useTheme()
   // useTheme 在 SSR/首帧是 undefined,水合后才拿到真值;先按未挂载渲染避免不一致
-  const [mounted, setMounted] = React.useState(false)
-  React.useEffect(() => setMounted(true), [])
+  const mounted = useMounted()
 
   // 四选一的生效判定与写入逻辑与头像菜单共用 theme-skins 的同一份实现(单一真相源)
   const activeChoice = mounted ? resolveSkinChoice(config.customTheme, theme) : null

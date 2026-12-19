@@ -33,6 +33,7 @@ import { useProgressJumpStoreForPane } from '@/stores/progress-jump-store'
 import { useTimelineStore } from '@/stores/timeline-store'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
+import { useMounted } from '@/hooks/use-mounted'
 import { useStreamingThrottledStoreMessages } from '@/hooks/use-streaming-throttled-messages'
 import { useAgentRuntime } from '@/hooks/use-agent-runtime'
 import { useCommandHooksConfig } from '@/hooks/use-command-hooks-config'
@@ -214,10 +215,7 @@ function AgentTaskProgressPaneInner() {
   const [elapsedTick, setElapsedTick] = React.useState<number>(0)
 
   // v15: mounted 标志(SSR 安全 — createPortal 需要 document.body,SSR 时不存在)
-  const [mounted, setMounted] = React.useState(false)
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useMounted()
 
   // Phase 24(2026-07-29):客户端 mount 后同步 localStorage 中的 open/pinned 状态,
   // 避免 SSR 用默认值 false/true,CSR 却是 true 触发 hydration 错误
