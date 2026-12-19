@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Sparkles, Loader2 } from 'lucide-react'
-import { TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
+import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import { cn } from '@/lib/utils'
 
 export type ResourceBudgetVariant = 'inline' | 'block'
@@ -76,8 +76,10 @@ export const ResourceBudget = React.memo(function ResourceBudget({
           <div
             className={cn(
               // 外观复用全站 Tooltip 统一表面(描边/底色/圆角/内边距/字号/投影同一串类),
+              // 动效复用全站 Tooltip 统一档:200ms 淡入 + 上移 4px + 95%→100% 微缩放;
               // 仅这里是自绘 hover 定位,不是第二套外观。
-              'pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 transition-opacity group-hover/budget:opacity-100',
+              'pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 translate-y-1 scale-95 opacity-0 group-hover/budget:translate-y-0 group-hover/budget:scale-100 group-hover/budget:opacity-100',
+              TOOLTIP_HOVER_MOTION_CLASS,
               TOOLTIP_SURFACE_CLASS,
             )}
             role="tooltip"

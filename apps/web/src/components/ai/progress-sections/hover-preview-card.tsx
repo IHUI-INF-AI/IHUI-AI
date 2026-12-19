@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { cn } from '@/lib/utils'
+import { TOOLTIP_MOTION_CLASS } from '@ihui/ui-react/tooltip'
 
 interface HoverPreviewCardProps {
   visible: boolean
@@ -111,6 +112,8 @@ export const HoverPreviewCard = React.memo(function HoverPreviewCard({
       ref={cardRef}
       className={cn(
         'pointer-events-none fixed z-popover w-[240px] rounded-md border border-line-container-strong bg-popover p-2 text-popover-foreground shadow-elevation-md',
+        // 动效与全站 Tooltip 同源:200ms 淡入 + 95%→100% 微缩放(项目统一缓动)。
+        TOOLTIP_MOTION_CLASS,
         className,
       )}
       style={{ left: position.x, top: position.y }}

@@ -18,10 +18,12 @@
  *  ⑤ 导出面不回退 —— Tooltip 四件套两端壳与两端桶都在位,防调用点断供;
  *  ⑥ 核心档裁定 + 单端档留痕 ——
  *     (a) GAP 是本族唯一的分叉档,裁定值 4(规则2 取 compact 较小档),两端都按它落点;
- *     (b) 只下沉的那一半不许被"已下沉"的账盖掉:MAX_WIDTH / delayLongPress / ANIM_DURATION
- *         是**单端项**,spec 头注必须逐条登记,且 spec **不得导出**它们(导出了就必须被两端消费,
+ *     (b) 只下沉的那一半不许被"已下沉"的账盖掉:MAX_WIDTH / delayLongPress 是**单端项**,
+ *         spec 头注必须逐条登记,且 spec **不得导出**它们(导出了就必须被两端消费,
  *         而 web 端没有对应槽位 ⇒ 一旦导出就是把单端项伪装成跨端项)。
- * 每条判据都是**源码级**(readFileSync + 剥注释):两端壳不在本包的被检程序里,
+ *  ⑦ 统一动效落地 —— web 的 animation-duration/timing-function 必须用抬高特异度的任意属性类
+ *     真正压过 tw-animate 默认 150ms(不能用对内联/transition 无效的旧写法),RN 必须真消费
+ *     位移与缩放插值,防止"spec 加了动效档、页面却还是 150ms/静态出现"。(readFileSync + 剥注释):两端壳不在本包的被检程序里,
  * import 它们会把 RN / react-dom 的编译约束带进 shared 的 tsc —— 那正是本票要拆掉的东西。
  * 判据一律实现为纯函数(问题列表),变异自证才能把"改坏的源码"喂回同一把尺子。
  */
@@ -72,9 +74,11 @@ const SPEC_EXPORTS = Object.keys(tooltipSpec)
   .filter((name) => /^[A-Z][A-Z0-9_]*$/.test(name))
   .sort()
 
-/** 本票点名的六个常量槽位(spec 可以更多,这六个不许少) */
+/** 本票点名的常量槽位(spec 可以更多,这些不许少) */
 const REQUIRED_EXPORTS = [
   'TOOLTIP_GAP_PX',
+  'TOOLTIP_MOTION_DURATION_MS',
+  'TOOLTIP_MOTION_TRAVEL_PX',
   'TOOLTIP_RADIUS_TIER',
   'TOOLTIP_PADDING_X_PX',
   'TOOLTIP_PADDING_Y_PX',
@@ -208,7 +212,8 @@ function platformOnlyProblems(src: string, side: string): string[] {
     if (!/delayLongPress/.test(code)) out.push('RN 壳丢了平台专属 delayLongPress(长按触发)')
     if (!/Modal/.test(code)) out.push('RN 壳丢了平台专属 Modal(浮层承载)')
     if (!/measureInWindow/.test(code)) out.push('RN 壳丢了平台专属 measureInWindow(自绘定位)')
-    if (!/border-line-container/.test(code)) out.push('RN 壳丢了平台专属 border-line-container(边框色类)')
+    if (!/border-line-container/.test(code))
+      out.push('RN 壳丢了平台专属 border-line-container(边框色类)')
     if (!/MAX_WIDTH/.test(code)) out.push('RN 壳丢了单端项 MAX_WIDTH(240 上限)')
     if (/z-popover/.test(code)) out.push('RN 壳混入了 web 专属 z-popover(无 z-index 通道)')
     if (/animate-in/.test(code)) out.push('RN 壳混入了 web 专属 animate-in(无 CSS 动画通道)')
@@ -241,9 +246,6 @@ function singleSideRegistrationProblems(src: string, exports = SPEC_EXPORTS): st
     out.push('tooltip-spec 未登记单端项 MAX_WIDTH = 240(RN 独有)')
   if (!/delayLongPress\s*=\s*300/.test(src)) {
     out.push('tooltip-spec 未登记单端项 delayLongPress = 300(触发机制,规则6 不下沉)')
-  }
-  if (!/ANIM_DURATION\s*=\s*150/.test(src)) {
-    out.push('tooltip-spec 未登记单端项 ANIM_DURATION = 150(进出场机制,规则6 不下沉)')
   }
   if (!/规则6/.test(src)) out.push('tooltip-spec 未登记"机制差按规则6 允许不同形"的裁定依据')
   for (const banned of ['MAX_WIDTH', 'DELAY_LONG_PRESS', 'ANIM_DURATION']) {
@@ -282,6 +284,11 @@ describe('② spec 导出面', () => {
     expect(tooltipSpec.TOOLTIP_PADDING_Y_PX).toBe(6)
     expect(tooltipSpec.TOOLTIP_TEXT_TIER).toBe('xs')
     expect(tooltipSpec.TOOLTIP_SHADOW_TIER).toBe('md')
+  })
+
+  it('动效档统一:200ms(fast 档) + 4px 位移,两端同源', () => {
+    expect(tooltipSpec.TOOLTIP_MOTION_DURATION_MS).toBe(200)
+    expect(tooltipSpec.TOOLTIP_MOTION_TRAVEL_PX).toBe(4)
   })
 
   it('本锁有牙:漏掉 TOOLTIP_GAP_PX ⇒ 导出面判据必须红', () => {
@@ -398,8 +405,57 @@ describe('⑤ 导出面不回退', () => {
   })
 })
 
+/** ⑦ 统一动效:spec 的 200ms/4px 必须真正落到两端运行样式,不能停在 import。 */
+function motionWiringProblems(webSrc: string, rnSrc: string): string[] {
+  const web = stripComments(webSrc)
+  const rn = stripComments(rnSrc)
+  const out: string[] = []
+  if (!/\[&\.animate-in\.animate-in\]:\[animation-duration:200ms\]/.test(web))
+    out.push('web 壳未用抬高特异度的 [animation-duration:200ms] 压过 tw-animate 默认 150ms')
+  if (
+    !/\[&\.animate-in\.animate-in\]:\[animation-timing-function:var\(--ease-unified\)\]/.test(web)
+  )
+    out.push('web 壳未把 animation-timing-function 落到项目统一 --ease-unified')
+  if (/duration-\(--duration-unified\)/.test(web))
+    out.push('web 壳回潮到 duration-(--duration-unified)(对 animation-duration 无效)')
+  if (
+    !/data-\[side=bottom\]:slide-in-from-top-1/.test(web) ||
+    !/data-\[side=top\]:slide-out-to-bottom-1/.test(web)
+  )
+    out.push('web 壳缺进场/退场的 4px 方向位移类')
+  if (!/outputRange:\s*\[signedTravel,\s*0\]/.test(rn))
+    out.push('RN 壳未消费 TOOLTIP_MOTION_TRAVEL_PX 做位移插值')
+  if (!/outputRange:\s*\[0\.95,\s*1\]/.test(rn))
+    out.push('RN 壳未消费 95%→100% 缩放插值(与 web zoom-in/out-95 同源)')
+  return out
+}
+
+describe('⑦ 统一动效落地', () => {
+  it('现态:web 200ms + --ease-unified + 4px 方向滑入滑出,RN 位移/缩放插值同源', () => {
+    expect(motionWiringProblems(WEB_SRC, RN_SRC)).toEqual([])
+  })
+
+  it('本锁有牙:web 退回会被 Popper 清掉的旧写法 ⇒ 判据必须红', () => {
+    const dirty = WEB_SRC.replace(
+      '[&.animate-in.animate-in]:[animation-duration:200ms]',
+      'duration-(--duration-unified)',
+    )
+    expect(dirty).not.toBe(WEB_SRC)
+    expect(motionWiringProblems(dirty, RN_SRC).length).toBeGreaterThan(0)
+  })
+
+  it('本锁有牙:RN 退回纯 opacity 淡入(删掉位移/缩放)⇒ 判据必须红', () => {
+    const dirty = RN_SRC.replace(
+      /outputRange:\s*\[signedTravel,\s*0\]/,
+      'outputRange: [0, 1]',
+    ).replace(/outputRange:\s*\[0\.95,\s*1\]/, 'outputRange: [1, 1]')
+    expect(dirty).not.toBe(RN_SRC)
+    expect(motionWiringProblems(WEB_SRC, dirty).length).toBeGreaterThan(0)
+  })
+})
+
 describe('⑥ 核心档裁定 + 单端档留痕', () => {
-  it('现态:MAX_WIDTH / delayLongPress / ANIM_DURATION 已逐条登记,且未伪装成跨端常量', () => {
+  it('现态:MAX_WIDTH / delayLongPress 已逐条登记,且未伪装成跨端常量', () => {
     expect(singleSideRegistrationProblems(SPEC_SRC)).toEqual([])
   })
 

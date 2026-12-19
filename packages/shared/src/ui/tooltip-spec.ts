@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacing } from '@ihui/design-tokens'
+import { MOTION_STEPS, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * Tooltip 族的结构与几何单一源(web 薄壳与 RN 薄壳共用),形状照 card-spec / badge-spec / vip-badge-spec。
@@ -37,7 +37,8 @@ import { rnSpacing } from '@ihui/design-tokens'
  *  - `Arrow`(web:31 `TooltipPrimitive.Arrow` + `fill-popover`):仅 web。RN 端无箭头件 ——
  *    这正是 RN 原先把 gap 抬到 8 的来历(无箭头时用距离代替视觉补位),裁定见 GAP_PX。
  *  - `animate-in` / `data-[state=closed]:animate-out` / `data-[side=…]:slide-in-*`(web:25):仅 web,
- *    依赖 CSS 动画 + Radix 的 data-attr 通道;RN 进出场走 `Animated.timing` + `ANIM_DURATION`(JS 通道)。
+ *    依赖 CSS 动画 + Radix 的 data-attr 通道;RN 进出场走 `Animated.timing`(JS 通道)。
+ *    2026-12-19 起两端的**进出场时长、位移与缩放**已收敛到本表 `TOOLTIP_MOTION_*`,机制不同但观感同源。
  *  - 裁剪:两端**都不裁**。web 原先挂 `overflow-hidden`,而 Radix 的 Arrow 住在内容盒之外
  *    (`position:absolute` + `translateY(100%)` 的 wrapper)⇒ 箭头整枚被切掉,气泡与目标之间
  *    留一段空白、一排相邻图标看不出提示的是哪个。本机无头实测现网构建:7/7 悬停样本的箭头
@@ -53,8 +54,9 @@ import { rnSpacing } from '@ihui/design-tokens'
  *  - `MAX_WIDTH = 240`(仅 RN:17):web 端没有这处上限。按规则3 本该"取较大者并让缺失端补同档",
  *    但下沉它等于给 web 端**新加**一条 240px 上限(web 现有长文案 tooltip 会提前折行),
  *    那是产品定档而不是取值收口 ⇒ 维持单端,登记待裁。
- *  - `ANIM_DURATION = 150`(仅 RN:16):动画时长是进出场机制的一部分,随机制(规则6)不下沉。
- *  - `delayLongPress = 300`(仅 RN:81):触发机制的一部分,同上。
+ *  - `delayLongPress = 300`(仅 RN:81):触发机制的一部分,不下沉。
+ *  - 进出场动效已不再是单端项:时长取共享动效档 `MOTION_STEPS.fast`(200ms),位移取 `rnSpacing.xs`(4px),
+ *    缩放统一 95%→100%;两端各用自己的承载通道(web CSS 关键帧 / RN Animated),观感一致。
  *
  * 消费方式:子路径 `@ihui/shared/ui/tooltip-spec`(禁挂根桶:同 card-spec:30-31,
  * 根桶出口会把整棵 src/chat 拉进被检程序,rn-app typecheck 从 0 错变 8 错,O81 实测)。
@@ -109,4 +111,17 @@ export const TOOLTIP_TEXT_TIER = 'xs'
  * tooltip 是**浮层**,不在那条"容器静止无影"的定档范围内,两端现值同为 shadow-md,照收。
  */
 export const TOOLTIP_SHADOW_TIER = 'md'
+
+/**
+ * 提示气泡进出场统一动效(2026-12-19 李总要求「有动画效果、项目统一」):
+ *  - 时长取共享动效档 `MOTION_STEPS.fast`(=200ms,设计令牌注释里的「小元素淡入/弹层淡入」档);
+ *  - 位移取 `rnSpacing.xs`(=4px),由 web 的 slide-in/out 类与 RN 的 translate 插值共同消费;
+ *  - 缓动 web 走 `var(--ease-unified)`,缩放统一 95%→100%(web `zoom-in/out-95`,RN interpolate 0.95→1);
+ *  - 系统或应用内开启「减弱动效」时,两端都直接落终态、不播补间。
+ * 时长/位移是两端同义的观感档位,必须下沉;承载通道不同形由规则6 放行。
+ */
+export const TOOLTIP_MOTION_DURATION_MS = MOTION_STEPS.fast
+
+/** 气泡沿出现方向的滑入/滑出位移 4px(与 TOOLTIP_GAP_PX 同档,避免起手压到触发元素)。 */
+export const TOOLTIP_MOTION_TRAVEL_PX = rnSpacing.xs
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -11,6 +11,7 @@ import { DEFAULT_FLOATING_LAYER_ALIGN } from '@ihui/shared/ui/floating-layer-spe
 import { usePortalPanelPosition } from '@/hooks/use-portal-panel-position'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { cn } from '@/lib/utils'
+import { TOOLTIP_MOTION_CLASS } from '@ihui/ui-react/tooltip'
 
 /**
  * 全项目浮层统一组件(2026-09-15 立)。
@@ -149,7 +150,12 @@ export function PortalPanel({
       ref={panelRef}
       role={role}
       data-testid={testId}
-      className={cn(zIndexClassName, className)}
+      className={cn(
+        zIndexClassName,
+        // 手写 tooltip 角色(如拓扑图节点详情)与全站 Tooltip 共用同一套进出场动效。
+        role === 'tooltip' && TOOLTIP_MOTION_CLASS,
+        className,
+      )}
       style={{ ...panelStyle, ...style }}
     >
       {children}

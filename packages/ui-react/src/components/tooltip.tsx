@@ -9,6 +9,8 @@ import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { cn } from '../lib/utils'
 import {
   TOOLTIP_GAP_PX,
+  TOOLTIP_MOTION_DURATION_MS,
+  TOOLTIP_MOTION_TRAVEL_PX,
   TOOLTIP_PADDING_X_PX,
   TOOLTIP_PADDING_Y_PX,
   TOOLTIP_RADIUS_TIER,
@@ -24,6 +26,7 @@ import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spe
  *  - `Arrow`(Radix TooltipPrimitive.Arrow + `fill-popover`):仅 web,RN 端无箭头件 ——
  *    这也是 RN 原先把 gap 抬到 8 的来历(无箭头时用距离代替视觉补位),裁定见 spec 的 GAP_PX;
  *  - `animate-in` / `data-[state=closed]:` / `data-[side=…]:`:仅 web,RN 进出场走 Animated(JS 通道);
+ *    2026-12-19 起时长/位移/缩放统一取自 tooltip-spec 的 TOOLTIP_MOTION_*,两端观感同源;
  *  - hover/focus 触发:web 通道,RN 是长按 300ms(触发机制按规则6 不下沉);
  *  - `overflow-hidden` / 裸 `border`:web 的裁剪与边框承载(RN 需显式 `border-line-container` 给边框色);
  *  - 类名字面量:必须留在本文件 —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
@@ -56,6 +59,37 @@ const TOOLTIP_SURFACE_CLASS = cn(
   PADDING_Y_CLASS[TOOLTIP_PADDING_Y_PX],
   TEXT_CLASS[TOOLTIP_TEXT_TIER],
   SHADOW_CLASS[TOOLTIP_SHADOW_TIER],
+)
+
+/**
+ * 提示气泡统一动效(2026-12-19 李总要求「有动画效果、项目统一」):
+ *  - 进:淡入(0→1) + 轻微放大(95%→100%) + 从触发点方向滑入 4px;
+ *  - 出:对称的淡出 + 缩回 + 反向滑出,由 Radix Presence 等 animationend 后才卸载;
+ *  - 时长/位移只认 tooltip-spec 的 TOOLTIP_MOTION_*,缓动认项目统一 `--ease-unified`;
+ *  - 不能用 `duration-(--duration-unified)` 或内联 style:前者只落到 transition-duration,
+ *    后者会被 Radix Popper 的 `style={{ ...content.style, animation: undefined }}` 清掉
+ *    (清 animation 简写会连带清掉 animation-duration/timing-function,实测回退成 150ms)。
+ *    故用任意属性类并把 `animate-in` 重复两次抬高特异度(0,3,0),压过 animate-in/animate-out
+ *    的 150ms,同时不用 !important,保证系统/应用「减弱动效」规则仍能强制降到 0.01ms。
+ */
+const MOTION_TRAVEL_CLASS: Record<number, string> = {
+  [TOOLTIP_MOTION_TRAVEL_PX]:
+    'data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-[side=bottom]:slide-out-to-top-1 data-[side=left]:slide-out-to-right-1 data-[side=right]:slide-out-to-left-1 data-[side=top]:slide-out-to-bottom-1',
+}
+const MOTION_ANIMATION_CLASS: Record<number, string> = {
+  [TOOLTIP_MOTION_DURATION_MS]:
+    '[&.animate-in.animate-in]:[animation-duration:200ms] [&.animate-in.animate-in]:[animation-timing-function:var(--ease-unified)]',
+}
+const MOTION_HOVER_DURATION_CLASS: Record<number, string> = {
+  [TOOLTIP_MOTION_DURATION_MS]: 'duration-200',
+}
+const TOOLTIP_MOTION_CLASS = cn(
+  'animate-in fade-in-0 zoom-in-95',
+  MOTION_ANIMATION_CLASS[TOOLTIP_MOTION_DURATION_MS] ?? '',
+)
+const TOOLTIP_HOVER_MOTION_CLASS = cn(
+  'transition-[opacity,translate,scale] ease-unified',
+  MOTION_HOVER_DURATION_CLASS[TOOLTIP_MOTION_DURATION_MS] ?? '',
 )
 
 /**
@@ -127,7 +161,9 @@ const TooltipContent = React.forwardRef<
         // 长路径 / 报错信息等无空格长串不能把气泡撑出视口:统一限宽并在气泡内换行。
         'max-w-[min(24rem,calc(100vw-2rem))] break-words',
         TOOLTIP_SURFACE_CLASS,
-        'animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
+        TOOLTIP_MOTION_CLASS,
+        'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+        MOTION_TRAVEL_CLASS[TOOLTIP_MOTION_TRAVEL_PX],
         className,
       )}
       {...props}
@@ -245,6 +281,14 @@ function Tooltip(props: TooltipWithContentProps | TooltipRootProps): React.React
   )
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, TOOLTIP_SURFACE_CLASS }
+export {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+  TOOLTIP_SURFACE_CLASS,
+  TOOLTIP_MOTION_CLASS,
+  TOOLTIP_HOVER_MOTION_CLASS,
+}
 export type { TooltipWithContentProps }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

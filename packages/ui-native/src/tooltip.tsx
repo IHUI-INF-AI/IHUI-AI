@@ -11,6 +11,8 @@ import { Tappable } from './tappable'
 import { useReduceMotionEnabled } from './use-reduce-motion'
 import {
   TOOLTIP_GAP_PX,
+  TOOLTIP_MOTION_DURATION_MS,
+  TOOLTIP_MOTION_TRAVEL_PX,
   TOOLTIP_PADDING_X_PX,
   TOOLTIP_PADDING_Y_PX,
   TOOLTIP_RADIUS_TIER,
@@ -20,7 +22,8 @@ import {
 
 /**
  * 平台专属项(不下沉 tooltip-spec,两端允许不同形,逐条登记):
- *  - `ANIM_DURATION` / `MAX_WIDTH`:本端单端档,web 端没有对应槽位(属产品定档,spec 头注已登记待裁);
+ *  - `MAX_WIDTH`:本端单端档,web 端没有对应槽位(属产品定档,spec 头注已登记待裁);
+ *  - 进出场时长/位移/缩放与 web 同源(`TOOLTIP_MOTION_*`:200ms、4px、95%→100%),只是承载换成 Animated;
  *  - `delayLongPress={300}` 长按触发:移动端无 hover 通道,web 是 hover/focus(规则6 机制差,不下沉);
  *  - `Modal` + `measureInWindow` 自绘定位:本端的定位承载,web 走 Radix Popper 的 `sideOffset` prop;
  *  - `border border-line-container`:nativewind 不继承 web tokens 的边框默认色,须显式给边框色类;
@@ -49,7 +52,7 @@ export interface TooltipProps {
   side?: 'top' | 'bottom' | 'left' | 'right'
 }
 
-const ANIM_DURATION = 150
+const ANIM_DURATION = TOOLTIP_MOTION_DURATION_MS
 const MAX_WIDTH = 240
 
 interface TriggerRect {
@@ -72,7 +75,7 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
   const [visible, setVisible] = useState(false)
   const [rect, setRect] = useState<TriggerRect | null>(null)
   const [contentSize, setContentSize] = useState<ContentSize | null>(null)
-  const opacity = useRef(new Animated.Value(0)).current
+  const progress = useRef(new Animated.Value(0)).current
   const triggerRef = useRef<View>(null)
   // 系统开了「减弱动态效果」:气泡直接显示,不播淡入补间
   const reduceMotion = useReduceMotionEnabled()
@@ -91,20 +94,33 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
   useEffect(() => {
     if (visible) {
       if (reduceMotion) {
-        opacity.setValue(1)
+        progress.setValue(1)
         return
       }
-      Animated.timing(opacity, {
+      Animated.timing(progress, {
         toValue: 1,
         duration: ANIM_DURATION,
         useNativeDriver: true,
       }).start()
     } else {
-      opacity.setValue(0)
+      progress.setValue(0)
     }
-  }, [visible, opacity, reduceMotion])
+  }, [visible, progress, reduceMotion])
 
   const shadowClass = SHADOW_CLASS[TOOLTIP_SHADOW_TIER]
+
+  // 与 web 同源:沿气泡出现方向从 4px 外滑入 + 95%→100% 微缩放,仅用 opacity/transform 走原生驱动。
+  const signedTravel =
+    side === 'top' || side === 'left' ? TOOLTIP_MOTION_TRAVEL_PX : -TOOLTIP_MOTION_TRAVEL_PX
+  const travel = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [signedTravel, 0],
+  })
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] })
+  const transform =
+    side === 'left' || side === 'right'
+      ? [{ translateX: travel }, { scale }]
+      : [{ translateY: travel }, { scale }]
 
   const computePosition = (): ViewStyle => {
     if (!rect || !contentSize) return { opacity: 0 }
@@ -139,7 +155,10 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
                 height: e.nativeEvent.layout.height,
               })
             }
-            style={[{ position: 'absolute', opacity, maxWidth: MAX_WIDTH }, computePosition()]}
+            style={[
+              { position: 'absolute', opacity: progress, maxWidth: MAX_WIDTH, transform },
+              computePosition(),
+            ]}
           >
             <View
               style={SHADOW_ELEVATION[shadowClass]}
