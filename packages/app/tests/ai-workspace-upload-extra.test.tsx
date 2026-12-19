@@ -102,5 +102,28 @@ describe('AiWorkspaceProjectScreen uploadExtra', () => {
     const { container } = renderScreen('文件过大', null)
     expect(container.querySelector('[data-testid="upload-plan"]')).toBeNull()
   })
+
+  it('非阻断错误不再渲染页内错误文字,文件加载失败交给共享 ErrorState', () => {
+    const { container } = render(
+      createElement(AiWorkspaceProjectScreen, {
+        t,
+        project,
+        loading: false,
+        error: '',
+        files: [],
+        uploadError: '上传失败了',
+        deleteError: '删除失败了',
+        convertError: '转换失败了',
+        filesError: '文件列表加载失败',
+        onBack: () => undefined,
+        onRetry: () => undefined,
+        onRetryFiles: () => undefined,
+      } as never),
+    )
+    expect(container.textContent).not.toContain('上传失败了')
+    expect(container.textContent).not.toContain('删除失败了')
+    expect(container.textContent).not.toContain('转换失败了')
+    expect(container.querySelector('[data-testid="error-state"]')).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
