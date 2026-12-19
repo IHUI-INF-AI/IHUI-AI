@@ -22,7 +22,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
 import { isTaxDesktopDeviceRequest } from '../utils/tax-desktop-device-token.js'
-import { isSystemAdmin, requireAdmin, requireAuth } from '../plugins/require-permission.js'
+import { requireAdmin, requireAuth, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import {
   DEFAULT_ACCOUNT_KEY,
@@ -82,7 +82,7 @@ export function selfTaxAccountKey(userId: string): string {
 }
 
 function isAdminCaller(request: FastifyRequest): boolean {
-  return isSystemAdmin(request, { includeInternalChannel: false })
+  return isJwtSystemAdmin(request)
 }
 
 export { isTaxDesktopDeviceRequest }

@@ -23,6 +23,18 @@ export interface CdpTarget {
   webSocketDebuggerUrl: string
 }
 
+export interface CdpCookie {
+  name: string
+  value: string
+  domain: string
+  path: string
+  expires?: number
+  httpOnly?: boolean
+  secure?: boolean
+  session?: boolean
+  sameSite?: string
+}
+
 interface Pending {
   resolve: (value: unknown) => void
   reject: (error: Error) => void
@@ -57,17 +69,110 @@ export async function listCdpTargets(port = DEFAULT_CDP_PORT): Promise<CdpTarget
   return []
 }
 
+async function fetchBrowserWebSocketUrl(port: number): Promise<string | null> {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/json/version`, {
+      signal: AbortSignal.timeout(3000),
+    })
+    if (!response.ok) return null
+    const data = (await response.json()) as { webSocketDebuggerUrl?: unknown }
+    return typeof data.webSocketDebuggerUrl === 'string' ? data.webSocketDebuggerUrl : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 在用户当前内置浏览器里新开一个页面(不加新浏览器进程、不换配置目录,共享已有登录池)。
+ * 用于没有现成官方页面时,把已保存的网厅会话恢复到一个可自动操作的页面里。
+ */
+export async function openCdpTarget(
+  url: string,
+  port = DEFAULT_CDP_PORT,
+): Promise<CdpTarget | null> {
+  let targetId: string | null = null
+  const browserWsUrl = await fetchBrowserWebSocketUrl(port)
+  if (browserWsUrl) {
+    let browser: CdpSession | null = null
+    try {
+      browser = await CdpSession.open({
+        id: 'browser',
+        type: 'browser',
+        url: '',
+        title: '',
+        webSocketDebuggerUrl: browserWsUrl,
+      })
+      const created = await browser.send<{ targetId?: string }>('Target.createTarget', { url })
+      targetId = typeof created?.targetId === 'string' ? created.targetId : null
+    } catch {
+      targetId = null
+    } finally {
+      browser?.close()
+    }
+  }
+  if (!targetId) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url)}`, {
+        method: 'PUT',
+        signal: AbortSignal.timeout(4000),
+      })
+      if (response.ok) {
+        const created = (await response.json()) as Partial<CdpTarget>
+        if (typeof created.id === 'string' && typeof created.webSocketDebuggerUrl === 'string') {
+          return {
+            id: created.id,
+            type: created.type ?? 'page',
+            url: created.url ?? url,
+            title: created.title ?? '',
+            webSocketDebuggerUrl: created.webSocketDebuggerUrl,
+          }
+        }
+      }
+    } catch {
+      // 调试口不支持新建时返回空,由调用方回退为“请先打开页面”
+    }
+    return null
+  }
+  for (let i = 0; i < 20; i += 1) {
+    const targets = await listCdpTargets(port)
+    const found = targets.find((target) => target.id === targetId)
+    if (found) return found
+    await new Promise((resolve) => setTimeout(resolve, 150))
+  }
+  const targets = await listCdpTargets(port)
+  return targets.find((target) => target.id === targetId) ?? null
+}
+
 export class CdpSession {
   private nextId = 1
   private pending = new Map<number, Pending>()
+  private listeners = new Map<string, Set<(params: unknown) => void>>()
 
   private constructor(private readonly socket: WebSocket) {
     socket.on('message', (raw) => {
-      let parsed: { id?: number; result?: unknown; error?: { message?: string } }
+      let parsed: {
+        id?: number
+        method?: string
+        params?: unknown
+        result?: unknown
+        error?: { message?: string }
+      }
       try {
         parsed = JSON.parse(raw.toString()) as typeof parsed
       } catch {
         return
+      }
+      if (typeof parsed.method === 'string') {
+        const handlers = this.listeners.get(parsed.method)
+        if (handlers) {
+          for (const handler of handlers) {
+            try {
+              handler(parsed.params)
+            } catch {
+              // 观察者失败不影响 CDP 主流程
+            }
+          }
+        }
       }
       if (typeof parsed.id !== 'number') return
       const entry = this.pending.get(parsed.id)
@@ -79,14 +184,69 @@ export class CdpSession {
     socket.on('close', () => {
       for (const entry of this.pending.values()) entry.reject(new Error('浏览器连接已断开'))
       this.pending.clear()
+      this.listeners.clear()
     })
+  }
+
+  /** 订阅 CDP 事件(如 Network.requestWillBeSent / Network.responseReceived),返回取消订阅函数 */
+  onEvent(method: string, handler: (params: unknown) => void): () => void {
+    const set = this.listeners.get(method) ?? new Set<(params: unknown) => void>()
+    set.add(handler)
+    this.listeners.set(method, set)
+    return () => {
+      set.delete(handler)
+      if (set.size === 0) this.listeners.delete(method)
+    }
+  }
+
+  /** 读取整个内置浏览器当前 Cookie 池(用于自动保存官方网厅登录会话) */
+  async getAllCookies(): Promise<CdpCookie[]> {
+    try {
+      const result = await this.send<{ cookies?: CdpCookie[] }>('Network.getAllCookies')
+      if (Array.isArray(result?.cookies)) return result.cookies
+    } catch {
+      // 某些 WebView 版本没有 Network.getAllCookies,退到 Storage.getCookies
+    }
+    const result = await this.send<{ cookies?: CdpCookie[] }>('Storage.getCookies')
+    return Array.isArray(result?.cookies) ? result.cookies : []
+  }
+
+  /** 把已保存的官方网厅 Cookie 注回内置浏览器 */
+  async setCookie(cookie: CdpCookie): Promise<boolean> {
+    if (!cookie.name || !cookie.domain) return false
+    const params: Record<string, unknown> = {
+      name: cookie.name,
+      value: cookie.value,
+      domain: cookie.domain,
+      path: cookie.path || '/',
+      secure: cookie.secure !== false,
+      httpOnly: Boolean(cookie.httpOnly),
+    }
+    if (typeof cookie.expires === 'number' && cookie.expires > 0) {
+      params.expires = cookie.expires
+    }
+    if (cookie.sameSite) {
+      const normalized =
+        cookie.sameSite.charAt(0).toUpperCase() + cookie.sameSite.slice(1).toLowerCase()
+      if (normalized === 'Strict' || normalized === 'Lax' || normalized === 'None') {
+        params.sameSite = normalized
+      }
+    }
+    try {
+      const result = await this.send<{ success?: boolean }>('Network.setCookie', params)
+      return result?.success !== false
+    } catch {
+      return false
+    }
   }
 
   static async open(target: CdpTarget): Promise<CdpSession> {
     const socket = new WebSocket(target.webSocketDebuggerUrl, { handshakeTimeout: 5000 })
     await new Promise<void>((resolve, reject) => {
       socket.once('open', () => resolve())
-      socket.once('error', (err) => reject(err instanceof Error ? err : new Error('浏览器连接失败')))
+      socket.once('error', (err) =>
+        reject(err instanceof Error ? err : new Error('浏览器连接失败')),
+      )
     })
     return new CdpSession(socket)
   }

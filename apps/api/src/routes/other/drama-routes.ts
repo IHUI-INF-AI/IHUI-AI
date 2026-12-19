@@ -29,7 +29,7 @@ import { dbRead } from '../../db/index.js'
 import { users } from '@ihui/database'
 import { paginationSchema, parseIdParam } from './_shared.js'
 import { batchWriteOutcome } from '../../utils/batch-outcome.js'
-import { isSystemAdmin } from '../../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../../plugins/require-permission.js'
 
 // ===== 类型定义 =====
 type DramaStatus = 'draft' | 'published' | 'archived'
@@ -102,7 +102,7 @@ const batchIdsSchema = z.object({
  * 管理员判定统一走集中谓词,只认人用 JWT(internal 通道不得升格)。
  */
 function canOperateDrama(request: FastifyRequest, record: DramaRecord): boolean {
-  if (isSystemAdmin(request, { includeInternalChannel: false })) return true
+  if (isJwtSystemAdmin(request)) return true
   return record.createdBy !== null && record.createdBy === request.userId
 }
 

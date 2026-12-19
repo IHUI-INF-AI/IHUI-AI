@@ -76,17 +76,14 @@ interface SchemaField {
   type?: string
 }
 
-function isObject(v: unknown): v is Record<string, unknown> {
-  return isRecord(v)
-}
 
 function extractSchemaFields(schema: unknown): SchemaField[] {
-  if (!isObject(schema)) return []
+  if (!isRecord(schema)) return []
   const props = schema.properties
-  if (!isObject(props)) return []
+  if (!isRecord(props)) return []
   const requiredList = Array.isArray(schema.required) ? schema.required : []
   return Object.entries(props).map(([name, def]) => {
-    const d = isObject(def) ? def : {}
+    const d = isRecord(def) ? def : {}
     return {
       name,
       description: typeof d.description === 'string' ? d.description : undefined,

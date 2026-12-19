@@ -5,7 +5,7 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyRequest } from 'fastify'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { authenticate } from '../plugins/auth.js'
-import { isSystemAdmin } from '../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { z } from 'zod'
 import { db } from '../db/index.js'
 import { sql, and, eq } from 'drizzle-orm'
@@ -22,7 +22,7 @@ import { lessons, examPapers, liveChannels } from '@ihui/database'
  */
 /** 管理员放行全量,普通用户只看已发布(返回 undefined = 不加条件) */
 function publishedOnly(request: FastifyRequest, column: AnyPgColumn) {
-  if (isSystemAdmin(request, { includeInternalChannel: false })) return undefined
+  if (isJwtSystemAdmin(request)) return undefined
   return eq(column, true)
 }
 

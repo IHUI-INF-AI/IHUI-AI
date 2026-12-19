@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { openclawItems } from '@ihui/database'
 import { success, error } from '../../utils/response.js'
-import { isSystemAdmin } from '../../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../../plugins/require-permission.js'
 import { findOpenclawItems, findOpenclawItemById } from '../../db/openclaw-queries.js'
 import { parsePagination, parseIdParam } from './_shared.js'
 
@@ -63,7 +63,7 @@ const openclawRoutes: FastifyPluginAsync = async (server) => {
       .limit(1)
     if (!existing) return reply.status(404).send(error(404, 'OpenClaw 条目不存在'))
     const isOwner = existing.authorId !== null && existing.authorId === request.userId
-    const isAdminUser = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdminUser = isJwtSystemAdmin(request)
     if (!isOwner && !isAdminUser) {
       return reply.status(403).send(error(403, '无权修改他人条目'))
     }

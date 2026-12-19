@@ -9,7 +9,7 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { authenticate, hasHumanJwtCredential } from '../../plugins/auth.js'
-import { isSystemAdmin } from '../../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../../plugins/require-permission.js'
 import { success, error } from '../../utils/response.js'
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
@@ -163,7 +163,7 @@ const circlesRoutes: FastifyPluginAsync = async (server) => {
       }
       // F-330 可见性闸:对外详情只认 isPublished=true 的圈子;管理员绕过以便管理端查看。
       // 非管理员命中隐藏圈子一律 404(不暴露存在性);第二段判定防查询口径漂移。
-      const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+      const isAdmin = isJwtSystemAdmin(request)
       const circle = await findCircleByIdOrSlug(parsed.data.id, {
         publishedOnly: !isAdmin,
         viewerId: request.userId,
@@ -473,7 +473,7 @@ const circlesRoutes: FastifyPluginAsync = async (server) => {
       }
       // F-330 可见性闸:先判圈子可见性再查帖子 —— 隐藏圈子对非管理员直接 404,
       // 不产生帖子查询(也不暴露圈子存在性);管理员绕过。
-      const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+      const isAdmin = isJwtSystemAdmin(request)
       const circle = await findCircleByIdOrSlug(parsedP.data.id, { publishedOnly: !isAdmin })
       if (!circle || (!isAdmin && !circle.isPublished)) {
         return reply.status(404).send(error(404, '圈子不存在'))
@@ -551,7 +551,7 @@ const circlesRoutes: FastifyPluginAsync = async (server) => {
       //  - 圈子隐藏/不存在 ⇒ 404(不暴露存在性),管理员绕过;
       //  - 圈子表无 isPublic/joinType 一类"公开可加入/开放发帖"字段 ⇒ 已发布圈子
       //    也仅 circle_members 在册成员(status=1)可发帖,非成员 403;管理员绕过。
-      const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+      const isAdmin = isJwtSystemAdmin(request)
       const circle = await findCircleByIdOrSlug(parsedP.data.id, { publishedOnly: !isAdmin })
       if (!circle || (!isAdmin && !circle.isPublished)) {
         return reply.status(404).send(error(404, '圈子不存在'))
@@ -623,7 +623,7 @@ const circlesRoutes: FastifyPluginAsync = async (server) => {
       // 非可见帖按"不存在"处理(404),不暴露其存在性。
       const viewer = {
         userId: request.userId,
-        isAdmin: isSystemAdmin(request, { includeInternalChannel: false }),
+        isAdmin: isJwtSystemAdmin(request),
       }
       const post = await findPostById(parsed.data.id, viewer)
       if (!post) {

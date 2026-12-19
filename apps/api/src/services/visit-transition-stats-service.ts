@@ -19,6 +19,7 @@
  *  - 失败不写 0:任一 SQL 抛错整块上抛,由调用方折成 null(大屏渲染「—」)。
  */
 
+import { finiteNumberOrZero } from '@ihui/shared/utils/number-guard'
 import { sql } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { visitLogs } from '@ihui/database'
@@ -77,10 +78,6 @@ function orderedPages(hours: number) {
     .as('ordered_pages')
 }
 
-function num(value: unknown): number {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
-}
 
 /** SQL 侧回来的一行页对(主机名/路径原样)。 */
 export interface TransitionPairRow {
@@ -107,7 +104,7 @@ export function buildVisitTransition(
     .map((r) => ({
       fromUrl: String(r.fromUrl ?? ''),
       toUrl: String(r.toUrl ?? ''),
-      n: num(r.n),
+      n: finiteNumberOrZero(r.n),
     }))
     .filter((r) => r.fromUrl.length > 0 && r.toUrl.length > 0 && r.fromUrl !== r.toUrl)
     .sort(

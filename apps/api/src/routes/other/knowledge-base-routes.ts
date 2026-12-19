@@ -16,7 +16,7 @@ import { db, dbRead } from '../../db/index.js'
 import { knowledgeBase, knowledgeBaseCategories, users } from '@ihui/database'
 import { parseIdParam } from './_shared.js'
 import { isUuidString } from '../../utils/uuid.js'
-import { requireAdmin, isSystemAdmin } from '../../plugins/require-permission.js'
+import { requireAdmin, isJwtSystemAdmin } from '../../plugins/require-permission.js'
 
 /**
  * 列表筛选用的 categoryId 闸：knowledge_base.category_id 是 uuid 列，
@@ -56,7 +56,7 @@ export const knowledgeBaseRoutes: FastifyPluginAsync = async (server) => {
     const conds: SQL[] = []
     // 公开展示口径(schema: isPublished=已发布, status 1=启用 0=禁用):
     // 普通用户只可见 isPublished=true 且 status=1 的条目;管理员(管理后台)保留查看草稿/下线。
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       conds.push(eq(knowledgeBase.isPublished, true), eq(knowledgeBase.status, 1))
     }
     if (categoryId && categoryId !== 'all') conds.push(eq(knowledgeBase.categoryId, categoryId))
@@ -139,7 +139,7 @@ export const knowledgeBaseRoutes: FastifyPluginAsync = async (server) => {
     if (id === null) return
     // 公开展示口径同列表;普通用户对草稿/下线按"不存在"处理(404,不泄漏存在性),管理员可看草稿。
     const conds: SQL[] = [eq(knowledgeBase.id, id)]
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       conds.push(eq(knowledgeBase.isPublished, true), eq(knowledgeBase.status, 1))
     }
     const cond = conds.length === 1 ? conds[0] : and(...conds)

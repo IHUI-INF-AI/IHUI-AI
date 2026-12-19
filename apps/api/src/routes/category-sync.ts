@@ -16,6 +16,7 @@
  * 鉴权：requireAdmin（roleId >= 1，与 admin 路由一致）。
  * 路径：绝对路径字面量注册，确保 scripts/check-api-routes.mjs 静态扫描可识别。
  */
+import { nowIso } from '@ihui/shared/utils/date-utils'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { requireAdmin } from '../plugins/require-permission.js'
@@ -60,9 +61,6 @@ function genId(prefix: string): string {
   return generateTrackingId(prefix)
 }
 
-function nowIso(): string {
-  return new Date().toISOString()
-}
 
 // =============================================================================
 // Zod schemas

@@ -9,6 +9,7 @@
  * `/admin/hr-data`、`/admin/hr-lifecycle`。全部后台页均已原生化：通用页按 ADMIN_PAGES
  * 表驱动读侧列表，审批 / 处置页进入专用原生面板，29 个原桌面专属页由 AdminExtraPage
  * 路由到各自原生组件；每段端点均与 Web 同源。*/
+import { finiteNumberOrZero } from '@ihui/shared/utils/number-guard'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -96,10 +97,6 @@ function text(row: Row, keys: readonly string[]): string {
   return '—'
 }
 
-function num(value: unknown): number {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
-}
 
 interface DetailedTotals {
   users?: number
@@ -744,15 +741,15 @@ export function AdminConsoleScreen() {
           <>
             <View style={styles.grid}>
               {[
-                { label: '近 24h 活跃', value: num(mobileStats?.dau) },
-                { label: '今日新增', value: num(mobileStats?.newUsers) },
-                { label: '今日会话', value: num(mobileStats?.sessions) },
+                { label: '近 24h 活跃', value: finiteNumberOrZero(mobileStats?.dau) },
+                { label: '今日新增', value: finiteNumberOrZero(mobileStats?.newUsers) },
+                { label: '今日会话', value: finiteNumberOrZero(mobileStats?.sessions) },
                 {
                   label: '近 7 日崩溃率',
                   value:
                     mobileStats?.crashRate === null || mobileStats?.crashRate === undefined
                       ? '暂无数据'
-                      : `${num(mobileStats.crashRate).toFixed(2)}%`,
+                      : `${finiteNumberOrZero(mobileStats.crashRate).toFixed(2)}%`,
                 },
               ].map((item) => (
                 <View key={item.label} style={[styles.statCard, card]}>
@@ -795,7 +792,7 @@ export function AdminConsoleScreen() {
                         fontWeight: FONT_WEIGHTS.semibold,
                       }}
                     >
-                      {num(point.dau)}
+                      {finiteNumberOrZero(point.dau)}
                     </Text>
                   </View>
                 ))
@@ -817,7 +814,7 @@ export function AdminConsoleScreen() {
                       {item.name}
                     </Text>
                     <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
-                      {num(item.percent).toFixed(1)}%
+                      {finiteNumberOrZero(item.percent).toFixed(1)}%
                     </Text>
                   </View>
                 ))
@@ -842,7 +839,7 @@ export function AdminConsoleScreen() {
                       {item.path}
                     </Text>
                     <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
-                      {num(item.visits)} 次
+                      {finiteNumberOrZero(item.visits)} 次
                     </Text>
                   </View>
                 ))
@@ -854,12 +851,12 @@ export function AdminConsoleScreen() {
         {active === 'overview' ? (
           <View style={styles.grid}>
             {[
-              { label: '用户', value: num(stats?.totals?.users) },
-              { label: '项目', value: num(stats?.totals?.projects) },
-              { label: '文件', value: num(stats?.totals?.files) },
-              { label: '订单', value: num(stats?.totals?.orders) },
-              { label: '成交金额（元）', value: num(stats?.orderStats?.totalAmount) },
-              { label: '已付订单', value: num(stats?.orderStats?.paidCount) },
+              { label: '用户', value: finiteNumberOrZero(stats?.totals?.users) },
+              { label: '项目', value: finiteNumberOrZero(stats?.totals?.projects) },
+              { label: '文件', value: finiteNumberOrZero(stats?.totals?.files) },
+              { label: '订单', value: finiteNumberOrZero(stats?.totals?.orders) },
+              { label: '成交金额（元）', value: finiteNumberOrZero(stats?.orderStats?.totalAmount) },
+              { label: '已付订单', value: finiteNumberOrZero(stats?.orderStats?.paidCount) },
             ].map((item) => (
               <View key={item.label} style={[styles.statCard, card]}>
                 <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>

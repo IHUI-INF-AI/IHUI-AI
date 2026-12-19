@@ -27,6 +27,7 @@
  * - 会话不存在 / 台账未归属(accountId=null)→ 拒绝搬移并明说。
  */
 
+import { getFlag } from './script-args.js'
 import { sha256Hex as sha256Of } from '../src/utils/sha256.js'
 import { execFileSync } from 'node:child_process'
 import {
@@ -1033,10 +1034,6 @@ export function formatPlan(plan: MovePlan, dryRun: boolean): string {
   return lines.join('\n')
 }
 
-function getFlag(argv: string[], name: string): string | undefined {
-  const i = argv.indexOf(name)
-  return i >= 0 ? argv[i + 1] : undefined
-}
 
 /**
  * tasklist CSV 输出 → 命中镜像名清单。

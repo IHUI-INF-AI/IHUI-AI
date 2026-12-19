@@ -44,6 +44,11 @@ export function getFormatters(locale: string) {
   return { dateFormatter, dateOnlyFormatter, timeOnlyFormatter, numberFormatter, currencyFormatter }
 }
 
+/** 当前时间的 ISO 8601 字符串（统一替代各处 new Date().toISOString()）。 */
+export function nowIso(): string {
+  return new Date().toISOString()
+}
+
 export function formatDate(
   input: string | number | Date | null | undefined,
   locale = 'zh-CN',

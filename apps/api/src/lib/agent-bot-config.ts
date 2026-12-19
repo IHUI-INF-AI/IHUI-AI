@@ -14,6 +14,11 @@
  * 4. 官方存在 snake_case 与历史 PascalCase 两种 onboarding 返回，读取时两者都兼容。
  */
 
+import { asRecord as sharedAsRecord } from '@ihui/shared/utils/record-guard'
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return sharedAsRecord(value) ?? undefined
+}
 import { createHash } from 'node:crypto'
 import { type agents, type Agent } from '@ihui/database'
 import type {
@@ -43,11 +48,6 @@ const AGENT_VERSION_MAX_LEN = 32
 const CONFIG_VERSION_MAX_LEN = 64
 const PG_INTEGER_MAX = 2147483647
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined
-}
 
 function parseMaybeJson(value: unknown): unknown {
   if (typeof value !== 'string') return value

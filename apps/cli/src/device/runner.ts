@@ -15,6 +15,7 @@
  * 跨端可见的实现:**每批 token/工具行都写进会话里那条 assistant 消息**,不是另发任务日志。
  * 手机/网页/桌面看到的因此是同一份内容(chat-sync 的 rev 契约,由服务端统一分配)。
  */
+import { nowIso } from '@ihui/shared/utils/date-utils'
 import { statSync, appendFileSync, renameSync, existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import {
@@ -80,9 +81,6 @@ function defaultLog(line: string): void {
   process.stderr.write(`${stamped}\n`)
 }
 
-function nowIso(): string {
-  return new Date().toISOString()
-}
 
 function progressOf(
   stage: DeviceTaskProgress['stage'],

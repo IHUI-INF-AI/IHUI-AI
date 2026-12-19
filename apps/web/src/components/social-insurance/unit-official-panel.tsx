@@ -100,6 +100,8 @@ export interface SessionState {
   title: string | null
   message: string
   channels?: Record<string, ChannelSession>
+  savedSessions?: Record<string, number>
+  discoveredApis?: Record<string, number>
 }
 
 export interface ScriptState {
@@ -404,7 +406,9 @@ export function UnitOfficialPanel({
           `「${job.jobLabel}」官方审核已通过${res.evidenceUpdated ? '，已保存结果页留痕' : ''}`,
         )
       } else if (res.state === 'rejected') {
-        toast.error(`「${job.jobLabel}」被官方退回：${res.reason ?? res.statusText ?? '请查看官方结果'}`)
+        toast.error(
+          `「${job.jobLabel}」被官方退回：${res.reason ?? res.statusText ?? '请查看官方结果'}`,
+        )
       } else if (res.state === 'pending') {
         toast.info(`「${job.jobLabel}」官方还在办理中：${res.statusText ?? '审核中'}`)
       } else {
@@ -481,7 +485,7 @@ export function UnitOfficialPanel({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-label text-muted-foreground">
-          在右侧工作区内置浏览器已登录的官方页面里执行；步骤未经校准不会执行，防止点错按钮。
+          在右侧工作区内置浏览器已登录的官方页面里执行；登录会话自动加密保存、下次自动恢复，官方数据接口自动识别归档；步骤未经校准不会执行，防止点错按钮。
         </p>
         <Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`mr-1 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -525,6 +529,15 @@ export function UnitOfficialPanel({
           )
         })}
       </div>
+
+      {session ? (
+        <p className="text-label text-muted-foreground">
+          已自动保存登录会话：税务 {session.savedSessions?.tax ?? 0} 个、人社{' '}
+          {session.savedSessions?.hrss ?? 0} 个、医保 {session.savedSessions?.medical ?? 0}{' '}
+          个；已自动识别官方数据接口：税务 {session.discoveredApis?.tax ?? 0} 个、人社{' '}
+          {session.discoveredApis?.hrss ?? 0} 个、医保 {session.discoveredApis?.medical ?? 0} 个。
+        </p>
+      ) : null}
 
       <div className="rounded-md border border-line-container p-3">
         <p className="text-title font-medium">停保办理</p>

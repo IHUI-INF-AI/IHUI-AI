@@ -4,6 +4,7 @@
 
 'use client'
 
+import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -110,20 +111,6 @@ export function VideoGenQwen() {
 
   const videos = task?.status === 'succeeded' ? extractMediaUrls(task.result) : []
 
-  const statusLabel = (status?: string): string => {
-    switch (status) {
-      case 'pending':
-        return t('statusPending')
-      case 'running':
-        return t('statusRunning')
-      case 'succeeded':
-        return t('statusSucceeded')
-      case 'failed':
-        return t('statusFailed')
-      default:
-        return t('polling')
-    }
-  }
 
   const onSubmit = () => {
     if (!prompt.trim()) {
@@ -204,7 +191,7 @@ export function VideoGenQwen() {
         {taskId && (
           <div className="space-y-3">
             <div className="text-body text-muted-foreground">
-              {t('taskId')}: {taskId} · {t('status')}: {statusLabel(task?.status)}
+              {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
             </div>
             {task?.status === 'pending' || task?.status === 'running' ? (
               <div className="flex items-center gap-2 text-body text-muted-foreground">

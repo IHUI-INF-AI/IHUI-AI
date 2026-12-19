@@ -22,7 +22,7 @@ import { db } from '../db/index.js'
 import { AppError } from '../errors/AppError.js'
 import { authenticate } from '../plugins/auth.js'
 import { checkInternalServiceToken, hasInternalServiceToken } from '../plugins/internal-service-token.js'
-import { isSystemAdmin } from '../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { error as errorResponse } from '../utils/response.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
 import {
@@ -48,7 +48,7 @@ function forbidden(): AppError {
  * 须在 finGuard 鉴权通过之后调用。
  */
 export function finOwnerId(request: FastifyRequest): string | null {
-  if (isSystemAdmin(request, { includeInternalChannel: false })) return null
+  if (isJwtSystemAdmin(request)) return null
   return request.userId ?? null
 }
 

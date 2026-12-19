@@ -17,12 +17,17 @@
  * 自动新开的临时查询标签页读完即关,用户原页面读完恢复。
  */
 import { CdpSession, listCdpTargets, type CdpTarget } from './cdp-client.js'
+import { startOfficialApiCapture } from './official-api-catalog.js'
 import type { OfficialPaymentTableSnapshot } from './official-portal-ledger.js'
 import {
   isOfficialChannelUrl,
   OFFICIAL_CHANNEL_LABELS,
   type OfficialChannel,
 } from './official-domains.js'
+import {
+  ensureOfficialChannelTarget,
+  saveOfficialSessionFromTarget,
+} from './official-session-vault.js'
 import { classifyOfficialLogin } from './profile-hints.js'
 
 const HRSS_ORIGIN = 'https://ggfw.jlsi.jl.gov.cn'
@@ -853,18 +858,23 @@ async function readHrssPaymentsFromQuerySession(
   if (!isLoggedInOfficialPage({ url: initial.url, title: initial.title, text: initial.text })) {
     return false
   }
-  const paidTables = await readAllHrssPaymentFilter(session, '是')
-  if (paidTables.length === 0) return false
-  const arrearsTables = await readAllHrssPaymentFilter(session, '否')
-  const finalInfo = await readPageSnapshot(session)
-  await pushPage(
-    session,
-    { ...finalInfo, tables: [...paidTables, ...arrearsTables] },
-    HRSS_PAYMENT_SERVICE,
-  )
-  // 用户原本就开着的查询页读完后恢复“是”视图,临时新开的标签页马上关闭无需恢复
-  await clickHrssFilterAndQuery(session, '是').catch(() => false)
-  return true
+  const capture = await startOfficialApiCapture(session, 'hrss').catch(() => null)
+  try {
+    const paidTables = await readAllHrssPaymentFilter(session, '是')
+    if (paidTables.length === 0) return false
+    const arrearsTables = await readAllHrssPaymentFilter(session, '否')
+    const finalInfo = await readPageSnapshot(session)
+    await pushPage(
+      session,
+      { ...finalInfo, tables: [...paidTables, ...arrearsTables] },
+      HRSS_PAYMENT_SERVICE,
+    )
+    // 用户原本就开着的查询页读完后恢复“是”视图,临时新开的标签页马上关闭无需恢复
+    await clickHrssFilterAndQuery(session, '是').catch(() => false)
+    return true
+  } finally {
+    await capture?.stop().catch(() => undefined)
+  }
 }
 
 async function collectHrssJobPage(
@@ -878,6 +888,7 @@ async function collectHrssJobPage(
   markLoggedIn: (channel: OfficialChannel) => void,
 ): Promise<void> {
   let session: CdpSession | null = null
+  let capture: Awaited<ReturnType<typeof startOfficialApiCapture>> | null = null
   try {
     session = await CdpSession.open(target)
     const original = await readPageSnapshot(session)
@@ -891,6 +902,7 @@ async function collectHrssJobPage(
       return
     }
     markLoggedIn('hrss')
+    capture = await startOfficialApiCapture(session, 'hrss').catch(() => null)
     const originalUrl = original.url || target.url
     let current = original
     if (!/我的办件记录/.test(current.text)) {
@@ -919,6 +931,7 @@ async function collectHrssJobPage(
   } catch {
     // 单个渠道读取失败不影响其他渠道
   } finally {
+    await capture?.stop().catch(() => undefined)
     session?.close()
   }
 }
@@ -1119,13 +1132,18 @@ async function collectMedicalPaymentPage(
     }
     markLoggedIn('medical')
     const originalUrl = initial.url || target.url
-    await openMedicalInsuranceList(session)
-    const table = await collectMedicalPaymentTable(session)
-    const info = await readPageSnapshot(session)
-    await pushPage(session, { ...info, tables: table ? [table] : [] }, '参保缴费信息', 'medical')
-    if (originalUrl && info.url && info.url !== originalUrl) {
-      await session.send('Page.navigate', { url: originalUrl }).catch(() => undefined)
-      await wait(500)
+    const capture = await startOfficialApiCapture(session, 'medical').catch(() => null)
+    try {
+      await openMedicalInsuranceList(session)
+      const table = await collectMedicalPaymentTable(session)
+      const info = await readPageSnapshot(session)
+      await pushPage(session, { ...info, tables: table ? [table] : [] }, '参保缴费信息', 'medical')
+      if (originalUrl && info.url && info.url !== originalUrl) {
+        await session.send('Page.navigate', { url: originalUrl }).catch(() => undefined)
+        await wait(500)
+      }
+    } finally {
+      await capture?.stop().catch(() => undefined)
     }
   } catch {
     // 单个渠道读取失败不影响其他渠道
@@ -1145,6 +1163,7 @@ async function collectMedicalJobPage(
   markLoggedIn: (channel: OfficialChannel) => void,
 ): Promise<void> {
   let session: CdpSession | null = null
+  let capture: Awaited<ReturnType<typeof startOfficialApiCapture>> | null = null
   try {
     session = await CdpSession.open(target)
     let initial = await readPageSnapshot(session)
@@ -1170,6 +1189,7 @@ async function collectMedicalJobPage(
       return
     }
     markLoggedIn('medical')
+    capture = await startOfficialApiCapture(session, 'medical').catch(() => null)
     const originalUrl = initial.url || target.url
     const initialNow = await readPageSnapshot(session)
     if (!/QueryServData/i.test(initialNow.url)) {
@@ -1197,6 +1217,7 @@ async function collectMedicalJobPage(
   } catch {
     // 单个渠道读取失败不影响其他渠道
   } finally {
+    await capture?.stop().catch(() => undefined)
     session?.close()
   }
 }
@@ -1302,6 +1323,9 @@ export async function readOfficialQueryPages(
       const text = info.text || ''
       const tables = info.tables ?? []
       if (text.trim().length < 20 && tables.length === 0) return
+      await saveOfficialSessionFromTarget(channel, session, { url, title, text }).catch(
+        () => undefined,
+      )
       if (options.captureWhenText && !screenshot && options.captureWhenText(text, url)) {
         try {
           const buffer = await session.captureScreenshot()
@@ -1331,9 +1355,13 @@ export async function readOfficialQueryPages(
       }
 
     // ── 人社个人网厅 ─────────────────────────────────────────────
-    const hrssTargets = (await listCdpTargets().catch(() => [])).filter(
+    let hrssTargets = (await listCdpTargets().catch(() => [])).filter(
       (target) => target.type === 'page' && isOfficialChannelUrl('hrss', target.url),
     )
+    if (hrssTargets.length === 0) {
+      const ensured = await ensureOfficialChannelTarget('hrss').catch(() => null)
+      if (ensured) hrssTargets = [ensured]
+    }
     if (hrssTargets.length > 0) available = true
     if (paymentMode) {
       // 1) 已有“个人缴费信息查询”结果页:直接读取(不新开标签)
@@ -1451,9 +1479,13 @@ export async function readOfficialQueryPages(
     }
 
     // ── 医保个人网厅 ─────────────────────────────────────────────
-    const medicalTargets = (await listCdpTargets().catch(() => [])).filter(
+    let medicalTargets = (await listCdpTargets().catch(() => [])).filter(
       (target) => target.type === 'page' && isOfficialChannelUrl('medical', target.url),
     )
+    if (medicalTargets.length === 0) {
+      const ensured = await ensureOfficialChannelTarget('medical').catch(() => null)
+      if (ensured) medicalTargets = [ensured]
+    }
     if (medicalTargets.length > 0) available = true
     const medicalTarget = pickMedicalTarget(medicalTargets)
     if (medicalTarget) {

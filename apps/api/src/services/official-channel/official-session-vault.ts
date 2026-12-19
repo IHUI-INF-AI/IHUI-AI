@@ -1,0 +1,458 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { createHash } from 'node:crypto'
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import {
+  decryptJSON,
+  encryptJSON,
+  isEncryptedPayload,
+  type EncryptedPayload,
+} from '../../utils/crypto.js'
+import {
+  CdpSession,
+  findOfficialTarget,
+  listCdpTargets,
+  openCdpTarget,
+  type CdpCookie,
+  type CdpTarget,
+} from './cdp-client.js'
+import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
+
+const VAULT_VERSION = 1
+const MAX_COOKIE_VALUE_LENGTH = 16_384
+const MAX_STORAGE_VALUE_LENGTH = 32_768
+
+const SESSION_COOKIE_SUFFIXES: Record<OfficialChannel, readonly string[]> = {
+  tax: ['chinatax.gov.cn'],
+  hrss: ['jlsi.jl.gov.cn', 'user.jl.gov.cn'],
+  medical: ['ybj.jl.gov.cn', 'user.jl.gov.cn'],
+}
+
+export const OFFICIAL_SESSION_ENTRY_URLS: Record<OfficialChannel, string> = {
+  tax: 'https://etax.jilin.chinatax.gov.cn:8443/',
+  hrss: 'https://ggfw.jlsi.jl.gov.cn/#/personalServices',
+  medical: 'https://wt.hs.ybj.jl.gov.cn:18443/hallPersonal/#/InsuranceHisList',
+}
+
+export interface OfficialSessionCookie {
+  name: string
+  value: string
+  domain: string
+  path: string
+  secure: boolean
+  httpOnly: boolean
+  sameSite?: string
+  expires?: number
+  session?: boolean
+}
+
+export interface OfficialOriginStorage {
+  origin: string
+  localStorage: Record<string, string>
+  sessionStorage: Record<string, string>
+}
+
+export interface OfficialSessionPayload {
+  version: 1
+  channel: OfficialChannel
+  accountLabel: string
+  accountKey: string
+  capturedAt: string
+  expiresAt: string | null
+  cookies: OfficialSessionCookie[]
+  storages: OfficialOriginStorage[]
+}
+
+export interface OfficialSessionMeta {
+  id: string
+  channel: OfficialChannel
+  accountLabel: string
+  capturedAt: string
+  expiresAt: string | null
+  cookieCount: number
+  storageOriginCount: number
+  expired: boolean
+}
+
+interface VaultFile {
+  version: 1
+  id: string
+  channel: OfficialChannel
+  updatedAt: string
+  payload: EncryptedPayload
+}
+
+interface TargetInfo {
+  url?: string
+  title?: string
+  text?: string
+  accountLabel?: string
+}
+
+function vaultDir(): string {
+  return (
+    process.env.IHUI_OFFICIAL_SESSION_DIR || join(process.cwd(), 'storage', 'official-sessions')
+  )
+}
+
+function hashKey(value: string): string {
+  return createHash('sha256').update(value).digest('hex').slice(0, 20)
+}
+
+function normalizeDomain(domain: string): string {
+  return domain.trim().toLowerCase().replace(/^\./, '')
+}
+
+function hostMatches(domain: string, suffixes: readonly string[]): boolean {
+  const host = normalizeDomain(domain)
+  return suffixes.some((suffix) => host === suffix || host.endsWith(`.${suffix}`))
+}
+
+export function isSessionCookieForChannel(channel: OfficialChannel, cookie: CdpCookie): boolean {
+  if (!cookie.name || !cookie.domain) return false
+  return hostMatches(cookie.domain, SESSION_COOKIE_SUFFIXES[channel])
+}
+
+export function extractOfficialAccountLabel(text: string | null | undefined): string {
+  const raw = String(text ?? '')
+  const patterns = [
+    /经办人[:：]\s*([\u4e00-\u9fa5·]{2,20})/,
+    /参保人姓名[:：]\s*([\u4e00-\u9fa5·]{2,20})/,
+    /姓名[:：]\s*([\u4e00-\u9fa5·]{2,20})/,
+    /户名[:：]\s*([\u4e00-\u9fa5·A-Za-z0-9（）()]{2,30})/,
+  ]
+  for (const pattern of patterns) {
+    const matched = raw.match(pattern)?.[1]?.trim()
+    if (matched) return matched
+  }
+  return ''
+}
+
+function sanitizeCookie(cookie: CdpCookie): OfficialSessionCookie | null {
+  if (!cookie.name || !cookie.domain || cookie.value.length > MAX_COOKIE_VALUE_LENGTH) return null
+  return {
+    name: cookie.name,
+    value: cookie.value,
+    domain: cookie.domain,
+    path: cookie.path || '/',
+    secure: cookie.secure !== false,
+    httpOnly: Boolean(cookie.httpOnly),
+    sameSite: cookie.sameSite,
+    expires: typeof cookie.expires === 'number' && cookie.expires > 0 ? cookie.expires : undefined,
+    session: cookie.session,
+  }
+}
+
+function sanitizeStorageMap(map: unknown): Record<string, string> {
+  const result: Record<string, string> = {}
+  if (!map || typeof map !== 'object') return result
+  for (const [key, value] of Object.entries(map as Record<string, unknown>).slice(0, 120)) {
+    if (!key || typeof value !== 'string' || value.length > MAX_STORAGE_VALUE_LENGTH) continue
+    result[key] = value
+  }
+  return result
+}
+
+function isExpired(expiresAt: string | null): boolean {
+  if (!expiresAt) return false
+  const time = Date.parse(expiresAt)
+  return Number.isFinite(time) && time <= Date.now()
+}
+
+async function readVaultFile(filePath: string): Promise<VaultFile> {
+  const parsed = JSON.parse(await readFile(filePath, 'utf8')) as Partial<VaultFile>
+  if (parsed.version !== VAULT_VERSION || !parsed.id || !parsed.channel) {
+    throw new Error('登录会话文件格式不正确')
+  }
+  if (!isEncryptedPayload(parsed.payload)) throw new Error('登录会话文件未加密或已损坏')
+  return parsed as VaultFile
+}
+
+async function writeVaultFile(filePath: string, payload: OfficialSessionPayload): Promise<void> {
+  await mkdir(vaultDir(), { recursive: true })
+  const file: VaultFile = {
+    version: VAULT_VERSION,
+    id: hashKey(payload.accountKey),
+    channel: payload.channel,
+    updatedAt: payload.capturedAt,
+    payload: encryptJSON(payload),
+  }
+  const tmp = `${filePath}.${process.pid}.tmp`
+  await writeFile(tmp, JSON.stringify(file), { encoding: 'utf8', mode: 0o600 })
+  await rename(tmp, filePath)
+}
+
+/** 从已登录的官方页面自动保存 Cookie、本地存储和会话存储(加密落盘) */
+export async function saveOfficialSessionFromTarget(
+  channel: OfficialChannel,
+  session: CdpSession,
+  info: TargetInfo = {},
+): Promise<OfficialSessionMeta | null> {
+  try {
+    const sourceCookies = await session.getAllCookies()
+    const cookies = sourceCookies
+      .filter((cookie) => isSessionCookieForChannel(channel, cookie))
+      .filter(
+        (cookie) => !(cookie.expires && cookie.expires > 0 && cookie.expires * 1000 <= Date.now()),
+      )
+      .map(sanitizeCookie)
+      .filter((cookie): cookie is OfficialSessionCookie => Boolean(cookie))
+
+    let storage: OfficialOriginStorage | null = null
+    try {
+      const captured = await session.evaluate<{
+        origin?: string
+        localStorage?: Record<string, unknown>
+        sessionStorage?: Record<string, unknown>
+      }>(
+        `(() => {
+          const dump = (storage) => {
+            const out = {};
+            try {
+              for (let i = 0; i < storage.length; i += 1) {
+                const key = storage.key(i);
+                if (key) out[key] = storage.getItem(key) || '';
+              }
+            } catch {}
+            return out;
+          };
+          return {
+            origin: location.origin,
+            localStorage: dump(localStorage),
+            sessionStorage: dump(sessionStorage)
+          };
+        })()`,
+      )
+      if (captured?.origin) {
+        const localStorage = sanitizeStorageMap(captured.localStorage)
+        const sessionStorage = sanitizeStorageMap(captured.sessionStorage)
+        if (Object.keys(localStorage).length > 0 || Object.keys(sessionStorage).length > 0) {
+          storage = { origin: captured.origin, localStorage, sessionStorage }
+        }
+      }
+    } catch {
+      // localStorage 在个别页面不可读时仍保存 Cookie
+    }
+
+    if (cookies.length === 0 && !storage) return null
+    const accountLabel =
+      info.accountLabel?.trim() || extractOfficialAccountLabel(info.text) || '默认登录账号'
+    const accountKey = `${channel}:${accountLabel}`
+    const nowIso = new Date().toISOString()
+    const filePath = join(vaultDir(), `${channel}-${hashKey(accountKey)}.json`)
+    const storages = storage ? [storage] : []
+    let capturedAt = nowIso
+    try {
+      const previousFile = await readVaultFile(filePath)
+      const previous = decryptJSON(previousFile.payload) as Partial<OfficialSessionPayload>
+      const previousCookies = (previous.cookies ?? [])
+        .map((cookie) => `${cookie.domain}|${cookie.path}|${cookie.name}|${cookie.value}`)
+        .sort()
+      const currentCookies = cookies
+        .map((cookie) => `${cookie.domain}|${cookie.path}|${cookie.name}|${cookie.value}`)
+        .sort()
+      const sameCookies = JSON.stringify(previousCookies) === JSON.stringify(currentCookies)
+      const sameStorage = JSON.stringify(previous.storages ?? []) === JSON.stringify(storages)
+      // 反复巡检到同一份登录态时不改写首次登录时间,保证多账号号池仍按真实登录先后排序
+      if (sameCookies && sameStorage && typeof previous.capturedAt === 'string') {
+        capturedAt = previous.capturedAt
+      }
+    } catch {
+      // 首次保存或旧文件损坏时按本次时间记录
+    }
+    const expiring = cookies
+      .map((cookie) => cookie.expires)
+      .filter((expires): expires is number => typeof expires === 'number' && expires > 0)
+    // 会话 Cookie(无到期时间)或只要还有长期票据,就不能按最早的短票据把整池账号判过期
+    const hasSessionCookie = cookies.some((cookie) => typeof cookie.expires !== 'number')
+    const expiresAt =
+      hasSessionCookie || expiring.length === 0
+        ? null
+        : new Date(Math.max(...expiring) * 1000).toISOString()
+    const payload: OfficialSessionPayload = {
+      version: 1,
+      channel,
+      accountLabel,
+      accountKey,
+      capturedAt,
+      expiresAt,
+      cookies,
+      storages,
+    }
+    await writeVaultFile(filePath, payload)
+    return {
+      id: hashKey(accountKey),
+      channel,
+      accountLabel,
+      capturedAt,
+      expiresAt,
+      cookieCount: cookies.length,
+      storageOriginCount: payload.storages.length,
+      expired: false,
+    }
+  } catch {
+    return null
+  }
+}
+
+export async function listOfficialSessions(
+  channel?: OfficialChannel,
+): Promise<OfficialSessionMeta[]> {
+  try {
+    const names = (await readdir(vaultDir())).filter((name) => name.endsWith('.json'))
+    const result: OfficialSessionMeta[] = []
+    for (const name of names) {
+      try {
+        const file = await readVaultFile(join(vaultDir(), name))
+        if (channel && file.channel !== channel) continue
+        const payload = decryptJSON(file.payload) as Partial<OfficialSessionPayload>
+        if (!payload.accountLabel) continue
+        result.push({
+          id: file.id,
+          channel: file.channel,
+          accountLabel: payload.accountLabel,
+          capturedAt: payload.capturedAt ?? file.updatedAt,
+          expiresAt: payload.expiresAt ?? null,
+          cookieCount: payload.cookies?.length ?? 0,
+          storageOriginCount: payload.storages?.length ?? 0,
+          expired: isExpired(payload.expiresAt ?? null),
+        })
+      } catch {
+        // 单个损坏文件不影响其他账号
+      }
+    }
+    return result.sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
+  } catch {
+    return []
+  }
+}
+
+async function loadSessionPayloads(channel: OfficialChannel): Promise<OfficialSessionPayload[]> {
+  try {
+    const names = (await readdir(vaultDir())).filter(
+      (name) => name.startsWith(`${channel}-`) && name.endsWith('.json'),
+    )
+    const payloads: OfficialSessionPayload[] = []
+    for (const name of names) {
+      try {
+        const file = await readVaultFile(join(vaultDir(), name))
+        if (file.channel !== channel) continue
+        const payload = decryptJSON(file.payload) as OfficialSessionPayload
+        if (isExpired(payload.expiresAt ?? null)) continue
+        payloads.push(payload)
+      } catch {
+        // 跳过损坏文件,继续尝试其他账号
+      }
+    }
+    return payloads.sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
+  } catch {
+    return []
+  }
+}
+
+async function applySessionPayload(
+  payload: OfficialSessionPayload,
+  session: CdpSession,
+  targetUrl?: string,
+): Promise<{ accountLabel: string; cookieCount: number; storageOriginCount: number } | null> {
+  let cookiesApplied = 0
+  for (const cookie of payload.cookies) {
+    if (typeof cookie.expires === 'number' && cookie.expires * 1000 <= Date.now()) continue
+    const applied = await session.setCookie({ ...cookie })
+    if (applied) cookiesApplied += 1
+  }
+  const url = targetUrl || OFFICIAL_SESSION_ENTRY_URLS[payload.channel]
+  if (cookiesApplied > 0) {
+    await session.send('Page.navigate', { url }).catch(() => undefined)
+    await new Promise((resolve) => setTimeout(resolve, 1800))
+  }
+  let storageApplied = 0
+  try {
+    const applied = await session.evaluate<number>(
+      `(() => {
+        const stored = ${JSON.stringify(payload.storages)};
+        let count = 0;
+        const current = location.origin;
+        for (const entry of stored) {
+          if (!entry || entry.origin !== current) continue;
+          try {
+            for (const [key, value] of Object.entries(entry.localStorage || {})) {
+              localStorage.setItem(key, String(value));
+              count += 1;
+            }
+          } catch {}
+          try {
+            for (const [key, value] of Object.entries(entry.sessionStorage || {})) {
+              sessionStorage.setItem(key, String(value));
+              count += 1;
+            }
+          } catch {}
+        }
+        return count;
+      })()`,
+    )
+    storageApplied = Number(applied) || 0
+  } catch {
+    // 页面不允许写存储时仍依赖 Cookie
+  }
+  if (cookiesApplied === 0 && storageApplied === 0) return null
+  if (storageApplied > 0) {
+    await session.send('Page.reload').catch(() => undefined)
+    await new Promise((resolve) => setTimeout(resolve, 1800))
+  }
+  return {
+    accountLabel: payload.accountLabel,
+    cookieCount: cookiesApplied,
+    storageOriginCount: payload.storages.length,
+  }
+}
+
+/** 把已保存的官方网厅登录会话注回内置浏览器,并打开业务入口页;成功返回恢复的账号信息 */
+export async function restoreLatestOfficialSession(
+  channel: OfficialChannel,
+  session: CdpSession,
+  targetUrl?: string,
+): Promise<{ accountLabel: string; cookieCount: number; storageOriginCount: number } | null> {
+  const payloads = await loadSessionPayloads(channel)
+  for (const payload of payloads) {
+    const restored = await applySessionPayload(payload, session, targetUrl).catch(() => null)
+    if (restored) return restored
+  }
+  return null
+}
+
+/**
+ * 没有现成官方页面时,在当前内置浏览器里新开业务入口页并自动恢复保存的登录会话。
+ * 只对已接入会话号池的人社/医保个人网厅生效;没有保存过会话时返回 null。
+ */
+export async function ensureOfficialChannelTarget(
+  channel: OfficialChannel,
+): Promise<CdpTarget | null> {
+  if (channel !== 'hrss' && channel !== 'medical') return null
+  const existing = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
+  if (existing) return existing
+  const payloads = await loadSessionPayloads(channel)
+  if (payloads.length === 0) return null
+  const url = OFFICIAL_SESSION_ENTRY_URLS[channel]
+  const created = await openCdpTarget(url)
+  if (!created) return null
+  let session: CdpSession | null = null
+  try {
+    session = await CdpSession.open(created)
+    let restored: Awaited<ReturnType<typeof applySessionPayload>> = null
+    for (const payload of payloads) {
+      restored = await applySessionPayload(payload, session, url).catch(() => null)
+      if (restored) break
+    }
+  } catch {
+    // 页面暂时不可达时仍返回已创建的页面,由上层按未登录处理
+  } finally {
+    session?.close()
+  }
+  const targets = await listCdpTargets().catch(() => [])
+  return targets.find((target) => target.id === created.id) ?? created
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

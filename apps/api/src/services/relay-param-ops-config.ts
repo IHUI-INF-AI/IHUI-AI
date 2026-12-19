@@ -18,6 +18,8 @@
  * - admin/relay-param-ops.ts 路由(CRUD + dry-run)
  * - v1-public.ts / v1-messages.ts / v1-responses.ts 转发点(applyParamOpsToBody)
  */
+import { isRecord } from '@ihui/shared/utils/record-guard'
+import { isFiniteNumber } from '@ihui/shared/utils/number-guard'
 import { eq } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { db, dbRead } from '../db/index.js'
@@ -100,13 +102,7 @@ const PARAM_OPS_KEY_PREFIX = 'relay_param_ops:'
 // 类型守卫与解析
 // =============================================================================
 
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
 
-function isFiniteNumber(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v)
-}
 
 function isNonEmptyString(v: unknown): v is string {
   return typeof v === 'string' && v !== ''
@@ -126,14 +122,14 @@ function parseRule(
   } catch {
     return null
   }
-  if (!isObject(parsed)) return null
+  if (!isRecord(parsed)) return null
 
   const { name, enabled, priority, matchConditions, ops } = parsed
   if (!isNonEmptyString(name)) return null
   if (typeof enabled !== 'boolean') return null
   if (!isFiniteNumber(priority)) return null
 
-  const mc = isObject(matchConditions) ? matchConditions : {}
+  const mc = isRecord(matchConditions) ? matchConditions : {}
   const conditions: ParamOpMatchConditions = {}
   if (typeof mc.global === 'boolean') conditions.global = mc.global
   if (isNonEmptyString(mc.model)) conditions.model = mc.model

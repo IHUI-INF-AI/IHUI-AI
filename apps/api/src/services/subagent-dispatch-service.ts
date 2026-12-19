@@ -26,6 +26,7 @@
  *  - redisClient 通过 fastify.decorate 挂载,路由注册时调 setRedisClient 注入
  */
 
+import { nowIso } from '@ihui/shared/utils/date-utils'
 import { sleep } from '@ihui/shared/utils/async'
 import { randomBytes } from 'node:crypto'
 import type { Redis } from 'ioredis'
@@ -864,9 +865,6 @@ function newId(): string {
   return `dispatch-${Date.now()}-${randomBytes(4).toString('hex')}`
 }
 
-function nowIso(): string {
-  return new Date().toISOString()
-}
 
 function emptyTokenUsage(): TokenUsage {
   return { prompt: 0, completion: 0, total: 0 }

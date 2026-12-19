@@ -8,7 +8,7 @@ import { eq, and } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { tenants, tenantMembers, tenantQuotas, type Tenant } from '@ihui/database'
 import { authenticate } from '../plugins/auth.js'
-import { isSystemAdmin } from '../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { checkQuota, clearTenantCache } from '../plugins/tenant.js'
 import {
   guardTenantAccess,
@@ -215,7 +215,7 @@ export const tenantRoutes: FastifyPluginAsync = async (server) => {
     // 平台管理员保留旁路(guardTenantAccess 已按 isSystemAdmin 放行)。
     if (
       parsed.data.plan !== undefined &&
-      !isSystemAdmin(request, { includeInternalChannel: false })
+      !isJwtSystemAdmin(request)
     ) {
       request.log.warn(
         {

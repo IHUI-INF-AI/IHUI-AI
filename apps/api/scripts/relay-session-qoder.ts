@@ -40,6 +40,7 @@
 //   写面(backup/move/restore/copy 的 --apply)只写 ~/.wb-switch 侧,测试全走 fixture
 //   注入临时目录,绝不在真实 Qoder 库上跑 --apply。
 
+import { getFlag } from './script-args.js'
 import { sha256Hex as sha256Of } from '../src/utils/sha256.js'
 import {
   existsSync,
@@ -946,10 +947,6 @@ export function detectQoderProcesses(): string[] {
   return detectClientProcesses(envNames.length > 0 ? envNames : QODER_CLIENT_IMAGES)
 }
 
-function getFlag(argv: string[], name: string): string | undefined {
-  const i = argv.indexOf(name)
-  return i >= 0 ? argv[i + 1] : undefined
-}
 
 const USAGE =
   '用法: pnpm relay:qoder-sessions <子命令>\n' +

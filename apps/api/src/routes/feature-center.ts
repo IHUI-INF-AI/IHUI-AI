@@ -15,7 +15,7 @@ import { agents, docs, sdks, aiModelConfig, users } from '@ihui/database'
 import { success } from '../utils/response.js'
 import { AppError } from '../errors/AppError.js'
 import { authenticate } from '../plugins/auth.js'
-import { isAdminRequest, isSystemAdmin } from '../plugins/require-permission.js'
+import { isAdminRequest, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { canonicalMimeOfExtension } from '../utils/file-type-validator.js'
 import { fetchProviderHealth, isProviderHardUnavailable } from '../lib/llm-provider-health.js'
 
@@ -384,7 +384,7 @@ async function requireDocumentUser(
   if (!payload.userId) throw new AppError('请先登录', 401, 'UNAUTHORIZED')
   return {
     userId: payload.userId,
-    isAdmin: isSystemAdmin(request, { includeInternalChannel: false }),
+    isAdmin: isJwtSystemAdmin(request),
   }
 }
 

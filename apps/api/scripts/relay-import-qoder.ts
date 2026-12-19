@@ -41,6 +41,7 @@
  *   users.id 前 8 位;账号 JSON 与 session 文件含明文凭证,用完即删、勿入仓(见导入格式文档 §7)
  * - 退出码:0 全部成功 / 1 有失败或缺可导账号 / 2 参数·输入读取·归属判据装载失败(未判定)
  */
+import { isFlagValueToken } from './script-args.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import 'dotenv/config'
 import { spawnSync } from 'node:child_process'
@@ -64,9 +65,6 @@ import {
 // 带值旗标取值口径(G-322):紧邻 token 必须非空且不以 `-` 开头。本地副本与
 // scripts/lib/flag-value.mjs 的 isFlagValueToken 逐字同源 —— apps/api→repo-tooling 被
 // config/architecture-policy.yaml 禁止(D1/D2/D3),消依赖优先;语义变更须两处同改。
-function isFlagValueToken(token: unknown): token is string {
-  return typeof token === 'string' && token !== '' && !token.startsWith('-')
-}
 
 /**
  * 错误文案里的实得值只描述形状(守门 181 / G-998147):无值报固定短语;短值原样 quoting;

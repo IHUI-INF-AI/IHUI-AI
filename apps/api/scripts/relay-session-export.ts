@@ -24,6 +24,7 @@
  * 而住 type=ai-title 行的 aiTitle 键 —— 两条都认(官方字段名 title 优先),都没有则空串,不编造。
  * 坏行(非 JSON)跳过并计数,不因一行坏数据中断整批。
  */
+import { getFlag } from './script-args.js'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -468,10 +469,6 @@ const USAGE = [
   '退出码:0 成功 / 1 业务失败(如账号名下无会话) / 2 参数或输入不可判定',
 ].join('\n')
 
-function getFlag(argv: string[], name: string): string | undefined {
-  const i = argv.indexOf(name)
-  return i >= 0 ? argv[i + 1] : undefined
-}
 
 export function main(argv: string[] = process.argv.slice(2), pathsOverride?: ExportPaths): number {
   const paths = pathsOverride ?? defaultExportPaths()

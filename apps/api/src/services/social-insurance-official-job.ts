@@ -22,18 +22,31 @@ import { and, desc, eq, inArray, isNull, notInArray } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { privateUploadsDir } from '../utils/upload-paths.js'
-import { CdpSession, findOfficialTarget, listCdpTargets, type CdpTarget } from './official-channel/cdp-client.js'
+import {
+  CdpSession,
+  findOfficialTarget,
+  listCdpTargets,
+  type CdpTarget,
+} from './official-channel/cdp-client.js'
 import {
   classifyOfficialLogin,
   parseOfficialProfileHints,
   type OfficialProfileHints,
 } from './official-channel/profile-hints.js'
 import { inspectOfficialEvidence } from './official-channel/evidence-guard.js'
-import { parseOfficialJobResult, type OfficialJobResultState } from './official-channel/official-portal-ledger.js'
 import {
-  JOB_RESULT_QUERY_MENUS,
-  readOfficialQueryPages,
-} from './official-channel/portal-reader.js'
+  parseOfficialJobResult,
+  type OfficialJobResultState,
+} from './official-channel/official-portal-ledger.js'
+import { readOfficialApiCatalog } from './official-channel/official-api-catalog.js'
+import {
+  ensureOfficialChannelTarget,
+  listOfficialSessions,
+  restoreLatestOfficialSession,
+  saveOfficialSessionFromTarget,
+  OFFICIAL_SESSION_ENTRY_URLS,
+} from './official-channel/official-session-vault.js'
+import { JOB_RESULT_QUERY_MENUS, readOfficialQueryPages } from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
 import {
   generateStopApplicationMaterial,
@@ -244,8 +257,8 @@ export async function ensureOfficialJob(
     }
   }
   const subjectKind = stopSubjectKind(jobType)
-  const employeeId = subjectKind === 'employee' ? subject?.employeeId ?? null : null
-  const profileId = subjectKind === 'profile' ? subject?.profileId ?? null : null
+  const employeeId = subjectKind === 'employee' ? (subject?.employeeId ?? null) : null
+  const profileId = subjectKind === 'profile' ? (subject?.profileId ?? null) : null
   let employee: typeof socialInsuranceEmployee.$inferSelect | null = null
   let profile: typeof socialInsuranceProfile.$inferSelect | null = null
   let stopDate: string | null = null
@@ -264,7 +277,10 @@ export async function ensureOfficialJob(
     employee = rows[0] ?? null
     if (!employee) throw jobInputError('职工档案不存在', 'EMPLOYEE_NOT_FOUND')
     if (!employee.idCard?.trim()) {
-      throw jobInputError('职工档案缺少身份证号，无法在官方页面定位人员', 'EMPLOYEE_ID_CARD_MISSING')
+      throw jobInputError(
+        '职工档案缺少身份证号，无法在官方页面定位人员',
+        'EMPLOYEE_ID_CARD_MISSING',
+      )
     }
     if (employee.status === 'stopped') {
       throw jobInputError('该职工档案已是停缴状态，无需重复办理', 'EMPLOYEE_ALREADY_STOPPED')
@@ -291,7 +307,10 @@ export async function ensureOfficialJob(
       throw jobInputError('只能办理当前登录人自己的个人参保停保', 'PROFILE_FORBIDDEN')
     }
     if (!profile.insuredIdCard?.trim()) {
-      throw jobInputError('个人参保档案缺少身份证号，无法在官方页面定位人员', 'PROFILE_ID_CARD_MISSING')
+      throw jobInputError(
+        '个人参保档案缺少身份证号，无法在官方页面定位人员',
+        'PROFILE_ID_CARD_MISSING',
+      )
     }
     const eligibility = checkProfileStopEligibility(jobType, profile)
     if (!eligibility.ok) throw jobInputError(eligibility.message, eligibility.code)
@@ -502,14 +521,30 @@ export interface OfficialChannelSession {
   url: string | null
   title: string | null
   message: string
+  /** 本次是否用自动保存的网厅会话恢复了登录态 */
+  restoredFromSavedSession?: boolean
+}
+
+async function findOfficialChannelTargetOrRestore(
+  channel: OfficialChannel,
+): Promise<CdpTarget | null> {
+  const existing = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
+  if (existing) return existing
+  return ensureOfficialChannelTarget(channel).catch(() => null)
 }
 
 /** 读取已打开的官方页面并判断是否真的处于已登录状态(不再只看域名就当成已登录) */
 export async function inspectOfficialChannelTarget(
   channel: OfficialChannel,
-  target: CdpTarget | null,
+  initialTarget: CdpTarget | null,
 ): Promise<OfficialChannelSession> {
   const label = OFFICIAL_CHANNEL_LABELS[channel]
+  let target = initialTarget
+  let autoOpenedFromSaved = false
+  if (!target && (channel === 'hrss' || channel === 'medical')) {
+    target = await ensureOfficialChannelTarget(channel).catch(() => null)
+    autoOpenedFromSaved = Boolean(target)
+  }
   if (!target) {
     return {
       available: false,
@@ -522,20 +557,52 @@ export async function inspectOfficialChannelTarget(
   let session: CdpSession | null = null
   try {
     session = await CdpSession.open(target)
-    const info = await session.evaluate<{ url?: string; title?: string; text?: string }>(
-      "(() => ({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : '').slice(0, 8000) }))()",
-    )
-    const url = info?.url || target.url
-    const title = info?.title || target.title
-    const text = info?.text || ''
-    const loggedIn = classifyOfficialLogin({ url, title, text })
+    const readPageInfo = () =>
+      session!.evaluate<{ url?: string; title?: string; text?: string }>(
+        "(() => ({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : '').slice(0, 8000) }))()",
+      )
+    let info = await readPageInfo()
+    let url = info?.url || target.url
+    let title = info?.title || target.title
+    let text = info?.text || ''
+    let loggedIn = classifyOfficialLogin({ url, title, text })
+    let restoredFromSavedSession = false
+    if (loggedIn === true && autoOpenedFromSaved) {
+      restoredFromSavedSession = true
+    }
+    if (
+      loggedIn !== true &&
+      !autoOpenedFromSaved &&
+      (channel === 'hrss' || channel === 'medical')
+    ) {
+      const restored = await restoreLatestOfficialSession(
+        channel,
+        session,
+        OFFICIAL_SESSION_ENTRY_URLS[channel],
+      ).catch(() => null)
+      if (restored) {
+        info = await readPageInfo()
+        url = info?.url || target.url
+        title = info?.title || target.title
+        text = info?.text || ''
+        loggedIn = classifyOfficialLogin({ url, title, text })
+        restoredFromSavedSession = loggedIn === true
+      }
+    }
+    if (loggedIn === true && (channel === 'hrss' || channel === 'medical')) {
+      await saveOfficialSessionFromTarget(channel, session, { url, title, text }).catch(
+        () => undefined,
+      )
+    }
     const message =
       loggedIn === true
-        ? `已登录${label}`
+        ? restoredFromSavedSession
+          ? `已自动恢复保存的${label}登录会话`
+          : `已登录${label}`
         : loggedIn === false
           ? `已打开${label}，但当前是登录页（尚未登录），请先完成扫码登录`
           : `已打开${label}页面，但还不能确认已进入办事大厅，请确认页面已登录`
-    return { available: true, loggedIn, url, title, message }
+    return { available: true, loggedIn, url, title, message, restoredFromSavedSession }
   } catch (err) {
     return {
       available: true,
@@ -550,15 +617,31 @@ export async function inspectOfficialChannelTarget(
 }
 
 export async function probeOfficialSession() {
-  const entries = await Promise.all(
-    OFFICIAL_CHANNELS.map(async (channel) => {
-      const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
-      const state = await inspectOfficialChannelTarget(channel, target)
-      return [channel, state] as const
-    }),
-  )
+  const [entries, savedSessions, discoveredApis] = await Promise.all([
+    Promise.all(
+      OFFICIAL_CHANNELS.map(async (channel) => {
+        const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
+        const state = await inspectOfficialChannelTarget(channel, target)
+        return [channel, state] as const
+      }),
+    ),
+    listOfficialSessions(),
+    readOfficialApiCatalog(),
+  ])
   const channels = Object.fromEntries(entries) as Record<OfficialChannel, OfficialChannelSession>
   const tax = channels.tax
+  const savedCounts = Object.fromEntries(
+    OFFICIAL_CHANNELS.map((channel) => [
+      channel,
+      savedSessions.filter((item) => item.channel === channel && !item.expired).length,
+    ]),
+  )
+  const apiCounts = Object.fromEntries(
+    OFFICIAL_CHANNELS.map((channel) => [
+      channel,
+      discoveredApis.filter((item) => item.channel === channel).length,
+    ]),
+  )
   return {
     // 顶层字段保持与原电子税务局探测同形,页面旧调用方不受影响
     available: tax.available,
@@ -570,6 +653,8 @@ export async function probeOfficialSession() {
         : '已检测到官方税务页面'
       : tax.message,
     channels,
+    savedSessions: savedCounts,
+    discoveredApis: apiCounts,
   }
 }
 
@@ -634,9 +719,13 @@ export async function readOfficialProfileHints(): Promise<OfficialProfileSyncRes
     }
   }
   for (const channel of ['hrss', 'medical'] as const) {
-    const channelTargets = targets.filter(
+    let channelTargets = targets.filter(
       (target) => target.type === 'page' && isOfficialChannelUrl(channel, target.url),
     )
+    if (channelTargets.length === 0) {
+      const ensured = await ensureOfficialChannelTarget(channel).catch(() => null)
+      if (ensured) channelTargets = [ensured]
+    }
     if (channelTargets.length > 0) available = true
     let channelLoggedIn = false
     for (const target of channelTargets) {
@@ -651,6 +740,9 @@ export async function readOfficialProfileHints(): Promise<OfficialProfileSyncRes
         const text = info?.text || ''
         if (classifyOfficialLogin({ url, title, text }) !== true) continue
         channelLoggedIn = true
+        await saveOfficialSessionFromTarget(channel, session, { url, title, text }).catch(
+          () => undefined,
+        )
         mergeHints(parseOfficialProfileHints(text))
         const label = OFFICIAL_CHANNEL_LABELS[channel]
         if (!sources.includes(label)) sources.push(label)
@@ -892,7 +984,11 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     const eligibility = checkProfileStopEligibility(job.jobType, profileAtRun)
     if (!eligibility.ok) {
       const err = jobInputError(eligibility.message, eligibility.code)
-      await writeJobLog(jobId, { status: 'failed', message: eligibility.message, finishedAt: new Date() })
+      await writeJobLog(jobId, {
+        status: 'failed',
+        message: eligibility.message,
+        finishedAt: new Date(),
+      })
       throw err
     }
     if ((isStopReasonRequired(job.jobType) && !job.stopReason) || !job.stopDate) {
@@ -902,7 +998,7 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     }
   }
 
-  const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
+  const target = await findOfficialChannelTargetOrRestore(channel)
   if (!target) {
     const message = `内置浏览器里没有已登录的${channelLabel}页面，已拦截。请先在右侧工作区打开${channelLabel}并登录后重试。`
     await writeJobLog(jobId, { status: 'session_missing', message, finishedAt: new Date() })
@@ -981,9 +1077,7 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
           const path = join(dir, `${jobId}.png`)
           await writeFile(path, shot)
           const sha256 = createHash('sha256').update(shot).digest('hex')
-          const sourceUrl = await session
-            .evaluate<string>('location.href')
-            .catch(() => target.url)
+          const sourceUrl = await session.evaluate<string>('location.href').catch(() => target.url)
           evidence = { path, sha256, sourceUrl: sourceUrl || target.url }
           result.log.push('已保存官方页面办结截图')
         }
@@ -1253,7 +1347,7 @@ export async function preflightOfficialJob(
 
   const channel = officialJobChannel(job.jobType)
   const channelLabel = OFFICIAL_CHANNEL_LABELS[channel]
-  const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
+  const target = await findOfficialChannelTargetOrRestore(channel)
   if (!target) {
     throw jobInputError(
       `内置浏览器里没有${channelLabel}页面，无法预检。请先在右侧工作区打开并登录${channelLabel}。`,
@@ -1349,11 +1443,14 @@ export async function runOfficialStopBatch(
         jobType,
         jobLabel: JOB_TYPE_LABELS[jobType] ?? jobType,
         status: res.status,
-        message: res.status === 'succeeded' ? null : ('message' in res ? res.message ?? null : null),
+        message:
+          res.status === 'succeeded' ? null : 'message' in res ? (res.message ?? null) : null,
         officialRef: res.officialRef ?? null,
         hasEvidence: Boolean(res.hasEvidence),
         resultSummary:
-          'resultSummary' in res ? (res.resultSummary as string | null | undefined) ?? null : null,
+          'resultSummary' in res
+            ? ((res.resultSummary as string | null | undefined) ?? null)
+            : null,
       })
     } catch (err) {
       results.push({
@@ -1422,12 +1519,16 @@ export async function runOfficialStopBatch(
       throw jobInputError('该职工档案已是停缴状态，无需重复办理', 'EMPLOYEE_ALREADY_STOPPED')
     }
     if (!employee.idCard?.trim()) {
-      throw jobInputError('职工档案缺少身份证号，无法在官方页面定位人员', 'EMPLOYEE_ID_CARD_MISSING')
+      throw jobInputError(
+        '职工档案缺少身份证号，无法在官方页面定位人员',
+        'EMPLOYEE_ID_CARD_MISSING',
+      )
     }
     subjectName = employee.name
     const insurances = employee.insuranceTypes ?? []
     const wantsHrss =
-      insurances.length === 0 || insurances.some((x) => ['pension', 'unemployment', 'injury'].includes(x))
+      insurances.length === 0 ||
+      insurances.some((x) => ['pension', 'unemployment', 'injury'].includes(x))
     const wantsMedical =
       insurances.length === 0 || insurances.some((x) => ['medical', 'maternity'].includes(x))
     targetTypes = [
@@ -1435,7 +1536,10 @@ export async function runOfficialStopBatch(
       ...(wantsMedical ? ['medical_stop'] : []),
     ]
     if (!targetTypes.length) {
-      throw jobInputError('职工档案没有在缴的社保或医保险种，无需办理停保', 'EMPLOYEE_ALREADY_STOPPED')
+      throw jobInputError(
+        '职工档案没有在缴的社保或医保险种，无需办理停保',
+        'EMPLOYEE_ALREADY_STOPPED',
+      )
     }
     for (const jobType of targetTypes) {
       await runOne(jobType, { employeeId: input.employeeId })
@@ -1472,7 +1576,8 @@ export async function addOfficialJobMaterial(
   file: { filename: string; mimeType?: string | null; buffer: Buffer },
 ) {
   const job = await loadJobForOperator(jobId, operatorId)
-  if (job.status === 'running') throw jobInputError('该代办任务正在执行，稍后再上传材料', 'JOB_RUNNING')
+  if (job.status === 'running')
+    throw jobInputError('该代办任务正在执行，稍后再上传材料', 'JOB_RUNNING')
   if (job.status === 'succeeded') {
     throw jobInputError('该事项已经办成，无需再上传材料', 'JOB_ALREADY_SUCCEEDED')
   }
@@ -1493,7 +1598,10 @@ export async function addOfficialJobMaterial(
     throw jobInputError('参保材料只支持 PDF、PNG、JPG 文件', 'MATERIAL_TYPE')
   }
   const safeName =
-    file.filename.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(-80) || `材料.${ext || 'pdf'}`
+    file.filename
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+      .trim()
+      .slice(-80) || `材料.${ext || 'pdf'}`
   const sha256 = createHash('sha256').update(file.buffer).digest('hex')
   const dir = join(privateUploadsDir(), 'social-insurance-materials', jobId)
   await mkdir(dir, { recursive: true })
@@ -1593,7 +1701,11 @@ export async function refreshOfficialJobResult(
 ): Promise<OfficialJobRefreshResult> {
   const job = await loadJobForOperator(jobId, operatorId)
   if (job.status === 'running') throw jobInputError('该代办任务正在执行，稍后再回查', 'JOB_RUNNING')
-  if (job.status === 'pending' || job.status === 'needs_calibration' || job.status === 'session_missing') {
+  if (
+    job.status === 'pending' ||
+    job.status === 'needs_calibration' ||
+    job.status === 'session_missing'
+  ) {
     throw jobInputError('该事项还没有向官方提交，暂不能回查办理结果', 'JOB_NOT_SUBMITTED')
   }
   if (!job.attempts || !job.startedAt) {
@@ -1687,7 +1799,8 @@ export async function refreshOfficialJobResult(
     await writeJobLog(jobId, {
       status: 'succeeded',
       message: null,
-      resultSummary: (info.summary ?? info.statusText ?? job.resultSummary ?? '').slice(0, 500) || null,
+      resultSummary:
+        (info.summary ?? info.statusText ?? job.resultSummary ?? '').slice(0, 500) || null,
       officialRef: info.officialRef ?? job.officialRef,
       ...(evidence
         ? {

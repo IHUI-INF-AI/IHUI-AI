@@ -13,7 +13,7 @@ import { success, error } from '../../utils/response.js'
 import { db, dbRead } from '../../db/index.js'
 import { serviceAppointments } from '@ihui/database'
 import { parseIdParam } from './_shared.js'
-import { isSystemAdmin } from '../../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../../plugins/require-permission.js'
 
 export const serviceAppointmentRoutes: FastifyPluginAsync = async (server) => {
   // GET /service-appointment/:id — 预约详情
@@ -31,7 +31,7 @@ export const serviceAppointmentRoutes: FastifyPluginAsync = async (server) => {
     // 非本人一律回 404(与"不存在"同形),不给外部枚举预约 ID 的信号。
     if (
       row.userId !== request.userId &&
-      !isSystemAdmin(request, { includeInternalChannel: false })
+      !isJwtSystemAdmin(request)
     ) {
       return reply.status(404).send(error(404, '预约不存在'))
     }
@@ -53,7 +53,7 @@ export const serviceAppointmentRoutes: FastifyPluginAsync = async (server) => {
     // 非本人一律回 404(与"不存在"同形),不给外部枚举预约 ID 的信号。
     if (
       row.userId !== request.userId &&
-      !isSystemAdmin(request, { includeInternalChannel: false })
+      !isJwtSystemAdmin(request)
     ) {
       return reply.status(404).send(error(404, '预约不存在'))
     }
@@ -83,7 +83,7 @@ export const serviceAppointmentRoutes: FastifyPluginAsync = async (server) => {
     // 非本人一律回 404(与"不存在"同形),不给外部枚举预约 ID 的信号。
     if (
       row.userId !== request.userId &&
-      !isSystemAdmin(request, { includeInternalChannel: false })
+      !isJwtSystemAdmin(request)
     ) {
       return reply.status(404).send(error(404, '预约不存在'))
     }
@@ -113,7 +113,7 @@ export const serviceAppointmentRoutes: FastifyPluginAsync = async (server) => {
     // 非本人一律回 404(与"不存在"同形),不给外部枚举预约 ID 的信号。
     if (
       row.userId !== request.userId &&
-      !isSystemAdmin(request, { includeInternalChannel: false })
+      !isJwtSystemAdmin(request)
     ) {
       return reply.status(404).send(error(404, '预约不存在'))
     }

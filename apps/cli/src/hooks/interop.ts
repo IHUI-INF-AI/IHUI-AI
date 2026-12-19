@@ -25,6 +25,7 @@
  *      是**毫秒**（默认 10000）。这里只做换算，不改语义。
  */
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import type { HookEntry, HooksConfig } from './index.js'
 
 /** 配置来源形状 */
@@ -181,15 +182,12 @@ const CURSOR_DEGRADE: Record<
   workspaceOpen: { to: null, reason: '本仓无工作区打开事件（sessionStart 语义是会话不是工作区）' },
 }
 
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
 
 /** 从形状判来源：Claude 用 PascalCase 事件名、Cursor 用 camelCase 且顶层有 version */
 export function detectSource(raw: unknown): HooksConfigSource {
-  if (!isObject(raw)) return 'unknown'
+  if (!isRecord(raw)) return 'unknown'
   const hooks = raw.hooks
-  if (!isObject(hooks)) return 'unknown'
+  if (!isRecord(hooks)) return 'unknown'
   const keys = Object.keys(hooks)
   if (keys.length === 0) return 'unknown'
   if ('version' in raw) return 'cursor'
@@ -219,9 +217,9 @@ function expandDefs(raw: unknown): RawHookEntry[] {
   if (!Array.isArray(raw)) return []
   const out: RawHookEntry[] = []
   for (const item of raw) {
-    if (!isObject(item)) continue
+    if (!isRecord(item)) continue
     if (Array.isArray(item.hooks)) {
-      for (const inner of item.hooks) if (isObject(inner)) out.push(inner as RawHookEntry)
+      for (const inner of item.hooks) if (isRecord(inner)) out.push(inner as RawHookEntry)
     } else if (typeof item.command === 'string') {
       out.push(item as RawHookEntry)
     }
@@ -263,8 +261,8 @@ export function normalizeHooksConfig(
     duplicateRemoved: 0,
     unsupportedEntries: 0,
   }
-  if (!isObject(raw)) return result
-  const hooks = isObject(raw.hooks) ? raw.hooks : raw
+  if (!isRecord(raw)) return result
+  const hooks = isRecord(raw.hooks) ? raw.hooks : raw
 
   const seen = new Set<string>()
   for (const [rawEvent, rawDefs] of Object.entries(hooks)) {

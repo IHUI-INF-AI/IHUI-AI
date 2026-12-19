@@ -23,6 +23,7 @@
  * 的 ScanItem 形态,`ingest` 幂等落为 RepairTaskRecord(同 key 重放不重置既有状态)。
  */
 
+import { nowIso } from '@ihui/shared/utils/date-utils'
 import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -179,9 +180,6 @@ interface StoreFileShape {
   tasks: Record<string, RepairTaskRecord>
 }
 
-function nowIso(): string {
-  return new Date().toISOString()
-}
 
 /** 由当前记录推导迁移后的记录(纯函数;文件存储与共享权威源共用同一份规则)。 */
 function applyTransition(

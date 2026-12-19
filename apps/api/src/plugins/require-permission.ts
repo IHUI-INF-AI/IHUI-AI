@@ -65,6 +65,11 @@ export function isSystemAdmin(request: FastifyRequest, policy: AdminChannelPolic
   return resolveAdminRoleId(request, policy) >= ADMIN_ROLE_ID
 }
 
+/** 仅人用 JWT 通道的系统管理员判定（不含 internal service token 通道）。 */
+export function isJwtSystemAdmin(request: FastifyRequest): boolean {
+  return isJwtSystemAdmin(request)
+}
+
 /**
  * 「这枚请求是不是管理员发的」—— 供认证钩子**之前**的安全闸门使用(2026-11-15)。
  *
