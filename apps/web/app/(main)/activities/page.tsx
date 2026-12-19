@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -52,16 +53,11 @@ export default function ActivitiesPage() {
     queryFn: () => apiOrThrow<{ list: Activity[] }>('/api/activities').then((d) => d.list ?? []),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmt = (v?: string) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   })
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   // 根据时间计算展示态：upcoming（未开始）/ active（进行中）/ ended（已结束）
   const computeStatus = (startAt: string, endAt: string): Status => {

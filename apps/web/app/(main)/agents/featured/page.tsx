@@ -1,5 +1,6 @@
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import { Empty } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
@@ -50,15 +51,11 @@ export default function FeaturedAgentsPage() {
     queryFn: () => apiOrThrow<AgentsData>('/api/agents/list?status=published&page=1&pageSize=200'),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmt = (v: string) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   })
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const agents = data?.list ?? []
 

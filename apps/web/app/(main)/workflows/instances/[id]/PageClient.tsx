@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -63,7 +64,7 @@ export default function InstanceDetailPage() {
     enabled: allow,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmt = (v?: string) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -71,11 +72,6 @@ export default function InstanceDetailPage() {
     minute: '2-digit',
     second: '2-digit',
   })
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   // 登录态门:未登录时用最简外壳 + 登录引导
   if (!allow)

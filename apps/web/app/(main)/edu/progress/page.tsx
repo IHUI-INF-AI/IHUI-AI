@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { BarChart3, Loader2, Clock, BookOpen, Award, TrendingUp } from 'lucide-react'
@@ -38,11 +39,7 @@ export default function EduProgressPage() {
     enabled: allow,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
+  const fmt = (v: string) => formatIntlDate(v, locale, { month: '2-digit', day: '2-digit' })
 
   const maxHours = Math.max(1, ...(data?.weeklyHours ?? []).map((w) => w.hours))
 

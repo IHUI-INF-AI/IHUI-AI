@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatIntlDate } from '@/lib/format'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
@@ -73,15 +74,11 @@ export default function AgentCategoryDetailPage() {
     enabled: !!params.id,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const fmt = (v: string) => formatIntlDate(v, locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   })
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const agents = agentsData?.list ?? []
 
