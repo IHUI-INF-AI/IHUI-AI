@@ -52,10 +52,18 @@ export function useMasterOverlayTrap<T extends HTMLElement>(
       if (focusable.length === 0) return
       const first = focusable[0]!
       const last = focusable[focusable.length - 1]!
-      if (event.shiftKey && document.activeElement === first) {
+      const active = document.activeElement
+      // 焦点因 DOM 变更或页面点击掉到框外时，Tab 主动把焦点拉回框内（Shift+Tab 从末尾进）。
+      const activeIndex = focusable.findIndex((el) => el === active || el.isSameNode(active))
+      if (activeIndex === -1) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first).focus()
+        return
+      }
+      if (event.shiftKey && activeIndex === 0) {
         event.preventDefault()
         last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && activeIndex === focusable.length - 1) {
         event.preventDefault()
         first.focus()
       }

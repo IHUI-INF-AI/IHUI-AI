@@ -201,6 +201,25 @@ describe('ClearConfirmDialog（浮层焦点与 Esc）', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it('焦点掉到弹框外时，Tab / Shift+Tab 会把焦点拉回框内首尾', () => {
+    render(<ClearHarness />)
+    const trigger = screen.getByText('打开清除确认')
+    trigger.focus()
+    fireEvent.click(trigger)
+    const dialog = screen.getByRole('dialog')
+    const buttons = dialog.querySelectorAll('button')
+    const first = buttons[0]!
+    const last = buttons[buttons.length - 1]!
+
+    trigger.focus()
+    fireEvent.keyDown(trigger, { key: 'Tab' })
+    expect(document.activeElement).toBe(first)
+
+    trigger.focus()
+    fireEvent.keyDown(trigger, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last)
+  })
+
   it('清除进行中按 Esc 不打断、不丢确认框', () => {
     render(<ClearHarness busy />)
     fireEvent.click(screen.getByText('打开清除确认'))
