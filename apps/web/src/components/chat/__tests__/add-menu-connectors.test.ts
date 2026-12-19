@@ -27,8 +27,7 @@ describe('输入框加号菜单的连接器读写挂载(2026-11-25)', () => {
   })
 
   it('主组件把连接器入口接到 selectedTools 的 toggle(非假跳转)', () => {
-    const input =
-      read('../message-input.tsx') + '\n' + read('../use-message-input-controller.tsx')
+    const input = read('../message-input.tsx') + '\n' + read('../use-message-input-controller.tsx')
     expect(input).toContain('onToggleConnectors={() => {')
     expect(input).toContain('store.addSelectedTool(CONNECTORS_TOOL_ID)')
     expect(input).toContain('store.removeSelectedTool(CONNECTORS_TOOL_ID)')
@@ -95,5 +94,27 @@ describe('输入框加号菜单的连接器读写挂载(2026-11-25)', () => {
     )
     expect(block).not.toContain('addTextReference')
   })
-})
 
+  it('子面板与条件卡按需加载,不得回潮成首屏静态依赖', () => {
+    const menu = read('../add-menu-popover.tsx')
+    for (const target of [
+      "import('@/components/ai/prompt-templates')",
+      "import('@/components/chat/skill-library')",
+      "import('@/components/chat/voice-record')",
+    ]) {
+      expect(menu).toContain(target)
+    }
+    expect(menu).not.toMatch(/^import \{ PromptTemplates \}/m)
+    expect(menu).not.toMatch(/^import \{ SkillLibrary \}/m)
+    expect(menu).not.toMatch(/^import \{ VoiceRecord \}/m)
+
+    const input = read('../message-input.tsx')
+    expect(input).toContain("import('./link-preview-card')")
+    expect(input).toContain("import('@/components/ai/side-task-lifecycle-card')")
+    expect(input).not.toMatch(/^import \{ LinkPreviewCard \}/m)
+    expect(input).not.toMatch(/^import \{ SideTaskLifecycleCard \}/m)
+    expect(input).toMatch(
+      /\{linkPreview\.preview \? \(\s*\n\s*<LinkPreviewCard preview=\{linkPreview\.preview\}/,
+    )
+  })
+})

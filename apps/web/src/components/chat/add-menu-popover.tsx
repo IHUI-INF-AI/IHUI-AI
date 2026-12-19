@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import {
   ArrowRight,
   Cable,
@@ -31,11 +32,22 @@ import {
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
-import { PromptTemplates } from '@/components/ai/prompt-templates'
-import { SkillLibrary } from '@/components/chat/skill-library'
-import { VoiceRecord } from '@/components/chat/voice-record'
 import type { PromptTemplate } from '@/hooks/use-slash-action'
 import { TapTarget } from '@ihui/ui-react'
+
+// 子面板只在用户切到对应模式时加载，避免把技能库/模板/录音整套低频 UI 塞进首屏主包。
+const PromptTemplates = dynamic(
+  () => import('@/components/ai/prompt-templates').then((m) => m.PromptTemplates),
+  { ssr: false },
+)
+const SkillLibrary = dynamic(
+  () => import('@/components/chat/skill-library').then((m) => m.SkillLibrary),
+  { ssr: false },
+)
+const VoiceRecord = dynamic(
+  () => import('@/components/chat/voice-record').then((m) => m.VoiceRecord),
+  { ssr: false },
+)
 
 /** 层栈 id(见 @/lib/overlay-stack):menu / prompt / skill 三个子层共用同一入口身份 */
 const ADD_MENU_OVERLAY_ID = 'add-menu-popover'

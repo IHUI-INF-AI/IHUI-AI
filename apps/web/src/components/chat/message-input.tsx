@@ -57,10 +57,6 @@ import { CHAT_ATTACHMENT_ACCEPT } from '@/hooks/use-message-references'
 // V3 第 61 票:`@` 与 `#` 的「有哪些维度」与「触发符怎么解」都归到引擎那一份表,
 // 本组件不再自写触发正则、不再自持九类目表、也不再自持一份 # 侧 chip 局部 state。
 
-// D166 链接预览(承 V4 §9.4③):粘贴 http(s) 链接的发送前可达性提示卡
-
-import { LinkPreviewCard } from './link-preview-card'
-
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 // 票60 步序二(2026-10-18):消费面按窗格寻址 —— 无 ChatPaneProvider 时恒回落单例
@@ -69,9 +65,6 @@ import { toast } from '@/components/common'
 // D38 队列语义完整交互(G-42):交互条只做展示与回调上抛,许可判定一律走 D69 的
 // queueInteractionPerms(与本文件下方 queueCtx 同一对象),动作落 store 的四个新 action。
 import { QueueInteractionBar } from '@/components/chat/queue-interaction-bar'
-// D75 侧任务生命周期最小真实腿(2026-11-01 装车):卡片不取数,task/onAction 由本宿主注入;
-// 过期与清理判据一律走 @ihui/shared/chat/side-task-lifecycle(端内不重算 TTL)。
-import { SideTaskLifecycleCard } from '@/components/ai/side-task-lifecycle-card'
 
 // V3 #69 额度条 / D155 下行告警条 / D131 连接状态位(2026-09-30 起)由 InputStatusSlot 统一挂载
 import { queueInteractionPerms } from '@ihui/shared/chat/input-notices'
@@ -111,6 +104,15 @@ const PermissionModePopover = dynamic(
   () => import('@/components/ai/permission-mode-popover').then((m) => m.PermissionModePopover),
   { ssr: false },
 )
+// 链接预览卡只在粘贴 URL 后出现；侧任务卡只在存在待清理/确认侧任务时出现，均按需加载。
+const LinkPreviewCard = dynamic(
+  () => import('./link-preview-card').then((m) => m.LinkPreviewCard),
+  { ssr: false },
+)
+const SideTaskLifecycleCard = dynamic(
+  () => import('@/components/ai/side-task-lifecycle-card').then((m) => m.SideTaskLifecycleCard),
+  { ssr: false },
+)
 const PermissionShortcutsModal = dynamic(
   () =>
     import('@/components/ai/permission-shortcuts-modal').then((m) => m.PermissionShortcutsModal),
@@ -132,21 +134,16 @@ const ContextUsageRing = dynamic(
   () => import('@/components/ai/context-usage-ring').then((m) => m.ContextUsageRing),
   { ssr: false },
 )
-const VoiceToolbar = dynamic(
-  () => import('./voice-toolbar').then((m) => m.VoiceToolbar),
-  { ssr: false },
-)
-const VoiceNote = dynamic(
-  () => import('./voice-note').then((m) => m.VoiceNote),
-  { ssr: false },
-)
+const VoiceToolbar = dynamic(() => import('./voice-toolbar').then((m) => m.VoiceToolbar), {
+  ssr: false,
+})
+const VoiceNote = dynamic(() => import('./voice-note').then((m) => m.VoiceNote), { ssr: false })
 const SamplingParamsPanel = dynamic(
   () => import('@/components/chat/sampling-params-panel').then((m) => m.SamplingParamsPanel),
   { ssr: false },
 )
 const AiSkillInvokeDialog = dynamic(
-  () =>
-    import('@/components/chat/skill-library-dialogs').then((m) => m.AiSkillInvokeDialog),
+  () => import('@/components/chat/skill-library-dialogs').then((m) => m.AiSkillInvokeDialog),
   { ssr: false },
 )
 const AiSkillResultDialog = dynamic(
@@ -355,7 +352,9 @@ function MessageInputImpl(props: MessageInputProps) {
         {/* D166 链接预览卡(2026-10-02 接线):粘贴 URL 的可达性三态提示 —— 竞品
             previewLoading / previewUnavailable 之外补"未判定"态(需登录/超时/内网,
             未判定 ≠ 读不到)。未探测/已关闭时零占位;发送或点 × 关闭。 */}
-        <LinkPreviewCard preview={linkPreview.preview} onDismiss={linkPreview.reset} />
+        {linkPreview.preview ? (
+          <LinkPreviewCard preview={linkPreview.preview} onDismiss={linkPreview.reset} />
+        ) : null}
         {/* D38(G-42)接管 D28 侧问队列渲染:五动词交互条(重排/撤回/编辑/打断并执行/模式切换)。
             许可判定复用 D69 queueInteractionPerms(与 InputNoticeBanner 同一函数,不另立第二套);
             runtimeSupportsInterjection 读 Runtime 能力声明(流帧 / 会话元数据 → store →
@@ -972,13 +971,13 @@ function MessageInputImpl(props: MessageInputProps) {
           - ? 键(Shift+/)全局唤起/关闭,由本组件内 useEffect 监听
           - 排除 textarea/input/contenteditable 内,用户打字不误触
           - 3 分组:模式切换 / 高风险护栏 / 撤销与审计 */}
-      {shortcutsOpen ? (
-        <PermissionShortcutsModal open onClose={closeShortcuts} />
-      ) : null}
+      {shortcutsOpen ? <PermissionShortcutsModal open onClose={closeShortcuts} /> : null}
       {/* 权限模式详细说明 modal(2026-07-25 深化,可解释性增强):
           - 只在高风险模式(bypass-permissions)显示 ⓘ 按钮时唤起
           - 4 条该模式详细行为 bullet,底部"知道了"关闭 */}
-      {infoMode ? <PermissionModeInfoModal mode={infoMode} onClose={() => setInfoMode(null)} /> : null}
+      {infoMode ? (
+        <PermissionModeInfoModal mode={infoMode} onClose={() => setInfoMode(null)} />
+      ) : null}
       {/* 斜杠命令选中技能时触发的内联调用对话框(2026-08-08 立) */}
       {skillInvokeSkill && !skillInvokeResult && (
         <div className="mx-auto mt-2 px-4" style={{ maxWidth: 'var(--chat-content-width, 48rem)' }}>
