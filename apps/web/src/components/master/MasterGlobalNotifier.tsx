@@ -37,6 +37,9 @@ export function MasterGlobalNotifier() {
   const pathname = usePathname()
   const router = useRouter()
   const t = useTranslations('masterGlobal')
+  // 翻译函数走 ref：两条播报副作用只跟数据变化走，不因翻译函数换新重复执行。
+  const tRef = React.useRef(t)
+  tRef.current = t
   const panelOpen = useAiPanelStore((s) => s.open)
   const masterMode = useAiPanelStore((s) => s.masterMode)
   const inMasterArea = Boolean(pathname?.startsWith('/master')) || (panelOpen && masterMode)
@@ -100,17 +103,18 @@ export function MasterGlobalNotifier() {
     const latest = pickFinishedRunsSince(runs, since)[0]
     if (!latest) return
     advanceReportWatermark(storage, GLOBAL_REPORT_KEY, latest.endedAt ?? new Date().toISOString())
-    const title = stripInternalIds(latest.goal || latest.definitionName || '') || t('untitled')
+    const title =
+      stripInternalIds(latest.goal || latest.definitionName || '') || tRef.current('untitled')
     const goTasks = () => router.push('/master?view=tasks')
-    const action = { label: t('view'), onClick: goTasks }
+    const action = { label: tRef.current('view'), onClick: goTasks }
     if (latest.status === 'succeeded') {
-      toast.success(title, { description: t('runDone'), action })
-      sendDesktopNotification(title, t('runDone'), goTasks)
+      toast.success(title, { description: tRef.current('runDone'), action })
+      sendDesktopNotification(title, tRef.current('runDone'), goTasks)
     } else {
-      toast.error(title, { description: t('runFailed'), action })
-      sendDesktopNotification(title, t('runFailed'), goTasks)
+      toast.error(title, { description: tRef.current('runFailed'), action })
+      sendDesktopNotification(title, tRef.current('runFailed'), goTasks)
     }
-  }, [runs, inMasterArea, router, t])
+  }, [runs, inMasterArea, router])
 
   // 待确认新增播报:只在数量增加时弹,首次读到不弹(null≠0)。
   React.useEffect(() => {
@@ -122,15 +126,17 @@ export function MasterGlobalNotifier() {
     prevPending.current = pending
     if (prev === null || pending === null) return
     if (pending > prev) {
-      toast(t('approvalTitle'), {
-        description: t('approvalBody', { count: pending }),
-        action: { label: t('view'), onClick: () => router.push('/master/approvals') },
+      toast(tRef.current('approvalTitle'), {
+        description: tRef.current('approvalBody', { count: pending }),
+        action: { label: tRef.current('view'), onClick: () => router.push('/master/approvals') },
       })
-      sendDesktopNotification(t('approvalTitle'), t('approvalBody', { count: pending }), () =>
-        router.push('/master/approvals'),
+      sendDesktopNotification(
+        tRef.current('approvalTitle'),
+        tRef.current('approvalBody', { count: pending }),
+        () => router.push('/master/approvals'),
       )
     }
-  }, [pending, inMasterArea, router, t])
+  }, [pending, inMasterArea, router])
 
   return null
 }

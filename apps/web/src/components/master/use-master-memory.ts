@@ -92,7 +92,7 @@ export function useMasterMemory(autoLoad: boolean) {
 
       setGroups([
         ...pgGroups,
-        ...legacyGroupsOf(Array.isArray(legacyEntries) ? legacyEntries : [], t),
+        ...legacyGroupsOf(Array.isArray(legacyEntries) ? legacyEntries : [], tRef.current),
       ])
       setNoiseCount(
         pgRes.success && typeof pgRes.data?.noiseCount === 'number' ? pgRes.data.noiseCount : 0,
@@ -161,7 +161,7 @@ export function useMasterMemory(autoLoad: boolean) {
             )
           : await deleteMemoryLayerItem(target.group.layer as MemoryLayerKey, target.item.id)
       if (!res.success) {
-        setForgetError(res.error || t('deleteFailedFallback'))
+        setForgetError(res.error || tRef.current('deleteFailedFallback'))
         return
       }
       dropLocal(target.group.key, target.item)
@@ -172,11 +172,13 @@ export function useMasterMemory(autoLoad: boolean) {
         tone: 'danger',
       })
     } catch (reason) {
-      setForgetError(reason instanceof Error ? reason.message : t('deleteFailedFallback'))
+      setForgetError(
+        reason instanceof Error ? reason.message : tRef.current('deleteFailedFallback'),
+      )
     } finally {
       setForgetBusy(false)
     }
-  }, [forgetTarget, dropLocal, t])
+  }, [forgetTarget, dropLocal])
 
   const sweepTargets = useMemo(
     () =>
@@ -209,13 +211,13 @@ export function useMasterMemory(autoLoad: boolean) {
         detail: `清理 ${sweepTargets.length - failed} 条${failed > 0 ? `，失败 ${failed} 条` : ''}`,
         tone: 'danger',
       })
-      if (failed > 0) setSweepError(t('sweepPartialFailed', { failed }))
+      if (failed > 0) setSweepError(tRef.current('sweepPartialFailed', { failed }))
     } catch (reason) {
-      setSweepError(reason instanceof Error ? reason.message : t('clearFailedFallback'))
+      setSweepError(reason instanceof Error ? reason.message : tRef.current('clearFailedFallback'))
     } finally {
       setSweepBusy(false)
     }
-  }, [sweepTargets, load, t])
+  }, [sweepTargets, load])
 
   /** 清理确认：只删来源命中内部前缀的条目，删完整表重拉（层总数变了）。 */
   const confirmPurge = useCallback(async () => {
@@ -224,18 +226,18 @@ export function useMasterMemory(autoLoad: boolean) {
     try {
       const res = await purgeInternalMemories()
       if (!res.success) {
-        setPurgeError(res.error || t('clearFailedFallback'))
+        setPurgeError(res.error || tRef.current('clearFailedFallback'))
         return
       }
       setPurgeOpen(false)
       await load()
       logMasterOperation({ action: '清理评测来源记忆', tone: 'danger' })
     } catch (reason) {
-      setPurgeError(reason instanceof Error ? reason.message : t('clearFailedFallback'))
+      setPurgeError(reason instanceof Error ? reason.message : tRef.current('clearFailedFallback'))
     } finally {
       setPurgeBusy(false)
     }
-  }, [load, t])
+  }, [load])
 
   // 空话排到该层末尾：真记忆优先露头（stable sort）。搜索在客户端做，即时过滤不等往返。
   const sortedGroups = useMemo(() => {

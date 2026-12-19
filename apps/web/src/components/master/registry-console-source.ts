@@ -12,22 +12,17 @@ import { useRegistryConsoleEffects } from './registry-console-effects'
 import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import { isTestDefinition } from './master-utils'
-import {
-  type ApprovalView,
-  type ConsoleView,
-  type DefinitionView,
-} from './registry-console-shared'
+import { type ApprovalView, type ConsoleView, type DefinitionView } from './registry-console-shared'
 
 export interface RegistryConsoleSourceOptions {
   initialView: ConsoleView
   embedded: boolean
 }
 
-export function useRegistryConsoleSource({
-  initialView,
-  embedded,
-}: RegistryConsoleSourceOptions) {
+export function useRegistryConsoleSource({ initialView, embedded }: RegistryConsoleSourceOptions) {
   const t = useTranslations('registryConsole')
+  // 稳定失败文案依赖：避免翻译函数换新把 reload 回调变成新函数、触发加载副作用反复重跑。
+  const loadFailedText = t('loadFailed')
   const [items, setItems] = useState<DefinitionView[]>([])
   const [approvals, setApprovals] = useState<ApprovalView[]>([])
   const [definitionNames, setDefinitionNames] = useState<Record<string, string>>({})
@@ -126,12 +121,12 @@ export function useRegistryConsoleSource({
           }),
         )
       } catch (err) {
-        if (!silent) setError(describeMasterError(err, t('loadFailed')))
+        if (!silent) setError(describeMasterError(err, loadFailedText))
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [approvalLimit, approvalTab, debouncedQuery, status, t],
+    [approvalLimit, approvalTab, debouncedQuery, loadFailedText, status],
   )
 
   useRegistryConsoleEffects({

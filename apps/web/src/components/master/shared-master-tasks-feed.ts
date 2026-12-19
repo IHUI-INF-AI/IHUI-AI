@@ -33,6 +33,9 @@ import {
 
 export function useMasterTasksFeed() {
   const t = useTranslations('sharedMasterTasks')
+  // 翻译函数走 ref：轮询回调与清除确认的依赖保持稳定，翻译函数换新不再触发重复拉取。
+  const tRef = useRef(t)
+  tRef.current = t
   const [runs, setRuns] = useState<MasterRunView[]>([])
   const [hierarchy, setHierarchy] = useState<MasterHierarchyView | null>(null)
   const [loading, setLoading] = useState(true)
@@ -51,40 +54,37 @@ export function useMasterTasksFeed() {
     hiddenRef.current = readHidden()
   }, [])
 
-  const load = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoading(true)
-      try {
-        const result = await api<{ items?: unknown[] }>(
-          '/api/agent-registry/runs?limit=100&excludeHidden=1',
-        )
-        const mapped = (result.items ?? [])
-          .map((row) => toMasterRunView(row as Parameters<typeof toMasterRunView>[0]))
-          .filter((run) => !isMasterTaskNoise(run) && !hiddenRef.current.has(run.id))
-        setRuns(mapped)
-        setError(null)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
+    try {
+      const result = await api<{ items?: unknown[] }>(
+        '/api/agent-registry/runs?limit=100&excludeHidden=1',
+      )
+      const mapped = (result.items ?? [])
+        .map((row) => toMasterRunView(row as Parameters<typeof toMasterRunView>[0]))
+        .filter((run) => !isMasterTaskNoise(run) && !hiddenRef.current.has(run.id))
+      setRuns(mapped)
+      setError(null)
 
-        const parent = latestHierarchyParent(mapped)
-        if (!parent) {
-          setHierarchy(null)
-        } else {
-          const children = hierarchyChildrenOf(mapped, parent)
-          const loaded = await Promise.all(
-            children.map(async (run) => {
-              const result2 = await loadRunSteps(run.id, t('loadStepsFailed'))
-              return { run, steps: result2.steps, stepsError: result2.error }
-            }),
-          )
-          setHierarchy({ parent, children: loaded })
-        }
-      } catch (err) {
-        setError(describeMasterError(err, t('loadFailed')))
-      } finally {
-        if (!silent) setLoading(false)
+      const parent = latestHierarchyParent(mapped)
+      if (!parent) {
+        setHierarchy(null)
+      } else {
+        const children = hierarchyChildrenOf(mapped, parent)
+        const loaded = await Promise.all(
+          children.map(async (run) => {
+            const result2 = await loadRunSteps(run.id, tRef.current('loadStepsFailed'))
+            return { run, steps: result2.steps, stepsError: result2.error }
+          }),
+        )
+        setHierarchy({ parent, children: loaded })
       }
-    },
-    [t],
-  )
+    } catch (err) {
+      setError(describeMasterError(err, tRef.current('loadFailed')))
+    } finally {
+      if (!silent) setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     void load(false)
@@ -115,15 +115,17 @@ export function useMasterTasksFeed() {
       try {
         await clearMasterSession(sessionId)
       } catch (err) {
-        memoryError = describeMasterError(err, t('clearMemoryFailed'))
+        memoryError = describeMasterError(err, tRef.current('clearMemoryFailed'))
       }
     }
     let hideError = ''
     try {
       const hidden = await hideTaskRuns(ids)
-      if (hidden !== ids.length) hideError = t('hidePartial', { hidden, total: ids.length })
+      if (hidden !== ids.length) {
+        hideError = tRef.current('hidePartial', { hidden, total: ids.length })
+      }
     } catch (err) {
-      hideError = describeMasterError(err, t('hideFailed'))
+      hideError = describeMasterError(err, tRef.current('hideFailed'))
     }
     for (const id of ids) hiddenRef.current.add(id)
     writeHidden(hiddenRef.current)
@@ -131,13 +133,17 @@ export function useMasterTasksFeed() {
     setHierarchy(null)
     setClearOpen(false)
     setClearBusy(false)
-    const notes = [t('hiddenLocal')]
-    notes.push(hideError ? t('hiddenLocalOnly', { error: hideError }) : t('hiddenSynced'))
-    if (memoryError) notes.push(t('memoryError', { error: memoryError }))
-    else if (sessionId) notes.push(t('memoryCleared'))
-    notes.push(t('artifactsKept'))
+    const notes = [tRef.current('hiddenLocal')]
+    notes.push(
+      hideError
+        ? tRef.current('hiddenLocalOnly', { error: hideError })
+        : tRef.current('hiddenSynced'),
+    )
+    if (memoryError) notes.push(tRef.current('memoryError', { error: memoryError }))
+    else if (sessionId) notes.push(tRef.current('memoryCleared'))
+    notes.push(tRef.current('artifactsKept'))
     setNotice(notes.join(' '))
-  }, [clearBusy, hierarchy, t])
+  }, [clearBusy, hierarchy])
   const onlyHierarchy =
     hierarchy !== null && runs.length > 0 && runs.every((run) => !run.parentRunId)
   return {

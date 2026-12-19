@@ -19,6 +19,9 @@ import { api, type ConversationArtifact } from './conversation-artifacts-meta'
 
 export function useConversationArtifacts() {
   const t = useTranslations('conversationArtifacts')
+  // 稳定文案依赖：避免翻译函数变化导致 5 秒轮询被反复重挂、列表反复重拉。
+  const loadFailedText = t('loadFailed')
+  const previewFailedText = t('previewFailed')
   const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
   const [items, setItems] = useState<ConversationArtifact[]>([])
   const [runCount, setRunCount] = useState(0)
@@ -48,12 +51,12 @@ export function useConversationArtifacts() {
         setError('')
         setUpdatedAt(new Date())
       } catch (err) {
-        setError(describeMasterError(err, t('loadFailed')))
+        setError(describeMasterError(err, loadFailedText))
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [masterSessionId, t],
+    [masterSessionId, loadFailedText],
   )
 
   useEffect(() => {
@@ -63,22 +66,25 @@ export function useConversationArtifacts() {
     return () => window.clearInterval(timer)
   }, [load, masterSessionId])
 
-  const preview = useCallback(async (item: ConversationArtifact) => {
-    setPreviewError('')
-    try {
-      const res = await fetchAiServiceJson<{ token: string; url: string; expires_in: number }>(
-        '/api/artifacts/token',
-        { params: { file: item.payload_ref } },
-      )
-      if (res.success && res.data?.url) {
-        window.open(res.data.url, '_blank', 'noopener')
-      } else {
-        setPreviewError(t('previewFailed'))
+  const preview = useCallback(
+    async (item: ConversationArtifact) => {
+      setPreviewError('')
+      try {
+        const res = await fetchAiServiceJson<{ token: string; url: string; expires_in: number }>(
+          '/api/artifacts/token',
+          { params: { file: item.payload_ref } },
+        )
+        if (res.success && res.data?.url) {
+          window.open(res.data.url, '_blank', 'noopener')
+        } else {
+          setPreviewError(previewFailedText)
+        }
+      } catch {
+        setPreviewError(previewFailedText)
       }
-    } catch {
-      setPreviewError(t('previewFailed'))
-    }
-  }, [t])
+    },
+    [previewFailedText],
+  )
   return {
     error,
     items,
