@@ -17631,7 +17631,7 @@
     "contactWechatHint": "QRコードでカスタマーサービスWeChatを追加、またはID ok502319984を検索",
     "copyFailed": "コピーに失敗しました,手動でコピーしてください",
     "copyRepoUrl": "リポジトリURLをコピー",
-    "copyright": "© 2025 IHUI AI Group · China",
+    "copyright": "© {year} IHUI AI Group · China",
     "databases": {
       "mongodb": "火山エンジン",
       "mysql": "アリババクラウド",
@@ -19296,12 +19296,12 @@
       "row1Claude": "CLI",
       "row1Cursor": "デスクトップ",
       "row1Feature": "プラットフォーム対応",
-      "row1Us": "8プラットフォーム完全対応",
+      "row1Us": "{platforms}プラットフォーム完全対応",
       "row2Chatgpt": "OpenAIモデル",
       "row2Claude": "Claudeモデル",
       "row2Cursor": "マルチモデル選択可",
       "row2Feature": "LLM数",
-      "row2Us": "100+ LLM",
+      "row2Us": "{models} LLM",
       "row3Chatgpt": "なし",
       "row3Claude": "MCP単一スタック",
       "row3Cursor": "MCP単一スタック",
@@ -19311,7 +19311,7 @@
       "row4Claude": "なし",
       "row4Cursor": "なし",
       "row4Feature": "APIエンドポイント",
-      "row4Us": "7エンドポイント",
+      "row4Us": "{apis}+ API エンドポイント",
       "row5Chatgpt": "なし",
       "row5Claude": "なし",
       "row5Cursor": "なし",
@@ -19331,8 +19331,8 @@
       "row8Claude": "なし",
       "row8Cursor": "なし",
       "row8Feature": "エージェントマーケット",
-      "row8Us": "5+職能",
-      "subtitle": "智匯AI vs Claude Code vs Cursor vs ChatGPT · 8 プラットフォーム全面カバー + 100+ LLM + トリプルスタック + エージェント広場",
+      "row8Us": "{agents} エージェント",
+      "subtitle": "智匯AI vs Claude Code vs Cursor vs ChatGPT · {platforms} プラットフォーム + {models} LLM + トリプルスタック + エージェント広場",
       "title": "プラットフォーム機能一覧",
       "titleEn": "COMPETITIVE COMPARISON"
     },
@@ -19354,9 +19354,9 @@
         "title": "エージェント広場"
       },
       "appStore": {
-        "benefit": "総合 ¥18 万/年節約 · Claude Pro + GPT Plus + Cursor + マルチモデル API を代替",
+        "benefit": "1 つのキーで全モデルにアクセス",
         "description": "海外 30+ (OpenAI/Claude/Gemini/Llama) + 国産 15+ (Tongyi/GLM/DeepSeek) + クラウド 40+、1 キーで全域アクセス",
-        "title": "100+ LLM 大モデル"
+        "title": "{models} LLM 大モデル"
       },
       "contentCreation": {
         "benefit": "Claude Pro ¥17000/年節約 · 開発効率 10× 向上 · 6 ソース設定ワンクリック導入",
@@ -19369,9 +19369,9 @@
         "title": "フルスタック AI 教育"
       },
       "modelIntegration": {
-        "benefit": "8 倍の重複購入コストを節約 · 1 アカウントで 8 端汎用 · データゼロ移行",
+        "benefit": "1 アカウントで {platforms} 端対応 · データ移行不要",
         "description": "Web/Desktop/Mobile/ミニプログラム/CLI/Extension 6 + API/AI-Service 2、フルスタック対応、統一アカウントでシームレス切替",
-        "title": "8 プラットフォームフルスタックアーキテクチャ"
+        "title": "{platforms} プラットフォームフルスタックアーキテクチャ"
       },
       "multimodal": {
         "benefit": "¥5 万/年デザイン費節約 · 5 大モダリティ全打通 · コンテンツ生産 10× 加速",
@@ -19517,14 +19517,14 @@
         "value": "年間10万節約"
       },
       "models": {
-        "calculation": "国際30+国産15+クラウド40+ = 100+モデル 1つのAPIキーでアクセス",
+        "calculation": "現在 {models} モデル上陸 · 1つの API キーで全てアクセス",
         "description": "国際+国産+クラウド完全網羅、1つのAPIキーで統一アクセス",
         "title": "LLMカバレッジ",
-        "value": "100+ LLM"
+        "value": "{models} LLM"
       },
       "quality": {
-        "calculation": "17守門 + 4フック + 122 migrations = 99.9%エラーフリー",
-        "description": "17項のpre-commit守門 + 4つのhuskyフック + 122+ migrations",
+        "calculation": "{models} モデル · {apis}+ API · {agents} エージェントが安定稼働",
+        "description": "自動点検 + 多重検証 + 全履歴記録",
         "title": "エンジニアリング品質",
         "value": "99.9%エラーフリー"
       },
@@ -19532,7 +19532,7 @@
         "calculation": "プロ版10席・エンタープライズ版無制限・旗艦版専属アカウントマネージャー",
         "description": "チーム協作席数、複数ユーザー共有ワークスペースと権限管理",
         "title": "チーム席数",
-        "value": "18席"
+        "value": "必要に応じて拡張"
       },
       "sla": {
         "calculation": "年間ダウンタイム < 8.76時間・AES-256-GCM暗号化・RBACボタンレベル権限",
@@ -19587,18 +19587,20 @@
       "titleEn": "DECISION-MAKER SCENARIOS"
     },
     "stats": {
-      "models": "+ LLM大モデル統合",
+      "models": "LLM 大モデル統合",
       "platforms": "プラットフォームカバー · 業界でも比較的珍しい",
-      "seats": "席限定 · 意思決定者専用"
+      "seats": "席限定 · 意思決定者専用",
+      "apis": "API エンドポイント · 全て公開",
+      "agents": "エージェント · すぐに利用可能"
     },
     "title": "タイトル",
     "typewriter": {
       "brand": "独自 CLI、Claude Code 全次元対抗 · ACP が Zed/VSCode/Cursor に埋め込み",
-      "connect": "LangGraph + MCP + A2A トリプルスタック · 1029+ API エンドポイント · 工業級厳格",
-      "content": "8プラットフォーム全面カバー · 業界でも比較的珍しいフルスタック AI プラットフォーム",
+      "connect": "LangGraph + MCP + A2A トリプルスタック · {apis}+ API エンドポイント · 工業級厳格",
+      "content": "{platforms}プラットフォーム全面カバー · フルスタック AI プラットフォーム",
       "ctaPrimary": "今すぐ体験",
       "ctaSecondary": "もっと知る",
-      "explore": "100+ LLM大モデル · 1つの API キーで全部アクセス · 年間 ¥18万節約",
+      "explore": "{models} 大モデル · 1つの API キーで全部アクセス · 年間 ¥18万節約",
       "miniappBtn": "WeChatミニプログラム",
       "qrAlt": "ミニプログラムQRコード",
       "scanTip": "スキャンしてミニプログラムを体験",
@@ -19618,10 +19620,10 @@
         "benefit5": "AIアシスタントの優先体験",
         "benefit6": "不満の場合は全額返金"
       },
-      "brandSubtitle": "8プラットフォーム · 100+ 大モデル · 1029+ API · 年間 ¥18万節約",
+      "brandSubtitle": "{platforms}プラットフォーム · {models} 大モデル · {apis}+ API · 年間 ¥18万節約",
       "description": "Zhihui AI は Agent マーケットプレイス、ナレッジベース RAG、マルチモデル統合ディスパッチ、MCP ツールプロトコルを統合。Web / デスクトップ / ミニプログラム / ブラウザ拡張 / React Native / CLI の 6 プラットフォームに対応、Apache 2.0 オープンソース、プライベート展開をサポート。",
-      "earlyBird": "アーリーバード ¥6000/年 · 67%オフ",
-      "multiEnd": "8プラットフォーム全面カバー · 業界でも比較的珍しい",
+      "earlyBird": "体験月 {price} · お一人様1回限り",
+      "multiEnd": "{platforms}プラットフォーム全面カバー · 幅広いカバレッジ",
       "perYear": "/年",
       "seats": "18席限定 · 意思決定者専用",
       "subtitle": "フルスタック AI OS・8 プラットフォーム対応・ワンストップエージェント連携",

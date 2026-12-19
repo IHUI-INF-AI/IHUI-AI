@@ -17,6 +17,8 @@ import {
 } from 'lucide-react'
 import { AnimatedNumber } from '@/components/common/AnimatedNumber'
 import { RevealOnView } from '@/components/common/RevealOnView'
+import { overviewValue, useHomeOverview } from '@/hooks/use-home-overview'
+import { DOWNLOADS } from '@/lib/downloads'
 
 /**
  * 第 4 页:8 项可量化 ROI + 计算公式
@@ -135,17 +137,24 @@ function parseValue(raw: string): {
 
 export function HomeRoi() {
   const t = useTranslations('marketing.roi')
+  const overview = useHomeOverview()
+  const liveValues = {
+    platforms: DOWNLOADS.length,
+    models: overviewValue(overview?.models),
+    apis: overviewValue(overview?.apis),
+    agents: overviewValue(overview?.agents),
+  }
 
   const rois: RoiItem[] = ROI_KEYS.map(({ key, icon }) => {
     const i18nKey = ROI_I18N_KEY[key]
-    const rawValue = t(i18nKey?.value ?? 'unknown.value')
+    const rawValue = t(i18nKey?.value ?? 'unknown.value', liveValues)
     const parsed = parseValue(rawValue)
     return {
       icon,
       title: t(i18nKey?.title ?? 'unknown.title'),
       value: rawValue,
-      description: t(i18nKey?.description ?? 'unknown.description'),
-      calculation: t(i18nKey?.calculation ?? 'unknown.calculation'),
+      description: t(i18nKey?.description ?? 'unknown.description', liveValues),
+      calculation: t(i18nKey?.calculation ?? 'unknown.calculation', liveValues),
       numericValue: parsed.numericValue,
       prefix: parsed.prefix,
       suffix: parsed.suffix,

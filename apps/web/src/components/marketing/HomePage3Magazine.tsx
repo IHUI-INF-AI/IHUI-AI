@@ -208,7 +208,8 @@ export function HomePage3Magazine() {
       }>(await fetchApi('/api/admin/news/status')),
     retry: 1,
     staleTime: 3 * 60 * 1000,
-    refetchOnWindowFocus: false,
+    refetchInterval: 3 * 60 * 1000,
+    refetchOnWindowFocus: true,
   })
 
   const {
@@ -244,6 +245,7 @@ export function HomePage3Magazine() {
     refetchOnReconnect: true,
     refetchOnWindowFocus: true,
     staleTime: 5 * 60 * 1000,
+    refetchInterval: 5 * 60 * 1000,
   })
 
   const headerMeta = React.useMemo(() => {

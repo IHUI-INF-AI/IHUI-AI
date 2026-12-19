@@ -11,6 +11,8 @@ import { MessageSquare, GraduationCap, Terminal } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { useMounted } from '@/hooks/use-mounted'
+import { overviewValue, useHomeOverview } from '@/hooks/use-home-overview'
+import { DOWNLOADS } from '@/lib/downloads'
 import { prefersReducedMotion } from '@/lib/utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -37,6 +39,16 @@ function TypewriterHero() {
   const tw = useTranslations('marketing.welcome')
   const tb = useTranslations('common')
   const mounted = useMounted()
+  const overview = useHomeOverview()
+  const liveValues = React.useMemo(
+    () => ({
+      platforms: DOWNLOADS.length,
+      models: overviewValue(overview?.models),
+      apis: overviewValue(overview?.apis),
+      agents: overviewValue(overview?.agents),
+    }),
+    [overview],
+  )
   // 2026-12-12 根治静置高 CPU：右侧内置浏览器面板会整块盖住首页，但下面的打字机
   // 仍在每 40–120ms setState，页面被遮住也持续重渲染（实测单核 31%）。面板打开或
   // 窗口不可见时停表并静态显示首句，关闭/回到前台再恢复。
@@ -53,8 +65,13 @@ function TypewriterHero() {
   // 打字机短语列表(SSR 期间用空数组,挂载后才取真实文案,避免 hydration mismatch)
   const phrases = React.useMemo(() => {
     if (!mounted) return [] as string[]
-    return [t('content'), t('explore'), t('brand'), t('connect')]
-  }, [mounted, t])
+    return [
+      t('content', liveValues),
+      t('explore', liveValues),
+      t('brand', liveValues),
+      t('connect', liveValues),
+    ]
+  }, [mounted, t, liveValues])
 
   const [text, setText] = React.useState('')
   const phraseIdxRef = React.useRef(0)
@@ -125,7 +142,7 @@ function TypewriterHero() {
           取 common 同一条词条,避免首页与 AI 面板各写一份文案。 */}
       <BrandSlogan text={tb('brandSlogan')} size="hero" className="mt-3 min-[768px]:mt-4" />
       <p className="mt-3 w-full max-w-full break-words section-title-sm tracking-tight text-foreground/90 min-[768px]:mt-4 min-[768px]:text-base">
-        {tw('brandSubtitle')}
+        {tw('brandSubtitle', liveValues)}
       </p>
       <p className="mt-4 min-h-[1.75rem] w-full max-w-full break-words text-base text-foreground/80 min-[768px]:mt-6 min-[768px]:text-lg">
         <span>{text}</span>

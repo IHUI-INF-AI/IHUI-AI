@@ -8,23 +8,17 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, Sparkles } from 'lucide-react'
 import { Button, Card } from '@ihui/ui-react'
-import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { RevealOnView } from '@/components/common/RevealOnView'
 import { formatCny } from '@/lib/display-currency'
+import { HOME_PLANS } from '@/lib/home-pricing'
 
 /**
  * 2026-12-14：首页价格卡改为直接读货架单源（MONETIZATION_PRODUCTS）。
  * 此前这里硬编码 588 / 1990 / 3888 / 4990 四档旧价，与线上在售五档
  * （19.9 / 69 / 199 / 699 / 1699）完全对不上 —— 用户从首页看到的价格
  * 进定价页就变脸，属于售卖链路的价格打架。现在只认 catalog，改价只改一处。
+ * 2026-12-20：过滤逻辑抽到 @/lib/home-pricing，首页体验月提示与定价卡共用。
  */
-const HOME_PLANS = MONETIZATION_PRODUCTS.filter(
-  (p) =>
-    p.kind === 'subscription' &&
-    p.status === 'active' &&
-    p.purchaseMode === 'self_serve' &&
-    p.priceCents > 0,
-).sort((a, b) => a.priceCents - b.priceCents)
 
 export function HomePage4Pricing() {
   const t = useTranslations('marketing.pricing')

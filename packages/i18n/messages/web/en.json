@@ -17597,7 +17597,7 @@
     "contactWechatHint": "Scan to add customer service WeChat, or search ID ok502319984",
     "copyFailed": "Copy failed, please copy manually",
     "copyRepoUrl": "Copy repository URL",
-    "copyright": "© 2025 Zhihui AI Group · China",
+    "copyright": "© {year} Zhihui AI Group · China",
     "databases": {
       "mongodb": "Volcengine",
       "mysql": "Alibaba Cloud",
@@ -19262,12 +19262,12 @@
       "row1Claude": "CLI",
       "row1Cursor": "Desktop",
       "row1Feature": "Platform Coverage",
-      "row1Us": "8 platforms fully covered",
+      "row1Us": "{platforms} platforms fully covered",
       "row2Chatgpt": "OpenAI models",
       "row2Claude": "Claude models",
       "row2Cursor": "Multi-model optional",
       "row2Feature": "LLM Count",
-      "row2Us": "100+ LLMs",
+      "row2Us": "{models} LLMs",
       "row3Chatgpt": "None",
       "row3Claude": "MCP single stack",
       "row3Cursor": "MCP single stack",
@@ -19277,7 +19277,7 @@
       "row4Claude": "No",
       "row4Cursor": "No",
       "row4Feature": "API Endpoints",
-      "row4Us": "7 endpoints",
+      "row4Us": "{apis}+ API endpoints",
       "row5Chatgpt": "No",
       "row5Claude": "No",
       "row5Cursor": "No",
@@ -19297,8 +19297,8 @@
       "row8Claude": "No",
       "row8Cursor": "No",
       "row8Feature": "Agent Marketplace",
-      "row8Us": "5+ roles",
-      "subtitle": "Zhihui AI vs Claude Code vs Cursor vs ChatGPT · 8 platforms + 100+ LLMs + triple stack + Agent Square",
+      "row8Us": "{agents} agents",
+      "subtitle": "Zhihui AI vs Claude Code vs Cursor vs ChatGPT · {platforms} platforms + {models} LLMs + triple stack + Agent Square",
       "title": "Platform Capabilities",
       "titleEn": "COMPETITIVE COMPARISON"
     },
@@ -19320,9 +19320,9 @@
         "title": "Agent Square"
       },
       "appStore": {
-        "benefit": "Save ¥180K/year total · replaces Claude Pro + GPT Plus + Cursor + multi-model API",
+        "benefit": "One key for all models",
         "description": "International 30+ (OpenAI/Claude/Gemini/Llama) + Domestic 15+ (Tongyi/GLM/DeepSeek) + Cloud 40+, one key for all",
-        "title": "100+ LLMs"
+        "title": "{models} LLMs"
       },
       "contentCreation": {
         "benefit": "Save Claude Pro ¥17000/year · 10× dev efficiency · 6-source config one-click import",
@@ -19335,9 +19335,9 @@
         "title": "Full-Stack AI Education"
       },
       "modelIntegration": {
-        "benefit": "Save 8× redundant purchase cost · 1 account across 8 platforms · zero data migration",
+        "benefit": "1 account across {platforms} platforms · zero data migration",
         "description": "Web/Desktop/Mobile/Mini-Program/CLI/Extension (6) + API/AI-Service (2), full-stack coverage, unified account seamless switching",
-        "title": "8-Platform Full-Stack Architecture"
+        "title": "{platforms}-Platform Full-Stack Architecture"
       },
       "multimodal": {
         "benefit": "Save ¥50K/year design cost · 5 modalities integrated · 10× content production",
@@ -19483,14 +19483,14 @@
         "value": "Save ¥10k/year"
       },
       "models": {
-        "calculation": "Intl 30+ domestic 15+ cloud 40+ = 100+ models one API Key access",
+        "calculation": "Currently {models} models listed · one API Key for all",
         "description": "International + domestic + cloud providers fully covered, one API Key for unified access",
         "title": "LLM Coverage",
-        "value": "100+ LLMs"
+        "value": "{models} LLMs"
       },
       "quality": {
-        "calculation": "17 guards + 4 hooks + 122 migrations = 99.9% error-free",
-        "description": "17 pre-commit guards + 4 husky hooks + 122+ migrations",
+        "calculation": "{models} models · {apis}+ API endpoints · {agents} agents running reliably",
+        "description": "Automated inspection + multi-layer verification + full audit trail",
         "title": "Engineering Quality",
         "value": "99.9% error-free"
       },
@@ -19498,7 +19498,7 @@
         "calculation": "Pro 10 seats · Enterprise unlimited · Flagship dedicated account manager",
         "description": "Team collaboration seats, multi-user shared workspace with permission control",
         "title": "Team Seats",
-        "value": "18 seats"
+        "value": "Flexible"
       },
       "sla": {
         "calculation": "Annual downtime < 8.76h · AES-256-GCM encryption · RBAC button-level permissions",
@@ -19553,18 +19553,20 @@
       "titleEn": "DECISION-MAKER SCENARIOS"
     },
     "stats": {
-      "models": "+ LLMs Integrated",
+      "models": "LLMs Integrated",
       "platforms": "Platform Coverage · Industry's Only",
-      "seats": "Seats Limited · Decision-Makers Only"
+      "seats": "Seats Limited · Decision-Makers Only",
+      "apis": "API Endpoints · All Open",
+      "agents": "Agents · Ready to Use"
     },
     "title": "Title",
     "typewriter": {
       "brand": "Self-Developed CLI Comparable to Claude Code · ACP Embedded in Zed/VSCode/Cursor",
-      "connect": "LangGraph + MCP + A2A Triple Stack · 1029+ API Endpoints · Industrial-Grade",
-      "content": "8-Platform Coverage · Broad Full-Stack AI Platform",
+      "connect": "LangGraph + MCP + A2A Triple Stack · {apis}+ API Endpoints · Industrial-Grade",
+      "content": "{platforms}-Platform Coverage · Broad Full-Stack AI Platform",
       "ctaPrimary": "Try Now",
       "ctaSecondary": "Learn More",
-      "explore": "100+ LLMs · One API Key for All · Save ¥180K/year",
+      "explore": "{models} LLMs · One API Key for All · Save ¥180K/year",
       "miniappBtn": "WeChat Mini Program",
       "qrAlt": "Mini-program QR code",
       "scanTip": "Scan to experience the mini-program",
@@ -19584,10 +19586,10 @@
         "benefit5": "Priority access to AI assistant",
         "benefit6": "Full refund if not satisfied"
       },
-      "brandSubtitle": "8 Platforms · 100+ LLMs · 1029+ API · Save ¥180K/year",
+      "brandSubtitle": "{platforms} Platforms · {models} LLMs · {apis}+ API · Save ¥180K/year",
       "description": "Zhihui AI integrates Agent marketplace, knowledge base RAG, multi-model unified dispatch, MCP tool protocol. Supports Web / Desktop / Mini Program / Browser Extension / React Native / CLI — 6 platforms, Apache 2.0 open source, supports private deployment.",
-      "earlyBird": "Early-Bird ¥6000/year · 67% Off",
-      "multiEnd": "8-Platform Coverage · Industry's Only",
+      "earlyBird": "Trial Month {price} · Once per person",
+      "multiEnd": "{platforms}-Platform Coverage · Broad Coverage",
       "perYear": "/year",
       "seats": "Limited to 18 Seats · Decision-Makers Only",
       "subtitle": "Full-stack AI Operating System · 8-Platform Coverage · One-Stop Agent Collaboration",
