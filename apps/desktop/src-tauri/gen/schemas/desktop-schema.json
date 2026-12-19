@@ -2559,10 +2559,22 @@
           "markdownDescription": "Enables the embedded_browser_dock_devtools command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_download_action command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-download-action",
+          "markdownDescription": "Enables the embedded_browser_dock_download_action command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_downloads command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-downloads",
           "markdownDescription": "Enables the embedded_browser_dock_downloads command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_downloads_clear command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-downloads-clear",
+          "markdownDescription": "Enables the embedded_browser_dock_downloads_clear command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_dock_favorite_remove command without any pre-configured scope.",
@@ -2635,6 +2647,12 @@
           "type": "string",
           "const": "allow-embedded-browser-dock-page-visible",
           "markdownDescription": "Enables the embedded_browser_dock_page_visible command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_permission_clear command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-permission-clear",
+          "markdownDescription": "Enables the embedded_browser_dock_permission_clear command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_dock_permission_set command without any pre-configured scope.",
@@ -3621,10 +3639,22 @@
           "markdownDescription": "Denies the embedded_browser_dock_devtools command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_download_action command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-download-action",
+          "markdownDescription": "Denies the embedded_browser_dock_download_action command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_downloads command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-downloads",
           "markdownDescription": "Denies the embedded_browser_dock_downloads command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_downloads_clear command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-downloads-clear",
+          "markdownDescription": "Denies the embedded_browser_dock_downloads_clear command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_dock_favorite_remove command without any pre-configured scope.",
@@ -3697,6 +3727,12 @@
           "type": "string",
           "const": "deny-embedded-browser-dock-page-visible",
           "markdownDescription": "Denies the embedded_browser_dock_page_visible command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_permission_clear command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-permission-clear",
+          "markdownDescription": "Denies the embedded_browser_dock_permission_clear command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_dock_permission_set command without any pre-configured scope.",

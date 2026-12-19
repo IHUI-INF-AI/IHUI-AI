@@ -1911,6 +1911,46 @@ fn downloads_snapshot(app: &AppHandle) -> Vec<DockDownload> {
         .clone()
 }
 
+/// 从正在运行的 WebView2 下载句柄现读实时字节数：StateChanged 只在状态切换时触发，
+/// 传输过程中不会持续派发事件；下载面板轮询时调用本函数刷新进度，暂停/继续后的
+/// 进度条与剩余大小才会真实走动。
+#[cfg(target_os = "windows")]
+fn refresh_download_progress(app: &AppHandle) {
+    let ops: Vec<(String, SendDownloadOp)> = match DOCK_DOWNLOAD_OPS.get() {
+        Some(map) => map
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect(),
+        None => return,
+    };
+    if ops.is_empty() {
+        return;
+    }
+    let mut updates = Vec::with_capacity(ops.len());
+    for (id, op) in ops {
+        let mut received = 0i64;
+        let mut total = 0i64;
+        if unsafe { op.0.BytesReceived(&mut received) }.is_err() {
+            continue;
+        }
+        let _ = unsafe { op.0.TotalBytesToReceive(&mut total) };
+        updates.push((id, received, total));
+    }
+    let mut list = downloads_store(app)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    for (id, received, total) in updates {
+        if let Some(item) = list.iter_mut().find(|d| d.id == id && d.state == "progress") {
+            item.received = received;
+            if total > 0 {
+                item.total = total;
+            }
+        }
+    }
+}
+
 fn emit_downloads(app: &AppHandle) {
     let snapshot = downloads_snapshot(app);
     save_downloads(app);
@@ -2217,11 +2257,17 @@ fn install_dock_downloads(
                 if let Some(item) = list.iter_mut().find(|d| d.id == id_state) {
                     item.received = received;
                     item.total = total;
-                    if label != "progress" {
-                        item.paused = false;
-                    }
-                    // 暂停中的任务即使收到瞬时状态事件也保持“进行中”展示，用户点继续后才恢复。
-                    if !(item.paused && label == "interrupted") {
+                    // WebView2 把「用户点暂停」也报成 INTERRUPTED：暂停标记必须先于
+                    // 状态分支判断，且不能在收到这个事件时被清掉，否则任务会被误当成
+                    // 中断结束（继续按钮消失、句柄被回收，无法续传）。
+                    if label == "progress" {
+                        item.state = "progress".to_string();
+                    } else if item.paused && label == "interrupted" {
+                        // 保持暂停中的“进行中/已暂停”展示，等待用户点继续或取消。
+                    } else {
+                        if label != "progress" {
+                            item.paused = false;
+                        }
                         item.state = label.to_string();
                     }
                 }
@@ -2298,6 +2344,8 @@ fn install_dock_permissions(
 /// 读取右侧浏览器的下载列表（含上次运行保留下来的已完成/中断记录）。
 #[tauri::command]
 pub fn embedded_browser_dock_downloads(app: AppHandle) -> Value {
+    #[cfg(target_os = "windows")]
+    refresh_download_progress(&app);
     json!({ "downloads": downloads_snapshot(&app) })
 }
 
@@ -2330,33 +2378,45 @@ pub fn embedded_browser_dock_download_action(
             .get(&id)
             .cloned()
             .ok_or_else(|| "下载任务已结束或无法控制".to_string())?;
+        if !matches!(action.as_str(), "pause" | "resume" | "cancel") {
+            return Err(format!("不支持的下载操作: {action}"));
+        }
+        // 先把用户意图写进状态再调 WebView2：Pause()/Resume() 会同步派发
+        // StateChanged（暂停也报 INTERRUPTED），标记必须先到位，事件回调才不会
+        // 把“用户暂停”误判成“任务中断结束”。
+        {
+            let mut list = downloads_store(&app)
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if let Some(item) = list.iter_mut().find(|d| d.id == id) {
+                match action.as_str() {
+                    "pause" => {
+                        item.paused = true;
+                        item.state = "progress".to_string();
+                    }
+                    "resume" => {
+                        item.paused = false;
+                        item.state = "progress".to_string();
+                    }
+                    "cancel" => {
+                        item.paused = false;
+                        item.state = "interrupted".to_string();
+                    }
+                    _ => {}
+                }
+            }
+        }
         match action.as_str() {
             "pause" => unsafe { op.0.Pause().map_err(|e| format!("暂停下载失败: {e}"))? },
             "resume" => unsafe { op.0.Resume().map_err(|e| format!("继续下载失败: {e}"))? },
             "cancel" => unsafe { op.0.Cancel().map_err(|e| format!("取消下载失败: {e}"))? },
-            _ => return Err(format!("不支持的下载操作: {action}")),
+            _ => {}
         }
     }
     #[cfg(not(target_os = "windows"))]
     {
         let _ = (&app, &id, &action);
         return Err("当前平台不支持下载控制".to_string());
-    }
-    {
-        let mut list = downloads_store(&app)
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        if let Some(item) = list.iter_mut().find(|d| d.id == id) {
-            match action.as_str() {
-                "pause" => item.paused = true,
-                "resume" => item.paused = false,
-                "cancel" => {
-                    item.paused = false;
-                    item.state = "interrupted".to_string();
-                }
-                _ => {}
-            }
-        }
     }
     #[cfg(target_os = "windows")]
     if action == "cancel" {
@@ -3759,7 +3819,8 @@ pub async fn embedded_browser_dock_open(
     radius: Option<f64>,
     navigate: Option<bool>,
 ) -> Result<(), String> {
-    if !crate::embedded_browser::is_browsable_url(&url) {
+    let trimmed = url.trim();
+    if trimmed != "about:blank" && !crate::embedded_browser::is_browsable_url(trimmed) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
     }
     if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
@@ -3767,8 +3828,7 @@ pub async fn embedded_browser_dock_open(
             *rr = r;
         }
     }
-    let parsed: Url = url
-        .trim()
+    let parsed: Url = trimmed
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
     let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
