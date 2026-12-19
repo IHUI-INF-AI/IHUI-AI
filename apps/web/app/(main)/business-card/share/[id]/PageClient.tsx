@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { SITE_ORIGIN } from '@/lib/site-origin'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -58,11 +59,7 @@ export default function CardSharePage() {
   const t = useTranslations('businessCardSharePage')
   const tc = useTranslations('common')
   const [copied, setCopied] = React.useState(false)
-  const [shareUrl, setShareUrl] = React.useState('')
-
-  React.useEffect(() => {
-    setShareUrl(window.location.href)
-  }, [])
+  const shareUrl = id ? `${SITE_ORIGIN}/business-card/share/${encodeURIComponent(id)}` : ''
 
   const {
     data: card,

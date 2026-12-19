@@ -32,6 +32,7 @@ import {
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { apiOrThrow } from '@/lib/api'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import {
@@ -270,7 +271,9 @@ export default function ExchangeRatesToolPage() {
   }, [autoRefresh])
 
   const copyLink = async () => {
-    const url = window.location.href
+    const url = buildSiteShareUrl(
+      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+    )
     const ok = await copyTextToClipboard(url)
     if (ok) {
       setCopied(true)

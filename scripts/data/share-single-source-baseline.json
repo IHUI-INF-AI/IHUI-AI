@@ -43,6 +43,11 @@
       "id": "S8",
       "label": "分享链接使用当前页 origin",
       "fix": "对外分享链接统一用 '@ihui/shared/share'(Web 可用 '@/lib/site-origin')的 SITE_ORIGIN,不要用 window.location.origin 拼"
+    },
+    {
+      "id": "S9",
+      "label": "分享链接使用当前页面完整地址",
+      "fix": "对外分享/复制链接统一用 '@ihui/shared/share' 的 buildSiteShareUrl('/path') 或 SITE_ORIGIN,不要用 window.location.href / location.href"
     }
   ],
   "totals": {
@@ -53,7 +58,8 @@
     "S5": 0,
     "S6": 0,
     "S7": 0,
-    "S8": 0
+    "S8": 0,
+    "S9": 0
   },
   "files": {
     "S1": {},
@@ -63,6 +69,7 @@
     "S5": {},
     "S6": {},
     "S7": {},
-    "S8": {}
+    "S8": {},
+    "S9": {}
   }
 }

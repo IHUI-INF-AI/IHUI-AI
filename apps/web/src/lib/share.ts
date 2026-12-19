@@ -55,16 +55,26 @@ export async function shareOnWeb(
     return 'failed'
   }
 
-  const nav =
-    typeof navigator !== 'undefined' ? (navigator as NavigatorWithShare) : undefined
+  const nav = typeof navigator !== 'undefined' ? (navigator as NavigatorWithShare) : undefined
   if (nav && typeof nav.share === 'function') {
     const url = isHttpShareUrl(payload.url) ? payload.url : undefined
-    const pureText =
-      payload.text && url && !payload.text.includes(url) ? payload.text : buildShareText(payload)
+    const rawText = payload.text?.trim() ?? ''
     const data: WebShareData = {}
     if (payload.title) data.title = payload.title
-    if (pureText) data.text = pureText
-    if (url) data.url = url
+    if (!url) {
+      // 没有可用网页链接时仍按共享规则合成正文（含 fileUri/imageUrl/非 http 地址兜底）
+      const fallbackText = buildShareText(payload)
+      if (fallbackText) data.text = fallbackText
+    } else if (!rawText || rawText === url) {
+      // 只有链接：只放进 url，不再把同一链接同时写进 text，避免系统分享重复显示
+      data.url = url
+    } else if (rawText.includes(url)) {
+      // 正文已包含链接：只发正文，避免系统分享再把 url 追加一遍
+      data.text = rawText
+    } else {
+      data.text = rawText
+      data.url = url
+    }
     try {
       if (typeof nav.canShare === 'function' && !nav.canShare(data)) {
         throw new Error('CANNOT_SHARE')

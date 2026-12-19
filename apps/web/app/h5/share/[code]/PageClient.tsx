@@ -20,6 +20,7 @@ import type { TFunction } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { shareOnWeb } from '@/lib/share'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import { formatDate } from '@/lib/date-utils'
 import { Button, ShareButton } from '@ihui/ui-react'
 import { TraceReplay } from '@/components/ai/trace-replay'
@@ -50,6 +51,7 @@ function toShareLandingContent(data: ShareContent): ShareLandingContent {
 export default function H5SharePage(): React.JSX.Element {
   const params = useParams<{ code: string }>()
   const code = params?.code ?? ''
+  const shareUrl = code ? buildSiteShareUrl(`/h5/share/${encodeURIComponent(code)}`) : ''
   const router = useRouter()
   const th = useTranslations('h5SharePage')
   const ts = useTranslations('share')
@@ -99,7 +101,7 @@ export default function H5SharePage(): React.JSX.Element {
   }
 
   const copyLink = async () => {
-    const ok = await copyTextToClipboard(window.location.href)
+    const ok = await copyTextToClipboard(shareUrl)
     if (!ok) {
       setShareTip(th('copyFail'))
       setTimeout(() => setShareTip(''), 2000)
@@ -117,7 +119,7 @@ export default function H5SharePage(): React.JSX.Element {
           ? th('shareTitleWithUser', { user: data.userName })
           : th('shareTitleDefault'),
         text: data.question,
-        url: window.location.href,
+        url: shareUrl,
       },
       { copiedMessage: th('copied'), failedMessage: th('copyFail') },
     )

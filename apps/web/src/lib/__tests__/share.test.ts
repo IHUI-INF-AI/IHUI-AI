@@ -83,14 +83,30 @@ describe('shareOnWeb:Web 唯一分享出口', () => {
     expect(toastSuccess).not.toHaveBeenCalled()
   })
 
-  it('正文已含链接:系统分享正文不重复拼链接', async () => {
+  it('正文已含链接:系统分享只发正文,不再额外附带 url 字段', async () => {
     const shareMock = vi.fn(async () => undefined)
     setShare(shareMock)
     await shareOnWeb({ text: '看这个 https://aizhs.top/a', url: 'https://aizhs.top/a' })
     expect(shareMock).toHaveBeenCalledWith({
       text: '看这个 https://aizhs.top/a',
-      url: 'https://aizhs.top/a',
     })
+  })
+
+  it('只有链接没有正文:系统分享只传 url,不把同一链接重复写进 text', async () => {
+    const shareMock = vi.fn(async () => undefined)
+    setShare(shareMock)
+    await shareOnWeb({ title: '直播回放', url: 'https://www.aizhs.top/live/1/play' })
+    expect(shareMock).toHaveBeenCalledWith({
+      title: '直播回放',
+      url: 'https://www.aizhs.top/live/1/play',
+    })
+  })
+
+  it('正文就是链接本身:系统分享只传 url,不重复发正文', async () => {
+    const shareMock = vi.fn(async () => undefined)
+    setShare(shareMock)
+    await shareOnWeb({ text: ' https://aizhs.top/a ', url: 'https://aizhs.top/a' })
+    expect(shareMock).toHaveBeenCalledWith({ url: 'https://aizhs.top/a' })
   })
 
   it('非 http(s) 链接(如 file://):不传给系统 share 的 url,正文仍带文件地址', async () => {

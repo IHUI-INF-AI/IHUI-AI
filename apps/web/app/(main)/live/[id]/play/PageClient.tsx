@@ -13,6 +13,7 @@ import { ArrowLeft, Loader2, Radio, Bell } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { shareOnWeb } from '@/lib/share'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import { Card, CardContent, Button, ShareButton } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
 import { toast } from '@/components/common/Toaster'
@@ -93,7 +94,7 @@ export default function LivePlayPage() {
 
   const handleShare = async () => {
     await shareOnWeb(
-      { title: channel?.title, url: window.location.href },
+      { title: channel?.title, url: buildSiteShareUrl(`/live/${encodeURIComponent(id)}/play`) },
       { copiedMessage: t('shareCopied'), failedMessage: t('shareFailed') },
     )
   }

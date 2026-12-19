@@ -13,6 +13,7 @@ import { ArrowUpRight, ExternalLink, Flame } from '@/components/icons/lucide-saf
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { normalizeNewsStoryDetail } from '@ihui/shared/news'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from './NewsDeskNav'
 import { NewsRichDigest } from './NewsRichDigest'
@@ -66,7 +67,10 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(typeof window !== 'undefined' ? window.location.href : '')
+      const shareUrl = buildSiteShareUrl(
+        typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '',
+      )
+      await navigator.clipboard.writeText(shareUrl)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     } catch {

@@ -24,6 +24,7 @@
  *   S7 不得硬编码站内分享链接域名 aizhs.top,也不得自建 *INVITE/SHARE/CARD* URL/ORIGIN 常量
  *      (统一用 packages/shared/src/share/share-core.ts 的 SITE_ORIGIN / buildSiteShareUrl)
  *   S8 不得用 window.location.origin 拼对外分享链接(统一用 SITE_ORIGIN,防当前域名/localhost 泄漏)
+ *   S9 Web 对外分享/复制链接不得直接取 window.location.href(统一用 buildSiteShareUrl / SITE_ORIGIN)
  *
  * 豁免:文件内出现 `share-single-source-exempt: <原因>` 即整文件免(原因至少 4 字);
  * 测试文件不判。
@@ -94,6 +95,11 @@ const RULES = [
     id: 'S8',
     label: '分享链接使用当前页 origin',
     fix: "对外分享链接统一用 '@ihui/shared/share'(Web 可用 '@/lib/site-origin')的 SITE_ORIGIN,不要用 window.location.origin 拼",
+  },
+  {
+    id: 'S9',
+    label: '分享链接使用当前页面完整地址',
+    fix: "对外分享/复制链接统一用 '@ihui/shared/share' 的 buildSiteShareUrl('/path') 或 SITE_ORIGIN,不要用 window.location.href / location.href",
   },
 ]
 
@@ -236,6 +242,22 @@ export function countShareViolations(text, file) {
     /\$\{\s*window\.location\.origin\s*\}\/(?:chat\/share|news\/ai-world|h5\/share|s\/|chat\?)/g
   const ORIGIN_TURN_LINK_RE = /\bbuildTurnDeepLinkUrl\(\s*window\.location\.origin\b/g
   out.S8 = countRe(code, ORIGIN_SHARE_PATH_RE) + countRe(code, ORIGIN_TURN_LINK_RE)
+
+  // S9 Web 对外分享/复制链接不得直接取当前页完整地址(可能带裸域/预览域/localhost/查询噪声)
+  if (isWeb(file)) {
+    out.S9 =
+      countRe(code, /\bshareOnWeb\s*\([\s\S]{0,300}?\burl:\s*(?:window\.)?location\.href\b/g) +
+      countRe(code, /\bcopyTextToClipboard\s*\(\s*(?:window\.)?location\.href\s*\)/g) +
+      countRe(
+        code,
+        /(?:navigator\.)?clipboard\.writeText\s*\([^)\n]*(?:window\.)?location\.href[^)\n]*\)/g,
+      ) +
+      countRe(code, /\bsetShareUrl\s*\(\s*(?:window\.)?location\.href\s*\)/g) +
+      countRe(
+        code,
+        /\b(?:const|let|var)\s+\w*[Ss]hare\w*(?:Url|URL|Href)?\s*=\s*(?:window\.)?location\.href\b/g,
+      )
+  }
 
   if (isRnOrShared(file)) {
     // S3 RN/共享屏直调系统分享底层
@@ -478,6 +500,54 @@ function selfTest() {
       text: '/* share-single-source-exempt: 兼容旧原生分享桥接 */\nawait navigator.share({})',
       file: 'apps/web/app/x.tsx',
       id: 'S1',
+      want: 0,
+    },
+    {
+      text: 'await shareOnWeb({ title, url: window.location.href })',
+      file: 'apps/web/app/x.tsx',
+      id: 'S9',
+      want: 1,
+    },
+    {
+      text: 'const shareUrl = window.location.href',
+      file: 'apps/web/app/x.tsx',
+      id: 'S9',
+      want: 1,
+    },
+    {
+      text: 'await copyTextToClipboard(window.location.href)',
+      file: 'apps/web/app/x.tsx',
+      id: 'S9',
+      want: 1,
+    },
+    {
+      text: 'await navigator.clipboard.writeText(window.location.href)',
+      file: 'apps/web/app/x.tsx',
+      id: 'S9',
+      want: 1,
+    },
+    {
+      text: 'setShareUrl(window.location.href)',
+      file: 'apps/web/app/x.tsx',
+      id: 'S9',
+      want: 1,
+    },
+    {
+      text: "const url = buildSiteShareUrl('/live/1/play')",
+      file: 'apps/web/app/x.tsx',
+      id: 'S9',
+      want: 0,
+    },
+    {
+      text: 'const url = buildSiteShareUrl(`${window.location.pathname}${window.location.search}`)',
+      file: 'apps/web/app/x.tsx',
+      id: 'S9',
+      want: 0,
+    },
+    {
+      text: 'const shareUrl = window.location.href',
+      file: 'apps/mobile-rn/src/screens/X.tsx',
+      id: 'S9',
       want: 0,
     },
   ]
