@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { BrandHero } from '../../components/BrandHero'
 import { ScrollView, Text, View } from 'react-native'
-import { rnSpacing } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import {
   DEVELOPER_DEFAULT_LOGO_URL,
@@ -126,7 +126,7 @@ export function DeveloperScreen({
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[styles.scrollContent, { paddingTop: rnSpacingFor.pagePadTop }]}
       showsVerticalScrollIndicator={false}
     >
       <BrandHero

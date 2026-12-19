@@ -13,7 +13,7 @@
  *
  * 拆分（O76）：类型 → master-chat-panel-types，取数与翻译 → master-chat-panel-model，
  * 会话工具条 → master-session-bar，空态 → master-chat-welcome，发一轮 → use-master-chat-send。
- * 本文件现在只做一件事：把会话状态接到共用壳上。
+ * 2026-12-19：会话状态与历史回放进 use-master-chat-session，本文件只做装配。
  */
 'use client'
 
@@ -30,25 +30,20 @@ import { MasterMemoryNotice } from './MasterMemoryNotice'
 import { MasterTodayBoard } from './MasterTodayBoard'
 import { MasterContextCapsule } from './master-context-capsule'
 import { useMasterFollowupStore } from '@/stores/master-followup'
-import { toast } from '@/components/common/Toaster'
 import {
   buildPlanConfirmText,
   CONFIRM_PLAN_EVENT,
   type DispatchPlan,
 } from './MasterDispatchPlanCard'
 import { MasterSessionTasks } from './MasterSessionTasks'
-import { MASTER_CHAT_PANE_ID, historyMessageToChat } from './master-chat-panel-model'
-import { fetchApi } from '@ihui/api-client'
-import type {
-  MasterChatPanelProps,
-  MasterHistoryReply,
-  MasterMemoryDistilled,
-} from './master-chat-panel-types'
+import { MASTER_CHAT_PANE_ID } from './master-chat-panel-model'
+import type { MasterChatPanelProps } from './master-chat-panel-types'
 import { MasterChatWelcome } from './master-chat-welcome'
 import { MasterSessionBar } from './master-session-bar'
 import { MasterTierPicker } from './master-tier-picker'
 import { WebMasterComposer } from './web-master-composer'
 import { useMasterChatSend } from './use-master-chat-send'
+import { useMasterChatSession } from './use-master-chat-session'
 import type { ChatAttachmentInput } from '@ihui/types'
 
 export type { MasterChatPanelProps } from './master-chat-panel-types'
@@ -65,8 +60,6 @@ export function MasterChatPanel({
   const tPlan = useTranslations('masterDispatch')
   // 名字缺省时按当前语言取「总管 / Supervisor」，不再硬编码中文。
   const displayName = masterName || t('masterName')
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
   // 2026-12-16：对话里不再做 per-turn 的模型覆盖（通用模型下拉会把人格设置里的档位架空）。
   // 选腿只剩一处：工具条上的 MasterTierPicker → 保存到 /api/master/profile 的 modelTier；
   // 这里固定传 'auto'，让 buildMasterChatBody 不发 model 字段，后端按 persona 档位选。
@@ -78,9 +71,6 @@ export function MasterChatPanel({
   const pageContextOff = Boolean(pageContext && pageContextOffPath === pageContext.pathname)
   const effectivePageContext = pageContextOff ? null : pageContext
   const [sending, setSending] = useState(false)
-  // 本轮沉淀了长期记忆才亮提示（2026-12-16）；新一轮开始由发消息钩子清空。
-  const [memoryNotice, setMemoryNotice] = useState<MasterMemoryDistilled | null>(null)
-  const sendingRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
   // 2026-12-18：流式中点「打断并发送」先记账，等中止收尾 sending=false 后再发这一轮。
   const pendingInterruptRef = useRef<{
@@ -88,116 +78,19 @@ export function MasterChatPanel({
     attachments?: ChatAttachmentInput[]
   } | null>(null)
   const idRef = useRef(0)
-  const messagesRef = useRef<ChatMessage[]>(messages)
-  const previousInitialSessionRef = useRef<string | undefined>(initialSessionId)
-  // 2026-12-04：当前会话 ID 的 ref 副本。effect 里不能直接用 sessionId（会把自己挂进依赖循环），
-  // 也不能只信 previousInitialSessionRef —— 从历史列表切过去的会话只改了 state、prop 仍是 undefined，
-  // 点「新建任务」时 previous 读到空就清不掉画面。
-  const sessionIdRef = useRef<string | undefined>(initialSessionId)
-  messagesRef.current = messages
-  sessionIdRef.current = sessionId
   const queryClient = useQueryClient()
-
-  /**
-   * 读一个会话的历史并将其还原成消息数组（2026-12-04 抽成公共件）。
-   *
-   * 抽出来的理由：初始化回放与"从历史列表切过去"必须用同一份读取口径，
-   * 两份实现迟早会有一份忘记处理 403/空数据。
-   * 失败返回 null 而不抛：历史读不出来不该阻断"继续在同一会话上说话"。
-   */
-  const loadHistory = useCallback(async (sid: string): Promise<ChatMessage[] | null> => {
-    try {
-      const payload = await fetchApi<NonNullable<MasterHistoryReply['data']>>(
-        `/api/master/chat/history?session_id=${encodeURIComponent(sid)}`,
-        { credentials: 'include' },
-      )
-      if (!payload.success || !payload.data) return null
-      return (payload.data.messages ?? [])
-        .map((row, index) => historyMessageToChat(row, index))
-        .filter((message): message is ChatMessage => message !== null)
-    } catch {
-      return null
-    }
-  }, [])
-
-  /**
-   * 切到某个历史会话。
-   *
-   * 流式中不切：正在跑的回答属于当前会话，切走会让它在错误的上下文里落库。
-   * 切换后立即清空画面再异步回填 —— 否则用户会先看到上一段对话停留在屏幕上。
-   */
-  const switchToSession = useCallback(
-    async (sid: string) => {
-      if (sendingRef.current) return
-      if (sid === sessionId) return
-      const previousSid = sessionId
-      const previousMessages = messagesRef.current
-      setSessionId(sid)
-      onSessionIdChange?.(sid)
-      setMessages([])
-      setMemoryNotice(null)
-      const restored = await loadHistory(sid)
-      if (restored === null) {
-        // 读不到就退回上一段：不能让一次点击把用户正在看的对话清空，
-        // 也不要把 sessionId 留在一个没读出来的会话上。
-        setSessionId(previousSid)
-        onSessionIdChange?.(previousSid ?? null)
-        setMessages(previousMessages)
-        toast.error(t('toastError'), { description: t('toastErrorDesc') })
-        return
-      }
-      setMessages(restored)
-    },
-    [loadHistory, onSessionIdChange, sessionId],
-  )
-
-  /** 新开一段总管对话：清空 session 与画面，由下一轮发送生成 master- 前缀的新 ID。 */
-  const startNewSession = useCallback(() => {
-    if (sendingRef.current) return
-    setSessionId(undefined)
-    onSessionIdChange?.(null)
-    setMessages([])
-    setMemoryNotice(null)
-  }, [onSessionIdChange])
-
-  /** 会话工具条把当前这条删了：画面与外层一起归零。 */
-  const handleCurrentDeleted = useCallback(() => {
-    setSessionId(undefined)
-    onSessionIdChange?.(null)
-    setMessages([])
-    setMemoryNotice(null)
-  }, [onSessionIdChange])
-
-  useEffect(() => {
-    const previous = previousInitialSessionRef.current
-    previousInitialSessionRef.current = initialSessionId
-    if (initialSessionId) {
-      setSessionId(initialSessionId)
-      return
-    }
-    // 「新建任务」会把 store 里的 masterSessionId 置空；此时必须清掉已显示的历史，
-    // 否则用户点了新建，画面还停在上一轮。sessionIdRef 覆盖"从历史列表切过去"那条路：
-    // 那条路上 prop 一直是 undefined，只看 previous 会漏。
-    if (previous || sessionIdRef.current) {
-      setSessionId(undefined)
-      setMessages([])
-    }
-  }, [initialSessionId])
-
-  useEffect(() => {
-    if (!initialSessionId) return
-    if (messagesRef.current.length > 0) return
-
-    let alive = true
-    void (async () => {
-      const restored = await loadHistory(initialSessionId)
-      if (!alive || !restored || restored.length === 0) return
-      setMessages((prev) => (prev.length > 0 ? prev : restored))
-    })()
-    return () => {
-      alive = false
-    }
-  }, [initialSessionId, loadHistory])
+  const {
+    messages,
+    setMessages,
+    sessionId,
+    setSessionId,
+    memoryNotice,
+    setMemoryNotice,
+    sendingRef,
+    switchToSession,
+    startNewSession,
+    handleCurrentDeleted,
+  } = useMasterChatSession({ initialSessionId, onSessionIdChange })
 
   useEffect(() => {
     return () => abortRef.current?.abort()
@@ -212,12 +105,15 @@ export function MasterChatPanel({
     abortRef.current?.abort()
   }, [])
 
-  const interruptAndSend = useCallback((content: string, attachments?: ChatAttachmentInput[]) => {
-    if (!sendingRef.current) return false
-    pendingInterruptRef.current = { content, attachments }
-    abortRef.current?.abort()
-    return true
-  }, [])
+  const interruptAndSend = useCallback(
+    (content: string, attachments?: ChatAttachmentInput[]) => {
+      if (!sendingRef.current) return false
+      pendingInterruptRef.current = { content, attachments }
+      abortRef.current?.abort()
+      return true
+    },
+    [sendingRef],
+  )
 
   const sendMessage = useMasterChatSend({
     masterName: displayName,

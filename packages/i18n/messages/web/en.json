@@ -434,7 +434,19 @@
     "permissionAllow": "Allow",
     "permissionBlock": "Block",
     "permissionsLoading": "Reading site permissions…",
-    "permissionsTip": "Camera, microphone, location, notifications, and clipboard access are blocked by default. After allowing, the page can request access again; this applies only to the current site."
+    "permissionsTip": "Camera, microphone, location, notifications, clipboard, file access, and other permissions are blocked by default. After allowing, the page can request access again; settings are remembered per site across restarts.",
+        "findMatchCase": "Match case",
+        "downloadPaused": "Paused",
+        "downloadPause": "Pause download",
+        "downloadResume": "Resume download",
+        "downloadCancel": "Cancel download",
+        "clearDownloads": "Clear history",
+        "rememberedSites": "Remembered sites",
+        "permissionsNoSites": "No remembered site permissions yet",
+        "clearSitePermissions": "Reset this site",
+        "clearAllPermissions": "Reset all",
+        "permissionCleared": "Site permissions reset",
+        "allSites": "All sites"
   },
   "a11y": {
     "previewLoadFailed": "Preview failed to load.",

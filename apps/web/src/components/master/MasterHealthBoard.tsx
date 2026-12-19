@@ -16,82 +16,20 @@
  * 2. 「没派过活」（idle）单独一档灰灯，绝不并入绿色：拿 0 冒充「一切正常」
  *    正是本仓明令禁止的那条（没判不能写成判过）。
  * 3. 读不到就写读不到，不画 0。红黄绿都有明确数字才敢下结论。
+ * 2026-12-19 拆分：档位元数据与诊断话术进 master-health-board-model，逐行清单进 MasterHealthRowList。
  */
 
 import * as React from 'react'
-import {
-  Activity,
-  AlertTriangle,
-  ChevronRight,
-  CircleCheck,
-  CircleDashed,
-  RefreshCw,
-  Stethoscope,
-  Timer,
-  X,
-} from 'lucide-react'
+import { ChevronRight, RefreshCw, Stethoscope, X } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
-import {
-  refreshMasterHealth,
-  useMasterHealth,
-  type HealthVerdict,
-  type MasterHealthRow,
-} from '@/hooks/use-master-health'
+import { refreshMasterHealth, useMasterHealth, type HealthVerdict } from '@/hooks/use-master-health'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
-import { MasterRunErrorNotice, cleanRunError } from './master-run-error'
-import { formatMonthDayTime } from '@/lib/format'
-
-/**
- * 四档的读法：色、词、图标三样都要对得上，不能只靠颜色区分（色弱用户读不到色差）。
- */
-const VERDICT_META: Record<
-  HealthVerdict,
-  { label: string; text: string; soft: string; icon: typeof CircleCheck }
-> = {
-  critical: {
-    label: '需处置',
-    text: 'text-master-red',
-    soft: 'bg-master-red-soft',
-    icon: AlertTriangle,
-  },
-  watch: { label: '留意', text: 'text-master-gold', soft: 'bg-master-gold-soft', icon: Activity },
-  idle: {
-    label: '未参战',
-    text: 'text-master-ink-subtle',
-    soft: 'bg-master-soft',
-    icon: CircleDashed,
-  },
-  healthy: {
-    label: '正常',
-    text: 'text-master-green',
-    soft: 'bg-master-green-soft',
-    icon: CircleCheck,
-  },
-}
-
-const timeText = formatMonthDayTime
-
-/** 平均耗时给人看的形态：不到 1 秒说毫秒，1 分钟内说秒，再往上说分。 */
-function durationText(ms: number | null): string {
-  if (ms === null || !Number.isFinite(ms) || ms < 0) return ''
-  if (ms < 1000) return `${Math.round(ms)} 毫秒`
-  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} 秒`
-  return `${Math.round(ms / 60_000)} 分钟`
-}
-
-/** 递给总管的诊断话术：点明是哪一只、已经是什么结论，要求它去查而不是再报一遍数。 */
-function diagnosePrompt(row: MasterHealthRow, windowDays: number): string {
-  const head = `「${row.displayName}」这个智能体最近 ${windowDays} 天跑了 ${row.total} 次，失败 ${row.failed} 次，当前结论是「${row.reason}」。`
-  // 报错原文先清洗再递：不清洗的话模型读到的是 `…：True <一串内部编号>`，
-  // 它会拿这串东西当线索去猜。展示与递话用同一条清洗口径。
-  const cleaned = cleanRunError(row.lastErrorMessage)
-  const tail = cleaned ? `它最近一次失败报的是：${cleaned.slice(0, 300)}。` : ''
-  return `${head}${tail}请查清它为什么失败：用 run_summary 与它的运行记录核实数字，把失败原因归类，最后给最多两条能当场动手的改法。取不到数据就直说取不到，不要编。`
-}
+import { MasterHealthRowList } from './MasterHealthRowList'
+import { VERDICT_META } from './master-health-board-model'
 
 export function MasterHealthBoard({
   onClose,
@@ -238,84 +176,11 @@ export function MasterHealthBoard({
               : '这一档暂时没有智能体。'}
           </p>
         ) : (
-          <>
-            {visible.some((row) => row.verdict === 'idle') ? (
-              <p className="mb-1 px-2 text-size-badge leading-4 text-master-ink-faint">
-                灰灯＝这个窗口里一次都没派过活，不代表它坏了，也不代表它好。
-              </p>
-            ) : null}
-            <ul className="space-y-0.5">
-              {visible.map((row) => {
-                const meta = VERDICT_META[row.verdict]
-                const Icon = meta.icon
-                const lastError = row.lastErrorMessage?.trim()
-                const avg = durationText(row.avgDurationMs)
-                return (
-                  <li key={row.definitionId}>
-                    <TapTarget
-                      type="button"
-                      onClick={() => askMaster(diagnosePrompt(row, health.windowDays))}
-                      aria-label={`让总管诊断「${row.displayName}」：${meta.label}，${row.reason}`}
-                      className="group w-full rounded-lg px-2 py-1 text-left transition hover:bg-master-soft"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <Icon className={cn('h-3.5 w-3.5 shrink-0', meta.text)} aria-hidden />
-                        {/* 名字之后紧跟档位词：不加 flex-1，否则档位被推到最右边、
-                          中间留一大片空白，眼睛要横跨整行才把名字和结论对上。 */}
-                        <span className="min-w-0 truncate text-size-label font-medium text-master-ink">
-                          {row.displayName}
-                        </span>
-                        <span
-                          className={cn(
-                            'shrink-0 rounded px-1 text-size-badge leading-4',
-                            meta.soft,
-                            meta.text,
-                          )}
-                        >
-                          {meta.label}
-                        </span>
-                        {row.inFlight > 0 ? (
-                          <span className="shrink-0 rounded-md bg-master-green-soft px-1 text-[10px] font-semibold leading-4 tabular-nums text-master-green">
-                            {row.inFlight} 在跑
-                          </span>
-                        ) : null}
-                        <span className="ml-auto flex shrink-0 items-center gap-2 text-size-badge text-master-ink-faint">
-                          {avg ? (
-                            <span className="inline-flex items-center gap-0.5 tabular-nums">
-                              <Timer className="h-2.5 w-2.5" aria-hidden />
-                              {avg}
-                            </span>
-                          ) : null}
-                          {row.lastRunAt ? (
-                            <span className="tabular-nums">{timeText(row.lastRunAt)}</span>
-                          ) : null}
-                        </span>
-                        <ChevronRight
-                          className="h-3 w-3 shrink-0 text-master-ink-faint opacity-0 transition group-hover:opacity-100"
-                          aria-hidden
-                        />
-                      </div>
-                      {/* 「未参战」不写第二行：11 只智能体各挂一句同样的话是纯噪声，
-                        这一档的含义统一在列表上方讲一次。 */}
-                      {row.verdict !== 'idle' ? (
-                        <div className="mt-0.5 pl-5 text-size-badge text-master-ink-subtle">
-                          <span className="line-clamp-1">{row.reason}</span>
-                        </div>
-                      ) : null}
-                    </TapTarget>
-                    {/* 失败原文放在点击区**外面**：一是红条是整段话，塞进按钮里属于
-                      非法嵌套（p 不能是 button 的子元素）；二是想读报错的人不该
-                      点一下就跳去总管——那是把「看」当成「派」。 */}
-                    <MasterRunErrorNotice
-                      message={row.verdict === 'critical' ? lastError : null}
-                      lines={2}
-                      className="mx-2 mt-1"
-                    />
-                  </li>
-                )
-              })}
-            </ul>
-          </>
+          <MasterHealthRowList
+            rows={visible}
+            windowDays={health.windowDays}
+            askMaster={askMaster}
+          />
         )}
       </div>
 

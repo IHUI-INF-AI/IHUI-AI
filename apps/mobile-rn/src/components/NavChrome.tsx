@@ -4,21 +4,28 @@
 
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { HEADER_HEIGHT_PX, HEADER_INSET_PX, HeaderSurface, BarHaloMask } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 
 /**
- * 悬浮顶栏为内容让出的高度(px)。
+ * 悬浮顶栏本体高度(px)= 共享 `<PageHeader>` 壳高。
  *
- * 主 Tab 的顶栏没有副标题,行高固定 44;再加顶隙 6。屏幕把内容铺到 y=0、
- * 顶栏改成绝对悬浮兄弟层时,滚动内容用这个常量做 `paddingTop`,首屏不会
- * 钻到顶栏下面;滚动后内容仍会从顶栏背后经过,顶栏才有可悬浮的层次。
- *
- * 2026-12-06:顶栏壳高度与共享 `<PageHeader>` 统一为 56,行内容 44 在壳内
- * 垂直居中;本常量随壳高改为 56 + 6。
+ * 供「内容自身已消费 `rnSpacingFor.pagePadTop`」的共享屏宿主使用:滚动容器只让出
+ * 顶栏壳高度,顶部呼吸统一由内容首块那份 pagePadTop 承担,不会叠成两倍。
  */
-export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
+export const NAV_CHROME_BAR_HEIGHT = HEADER_HEIGHT_PX
+
+/**
+ * 悬浮顶栏为内容让出的完整高度(px)= 顶栏壳高 + 页面顶部呼吸 `rnSpacingFor.pagePadTop`。
+ *
+ * 2026-12-19 李总「顶部标题栏到底部第一个容器的间距必须所有页都统一」:
+ * 主 Tab 悬浮顶栏页的标题栏下沿到首块容器距离统一为 `rnSpacingFor.pagePadTop`(20dp)。
+ * 屏幕把内容铺到 y=0、顶栏改成绝对悬浮兄弟层时,滚动内容用这个常量做 `paddingTop`,
+ * 首屏不会钻到顶栏下面;滚动后内容仍会从顶栏背后经过,顶栏才有可悬浮的层次。
+ * 若宿主渲染的共享屏首块已经自带 pagePadTop,宿主只用 `NAV_CHROME_BAR_HEIGHT` 让出壳高。
+ */
+export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + rnSpacingFor.pagePadTop
 
 /**
  * 顶栏承载件 —— 全端唯一实现。
@@ -47,7 +54,8 @@ export interface NavChromeProps {
    * 绝对悬浮在屏幕顶部(Tab 主屏布局反转用)。
    *
    * 只负责定位,不改变外观;屏幕要自己给滚动内容补
-   * `NAV_CHROME_OVERLAY_HEIGHT` 的顶部让位。
+   * `NAV_CHROME_OVERLAY_HEIGHT`(首块不自带上边距)或 `NAV_CHROME_BAR_HEIGHT`
+   * (首块已消费 pagePadTop)的顶部让位。
    */
   overlay?: boolean
 }
@@ -85,8 +93,8 @@ const styles = StyleSheet.create({
   },
   wrap: {
     marginHorizontal: HEADER_INSET_PX,
-    // 与共享 `<PageHeader>` 同顶线:状态栏下直接起顶栏壳,不再留 6dp 顶隙。
-    // 悬浮档的 `NAV_CHROME_OVERLAY_HEIGHT` 仍保留 56 + 6,多出的 6 作正文让位。
+    // 与共享 `<PageHeader>` 同顶线:状态栏下直接起顶栏壳,不再留顶隙。
+    // 悬浮档的 `NAV_CHROME_OVERLAY_HEIGHT` = 壳高 56 + pagePadTop(20),正文首块距顶栏下沿统一 20dp。
     marginTop: 0,
     // 悬浮层级必须越过后续屏体:正文是后挂的兄弟层,仅靠 DOM 顺序会被它整片盖住。
     // zIndex 在 Web/iOS 生效;Android 同时有 HeaderSurface 的统一 elevation 抬层。

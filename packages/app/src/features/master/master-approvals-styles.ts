@@ -46,6 +46,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     },
     list: { flex: 1 },
     listContent: {
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacing.xl,
       gap: rnSpacing.sm,

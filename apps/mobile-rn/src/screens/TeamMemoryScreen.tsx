@@ -236,6 +236,7 @@ export function TeamMemoryScreen() {
         keyboardShouldPersistTaps="handled"
         className="flex-1"
         contentContainerStyle={{
+          paddingTop: rnSpacingFor.pagePadTop,
           paddingHorizontal: rnSpacingFor.pagePadX,
           paddingBottom: rnSpacingFor.pageBottom,
         }}

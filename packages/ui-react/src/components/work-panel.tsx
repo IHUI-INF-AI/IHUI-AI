@@ -11,7 +11,6 @@ import {
   RotateCw,
   X,
   Plus,
-  ExternalLink,
   Loader2,
   Lock,
   Star,
@@ -19,6 +18,11 @@ import {
   Trash2,
   Clock,
   Wrench,
+  Globe,
+  Home,
+  Search,
+  MousePointer2,
+  Code2,
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
@@ -95,15 +99,14 @@ export interface WorkPanelProps {
   onOpenExternal?: () => void
   /**
    * 停靠档(桌面端 Tauri 内嵌浏览器)专用工具条动作。
-   * 2026-10-29 补齐:web 端 WebWorkPanel 已按 docked 模式传这些属性,
-   * 但此前 WorkPanel 未声明 ⇒ web 源码 tsc 失败、无法重新 build。
-   * 桌面端目前尚未接入 WebWorkPanel(零消费者),这里先声明接口、暂不在工具条渲染按钮,
-   * 待 docked 功能正式完工时再补对应按钮(届时 web 端 isDockedMode 才会为真)。
+   * 2026-10-29 补声明,2026-12-19 在第二排工具条正式渲染按钮。
    */
   onHome?: () => void
   onPickToggle?: () => void
   onDevtools?: () => void
   onPopout?: () => void
+  /** 停靠档页内查找入口 */
+  onFind?: () => void
   /**
    * 修复页面(2026-12-10):清磁盘缓存(不动 Cookie)后重载。
    * 页面白屏/永远 loading 而刷新无效时用 —— 停靠浏览器 HTTP 缓存损坏的唯一确定出口。
@@ -172,6 +175,12 @@ export interface WorkPanelLabels {
   dragInsertAfter: string
   /** 关闭单个 tab 的按钮 a11y 标签(改造前是无名 span[role=button],现降生为真 button 必须有名) */
   closeTab: string
+  home: string
+  pickElement: string
+  picking: string
+  devtools: string
+  popout: string
+  findInPage: string
 }
 
 /** i18n 默认值(不传 labels 时回退到英文;界面语言文案一律由调用端 labels 注入) */
@@ -196,6 +205,12 @@ const DEFAULT_LABELS: WorkPanelLabels = {
   dragInsertBefore: 'Insert before this tab',
   dragInsertAfter: 'Insert after this tab',
   closeTab: 'Close tab',
+  home: 'Home',
+  pickElement: 'Pick element',
+  picking: 'Picking element',
+  devtools: 'Developer tools',
+  popout: 'Pop out',
+  findInPage: 'Find in page',
 }
 
 export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
@@ -218,6 +233,11 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       onStop,
       onRepair,
       onOpenExternal,
+      onHome,
+      onPickToggle,
+      onFind,
+      onDevtools,
+      isPicking,
       canBack,
       canForward,
       isLoading,
@@ -328,48 +348,62 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
 
         {topSlot}
 
-        {/* 顶部工具栏:导航按钮 + 地址栏 + 动作 */}
-        <div className="flex items-center gap-1 px-2 py-1.5">
-          <ToolbarButton onClick={onBack} disabled={!canBack} title={labels.back}>
-            <ArrowLeft className="h-4 w-4" />
-          </ToolbarButton>
-          <ToolbarButton onClick={onForward} disabled={!canForward} title={labels.forward}>
-            <ArrowRight className="h-4 w-4" />
-          </ToolbarButton>
-          <ToolbarButton
-            onClick={isLoading ? onStop : onReload}
-            title={isLoading ? labels.stop : labels.reload}
-          >
-            {isLoading ? <X className="h-4 w-4" /> : <RotateCw className="h-4 w-4" />}
-          </ToolbarButton>
+        {/* 顶部工具栏:导航按钮 + 主页 + 地址栏 + 查找/收藏/元素点选/开发者工具/外开/修复 + 关闭 */}
+        <div className="flex items-center gap-1 px-2 py-0.5">
+          <div className="flex shrink-0 items-center gap-0.5">
+            <ToolbarButton onClick={onBack} disabled={!canBack} title={labels.back}>
+              <ArrowLeft className="h-4 w-4" />
+            </ToolbarButton>
+            <ToolbarButton onClick={onForward} disabled={!canForward} title={labels.forward}>
+              <ArrowRight className="h-4 w-4" />
+            </ToolbarButton>
+            <ToolbarButton
+              onClick={isLoading ? onStop : onReload}
+              title={isLoading ? labels.stop : labels.reload}
+            >
+              {isLoading ? <X className="h-4 w-4" /> : <RotateCw className="h-4 w-4" />}
+            </ToolbarButton>
+            {onHome && (
+              <ToolbarButton onClick={onHome} title={labels.home}>
+                <Home className="h-4 w-4" />
+              </ToolbarButton>
+            )}
+          </div>
 
           {/* 地址栏(可被 addressSlot 替换;默认走内置受控表单) */}
-          {addressSlot ?? (
-            <form
-              className="flex flex-1 items-center"
-              onSubmit={(e) => {
-                e.preventDefault()
-                onAddressSubmit?.()
-              }}
-            >
-              <div className="flex w-full items-center gap-1.5 rounded-md bg-background px-2 py-1">
-                {isSecure === false ? null : isSecure ? (
-                  <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
-                ) : null}
-                <Input
-                  type="text"
-                  value={addressValue ?? ''}
-                  onChange={(e) => onAddressChange?.(e.target.value)}
-                  placeholder={labels.addressPlaceholder}
-                  className="h-5 border-0 bg-transparent px-0 text-xs shadow-none outline-none"
-                />
-                {isLoading && (
-                  <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
-                )}
-              </div>
-            </form>
-          )}
+          <div className="flex min-w-0 flex-1 items-center">
+            {addressSlot ?? (
+              <form
+                className="flex min-w-0 flex-1 items-center"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  onAddressSubmit?.()
+                }}
+              >
+                <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
+                  {isSecure === false ? null : isSecure ? (
+                    <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
+                  ) : null}
+                  <Input
+                    type="text"
+                    value={addressValue ?? ''}
+                    onChange={(e) => onAddressChange?.(e.target.value)}
+                    placeholder={labels.addressPlaceholder}
+                    className="h-5 min-w-0 flex-1 border-0 bg-transparent px-0 text-label shadow-none outline-none"
+                  />
+                  {isLoading && (
+                    <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
+                  )}
+                </div>
+              </form>
+            )}
+          </div>
 
+          {onFind && (
+            <ToolbarButton onClick={onFind} title={labels.findInPage}>
+              <Search className="h-4 w-4" />
+            </ToolbarButton>
+          )}
           {onToggleFavorite && (
             <ToolbarButton
               onClick={onToggleFavorite}
@@ -389,9 +423,30 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
               <ChevronDown className="h-4 w-4" />
             </ToolbarButton>
           )}
+          {(onPickToggle || onDevtools) && <ToolbarSeparator />}
+          {onPickToggle && (
+            <ToolbarButton
+              onClick={onPickToggle}
+              title={isPicking ? labels.picking : labels.pickElement}
+              aria-pressed={isPicking}
+              className={
+                isPicking
+                  ? 'bg-amber-500/15 text-amber-600 hover:bg-amber-500/25 hover:text-amber-600'
+                  : undefined
+              }
+            >
+              <MousePointer2 className="h-4 w-4" />
+            </ToolbarButton>
+          )}
+          {onDevtools && (
+            <ToolbarButton onClick={onDevtools} title={labels.devtools}>
+              <Code2 className="h-4 w-4" />
+            </ToolbarButton>
+          )}
+          {(onOpenExternal || onRepair) && <ToolbarSeparator />}
           {onOpenExternal && (
             <ToolbarButton onClick={onOpenExternal} title={labels.openExternal}>
-              <ExternalLink className="h-4 w-4" />
+              <Globe className="h-4 w-4" />
             </ToolbarButton>
           )}
           {/* 修复页面:只在停靠档传了 onRepair 时出现。文案走业务中文,不露参数名。 */}
@@ -410,7 +465,10 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             ref={dropdownRef}
             role="dialog"
             aria-label={labels.favoritesAndHistory}
-            className="absolute right-2 top-11 z-50 flex w-72 flex-col ui-popover rounded-md border border-line-container-strong bg-popover p-1.5 shadow-elevation-md animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified"
+            className={cn(
+              'absolute right-2 z-50 flex w-72 flex-col ui-popover rounded-md border border-line-container-strong bg-popover p-1.5 shadow-elevation-md animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified',
+              topSlot ? 'top-[4.5rem]' : 'top-10',
+            )}
           >
             {/* tab 切换 */}
             <div className="flex items-center gap-0.5 px-1 pb-1">
@@ -700,6 +758,11 @@ const ToolbarButton = React.forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   },
 )
 ToolbarButton.displayName = 'ToolbarButton'
+
+/** 工具条分组竖线(7 线型体系唯一合法分隔线词汇:divider) */
+function ToolbarSeparator() {
+  return <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line-divider" />
+}
 
 /** P4-5:拖拽插入指示线(2px 宽、与 tab 同高的 vertical bar)
  *  使用 pointer-events-none + self-stretch + shrink-0:

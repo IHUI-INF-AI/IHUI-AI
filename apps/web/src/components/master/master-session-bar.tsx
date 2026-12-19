@@ -13,23 +13,19 @@
  *
  * 口径不变：不用分割线（靠留白与圆角浮层分层）、不用原生 prompt（行内输入）、
  * 删除两段式（点一次进待删态，3 秒内再点才真删）。
+ * 2026-12-19 拆分：分页查询进 use-master-session-history，下垂浮层进 MasterSessionHistoryDropdown，
+ * 改名/删除写动作进 use-master-session-mutations。
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { History, Plus } from 'lucide-react'
 
-import type { MasterSessionSummary } from './master-chat-panel-types'
-import { MasterSessionList } from './master-session-list'
 import { MasterReportInbox } from './MasterReportInbox'
-import { describeMasterError } from './master-error-text'
+import { MasterSessionHistoryDropdown } from './MasterSessionHistoryDropdown'
 import { useMasterLayerEscape } from './use-master-layer-escape'
+import { useMasterSessionHistory } from './use-master-session-history'
+import { useMasterSessionMutations } from './use-master-session-mutations'
 import { Button } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
-import { apiOrThrow } from '@ihui/api-client'
 import { toast } from '@/components/common/Toaster'
-
-/** 每次加载多少条历史会话；用户滚到底可继续读更早的，不再只看最近 30 条。 */
-const SESSION_PAGE_SIZE = 30
 
 export interface MasterSessionBarProps {
   /** 当前会话；行高亮与「删的就是当前这条」都按它判。 */
@@ -62,8 +58,6 @@ export function MasterSessionBar({
   /** O74 会话改名：行内输入（禁原生 prompt），renamingId 标记正在改哪条。 */
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renamingText, setRenamingText] = useState('')
-  const [renameBusy, setRenameBusy] = useState(false)
-  const queryClient = useQueryClient()
 
   // 待删确认态 3 秒后自动复位：用户点了一下「删除」只是误触或临时改主意，
   // 不能让那一行一直挂着一个一点就真删的「确认」按钮。
@@ -90,35 +84,7 @@ export function MasterSessionBar({
     historyTriggerRef.current?.querySelector('button')?.focus()
   })
 
-  /** 历史列表：只在抽屉打开时拉，避免每次打开面板都扫一遍会话空间；一次 30 条，可继续加载更早。 */
-  const sessionsQuery = useInfiniteQuery<
-    { sessions: MasterSessionSummary[]; total: number },
-    Error,
-    InfiniteData<{ sessions: MasterSessionSummary[]; total: number }>,
-    string[],
-    number
-  >({
-    queryKey: ['master-chat-sessions'],
-    enabled: open,
-    staleTime: 10_000,
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) => {
-      if (lastPage.sessions.length === 0) return undefined
-      const loaded = allPages.reduce((count, page) => count + page.sessions.length, 0)
-      return loaded < lastPage.total ? loaded : undefined
-    },
-    queryFn: async ({
-      pageParam,
-    }): Promise<{ sessions: MasterSessionSummary[]; total: number }> => {
-      const data = await apiOrThrow<{ sessions?: MasterSessionSummary[]; total?: number }>(
-        `/api/master/chat/sessions?limit=${SESSION_PAGE_SIZE}&offset=${pageParam}`,
-      )
-      const sessions = data.sessions ?? []
-      return { sessions, total: data.total ?? sessions.length }
-    },
-  })
-  const allSessions = sessionsQuery.data?.pages.flatMap((page) => page.sessions) ?? []
-  const totalSessions = sessionsQuery.data?.pages[0]?.total ?? allSessions.length
+  const { sessionsQuery, allSessions, totalSessions } = useMasterSessionHistory(open)
   const sessionKeyword = sessionFilter.trim().toLowerCase()
 
   // 搜索时若还有更早的会话没加载，自动一页页补齐，保证搜索覆盖全部历史而不只是最近 30 条。
@@ -134,54 +100,16 @@ export function MasterSessionBar({
     sessionsQuery.fetchNextPage,
   ])
 
-  /** O74 改一段总管会话的标题：PATCH 成功后失效列表；空标题不发，失败保持原样。 */
-  const renameSession = useCallback(
-    async (sid: string, title: string) => {
-      const text = title.trim()
-      if (!text || renameBusy) return
-      setRenameBusy(true)
-      try {
-        await apiOrThrow<unknown>(`/api/master/chat/sessions/${encodeURIComponent(sid)}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: text }),
-        })
-        await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
-        setRenamingId(null)
-        setRenamingText('')
-      } catch (err) {
-        // 失败保留行内输入让用户重试，同时明确告诉他没改成，不要静默吞掉。
-        toast.error('名称没改成', { description: describeMasterError(err, '稍后再试一次') })
-      } finally {
-        setRenameBusy(false)
-      }
+  const { renameBusy, renameSession, deleteSession } = useMasterSessionMutations({
+    sessionId,
+    busy,
+    onCurrentDeleted,
+    onPendingDeleteChange: setPendingDeleteId,
+    onRenamed: () => {
+      setRenamingId(null)
+      setRenamingText('')
     },
-    [queryClient, renameBusy],
-  )
-
-  /** 删一段总管会话：成功后失效列表；正删的是当前会话就通知面板清屏。 */
-  const deleteSession = useCallback(
-    async (sid: string) => {
-      if (busy) {
-        toast.info('总管正在回答，等它说完再删这段对话')
-        setPendingDeleteId(null)
-        return
-      }
-      try {
-        await apiOrThrow<unknown>(`/api/master/chat/sessions/${encodeURIComponent(sid)}`, {
-          method: 'DELETE',
-        })
-        if (sid === sessionId) onCurrentDeleted()
-        await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
-      } catch (err) {
-        // 失败保持列表原样，并给一句明确反馈。
-        toast.error('没删掉这段对话', { description: describeMasterError(err, '稍后再试一次') })
-      } finally {
-        setPendingDeleteId(null)
-      }
-    },
-    [busy, onCurrentDeleted, queryClient, sessionId],
-  )
+  })
 
   const switchTo = (sid: string) => {
     if (busy) {
@@ -242,80 +170,38 @@ export function MasterSessionBar({
           </Button>
           {open ? (
             <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line-container bg-master-surface p-1 shadow-elevation-lg">
-              {sessionsQuery.isPending ? (
-                <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
-                  正在读取…
-                </p>
-              ) : sessionsQuery.isError ? (
-                <div className="px-3 py-5 text-center">
-                  <p className="font-[weight:inherit] text-label text-master-ink-muted">
-                    会话列表读取失败，稍后再试。
-                  </p>
-                  <Button
-                    variant="bare"
-                    type="button"
-                    onClick={() => void sessionsQuery.refetch()}
-                    className="mt-1.5 h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
-                  >
-                    重新读取
-                  </Button>
-                </div>
-              ) : allSessions.length === 0 ? (
-                <p className="font-[weight:inherit] px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
-                  还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
-                </p>
-              ) : (
-                <div>
-                  <SearchInput
-                    value={sessionFilter}
-                    onChange={(event) => setSessionFilter(event.target.value)}
-                    placeholder="搜索对话标题或内容"
-                    aria-label="搜索历史对话"
-                    clearAriaLabel="清空搜索"
-                    wrapperClassName="sticky top-0 z-10 mb-1"
-                  />
-                  <MasterSessionList
-                    sessions={visibleSessions}
-                    sessionId={sessionId}
-                    renamingId={renamingId}
-                    renamingText={renamingText}
-                    renameBusy={renameBusy}
-                    pendingDeleteId={pendingDeleteId}
-                    onRenamingTextChange={setRenamingText}
-                    onStartRename={(item) => {
-                      setRenamingId(item.session_id)
-                      setRenamingText(item.title)
-                      setPendingDeleteId(null)
-                    }}
-                    onCancelRename={() => {
-                      setRenamingId(null)
-                      setRenamingText('')
-                    }}
-                    onRename={(sid, title) => void renameSession(sid, title)}
-                    onPendingDelete={setPendingDeleteId}
-                    onDelete={(sid) => void deleteSession(sid)}
-                    onSwitch={switchTo}
-                  />
-                  {sessionsQuery.hasNextPage ? (
-                    <div className="mt-1 rounded-md bg-master-canvas px-2 py-1.5 text-center">
-                      <Button
-                        variant="bare"
-                        type="button"
-                        disabled={sessionsQuery.isFetchingNextPage}
-                        onClick={() => void sessionsQuery.fetchNextPage()}
-                        className="h-auto rounded-md px-2 py-0.5 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink disabled:opacity-60"
-                      >
-                        {sessionsQuery.isFetchingNextPage
-                          ? '正在读取更早的对话…'
-                          : '加载更早的对话'}
-                      </Button>
-                      <p className="font-[weight:inherit] mt-0.5 text-size-caption text-master-ink-faint">
-                        已加载 {allSessions.length} / 共 {totalSessions} 条
-                      </p>
-                    </div>
-                  ) : null}
-                </div>
-              )}
+              <MasterSessionHistoryDropdown
+                isPending={sessionsQuery.isPending}
+                isError={sessionsQuery.isError}
+                onRetry={() => void sessionsQuery.refetch()}
+                allSessions={allSessions}
+                visibleSessions={visibleSessions}
+                totalSessions={totalSessions}
+                sessionId={sessionId}
+                sessionFilter={sessionFilter}
+                onSessionFilterChange={setSessionFilter}
+                renamingId={renamingId}
+                renamingText={renamingText}
+                renameBusy={renameBusy}
+                pendingDeleteId={pendingDeleteId}
+                onRenamingTextChange={setRenamingText}
+                onStartRename={(item) => {
+                  setRenamingId(item.session_id)
+                  setRenamingText(item.title)
+                  setPendingDeleteId(null)
+                }}
+                onCancelRename={() => {
+                  setRenamingId(null)
+                  setRenamingText('')
+                }}
+                onRename={(sid, title) => void renameSession(sid, title)}
+                onPendingDelete={setPendingDeleteId}
+                onDelete={(sid) => void deleteSession(sid)}
+                onSwitch={switchTo}
+                hasNextPage={Boolean(sessionsQuery.hasNextPage)}
+                isFetchingNextPage={sessionsQuery.isFetchingNextPage}
+                onLoadMore={() => void sessionsQuery.fetchNextPage()}
+              />
             </div>
           ) : null}
         </div>

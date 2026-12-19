@@ -167,7 +167,7 @@ import {
   rnType,
   rnCssLight,
 } from '@ihui/design-tokens'
-import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
+import { NavChrome, NAV_CHROME_BAR_HEIGHT } from '../components/NavChrome'
 import {
   CloseButton,
   Button,
@@ -1656,8 +1656,9 @@ export function HomeScreen() {
           style={shellStyles.scroll}
           contentContainerStyle={[
             shellStyles.scrollContent,
-            // 顶栏改为 overlay 壳:首屏内容顶部让出导航高度,滚动后内容从顶栏背后穿过
-            { paddingTop: NAV_CHROME_OVERLAY_HEIGHT },
+            // 顶栏改为 overlay 壳:共享 HomeScreen 首块已消费 pagePadTop,这里只让出顶栏壳高,
+ // 标题栏下沿到首块容器统一为 rnSpacingFor.pagePadTop
+ { paddingTop: NAV_CHROME_BAR_HEIGHT },
             // 底部停靠区让位:内容可滚到输入区/胶囊底下若隐若现(2026-10-16)
             { paddingBottom: dockHeight + rnSpacing.lg },
           ]}

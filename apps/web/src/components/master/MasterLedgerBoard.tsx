@@ -15,21 +15,11 @@
  * 1. 统计口径全在后端（summarizeRuns / group by），前端只展示，不二次计算；
  * 2. 读不到就写读不到，绝不把「读不到」画成 0 消耗；
  * 3. 没派过活的员工不写「成功率 0%」，写「还没派过活」—— 0 不是结论。
+ * 2026-12-19 拆分：各展示分区进 master-ledger-parts，本文件只留取数与状态分流。
  */
 
 import * as React from 'react'
-import {
-  BookOpen,
-  ChevronRight,
-  CircleCheck,
-  Coins,
-  Gauge,
-  RefreshCw,
-  Sparkles,
-  Timer,
-  UserPlus,
-  X,
-} from 'lucide-react'
+import { BookOpen, CircleCheck, Coins, Gauge, RefreshCw, Timer, X } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
 
@@ -38,11 +28,9 @@ import { useMasterLedger } from '@/hooks/use-master-ledger'
 import {
   buildWakeIdlePrompt,
   costText,
-  employeeText,
   EMPLOYEE_LIMIT,
   idleLedgerEmployees,
   LEDGER_PROMPT,
-  modeLabel,
   percentText,
   tokenText,
 } from '@ihui/shared/master'
@@ -52,6 +40,13 @@ import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { EXPAND_PROMPT } from './master-expand-kits'
 import { formatMonthDayTime } from '@/lib/format'
+import {
+  LedgerEmployeeSection,
+  LedgerFooterActions,
+  LedgerModeSection,
+  LedgerTiles,
+  type LedgerTile,
+} from './master-ledger-parts'
 
 const timeText = formatMonthDayTime
 
@@ -91,7 +86,7 @@ export function MasterLedgerBoard({
   )
 
   const showNumbers = ledger.settled && !ledger.unavailable && summary !== null
-  const tiles = [
+  const tiles: LedgerTile[] = [
     {
       key: 'runs',
       label: t('tileRuns'),
@@ -162,25 +157,7 @@ export function MasterLedgerBoard({
         </div>
       </div>
 
-      <div className="grid shrink-0 grid-cols-4 gap-1.5 px-3 pb-2">
-        {tiles.map((tile) => {
-          const Icon = tile.icon
-          return (
-            <div
-              key={tile.key}
-              className={cn('flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5', tile.bg)}
-            >
-              <span className={cn('inline-flex items-center gap-1 text-size-caption', tile.tone)}>
-                <Icon className="h-3 w-3" aria-hidden />
-                {tile.label}
-              </span>
-              <span className={cn('text-base font-semibold tabular-nums', tile.tone)}>
-                {tile.value}
-              </span>
-            </div>
-          )
-        })}
-      </div>
+      <LedgerTiles tiles={tiles} />
 
       <div className="flex shrink-0 items-center gap-1 px-3 pb-1.5">
         <span className="text-size-badge leading-4 text-master-ink-faint">
@@ -196,9 +173,7 @@ export function MasterLedgerBoard({
           <p className="mt-4 text-size-label text-master-ink-subtle">{t('loading')}</p>
         ) : ledger.unavailable ? (
           <div className="mt-4 rounded-lg bg-master-soft px-3 py-2.5">
-            <p className="text-size-label leading-5 text-master-ink-muted">
-              {t('unavailable')}
-            </p>
+            <p className="text-size-label leading-5 text-master-ink-muted">{t('unavailable')}</p>
             <Button
               variant="ghost"
               size="xs"
@@ -215,142 +190,28 @@ export function MasterLedgerBoard({
           </p>
         ) : (
           <>
-            {summary.byMode.length > 0 ? (
-              <section className="mb-3">
-                <h3 className="px-2 pb-1 text-size-caption font-medium text-master-ink-muted">
-                  {t('byModeTitle')}
-                </h3>
-                <ul className="space-y-0.5">
-                  {summary.byMode.map((bucket) => (
-                    <li key={bucket.mode} className="flex items-center gap-2 rounded-lg px-2 py-1">
-                      <span className="min-w-0 truncate text-size-label text-master-ink">
-                        {modeLabel(bucket.mode)}
-                      </span>
-                      <span className="ml-auto shrink-0 text-size-badge tabular-nums text-master-ink-subtle">
-                        {t('bucketLine', { total: bucket.total, rate: percentText(bucket.successRate) })}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
-            <section>
-              <h3 className="px-2 pb-1 text-size-caption font-medium text-master-ink-muted">
-                {t('employeeTitle')}
-                <span className="ml-1 font-normal text-master-ink-faint">{t('employeeSort')}</span>
-              </h3>
-              {ledger.employees.length === 0 ? (
-                <p className="px-2 text-size-label leading-5 text-master-ink-subtle">
-                  {t('rosterEmpty')}
-                </p>
-              ) : activeEmployees.length === 0 ? (
-                <p className="px-2 text-size-label leading-5 text-master-ink-subtle">
-                  {t('noActive')}
-                </p>
-              ) : (
-                <ul className="space-y-0.5">
-                  {activeEmployees.map((emp) => (
-                    <li key={emp.id} className="rounded-lg px-2 py-1">
-                      <div className="flex items-center gap-2">
-                        <span className="min-w-0 truncate text-size-label font-medium text-master-ink">
-                          {emp.title}
-                        </span>
-                        <span className="ml-auto shrink-0 text-size-badge tabular-nums text-master-ink-subtle">
-                          {employeeText(emp)}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {hiddenActive > 0 ? (
-                <p className="mt-1 px-2 text-size-badge leading-4 text-master-ink-faint">
-                  {t('hiddenActive', { count: hiddenActive })}
-                </p>
-              ) : null}
-              {idleCount > 0 ? (
-                <p className="mt-1 px-2 text-size-badge leading-4 text-master-ink-faint">
-                  {t('idleNote', { count: idleCount })}
-                </p>
-              ) : null}
-            </section>
+            <LedgerModeSection byMode={summary.byMode} t={t} />
+            <LedgerEmployeeSection
+              totalEmployees={ledger.employees.length}
+              activeEmployees={activeEmployees}
+              hiddenActive={hiddenActive}
+              idleCount={idleCount}
+              t={t}
+            />
           </>
         )}
       </div>
 
-      <div className="shrink-0 bg-master-soft px-2 py-2">
-        {onOpenExpand ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={onOpenExpand}
-            className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-            aria-label={t('expandAria')}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <UserPlus className="h-3 w-3" aria-hidden />
-              {t('expandLabel')}
-            </span>
-            <ChevronRight className="h-3 w-3" aria-hidden />
-          </Button>
-        ) : null}
-        {onOpenMonetize ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={onOpenMonetize}
-            className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-            aria-label={t('monetizeAria')}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Coins className="h-3 w-3" aria-hidden />
-              {t('monetizeLabel')}
-            </span>
-            <ChevronRight className="h-3 w-3" aria-hidden />
-          </Button>
-        ) : null}
-        {wakePrompt ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => askMaster(wakePrompt)}
-            className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-gold hover:bg-master-soft hover:text-master-ink"
-            aria-label={t('wakeAria', { count: idleCount })}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Sparkles className="h-3 w-3" aria-hidden />
-              {t('wakeLabel', { count: idleCount })}
-            </span>
-            <ChevronRight className="h-3 w-3" aria-hidden />
-          </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => askMaster(EXPAND_PROMPT)}
-          className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-          aria-label={t('expandMasterAria')}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3" aria-hidden />
-            {t('expandMasterLabel')}
-          </span>
-          <ChevronRight className="h-3 w-3" aria-hidden />
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => askMaster(LEDGER_PROMPT)}
-          className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <BookOpen className="h-3 w-3" aria-hidden />
-            {t('ledgerMasterLabel')}
-          </span>
-          <ChevronRight className="h-3 w-3" aria-hidden />
-        </Button>
-      </div>
+      <LedgerFooterActions
+        onOpenExpand={onOpenExpand}
+        onOpenMonetize={onOpenMonetize}
+        wakePrompt={wakePrompt}
+        idleCount={idleCount}
+        askMaster={askMaster}
+        expandPrompt={EXPAND_PROMPT}
+        ledgerPrompt={LEDGER_PROMPT}
+        t={t}
+      />
     </div>
   )
 }

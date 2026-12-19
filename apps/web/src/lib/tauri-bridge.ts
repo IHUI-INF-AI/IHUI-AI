@@ -1324,6 +1324,7 @@ export interface DockDownload {
   total: number
   received: number
   state: 'progress' | 'completed' | 'interrupted' | string
+  paused?: boolean
 }
 
 export async function getDockedBrowserDownloads(): Promise<DockDownload[]> {
@@ -1334,6 +1335,19 @@ export async function getDockedBrowserDownloads(): Promise<DockDownload[]> {
   } catch {
     return []
   }
+}
+
+/** 清空已结束的下载记录（进行中的任务保留）。 */
+export function clearDockedBrowserDownloads(): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_downloads_clear')
+}
+
+/** 暂停 / 继续 / 取消某个下载任务。 */
+export function controlDockedBrowserDownload(
+  id: string,
+  action: 'pause' | 'resume' | 'cancel',
+): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_download_action', { id, action })
 }
 
 export function openDockedBrowserDownload(path: string): Promise<string | null> {
@@ -1350,9 +1364,15 @@ export function dockedBrowserPrint(): Promise<string | null> {
 }
 
 /** 站点权限面板数据。 */
+export interface DockedBrowserPermissionSite {
+  origin: string
+  permissions: Record<string, boolean>
+}
+
 export interface DockedBrowserPermissions {
   origin: string
   permissions: Record<string, boolean>
+  sites?: DockedBrowserPermissionSite[]
 }
 
 export async function getDockedBrowserPermissions(): Promise<DockedBrowserPermissions | null> {
@@ -1370,6 +1390,11 @@ export function setDockedBrowserPermission(
   allowed: boolean,
 ): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_permission_set', { origin, kind, allowed })
+}
+
+/** 清除某个站点或全部站点的权限记忆（不传 origin 表示全部清除）。 */
+export function clearDockedBrowserPermissions(origin?: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_permission_clear', origin ? { origin } : {})
 }
 
 /** 拖拽标签后同步原生会话顺序。 */

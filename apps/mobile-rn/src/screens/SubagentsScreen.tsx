@@ -199,7 +199,13 @@ export function SubagentsScreen() {
       </NavChrome>
 
       {/* 分段切换(概览 / 调度 / 拓扑) */}
-      <View className="pb-3 pt-3" style={{ paddingHorizontal: rnSpacingFor.pagePadX }}>
+      <View
+        style={{
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacing.md,
+          paddingHorizontal: rnSpacingFor.pagePadX,
+        }}
+      >
         <SegmentedTabs
           items={TABS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
           value={tab}
