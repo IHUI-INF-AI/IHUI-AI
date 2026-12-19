@@ -28,6 +28,11 @@
       "id": "S5",
       "label": "RN/共享屏直调微信原生分享",
       "fix": "微信分享只允许在 apps/mobile-rn/src/share/share-service.tsx 内调用;页面统一走 useShare()/share()"
+    },
+    {
+      "id": "S6",
+      "label": "直接引入 lucide Share 图标",
+      "fix": "分享按钮用 <ShareButton>,只读/菜单/统计位置用 <ShareGlyph>(RN 来自 @ihui/ui-native,Web 来自 @ihui/ui-react)"
     }
   ],
   "totals": {
@@ -35,13 +40,15 @@
     "S2": 0,
     "S3": 0,
     "S4": 0,
-    "S5": 0
+    "S5": 0,
+    "S6": 0
   },
   "files": {
     "S1": {},
     "S2": {},
     "S3": {},
     "S4": {},
-    "S5": {}
+    "S5": {},
+    "S6": {}
   }
 }

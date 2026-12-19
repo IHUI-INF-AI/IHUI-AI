@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { createElement, type ReactNode } from 'react'
 import { cleanup, fireEvent, render } from '@testing-library/react'
@@ -7,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('lucide-react-native', () => ({
   Link2: () => createElement('span', { 'data-icon': 'link2' }),
+  Copy: () => createElement('span', { 'data-icon': 'copy' }),
 }))
 
 vi.mock('../src/i18n', () => ({
@@ -116,6 +118,7 @@ describe('ShareSheet:RN 统一分享面板', () => {
     // 复制项在链接形态下文案与无障碍名称都取"复制链接"词条
     expect(getByText('promote.copyLink')).toBeTruthy()
     expect(getByTestId('share-option-copy').getAttribute('aria-label')).toBe('share.copyLinkA11y')
+    expect(getByTestId('share-option-copy').querySelector('[data-icon="link2"]')).toBeTruthy()
     fireEvent.click(getByTestId('share-option-wechat-timeline'))
     expect(onSelect).toHaveBeenCalledWith('wechat-timeline')
   })
@@ -137,6 +140,9 @@ describe('ShareSheet:RN 统一分享面板', () => {
     expect(options).toEqual(['share-option-copy', 'share-option-system'])
     expect(getByText('share.copyText')).toBeTruthy()
     expect(getByTestId('share-option-copy').getAttribute('aria-label')).toBe('share.copyTextA11y')
+    // 纯文本形态复制项用 Copy 图标,不能用表示链接的 Link2 图标
+    expect(getByTestId('share-option-copy').querySelector('[data-icon="copy"]')).toBeTruthy()
+    expect(getByTestId('share-option-copy').querySelector('[data-icon="link2"]')).toBeNull()
     fireEvent.click(getByTestId('share-option-system'))
     expect(onSelect).toHaveBeenCalledWith('system')
   })
@@ -156,3 +162,4 @@ describe('ShareSheet:RN 统一分享面板', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

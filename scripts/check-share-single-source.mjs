@@ -19,6 +19,7 @@
  *   S3 RN/共享屏不得直调 shareContent / Share.share 或导入 @ihui/ui-native/share(必须走 useShare/share)
  *   S4 RN/共享屏不得直接导入 ShareSheet(唯一消费方是 share-service)
  *   S5 RN/共享屏不得直调微信原生分享 shareWebPageToSession/Timeline(唯一出口是 share-service)
+ *   S6 不得直接从 lucide-react / lucide-react-native 具名引入 Share 图标(必须用 ShareButton 或 ShareGlyph)
  *
  * 豁免:文件内出现 `share-single-source-exempt: <原因>` 即整文件免(原因至少 4 字);
  * 测试文件不判。
@@ -74,6 +75,11 @@ const RULES = [
     id: 'S5',
     label: 'RN/共享屏直调微信原生分享',
     fix: '微信分享只允许在 apps/mobile-rn/src/share/share-service.tsx 内调用;页面统一走 useShare()/share()',
+  },
+  {
+    id: 'S6',
+    label: '直接引入 lucide Share 图标',
+    fix: '分享按钮用 <ShareButton>,只读/菜单/统计位置用 <ShareGlyph>(RN 来自 @ihui/ui-native,Web 来自 @ihui/ui-react)',
   },
 ]
 
@@ -155,7 +161,9 @@ function loadFaceTexts(root, face) {
     })
   }
   if (missing > 0) {
-    console.error(`⚠️  面 ${face}:${missing} 个文件取不到正文,按缺省不计入(不当作 0 违规)`)
+    throw new Undetermined(
+      `面 ${face} 有 ${missing} 个文件取不到正文(按取材纪律不冒绿,请检查并发删除/索引完整性)`,
+    )
   }
   if (Object.keys(texts).length === 0) {
     throw new Undetermined(`面 ${face} 一个文件都没读到`)
@@ -184,6 +192,22 @@ export function countShareViolations(text, file) {
   // S2 直接引用 lucide Share2(唯一画法在两端 share-button.tsx)
   if (!SHARE_ICON_FILES.has(file)) {
     out.S2 = countRe(code, /\bShare2\b/g)
+    // S6 具名/default 引入 lucide 的 Share 图标(Share2 已由 S2 覆盖,这里只认 Share)
+    const importRe =
+      /\bimport\s+(?:type\s+)?(?:\{([^}]*)\}|([A-Za-z_$][\w$]*))\s+from\s+['"](?:lucide-react|lucide-react-native)['"]/g
+    let m
+    while ((m = importRe.exec(code)) !== null) {
+      const names = []
+      if (m[1]) {
+        for (const part of m[1].split(',')) {
+          const seg = part.trim().replace(/^type\s+/, '')
+          const base = seg.split(/\s+as\s+/i)[0]?.trim()
+          if (base) names.push(base)
+        }
+      }
+      if (m[2]) names.push(m[2].trim())
+      if (names.includes('Share')) out.S6 += 1
+    }
   }
 
   if (isRnOrShared(file)) {
@@ -309,6 +333,30 @@ function selfTest() {
       want: 1,
     },
     { text: 'export function shareWebPageToSession(p) {}', file: RN_WECHAT_LIB, id: 'S5', want: 0 },
+    {
+      text: "import { Share } from 'lucide-react'",
+      file: 'apps/web/app/x.tsx',
+      id: 'S6',
+      want: 1,
+    },
+    {
+      text: "import { Share2 as Share } from 'lucide-react'",
+      file: 'apps/web/app/x.tsx',
+      id: 'S6',
+      want: 0,
+    },
+    {
+      text: "import { Share } from 'lucide-react'",
+      file: 'packages/ui-react/src/components/share-button.tsx',
+      id: 'S6',
+      want: 0,
+    },
+    {
+      text: "import { ShareGlyph } from 'lucide-react'",
+      file: 'apps/web/app/x.tsx',
+      id: 'S6',
+      want: 0,
+    },
     {
       text: "// navigator.share({ title: 'x' })\nexport const A = 1",
       file: 'apps/web/app/x.tsx',

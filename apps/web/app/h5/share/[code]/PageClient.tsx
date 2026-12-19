@@ -32,7 +32,7 @@ import { ShareText } from './ShareText'
  * 正文、模型头卡、作者行、提问气泡、回答卡、思考折叠块与底部两操作已全量交给
  * `@ihui/rn-app/features/share-landing/ShareLandingScreen`(与小程序端同一份源码);
  * web 只保留数据获取、路由,以及平台专属插槽:markdown 正文、`<video>`/`<audio>`、
- * 底部复制链接/微信分享栏与返回。
+ * 底部复制链接/分享栏与返回。
  */
 function toShareLandingContent(data: ShareContent): ShareLandingContent {
   return {
@@ -52,6 +52,7 @@ export default function H5SharePage(): React.JSX.Element {
   const code = params?.code ?? ''
   const router = useRouter()
   const th = useTranslations('h5SharePage')
+  const ts = useTranslations('share')
   const tc = useTranslations('common')
   const { resolvedTheme } = useTheme()
   const [copied, setCopied] = React.useState(false)
@@ -87,7 +88,7 @@ export default function H5SharePage(): React.JSX.Element {
       case 'share.creation.regenerate':
         return tc('retry')
       case 'share.creation.shareFriend':
-        return th('wechatShare')
+        return ts('title')
       case 'common.back':
         return tc('back')
       case 'common.retry':
@@ -108,15 +109,18 @@ export default function H5SharePage(): React.JSX.Element {
     setTimeout(() => setCopied(false), 1500)
   }
 
-  const wechatShare = async () => {
+  const handleShare = async () => {
     if (!data) return
-    await shareOnWeb({
-      title: data.userName
-        ? th('shareTitleWithUser', { user: data.userName })
-        : th('shareTitleDefault'),
-      text: data.question,
-      url: window.location.href,
-    })
+    await shareOnWeb(
+      {
+        title: data.userName
+          ? th('shareTitleWithUser', { user: data.userName })
+          : th('shareTitleDefault'),
+        text: data.question,
+        url: window.location.href,
+      },
+      { copiedMessage: th('copied'), failedMessage: th('copyFail') },
+    )
   }
 
   const footer = (
@@ -135,11 +139,10 @@ export default function H5SharePage(): React.JSX.Element {
         {copied ? th('copied') : th('copyLink')}
       </Button>
       <ShareButton
-        variant="bare"
-        label={th('wechatShare')}
+        label={ts('title')}
         iconClassName="h-4 w-4"
-        onClick={wechatShare}
-        className="h-auto flex flex-1 items-center justify-center gap-1.5 rounded-md bg-[#07c160] px-4 py-2.5 text-body text-white transition-opacity hover:opacity-90"
+        onClick={handleShare}
+        className="h-auto flex-1 py-2.5"
       />
     </div>
   )
@@ -161,7 +164,7 @@ export default function H5SharePage(): React.JSX.Element {
           onRetry={() => void refetch()}
           onPreviewImage={(images, index) => window.open(images[index], '_blank', 'noopener')}
           onRegenerate={() => router.push('/')}
-          onShareFriend={wechatShare}
+          onShareFriend={handleShare}
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
           formatTime={formatDate}
           renderText={(text) => <ShareText text={text} />}
