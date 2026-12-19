@@ -14,14 +14,8 @@ import * as React from 'react'
 import { Image as ImageIcon, Loader2, Play } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import type { WechatMomentMediaFileView } from '@ihui/types'
+import { formatBytes } from '@/lib/format'
 import { wechatHubApi } from './wechat-hub-api'
-
-function formatBytes(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return '未知大小'
-  if (value < 1024) return `${value} B`
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`
-  return `${(value / 1024 / 1024).toFixed(1)} MB`
-}
 
 export default function MomentLocalMedia({
   accountId,
@@ -184,7 +178,11 @@ export default function MomentLocalMedia({
                     className="font-[weight:inherit] flex min-h-20 flex-col justify-center rounded-md p-1 text-label"
                   >
                     <span className="break-all text-muted-foreground">{file.name}</span>
-                    <span className="mt-1 text-muted-foreground">{formatBytes(file.size)}</span>
+                    <span className="mt-1 text-muted-foreground">
+                      {Number.isFinite(file.size) && file.size > 0
+                        ? formatBytes(file.size, { group: false, digits: 1 })
+                        : '未知大小'}
+                    </span>
                     {isVideo ? (
                       <button
                         type="button"

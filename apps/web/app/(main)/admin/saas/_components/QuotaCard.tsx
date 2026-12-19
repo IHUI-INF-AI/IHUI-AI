@@ -15,6 +15,7 @@ import { useTranslations } from 'next-intl'
 import { Activity, Database as DatabaseIcon, Gauge, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
+import { formatBytes } from '@/lib/format'
 
 import { Skeleton } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
@@ -122,12 +123,12 @@ function QuotaRow({
           <span>{label}</span>
         </span>
         <span className="font-mono tabular-nums">
-          {format === 'bytes' ? formatBytes(used) : formatNumber(used)}
+          {format === 'bytes' ? formatBytes(used, BYTE_OPTIONS) : formatNumber(used)}
           {' / '}
           {limit === null
             ? t('unlimited')
             : format === 'bytes'
-              ? formatBytes(limit)
+              ? formatBytes(limit, BYTE_OPTIONS)
               : formatNumber(limit)}
         </span>
       </div>
@@ -143,17 +144,9 @@ function QuotaRow({
   )
 }
 
+const BYTE_OPTIONS = { group: false, digits: 1, empty: '0 B' } as const
+
 function formatNumber(n: number): string {
   return new Intl.NumberFormat().format(n)
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  const kb = bytes / 1024
-  if (kb < 1024) return `${kb.toFixed(1)} KB`
-  const mb = kb / 1024
-  if (mb < 1024) return `${mb.toFixed(1)} MB`
-  const gb = mb / 1024
-  return `${gb.toFixed(2)} GB`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
