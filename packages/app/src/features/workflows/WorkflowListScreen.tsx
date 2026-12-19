@@ -19,7 +19,9 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
@@ -100,6 +102,7 @@ export function WorkflowListScreen({
   const [trigger, setTrigger] = useState<WfTriggerType>('manual')
   const [stepsJson, setStepsJson] = useState(DEFAULT_STEPS_JSON)
   const [formErr, setFormErr] = useState<string | null>(null)
+  const [toastError, setToastError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const resetForm = () => {
@@ -108,11 +111,13 @@ export function WorkflowListScreen({
     setTrigger('manual')
     setStepsJson(DEFAULT_STEPS_JSON)
     setFormErr(null)
+    setToastError(null)
   }
 
   const handleSubmit = async () => {
     if (submitting) return
     setFormErr(null)
+    setToastError(null)
     if (!name.trim()) {
       setFormErr(t('workflowsPage.nameRequired'))
       return
@@ -141,7 +146,7 @@ export function WorkflowListScreen({
       setCreateOpen(false)
       onOpen(id)
     } else {
-      setFormErr(t('workflowsPage.createdFailed'))
+      setToastError(t('workflowsPage.createdFailed'))
     }
   }
 
@@ -177,6 +182,7 @@ export function WorkflowListScreen({
           style={{ marginBottom: rnSpacing.sm }}
           testID="workflow-list-hero"
         />
+        <ErrorToast message={toastError} />
 
         {createOpen ? (
           <View style={styles.card}>
@@ -241,7 +247,7 @@ export function WorkflowListScreen({
               placeholderTextColor={tk.text.secondary}
             />
 
-            {formErr ? <Text style={styles.formErr}>{formErr}</Text> : null}
+            {formErr ? <FieldError message={formErr} colorScheme={colorScheme} /> : null}
 
             <View style={styles.formActions}>
               <Button
@@ -263,12 +269,13 @@ export function WorkflowListScreen({
         ) : null}
 
         {error && !loading ? (
-          <View style={styles.card}>
-            <Text style={styles.errorText}>{error}</Text>
-            <Button variant="tertiary" style={styles.secondaryBtn} onPress={onRefresh}>
-              <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            dense
+            message={error}
+            onRetry={onRefresh}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
         ) : loading && items.length === 0 ? (
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : items.length === 0 ? (
@@ -443,16 +450,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-    },
-    formErr: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
-    },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {

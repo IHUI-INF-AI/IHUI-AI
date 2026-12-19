@@ -20,7 +20,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -114,7 +114,7 @@ export function SearchHistoryScreen({
         ) : loading ? (
           <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
         ) : error ? (
-          <Text style={styles.error}>{error}</Text>
+          <ErrorState dense message={error} colorScheme={colorScheme} />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={Search}
@@ -187,12 +187,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
-    },
-    error: {
-      marginTop: rnSpacing.xl,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     listCard: {
       marginTop: rnSpacing.lg,
