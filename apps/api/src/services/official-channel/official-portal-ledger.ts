@@ -555,6 +555,73 @@ export function parseOfficialPaymentTables(
   return { records, arrears: structuredArrears(records) }
 }
 
+export interface ExistingPaymentAmounts {
+  pensionAmount?: string | number | null
+  medicalAmount?: string | number | null
+}
+
+export interface ReconciledPaymentAmounts {
+  pensionAmount: number
+  medicalAmount: number
+  totalAmount: number
+}
+
+function toMoney(value: string | number | null | undefined): number {
+  const parsed = Number(value ?? 0)
+  return Number.isFinite(parsed) ? roundMoney(parsed) : 0
+}
+
+/**
+ * 把官方单险种记录与台账里已有的另一险种合并。
+ * 人社和医保是两个独立网厅：人社只给出养老、医保只给出医疗，
+ * 不能拿单边 records.totalAmount 覆盖另一险种，否则月度合计与年度已缴都会少算。
+ */
+export function reconcileOfficialPaymentAmounts(
+  record: Pick<
+    OfficialPaymentRecord,
+    'pensionAmount' | 'medicalAmount' | 'totalAmount' | 'insurance'
+  >,
+  existing: ExistingPaymentAmounts | null | undefined,
+  options?: { resident?: boolean },
+): ReconciledPaymentAmounts {
+  const existingPension = toMoney(existing?.pensionAmount)
+  const existingMedical = toMoney(existing?.medicalAmount)
+  if (record.pensionAmount !== undefined || record.medicalAmount !== undefined) {
+    const pension =
+      record.pensionAmount !== undefined ? roundMoney(record.pensionAmount) : existingPension
+    const medical =
+      record.medicalAmount !== undefined ? roundMoney(record.medicalAmount) : existingMedical
+    return {
+      pensionAmount: pension,
+      medicalAmount: medical,
+      totalAmount: roundMoney(pension + medical),
+    }
+  }
+  const total =
+    record.totalAmount !== undefined
+      ? roundMoney(record.totalAmount)
+      : roundMoney(existingPension + existingMedical)
+  if (record.insurance === 'medical' || (options?.resident && record.insurance === 'both')) {
+    return {
+      pensionAmount: existingPension,
+      medicalAmount: total,
+      totalAmount: roundMoney(existingPension + total),
+    }
+  }
+  if (record.insurance === 'pension') {
+    return {
+      pensionAmount: total,
+      medicalAmount: existingMedical,
+      totalAmount: roundMoney(total + existingMedical),
+    }
+  }
+  return {
+    pensionAmount: existingPension,
+    medicalAmount: existingMedical,
+    totalAmount: total,
+  }
+}
+
 /** 把同一月份来自人社/医保多个页面的记录合并为一条,养老与医疗金额分别保留并重算总额 */
 export function mergeOfficialPaymentRecords(
   records: OfficialPaymentRecord[],
