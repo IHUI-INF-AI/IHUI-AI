@@ -16,18 +16,12 @@
  * - 会话数 = visit_logs 当日 distinct session_id
  * - "今日"按 Asia/Shanghai 日界(与 relay-stats 一致),避免 UTC 漏算
  */
+import { toRows } from '../utils/sql-rows.js'
 import { sql } from 'drizzle-orm'
 import { dbRead } from './index.js'
 import { bizDayStartUtc, bizDayKey } from '../utils/biz-day.js'
 
 /** 安全提取 db.execute 结果为数组(兼容 postgres.js 数组 / {rows} 两种形态)。 */
-function toRows(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
-    return (raw as { rows: Record<string, unknown>[] }).rows
-  }
-  return []
-}
 
 function num(v: unknown): number {
   if (typeof v === 'number') return v

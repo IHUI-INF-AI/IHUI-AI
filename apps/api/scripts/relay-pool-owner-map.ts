@@ -21,6 +21,7 @@
  * 同步器 owner 翻译全跳过(2026-11-21 实证)。读路径必须经 decryptCredential 解密:
  * 密文还原明文、存量明文原样透传(同函数兼容语义),两端因此都拿到明文 email、身份键才可比对。
  */
+import { toRows } from '../src/utils/sql-rows.js'
 import { config } from 'dotenv'
 import { resolve as resolvePath, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -34,14 +35,6 @@ const { sql } = await import('drizzle-orm')
 const { dbRead, closeDbPools } = await import('../src/db/index.js')
 // DB-35:email 列可能是 enc:v1: 密文;decryptCredential 密文解密、存量明文原样透传(读路径单源同 admin-queries)。
 const { decryptCredential } = await import('../src/utils/crypto.js')
-
-function toRows(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
-    return (raw as { rows: Record<string, unknown>[] }).rows
-  }
-  return []
-}
 
 async function main(): Promise<number> {
   // join 口径:users.id 是 uuid 列、pool.owner_user_id 是 varchar(64) ⇒ u.id::text = owner_user_id

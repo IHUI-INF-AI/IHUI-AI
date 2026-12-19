@@ -15,6 +15,7 @@
  * 3. 失败重试：attempts 递增，超过阈值标记 failed
  */
 
+import { toRows } from './sql-rows.js'
 import { eq, asc, inArray, lt, sql, and } from 'drizzle-orm'
 import { db, type Database } from '../db/index.js'
 import { outboxEvents, type OutboxEvent } from '@ihui/database'
@@ -66,13 +67,6 @@ export const DEFAULT_CLEANUP_BATCH_LIMIT = 500
 export const OUTBOX_CLAIM_STALE_MS = 10 * 60 * 1000
 
 /** postgres-js 的 execute 直接返回行数组,部分驱动返回 { rows },两种都接住。 */
-function toRows(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
-    return (raw as { rows: Record<string, unknown>[] }).rows
-  }
-  return []
-}
 
 /**
  * 原子认领一批待投递事件(F-217)。

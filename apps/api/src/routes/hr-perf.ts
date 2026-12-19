@@ -7,13 +7,14 @@
  * 自助面 requireSelf + 服务端解析本人档案;管理面 hr:employee:view|manage;
  * 流转判据全在服务层 reviewTransition(§0.6)。
  */
+import { guard } from '../utils/route-guard.js'
 import { userIdOf } from '../utils/request-user.js'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { requirePermission, requireSelf } from '../plugins/require-permission.js'
-import { error, success } from '../utils/response.js'
+import { error } from '../utils/response.js'
 import { AppError } from '../errors/AppError.js'
 import { db } from '../db/index.js'
 import { PERF_CYCLE_TYPES, hrEmployee } from '@ihui/database'
@@ -39,18 +40,6 @@ const SCORE = z.number().int().min(0).max(100)
 
 function badRequest(reply: FastifyReply, message: string) {
   return reply.status(400).send(error(400, message, 'BAD_REQUEST'))
-}
-
-async function guard<T>(reply: FastifyReply, fn: () => Promise<T>) {
-  try {
-    reply.send(success(await fn()))
-  } catch (err) {
-    if (err instanceof AppError) {
-      reply.status(err.statusCode).send(error(err.statusCode, err.message, err.errorCode))
-      return
-    }
-    throw err
-  }
 }
 
 async function selfEmployee(userId: string) {

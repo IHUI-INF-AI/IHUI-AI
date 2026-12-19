@@ -58,6 +58,7 @@
 // auditEvidenceIntegrityReport 均为纯函数);runAuditEvidenceRetention 的 db 走注入,
 // 单测喂内存行,绝不连 8810/8811。
 
+import { toRows } from '../utils/sql-rows.js'
 import cron, { type ScheduledTask } from 'node-cron'
 import { sql, type SQL } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -413,14 +414,6 @@ export interface AuditEvidenceRetentionDeps {
 const DEFAULT_DEPS: AuditEvidenceRetentionDeps = {
   transaction: (fn) => db.transaction(fn),
   auditWrite: recordAuditLog,
-}
-
-function toRows(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
-    return (raw as { rows: Record<string, unknown>[] }).rows
-  }
-  return []
 }
 
 function isoOf(v: unknown): string {

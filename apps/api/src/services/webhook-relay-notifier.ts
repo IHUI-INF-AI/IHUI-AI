@@ -19,6 +19,7 @@
  * - HMAC 签名:用 node:crypto,X-IHUI-Signature 头传 sha256=<hex>
  * - 重试:指数退避(2^attempt 秒),最多 3 次,耗尽 → status='failed'
  */
+import { toRows } from '../utils/sql-rows.js'
 import { createHmac, randomBytes } from 'node:crypto'
 import { eq, and, sql } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
@@ -204,13 +205,6 @@ export async function notifyRelayEvent(params: {
 // =============================================================================
 
 /** 安全提取 db.execute 结果为数组行。 */
-function toRows(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { rows?: unknown }).rows)) {
-    return (raw as { rows: Record<string, unknown>[] }).rows
-  }
-  return []
-}
 
 /**
  * 重试到期的 webhook 投递。
