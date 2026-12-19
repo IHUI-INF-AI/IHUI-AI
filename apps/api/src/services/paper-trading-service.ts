@@ -1,7 +1,3 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm'
 import {
   paperTradingAccounts,
@@ -13,32 +9,60 @@ import {
 } from '@ihui/database'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
+import { fetchPaperMarketSnapshot, type PaperMarketSnapshot } from './paper-trading-market.js'
 import {
   PAPER_BASE_PRICE_CENTS,
   PAPER_FEE_BPS,
   PAPER_INITIAL_CAPITAL_CENTS,
+  PAPER_LONG_MA,
+  PAPER_MAX_QTY_SATS,
+  PAPER_MIN_HISTORY,
   PAPER_POSITION_RATIO,
   PAPER_PRICE_SOURCE,
+  PAPER_SHORT_MA,
+  PAPER_STOP_LOSS_PCT,
+  PAPER_TAKE_PROFIT_PCT,
+  PAPER_TRAILING_STOP_PCT,
+  PAPER_TREND_THRESHOLD,
+  buildFallbackPaperCandles,
   decidePaperTrade,
   nextSimulatedPriceCents,
   paperEquityCents,
+  replayPaperStrategy,
+  type PaperPriceSource,
+  type PaperReplayOrder,
+  type PaperReplayResult,
+  type PaperReplayRun,
+  type PaperSignal,
 } from './paper-trading-strategy.js'
-
 
 export {
   PAPER_BASE_PRICE_CENTS,
   PAPER_FEE_BPS,
   PAPER_INITIAL_CAPITAL_CENTS,
+  PAPER_LONG_MA,
+  PAPER_MAX_QTY_SATS,
   PAPER_MIN_HISTORY,
   PAPER_POSITION_RATIO,
   PAPER_PRICE_SOURCE,
+  PAPER_SHORT_MA,
   PAPER_STOP_LOSS_PCT,
   PAPER_TAKE_PROFIT_PCT,
+  PAPER_TRAILING_STOP_PCT,
+  PAPER_TREND_THRESHOLD,
+  buildFallbackPaperCandles,
   decidePaperTrade,
   nextSimulatedPriceCents,
   paperEquityCents,
+  replayPaperStrategy,
 } from './paper-trading-strategy.js'
-export type { PaperDecision, PaperSignal } from './paper-trading-strategy.js'
+export type {
+  PaperDecision,
+  PaperPriceSource,
+  PaperReplayResult,
+  PaperSignal,
+} from './paper-trading-strategy.js'
+export type { PaperMarketSnapshot } from './paper-trading-market.js'
 
 export class PaperTradingError extends Error {
   readonly statusCode: number
@@ -52,7 +76,16 @@ export class PaperTradingError extends Error {
   }
 }
 
-export function publicPaperAccount(account: PaperTradingAccount, priceCents?: number) {
+function normalizePriceSource(value: string | null | undefined): PaperPriceSource {
+  if (value === 'binance_public' || value === 'gate_public' || value === 'simulated') return value
+  return PAPER_PRICE_SOURCE
+}
+
+export function publicPaperAccount(
+  account: PaperTradingAccount,
+  priceCents?: number,
+  priceSource?: string | null,
+) {
   const lastPrice = priceCents ?? account.lastPriceCents
   const equityCents = paperEquityCents(account, lastPrice)
   const costBasisCents = Math.round((account.positionQtySats / 1e8) * account.avgCostCents)
@@ -82,7 +115,7 @@ export function publicPaperAccount(account: PaperTradingAccount, priceCents?: nu
     lastSignal: account.lastSignal,
     lastSignalReason: account.lastSignalReason,
     priceHistory: account.priceHistory ?? [],
-    priceSource: PAPER_PRICE_SOURCE,
+    priceSource: normalizePriceSource(priceSource),
     createdAt: account.createdAt,
     updatedAt: account.updatedAt,
   }
@@ -109,10 +142,105 @@ async function lockOrCreatePaperAccount(tx: DbTx, userId: string): Promise<Paper
   return row
 }
 
+async function latestPriceSource(tx: DbTx, accountId: string): Promise<PaperPriceSource> {
+  const [run] = await tx
+    .select({ priceSource: paperTradingRuns.priceSource })
+    .from(paperTradingRuns)
+    .where(eq(paperTradingRuns.accountId, accountId))
+    .orderBy(desc(paperTradingRuns.createdAt))
+    .limit(1)
+  return normalizePriceSource(run?.priceSource)
+}
+
+async function insertReplayRows(
+  tx: DbTx,
+  userId: string,
+  accountId: string,
+  replay: PaperReplayResult,
+): Promise<void> {
+  if (replay.orders.length > 0) {
+    await tx.insert(paperTradingOrders).values(
+      replay.orders.map((order: PaperReplayOrder) => ({
+        userId,
+        accountId,
+        side: order.side,
+        qtySats: order.qtySats,
+        priceCents: order.priceCents,
+        amountCents: order.amountCents,
+        feeCents: order.feeCents,
+        pnlCents: order.pnlCents,
+        signal: order.signal,
+        reason: order.reason,
+        priceSource: order.priceSource,
+        createdAt: order.createdAt,
+      })),
+    )
+  }
+  if (replay.runs.length > 0) {
+    await tx.insert(paperTradingRuns).values(
+      replay.runs.map((run: PaperReplayRun) => ({
+        userId,
+        accountId,
+        priceCents: run.priceCents,
+        signal: run.signal,
+        reason: run.reason,
+        equityCents: run.equityCents,
+        cashCents: run.cashCents,
+        positionQtySats: run.positionQtySats,
+        auto: run.auto,
+        priceSource: run.priceSource,
+        createdAt: run.createdAt,
+      })),
+    )
+  }
+}
+
+async function buildSeedReplay(
+  userId: string,
+  now: Date,
+): Promise<{ replay: PaperReplayResult | null; source: PaperPriceSource }> {
+  const snapshot = await fetchPaperMarketSnapshot({ now })
+  const source: PaperPriceSource = snapshot?.source ?? 'simulated'
+  const candles = snapshot?.candles ?? buildFallbackPaperCandles(userId, now)
+  return {
+    replay: replayPaperStrategy({ candles, priceSource: source }),
+    source,
+  }
+}
+
 export async function openPaperAccount(userId: string) {
+  const now = new Date()
+  const { replay, source } = await buildSeedReplay(userId, now)
   return db.transaction(async (tx) => {
     const account = await lockOrCreatePaperAccount(tx, userId)
-    return publicPaperAccount(account)
+    if (account.runCount > 0) {
+      return publicPaperAccount(account, undefined, await latestPriceSource(tx, account.id))
+    }
+    if (!replay) {
+      return publicPaperAccount(account, undefined, source)
+    }
+    const [updated] = await tx
+      .update(paperTradingAccounts)
+      .set({
+        initialCapitalCents: replay.initialCapitalCents,
+        cashCents: replay.cashCents,
+        positionQtySats: replay.positionQtySats,
+        avgCostCents: replay.avgCostCents,
+        realizedPnlCents: replay.realizedPnlCents,
+        feeCents: replay.feeCents,
+        runCount: replay.runCount,
+        lastRunAt: replay.lastRunAt,
+        lastPriceCents: replay.lastPriceCents,
+        lastSignal: replay.lastSignal,
+        lastSignalReason: replay.lastSignalReason,
+        priceHistory: replay.priceHistory,
+        updatedAt: now,
+      })
+      .where(eq(paperTradingAccounts.id, account.id))
+      .returning()
+    if (!updated) throw new PaperTradingError('模拟盘行情回放写入失败', 500)
+    await insertReplayRows(tx, userId, account.id, replay)
+    return publicPaperAccount(updated, undefined, source)
   })
 }
 
@@ -136,23 +264,26 @@ export async function getPaperAccountState(userId: string) {
       .from(paperTradingOrders)
       .where(eq(paperTradingOrders.userId, userId))
       .orderBy(desc(paperTradingOrders.createdAt))
-      .limit(30),
+      .limit(40),
     db
       .select()
       .from(paperTradingRuns)
       .where(eq(paperTradingRuns.userId, userId))
       .orderBy(desc(paperTradingRuns.createdAt))
-      .limit(30),
+      .limit(80),
   ])
+  const source = normalizePriceSource(runs[0]?.priceSource)
   return {
     opened: true,
-    account: publicPaperAccount(account),
+    account: publicPaperAccount(account, undefined, source),
     orders,
     runs,
   }
 }
 
 export async function resetPaperAccount(userId: string) {
+  const now = new Date()
+  const { replay, source } = await buildSeedReplay(userId, now)
   return db.transaction(async (tx) => {
     const account = await lockOrCreatePaperAccount(tx, userId)
     await tx.delete(paperTradingOrders).where(eq(paperTradingOrders.accountId, account.id))
@@ -161,23 +292,24 @@ export async function resetPaperAccount(userId: string) {
       .update(paperTradingAccounts)
       .set({
         initialCapitalCents: PAPER_INITIAL_CAPITAL_CENTS,
-        cashCents: PAPER_INITIAL_CAPITAL_CENTS,
-        positionQtySats: 0,
-        avgCostCents: 0,
-        realizedPnlCents: 0,
-        feeCents: 0,
-        runCount: 0,
-        lastRunAt: null,
-        lastPriceCents: 0,
-        lastSignal: null,
-        lastSignalReason: null,
-        priceHistory: [],
-        updatedAt: new Date(),
+        cashCents: replay?.cashCents ?? PAPER_INITIAL_CAPITAL_CENTS,
+        positionQtySats: replay?.positionQtySats ?? 0,
+        avgCostCents: replay?.avgCostCents ?? 0,
+        realizedPnlCents: replay?.realizedPnlCents ?? 0,
+        feeCents: replay?.feeCents ?? 0,
+        runCount: replay?.runCount ?? 0,
+        lastRunAt: replay?.lastRunAt ?? null,
+        lastPriceCents: replay?.lastPriceCents ?? 0,
+        lastSignal: replay?.lastSignal ?? null,
+        lastSignalReason: replay?.lastSignalReason ?? null,
+        priceHistory: replay?.priceHistory ?? [],
+        updatedAt: now,
       })
       .where(eq(paperTradingAccounts.id, account.id))
       .returning()
     if (!updated) throw new PaperTradingError('模拟盘重置失败', 500)
-    return publicPaperAccount(updated)
+    if (replay) await insertReplayRows(tx, userId, account.id, replay)
+    return publicPaperAccount(updated, undefined, source)
   })
 }
 
@@ -190,16 +322,23 @@ export async function setPaperAutoEnabled(userId: string, enabled: boolean) {
       .where(eq(paperTradingAccounts.id, account.id))
       .returning()
     if (!updated) throw new PaperTradingError('模拟盘设置保存失败', 500)
-    return publicPaperAccount(updated)
+    return publicPaperAccount(updated, undefined, await latestPriceSource(tx, account.id))
   })
 }
 
 export async function runPaperTradingCycle(
   userId: string,
-  options: { auto?: boolean; force?: boolean; now?: Date } = {},
+  options: {
+    auto?: boolean
+    force?: boolean
+    now?: Date
+    snapshot?: PaperMarketSnapshot | null
+  } = {},
 ) {
   const now = options.now ?? new Date()
   const auto = options.auto === true
+  const snapshot =
+    options.snapshot === undefined ? await fetchPaperMarketSnapshot({ now }) : options.snapshot
   return db.transaction(async (tx) => {
     const account = await lockOrCreatePaperAccount(tx, userId)
     if (
@@ -208,18 +347,37 @@ export async function runPaperTradingCycle(
       account.lastRunAt &&
       now.getTime() - new Date(account.lastRunAt).getTime() < 50_000
     ) {
-      return { skipped: true as const, reason: '本轮自动运行尚未到时间', account: publicPaperAccount(account) }
+      return {
+        skipped: true as const,
+        reason: '本轮自动运行尚未到时间',
+        account: publicPaperAccount(account, undefined, await latestPriceSource(tx, account.id)),
+      }
     }
     const tickIndex = account.runCount + 1
-    const previousPrice = account.lastPriceCents > 0 ? account.lastPriceCents : PAPER_BASE_PRICE_CENTS
-    const priceCents = nextSimulatedPriceCents(previousPrice, tickIndex, userId)
-    const history = [...(account.priceHistory ?? []), priceCents].slice(-60)
+    let priceCents: number
+    let history: number[]
+    let priceSource: PaperPriceSource
+    if (snapshot && snapshot.candles.length >= PAPER_MIN_HISTORY) {
+      priceSource = snapshot.source
+      priceCents = Math.round(snapshot.priceCents)
+      history = snapshot.candles.slice(-60).map((c) => Math.round(c.closeCents))
+    } else {
+      priceSource = 'simulated'
+      const previousPrice =
+        account.lastPriceCents > 0 ? account.lastPriceCents : PAPER_BASE_PRICE_CENTS
+      priceCents = nextSimulatedPriceCents(previousPrice, tickIndex, userId)
+      history = [...(account.priceHistory ?? []), priceCents].slice(-60)
+    }
+
+    const peakPriceCents =
+      account.positionQtySats > 0 ? Math.max(account.avgCostCents, ...history.slice(-30)) : 0
     const decision = decidePaperTrade({
       history,
       priceCents,
       cashCents: account.cashCents,
       positionQtySats: account.positionQtySats,
       avgCostCents: account.avgCostCents,
+      peakPriceCents,
     })
 
     let cashCents = account.cashCents
@@ -228,23 +386,22 @@ export async function runPaperTradingCycle(
     let realizedPnlCents = account.realizedPnlCents
     let feeCents = account.feeCents
     let order: PaperTradingOrder | null = null
+    let executedSignal: PaperSignal = 'hold'
+    let signalReason = decision.reason
 
-    if (decision.signal === 'buy') {
+    if (decision.signal === 'buy' && positionQtySats === 0) {
       const spendTarget = Math.floor(cashCents * PAPER_POSITION_RATIO)
-      const qtySats = Math.floor((spendTarget / priceCents) * 1e8)
+      const qtySats = Math.min(Math.floor((spendTarget / priceCents) * 1e8), PAPER_MAX_QTY_SATS)
       if (qtySats > 0) {
         const amountCents = Math.round((qtySats / 1e8) * priceCents)
         const tradeFee = Math.floor((amountCents * PAPER_FEE_BPS) / 10_000)
         const totalCost = amountCents + tradeFee
         if (totalCost <= cashCents) {
-          const nextQty = positionQtySats + qtySats
-          avgCostCents =
-            nextQty > 0
-              ? Math.round((avgCostCents * positionQtySats + priceCents * qtySats) / nextQty)
-              : priceCents
-          positionQtySats = nextQty
+          positionQtySats = qtySats
+          avgCostCents = priceCents
           cashCents -= totalCost
           feeCents += tradeFee
+          executedSignal = 'buy'
           const [inserted] = await tx
             .insert(paperTradingOrders)
             .values({
@@ -258,12 +415,16 @@ export async function runPaperTradingCycle(
               pnlCents: 0,
               signal: 'buy',
               reason: decision.reason,
-              priceSource: PAPER_PRICE_SOURCE,
+              priceSource,
               createdAt: now,
             })
             .returning()
           order = inserted ?? null
+        } else {
+          signalReason = '买入信号已出现，但可用模拟资金不足，未执行'
         }
+      } else {
+        signalReason = '买入信号已出现，但可买数量不足，未执行'
       }
     } else if (decision.signal === 'sell' && positionQtySats > 0) {
       const qtySats = positionQtySats
@@ -271,12 +432,13 @@ export async function runPaperTradingCycle(
       const tradeFee = Math.floor((grossCents * PAPER_FEE_BPS) / 10_000)
       const proceeds = grossCents - tradeFee
       const costBasis = Math.round((qtySats / 1e8) * avgCostCents)
-      const pnl = proceeds - costBasis
+      const pnlCents = proceeds - costBasis
       cashCents += proceeds
+      realizedPnlCents += pnlCents
+      feeCents += tradeFee
       positionQtySats = 0
       avgCostCents = 0
-      realizedPnlCents += pnl
-      feeCents += tradeFee
+      executedSignal = 'sell'
       const [inserted] = await tx
         .insert(paperTradingOrders)
         .values({
@@ -287,10 +449,10 @@ export async function runPaperTradingCycle(
           priceCents,
           amountCents: grossCents,
           feeCents: tradeFee,
-          pnlCents: pnl,
+          pnlCents,
           signal: 'sell',
           reason: decision.reason,
-          priceSource: PAPER_PRICE_SOURCE,
+          priceSource,
           createdAt: now,
         })
         .returning()
@@ -309,8 +471,8 @@ export async function runPaperTradingCycle(
         runCount: tickIndex,
         lastRunAt: now,
         lastPriceCents: priceCents,
-        lastSignal: order ? order.side : 'hold',
-        lastSignalReason: decision.reason,
+        lastSignal: executedSignal,
+        lastSignalReason: signalReason,
         priceHistory: history,
         updatedAt: now,
       })
@@ -322,22 +484,23 @@ export async function runPaperTradingCycle(
       userId,
       accountId: account.id,
       priceCents,
-      signal: order ? order.side : 'hold',
-      reason: decision.reason,
+      signal: executedSignal,
+      reason: signalReason,
       equityCents,
       cashCents,
       positionQtySats,
       auto,
-      priceSource: PAPER_PRICE_SOURCE,
+      priceSource,
       createdAt: now,
     })
 
     return {
       skipped: false as const,
-      account: publicPaperAccount(updated),
+      account: publicPaperAccount(updated, undefined, priceSource),
       order,
-      decision,
+      decision: { signal: executedSignal, reason: signalReason },
       priceCents,
+      priceSource,
     }
   })
 }
@@ -369,9 +532,6 @@ export async function runDuePaperAccounts(limit = 20): Promise<number> {
 }
 
 export async function countPaperAccounts(): Promise<number> {
-  const [row] = await db
-    .select({ total: sql<number>`count(*)::int` })
-    .from(paperTradingAccounts)
+  const [row] = await db.select({ total: sql<number>`count(*)::int` }).from(paperTradingAccounts)
   return Number(row?.total ?? 0)
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
