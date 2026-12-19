@@ -34,7 +34,7 @@
  * - 工具调用 / 多模态:`content_block` 只发 10000 文本块,未实证 tool/image 块形状 ⇒ 不伪造。
  * - 国际版:豆包海外版 = Cici,DOUBAO_GLOBAL_BASE 常量预留(无本机取证,留位待实证)。
  */
-import { ProxyAgent, fetch as undiciFetch } from 'undici'
+import { resolveFetchImpl } from './proxy-fetch.js'
 import {
   buildTextToolProtocol as buildToolProtocolText,
   collectTextToolNames as collectToolNames,
@@ -151,32 +151,6 @@ const AUTH_BODY_MARKERS = [
 // =============================================================================
 // fetch 解析(测试缝 > 账号级代理 > 全局直连;对齐 codearts/trae 同款做法)
 // =============================================================================
-
-const proxyAgentCache = new Map<string, ProxyAgent>()
-
-function makeProxiedFetch(proxyUrl: string): typeof fetch {
-  let agent = proxyAgentCache.get(proxyUrl)
-  if (!agent) {
-    agent = new ProxyAgent(proxyUrl)
-    proxyAgentCache.set(proxyUrl, agent)
-  }
-  const dispatcher = agent
-  // 必须用 npm undici 自身的 fetch:Node 内置 fetch 与 npm undici 的 Dispatcher 不互通
-  return ((input: string | URL, init?: RequestInit) =>
-    undiciFetch(
-      input as never,
-      {
-        ...(init ?? {}),
-        dispatcher,
-      } as never,
-    ) as unknown as Promise<Response>) as unknown as typeof fetch
-}
-
-function resolveFetchImpl(opts: AdapterCallOptions): typeof fetch {
-  if (opts.fetchImpl) return opts.fetchImpl
-  if (opts.proxyUrl) return makeProxiedFetch(opts.proxyUrl)
-  return globalThis.fetch.bind(globalThis)
-}
 
 // =============================================================================
 // 认证失败判定(401/403 是唯一有把握的信号;文案/登录墙为通用启发式)
@@ -390,7 +364,6 @@ function buildDoubaoDeltaChunk(
 
 // 文本工具桥(标记/提示词/解析)已抽到 text-tool-protocol.ts(2026-12-12,与 cursor/qoder 共用);
 // 本文件经顶部 import 复用同一份实现，buildDoubaoToolCallsChunk 因 chunk id 前缀属豆包专用而留在此处。
-
 
 /** 构造 OpenAI tool_calls 收尾帧(finish_reason=tool_calls) */
 function buildDoubaoToolCallsChunk(
