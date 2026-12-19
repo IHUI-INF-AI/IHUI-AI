@@ -37,7 +37,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 import { hrInsuranceRateConfig, userAuthInfo, users } from '@ihui/database'
-import { decryptField } from '../utils/crypto.js'
+import { decryptCredential, decryptField } from '../utils/crypto.js'
 import { db } from '../db/index.js'
 import { MEDIA_FILE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
 import { requirePermission } from '../plugins/require-permission.js'
@@ -1065,7 +1065,17 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         .from(users)
         .where(eq(users.id, userId))
         .limit(1)
-      const insuredPhone = (auth.phone || user?.phone || '').trim().slice(0, 20)
+      const plainPhone = (raw: string | null | undefined) => {
+        if (!raw) return ''
+        let value = raw.trim()
+        try {
+          value = decryptCredential(value).trim()
+        } catch {
+          if (value.startsWith('enc:v1:')) return ''
+        }
+        return /^1\d{10}$/.test(value) ? value : /^[0-9+\-\s]{7,20}$/.test(value) ? value : ''
+      }
+      const insuredPhone = plainPhone(auth.phone) || plainPhone(user?.phone)
       const [existing] = await db
         .select()
         .from(socialInsuranceProfile)
