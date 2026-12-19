@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { isRecord } from './record-guard'
+
 /**
  * 排行榜响应归一化(单一真相源,Web / RN 共用)
  *
@@ -34,7 +36,6 @@ export interface RankingRow {
 
 type Dict = Record<string, unknown>
 
-const isDict = (v: unknown): v is Dict => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 const readString = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
@@ -46,13 +47,13 @@ const readNumber = (v: unknown, fallback: number): number => {
 
 /** 从任意形态的响应信封里取出数组;取不到一律返回空数组(绝不抛错) */
 export function readListEnvelope(payload: unknown, depth = 0): Dict[] {
-  if (Array.isArray(payload)) return payload.filter(isDict)
-  if (!isDict(payload)) return []
+  if (Array.isArray(payload)) return payload.filter(isRecord)
+  if (!isRecord(payload)) return []
   for (const key of ['list', 'items', 'rows', 'data'] as const) {
     const value = payload[key]
-    if (Array.isArray(value)) return value.filter(isDict)
+    if (Array.isArray(value)) return value.filter(isRecord)
     // 双层信封(`{ data: { list } }`)允许再拆一层,深度上限防止自引用死循环
-    if (key === 'data' && depth < 2 && isDict(value)) {
+    if (key === 'data' && depth < 2 && isRecord(value)) {
       const nested = readListEnvelope(value, depth + 1)
       if (nested.length > 0) return nested
     }

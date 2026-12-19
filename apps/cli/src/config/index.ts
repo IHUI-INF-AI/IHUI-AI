@@ -26,6 +26,7 @@ export * from './env.js'
 export * from './cli.js'
 export * from './layer-policy.js'
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import * as os from 'node:os'
@@ -67,9 +68,6 @@ export function getProjectSettingsPath(cwd?: string): string {
 }
 
 /** JSON 根节点必须是普通对象(schema 的第一层:形态判定,值是 `unknown`)。 */
-function isJsonObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
 
 /** 诊断文案用:把 JSON 根节点的实际形态说清楚,不猜。 */
 function describeJsonRoot(v: unknown): string {
@@ -130,7 +128,7 @@ function loadSettingsFile(
     return {}
   }
 
-  if (!isJsonObject(parsed)) {
+  if (!isRecord(parsed)) {
     console.warn(
       `[config] ${p} 根节点必须是 JSON 对象,实际是 ${describeJsonRoot(parsed)},该层按空处理`,
     )

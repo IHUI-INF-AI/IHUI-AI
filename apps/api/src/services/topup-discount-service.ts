@@ -20,6 +20,7 @@
  *   - multiplier 1.2 = 充 100 到账 120
  *   - bonus 20 = 额外送 20
  */
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import { isFiniteNumber } from '@ihui/shared/utils/number-guard'
 import { eq } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
@@ -219,7 +220,7 @@ function parseConfig(raw: string): TopupConfig {
   } catch {
     return cloneDefault()
   }
-  if (!isObject(parsed)) return cloneDefault()
+  if (!isRecord(parsed)) return cloneDefault()
 
   return {
     tiers: parseTiers(parsed.tiers),
@@ -228,15 +229,12 @@ function parseConfig(raw: string): TopupConfig {
   }
 }
 
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
 
 function parseTiers(raw: unknown): TopupTier[] {
   if (!Array.isArray(raw)) return cloneDefault().tiers
   const tiers: TopupTier[] = []
   for (const item of raw) {
-    if (!isObject(item)) continue
+    if (!isRecord(item)) continue
     const { minAmount, multiplier, bonus } = item
     if (!isFiniteNumber(minAmount) || !isFiniteNumber(multiplier) || !isFiniteNumber(bonus)) {
       continue
@@ -256,7 +254,7 @@ function parseNumberArray(raw: unknown): number[] {
 }
 
 function parseMinTopupByMethod(raw: unknown): Record<string, number> {
-  if (!isObject(raw)) return cloneDefault().minTopupByMethod
+  if (!isRecord(raw)) return cloneDefault().minTopupByMethod
   const result: Record<string, number> = {}
   for (const [k, v] of Object.entries(raw)) {
     if (isFiniteNumber(v)) result[k] = v
