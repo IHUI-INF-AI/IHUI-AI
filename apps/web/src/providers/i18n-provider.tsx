@@ -297,8 +297,9 @@ export function I18nProvider({
     if (messagesComplete) return
     if (String(error.code ?? '') !== 'MISSING_MESSAGE') return
     if (!LOADERS[locale]) return
-    // next-intl 的报错形如 "MISSING_MESSAGE: Could not resolve `ns.key` ..."（含整命名空间缺失），
-    // 统一交给 missingNamespaceOf 解析，见 @/i18n/fallback。
+    // next-intl 的报错有开发期 `Could not resolve \`ns.key\`` 与生产期
+    // `MISSING_MESSAGE: ns (zh-CN)` 两种形态 —— 解析统一走单一实现，整命名空间
+    // 缺失（没有点号）也能触发定向补词，不再卡在「文案暂不可用」。
     const ns = missingNamespaceOf(String(error.message ?? ''))
     if (!ns) return
     if (!nsPatchPendingRef.current) nsPatchPendingRef.current = new Set<string>()

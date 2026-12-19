@@ -35,6 +35,8 @@ const WEB_SHELL_KEYS = [
   'search',
   'settings',
   'user',
+  // 全站侧栏与货币切换条在每条路由都取汇率状态文案（CurrencySwitcher / SidebarUserRow）。
+  'fxStatus',
   'pwa',
   'feedback',
   'notificationList',
