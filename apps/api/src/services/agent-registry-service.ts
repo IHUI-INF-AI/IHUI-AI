@@ -16,6 +16,7 @@
  * 同一份 scope/owner/team 再裁一次，防止内部票据被拿去跨用户读定义。
  */
 
+import { failAgentRegistry as fail } from './agent-registry-errors.js'
 import { createHash, randomBytes } from 'node:crypto'
 import { and, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm'
 import {
@@ -33,7 +34,6 @@ import {
   isAgentRole,
   isScope,
   normalizeAgentName,
-  type AgentErrorCode,
   type AgentRegistryRole,
   type DefinitionStatus,
   type Scope,
@@ -197,9 +197,6 @@ const MAX_SYSTEM_PROMPT_LENGTH = 32_768
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 100
 
-function fail(code: AgentErrorCode, message: string): never {
-  throw new AppError(message, httpStatusForErrorCode(code), code)
-}
 
 export function isRegistryAdmin(actor: AgentRegistryActor): boolean {
   return actor.roleId === ADMIN_ROLE_ID

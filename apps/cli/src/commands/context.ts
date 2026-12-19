@@ -22,6 +22,7 @@
  *   ihui context clear [--session <id>] [--json]
  */
 
+import { isListData } from '../util/api-shape.js'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 
@@ -114,14 +115,6 @@ function isResourceContext(v: unknown): v is ResourceContext {
   );
 }
 
-function isResourceListData(v: unknown): v is ResourceListData {
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    'list' in v &&
-    Array.isArray((v as { list: unknown }).list)
-  );
-}
 
 function isResourceDeleteData(v: unknown): v is ResourceDeleteData {
   return (
@@ -175,7 +168,7 @@ async function listContext(
   }
 
   const data = extractData(resp);
-  if (!isResourceListData(data)) {
+  if (!isListData<ResourceListData>(data)) {
     console.error(chalk.red('✗ 响应格式异常,缺少 list 字段'));
     process.exitCode = 1;
     return;
@@ -270,7 +263,7 @@ async function removeContext(
       apiKey,
     });
     const sessData = extractData(sessResp);
-    const sessList = isResourceListData(sessData) ? sessData.list : [];
+    const sessList = isListData<ResourceListData>(sessData) ? sessData.list : [];
     const belongs = sessList.some((row) => normalizeResource(row)?.id === id);
     if (!belongs) {
       if (asJson) {
@@ -331,7 +324,7 @@ async function clearContext(
     : `/list?pageSize=${LIST_PAGE_SIZE}`;
   const resp = await apiRequest(baseUrl, path, { apiKey });
   const data = extractData(resp);
-  const list = isResourceListData(data) ? data.list : [];
+  const list = isListData<ResourceListData>(data) ? data.list : [];
   const items = list
     .map(normalizeResource)
     .filter((r): r is ResourceContext => r !== null);

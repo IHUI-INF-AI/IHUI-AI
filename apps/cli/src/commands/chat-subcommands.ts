@@ -29,6 +29,7 @@
  *   ihui chat settings [--json]
  */
 
+import { isListData } from '../util/api-shape.js'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 
@@ -191,14 +192,6 @@ function isTemplate(v: unknown): v is Template {
   );
 }
 
-function isTemplatesData(v: unknown): v is TemplatesData {
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    'list' in v &&
-    Array.isArray((v as { list: unknown }).list)
-  );
-}
 
 function isChatSettings(v: unknown): v is ChatSettings {
   return (
@@ -472,7 +465,7 @@ async function listTemplates(
   }
 
   const data = extractData(resp);
-  if (!isTemplatesData(data)) {
+  if (!isListData<TemplatesData>(data)) {
     console.error(chalk.red('✗ 响应格式异常,缺少 list 字段'));
     process.exitCode = 1;
     return;

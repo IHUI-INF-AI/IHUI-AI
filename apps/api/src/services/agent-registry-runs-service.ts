@@ -10,13 +10,13 @@
  * 读权限按 owner / 定义可见性 / 管理员三档，不信任前端传 owner。
  */
 
+import { failAgentRegistry as fail } from './agent-registry-errors.js'
 import { finiteNumberOrZero } from '@ihui/shared/utils/number-guard'
 import { and, asc, desc, eq, gt, gte, inArray, sql } from 'drizzle-orm'
 import { agentDefinitions, agentRunEvents, agentRuns } from '@ihui/database'
-import { httpStatusForErrorCode, type AgentErrorCode, type RunStatus } from '@ihui/shared'
+import { type RunStatus } from '@ihui/shared'
 import { summarizeRuns, type RunSummaryRow } from '@ihui/shared'
 import { ADMIN_ROLE_ID } from '../plugins/require-permission.js'
-import { AppError } from '../errors/AppError.js'
 import { db } from '../db/index.js'
 import { canReadDefinition, listAgentDefinitions, type AgentRegistryActor } from './agent-registry-service.js'
 
@@ -57,9 +57,6 @@ export interface AgentRunEventView {
   createdAt: string
 }
 
-function fail(code: AgentErrorCode, message: string): never {
-  throw new AppError(message, httpStatusForErrorCode(code), code)
-}
 
 function isAdmin(actor: AgentRegistryActor): boolean {
   return actor.roleId === ADMIN_ROLE_ID

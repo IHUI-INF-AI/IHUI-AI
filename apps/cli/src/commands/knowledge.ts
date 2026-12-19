@@ -27,6 +27,7 @@
  *   ihui rag index <file> [--kb <id>] [--json]
  */
 
+import { isListData } from '../util/api-shape.js'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 import * as fs from 'node:fs/promises';
@@ -180,14 +181,6 @@ function isKBArticle(v: unknown): v is KBArticle {
   );
 }
 
-function isKBListData(v: unknown): v is KBListData {
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    'list' in v &&
-    Array.isArray((v as { list: unknown }).list)
-  );
-}
 
 function isKBItemData(v: unknown): v is KBItemData {
   return (
@@ -247,7 +240,7 @@ async function listKnowledge(
   }
 
   const data = extractData(resp);
-  if (!isKBListData(data)) {
+  if (!isListData<KBListData>(data)) {
     console.error(chalk.red('✗ 响应格式异常,缺少 list 字段'));
     process.exitCode = 1;
     return;

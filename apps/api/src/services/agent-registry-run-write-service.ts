@@ -15,6 +15,7 @@
  * 其它事件只刷新心跳与产物计数，避免“日志改了状态但账本没改”的双写分歧。
  */
 
+import { failAgentRegistry as fail } from './agent-registry-errors.js'
 import { randomUUID } from 'node:crypto'
 import { and, eq, sql } from 'drizzle-orm'
 import {
@@ -26,8 +27,6 @@ import {
   type AgentRunStatus,
 } from '@ihui/database'
 import { db } from '../db/index.js'
-import { AppError } from '../errors/AppError.js'
-import { httpStatusForErrorCode, type AgentErrorCode } from '@ihui/shared'
 import { recordAuditLog } from './audit-log-service.js'
 import { logger } from '../utils/logger.js'
 
@@ -128,9 +127,6 @@ export interface RunEventView {
   createdAt: string
 }
 
-function fail(code: AgentErrorCode, message: string): never {
-  throw new AppError(message, httpStatusForErrorCode(code), code)
-}
 
 function iso(value: Date | null): string | null {
   return value ? value.toISOString() : null

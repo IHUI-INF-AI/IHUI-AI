@@ -35,15 +35,12 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 // Asia/Shanghai 日界(UTC 表示),与聚合查询模块口径一致
 // 日界算法唯一出口 = utils/biz-day.ts(守门 246);此处只留名字转发,不再复算。
-function shanghaiDayStartUtc(daysAgo = 0): Date {
-  return bizDayStartUtc(daysAgo)
-}
 
 const mobileStatsRoutes: FastifyPluginAsync = async (server) => {
   server.get('/mobile-stats', { preHandler: requireAdmin }, async (request, reply) => {
     try {
       const now = new Date()
-      const todayStart = shanghaiDayStartUtc(0)
+      const todayStart = bizDayStartUtc(0)
       const nextDayStart = new Date(todayStart.getTime() + DAY_MS)
       const since24h = new Date(now.getTime() - DAY_MS)
       const since7d = new Date(now.getTime() - 7 * DAY_MS)

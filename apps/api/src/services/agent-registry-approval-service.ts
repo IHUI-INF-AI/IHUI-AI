@@ -12,10 +12,11 @@
  * - 内置定义拒绝删除；软删保留 30 天才允许彻底删。
  */
 
+import { failAgentRegistry as fail } from './agent-registry-errors.js'
 import { createHash, randomBytes } from 'node:crypto'
 import { and, desc, eq, gt, lte, or, sql } from 'drizzle-orm'
 import { agentDefinitionVersions, agentDefinitions, agentManagementApprovals } from '@ihui/database'
-import { httpStatusForErrorCode, type ApprovalStatus, type AgentErrorCode } from '@ihui/shared'
+import { type ApprovalStatus } from '@ihui/shared'
 import { AppError } from '../errors/AppError.js'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
@@ -73,9 +74,6 @@ export interface ApproveApprovalResult {
   purged?: boolean
 }
 
-function fail(code: AgentErrorCode, message: string): never {
-  throw new AppError(message, httpStatusForErrorCode(code), code)
-}
 
 /**
  * 读时派生过期状态（2026-12-13）。

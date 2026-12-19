@@ -34,9 +34,6 @@ function num(v: unknown): number {
 
 // ===== 时区工具:Asia/Shanghai 日界(UTC 表示)=====
 // 日界算法唯一出口 = utils/biz-day.ts(守门 246);此处只留名字转发,不再复算。
-function shanghaiDayStartUtc(daysAgo = 0): Date {
-  return bizDayStartUtc(daysAgo)
-}
 
 /** 把 Date 转成 Shanghai 本地 YYYY-MM-DD(供趋势填充使用)。 */
 function shanghaiDateKey(d: Date): string {
@@ -93,7 +90,7 @@ export async function getSessions(dayStart: Date, nextDayStart: Date): Promise<n
 
 /** 近 N 日 DAU 趋势(按 Shanghai 日界分组去重,缺日期补 0,保证折线图连续)。 */
 export async function getDauTrend(days: number): Promise<DauPoint[]> {
-  const since = shanghaiDayStartUtc(days - 1)
+  const since = bizDayStartUtc(days - 1)
   const rows = await dbRead.execute(sql`
     SELECT day, COUNT(DISTINCT user_id)::int AS dau FROM (
       SELECT to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS day, user_id
@@ -115,7 +112,7 @@ export async function getDauTrend(days: number): Promise<DauPoint[]> {
 
   const result: DauPoint[] = []
   for (let i = days - 1; i >= 0; i--) {
-    const key = shanghaiDateKey(shanghaiDayStartUtc(i))
+    const key = shanghaiDateKey(bizDayStartUtc(i))
     result.push({ date: key, dau: byDate.get(key) ?? 0 })
   }
   return result
