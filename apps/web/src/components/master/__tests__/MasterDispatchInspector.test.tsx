@@ -114,6 +114,57 @@ describe('MasterDispatchInspector', () => {
     })
   })
 
+  it('智能体消息可在「消息 / 时间线」间切换，时间线按真实事件排出步骤轴', async () => {
+    mockMessages.mockResolvedValue({
+      messages: [
+        {
+          id: 'msg-tl-1',
+          fromAgent: 'researcher',
+          toAgent: 'coder',
+          messageType: 'result',
+          content: '时间线里的交付结果',
+          timestamp: '2026-12-07T00:00:00.000Z',
+        } as never,
+      ],
+    })
+    render(<MasterDispatchInspector onClose={() => {}} />)
+    fireEvent.click(await screen.findByText(dispatch.goal))
+
+    const timelineTab = await screen.findByRole('button', { name: '时间线' })
+    expect(timelineTab.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(timelineTab)
+
+    expect(timelineTab.getAttribute('aria-pressed')).toBe('true')
+    expect(await screen.findByTestId('dispatch-timeline')).toBeTruthy()
+    expect(screen.getByText('派单创建')).toBeTruthy()
+    expect(await screen.findByText('researcher → coder')).toBeTruthy()
+    expect(screen.getByText('时间线里的交付结果')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '消息' }))
+    expect(screen.queryByTestId('dispatch-timeline')).toBeNull()
+    expect(await screen.findByText('时间线里的交付结果')).toBeTruthy()
+  })
+
+  it('没有任何消息事件时，时间线说明还没产生事件而不是一片空白', async () => {
+    render(<MasterDispatchInspector onClose={() => {}} />)
+    fireEvent.click(await screen.findByText(dispatch.goal))
+    fireEvent.click(await screen.findByRole('button', { name: '时间线' }))
+
+    expect(await screen.findByText(/还没有产生消息事件/)).toBeTruthy()
+    expect(screen.queryByTestId('dispatch-timeline')).toBeNull()
+  })
+
+  it('消息读取失败时，切到时间线仍给出重新读取入口', async () => {
+    mockMessages.mockRejectedValue(new Error('消息暂时读不到'))
+    render(<MasterDispatchInspector onClose={() => {}} />)
+    fireEvent.click(await screen.findByText(dispatch.goal))
+
+    expect(await screen.findByText('消息暂时读不到')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '时间线' }))
+    expect(screen.getByText('消息暂时读不到')).toBeTruthy()
+    expect(screen.queryByTestId('dispatch-timeline')).toBeNull()
+  })
+
   it('列表接口失败时给出重试入口而不是空白', async () => {
     mockList.mockRejectedValue(new Error('服务开小差'))
     render(<MasterDispatchInspector onClose={() => {}} />)

@@ -6,17 +6,20 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Gauge, GitBranch, Loader2, MessagesSquare } from 'lucide-react'
+import { Clock, Gauge, GitBranch, Loader2, MessagesSquare } from 'lucide-react'
 
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { DagGraph } from '@/components/subagents/DagGraph'
 import { QuotaBar } from '@/components/subagents/QuotaBar'
+import { TapTarget } from '@ihui/ui-react'
 import {
   fetchDispatchDag,
   fetchDispatchMessages,
   fetchDispatchQuotas,
   openDispatchMessagesStream,
 } from '@/lib/subagents-api'
+import { DispatchTimeline } from './MasterDispatchTimeline'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import { useSmartPoll } from './master-poll'
 import { MasterInlineNotice } from './master-inline-notice'
 import type {
@@ -34,6 +37,15 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
   const [error, setError] = useState('')
   const [quotaError, setQuotaError] = useState('')
   const [msgsError, setMsgsError] = useState('')
+  /**
+   * 智能体消息的两种看法（2026-12-19）：消息列表看逐条内容，时间线把「派单创建 +
+   * 真实消息」按时间排成步骤轴，回答「这条派单到底先走了哪一步」。
+   * DispatchTimeline 早已存在并带纯函数测试，但此前没有任何界面入口；接到这里才算装车。
+   */
+  const [messageView, setMessageView] = useState<'list' | 'timeline'>('list')
+  useEffect(() => {
+    setMessageView('list')
+  }, [dispatch.id])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -212,10 +224,43 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       </section>
 
       <section>
-        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
-          <MessagesSquare className="h-3.5 w-3.5 text-master-gold" />
-          智能体消息
-        </h3>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
+            <MessagesSquare className="h-3.5 w-3.5 text-master-gold" />
+            智能体消息
+          </h3>
+          <div
+            role="group"
+            aria-label="消息展示方式"
+            className="inline-flex shrink-0 rounded-md bg-master-soft p-0.5"
+          >
+            {(
+              [
+                { key: 'list', label: '消息', icon: MessagesSquare },
+                { key: 'timeline', label: '时间线', icon: Clock },
+              ] as const
+            ).map((option) => {
+              const Icon = option.icon
+              const active = messageView === option.key
+              return (
+                <TapTarget
+                  key={option.key}
+                  type="button"
+                  onClick={() => setMessageView(option.key)}
+                  aria-pressed={active}
+                  className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-size-caption transition ${MASTER_FOCUS_RING} ${
+                    active
+                      ? 'bg-master-soft-3 text-master-ink'
+                      : 'text-master-ink-muted hover:text-master-ink'
+                  }`}
+                >
+                  <Icon className="h-3 w-3" aria-hidden />
+                  {option.label}
+                </TapTarget>
+              )
+            })}
+          </div>
+        </div>
         {msgsError ? (
           <MasterInlineNotice
             tone="error"
@@ -231,6 +276,8 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           >
             {msgsError}
           </MasterInlineNotice>
+        ) : messageView === 'timeline' ? (
+          <DispatchTimeline dispatch={dispatch} messages={messages} isLoading={loading} />
         ) : (
           <AgentMessageList messages={messages} isLoading={loading} />
         )}

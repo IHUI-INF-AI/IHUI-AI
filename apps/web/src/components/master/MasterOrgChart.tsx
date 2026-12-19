@@ -63,7 +63,9 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
     detail.push(t('dispatchedTimes', { count: runs }))
     const runs7d = stats?.runs7d ?? 0
     if (runs7d > 0) {
-      detail.push(t('recent7d', { count: runs7d, rate: Math.round((stats?.successRate ?? 0) * 100) }))
+      detail.push(
+        t('recent7d', { count: runs7d, rate: Math.round((stats?.successRate ?? 0) * 100) }),
+      )
     }
     const lastKey = masterLastRunLabelKey(stats?.lastRunStatus)
     if (lastKey) detail.push(runT(lastKey))
@@ -125,10 +127,13 @@ export function MasterOrgChart({
   items,
   ctx,
   masterName,
+  queryActive = false,
 }: {
   items: UnifiedAgentItem[]
   ctx: CreatedAgentsCtx
   masterName?: string
+  /** 正在按关键字收窄：命中项一次全露出，不给「展开更多」把匹配项藏到第二页。 */
+  queryActive?: boolean
 }) {
   const t = useTranslations('masterOrg')
   const roleT = useTranslations('masterAgentForm')
@@ -165,7 +170,9 @@ export function MasterOrgChart({
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-master-soft-3 text-master-ink">
             <Network className="h-4 w-4" />
           </span>
-          <span className="text-size-strong font-semibold text-master-ink">{masterName ?? t('defaultMasterName')}</span>
+          <span className="text-size-strong font-semibold text-master-ink">
+            {masterName ?? t('defaultMasterName')}
+          </span>
           <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
             {t('unifiedDispatch')}
           </span>
@@ -188,19 +195,22 @@ export function MasterOrgChart({
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="inline-flex items-center gap-1.5 text-size-label font-medium text-master-ink">
                 <Bot className="h-3.5 w-3.5 text-master-ink-faint" />
-                {items.find((item) => item.source === source)?.sourceLabel ?? t(SOURCE_FALLBACK_KEYS[source])}
+                {items.find((item) => item.source === source)?.sourceLabel ??
+                  t(SOURCE_FALLBACK_KEYS[source])}
               </span>
               <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
                 {count}
               </span>
-              <span className="text-size-badge text-master-ink-faint">{t(SOURCE_HINT_KEYS[source])}</span>
+              <span className="text-size-badge text-master-ink-faint">
+                {t(SOURCE_HINT_KEYS[source])}
+              </span>
             </div>
 
             <div className="mt-2 space-y-2 border-l border-line-container pl-3.5">
               {Array.from(roles.entries()).map(([role, list]) => {
                 const key = `${source}:${role}`
                 const expanded = expandedRoles.has(key)
-                const shown = expanded ? list : list.slice(0, ORG_PAGE_SIZE)
+                const shown = expanded || queryActive ? list : list.slice(0, ORG_PAGE_SIZE)
                 return (
                   <div key={key}>
                     <p className="text-size-caption font-medium text-master-ink-muted">
@@ -211,7 +221,7 @@ export function MasterOrgChart({
                         <OrgRow key={`${item.source}:${item.id}`} item={item} ctx={ctx} />
                       ))}
                     </ul>
-                    {list.length > ORG_PAGE_SIZE && (
+                    {!queryActive && list.length > ORG_PAGE_SIZE && (
                       <button
                         type="button"
                         onClick={() => toggleRole(key)}

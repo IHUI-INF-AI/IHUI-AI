@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest'
 import {
   HIDDEN_STATUS,
   matchesUnifiedFilter,
+  matchesUnifiedKeyword,
   unifiedStatusOf,
 } from '@/components/master/created-agents-unified-label'
 
@@ -44,10 +45,12 @@ describe('unifiedStatusOf 三套体系归口', () => {
   })
 
   it('工作台项只看 dispatchable 开关，不看 status 字样', () => {
-    expect(unifiedStatusOf({ source: 'workspace', status: 'active', dispatchable: true }))
-      .toMatchObject({ dispatchable: true })
-    expect(unifiedStatusOf({ source: 'workspace', status: 'active', dispatchable: false }))
-      .toMatchObject({ dispatchable: false })
+    expect(
+      unifiedStatusOf({ source: 'workspace', status: 'active', dispatchable: true }),
+    ).toMatchObject({ dispatchable: true })
+    expect(
+      unifiedStatusOf({ source: 'workspace', status: 'active', dispatchable: false }),
+    ).toMatchObject({ dispatchable: false })
     // 没带这个字段（旧接口/未接调度）一律不算能派活，避免点出一个必然失败的按钮。
     expect(unifiedStatusOf({ source: 'workspace', status: 'active' })).toMatchObject({
       dispatchable: false,
@@ -76,7 +79,12 @@ describe('最近跑挂的判定', () => {
 })
 
 describe('matchesUnifiedFilter', () => {
-  const failedItem = { source: 'registry' as const, name: 'a', status: 'published', stats: { lastRunStatus: 'failed' } }
+  const failedItem = {
+    source: 'registry' as const,
+    name: 'a',
+    status: 'published',
+    stats: { lastRunStatus: 'failed' },
+  }
   const stoppedItem = { source: 'registry' as const, name: 'b', status: 'disabled' }
 
   it('「全部」恒真，不看任何字段', () => {
@@ -90,6 +98,42 @@ describe('matchesUnifiedFilter', () => {
     expect(matchesUnifiedFilter(failedItem, 'stopped')).toBe(false)
     expect(matchesUnifiedFilter(stoppedItem, 'stopped')).toBe(true)
     expect(matchesUnifiedFilter(stoppedItem, 'dispatchable')).toBe(false)
+  })
+})
+
+describe('matchesUnifiedKeyword', () => {
+  const item = {
+    displayName: '内容策划助手',
+    name: 'content-planner',
+    description: '负责选题与脚本',
+    sourceLabel: '工作台',
+    source: 'workspace',
+    role: 'writer',
+    tools: ['web_search', 'docx'],
+  }
+
+  it('空关键词与纯空白一律命中', () => {
+    expect(matchesUnifiedKeyword(item, '')).toBe(true)
+    expect(matchesUnifiedKeyword(item, '   ')).toBe(true)
+  })
+
+  it('命中展示名、原始名、描述、来源、角色与工具，且忽略大小写', () => {
+    expect(matchesUnifiedKeyword(item, '策划')).toBe(true)
+    expect(matchesUnifiedKeyword(item, 'CONTENT-PLANNER')).toBe(true)
+    expect(matchesUnifiedKeyword(item, '脚本')).toBe(true)
+    expect(matchesUnifiedKeyword(item, '工作台')).toBe(true)
+    expect(matchesUnifiedKeyword(item, 'workspace')).toBe(true)
+    expect(matchesUnifiedKeyword(item, 'writer')).toBe(true)
+    expect(matchesUnifiedKeyword(item, 'docx')).toBe(true)
+  })
+
+  it('翻译后的角色名由调用方传入，不传就不命中', () => {
+    expect(matchesUnifiedKeyword(item, '写作')).toBe(false)
+    expect(matchesUnifiedKeyword(item, '写作', '写作')).toBe(true)
+  })
+
+  it('不相关的词不命中', () => {
+    expect(matchesUnifiedKeyword(item, '财务')).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

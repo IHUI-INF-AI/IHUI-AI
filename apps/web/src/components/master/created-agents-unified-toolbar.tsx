@@ -86,7 +86,7 @@ export function UnifiedStatusFilters({
   )
 }
 
-/** 清单搜索条：搜索词与「在用的 / 回收站」共用 ctx.keyword（2026-12-16）。 */
+/** 清单 / 组织两种看法共用的搜索条：搜索词与「在用的 / 回收站」共用 ctx.keyword（2026-12-16）。 */
 export function UnifiedSearchRow({
   keyword,
   onChangeKeyword,

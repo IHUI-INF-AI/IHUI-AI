@@ -66,6 +66,45 @@ export function matchesUnifiedFilter(
 }
 
 /**
+ * 清单与组织两种看法共用的关键字判据（2026-12-19 提取）。
+ *
+ * 此前关键字筛选只写在清单渲染里，组织视图既不显示搜索框也搜不了；
+ * 即便透传也搜不到角色名（组织视图按角色分组）。这里把命中范围收成一处：
+ * 展示名、原始名、描述、来源名、原始来源、角色、工具，以及调用方传入的已翻译角色名。
+ * 空关键词恒命中，匹配时忽略大小写与首尾空白。
+ */
+export function matchesUnifiedKeyword(
+  input: {
+    displayName?: string | null
+    name?: string | null
+    description?: string | null
+    sourceLabel?: string | null
+    source?: string | null
+    role?: string | null
+    tools?: readonly string[] | null
+  },
+  keyword: string,
+  roleLabel?: string | null,
+): boolean {
+  const needle = keyword.trim().toLowerCase()
+  if (!needle) return true
+  return [
+    input.displayName,
+    input.name,
+    input.description,
+    input.sourceLabel,
+    input.source,
+    input.role,
+    roleLabel ?? '',
+    (input.tools ?? []).join(' '),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .includes(needle)
+}
+
+/**
  * 定义状态文案键的唯一源（2026-12-16 收敛，2026-12-18 改走五语言词条）。
  *
  * 三套体系的 status 词汇互不相同（注册表 active/disabled/draft，工作台 published/disabled/deleted，

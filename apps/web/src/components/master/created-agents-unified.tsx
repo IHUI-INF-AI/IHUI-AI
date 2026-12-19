@@ -25,13 +25,19 @@ import {
   UnifiedSearchRow,
   UnifiedStatusFilters,
 } from './created-agents-unified-toolbar'
-import { isMasterAgent, matchesUnifiedFilter } from './created-agents-unified-label'
+import {
+  isMasterAgent,
+  matchesUnifiedFilter,
+  matchesUnifiedKeyword,
+} from './created-agents-unified-label'
 import type { UnifiedStatusFilter } from './created-agents-unified-label'
+import { masterRoleLabelKey } from './master-role-label-keys'
 import { DEGRADED_LABEL_KEYS, UNIFIED_SOURCE_ORDER } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgentsAll')
+  const roleT = useTranslations('masterAgentForm')
   const unified = ctx.unified
   const unifiedLoading = ctx.unifiedLoading
   const unifiedError = ctx.unifiedError
@@ -73,21 +79,17 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const [statusFilter, setStatusFilter] = useState<UnifiedStatusFilter>('all')
   const allItems = unified?.items ?? []
   const matchedByStatus = allItems.filter((item) => matchesUnifiedFilter(item, statusFilter))
-  const shownItems = keywordLc
-    ? matchedByStatus.filter((item) =>
-        [
-          item.displayName,
-          item.name,
-          item.description,
-          item.sourceLabel,
-          (item.tools ?? []).join(' '),
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase()
-          .includes(keywordLc),
-      )
-    : matchedByStatus
+  // 组织视图同样能搜（2026-12-19）：按「体系 → 角色」分组后，有人想找的正是某个角色
+  // （如“写作”“编程”），所以命中范围比清单多带角色与已翻译角色名；组织视图不吃状态档，
+  // 只按关键字收窄，避免切过去发现清单里筛掉的人不见了却不知道为什么。
+  const filterByKeyword = (items: typeof allItems) =>
+    keywordLc
+      ? items.filter((item) =>
+          matchesUnifiedKeyword(item, keyword, roleT(masterRoleLabelKey(item.role))),
+        )
+      : items
+  const shownItems = filterByKeyword(matchedByStatus)
+  const orgItems = filterByKeyword(allItems)
   const filterCounts: Record<UnifiedStatusFilter, number> = {
     all: allItems.length,
     dispatchable: allItems.filter((item) => matchesUnifiedFilter(item, 'dispatchable')).length,
@@ -145,14 +147,14 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               {t('stale')}
             </MasterInlineNotice>
           )}
-          {ctx.layout === 'list' && (
-            <UnifiedSearchRow
-              keyword={keyword}
-              onChangeKeyword={setKeyword}
-              shownCount={shownItems.length}
-              totalCount={unified.items.length}
-            />
-          )}
+          {/* 搜索框两种看法都给（2026-12-19）：组织视图按「体系 → 角色」分组，角色组里
+              十几二十条，没有搜索只能一路下翻。计数随当前看法切换，状态档仍只在清单显示。 */}
+          <UnifiedSearchRow
+            keyword={keyword}
+            onChangeKeyword={setKeyword}
+            shownCount={ctx.layout === 'org' ? orgItems.length : shownItems.length}
+            totalCount={unified.items.length}
+          />
           {unified.degraded.length > 0 && (
             <MasterInlineNotice tone="warning" className="mb-4">
               {unified.degraded
@@ -177,7 +179,13 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               <EmptyState title={t('emptyTitle')} body={t('emptyBody')} ctx={{ channel: 'list' }} />
             )
           ) : ctx.layout === 'org' ? (
-            <MasterOrgChart items={unified.items} ctx={ctx} />
+            orgItems.length === 0 ? (
+              <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
+                {t('noMatch', { keyword: keyword.trim() })}
+              </p>
+            ) : (
+              <MasterOrgChart items={orgItems} ctx={ctx} queryActive={Boolean(keywordLc)} />
+            )
           ) : shownItems.length === 0 ? (
             <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
               {keywordLc
