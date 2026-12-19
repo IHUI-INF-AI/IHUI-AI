@@ -13868,7 +13868,7 @@
         "keywords": [
           "账本",
           "成本",
-          "积分",
+          "智汇值",
           "产出",
           "花费",
           "ledger",
@@ -19296,7 +19296,7 @@
     "pricing": {
       "basic": {
         "description": "适合个人开发者和小团队",
-        "feature1": "按档位发放点数",
+        "feature1": "按档位发放智汇值",
         "feature2": "所有 AI 模型",
         "feature3": "Web + 桌面端",
         "feature4": "社区支持",
@@ -21908,7 +21908,7 @@
         "contactSales": "联系销售",
         "cta": "联系销售",
         "features": [
-          "不限积分",
+          "不限智汇值",
           "私有化部署",
           "SSO/SAML 2.0",
           "审计日志",
@@ -21919,7 +21919,7 @@
       "free": {
         "cta": "立即开始",
         "features": [
-          "每天 100 点",
+          "每天赠送 1 智汇值",
           "所有 AI 模型",
           "所有 6 个客户端",
           "API 访问",
@@ -21930,7 +21930,7 @@
       "pro": {
         "cta": "升级到 Pro",
         "features": [
-          "每月点数按档位发放",
+          "每月按档位发放 AI 预算",
           "优先级队列",
           "高级模型(GPT-4o/Claude Opus)",
           "团队协作(5 席位)",
@@ -25515,11 +25515,11 @@
     "permanent": "永久余额",
     "dailyCredit": "今日赠送",
     "balanceAfter": "变动后余额",
-    "convertTitle": "钱包余额兑换 AI 积分",
-    "convertRule": "1 分 = 1 积分，兑换后不可逆",
-    "convertBelowMin": "最低兑换 100 积分（¥1）",
-    "convertMinHint": "最低 100 积分（¥1）",
-    "convertSuccess": "已兑换 {points} AI 积分，当前积分余额 {balance}",
+    "convertTitle": "真钱账户余额兑换智汇值",
+    "convertRule": "1 元 = 1 智汇值，兑换后不可逆",
+    "convertBelowMin": "最低兑换 1 智汇值（¥1）",
+    "convertMinHint": "最低 1 智汇值（¥1）",
+    "convertSuccess": "已兑换 {points} 智汇值，当前智汇值余额 {balance}",
     "rechargeSuccessQrUnavailable": "支付二维码不可用",
     "rechargeSuccessOrderMissing": "未找到待确认的订单",
     "rechargeSuccessTimeoutHelp": "长时间未检测到支付，如已完成支付请刷新本页或联系客服",
@@ -28592,7 +28592,7 @@
     "countdownSeconds": "{sec}秒",
     "memberOverview": "会员概览",
     "memberLevel": "普通会员",
-    "memberPoints": "积分",
+    "memberPoints": "智汇值",
     "memberCoupons": "优惠券",
     "memberOrders": "订单",
     "memberRecentOrders": "最近订单",
@@ -33374,7 +33374,7 @@
     "neverDispatched": "还没派过单",
     "recent7d": "近 7 天 {count} 次",
     "successRate": "成功率 {rate}%",
-    "cost7d": "近 7 天用 {points} 积分",
+    "cost7d": "近 7 天用 {points} 智汇值",
     "lastAt": "最近 {time}",
     "actionRestore": "恢复",
     "actionChat": "对话",
@@ -33651,7 +33651,7 @@
     "handedDesc": "右下面板里它已经翻开账本了",
     "tileRuns": "派活",
     "tileSuccess": "成功率",
-    "tileCost": "消耗积分",
+    "tileCost": "消耗智汇值",
     "tileTokens": "Token 用量",
     "title": "经营账本",
     "windowNear": "近 {days} 天",
@@ -33683,7 +33683,7 @@
     "expandMasterAria": "让总管按目标扩编数字员工",
     "expandMasterLabel": "让总管按目标给我配一套班子（扩编）",
     "ledgerMasterLabel": "让总管把账本读一遍并给下一步",
-    "guestDesc": "登录后查看经营账本：这 7 天派了多少活、成功率、消耗积分与 Token，以及每位智能体的产出。",
+    "guestDesc": "登录后查看经营账本：这 7 天派了多少活、成功率、消耗智汇值与 Token，以及每位智能体的产出。",
     "guestAction": "登录查看账本"
   },
   "masterPersona": {
