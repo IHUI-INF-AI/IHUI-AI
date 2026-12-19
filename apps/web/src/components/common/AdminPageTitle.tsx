@@ -14,14 +14,20 @@ import { cn } from '@/lib/utils'
  * 右侧动作与副标题仍由 AdminPageHeader / 页面组合，避免把详情页、弹窗标题
  * 强行套进列表页骨架。
  */
+type AdminPageTitleProps = Omit<React.HTMLAttributes<HTMLHeadingElement>, 'title'> & {
+  /** 标题文字简写:与 children 二选一,始终渲染为可见标题,绝不落到原生 title 属性。 */
+  title?: React.ReactNode
+}
+
 export function AdminPageTitle({
   className,
   children,
+  title,
   ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) {
+}: AdminPageTitleProps) {
   return (
     <h1 className={cn('page-title', className)} {...props}>
-      {children}
+      {children ?? title}
     </h1>
   )
 }

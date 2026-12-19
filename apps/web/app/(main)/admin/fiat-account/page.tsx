@@ -192,7 +192,7 @@ export default function AdminFiatAccountPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageTitle title="真钱账户运营台" />
+      <AdminPageTitle>真钱账户运营台</AdminPageTitle>
       <p className="text-label text-muted-foreground">
         查看真钱账户总览、充值订单、账户流水，审核提现并支持人工调整收益/赠金/本金。
       </p>
