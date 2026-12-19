@@ -30,6 +30,7 @@ import type { FileNode } from '@ihui/types'
 
 import type { DispatchPreset } from '@/components/ai/dispatch-subagent-dialog'
 import { cn } from '@/lib/utils'
+import { normalizePath } from '@/lib/normalize-path'
 import { EXT_LANG, useIDEWorkspace } from '@/stores/ide-workspace'
 import { TapTarget, Button } from '@ihui/ui-react'
 
@@ -47,10 +48,6 @@ const SEVERITY_STYLES: Record<(typeof SEVERITY_ORDER)[number], string> = {
 }
 
 /** 路径比较统一成正斜杠(与 file-chips / turn-changes-card 同口径)。 */
-function normalizePath(p: string): string {
-  return p.replace(/\\/g, '/').trim()
-}
-
 function basename(p: string): string {
   const normalized = normalizePath(p)
   const slash = normalized.lastIndexOf('/')

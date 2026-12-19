@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { Loader2, ChevronRight } from 'lucide-react'
 import { Badge, cn } from '@ihui/ui-react'
+import { truncateText } from '@ihui/shared/utils/truncate'
 import type { AgentSession } from '@/hooks/use-agent-runtime'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
@@ -38,10 +39,6 @@ const STATUS_STYLE: Record<string, { label: string; className: string }> = {
   stopped: { label: '已停止', className: 'border-transparent bg-muted text-muted-foreground' },
 }
 
-function truncate(id: string, len = 8): string {
-  return id.length <= len ? id : `${id.slice(0, len)}...`
-}
-
 function TreeNode({ node, depth }: { node: AgentSession; depth: number }) {
   const [expanded, setExpanded] = React.useState(true)
   const hasChildren = !!node.children && node.children.length > 0
@@ -67,7 +64,7 @@ function TreeNode({ node, depth }: { node: AgentSession; depth: number }) {
         ) : (
           <span className="w-3 shrink-0" />
         )}
-        <span className="min-w-0 flex-1 truncate font-mono text-label">{truncate(node.id)}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-label">{truncateText(node.id, 8, { ellipsis: '...' })}</span>
         <Badge
           variant="outline"
           className={cn('ml-auto px-1.5 py-0 text-size-badge', style.className)}

@@ -22,26 +22,9 @@ import {
   stopSuperAgentTicket,
 } from '@ihui/api-client'
 import type { SuperAgentTicketLease, SuperAgentWorkerAssignment } from '@ihui/api-client'
+import { classifyReadFailure } from '@/lib/read-failure'
 
 export const SUPER_AGENT_PANEL_POLL_MS = 15_000
-
-type SuperAgentReadFailure =
-  | { kind: 'auth'; status: 401 | 403; message: string }
-  | { kind: 'read'; status?: number; message: string }
-
-/** 只按结构读 HTTP status，不按 message 文本分支（ApiError 的 status 是跨端判据）。 */
-function httpStatus(error: unknown): number | undefined {
-  if (typeof error !== 'object' || error === null || !('status' in error)) return undefined
-  const status = (error as { status?: unknown }).status
-  return typeof status === 'number' ? status : undefined
-}
-
-function classifyReadFailure(error: unknown): SuperAgentReadFailure {
-  const status = httpStatus(error)
-  const message = error instanceof Error ? error.message : String(error)
-  if (status === 401 || status === 403) return { kind: 'auth', status, message }
-  return { kind: 'read', ...(status !== undefined ? { status } : {}), message }
-}
 
 export function useSuperAgentPanel() {
   const query = useQuery({

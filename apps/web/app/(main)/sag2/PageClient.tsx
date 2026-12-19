@@ -37,6 +37,7 @@ import {
 } from '@/api/sag2-lexical'
 import { Highlighted } from '@/components/search/highlighted'
 import { Tooltip } from '@/components/feedback'
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 
 type Mode = 'quick' | 'deep'
 
@@ -60,10 +61,6 @@ const EXT_PRESETS: Record<ExtFilter, string[] | undefined> = {
   all: undefined,
   text: ['.md', '.txt', '.rst', '.log'],
   office: ['.pdf', '.docx', '.xlsx', '.epub', '.html'],
-}
-
-function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
 }
 
 export default function PageClient({

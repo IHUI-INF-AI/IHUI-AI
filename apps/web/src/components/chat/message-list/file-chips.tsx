@@ -9,6 +9,7 @@ import { FileText, FilePen, Edit3 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { computeFileChanges } from '@ihui/shared/chat'
 import { fileExtOf } from '@ihui/shared/utils'
+import { normalizePath } from '@/lib/normalize-path'
 import type { ToolCall } from '@/stores/chat'
 import { useIDEWorkspace, EXT_LANG } from '@/stores/ide-workspace'
 import type { FileNode } from '@ihui/types'
@@ -17,10 +18,6 @@ import { StreamDelta } from '@/components/chat/stream/stream-ui'
 import { Button } from '@ihui/ui-react'
 
 /** 路径键统一成正斜杠,保证 computeFileChanges 与工具入参两边能对上 */
-function normalizePath(p: string): string {
-  return p.replace(/\\/g, '/').trim()
-}
-
 // 文件引用类工具白名单(读 + 写/改)。口径与 tool-call-card.tsx 对齐:
 // DIFF_TOOL_NAMES=['edit_file','write_file'] + MessageItem FILE_MODIFY_TOOLS
 // + 任务描述的 read_file/apply_diff/patch/replace_in_file。

@@ -16,6 +16,7 @@ import {
   TapTarget,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { truncateText } from '@ihui/shared/utils/truncate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -62,10 +63,6 @@ const timeFmt = new Intl.DateTimeFormat('zh-CN', {
   minute: '2-digit',
   second: '2-digit',
 })
-
-function truncate(id: string, len = 8): string {
-  return id.length <= len ? id : `${id.slice(0, len)}...`
-}
 
 export function AgentSessionList({ agentId }: Props) {
   const [sessions, setSessions] = React.useState<Session[]>([])
@@ -179,7 +176,7 @@ export function AgentSessionList({ agentId }: Props) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 flex-1 truncate font-mono text-label">
-                      {truncate(s.id)}
+                      {truncateText(s.id, 8, { ellipsis: '...' })}
                     </span>
                     <span
                       className={cn(
@@ -210,7 +207,7 @@ export function AgentSessionList({ agentId }: Props) {
             <DialogTitle>会话详情</DialogTitle>
             <DialogDescription>
               {activeSession
-                ? `${truncate(activeSession.id, 16)} · ${dateFmt.format(new Date(activeSession.startedAt))}`
+                ? `${truncateText(activeSession.id, 16, { ellipsis: '...' })} · ${dateFmt.format(new Date(activeSession.startedAt))}`
                 : ''}
             </DialogDescription>
           </DialogHeader>

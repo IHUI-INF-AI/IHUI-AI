@@ -87,7 +87,7 @@ import {
   isAIQuestionAnswered,
   isChatMessage,
 } from '@/hooks/use-websocket'
-import { ChatStreamPanel, type ChatStreamPanelProps } from '@/components/chat/chat-stream-panel'
+import { ConversationStreamHost } from '@/components/ai/chat-stream-host'
 import { MessageInput } from '@/components/chat/message-input'
 import { SessionUsageBadge } from '@/components/chat/session-usage-badge'
 // D28 补齐层(2026-10-03):导入会话的来源标识 + 「用场景分析」入口。
@@ -191,7 +191,7 @@ import { ChatPaneBody } from '@/components/ai/chat-pane-body'
 import { InlineQuestionCard } from '@/components/ai/inline-question-card'
 // 2026-12-04 修(报告 P1-28):空态给「最近对话」,不再只有 5 个固定提示
 import { RecentConversations } from '@/components/ai/recent-conversations'
-import { ChatPaneProvider, usePaneChatStore } from '@/stores/chat-pane-context'
+import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import { usePaneSplitStore, rehydratePaneSplitLayout } from '@/stores/pane-split'
 import {
   ROOT_PANE_ID,
@@ -424,20 +424,6 @@ function selectRootConversationModel(state: { messages: ChatMessage[] }): string
     if (declared && declared !== 'auto') return declared
   }
   return ''
-}
-
-/**
- * 对话流宿主(性能 2026-12-17 对标 Chrome):
- * 单独订阅 messages / isStreaming,流式每来一个 token 只重渲染这一层及其下方,
- * 不再把 4200+ 行的 AISidePanel 根整树拖下水(历史 122 状态/几十个 effect 全部重跑)。
- */
-type RootConversationStreamProps = Omit<ChatStreamPanelProps, 'messages' | 'isStreaming'>
-
-function RootConversationStream(props: RootConversationStreamProps) {
-  const chatStore = usePaneChatStore()
-  const messages = chatStore((s) => s.messages)
-  const isStreaming = chatStore((s) => s.isStreaming)
-  return <ChatStreamPanel {...props} messages={messages} isStreaming={isStreaming} />
 }
 
 /**
@@ -3374,7 +3360,7 @@ export function AISidePanel() {
    * 的标记(= 同一会话的双视图);要不要把拆分语义改成真分叉(岔开出一个新会话)属产品定档,不是缺接口。
    */
   const d73ConversationBody = (_paneConversationId: string | null, inPane: boolean) => (
-    <RootConversationStream
+    <ConversationStreamHost
       className={cn('overflow-hidden', inPane ? 'h-full' : 'flex-1')}
       contentClassName="relative"
       flowCanvas={!canvasOpen}
