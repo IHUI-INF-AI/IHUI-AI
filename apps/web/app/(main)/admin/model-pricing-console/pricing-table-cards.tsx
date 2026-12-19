@@ -1,7 +1,6 @@
 // 模型定价控制台：快速改价表与调价历史卡片(2026-12-19 页面治理：自 page.tsx 拆出)
 'use client'
 
-import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 
 import {
@@ -267,7 +266,7 @@ export function AuditHistoryCard({
 }) {
   const auditModel = model
   const audits = { isLoading: loading, data: { items } }
-  const setAuditModel = onClose
+  const setAuditModel = (_value: null) => onClose()
 
   return (
         <Card>
