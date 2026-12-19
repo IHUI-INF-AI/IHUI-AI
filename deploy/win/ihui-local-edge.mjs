@@ -327,6 +327,16 @@ function loadJsBundleManifest() {
     // 都会拿到无效脚本。只有 manifest 核心块里存在 turbopack 运行时才启用桩；webpack 构建一律原样走静态缓存/上游。
     const hasTurbopackRuntime = manifest.coreChunks.some((u) => typeof u === 'string' && /\/turbopack-[^/]+\.js$/.test(u))
     jsBundleCoreChunks = hasTurbopackRuntime ? new Set(manifest.coreChunks.filter((u) => typeof u === 'string')) : null
+    // 第八轮：动态详情模板正则（/news/[id]、/tags/[slug] 等）启动时编译一次；
+    // manifest.routes 里仍保存模板键对应的合并包，精确路由优先，不会抢静态页。
+    manifest.patternResolvers = Array.isArray(manifest.patterns)
+      ? manifest.patterns
+          .map((p) => {
+            if (!p || typeof p.key !== 'string' || typeof p.regex !== 'string' || !manifest.routes[p.key]) return null
+            try { return { key: p.key, regex: new RegExp(p.regex) } } catch { return null }
+          })
+          .filter(Boolean)
+      : []
     return manifest
   } catch (err) {
     if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} js bundles disabled: ${err.message}`)
@@ -414,23 +424,39 @@ function rewriteBundleScriptsHtml(raw, routePath) {
 // 只把首屏 <script src=/_next/static/chunks/*.js> 换成 head → 本页 extra → tail 三个合并包
 // （HTML 其余字节原样保留，不动词库/flight/字体），再由边缘按客户端 Accept-Encoding 压缩下发。
 // 脚本集合与 manifest 清单对不上（例如登录态额外注入 chunk）时原样回退上游内容，不会把页面改坏。
+function resolveBundleRouteKey(pathname) {
+  if (!jsBundleManifest || !jsBundleManifest.routes) return null
+  if (Object.prototype.hasOwnProperty.call(jsBundleManifest.routes, pathname)) return pathname
+  const resolvers = jsBundleManifest.patternResolvers
+  if (Array.isArray(resolvers)) {
+    for (const item of resolvers) {
+      if (item && item.regex && item.regex.test(pathname)) return item.key
+    }
+  }
+  return null
+}
+
 function dynamicBundleRoutePath(req) {
   if (!jsBundleManifest || !jsBundleManifest.routes) return null
   if (req.method !== 'GET') return null
   if (req.headers.authorization || req.headers.rsc || req.headers['next-router-state-tree'] ||
       req.headers['next-router-prefetch'] || req.headers.purpose) return null
   const pathname = String(req.url || '').split('?')[0]
-  const route = jsBundleManifest.routes[pathname]
+  const key = resolveBundleRouteKey(pathname)
+  if (!key) return null
+  const route = jsBundleManifest.routes[key]
   if (!route || !route.head || !route.tail) return null
-  return pathname
+  return { pathname, key }
 }
 
-function serveDynamicBundleHtml(req, res, started, routePath) {
+function serveDynamicBundleHtml(req, res, started, match) {
+  const routePath = match.pathname
+  const bundleKey = match.key
   const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
   // 第十轮：路由 JS/CSS 与字体子集在回源 HTML 到达前就能确定，先发 103 Early Hints 让浏览器
   // 立刻开始拉 head/extra/tail 合并包与 PublicFull 字体，无需等上游 SSR + 边缘压缩完成。
   try {
-    const route = jsBundleManifest && jsBundleManifest.routes && jsBundleManifest.routes[routePath]
+    const route = jsBundleManifest && jsBundleManifest.routes && jsBundleManifest.routes[bundleKey]
     if (route && route.head && route.tail && typeof res.writeEarlyHints === 'function' && !res.headersSent) {
       const links = []
       for (const name of [route.head, route.extra, route.tail].filter(Boolean)) {
@@ -476,13 +502,13 @@ function serveDynamicBundleHtml(req, res, started, routePath) {
         const compressible = status === 200 && /^text\/html/i.test(ct) && !outHeaders['content-encoding']
         let rewrote = false
         if (compressible) {
-          body = shrinkAppPageMessagesHtml(body, routePath)
-          const next = rewriteBundleScriptsHtml(body, routePath)
+          body = shrinkAppPageMessagesHtml(body, bundleKey)
+          const next = rewriteBundleScriptsHtml(body, bundleKey)
           if (next !== body) { body = next; rewrote = true }
-          const fonted = rewritePublicFontsHtml(body, routePath, '')
+          const fonted = rewritePublicFontsHtml(body, bundleKey, '')
           if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
-          if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, routePath, body.toString('utf8'), '')
-          appendBundleLinkHeader(outHeaders, routePath, body.toString('utf8'))
+          if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
+          appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
         }
         delete outHeaders.etag
         delete outHeaders['content-length']
