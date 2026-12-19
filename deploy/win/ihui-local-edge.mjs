@@ -444,6 +444,7 @@ function serveDynamicBundleHtml(req, res, started, routePath) {
         const compressible = status === 200 && /^text\/html/i.test(ct) && !outHeaders['content-encoding']
         let rewrote = false
         if (compressible) {
+          body = shrinkAppPageMessagesHtml(body, routePath)
           const next = rewriteBundleScriptsHtml(body, routePath)
           if (next !== body) { body = next; rewrote = true }
         }
@@ -2089,6 +2090,43 @@ function renderPublicSelfMediaShellHtml(raw, routePath, locale) {
 function shrinkPublicPageMessagesHtml(raw, routePath, locale) {
   const trimmed = rewriteInitialMessagesHtml(raw, (orig) => injectPublicSelfMedia(publicPagePickedMessages(orig, routePath, locale), routePath, locale))
   return renderPublicSelfMediaShellHtml(trimmed, routePath, locale)
+}
+
+// 登录后应用页首帧词库裁剪：CORE 切片把 shared 全量 187 个命名空间塞进 RSC
+// （/chat 原始 initialMessages 约 490KB），其中 admin/publish/developer 等与当前页首屏无关。
+// 命名空间白名单由 build-app-i18n-keys.mjs 按公开页实测全局壳 + 路由命名空间表 + 页面静态 import 闭包生成；
+// 未列入的命名空间若后续交互取到，客户端 /i18n-messages?ns= 缺词定向补丁仍会自愈。
+const APP_I18N_KEYS_FILE = 'app-keys.json'
+let appI18nKeys = null
+let appI18nKeysLoaded = false
+
+function loadAppI18nKeys() {
+  if (appI18nKeysLoaded) return appI18nKeys
+  appI18nKeysLoaded = true
+  try {
+    const parsed = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, APP_I18N_KEYS_FILE), 'utf8'))
+    if (parsed && parsed.routes && typeof parsed.routes === 'object') appI18nKeys = parsed
+  } catch {}
+  return appI18nKeys
+}
+
+function appPagePickedMessages(orig, routePath) {
+  const config = loadAppI18nKeys()
+  if (!config) return null
+  const allowedList = config.routes[routePath]
+  if (!Array.isArray(allowedList) || allowedList.length === 0) return null
+  const allowed = new Set(allowedList)
+  const picked = {}
+  for (const ns of Object.keys(orig)) {
+    if (allowed.has(ns)) picked[ns] = orig[ns]
+  }
+  if (Object.keys(picked).length === 0) return null
+  return injectChatTemplateAliases(picked, orig)
+}
+
+function shrinkAppPageMessagesHtml(raw, routePath) {
+  const trimmed = rewriteInitialMessagesHtml(raw, (orig) => appPagePickedMessages(orig, routePath) || orig)
+  return trimmed.length < raw.length ? trimmed : raw
 }
 
 function requestLoginEntry(url, headers) {
