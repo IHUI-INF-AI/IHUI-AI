@@ -176,6 +176,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: rnRadiusFor.chip,
     borderWidth: STROKE_WIDTH.base,
+    borderColor: rnCssLight.lineContainerStrong,
   },
   arrowTileGold: {
     backgroundColor: rnCssLight.black10,

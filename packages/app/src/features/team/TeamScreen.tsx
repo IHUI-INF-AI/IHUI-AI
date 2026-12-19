@@ -561,6 +561,7 @@ function TreeNodeRow({
             size="icon-3xs"
             onPress={() => onToggle(node.id)}
             hitSlop={8}
+            accessibilityLabel={expanded ? t('learnMap.collapse') : t('learnMap.expand')}
             accessibilityHint={t('distribution.treeCollapseHint')}
             style={styles.treeArrow}
           >

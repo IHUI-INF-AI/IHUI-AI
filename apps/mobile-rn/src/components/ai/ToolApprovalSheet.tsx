@@ -682,7 +682,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.hairline,
   },
   // 输入控件档 = rnRadiusFor.control;常态描边取 border.light(墨档只允许出现在聚焦态,
   // 而聚焦态由 @ihui/rn-app 的 TextField 内部给出,端内不再手写第二份聚焦状态)

@@ -107,6 +107,7 @@ export function MasterTierPicker({
     styles.trigger,
     {
       backgroundColor: triggerHovered && !blocked ? palette.masterSoft : palette.masterSurface,
+      borderWidth: SPEC.trigger.borderWidth,
       borderColor: triggerFocused ? tk.line.focus : tk.line.divider,
       opacity: blocked ? 0.5 : 1,
     },
@@ -179,6 +180,7 @@ export function MasterTierPicker({
                 bottom: panelBottom,
                 opacity: anchor ? 1 : 0,
                 backgroundColor: palette.masterSurface,
+                borderWidth: SPEC.panel.borderWidth,
                 borderColor: tk.line.divider,
                 boxShadow: SPEC.panel.shadow,
               },
@@ -209,6 +211,7 @@ export function MasterTierPicker({
                           : active
                             ? palette.masterGoldSoft
                             : palette.masterSurface,
+                        borderWidth: SPEC.option.borderWidth,
                         borderColor: active ? tk.line.selected : tk.line.divider,
                       },
                     ]}
@@ -248,7 +251,6 @@ const styles = StyleSheet.create({
     gap: SPEC.trigger.gap,
     paddingHorizontal: SPEC.trigger.padX,
     borderRadius: SPEC.trigger.radius,
-    borderWidth: SPEC.trigger.borderWidth,
   },
   triggerText: {
     fontSize: SPEC.trigger.fontSize,
@@ -264,7 +266,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: SPEC.panel.width,
     borderRadius: SPEC.panel.radius,
-    borderWidth: SPEC.panel.borderWidth,
     padding: SPEC.panel.pad,
   },
   panelHint: {
@@ -281,7 +282,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPEC.option.padX,
     paddingVertical: SPEC.option.padY,
     borderRadius: SPEC.option.radius,
-    borderWidth: SPEC.option.borderWidth,
   },
   optionTitleRow: {
     flexDirection: 'row',

@@ -391,6 +391,7 @@ function makeStyles(tk: AppTokens) {
       marginTop: -rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.tiny,
       borderWidth: STROKE_WIDTH.emphasis,
+      borderColor: tk.line.containerStrong,
     },
   })
 }

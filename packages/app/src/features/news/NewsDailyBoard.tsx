@@ -5,7 +5,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, buttonForeground, cardSurface, openExternal, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, cardSurface, openExternal, OptionChip, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import {
   NEWS_REPORT_KIND_LABELS,
@@ -73,6 +73,20 @@ export function NewsDailyBoard({
   const report = data.report
   const archive = data.archive ?? []
 
+  const kindChipPalette = useMemo(
+    () => ({
+      activeBg: tk.surface.card,
+      activeBorder: tk.line.divider,
+      activeText: tk.text.primary,
+      activeWeight: FONT_WEIGHTS.semibold,
+      inactiveBg: tk.surface.muted,
+      inactiveBorder: tk.line.divider,
+      inactiveText: tk.text.secondary,
+      inactiveWeight: FONT_WEIGHTS.regular,
+    }),
+    [tk],
+  )
+
   const handleCopy = async () => {
     if (!report || !onCopyReport) return
     const ok = await onCopyReport(newsReportToMarkdown(report))
@@ -88,19 +102,22 @@ export function NewsDailyBoard({
         {KINDS.map((item) => {
           const active = kind === item
           return (
-            <Tappable
+            <OptionChip
               key={item}
+              selected={active}
+              role="tab"
+              variant="soft"
+              bordered={false}
               onPress={() => {
                 setKind(item)
                 setPeriod(undefined)
                 setCopied(false)
               }}
-              style={[styles.kindTab, active ? styles.kindTabActive : null]}
-            >
-              <Text style={[styles.kindText, active ? styles.kindTextActive : null]}>
-                {NEWS_REPORT_KIND_LABELS[item]}
-              </Text>
-            </Tappable>
+              label={NEWS_REPORT_KIND_LABELS[item]}
+              style={styles.kindChip}
+              textStyle={styles.kindChipText}
+              palette={kindChipPalette}
+            />
           )
         })}
       </View>
@@ -121,32 +138,38 @@ export function NewsDailyBoard({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.archiveRow}
         >
-          <Tappable
+          <OptionChip
+            selected={!period}
+            role="radio"
+            variant="soft"
+            bordered={false}
             onPress={() => {
               setPeriod(undefined)
               setCopied(false)
             }}
-            style={[styles.periodChip, !period ? styles.periodChipActive : null]}
-          >
-            <Text style={[styles.periodText, !period ? styles.periodTextActive : null]}>
-              {t('newsDesk.latestReport')}
-            </Text>
-          </Tappable>
+            label={t('newsDesk.latestReport')}
+            style={styles.periodChip}
+            textStyle={styles.periodChipText}
+            palette={kindChipPalette}
+          />
           {archive.map((entry) => {
             const active = period === entry.period
             return (
-              <Tappable
+              <OptionChip
                 key={entry.reportKey || entry.period}
+                selected={active}
+                role="radio"
+                variant="soft"
+                bordered={false}
                 onPress={() => {
                   setPeriod(entry.period)
                   setCopied(false)
                 }}
-                style={[styles.periodChip, active ? styles.periodChipActive : null]}
-              >
-                <Text style={[styles.periodText, active ? styles.periodTextActive : null]}>
-                  {entry.period}
-                </Text>
-              </Tappable>
+                label={entry.period}
+                style={styles.periodChip}
+                textStyle={styles.periodChipText}
+                palette={kindChipPalette}
+              />
             )
           })}
         </ScrollView>
@@ -231,23 +254,14 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    kindTab: {
+    kindChip: {
       flex: 1,
-      alignItems: 'center',
+      justifyContent: 'center',
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
     },
-    kindTabActive: {
-      backgroundColor: tk.surface.card,
-    },
-    kindText: {
+    kindChipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    kindTextActive: {
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     toolbar: {
       flexDirection: 'row',
@@ -275,20 +289,10 @@ function createStyles(tk: AppThemeTokens) {
     periodChip: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
     },
-    periodChipActive: {
-      backgroundColor: tk.surface.card,
-    },
-    periodText: {
+    periodChipText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    periodTextActive: {
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     stateText: {
       fontSize: rnType.label.size,

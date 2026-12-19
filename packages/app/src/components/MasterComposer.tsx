@@ -359,6 +359,7 @@ export function MasterComposer({
   const rootStyle: StyleProp<ViewStyle> = [
     styles.shell,
     {
+      borderWidth: SPEC.shell.borderWidth,
       borderColor: voiceUiActive ? tk.line.containerStrong : tk.line.container,
       backgroundColor: voiceUiActive ? tk.surface.muted : tk.surface.card,
     },
@@ -563,7 +564,11 @@ export function MasterComposer({
                 pointerEvents="none"
                 style={[
                   styles.expandHandle,
-                  { borderColor: tk.line.container, backgroundColor: tk.surface.card },
+                  {
+                    borderWidth: SPEC.handle.borderWidth,
+                    borderColor: tk.line.container,
+                    backgroundColor: tk.surface.card,
+                  },
                 ]}
               />
             </View>

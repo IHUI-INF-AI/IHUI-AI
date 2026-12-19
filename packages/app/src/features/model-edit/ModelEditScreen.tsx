@@ -456,7 +456,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
     },
     chipDisabled: { opacity: 0.55 },
     chipText: {

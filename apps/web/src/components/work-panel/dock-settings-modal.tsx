@@ -192,10 +192,10 @@ export function DockSettingsModal({
               </InputShell>
               <Button
                 type="button"
-                size="2xs"
+                size="sm"
                 variant="tertiary"
                 onClick={() => void handlePickDir()}
-                className="h-8 shrink-0 gap-1"
+                className="shrink-0 gap-1"
               >
                 <FolderOpen className="h-3.5 w-3.5" />
                 {t('settingsChooseFolder')}

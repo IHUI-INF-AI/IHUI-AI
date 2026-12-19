@@ -52,6 +52,9 @@ export const REPO = path.resolve(HERE, '..')
 
 const ROOTS = ['apps/web', 'packages/ui-react/src', 'packages/app/src']
 const NAME_ATTRS = new Set(['aria-label', 'aria-labelledby', 'title'])
+// RN 共享屏走 accessibilityLabel；Web 的 aria-* / title 不会自动替代 RN 无障碍名。
+const RN_NAME_ATTRS = new Set(['accessibilityLabel'])
+const isRnSharedPath = (rel) => rel.replace(/\\/g, '/').startsWith('packages/app/src/')
 const TIP_TAGS = new Set(['Tooltip', 'TooltipTrigger'])
 const EXCLUDE_RE = [/(^|\/)__tests__\//, /\.test\.tsx?$/, /\.d\.ts$/]
 
@@ -77,7 +80,8 @@ export function violationsInSource(rel, src) {
         const sizeAttr = attrs.find((a) => attrName(a) === 'size')
         const size = sizeAttr && sizeAttr.initializer ? sizeAttr.initializer.getText(sf).replace(/^["']|["']$/g, '') : ''
         if (size.startsWith('icon')) {
-          const hasName = attrs.some((a) => NAME_ATTRS.has(attrName(a)))
+          const nameAttrs = isRnSharedPath(rel) ? new Set([...NAME_ATTRS, ...RN_NAME_ATTRS]) : NAME_ATTRS
+          const hasName = attrs.some((a) => nameAttrs.has(attrName(a)))
           let inTip = false
           let cur = node.parent
           for (let i = 0; cur && i < 24; i++) {
@@ -107,7 +111,7 @@ function walkTsx(dir, out) {
     const f = path.join(dir, e)
     let st
     try { st = statSync(f) } catch { continue }
-    if (st.isDirectory()) { if (e !== '__tests__' && !e.startsWith('.')) walkTsx(f, out) }
+    if (st.isDirectory()) { if (e !== '__tests__' && e !== 'node_modules' && !e.startsWith('.')) walkTsx(f, out) }
     else if (e.endsWith('.tsx')) out.push(f)
   }
 }
@@ -180,7 +184,9 @@ function selfTest() {
   t('⑬ 棘轮:存量 2 / 锚点 2 → 不红', applyRatchet(new Map([['a.tsx', 2]]), { 'a.tsx': 2 }).length === 0)
   t('⑭ 棘轮:存量 3 / 锚点 2 → 红', applyRatchet(new Map([['a.tsx', 3]]), { 'a.tsx': 2 }).length === 1)
   t('⑮ 棘轮:新文件 1 / 无锚点 → 红', applyRatchet(new Map([['new.tsx', 1]]), {}).length === 1)
-  console.log(process.exitCode ? '\nSELF_TEST=FAIL' : '\nSELF_TEST=PASS (15 cases)')
+  t('⑯ RN 共享屏 accessibilityLabel → 0', violationsInSource('packages/app/src/x.tsx', '<Button size="icon" accessibilityLabel="关闭"><X /></Button>').length === 0)
+  t('⑰ Web 不接受 accessibilityLabel 冒充 aria-label → 1', V('<Button size="icon" accessibilityLabel="关闭"><X /></Button>').length === 1)
+  console.log(process.exitCode ? '\nSELF_TEST=FAIL' : '\nSELF_TEST=PASS (17 cases)')
 }
 
 function main() {

@@ -53,10 +53,10 @@ export function NewsHeader({
           <Button
             type="button"
             variant="tertiary"
-            size="sm"
+            size="default"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="h-9 gap-1.5 rounded-xl"
+            className="gap-1.5 rounded-xl"
           >
             <RefreshCw className={'h-3.5 w-3.5' + (isRefreshing ? ' animate-spin' : '')} />
             {tf('refresh')}

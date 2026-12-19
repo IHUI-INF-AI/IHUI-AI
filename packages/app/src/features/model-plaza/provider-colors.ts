@@ -12,6 +12,7 @@
  *
  * 缺省由调用方回退 baseTokens.gray['400'],这里只登记可确认的厂商 id。
  */
+import { rnCssLight } from '@ihui/design-tokens'
 
 export const PROVIDER_BRAND_COLORS: Readonly<Record<string, string>> = Object.freeze({
   openai: '#10A37F',
@@ -23,4 +24,4 @@ export const PROVIDER_BRAND_COLORS: Readonly<Record<string, string>> = Object.fr
 })
 
 /** 厂商品牌色块上的首字母固定用白色，不随明暗主题翻转。 */
-export const PROVIDER_ICON_FOREGROUND = '#FFFFFF'
+export const PROVIDER_ICON_FOREGROUND = rnCssLight.white98
