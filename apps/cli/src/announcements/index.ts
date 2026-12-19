@@ -15,6 +15,7 @@
  * Feature flag:settings.announcements.enabled 默认 false,启用后 REPL 启动时拉取并显示未读公告。
  */
 
+import { errorCodeOrUnknown as announcementReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -157,13 +158,6 @@ export async function fetchAnnouncements(
   } finally {
     clearTimeout(timer);
   }
-}
-
-function announcementReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 /** 读取本地缓存。文件不存在或已过期返回 null。损坏不能当成没有,否则下一轮会整份覆盖。 */

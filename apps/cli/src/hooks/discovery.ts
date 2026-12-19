@@ -12,6 +12,7 @@
  * 平台独占:仅 cli(W3-4 Hooks 自动发现,遵循统一工程规范)。
  * 与 commands/hooks-auto.ts(沙箱执行 + 热重载)互补:本模块只做发现 + 启停状态管理。
  */
+import { errorCodeOrUnknown as hookStateReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -147,13 +148,6 @@ export function getHooksDirs(workspacePath = process.cwd()): HooksDirs {
     cli: path.join(workspacePath, '.ihui-agent', 'hooks'),
     user: path.join(os.homedir(), '.ihui-agent', 'hooks'),
   };
-}
-
-function hookStateReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 export class HooksDiscovery {

@@ -20,17 +20,10 @@
  *   建议后续动作输出,不自动执行(与端口清理的显式授权同思路)。
  */
 
+import { errorCodeOf as errnoOf } from '@ihui/shared/utils/error-code'
 import { createHash } from 'node:crypto'
 import { readdir, readFile, writeFile, mkdir, rm, stat } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-
-function errnoOf(error: unknown): string | undefined {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code?: unknown }).code
-    if (typeof code === 'string') return code
-  }
-  return undefined
-}
 
 /** ENOENT/ENOTDIR 才是真的没有。其它读失败不能拿来覆盖或删除。 */
 async function classifyWorkspacePath(

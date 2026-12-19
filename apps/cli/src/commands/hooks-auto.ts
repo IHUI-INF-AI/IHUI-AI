@@ -29,6 +29,7 @@
  * 无 frontmatter 时:按文件名前缀推断 type(如 pre_tool-*.js → pre_tool),priority 默认 50。
  */
 
+import { errorCodeOrUnknown as trustReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -140,13 +141,6 @@ export function loadTrustedWorkspaces(): Set<string> {
   const raw = JSON.parse(text) as { trusted?: string[] } | null;
   if (!raw || typeof raw !== 'object') throw new Error(`信任清单格式非法: ${file}`);
   return new Set(Array.isArray(raw.trusted) ? raw.trusted.map((x) => path.resolve(x)) : []);
-}
-
-function trustReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 /** 准备写入用的信任集。文件不存在可以新建。读不到不能覆盖成只剩新的工作区。 */

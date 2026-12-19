@@ -18,6 +18,7 @@
  * ① upsertWebhookSource 登记来源 ② recordWebhookEvent 落账 ③ registerTriggerSourcePort
  * 挂上 createWebhookReplayPort —— 泵下一拍自然进食，泵与账本零改造。
  */
+import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -60,12 +61,6 @@ function ledgerPath(): string {
     (process.env.IHUI_SUPER_AGENT_WEBHOOK_LEDGER_PATH ?? '').trim() ||
     join(process.cwd(), '.ihui-agent', 'tmp', 'super-agent-webhook-ledger.json')
   )
-}
-
-function nodeErrorCode(err: unknown): string | undefined {
-  if (!err || typeof err !== 'object' || !('code' in err)) return undefined
-  const code = (err as { code: unknown }).code
-  return typeof code === 'string' ? code : undefined
 }
 
 let state: LedgerFileShape | null = null

@@ -17,6 +17,7 @@
  * 持久化路径: <workspacePath>/.ihui-agent/specs/<scopeHash>.md + history/<timestamp>-<scopeHash>.md
  */
 
+import { errorCodeOf as readFailureCode } from '@ihui/shared/utils/error-code'
 import type { FastifyRequest } from 'fastify'
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
@@ -54,14 +55,6 @@ function assertSafeSpecSegment(value: string, label: string): string {
     throw new Error(`${label}只能包含字母、数字、下划线与横线: ${value}`)
   }
   return value
-}
-
-function readFailureCode(error: unknown): string | undefined {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code?: unknown }).code
-    if (typeof code === 'string') return code
-  }
-  return undefined
 }
 
 /** 文件确实没有返回 null。其它读失败抛出,调用方不得据此写成空文件。 */

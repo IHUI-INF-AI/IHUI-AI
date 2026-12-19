@@ -10,6 +10,7 @@
  *   - `rewindHistory`:支持 RewindMode(All/UserOnly/AssistantOnly)+ targetPromptIndex + force
  */
 
+import { errorCodeOrUnknown as sessionReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -56,13 +57,6 @@ export function getSessionsDir(): string {
  */
 function sessionFilePath(id: string): string {
   return segmentFilePathInside(getSessionsDir(), id, '.json', '会话文件');
-}
-
-function sessionReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 function ensureSessionsDir(): void {

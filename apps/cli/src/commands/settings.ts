@@ -12,6 +12,7 @@
  *   - 提供 loadSettings / getSettingsPath / saveSettingsTemplate 接口
  */
 
+import { errorCodeOrUnknown as settingsReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import { writePrivateFile } from '../lib/private-file.js';
 import * as path from 'node:path';
@@ -447,13 +448,6 @@ export type SettingsUpdateRead =
   | { state: 'missing' }
   | { state: 'corrupt' }
   | { state: 'ok'; settings: Settings };
-
-function settingsReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
-}
 
 /** 准备覆盖写入前先读配置。文件不存在是 missing。内容损坏是 corrupt。读失败不能覆盖。 */
 export function readSettingsObjectForUpdate(filePath: string): SettingsUpdateRead {

@@ -17,6 +17,7 @@
  *   - 重载/泛型的精确解析
  */
 
+import { errorCodeOrUnknown as fsErrorCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Tool, ToolResult } from './index.js';
@@ -74,13 +75,6 @@ interface ReferenceHit {
 }
 
 type CodeScan = { files: FileEntry[]; unreadDirs: string[] };
-
-function fsErrorCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
-}
 
 /** 递归扫描工作区。目录不存在可以跳过。读失败不能当成没有代码文件。 */
 function scanCodeFiles(workspacePath: string): CodeScan {

@@ -12,6 +12,7 @@
  * 基线存储在项目内 .ihui-agent/tmp/config-baseline.json(AGENTS.md §15 工作区卫生)。
  * 仅读取配置文件本身,绝不写入(.env / config.py / package.json / docker-compose.yml 只读)。
  */
+import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { ConfigDriftDetectResponse, ConfigDriftReport, ConfigFileType } from '@ihui/types'
@@ -52,14 +53,6 @@ async function sha256(text: string): Promise<string> {
   return Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
-}
-
-function nodeErrorCode(error: unknown): string | undefined {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code?: unknown }).code
-    if (typeof code === 'string') return code
-  }
-  return undefined
 }
 
 async function readBaseline(): Promise<BaselineStore> {

@@ -17,6 +17,7 @@
  * 超过上限就不再释放(否则只是把"永久丢弃"换成"永久重放"另一种无限循环)。
  */
 
+import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { AuditLogger } from './types.js'
@@ -49,12 +50,6 @@ interface LedgerFileShape {
    * 旧文件没有这一格 ⇒ loadFile 补空对象(不得因为"上一版文件长这样"就把有界重试判没)。
    */
   releases: Record<string, { count: number; lastReason: string; lastReleasedAt: string }>
-}
-
-function nodeErrorCode(err: unknown): string | undefined {
-  if (!err || typeof err !== 'object' || !('code' in err)) return undefined
-  const code = (err as { code: unknown }).code
-  return typeof code === 'string' ? code : undefined
 }
 
 function loadFile(path: string, audit?: AuditLogger): LedgerFileShape {

@@ -14,6 +14,7 @@
  * 实现"订阅自动 pull 升级":本地版本落后于 registry 最新版本时自动调用 install 拉取)。
  */
 
+import { errorCodeOrUnknown as readErrorCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -175,13 +176,6 @@ export class RegistryClient {
 
 function installsPath(): string {
   return path.join(os.homedir(), '.ihui', 'registry-installs.json');
-}
-
-function readErrorCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 /** 本地安装清单单条记录 */

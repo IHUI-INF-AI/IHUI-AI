@@ -55,6 +55,7 @@
  *   这些文案的正解位置是 t() + 语言包(动端内 i18n 文件,不在本票清单,已列为后续票)。
  */
 
+import { errorCodeOrUnknown } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
@@ -175,7 +176,7 @@ function gitMarkerState(dir: string, stat: (target: string) => fs.Stats): 'prese
     stat(path.join(dir, '.git'));
     return 'present';
   } catch (error) {
-    const code = fsErrorCode(error);
+    const code = errorCodeOrUnknown(error, { nonEmpty: true });
     if (code === 'ENOENT' || code === 'ENOTDIR') return 'absent';
     return 'unreadable';
   }
@@ -741,7 +742,7 @@ function readSkillFile(
   try {
     raw = read(fullPath);
   } catch (error) {
-    const code = fsErrorCode(error);
+    const code = errorCodeOrUnknown(error, { nonEmpty: true });
     if (code === 'ENOENT' || code === 'ENOTDIR') return null;
     onNotice(`[skills] file could not be read, so this is not "no such skill": ${fullPath} (${code})`);
     throw new SkillScanUnread(fullPath, code);
@@ -806,7 +807,7 @@ function readSkillFile(
     }
     return skill;
   } catch (error) {
-    onNotice(`[skills] file could not be read, so this is not "no such skill": ${fullPath} (${fsErrorCode(error)})`);
+    onNotice(`[skills] file could not be read, so this is not "no such skill": ${fullPath} (${errorCodeOrUnknown(error, { nonEmpty: true })})`);
     return null;
   }
 }
@@ -836,14 +837,6 @@ export type PathPresence =
   | { disposition: 'absent'; kind: 'absent' }
   | { disposition: 'unjudged'; kind: 'unreadable'; code: string };
 
-function fsErrorCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code?: unknown }).code;
-    if (typeof code === 'string' && code !== '') return code;
-  }
-  return 'unknown';
-}
-
 /**
  * 先看路径自己，不跟随重解析点去报告目标。
  * 链接目标不在，仍是链接，不是「文件没了」。
@@ -854,7 +847,7 @@ export function classifyPathPresence(p: string): PathPresence {
   try {
     linked = fs.lstatSync(p);
   } catch (error) {
-    const code = fsErrorCode(error);
+    const code = errorCodeOrUnknown(error, { nonEmpty: true });
     if (code === 'ENOENT' || code === 'ENOTDIR') return { disposition: 'absent', kind: 'absent' };
     return { disposition: 'unjudged', kind: 'unreadable', code };
   }
@@ -863,7 +856,7 @@ export function classifyPathPresence(p: string): PathPresence {
       fs.statSync(p);
       return { disposition: 'link', kind: 'link', dangling: false };
     } catch (error) {
-      const code = fsErrorCode(error);
+      const code = errorCodeOrUnknown(error, { nonEmpty: true });
       if (code === 'ENOENT' || code === 'ENOTDIR') return { disposition: 'link', kind: 'link', dangling: true };
       return { disposition: 'unjudged', kind: 'unreadable', code };
     }
@@ -926,7 +919,7 @@ function scanDir(
     const list = readDir ?? ((target: string) => fs.readdirSync(target, { withFileTypes: true }));
     entries = list(dir);
   } catch (error) {
-    const code = fsErrorCode(error);
+    const code = errorCodeOrUnknown(error, { nonEmpty: true });
     onNotice(`[skills] 目录读不到,不当成没有技能: ${dir} (${code})`);
     throw new SkillScanUnread(dir, code);
   }
