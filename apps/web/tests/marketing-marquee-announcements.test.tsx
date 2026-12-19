@@ -12,10 +12,30 @@ import * as React from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const liveMock = vi.hoisted(() => ({ current: null as { id: string; text: string }[] | null }))
+type MockTickerItem = {
+  id: string
+  text: string
+  kind?: 'update' | 'activity-live' | 'activity-soon' | 'notice' | 'warning' | 'maintenance'
+  href?: string
+  isNew?: boolean
+}
+
+const liveMock = vi.hoisted(() => ({ current: null as MockTickerItem[] | null }))
 
 vi.mock('@/hooks/use-announcements', () => ({
-  useAnnouncementMarqueeItems: () => liveMock.current,
+  useHomeTickerItems: () => liveMock.current,
+}))
+
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: { href: string; children: React.ReactNode } & Record<string, unknown>) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
 }))
 
 vi.mock('next-intl', () => ({
@@ -33,18 +53,36 @@ afterEach(() => {
   liveMock.current = null
 })
 
-describe('Marquee 公告栏读取后台公告', () => {
-  it('有已发布公告时显示公告标题,不再显示 i18n 静态兜底', () => {
+describe('Marquee 公告栏读取后台公告与活动', () => {
+  it('有动态数据时显示「上新」公告与活动徽标,并链接到各自详情页', () => {
     liveMock.current = [
-      { id: 'a1', text: '平台功能更新：跨端共享屏收编' },
-      { id: 'a2', text: '安全提醒：请勿在公开渠道分享账号密码' },
+      {
+        id: 'ann-a1',
+        text: '平台功能更新：跨端共享屏收编',
+        kind: 'update',
+        href: '/news/announcements/a1',
+        isNew: true,
+      },
+      {
+        id: 'act-x1',
+        text: '双旦充值活动',
+        kind: 'activity-live',
+        href: '/activities/double-festival',
+        isNew: false,
+      },
     ]
     render(<Marquee />)
     expect(screen.getAllByText('平台功能更新：跨端共享屏收编').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('双旦充值活动').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('marketing.marquee.kinds.update').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('marketing.marquee.kinds.activityLive').length).toBeGreaterThan(0)
     expect(screen.queryByText('静态兜底甲')).toBeNull()
+    const links = screen.getAllByRole('link')
+    expect(links.some((a) => a.getAttribute('href') === '/news/announcements/a1')).toBe(true)
+    expect(links.some((a) => a.getAttribute('href') === '/activities/double-festival')).toBe(true)
   })
 
-  it('无公告时回落 i18n 静态兜底', () => {
+  it('无公告/活动数据时才回落 i18n 静态兜底', () => {
     liveMock.current = null
     render(<Marquee />)
     expect(screen.getAllByText('静态兜底甲').length).toBeGreaterThan(0)

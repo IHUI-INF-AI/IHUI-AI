@@ -6,34 +6,35 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Announcement } from '@/lib/content'
+import { buildHomeTickerItems, type TickerActivity, type TickerItem } from '@/lib/home-ticker'
 
 /**
- * 公告自动更新(2026-12-19 修通接线)。
+ * 公告/活动实时播报数据源(2026-12-19 修通接线 + 升级「最新动态」播报条)。
  *
  * 根因:2026-10-24 写的 useAnnouncementMarqueeItems 没有任何调用方,Marquee 组件
  * 永远落到 i18n 静态文案(marketing.marquee.items),后台 /admin/announcements
  * 发布/下架公告后官网首页公告栏纹丝不动 —— "公告栏不会自动更新"的成因。
- * 统一由本文件取公开端点 GET /api/announcements(后端按 is_published +
- * published_at + expires_at 过滤,置顶在前、发布时间倒序):
- * - 官网首页跑马灯(Marquee)读 useAnnouncementMarqueeItems,后台发布后最迟
- *   REFETCH_INTERVAL_MS 自动跟随,不需要刷新页面;
+ * 统一由本文件取公开端点(后端按 is_published + published_at + expires_at 过滤):
+ * - 官网首页「最新动态」播报条(Marquee)读 useHomeTickerItems:合并后台公告、
+ *   后台活动(GET /api/activities),按 REFETCH_INTERVAL_MS 自动刷新 + 切回窗口立即刷新,
+ *   后台发布公告/活动/上新通知后无需刷新页面自动上条;
  * - 工作台首页公告条读 useLatestAnnouncement,按公告 id 记忆关闭态,新公告会重新出现。
  *
  * 按端定向(李总 2026-10-24 定案):全端统一这一个接口,web 端传 ?platform=web;
  * 登录用户由后端自动附带 isRead 标记(本 hook 不使用,只取标题)。
  */
 
-/** 跑马灯最多展示的公告条数(与 Marquee 视觉密度匹配) */
-const MARQUEE_LIMIT = 8
-
-/** 拉取间隔:公告自动更新的节流(公开端点,成本可忽略) */
-const REFETCH_INTERVAL_MS = 5 * 60 * 1000
+/** 拉取间隔:播报条自动更新的节流(公开端点,成本可忽略);从 5 分钟收紧到 60 秒 */
+const REFETCH_INTERVAL_MS = 60 * 1000
 
 /** web 端公告查询(按端定向,2026-10-24) */
 const WEB_ANNOUNCEMENTS_URL = '/api/announcements?platform=web'
+/** 公开活动列表(后端只返回 published;是否进行中/已结束由前端按当前时间算) */
+const WEB_ACTIVITIES_URL = '/api/activities'
 
 /** 同一份公开公告数据,跑马灯与工作台公告条共用一条缓存 */
 const WEB_ANNOUNCEMENTS_QUERY_KEY = ['announcements', 'web'] as const
+const WEB_ACTIVITIES_QUERY_KEY = ['activities', 'web-ticker'] as const
 
 function useWebAnnouncements() {
   return useQuery<Announcement[]>({
@@ -49,18 +50,32 @@ function useWebAnnouncements() {
   })
 }
 
-/** 跑马灯公告列表(置顶在前、发布时间倒序,最多 MARQUEE_LIMIT 条);无公告返回 null */
-export function useAnnouncementMarqueeItems(): { id: string; text: string }[] | null {
-  const { data } = useWebAnnouncements()
+function useWebActivities() {
+  return useQuery<TickerActivity[]>({
+    queryKey: WEB_ACTIVITIES_QUERY_KEY,
+    queryFn: async () => {
+      const d = await api<{ list: TickerActivity[] }>(WEB_ACTIVITIES_URL)
+      return d.list ?? []
+    },
+    staleTime: REFETCH_INTERVAL_MS,
+    refetchInterval: REFETCH_INTERVAL_MS,
+    refetchOnWindowFocus: true,
+    retry: 1,
+  })
+}
+
+/**
+ * 首页「最新动态」播报条列表(公告 + 活动,装配规则见 lib/home-ticker.ts);
+ * 两个来源都还没数据/都为空时返回 null,由 Marquee 回落 i18n 静态兜底。
+ */
+export function useHomeTickerItems(): TickerItem[] | null {
+  const { data: announcements } = useWebAnnouncements()
+  const { data: activities } = useWebActivities()
   return React.useMemo(() => {
-    if (!data || data.length === 0) return null
-    // 防御性排序:后端已置顶+时间倒序,前端再排一次防数据源变化
-    const sorted = [...data].sort((a, b) => {
-      if (!!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1
-      return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-    })
-    return sorted.slice(0, MARQUEE_LIMIT).map((a) => ({ id: a.id, text: a.title }))
-  }, [data])
+    if (!announcements && !activities) return null
+    const items = buildHomeTickerItems(announcements ?? [], activities ?? [])
+    return items.length > 0 ? items : null
+  }, [announcements, activities])
 }
 
 /** 最新一条公告(工作台首页公告条用):无公告返回 null */

@@ -19233,7 +19233,16 @@
         "🎨 テーマセンター 50+ テーマ、ワンクリックで切替",
         "📚 ナレッジ RAG 提供開始、文書をスマート Q&A に"
       ],
-      "label": "お知らせ"
+      "label": "最新情報",
+      "ariaLabel": "最新情報：お知らせ・イベント・新機能",
+      "kinds": {
+        "update": "新着",
+        "activityLive": "イベント",
+        "activitySoon": "予告",
+        "notice": "お知らせ",
+        "warning": "注意",
+        "maintenance": "メンテ"
+      }
     },
     "miniappModal": {
       "brand": "ブランド",

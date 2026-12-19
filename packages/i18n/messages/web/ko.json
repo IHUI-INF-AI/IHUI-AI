@@ -19232,7 +19232,16 @@
         "🎨 테마 센터 50+ 테마, 원클릭 전환",
         "📚 지식 RAG 출시, 문서가 스마트 Q&A로"
       ],
-      "label": "공지"
+      "label": "최신 소식",
+      "ariaLabel": "최신 소식: 공지, 이벤트, 신규 기능",
+      "kinds": {
+        "update": "신규",
+        "activityLive": "이벤트",
+        "activitySoon": "예고",
+        "notice": "공지",
+        "warning": "알림",
+        "maintenance": "점검"
+      }
     },
     "miniappModal": {
       "brand": "브랜드",
