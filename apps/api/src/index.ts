@@ -62,6 +62,10 @@ import {
   stopTaxSessionKeepaliveScheduler,
 } from './jobs/tax-session-keepalive.js'
 import {
+  startOfficialSessionAutosaveScheduler,
+  stopOfficialSessionAutosaveScheduler,
+} from './jobs/official-session-autosave.js'
+import {
   startFreeTokenRadarScheduler,
   stopFreeTokenRadarScheduler,
 } from './jobs/free-tokens-radar.js'
@@ -376,6 +380,12 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     startTaxSessionKeepaliveScheduler()
   }
 
+  // 人社/医保官方网厅登录会话自动入池(每 2 分钟巡检内置浏览器已登录的官方页面,
+  // 加密保存 Cookie 与本地存储;ENABLE_OFFICIAL_SESSION_AUTOSAVE=false 禁用)
+  if (process.env.ENABLE_OFFICIAL_SESSION_AUTOSAVE !== 'false') {
+    startOfficialSessionAutosaveScheduler()
+  }
+
   // 启动免费额度雷达(每小时第 5 分钟抓厂商官方活动页,ENABLE_FREE_TOKEN_RADAR=false 禁用)
   if (process.env.ENABLE_FREE_TOKEN_RADAR !== 'false') {
     startFreeTokenRadarScheduler()
@@ -596,6 +606,7 @@ async function start() {
       syncStopPhase('stopTrendingScheduler', stopTrendingScheduler),
       syncStopPhase('stopSourceProbeScheduler', stopSourceProbeScheduler),
       syncStopPhase('stopTaxSessionKeepaliveScheduler', stopTaxSessionKeepaliveScheduler),
+      syncStopPhase('stopOfficialSessionAutosaveScheduler', stopOfficialSessionAutosaveScheduler),
       syncStopPhase('stopFreeTokenRadarScheduler', stopFreeTokenRadarScheduler),
       syncStopPhase('stopFreeTokenWatchScheduler', stopFreeTokenWatchScheduler),
       syncStopPhase('stopLiteLLMPriceSyncScheduler', stopLiteLLMPriceSyncScheduler),
