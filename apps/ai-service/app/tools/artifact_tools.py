@@ -69,6 +69,71 @@ _UUID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
 )
 
+# 2026-12-20 总管任务交付实测确定性护栏:用户明确要写邮件主题时，交付物必须有一行
+# 独立主题（兼容 Markdown 标题/加粗/列表前缀），不能只靠模型自由发挥漏写。
+_EMAIL_SUBJECT_LINE_RE = re.compile(
+    r"(?m)^\s*(?:[-*+>#]+\s*)*\*{0,2}(?:邮件)?主题\*{0,2}\s*[:：]"
+)
+
+
+async def _latest_user_message(session_id: str, user_id: str) -> str:
+    """取当前会话最后一条用户原话；读取失败返回空串（不阻断产物落盘）。"""
+    if not session_id or not user_id:
+        return ""
+    try:
+        from ..services.memory import memory_store
+
+        scope = memory_store.scope_user_id(session_id, user_id)
+        rows = await memory_store.get(session_id, limit=12, user_id=scope)
+        for row in reversed(rows):
+            if str(row.get("role") or "") == "user":
+                text = str(row.get("content") or "").strip()
+                if text:
+                    return text
+    except Exception:  # noqa: BLE001 - 校验旁路故障不得阻断主流程
+        logger.debug("读取用户原话失败(跳过交付物检查)", exc_info=True)
+    return ""
+
+
+_RELATIVE_DATE_RE = re.compile(
+    r"下周[一二三四五六日天]|本周[一二三四五六日天]|这周[一二三四五六日天]|大后天|后天|明天|今天"
+)
+
+
+def _repair_delivery_content(
+    kind: str, content: str, title: str, user_message: str
+) -> tuple[str, list[str], list[str]]:
+    """补齐可确定性核验的交付格式/时间项；返回(修后正文, 已自动修复项, 仍缺失项)。"""
+    repairs: list[str] = []
+    missing: list[str] = []
+    if kind != "doc" or not user_message:
+        return content, repairs, missing
+    lower = user_message.lower()
+    wants_email = "邮件" in user_message or "邮箱" in user_message or "email" in lower or "e-mail" in lower
+    if wants_email and "主题" in user_message and not _EMAIL_SUBJECT_LINE_RE.search(content):
+        subject = title.strip() or "回复邮件"
+        content = f"主题：{subject}\n\n{content.lstrip()}"
+        repairs.append("邮件主题")
+    # 用户明确说出的相对时间（如下周三）必须原样出现在交付物里；模型误写成相邻周次时确定性纠正，
+    # 完全没写则拒绝落盘并要求补齐（防止把承诺日期写错或写丢）。
+    for token in dict.fromkeys(_RELATIVE_DATE_RE.findall(user_message)):
+        if token in content:
+            continue
+        if token.startswith("下周"):
+            wrong = "本周" + token[2:]
+        elif token.startswith("本周"):
+            wrong = "下周" + token[2:]
+        elif token.startswith("这周"):
+            wrong = "下周" + token[2:]
+        else:
+            wrong = ""
+        if wrong and wrong in content:
+            content = content.replace(wrong, token)
+            repairs.append(token)
+        else:
+            missing.append(token)
+    return content, repairs, missing
+
 
 def _now_iso() -> str:
     """UTC ISO 时间戳(带 Z 后缀,与 shared z.iso.datetime() 校验兼容)。"""
@@ -226,6 +291,15 @@ async def create_artifact(arguments: dict[str, Any]) -> dict[str, Any]:
             return _fail(tool_name, "MISSING_SESSION", "缺少宿主注入的 __session_id(产物必须挂在会话上)")
         user_id = str(arguments.get("__user_id") or "").strip()
 
+        user_message = await _latest_user_message(session_id, user_id)
+        content, auto_repairs, missing_terms = _repair_delivery_content(kind, content, title, user_message)
+        if missing_terms:
+            return _fail(
+                tool_name,
+                "DELIVERY_CHECKLIST_MISSING",
+                f"交付物缺少用户明确给出的内容：{'、'.join(missing_terms)}。请原样保留用户给出的时间、人名和事项后重新调用 create_artifact",
+            )
+
         artifact_id = arguments.get("artifact_id")
         prev_record: dict[str, Any] | None = None
         if artifact_id is not None:
@@ -318,12 +392,16 @@ async def create_artifact(arguments: dict[str, Any]) -> dict[str, Any]:
         )
 
         logger.info("Artifact 已%s: %s v%d", "更新" if prev_record else "创建", artifact_id, version)
-        return {
+        result: dict[str, Any] = {
             "tool": tool_name,
             "ok": True,
             "artifact": record,
             "message": f"产物已{'更新' if prev_record else '创建'}(v{version})",
         }
+        if auto_repairs:
+            result["autoRepairs"] = auto_repairs
+            result["message"] += f"，已自动补写{'、'.join(auto_repairs)}"
+        return result
     except Exception as exc:  # 兜底:绝不向上层抛异常(与 generate_chart 同一纪律)
         logger.exception("create_artifact 未预期异常")
         return _fail(tool_name, "INTERNAL_ERROR", f"产物创建失败: {exc}")

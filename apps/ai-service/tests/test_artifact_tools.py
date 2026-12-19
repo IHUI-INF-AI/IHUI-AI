@@ -160,4 +160,96 @@ class TestSessionAttachment:
         mine2 = [a for a in listed2["artifacts"] if a.get("metadata", {}).get("artifact", {}).get("id") == art["id"]]
         assert len(mine2) == 1
         assert mine2[0]["metadata"]["artifact"]["version"] == 2
+
+
+class TestDeliveryChecklist:
+    async def _with_user_message(self, monkeypatch, message: str):
+        from app.services.memory import memory_store
+
+        async def fake_get(session_id, limit=100, *, user_id=None):
+            return [{"role": "user", "content": message}]
+
+        monkeypatch.setattr(memory_store, "get", fake_get)
+
+    async def test_email_auto_prepends_subject_line(self, monkeypatch):
+        await self._with_user_message(monkeypatch, "请写一封给王经理的回复邮件，单独写出邮件主题和正文")
+        res = await create_artifact(_args(kind="doc", title="给王经理的交付进度回复", content="王经理您好，进度如下。"))
+        assert res["ok"] is True
+        assert res.get("autoRepairs") == ["邮件主题"]
+        payload = (_artifact_dir() / res["artifact"]["id"] / "v1.md").read_text(encoding="utf-8")
+        assert payload.startswith("主题：给王经理的交付进度回复\n\n王经理您好")
+
+    async def test_email_guard_reads_real_session_memory(self):
+        from app.services.memory import memory_store
+
+        sid, uid = "sess-email-guard", "user-email-guard"
+        await memory_store.add(
+            sid,
+            "user",
+            "请起草回复邮件，请单独写出邮件主题和正文。",
+            user_id=memory_store.scope_user_id(sid, uid),
+        )
+        res = await create_artifact(
+            _args(
+                kind="doc",
+                title="交付进度回复",
+                content="王经理您好，项目进度如下。",
+                __session_id=sid,
+                __user_id=uid,
+            )
+        )
+        assert res["ok"] is True and res.get("autoRepairs") == ["邮件主题"]
+        payload = (_artifact_dir() / res["artifact"]["id"] / "v1.md").read_text(encoding="utf-8")
+        assert "主题：交付进度回复" in payload
+
+    async def test_email_subject_line_variants_not_rewritten(self, monkeypatch):
+        await self._with_user_message(monkeypatch, "请写回复邮件，包含邮件主题和正文")
+        for content in (
+            "主题：关于项目交付进度的回复\n\n王经理您好",
+            "**邮件主题**：关于项目交付进度的回复\n\n王经理您好",
+            "- **主题：**关于项目交付进度的回复\n\n王经理您好",
+        ):
+            res = await create_artifact(_args(kind="doc", title="回复王经理", content=content))
+            assert res["ok"] is True, content
+            assert not res.get("autoRepairs"), content
+            payload = (_artifact_dir() / res["artifact"]["id"] / "v1.md").read_text(encoding="utf-8")
+            assert payload == content
+
+    async def test_email_relative_date_wrong_week_is_corrected(self, monkeypatch):
+        await self._with_user_message(monkeypatch, "请写回复邮件并写明邮件主题，剩余工作预计下周三完成，今天下班前先发中间成果")
+        res = await create_artifact(
+            _args(
+                kind="doc",
+                title="交付进度回复",
+                content="主题：交付进度回复\n\n王经理您好，剩余工作预计本周三完成，今天下班前先发中间成果。",
+            )
+        )
+        assert res["ok"] is True
+        assert "下周三" in res.get("autoRepairs", [])
+        payload = (_artifact_dir() / res["artifact"]["id"] / "v1.md").read_text(encoding="utf-8")
+        assert "下周三" in payload and "本周三" not in payload
+
+    async def test_missing_explicit_date_rejected(self, monkeypatch):
+        await self._with_user_message(monkeypatch, "请写回复邮件，内含邮件主题，剩余工作预计下周三完成")
+        res = await create_artifact(
+            _args(kind="doc", title="交付进度回复", content="主题：交付进度回复\n\n王经理您好，剩余工作即将完成。")
+        )
+        assert res["ok"] is False
+        assert res["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
+        assert "下周三" in res["message"]
+
+    async def test_non_email_doc_not_blocked(self, monkeypatch):
+        await self._with_user_message(monkeypatch, "帮我整理一份项目周报文档")
+        res = await create_artifact(_args(kind="doc", title="项目周报", content="本周完成联调。"))
+        assert res["ok"] is True
+
+    async def test_memory_read_failure_does_not_block(self, monkeypatch):
+        from app.services.memory import memory_store
+
+        async def broken_get(*args, **kwargs):
+            raise RuntimeError("memory unavailable")
+
+        monkeypatch.setattr(memory_store, "get", broken_get)
+        res = await create_artifact(_args(kind="doc", title="文档", content="正文内容"))
+        assert res["ok"] is True
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
