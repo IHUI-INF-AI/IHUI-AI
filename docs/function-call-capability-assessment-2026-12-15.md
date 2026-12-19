@@ -1213,3 +1213,24 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - **中文办公隐藏集 21 条全量重跑（11:19–11:33）**：首轮 **19/21**（`fc-office-hidden-live-firstrun-20261218.json`）：`fc-office-004` 答非所问（回复缺 1200）、`fc-office-021` 因 WorkBuddy 账号并发达上限返回供给错误且未调工具。定向重跑 004/021 均 **PASS**（`fc-office-004-021-retest.json`）；合并后规范输出 `fc-office-hidden-live.json`：**21/21**。
 - **供给中断记录**：11:34–11:40 以新判分再跑幻觉集全量 32 条，前 21 条全 PASS，第 22–24 条遇 WorkBuddy 三个可用账号冷却/额度用尽，触发 `--abort-on-supply 3` 熔断、余 8 条 SKIP（`fc-hallucination-live-supplycut-20261218.json`，非产品分）；11:47 带 `--supply-retries 2 --supply-retry-wait 70` 重跑剩余 11 条仍失败（账号池显示最近恢复 12:25:04），已停止不空耗。`.pending-live-state.json` 已同步前 3 阶段最新读数；Agentic 五阶段与 1000 条办公隐藏集仍未完成。
 - **环境现状更正**：`golden_watch.py` 已于 10:58 停掉（单实例锁 47531 无监听）；8814 评测实例仍在运行。续跑 Agentic 前先确认 WorkBuddy 额度恢复，单题约 2–3 分钟，100 条单套约 3–5 小时。
+
+## 13.36 多平台号池实测与 Agentic 假 0 分根治（2026-12-20 02:50 现读）
+
+> 本节只记 12-19 至 12-20 本轮现跑、现读的事实：上游模型元数据自动同步已进主线，Agentic 假 0/100 已被证明是评测器吞错而非模型 0 分，并用非 WorkBuddy 的 Raccoon 号池拿到真实 BFCL Multi-Turn 工具调用读数。
+
+- **① 全平台上游模型/倍率/能力元数据自动同步已进主线**：提交 `a678618e088e0324b41420426f74bd2f2807883e` 将 `relay-models-sync` 升级为消费适配器富清单并原地更新已有行的 `displayName / pointsMultiplier / contextLength / maxOutputTokens / supportsToolCall / supportsVision`（绝不改 `enabled / isRelayPublic / 定价 / relayDisplayName`）；`fetchUpstreamModelsDetailedForProvider` 改为从平台全部启用账号取候选（健康号优先，最多试 3 个）。
+  - 适配器直连真实上游：WorkBuddy `credits`、CodeArts `credit[].ratio_display`、Qoder 官方云端目录（401 切国际域）、Cursor/OpenCode/Loomy/Raccoon/Trae 云端目录、Doubao 等；MiniMax 移除本机 `mcode config.yaml` 回落。
+  - 12-19 全平台同步实跑读数：`providersScanned=12, providersOk=9, providersSkipped=3, inserted=0, updated=168, exists=93, delisted=1, failed=4`；成功平台 Trae 29 更新、WorkBuddy 33、CodeArts 9、Qoder 14、Cursor 11、OpenCode 44（下架 1）、Loomy 5、Raccoon 5、Doubao 18。Trae 4 个新小写模型被数据库定价准入触发器拦住（库内已有同名大写旧行），Minimax 401、Zcode 无项目 api-key、Codex 无可用启用账号仍如实 `ok:false`。
+  - API 单测 12 文件 **349 passed**。
+- **② Agentic 旧 0/100 是假读数：根因与修复（提交 `81d07b13c15d245779bdcbf551d33a8ef146fe28`）**：
+  - 旧 `agentic-web-base-live.json` 的 100 条全部 `final_text=""、calls=[]、error=""`，而 `.pending-live-state.json` 记为 completed。根因有三：守护进程缺 `apps/ai-service/.env` 环境键；`AgentLoopV2` 返回 `success=False` 被运行器吞成普通空回答，既不触发供给熔断也不判未判定；`pending_live_eval` 的 Agentic 命令硬编码 `--provider workbuddy`。
+  - 修复：`agentloop_bfcl_agentic_bench.py` 加载 ai-service `.env`、`result.success=False` 显式抛 `agent_loop_failed`、供给失败词表加入空回复/兜底文案；`pending_live_eval.py` 子进程加载 `.env`、非 `workbuddy/` 句柄改走 `product` 通道、任意执行错误均判未判定；删除无效 0/100 报告并清理 `.pending-live-state.json` 中的 completed 记录与旧 `agentic-web-no_snippet-live.json`。
+  - 回归测试：`pytest fc-bench/enterprise/test_agentloop_bfcl_agentic_bench.py apps/ai-service/tests/test_pending_live_eval.py` 现读 **36 passed in 31.92s**。
+- **③ 非 WorkBuddy 号池真实供给与 BFCL Multi-Turn Base 实测**：
+  - 真实 OpenAI 兼容 `/v1/chat/completions` 带 `get_weather` 工具探测：`raccoon/sn-glm-5-3-flash` 约 **1.9s** 返回真实 `tool_calls=['get_weather']`；`trae/Doubao-Seed-2.1-Pro` 约 **14.9s** 返回真实 `tool_calls`；`doubao/seed-lite-7b` 返回空回复/网关兜底文案，不可用。
+  - 以 Raccoon 走 8802 号池网关（`--base-url http://127.0.0.1:8802/v1 --api-key-env ACCOUNT_POOL_RELAY_API_KEY`）实跑 BFCL Multi-Turn Base：第 0 题 **4/4 FULL**、59.0s（`fc-bench/bfcl-data/full200/smoke-raccoon-base0-20261220.json`）；第 1 题 **4/4 FULL**（`raccoon-base6-20261220.partial.json`）；第 3 题 **2/2 FULL**；第 4 题首回合失败 0/3；第 2、5 题因 Raccoon 账号熔断（号池 2 个可用账号都在冷却/额度用尽，最近恢复 03:38:17）记 infra，不计入有效分。**有效 4 题合计：整题通过 3/4 = 75.0%，回合通过 10/13 = 76.9%，infra 之外无供给伪造读数。**
+  - 说明：并发跑批时 `AgentLoopV2` 的收尾后台任务仍会调用 `.env` 里的默认辅助模型（agnes/workbuddy），这些调用失败只降级不改变主链 `OpenAICompatLLM` 走 8802 的 Raccoon 结果；后续可关掉评测态下的后台自进化任务减少噪声与耗时。
+- **④ Agentic web_search 真实冒烟与零成本检索瓶颈**：
+  - Raccoon 单题冒烟已真实跑通：耗时 59.7s，模型实际发出 2 次 `search_engine_query` 并拿到 JSON 工具结果，最终答「钟睒睒」而期望 `Zhang Yiming`，判 FAIL。链路、工具调用与判分均真实，不是假空回复。
+  - 检索后端现测：DuckDuckGo 直连 12s 超时；Bing RSS 对英文查询被本地化为单词释义/词典页（加 `mkt/setlang/cc/ensearch` 参数仍无效）；头条返回中文榜单文章（把 2025 年 11 月榜单的钟睒睒当成答案，未命中 2025 年 4 月 Forbes 口径）；百度/360 页面受反爬或压缩影响难以稳定解析。**结论：Agentic web_search 当前瓶颈是零成本检索源质量，程序侧调用链已修复；尚无有效全量 Agentic 分数。**
+- **⑤ 收尾约束**：临时探针脚本与输出（`tmp_pool_probe.py`、`tmp_search_probe.py`、`tmp_bing_probe.py`、`tmp_engine_probe.py`、`tmp_cn_engine_probe.py`、`.tmp/*probe*`、`.tmp/agentic-smoke-*.json` 等）不提交；提交后按精确 pathspec 同步 GitHub/Gitee 双远端并逐 sha 复核。
