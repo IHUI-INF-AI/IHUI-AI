@@ -310,7 +310,9 @@ function scanDynamicDomTitle(src) {
       violation = true
     }
     if (!violation) {
-      const m = /([A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*)\s*\.\s*title\s*=(?!=)/.exec(line)
+      const m = /([A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*)\s*\.\s*title\s*=(?!=)/.exec(
+        line,
+      )
       if (m) {
         const receiver = m[1].replace(/\s+/g, '')
         const parts = receiver.split('.')
@@ -331,6 +333,44 @@ function scanDynamicDomTitle(src) {
   return findings
 }
 
+/**
+ * DOMPurify 净化输出策略扫描 — HTML 属性 title 与 SVG `<title>` 都会触发浏览器默认悬停提示。
+ * 所有 sanitize 调用必须在参数里显式 FORBID_ATTR/FORBID_TAGS 禁用 title,避免富文本或 SVG 绕过统一 Tooltip。
+ */
+function scanSanitizerNativeTitle(src) {
+  const findings = []
+  const callRe = /\bDOMPurify\s*\.\s*sanitize\s*\(/g
+  let m
+  while ((m = callRe.exec(src)) !== null) {
+    const start = m.index
+    let i = start + m[0].length
+    let depth = 1
+    let quote = null
+    for (; i < src.length && depth > 0; i++) {
+      const ch = src[i]
+      if (quote) {
+        if (ch === '\\') i++
+        else if (ch === quote) quote = null
+        continue
+      }
+      if (ch === "'" || ch === '"' || ch === '`') quote = ch
+      else if (ch === '(') depth++
+      else if (ch === ')') depth--
+    }
+    const call = src.slice(start, i)
+    if (!/FORBID_(?:ATTR|TAGS)\s*:\s*\[[^\]]*['"`]title['"`]/.test(call)) {
+      const line = (src.slice(0, start).match(/\n/g) || []).length + 1
+      const lineText = src.split('\n')[line - 1] ?? ''
+      findings.push({
+        line,
+        col: start - src.lastIndexOf('\n', start),
+        snippet: lineText.trim().slice(0, 140),
+      })
+    }
+  }
+  return findings
+}
+
 if (process.argv.includes('--self-test')) {
   const cases = [
     ["const el = document.createElement('button')\nel.title = 'x'\n", 1, 'element .title 赋值'],
@@ -338,7 +378,11 @@ if (process.argv.includes('--self-test')) {
     ["el.setAttribute('title', value)\n", 1, 'setAttribute title'],
     ['pip.document.title = labels.title\n', 0, 'document.title 元数据'],
     ["const meta = {}\nmeta.title = 'foo'\n", 0, '普通对象 title 字段'],
-    ["const pageTitle = document.createElement('span')\npageTitle.textContent = 'x'\n", 0, '只读 DOM 引用不误报'],
+    [
+      "const pageTitle = document.createElement('span')\npageTitle.textContent = 'x'\n",
+      0,
+      '只读 DOM 引用不误报',
+    ],
   ]
   let failed = 0
   for (const [src, expected, label] of cases) {
@@ -348,8 +392,31 @@ if (process.argv.includes('--self-test')) {
       console.error(`SELFTEST FAIL ${label}: expected ${expected}, got ${got}`)
     }
   }
+  const sanitizerCases = [
+    ["DOMPurify.sanitize(html, { FORBID_ATTR: ['title'] })\n", 0, 'HTML 净化禁用 title 属性'],
+    [
+      "DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true }, FORBID_TAGS: ['title'] })\n",
+      0,
+      'SVG 净化禁用 title 标签',
+    ],
+    ['DOMPurify.sanitize(html)\n', 1, '未禁用 title 的净化调用'],
+    [
+      "DOMPurify.sanitize(html, { ALLOWED_ATTR: ['href', 'title'] })\n",
+      1,
+      '白名单放行 title 仍算违规',
+    ],
+  ]
+  for (const [src, expected, label] of sanitizerCases) {
+    const got = scanSanitizerNativeTitle(src).length
+    if (got !== expected) {
+      failed += 1
+      console.error(`SELFTEST FAIL ${label}: expected ${expected}, got ${got}`)
+    }
+  }
   if (failed > 0) process.exit(1)
-  console.log(`SELFTEST OK (${cases.length}/${cases.length})`)
+  console.log(
+    `SELFTEST OK (${cases.length + sanitizerCases.length}/${cases.length + sanitizerCases.length})`,
+  )
   process.exit(0)
 }
 
@@ -539,7 +606,11 @@ for (const file of files) {
   const src = readScannedFile(file)
   if (src === null) continue
   // 2026-08-07:改为文件级扫描,支持多行 JSX title= 检测
-  const allFindings = [...scanFile(src), ...scanDynamicDomTitle(src)]
+  const allFindings = [
+    ...scanFile(src),
+    ...scanDynamicDomTitle(src),
+    ...scanSanitizerNativeTitle(src),
+  ]
   // staged 模式只保留 added 行;全量模式保留全部
   const findings = isStaged
     ? allFindings.filter((f) => {

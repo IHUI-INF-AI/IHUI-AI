@@ -88,7 +88,12 @@ export function DiagramPreviewModal({
   // Y-88:信任边界收到本组件内 —— 不依赖调用方"已消毒"的口头契约。
   // 与 MermaidDiagram 源头同款 SVG profile,消毒后的标记同时供注入渲染与导出读取。
   const sanitizedSvg = React.useMemo(
-    () => DOMPurify.sanitize(svgMarkup, { USE_PROFILES: { svg: true } }),
+    () =>
+      DOMPurify.sanitize(svgMarkup, {
+        USE_PROFILES: { svg: true },
+        // SVG 原生 <title> 属浏览器默认悬停提示,全站只允许统一 Tooltip。
+        FORBID_TAGS: ['title'],
+      }),
     [svgMarkup],
   )
 

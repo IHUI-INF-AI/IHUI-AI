@@ -50,7 +50,7 @@ const DEFAULT_ALLOWED_ATTR = [
   'href',
   'src',
   'alt',
-  'title',
+  // title 属主会触发浏览器原生悬停提示,与全站统一 Tooltip 冲突;富文本内容也不得把它带回页面。
   'class',
   'id',
   'target',
@@ -84,6 +84,8 @@ function sanitize(html: string, allowedTags: string[]): string {
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: allowedTags,
     ALLOWED_ATTR: DEFAULT_ALLOWED_ATTR,
+    // 双保险:即使白名单将来被误加回 title,净化输出也不得带出浏览器原生悬停提示。
+    FORBID_ATTR: ['title'],
   })
 }
 

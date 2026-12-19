@@ -136,7 +136,7 @@ export function PlatformPreview({ content, platform, title }: PlatformPreviewPro
         <div
           className={cn('p-3 text-sm leading-relaxed bg-white text-[#222]', platformClass.wrapper)}
           dangerouslySetInnerHTML={{
-            __html: `<h1 class="text-base font-bold mb-2 ${platformClass.title}">${escapeHtml(title || '无标题')}</h1>${DOMPurify.sanitize(html ?? '')}`,
+            __html: `<h1 class="text-base font-bold mb-2 ${platformClass.title}">${escapeHtml(title || '无标题')}</h1>${DOMPurify.sanitize(html ?? '', { FORBID_ATTR: ['title'] })}`,
           }}
         />
       </div>

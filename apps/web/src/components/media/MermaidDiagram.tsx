@@ -181,7 +181,11 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
             // DOMPurify 消毒 SVG,防止 XSS(mermaid securityLevel: 'strict' 已阻断 HTML 事件,此处二次防御)
             const DOMPurifyModule = await import('dompurify')
             const DOMPurify = DOMPurifyModule.default
-            return DOMPurify.sanitize(result.svg, { USE_PROFILES: { svg: true } })
+            // 与全站统一 Tooltip 对齐:SVG 原生 <title> 会触发浏览器默认悬停提示,消毒时一并剥掉。
+            return DOMPurify.sanitize(result.svg, {
+              USE_PROFILES: { svg: true },
+              FORBID_TAGS: ['title'],
+            })
           })()
           task = owned
           mermaidInflight.set(key, owned)
