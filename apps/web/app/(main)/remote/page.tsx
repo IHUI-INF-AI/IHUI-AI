@@ -50,6 +50,8 @@ import { useRemoteControlHandler } from './use-remote-control-handler'
 import { useRemoteHostDevices } from './use-remote-host-devices'
 import { useRemoteConnection } from './use-remote-connection'
 import { useRemoteGamepad } from './use-remote-gamepad'
+import { useRemoteMseDecoder } from './use-remote-mse-decoder'
+import { useRemoteP2PSignaling } from './use-remote-p2p-signaling'
 import { RemoteSessionPanel, type SessionMenu } from './components/remote-session-panel'
 import { RemoteTerminalPanel } from './components/remote-terminal-panel'
 import { RemoteFloatingPanel } from './components/remote-floating-panel'
@@ -478,131 +480,21 @@ export default function RemotePage() {
     setTransport(pick)
   }, [])
 
-  const flushMse = React.useCallback(() => {
-    const sb = sourceBufferRef.current
-    const ms = msRef.current
-    if (!sb || !ms || ms.readyState !== 'open' || sb.updating) return
-    const next = mseQueueRef.current.shift()
-    if (!next) return
-    try {
-      sb.appendBuffer(next)
-    } catch (e) {
-      // 手机 Chrome 的 SourceBuffer 配额有限：缓冲满了会抛 QuotaExceededError，
-      // 这时先把已播段清掉，再把这一片放回队头重试；单纯丢弃会让画面永久落后。
-      if ((e as DOMException)?.name === 'QuotaExceededError') {
-        const video = videoRef.current
-        if (video && video.buffered.length > 0) {
-          const start = video.buffered.start(0)
-          const cut = video.currentTime - 2
-          if (cut > start) {
-            try {
-              sb.remove(start, cut)
-            } catch {
-              // 清理失败就等下一轮 updateend
-            }
-          }
-        }
-        mseQueueRef.current.unshift(next)
-      }
-      // 其他坏片丢掉，等下一片；updateend 会继续把队列推下去
-    }
-  }, [])
+  const { flushMse, setupMse, onFrame } = useRemoteMseDecoder({
+    canvasRef,
+    videoRef,
+    framesRef,
+    lastFrameAtRef,
+    msRef,
+    mseQueueRef,
+    sbCodecRef,
+    sourceBufferRef,
+    setMessage,
+    setPhase,
+    setStats,
+    tr,
+  })
 
-  const onMseUpdate = React.useCallback(() => {
-    const video = videoRef.current
-    const sb = sourceBufferRef.current
-    if (video && video.buffered.length > 0) {
-      const end = video.buffered.end(video.buffered.length - 1)
-      // fMP4 分片只进不出会把延迟越拖越大，超过 0.4 秒就追到最新
-      if (end - video.currentTime > 0.4) video.currentTime = end - 0.15
-      // 2026-12-05 实测：手机 Chrome 的 SourceBuffer 配额约 20-30MB，播过的
-      // 分片不清理，30 秒左右就 QuotaExceeded —— append 全部失败、画面冻结而
-      // WebSocket 还活着（表现为「连接在、画面不动」）。这里只留最近 3 秒。
-      if (sb && !sb.updating && video.currentTime > 6) {
-        const start = video.buffered.start(0)
-        const cut = video.currentTime - 3
-        if (cut > start + 1) {
-          try {
-            sb.remove(start, cut)
-          } catch {
-            // 清理失败不影响播放，下一轮再试
-          }
-        }
-      }
-    }
-    flushMse()
-  }, [flushMse])
-
-  const setupMse = React.useCallback(
-    (codec: string) => {
-      const video = videoRef.current
-      if (!video) return
-      // 幂等：被控端可能重复下发 ready；每来一次就重建 MediaSource 会把已经
-      // 排队等着的初始化段（ftyp+moov）清掉，之后所有分片都因缺初始化而解析失败。
-      // 这里只认“同一个 codec 已经建过”，不要求 sourceBuffer 已就绪——sourceopen
-      // 是异步的，若等到 sb 建好才认为“已初始化”，中间来的第二个 ready 仍会重建。
-      if (msRef.current && sbCodecRef.current === codec) return
-      const ms = new MediaSource()
-      msRef.current = ms
-      sourceBufferRef.current = null
-      sbCodecRef.current = codec
-      mseQueueRef.current = []
-      video.src = URL.createObjectURL(ms)
-      const open = () => {
-        try {
-          // 被控端报的 codec 来自真实 SPS；再兜几个常见档位，避免大小写或档位差异导致整条流播不了
-          const candidates = [
-            `video/mp4; codecs="${codec}"`,
-            'video/mp4; codecs="avc1.42C01F"',
-            'video/mp4; codecs="avc1.42E01E"',
-            'video/mp4; codecs="avc1.640028"',
-            'video/mp4; codecs="avc1.640033"',
-          ]
-          const mime = candidates.find((m) => MediaSource.isTypeSupported(m))
-          if (!mime) {
-            setPhase('error')
-            setMessage(tr('mseUnsupported', { codec }))
-            return
-          }
-          const sb = ms.addSourceBuffer(mime)
-          sb.mode = 'segments'
-          sb.addEventListener('updateend', onMseUpdate)
-          sb.addEventListener('error', () => setMessage(tr('mseChunkRejected')))
-          sourceBufferRef.current = sb
-          flushMse()
-        } catch (e) {
-          setPhase('error')
-          setMessage(tr('mseInitFailed', { error: String(e) }))
-        }
-      }
-      if (ms.readyState === 'open') open()
-      else ms.addEventListener('sourceopen', open, { once: true })
-      void video.play().catch(() => {})
-    },
-    [flushMse, onMseUpdate],
-  )
-
-  const onFrame = React.useCallback((frame: VideoFrame) => {
-    const canvas = canvasRef.current
-    if (canvas) {
-      if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
-        canvas.width = frame.displayWidth
-        canvas.height = frame.displayHeight
-        setStats((prev) => ({
-          ...prev,
-          width: frame.displayWidth,
-          height: frame.displayHeight,
-        }))
-      }
-      const ctx = canvas.getContext('2d')
-      ctx?.drawImage(frame, 0, 0)
-    }
-    frame.close()
-    framesRef.current += 1
-    lastFrameAtRef.current = Date.now()
-  }, [])
-
-  /** 一帧/一分片进解码面：AVCC 喂 WebCodecs，fMP4 进 MSE 队列（WS 与 P2P 共用）。 */
   const handleVideoBinary = React.useCallback(
     (buffer: ArrayBuffer) => {
       if (transportRef.current === 'fmp4') {
@@ -688,98 +580,20 @@ export default function RemotePage() {
    * 公共免费 STUN 拿公网映射。非 trickle：等候选收集完成（最多 3 秒）再一次性发 SDP。
    * 任何一步失败都静默回落中继，绝不劣化原路径。
    */
-  const startP2P = React.useCallback(() => {
-    const ws = wsRef.current
-    if (!ws || ws.readyState !== WebSocket.OPEN) return
-    if (linkRef.current !== 'relay') return
-    if (typeof RTCPeerConnection === 'undefined') return
-    setLinkState('trying')
-    const nonce = crypto.randomUUID()
-    let pc: RTCPeerConnection
-    try {
-      pc = new RTCPeerConnection({
-        iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }],
-      })
-    } catch {
-      setLinkState('relay')
-      return
-    }
-    const video = pc.createDataChannel('video', { ordered: true })
-    video.binaryType = 'arraybuffer'
-    video.onmessage = (ev: MessageEvent) => {
-      if (typeof ev.data !== 'string') onDcUnit(ev.data as ArrayBuffer)
-    }
-    const input = pc.createDataChannel('input', { ordered: true })
-    p2pRef.current = { pc, video, input, nonce, segs: new Map() }
-    const fallback = () => {
-      if (p2pRef.current?.pc !== pc) return
-      p2pRef.current = null
-      setLinkState('relay')
-      try {
-        pc.close()
-      } catch {
-        // 已经关了
-      }
-    }
-    pc.onconnectionstatechange = () => {
-      const st = pc.connectionState
-      if (st === 'connected') {
-        // 从连上这一刻重新计时：第一帧还在等关键帧，别让看门狗一上来就判死
-        lastDcAtRef.current = Date.now()
-        setLinkState('p2p')
-      } else if (st === 'failed' || st === 'closed') fallback()
-    }
-    pc.onicecandidate = (ev) => {
-      if (!ev.candidate || ws.readyState !== WebSocket.OPEN) return
-      ws.send(JSON.stringify({ type: 'p2p_ice', nonce, candidate: ev.candidate.toJSON() }))
-    }
-    void (async () => {
-      try {
-        await pc.setLocalDescription(await pc.createOffer())
-        const deadline = Date.now() + 3000
-        while (pc.iceGatheringState !== 'complete' && Date.now() < deadline) {
-          await new Promise((r) => setTimeout(r, 100))
-        }
-        if (ws.readyState !== WebSocket.OPEN) return
-        ws.send(JSON.stringify({ type: 'p2p_offer', nonce, sdp: pc.localDescription?.sdp ?? '' }))
-      } catch {
-        fallback()
-      }
-    })()
-  }, [onDcUnit, setLinkState])
+  const { startP2P, sendStart } = useRemoteP2PSignaling({
+    lastDcAtRef,
+    linkRef,
+    monitorRef,
+    p2pRef,
+    qualityRef,
+    sendStartRef,
+    startSentAt,
+    transportRef,
+    wsRef,
+    onDcUnit,
+    setLinkState,
+  })
 
-  /**
-   * 发 start。force=false 时 1.5 秒内只发一次（paired 与 host_online 相邻到达会重复）；
-   * force=true 用于"确认被控端已在房间里"的时机，必须真正发出去——
-   * 因为刚连上时那一发 start 可能落在被控端还没进房间的空档，被服务端丢掉了。
-   */
-  const sendStart = React.useCallback((force = false) => {
-    const ws = wsRef.current
-    if (!ws || ws.readyState !== WebSocket.OPEN) return
-    const now = Date.now()
-    if (!force && now - startSentAt.current < 1500) return
-    startSentAt.current = now
-    const q = qualityRef.current
-    ws.send(
-      JSON.stringify({
-        type: 'start',
-        codec: 'h264',
-        bitrateMbps: q.bitrateMbps,
-        fps: q.fps,
-        // 0 = 原画不缩放；其余按宽度等比缩
-        width: q.width,
-        monitor: monitorRef.current,
-        // 被控端据此选封装：avcc 出裸 NAL+9 字节头，fmp4 出 moof+mdat 分片
-        transport: transportRef.current,
-      }),
-    )
-  }, [])
-
-  React.useEffect(() => {
-    sendStartRef.current = sendStart
-  }, [sendStart])
-
-  /** 播放一包系统声音：被控端已降到 24kHz 单声道 s16le，按游标顺序排进 AudioContext。 */
   const playAudioChunk = React.useCallback((b64: string) => {
     if (!audioOnRef.current) return
     let ctx = audioCtxRef.current
