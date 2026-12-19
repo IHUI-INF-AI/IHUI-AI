@@ -8,7 +8,6 @@ import { MessageSquare, Trash2 } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
-  FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -17,10 +16,12 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { PageHeaderTitle } from '../../components/PageHeader'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 
 import { Avatar, Button } from '@ihui/ui-native'
 /**
@@ -82,10 +83,12 @@ export function LetterChatScreen({
       header={
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
-          <Avatar size={'sm'} name={memberName} backgroundColor={tk.surface.card} />
-          <Text style={styles.headerName} numberOfLines={1}>
+          <PageHeaderTitle
+            leading={<Avatar size={'sm'} name={memberName} backgroundColor={tk.surface.card} />}
+            colorScheme={colorScheme}
+          >
             {memberName}
-          </Text>
+          </PageHeaderTitle>
         </PageShell.Header>
       }
     >
@@ -99,7 +102,7 @@ export function LetterChatScreen({
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (
-        <Text style={styles.error}>{error}</Text>
+        <ErrorState dense message={error} colorScheme={colorScheme} />
       ) : messages.length === 0 ? (
         <EmptyState icon={MessageSquare} title={t('lettersPage.empty')} colorScheme={colorScheme} />
       ) : (
@@ -144,7 +147,7 @@ export function LetterChatScreen({
         />
       )}
 
-      {sendError ? <Text style={styles.error}>{sendError}</Text> : null}
+      {sendError ? <ErrorToast message={sendError} /> : null}
 
       <View style={styles.composer}>
         <TextField
@@ -170,22 +173,10 @@ export function LetterChatScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    headerName: {
-      flex: 1,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
     muted: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
-    },
-    error: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
     },
     listContent: { paddingTop: rnSpacingFor.pagePadTop },
     rowMine: {

@@ -18,6 +18,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -192,7 +193,11 @@ export function CirclePostScreen({
           </View>
         </View>
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? (
+          <View style={styles.notice}>
+            <FieldError message={error} colorScheme={colorScheme} />
+          </View>
+        ) : null}
 
         <View style={styles.actions}>
           <Button onPress={onSubmit} disabled={submitting}>
@@ -275,12 +280,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    error: {
-      marginTop: rnSpacing.md,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
+    notice: { marginTop: rnSpacing.md },
     actions: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.lg },
     cancelText: { color: tk.text.primary, fontSize: rnType.body.size },
   })

@@ -12,7 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Avatar, Tappable } from '@ihui/ui-native'
 /**
@@ -95,7 +95,7 @@ export function LettersScreen({
             {loading ? (
               <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
             ) : error ? (
-              <Text style={styles.error}>{error}</Text>
+              <ErrorState dense message={error} colorScheme={colorScheme} />
             ) : rows.length === 0 ? (
               <EmptyState
                 icon={MessageSquare}
@@ -162,12 +162,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     searchBox: { marginTop: rnSpacing.md },
-    error: {
-      marginTop: rnSpacing.xl,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     listContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     row: {
       flexDirection: 'row',
