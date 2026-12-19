@@ -7,34 +7,16 @@
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Flame, Loader2, Eye, Newspaper, ArrowLeft } from 'lucide-react'
 
-import { listHotArticles } from '@ihui/api-client'
+import { getNews } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { formatLocaleDate } from '@/lib/format'
-
-interface HotArticle {
-  id: string
-  title: string
-  summary?: string | null
-  coverImage?: string | null
-  authorName?: string | null
-  viewCount: number
-  publishedAt?: string | null
-  hotScore?: number
-}
-
-interface ArticlesData {
-  list: HotArticle[]
-  total: number
-  page: number
-  pageSize: number
-}
 
 const PAGE_SIZE = 20
 
@@ -47,7 +29,8 @@ export default function HotArticlesPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['articles', 'hot', page],
     queryFn: async () => {
-      const r = await listHotArticles<ArticlesData>({ page, pageSize: PAGE_SIZE })
+      // 匿名可读热榜：复用公开资讯分页接口的 score 排序（与 /api/news/hot 同口径），禁止调用需登录的 /api/article/hot
+      const r = await getNews({ page, pageSize: PAGE_SIZE, sort: 'score' })
       return unwrapApiResult(r)
     },
   })
@@ -123,10 +106,11 @@ export default function HotArticlesPage() {
                     </div>
                     {item.coverImage && (
                       <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md bg-muted">
-                        <Image
+                        <NewsCoverImage
                           fill
                           src={item.coverImage}
                           alt={item.title}
+                          sizes="96px"
                           className="h-full w-full object-cover"
                         />
                       </div>

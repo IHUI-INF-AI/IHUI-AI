@@ -5,7 +5,6 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { FileText, Loader2, Eye, Pin, Newspaper } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
@@ -13,6 +12,7 @@ import { fmtDate, PAGE_SIZE } from './helpers'
 import type { ArticleItem } from './types'
 import { ListPager, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 
 interface Props {
   items: ArticleItem[]
@@ -64,10 +64,11 @@ export function ArticlesList({
                 <CardContent className="min-[640px]:p-3 flex gap-4 p-3">
                   <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-md bg-muted">
                     {item.coverImage ? (
-                      <Image
+                      <NewsCoverImage
                         fill
                         src={item.coverImage}
                         alt={item.title}
+                        sizes="160px"
                         className="h-full w-full object-cover"
                       />
                     ) : (
