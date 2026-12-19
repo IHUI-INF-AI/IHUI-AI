@@ -33,7 +33,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { FeaturePageShell } from '@/components/layout'
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
-import { bizThisMonthKey, bizTodayKey } from '@/lib/biz-day'
+import { bizThisMonthKey as thisMonth, bizTodayKey as today } from '@/lib/biz-day'
 import { Badge, Card, btnGhost, field } from '../hr-lifecycle/ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { UnitWorkbench } from '@/components/social-insurance/unit-workbench'
@@ -118,14 +118,6 @@ const STATUS_LABEL: Record<PayStatus, string> = {
   paid: '已缴',
   pending: '待缴',
   failed: '失败',
-}
-
-function thisMonth(): string {
-  return bizThisMonthKey()
-}
-
-function today(): string {
-  return bizTodayKey()
 }
 
 function moneyText(v: string | null | undefined): string {
