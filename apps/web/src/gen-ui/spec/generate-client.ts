@@ -17,6 +17,7 @@
 import { apiOrThrow } from '@/lib/api'
 import { sanitizeHttpErrorBodyForMessage } from '@ihui/api-client/raw-error-body'
 import { openGenUiSpecStream } from '@ihui/api-client/endpoints/gen-ui'
+import { sleep } from '@ihui/shared/utils/async'
 import type { SpecCompletionResult } from '../generator/ai-contract'
 
 export interface GenerateSpecResponse extends SpecCompletionResult {
@@ -180,7 +181,7 @@ export async function consumeGenUiSse(
 }
 
 async function delay(ms: number, signal?: AbortSignal): Promise<void> {
-  await new Promise<void>((resolve) => setTimeout(resolve, ms))
+  await sleep(ms)
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
 }
 
