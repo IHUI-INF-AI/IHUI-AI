@@ -42,29 +42,31 @@ function parseDigest(markdown: string): Block[] {
     const heading = /^(#{1,3})\s+(.+)$/.exec(line)
     if (heading) {
       flushList()
-      blocks.push({
-        type: 'heading',
-        level: Math.min(3, heading[1]!.length) as 1 | 2 | 3,
-        text: heading[2]!.replace(/\*\*/g, '').trim(),
-      })
+      const level = Math.min(3, heading[1]?.length ?? 1) as 1 | 2 | 3
+      const text = heading[2]?.replace(/\*\*/g, '').trim() ?? ''
+      blocks.push({ type: 'heading', level, text })
       continue
     }
     const unordered = /^[-*•]\s+(.+)$/.exec(line)
     if (unordered) {
+      const text = unordered[1]?.trim() ?? ''
+      if (!text) continue
       if (!list || list.ordered) {
         flushList()
         list = { ordered: false, items: [] }
       }
-      list.items.push(unordered[1]!.trim())
+      list.items.push(text)
       continue
     }
     const ordered = /^\d+[.)、]\s*(.+)$/.exec(line)
     if (ordered) {
+      const text = ordered[1]?.trim() ?? ''
+      if (!text) continue
       if (!list || !list.ordered) {
         flushList()
         list = { ordered: true, items: [] }
       }
-      list.items.push(ordered[1]!.trim())
+      list.items.push(text)
       continue
     }
     flushList()

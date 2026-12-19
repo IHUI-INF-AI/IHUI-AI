@@ -23,7 +23,7 @@ export function RelatedNewsPanel({ articleId, categoryId }: Props) {
     queryKey: ['news', 'related', articleId, categoryId ?? 'all'],
     queryFn: async () => {
       const payload = unwrapNewsResult(
-        await getNews({ categoryId: categoryId ?? undefined, limit: 10, sort: 'latest' }),
+        await getNews({ categoryId: categoryId ?? undefined, limit: 10 }),
       )
       return normalizeNewsArticleList(payload.list)
     },

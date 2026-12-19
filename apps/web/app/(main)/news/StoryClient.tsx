@@ -44,8 +44,8 @@ function sourceTone(name: string): string {
     'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
     'bg-amber-500/15 text-amber-700 dark:text-amber-300',
     'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-  ]
-  return tones[hash % tones.length]!
+  ] as const
+  return tones[hash % tones.length] ?? tones[0]
 }
 
 export function StoryClient({ storyId }: { storyId?: string } = {}) {
