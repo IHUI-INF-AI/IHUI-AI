@@ -240,7 +240,7 @@ export function ConnectorsScreen({
                       {t('connectors.items')}: {item.syncItemsCount}
                     </Text>
                   ) : null}
-                  {item.lastError ? <Text style={styles.itemError}>{item.lastError}</Text> : null}
+                  {item.lastError ? <Text style={styles.itemIssue}>{item.lastError}</Text> : null}
 
                   <View style={styles.actions}>
                     <Button
@@ -375,7 +375,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    itemError: {
+    itemIssue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

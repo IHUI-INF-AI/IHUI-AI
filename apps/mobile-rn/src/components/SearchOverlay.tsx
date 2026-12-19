@@ -28,7 +28,7 @@ import { Clock, Search } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { POPULAR_SEARCHES } from '@ihui/shared/utils/search-suggestions'
-import { SearchInput, type SearchScreenItem } from '@ihui/rn-app'
+import { ErrorToast, SearchInput, type SearchScreenItem } from '@ihui/rn-app'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useI18n, getValueByPath, messages } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -275,11 +275,7 @@ export const SearchOverlay = memo(function SearchOverlay({
               <Text style={styles.stateText}>{t('common.loading')}</Text>
             </View>
           ) : null}
-          {!loading && error ? (
-            <View style={styles.stateBox}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
+          {!loading && error ? <ErrorToast message={error} /> : null}
           {!loading && !error && results.length === 0 ? (
             <View style={styles.stateBox}>
               <Text style={styles.stateText}>{t('search.empty')}</Text>
@@ -395,10 +391,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
-  },
-  errorText: {
-    fontSize: rnType.body.size,
-    color: tokens.danger.deepText,
   },
   card: {
     // 外层裸 Pressable 只承接点击与无障碍语义,盒子(底色/圆角/内距/按压态)整体落在 face

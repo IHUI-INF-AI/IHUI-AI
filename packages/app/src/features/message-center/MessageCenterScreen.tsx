@@ -28,6 +28,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { SectionHeader } from '../../components/SectionHeader'
 import { Avatar, badgeTextStyle, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
@@ -193,7 +194,7 @@ export function MessageCenterScreen({
         items={tabList.map((tab) => ({ id: tab.key, label: tab.label, count: tab.unread }))}
       />
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <ErrorToast message={error} />
 
       {hasCustomBody ? (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.listBody}>
@@ -391,12 +392,6 @@ function createStyles(tk: AppThemeTokens) {
     badgeText: {
       ...badgeTextStyle,
       color: tk.surface.light,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     // 2026-12-15 真机:此前 ScrollView 没给 style,按内容高度撑开。Android 的
     // SwipeRefreshLayout 在父级高度不足/不确定时会把转圈圆盘(CircleImageView,40dp 白圆)

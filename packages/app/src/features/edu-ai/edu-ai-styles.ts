@@ -269,7 +269,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    stepError: {
+    stepIssue: {
       fontSize: rnType.label.size,
       color: EDU_AI_PALETTE.rose.fg,
       lineHeight: rnType.bodySm.lineHeight,

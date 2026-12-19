@@ -22,6 +22,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, Button, cardSurface, Tappable } from '@ihui/ui-native'
@@ -163,7 +164,7 @@ export function SearchScreen({
         ) : null}
 
         {loading ? <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} /> : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <ErrorToast message={error} />
 
         {!loading && searched && results.length === 0 ? (
           <EmptyState
@@ -284,12 +285,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
       textAlign: 'center',
-    },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      marginBottom: rnSpacing.sm,
     },
     separator: { height: rnSpacingFor.cardGap },
     card: {

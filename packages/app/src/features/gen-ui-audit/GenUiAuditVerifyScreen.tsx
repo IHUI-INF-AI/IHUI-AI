@@ -33,6 +33,8 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorState } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 
 /** 校验失败原因码 → 中文解释（与 web REASON_TEXT 同源，逐条同值） */
 export const GEN_UI_VERIFY_REASONS: Record<string, string> = {
@@ -233,9 +235,10 @@ export function GenUiAuditVerifyScreen({
             ) : null}
           </View>
           {publicKeyError ? (
-            <Text style={styles.error}>
-              {t('genUiVerify.error')}: {publicKeyError}
-            </Text>
+            <FieldError
+              message={`${t('genUiVerify.error')}: ${publicKeyError}`}
+              colorScheme={colorScheme}
+            />
           ) : null}
           {publicKey ? (
             <View style={styles.codeBlock}>
@@ -254,9 +257,11 @@ export function GenUiAuditVerifyScreen({
           ) : null}
           {busy ? <Text style={styles.hint}>{t('genUiVerify.busy')}</Text> : null}
           {error ? (
-            <Text style={styles.error}>
-              {t('genUiVerify.error')}: {error}
-            </Text>
+            <ErrorState
+              message={`${t('genUiVerify.error')}: ${error}`}
+              colorScheme={colorScheme}
+              dense
+            />
           ) : null}
 
           {result ? (
@@ -327,7 +332,6 @@ const createStyles = (tk: AppThemeTokens) =>
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.size * 1.6,
     },
-    error: { color: tk.line.danger, fontSize: rnType.bodySm.size },
     // button-exempt: 虚线文件占位上传框，非按钮外观
     dashBtn: {
       marginTop: rnSpacing.xs,

@@ -37,6 +37,8 @@ import {
 } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorState } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { TextField } from '../../components/TextField'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
@@ -278,16 +280,13 @@ export function MasterExpandScreen({
           ) : null}
 
           {staffBlocked ? (
-            <View style={styles.section}>
-              <Text style={styles.errorText}>在编花名册暂时读不到，先别建岗，免得重复建。</Text>
-              {onRefresh ? (
-                <View style={styles.actions}>
-                  <Button variant="secondary" size="sm" onPress={onRefresh}>
-                    再试一次
-                  </Button>
-                </View>
-              ) : null}
-            </View>
+            <ErrorState
+              message="在编花名册暂时读不到，先别建岗，免得重复建。"
+              onRetry={onRefresh}
+              retryLabel="再试一次"
+              colorScheme={colorScheme}
+              dense
+            />
           ) : null}
 
           <View style={styles.section}>
@@ -323,7 +322,7 @@ export function MasterExpandScreen({
                 总管正在按你的目标想岗位和职责，一般 15 秒左右，请稍等…
               </Text>
             ) : null}
-            {proposeError ? <Text style={styles.errorText}>{proposeError}</Text> : null}
+            {proposeError ? <ErrorToast message={proposeError} /> : null}
             {proposals.length > 0 ? (
               <View style={styles.mutedBox}>
                 <Text style={styles.sectionTitle}>
@@ -453,9 +452,11 @@ export function MasterExpandScreen({
               ) : null}
             </View>
             {alwaysOnMsg ? (
-              <Text style={alwaysOnMsg.tone === 'error' ? styles.errorText : styles.sectionText}>
-                {alwaysOnMsg.text}
-              </Text>
+              alwaysOnMsg.tone === 'error' ? (
+                <ErrorToast message={alwaysOnMsg.text} />
+              ) : (
+                <Text style={styles.sectionText}>{alwaysOnMsg.text}</Text>
+              )
             ) : null}
           </View>
         </ScrollView>

@@ -388,7 +388,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
           )}
 
           {errorCode && (
-            <Text style={styles.errorText} testID="voice-note-error">
+            <Text style={styles.noticeDanger} testID="voice-note-error">
               {t(`chat.voiceNote.errors.${errorCode}`)}
             </Text>
           )}
@@ -546,7 +546,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
           )}
 
           {listError && (
-            <Text style={styles.errorText} testID="voice-note-list-error">
+            <Text style={styles.noticeDanger} testID="voice-note-list-error">
               {t('chat.voiceNote.errors.loadFailed')}
             </Text>
           )}
@@ -686,7 +686,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
-  errorText: {
+  noticeDanger: {
     fontSize: rnType.label.size,
     color: tokens.danger.deepText,
     marginBottom: rnSpacing.sm,

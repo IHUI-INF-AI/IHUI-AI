@@ -27,6 +27,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -731,14 +732,11 @@ export function EduTeacherStudyPlanScreen({
                     : t('eduTeacherStudyPlan.createPlanTitle')}
                 </Text>
 
-                {error ? (
-                  <Text style={styles.error} accessibilityRole="text">
-                    {error}
-                  </Text>
-                ) : null}
-                {!canCreate ? (
-                  <Text style={styles.error}>{t('eduTeacherStudyPlan.selectClassFirst')}</Text>
-                ) : null}
+                <FieldError message={error} colorScheme={colorScheme} />
+                <FieldError
+                  message={!canCreate ? t('eduTeacherStudyPlan.selectClassFirst') : null}
+                  colorScheme={colorScheme}
+                />
 
                 {form ? (
                   <>
@@ -872,12 +870,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.light,
       fontSize: rnType.label.size,
       color: tk.success.deepText,
-    },
-    error: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.error.onBg,
     },
     /* 选择区 */
     filterCard: {

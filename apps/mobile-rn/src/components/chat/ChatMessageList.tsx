@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   // 失败轮错误卡片(与 web D22 / miniapp 同形态:警示头 + 正文 + 重试出口)
-  msgErrorCard: {
+  msgAlertCard: {
     width: '100%',
     borderRadius: rnRadiusFor.card,
     borderWidth: STROKE_WIDTH.base,
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.error.bg,
     overflow: 'hidden',
   },
-  msgErrorHeader: {
+  msgAlertHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
@@ -154,19 +154,19 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     backgroundColor: tokens.danger.light,
   },
-  msgErrorTitle: {
+  msgAlertTitle: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.error.onBg,
   },
-  msgErrorBody: {
+  msgAlertBody: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.error.onBg,
   },
-  msgErrorRetry: {
+  msgAlertRetry: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  msgErrorRetryText: {
+  msgAlertRetryText: {
     fontSize: rnType.label.size,
     color: tokens.error.onBg,
   },
@@ -475,18 +475,18 @@ export function ChatMessageItem({
           {isFailed ? (
             // 失败轮:错误卡片(警示头 + 正文 + 重试出口),整块替换正文 —— 与 web D22 /
             // miniapp 同一形态,跨端一致:失败不产出内容,也不能看起来像一次正常回答。
-            <View testID={`message-error-card-${item.id}`} style={styles.msgErrorCard}>
-              <View style={styles.msgErrorHeader}>
+            <View testID={`message-error-card-${item.id}`} style={styles.msgAlertCard}>
+              <View style={styles.msgAlertHeader}>
                 <AlertTriangle size={ICON_SIZES.sm} color={tokens.error.onBg} />
-                <Text testID={`message-error-title-${item.id}`} style={styles.msgErrorTitle}>
+                <Text testID={`message-error-title-${item.id}`} style={styles.msgAlertTitle}>
                   {errorView?.title ?? t('chatAlert.errorTitle')}
                 </Text>
               </View>
-              <Text style={styles.msgErrorBody} selectable>
+              <Text style={styles.msgAlertBody} selectable>
                 {errorView?.detail ?? item.content}
               </Text>
               {(catalogNextStep ?? errorView?.actionLabel) ? (
-                <Text testID={`message-error-nextstep-${item.id}`} style={styles.msgErrorBody}>
+                <Text testID={`message-error-nextstep-${item.id}`} style={styles.msgAlertBody}>
                   {catalogNextStep ?? errorView?.actionLabel}
                 </Text>
               ) : null}
@@ -494,12 +494,12 @@ export function ChatMessageItem({
                 <Button
                   variant="ghost"
                   size="mini"
-                  style={styles.msgErrorRetry}
+                  style={styles.msgAlertRetry}
                   onPress={retryLastTurn}
                   accessibilityLabel={t('chatAlert.errorRetry')}
                 >
                   <RefreshCw size={ICON_SIZES.sm} color={tokens.error.onBg} />
-                  <Text style={styles.msgErrorRetryText}>{t('chatAlert.errorRetry')}</Text>
+                  <Text style={styles.msgAlertRetryText}>{t('chatAlert.errorRetry')}</Text>
                 </Button>
               ) : null}
             </View>

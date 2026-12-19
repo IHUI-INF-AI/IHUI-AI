@@ -43,6 +43,8 @@ import {
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 export type RepoWikiKind = 'overview' | 'module'
 
 export interface RepoWikiDocView {
@@ -272,8 +274,8 @@ export function RepoWikiScreen({
               </Button>
             </View>
 
-            {nameError ? <Text style={styles.error}>{nameError}</Text> : null}
-            {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
+            <FieldError message={nameError} colorScheme={colorScheme} />
+            <ErrorToast message={shownError} />
 
             {loading && docs.length === 0 ? (
               <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
@@ -371,11 +373,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
-    },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {

@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import type { ShareScreenProps } from '../../types'
 
 import {
@@ -91,7 +92,7 @@ export function ShareScreen({
             </Text>
           </Button>
           {loading ? <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} /> : null}
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <ErrorToast message={error} />
           {result ? (
             <View style={styles.card}>
               <Text style={styles.cardLabel}>{t('share.url')}</Text>
@@ -161,12 +162,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-    },
-    error: {
-      marginTop: rnSpacing.md,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     card: {
       marginTop: rnSpacing.lg,

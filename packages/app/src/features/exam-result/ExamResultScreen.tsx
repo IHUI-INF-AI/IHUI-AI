@@ -105,12 +105,12 @@ export function ExamResultScreen({
       />
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <View
-          style={[styles.scoreCard, item.passed ? styles.scoreCardPassed : styles.scoreCardFailed]}
+          style={[styles.scoreCard, item.passed ? styles.scoreCardPassed : styles.scoreCardDanger]}
         >
           <Text style={styles.scoreText}>
             {item.score}/{item.totalScore}
           </Text>
-          <Text style={item.passed ? styles.passedText : styles.failedText}>
+          <Text style={item.passed ? styles.passedText : styles.dangerText}>
             {item.passed ? t('examResult.passed') : t('examResult.failed')}
           </Text>
           {typeof item.rank === 'number' ? (
@@ -153,7 +153,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     scoreCardPassed: { borderColor: tk.line.selected, backgroundColor: tk.success.light },
-    scoreCardFailed: { borderColor: 'transparent' },
+    scoreCardDanger: { borderColor: 'transparent' },
     scoreText: {
       fontSize: rnType.displayLg.size,
       lineHeight: rnType.displayLg.lineHeight,
@@ -166,7 +166,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
-    failedText: {
+    dangerText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

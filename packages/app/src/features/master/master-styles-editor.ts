@@ -139,11 +139,6 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    sheetError: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.caption.size,
-      color: tk.danger.deepText,
-    },
     editorFooter: {
       flexDirection: 'row',
       justifyContent: 'flex-end',

@@ -224,8 +224,8 @@ export function PublishScreen({
           <Text style={[styles.statValue, styles.statValueSuccess]}>{successCount}</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: tk.danger.light }]}>
-          <Text style={[styles.statLabel, styles.statLabelFailed]}>{t('publish.statsFailed')}</Text>
-          <Text style={[styles.statValue, styles.statValueFailed]}>{failedCount}</Text>
+          <Text style={[styles.statLabel, styles.statLabelDanger]}>{t('publish.statsFailed')}</Text>
+          <Text style={[styles.statValue, styles.statValueDanger]}>{failedCount}</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: tk.surface.card }]}>
           <Text style={styles.statLabel}>{t('publish.statsRate')}</Text>
@@ -286,7 +286,7 @@ export function PublishScreen({
                     : ''}
                 </Text>
                 {item.errorMessage ? (
-                  <Text style={styles.cardError} numberOfLines={2}>
+                  <Text style={styles.cardIssue} numberOfLines={2}>
                     {item.errorMessage}
                   </Text>
                 ) : null}
@@ -383,10 +383,10 @@ function createStyles(tk: AppThemeTokens) {
     statValueSuccess: {
       color: tk.success.deepText, // text-emerald-700 dark:text-emerald-300
     },
-    statLabelFailed: {
+    statLabelDanger: {
       color: tk.danger.deepText, // text-red-600 dark:text-red-300
     },
-    statValueFailed: {
+    statValueDanger: {
       color: tk.danger.deepText, // text-red-700 dark:text-red-300
     },
     /* 列表 */
@@ -431,7 +431,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'], // mt-1.5
       color: tk.text.medium, // text-gray-400
     },
-    cardError: {
+    cardIssue: {
       fontSize: rnType.label.size, // text-xs
       marginTop: rnSpacing['xs-loose'], // mt-1.5
       color: tk.danger.deepText, // text-red-500

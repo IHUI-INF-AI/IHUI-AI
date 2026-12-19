@@ -16,7 +16,7 @@
  * 点智能体跳已注册的 AgentDetail 路由(参数 { id: agentId })。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { BrandHero } from '@ihui/rn-app'
+import { BrandHero, ErrorState } from '@ihui/rn-app'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -39,7 +39,7 @@ import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Avatar, Button, badgeBox, cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -156,12 +156,12 @@ export default function AgentCategoriesScreen() {
         {loading ? (
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
-          <View style={styles.stateBox}>
-            <Text style={styles.errorText}>{t('agentCategories.loadFailed')}</Text>
-            <Button variant="ghost" size="sm" onPress={() => void load()}>
-              <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            message={t('agentCategories.loadFailed')}
+            onRetry={() => void load()}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : categories.length === 0 ? (
           <View style={styles.stateBox}>
             <Tag size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
@@ -246,7 +246,13 @@ export default function AgentCategoriesScreen() {
             {agentsLoading ? (
               <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             ) : agentsFailed ? (
-              <Text style={styles.errorText}>{t('agentCategories.agentsLoadFailed')}</Text>
+              <ErrorState
+                message={t('agentCategories.agentsLoadFailed')}
+                onRetry={() => void openPanel(panel)}
+                retryLabel={t('common.retry')}
+                colorScheme={resolvedTheme}
+                dense
+              />
             ) : agents.length === 0 ? (
               <View style={styles.agentsEmpty}>
                 <Sparkles size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
@@ -355,7 +361,6 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
-    errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

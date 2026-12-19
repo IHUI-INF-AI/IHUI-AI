@@ -182,7 +182,7 @@ export function ApiSettingsScreen({
           {testing === 'failed' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <X size={ICON_SIZES.sm} color={tk.danger.deepText} strokeWidth={2.5} />
-              <Text style={styles.statusErr}>{testMsg || t('apiSettings.testFailed')}</Text>
+              <Text style={styles.statusDanger}>{testMsg || t('apiSettings.testFailed')}</Text>
             </View>
           ) : null}
         </View>
@@ -272,7 +272,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
       marginTop: rnSpacing.sm,
     },
-    statusErr: {
+    statusDanger: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,

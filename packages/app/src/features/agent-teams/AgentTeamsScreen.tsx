@@ -334,7 +334,7 @@ export function AgentTeamsScreen({
                 key={entry.id}
                 style={[
                   styles.entryRow,
-                  entry.failed && styles.entryFailed,
+                  entry.failed && styles.entryDanger,
                   entry.unread && styles.entryUnread,
                 ]}
               >
@@ -343,7 +343,7 @@ export function AgentTeamsScreen({
                     {entry.fromLabel}
                   </Text>
                   {entry.failed ? (
-                    <Text style={styles.failedTag}>{t('agentTeamBoard.dispatchFailed')}</Text>
+                    <Text style={styles.dangerTag}>{t('agentTeamBoard.dispatchFailed')}</Text>
                   ) : null}
                   <Text style={styles.metaText}>{entry.timeText}</Text>
                 </View>
@@ -637,7 +637,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
-    entryFailed: { backgroundColor: tk.danger.light },
+    entryDanger: { backgroundColor: tk.danger.light },
     entryUnread: { borderLeftWidth: STROKE_WIDTH.emphasis, borderLeftColor: tk.line.selected },
     entryHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     entryFrom: {
@@ -647,7 +647,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    failedTag: {
+    dangerTag: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.danger.deepText,

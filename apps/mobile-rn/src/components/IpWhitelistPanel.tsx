@@ -17,7 +17,7 @@ import {
   rnRadiusFor,
   rnSpacing,
 } from '@ihui/design-tokens'
-import { EmptyState, TextField } from '@ihui/rn-app'
+import { EmptyState, ErrorState, ErrorToast, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -116,14 +116,13 @@ export function IpWhitelistPanel() {
           <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
         </View>
       ) : loadError ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={() => void load()}
-          accessibilityLabel={loadError}
-        >
-          <Text style={styles.errorText}>{loadError}</Text>
-        </Button>
+        <ErrorState
+          message={loadError}
+          onRetry={() => void load()}
+          retryLabel={t('common.retry')}
+          colorScheme={resolvedTheme}
+          dense
+        />
       ) : ips.length === 0 ? (
         <EmptyState
           title={t('securityCenter.ipEmpty')}
@@ -175,7 +174,7 @@ export function IpWhitelistPanel() {
           <Text style={styles.addText}>{t('securityCenter.ipAdd')}</Text>
         </Button>
       </View>
-      {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
+      <ErrorToast message={actionError} />
     </View>
   )
 }
@@ -225,11 +224,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
-  },
-  errorText: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    color: tokens.danger.deepText,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

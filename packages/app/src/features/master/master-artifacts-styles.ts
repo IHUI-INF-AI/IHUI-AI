@@ -27,10 +27,6 @@ export function createArtifactStyles(tk: AppThemeTokens) {
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
     },
-    openError: {
-      fontSize: rnType.badge.size,
-      color: tk.danger.deepText,
-    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],

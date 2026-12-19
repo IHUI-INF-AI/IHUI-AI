@@ -20,6 +20,7 @@ import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../t
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 
 import { Button, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
@@ -107,7 +108,7 @@ export function HistoryScreen({
         </PageShell.Header>
       }
     >
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <ErrorToast message={error} />
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -212,11 +213,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     clearTextDisabled: { opacity: 0.45 },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     heroWrap: { marginBottom: rnSpacing.md },
     subtitle: {
