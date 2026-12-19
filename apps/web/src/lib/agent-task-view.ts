@@ -11,6 +11,7 @@
  * - 技术字段（taskId、原始 JSON、tool 名称）留在 `technical detail` 里，不占主视线
  */
 
+import { formatDateByTemplate } from '@ihui/shared'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 import { truncateText as truncateSharedText } from '@ihui/shared/utils/truncate'
 
@@ -170,8 +171,7 @@ export function formatTaskTime(iso?: string): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return formatDateByTemplate(date, 'MM-DD HH:mm')
 }
 
 /** 工作区路径 → 展示名；优先用最后一段，根目录兜底为路径本身。 */

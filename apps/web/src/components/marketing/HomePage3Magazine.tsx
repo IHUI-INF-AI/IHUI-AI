@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query'
 import { FileText, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { formatDateByTemplate } from '@ihui/shared'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { ViewMoreLink } from '@/components/common/view-more-link'
 
@@ -80,22 +81,15 @@ function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {
           {item.createdAt && (
             <>
               <span className="text-white/40">·</span>
-              <time className="flex-shrink-0 text-white/70">{formatDate(item.createdAt)}</time>
+              <time className="flex-shrink-0 text-white/70">
+                {formatDateByTemplate(item.createdAt, 'YYYY-MM-DD')}
+              </time>
             </>
           )}
         </div>
       </div>
     </Link>
   )
-}
-
-function formatDate(input: string): string {
-  const d = new Date(input)
-  if (Number.isNaN(d.getTime())) return ''
-  const yyyy = d.getFullYear()
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd}`
 }
 
 function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
@@ -131,7 +125,7 @@ function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
           </p>
           {item.createdAt && (
             <time className="flex-shrink-0 text-label text-muted-foreground/70">
-              {formatDate(item.createdAt)}
+              {formatDateByTemplate(item.createdAt, 'YYYY-MM-DD')}
             </time>
           )}
         </div>
@@ -170,7 +164,7 @@ function MiniCard({ item }: { item: NewsItem }) {
           </p>
           {item.createdAt && (
             <time className="flex-shrink-0 text-label text-muted-foreground/70">
-              {formatDate(item.createdAt)}
+              {formatDateByTemplate(item.createdAt, 'YYYY-MM-DD')}
             </time>
           )}
         </div>
