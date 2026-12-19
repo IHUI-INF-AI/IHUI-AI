@@ -9,6 +9,7 @@ import {
   useCallback,
   useRef,
   useState,
+  type ComponentType,
   type ReactElement,
   type ReactNode,
 } from 'react'
@@ -25,6 +26,7 @@ import {
   FLOATING_BAR_ELEVATION,
   STROKE_WIDTH,
   FONT_WEIGHTS,
+  ICON_SIZES,
   TYPE_TRACKING,
   rnRadius,
   rnSpacing,
@@ -64,6 +66,37 @@ interface PageHeaderTextProps {
 export const HEADER_INSET_PX = rnSpacingFor.pagePadX
 export const HEADER_HEIGHT_PX = 56
 // 标题列的最小左右避让与实测推导都在 page-header-side-inset.ts 里,页头只消费。
+
+/** 带图标的页头标题:保留历史导出,供社区搜索历史、产物列表等页面继续复用。 */
+export interface PageHeaderTitleProps {
+  icon?: ComponentType<{ color?: string; size?: number }>
+  colorScheme?: 'light' | 'dark'
+  style?: StyleProp<ViewStyle>
+  children?: ReactNode
+}
+
+export function PageHeaderTitle({
+  icon: Icon,
+  colorScheme,
+  style,
+  children,
+}: PageHeaderTitleProps) {
+  const systemScheme = useAppColorScheme()
+  const scheme = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
+  const tk = getTokens(scheme)
+  return (
+    <View style={[styles.titleWithIcon, style]}>
+      {Icon ? <Icon color={tk.text.primary} size={ICON_SIZES.xl} /> : null}
+      {typeof children === 'string' || typeof children === 'number' ? (
+        <Text style={[styles.titleWithIconText, { color: tk.text.primary }]} numberOfLines={1}>
+          {children}
+        </Text>
+      ) : (
+        children
+      )}
+    </View>
+  )
+}
 
 export interface PageHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
@@ -443,6 +476,18 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   back: { marginBottom: 0, marginTop: 0 },
+  titleWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rnSpacing['2xs'],
+  },
+  titleWithIconText: {
+    fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    letterSpacing: TYPE_TRACKING.title,
+  },
   leading: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
   titleContainer: {
     flexGrow: 0,
