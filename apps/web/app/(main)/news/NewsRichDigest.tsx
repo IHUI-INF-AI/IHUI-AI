@@ -44,8 +44,8 @@ function parseDigest(markdown: string): Block[] {
       flushList()
       blocks.push({
         type: 'heading',
-        level: Math.min(3, heading[1].length) as 1 | 2 | 3,
-        text: heading[2].replace(/\*\*/g, '').trim(),
+        level: Math.min(3, heading[1]!.length) as 1 | 2 | 3,
+        text: heading[2]!.replace(/\*\*/g, '').trim(),
       })
       continue
     }
@@ -55,7 +55,7 @@ function parseDigest(markdown: string): Block[] {
         flushList()
         list = { ordered: false, items: [] }
       }
-      list.items.push(unordered[1].trim())
+      list.items.push(unordered[1]!.trim())
       continue
     }
     const ordered = /^\d+[.)、]\s*(.+)$/.exec(line)
