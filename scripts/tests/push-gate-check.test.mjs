@@ -1,9 +1,14 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { checkPush, runPreReceive } from '../lib/push-gate-check.mjs';
 
 function makeRepo() {
@@ -135,3 +140,35 @@ test('runPreReceive 在转发前拦截；通过时按顺序转发一次', async 
     await cleanup(repo.dir);
   }
 });
+
+test('部署前预检 CLI 与门禁同判据：坏提交 exit 1，基线即目标/正常提交 exit 0', async () => {
+  const repo = makeRepo();
+  const preflight = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'push-gate-preflight.mjs');
+  const run = (args) => {
+    try {
+      const out = execFileSync(process.execPath, [preflight, ...args], { cwd: repo.dir, encoding: 'utf8', windowsHide: true });
+      return { rc: 0, out };
+    } catch (e) {
+      return { rc: e.status, out: `${e.stdout || ''}${e.stderr || ''}` };
+    }
+  };
+  try {
+    const base = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = 1;\n' }, 'base');
+    const bad = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = ;\n' }, 'bad');
+    const rBad = run(['--sha', bad, '--base', base]);
+    assert.equal(rBad.rc, 1, rBad.out);
+    assert.match(rBad.out, /预检未通过/);
+    const rJson = run(['--sha', bad, '--base', base, '--json']);
+    assert.equal(rJson.rc, 1);
+    const parsed = JSON.parse(rJson.out.trim().split(/\r?\n/).pop());
+    assert.equal(parsed.ok, false);
+    assert.equal(parsed.sha, bad);
+    const rGood = run(['--sha', base]);
+    assert.equal(rGood.rc, 0, rGood.out);
+    const rSame = run(['--sha', base, '--base', base]);
+    assert.equal(rSame.rc, 0, rSame.out);
+  } finally {
+    await cleanup(repo.dir);
+  }
+});
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
