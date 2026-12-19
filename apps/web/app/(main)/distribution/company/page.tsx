@@ -18,15 +18,8 @@ import {
   Loader2,
 } from 'lucide-react'
 
-import { fetchApi } from '@/lib/api'
-import {
-  getOverview,
-  getInviteInfo,
-  getDayMonthSummary,
-  type CommissionOverview,
-  type InviteInfo,
-  type DayMonthSummary,
-} from '@ihui/api-client'
+import { fetchApi, unwrapApiResult } from '@/lib/api'
+import { getOverview, getInviteInfo, getDayMonthSummary, type DayMonthSummary } from '@ihui/api-client'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Avatar } from '@/components/data'
 import { useAuthStore } from '@/stores/auth'
@@ -36,18 +29,6 @@ import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 
 const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
-
-async function apiOverview(): Promise<CommissionOverview> {
-  const r = await getOverview()
-  if (!r.success) throw new Error(r.error)
-  return r.data
-}
-
-async function apiInviteInfo(): Promise<InviteInfo> {
-  const r = await getInviteInfo()
-  if (!r.success) throw new Error(r.error)
-  return r.data
-}
 
 async function apiDayMonth(): Promise<DayMonthSummary> {
   const r = await getDayMonthSummary()
@@ -72,12 +53,12 @@ export default function DistributionCompanyPage() {
   const { allow } = useAuthGate()
   const overviewQ = useQuery({
     queryKey: ['distribution', 'company', 'overview'],
-    queryFn: apiOverview,
+    queryFn: () => unwrapApiResult(getOverview()),
     enabled: allow,
   })
   const inviteQ = useQuery({
     queryKey: ['distribution', 'company', 'invite-info'],
-    queryFn: apiInviteInfo,
+    queryFn: () => unwrapApiResult(getInviteInfo()),
     enabled: allow,
   })
   const dayMonthQ = useQuery({

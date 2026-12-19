@@ -33,7 +33,7 @@ import { confirmDialog } from '@/components/feedback'
 import { Input, Select, Textarea } from '@/components/form'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { formatDateTimeFields } from '@/lib/format'
+import { formatZhDateTimeOrRaw as formatDate } from '@/lib/format'
 import {
   createKnowledgeCard,
   deleteKnowledgeCard,
@@ -47,10 +47,6 @@ import {
 } from '@ihui/api-client'
 
 const KIND_VALUES: KnowledgeCardKind[] = ['experience', 'fact', 'practices', 'pitfall']
-
-function formatDate(iso: string | null): string {
-  return formatDateTimeFields(iso, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }, { locale: 'zh-CN', empty: iso ?? '' })
-}
 
 /** 逗号/中文逗号分隔的标签串 → 数组 */
 function parseTags(str: string): string[] {

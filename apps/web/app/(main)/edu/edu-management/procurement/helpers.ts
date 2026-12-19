@@ -9,12 +9,7 @@ export function fmtAmount(v: number | null | undefined): string {
   return formatMoney(v, { group: false })
 }
 
-export function fmtTime(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString('zh-CN', { hour12: false })
-}
+export { formatZhDateTimeSecondsOrRaw as fmtTime } from '@/lib/format'
 
 export function todayStr(): string {
   return bizTodayKey()

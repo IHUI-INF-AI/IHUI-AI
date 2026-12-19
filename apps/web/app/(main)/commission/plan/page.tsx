@@ -10,40 +10,16 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Gift, Users, TrendingUp, Clock, Copy, Check, Crown } from 'lucide-react'
 
-import {
-  getOverview,
-  getInviteInfo,
-  getCommissionRates,
-  type CommissionOverview,
-  type InviteInfo,
-  type CommissionRatesResult,
-} from '@ihui/api-client'
+import { getOverview, getInviteInfo, getCommissionRates } from '@ihui/api-client'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatCnyCents } from '@/lib/display-currency'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { unwrapApiResult } from '@/lib/api'
 
 const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
-
-async function apiOverview(): Promise<CommissionOverview> {
-  const r = await getOverview()
-  if (!r.success) throw new Error(r.error)
-  return r.data
-}
-
-async function apiInviteInfo(): Promise<InviteInfo> {
-  const r = await getInviteInfo()
-  if (!r.success) throw new Error(r.error)
-  return r.data
-}
-
-async function apiCommissionRates(): Promise<CommissionRatesResult> {
-  const r = await getCommissionRates()
-  if (!r.success) throw new Error(r.error)
-  return r.data
-}
 
 const RULES = [
   { key: 'rule1', titleKey: 'rule1Title' },
@@ -66,18 +42,18 @@ export default function CommissionPlanPage() {
 
   const overviewQ = useQuery({
     queryKey: ['commission', 'plan', 'overview'],
-    queryFn: apiOverview,
+    queryFn: () => unwrapApiResult(getOverview()),
     enabled: allow,
   })
   const inviteQ = useQuery({
     queryKey: ['commission', 'plan', 'invite-info'],
-    queryFn: apiInviteInfo,
+    queryFn: () => unwrapApiResult(getInviteInfo()),
     enabled: allow,
   })
   // GET /distribution/commission-rates 同挂 distributionRoutes 的 authenticate preHandler ⇒ 挡门后
   const ratesQ = useQuery({
     queryKey: ['commission', 'plan', 'rates'],
-    queryFn: apiCommissionRates,
+    queryFn: () => unwrapApiResult(getCommissionRates()),
     enabled: allow,
   })
 

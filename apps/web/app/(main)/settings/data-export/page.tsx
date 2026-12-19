@@ -13,7 +13,7 @@ import { FileJson, FileText, Download, RefreshCw, Loader2 } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
-import { formatDateTimeFields } from '@/lib/format'
+import { formatZhDateTimeOrRaw as formatTime } from '@/lib/format'
 
 interface ExportTask {
   taskId: string | null
@@ -28,10 +28,6 @@ interface ExportResult {
   format?: string
   expiresAt: string
   taskId: string
-}
-
-function formatTime(iso: string | null): string {
-  return formatDateTimeFields(iso, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }, { locale: 'zh-CN', empty: iso ?? '' })
 }
 
 export default function DataExportPage() {

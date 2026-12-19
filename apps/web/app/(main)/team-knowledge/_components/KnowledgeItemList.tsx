@@ -24,6 +24,7 @@ import {
   type TeamKnowledgeStatus,
 } from '@ihui/api-client'
 import { ItemEditDialog } from './ItemEditDialog'
+import { formatShortLocaleDateTimeOrRaw as formatDate } from '@/lib/format'
 import { RevisionHistoryDialog } from './RevisionHistoryDialog'
 
 const KINDS: TeamKnowledgeKind[] = ['memory', 'wiki', 'card']
@@ -34,20 +35,6 @@ const STATUS_BADGE: Record<TeamKnowledgeStatus, string> = {
   draft: 'bg-muted text-muted-foreground',
   published: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   archived: 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400',
-}
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      year: '2-digit',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
 }
 
 export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {

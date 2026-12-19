@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 
-import { fetchApi } from '@/lib/api'
+import { fetchApiOrThrow as safeFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { DataTable, type Column } from '@/components/data'
@@ -52,12 +52,6 @@ const STATUS_LABEL: Record<string, string> = {
   approved: '已通过',
   failed: '结算失败',
   rejected: '已拒绝',
-}
-
-async function safeFetch<T>(url: string, fallback: T): Promise<T> {
-  const r = await fetchApi<T>(url)
-  if (!r.success) throw new Error(r.error || '加载失败')
-  return r.data ?? fallback
 }
 
 const fmtYuan = (n: number) => `¥${formatPrice(n)}`

@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { Plus, FileText, Loader2, AlertCircle, Layers } from 'lucide-react'
+import { formatZhDateTimeOrRaw as formatDate } from '@/lib/format'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import {
   SPEC_BUILTIN_TEMPLATES,
@@ -18,18 +19,6 @@ import {
 } from '@ihui/shared/spec/index'
 import { fetchSpecHistory } from '@/lib/spec-api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
-}
 
 function scopeLabel(t: SpecScopeType): string {
   switch (t) {

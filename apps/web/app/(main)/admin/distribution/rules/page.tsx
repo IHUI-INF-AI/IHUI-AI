@@ -10,7 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Pencil, Plus } from 'lucide-react'
 
-import { fetchApi } from '@/lib/api'
+import { fetchApi, fetchApiOrFallback as safeFetch } from '@/lib/api'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Drawer } from '@/components/feedback'
@@ -34,15 +34,6 @@ interface ListData {
   items?: Rule[]
   list?: Rule[]
   total?: number
-}
-
-async function safeFetch<T>(url: string, fallback: T): Promise<T> {
-  try {
-    const r = await fetchApi<T>(url)
-    return r.success ? r.data : fallback
-  } catch {
-    return fallback
-  }
 }
 
 const fmtRate = (rate: number) => `${(rate / 100).toFixed(2)}%`

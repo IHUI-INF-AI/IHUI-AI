@@ -19,6 +19,7 @@ import { toast } from 'sonner'
 import { Loader2, Play, RefreshCw, TriangleAlert, Zap } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { formatZhDateTimeSecondsOrRaw as fmtTime } from '@/lib/format'
 import {
   Button,
   Card,
@@ -71,13 +72,6 @@ const CARRIER_LABEL: Record<RelayTask['carrier'], string> = {
   guardian: 'guardian 守护',
   schtasks: '计划任务',
   apscheduler: 'ai-service',
-}
-
-function fmtTime(iso: string | null): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString('zh-CN', { hour12: false })
 }
 
 export default function RelayTasksPage() {

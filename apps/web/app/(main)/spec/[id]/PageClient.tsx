@@ -12,24 +12,13 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, AlertCircle, GitCompare, FileText, Activity } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
+import { formatZhDateTimeOrRaw as formatDate } from '@/lib/format'
 import { loadSpec, diffSpec } from '@/lib/spec-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import type { SpecDiff } from '@ihui/shared/spec/index'
 import { SpecMarkdown } from '@/components/spec/SpecMarkdown'
 import { SpecDiffView } from '@/components/spec/SpecDiffView'
 import { LifecycleTimeline } from '@/components/spec/LifecycleTimeline'
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
-}
 
 export default function SpecDetailPage() {
   const params = useParams<{ id: string }>()

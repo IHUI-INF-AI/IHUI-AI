@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Flame, MessageCircle, Radio, Users } from 'lucide-react'
 import type { NewsHotTopic } from '@ihui/shared/news'
+import { formatZhMonthDayTime as formatTime } from '@/lib/format'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -16,23 +17,6 @@ interface Props {
   isLoading: boolean
   error: string | null
   onRetry: () => void
-}
-
-function formatTime(iso: string | null): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return iso
-  }
 }
 
 export function NewsHotBoard({ topics, isLoading, error, onRetry }: Props) {
