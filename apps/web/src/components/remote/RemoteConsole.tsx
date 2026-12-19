@@ -9,6 +9,7 @@
 //   迁入会丢字重继承与浮层定位。复核期限 @2027-06-30。
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Activity,
   Command,
@@ -58,20 +59,30 @@ import { useRemoteAccess } from './use-remote-access'
  * 把 ssh2/网络层的英文报错翻成人话 + 下一步怎么做。
  * 用户不认英文缩写,这些错误必须给出"点哪里/改哪里",而不是甩一段 stack。
  */
-function humanizeError(raw: string | null | undefined): string | null {
+type HumanizeKey =
+  | 'errRefused'
+  | 'errAuth'
+  | 'errTimeout'
+  | 'errKeyFile'
+  | 'errDns'
+  | 'errSsh2Missing'
+
+function humanizeError(
+  raw: string | null | undefined,
+  translate: (key: HumanizeKey) => string,
+): string | null {
   if (!raw) return null
-  if (/ECONNREFUSED|connect ECONNREFUSED/i.test(raw))
-    return '隧道端口没在监听,点顶部「一键修复隧道」再连'
+  if (/ECONNREFUSED|connect ECONNREFUSED/i.test(raw)) return translate('errRefused')
   if (
     /All configured authentication methods failed|Authentication failed|authentication methods/i.test(
       raw,
     )
   )
-    return '登录被拒:私钥和服务器上的公钥对不上,或用户名不对'
-  if (/Timed out|handshake|ETIMEDOUT/i.test(raw)) return '握手超时:隧道冷启动较慢,再点一次「重连」'
-  if (/私钥文件读取失败|ENOENT/i.test(raw)) return '服务端读不到私钥文件,检查「私钥路径」是否写对'
-  if (/getaddrinfo|ENOTFOUND|EAI_AGAIN/i.test(raw)) return '解析不到主机地址,检查「主机」那一栏'
-  if (/ssh2_not_installed/i.test(raw)) return '服务端缺少 SSH 组件,需要安装 ssh2 后重启接口服务'
+    return translate('errAuth')
+  if (/Timed out|handshake|ETIMEDOUT/i.test(raw)) return translate('errTimeout')
+  if (/\u79c1\u94a5\u6587\u4ef6\u8bfb\u53d6\u5931\u8d25|ENOENT/i.test(raw)) return translate('errKeyFile')
+  if (/getaddrinfo|ENOTFOUND|EAI_AGAIN/i.test(raw)) return translate('errDns')
+  if (/ssh2_not_installed/i.test(raw)) return translate('errSsh2Missing')
   return raw
 }
 
@@ -88,6 +99,10 @@ const COMMAND_ICON_BY_ID: Record<string, React.ReactNode> = {
 }
 
 export function RemoteConsole() {
+  const t = useTranslations('remote')
+  const tRef = React.useRef(t)
+  tRef.current = t
+  const translateError = React.useCallback((key: HumanizeKey) => tRef.current(key), [])
   const userId = useAuthStore((s) => s.user?.id ?? null)
   const {
     hosts,
@@ -209,9 +224,9 @@ export function RemoteConsole() {
         triggerDetail?: string
       }>('/remote/channel/repair', { method: 'POST' })
       if (result.success && result.data.online) {
-        setToast('隧道已恢复,可以连接了')
+        setToast(tRef.current('tunnelRestored'))
       } else {
-        setToast('自动修复没成功,请看下方原因')
+        setToast(tRef.current('tunnelRepairFailed'))
       }
       await checkChannel()
     } finally {
@@ -221,7 +236,7 @@ export function RemoteConsole() {
 
   /** 真连探测一台主机(取握手耗时 + 主机名) */
   const probeHost = React.useCallback(async (h: RemoteHost): Promise<ProbeState> => {
-    setProbes((p) => ({ ...p, [h.id]: { ok: false, at: Date.now(), error: '检测中…' } }))
+    setProbes((p) => ({ ...p, [h.id]: { ok: false, at: Date.now(), error: tRef.current('probing') } }))
     const result = await fetchApi<ProbeState>('/remote/probe', {
       method: 'POST',
       body: JSON.stringify({
@@ -273,7 +288,7 @@ export function RemoteConsole() {
     if (!result.success) {
       if (!opts.silent) {
         setTuneup(null)
-        setTuneupError(humanizeError(result.error) ?? '体检没跑通,稍后重试')
+        setTuneupError(humanizeError(result.error, translateError) ?? tRef.current('tuneupFailed'))
       }
       return null
     }
@@ -293,21 +308,21 @@ export function RemoteConsole() {
     })
     setTuneupApplying(false)
     if (!result.success) {
-      setTuneupError(humanizeError(result.error) ?? '优化没跑通,稍后重试')
+      setTuneupError(humanizeError(result.error, translateError) ?? tRef.current('optimizeFailed'))
       return
     }
-    setToast(`已改写 ${result.data.applied.length} 项,正在复检…`)
+    setToast(tRef.current('appliedCount', { count: result.data.applied.length }))
     await runTuneup(target)
   }
 
   const connect = async (h: RemoteHost) => {
     // fail-closed:权限没确认(含接口 502/超时)一律不发起连接
     if (!accessChecked || !access?.enabled) {
-      setLocalError('当前账号未开通远程终端,请联系管理员在「用户管理」里开通')
+      setLocalError(tRef.current('accessNotEnabledConnect'))
       return
     }
     if (!h.host || !h.username) {
-      setLocalError('主机和用户名不能为空')
+      setLocalError(tRef.current('hostUserRequired'))
       return
     }
     setBusy(true)
@@ -361,11 +376,11 @@ export function RemoteConsole() {
     e.preventDefault()
     if (!draft) return
     if (!draft.host.trim() || !draft.username.trim()) {
-      setLocalError('主机和用户名不能为空')
+      setLocalError(tRef.current('hostUserRequired'))
       return
     }
     if (draft.authMethod === 'keyPath' && !draft.privateKeyPath?.trim()) {
-      setLocalError('认证方式为「私钥路径」时必须填写私钥文件路径')
+      setLocalError(tRef.current('keyPathRequired'))
       return
     }
     const normalized: RemoteHost = {
@@ -398,7 +413,7 @@ export function RemoteConsole() {
     // 危险命令(重启/关机)先要一次"再点一下":误点一次的代价是整台服务器重启
     if (cmd.danger && pendingCommandId !== cmd.id) {
       setPendingCommandId(cmd.id)
-      setToast(`「${cmd.label}」会改变服务器状态,再点一次才执行`)
+      setToast(tRef.current('dangerousCommandConfirm', { label: cmd.label }))
       window.setTimeout(() => setPendingCommandId((cur) => (cur === cmd.id ? null : cur)), 4000)
       return
     }
@@ -406,11 +421,11 @@ export function RemoteConsole() {
 
     const handle = sendRef.current
     if (!handle) {
-      setToast('终端还没连上,先点主机连接')
+      setToast(tRef.current('terminalNotConnected'))
       return
     }
     const payload = { type: 'input', data: `${cmd.command}\r` }
-    const label = `已发送:${cmd.label}`
+    const label = tRef.current('commandSent', { label: cmd.label })
     if (handle.readyState === WebSocket.OPEN) {
       handle.send(payload)
       setToast(label)
@@ -427,7 +442,7 @@ export function RemoteConsole() {
         clearInterval(timer)
       } else if (tries >= 32) {
         clearInterval(timer)
-        setToast('命令通道还没就绪,稍等一下再点一次')
+        setToast(tRef.current('channelNotReady'))
       }
     }, 250)
   }
@@ -435,7 +450,7 @@ export function RemoteConsole() {
   /** 保存一条自定义命令:成功后只提示,面板由组件自己清空(方便连续加几条) */
   const saveCommand = async (input: { label: string; command: string; danger: boolean }) => {
     const saved = await upsertCommand(input)
-    if (saved) setToast(`已保存:${saved.label}`)
+    if (saved) setToast(tRef.current('commandSaved', { label: saved.label }))
     return saved
   }
 
@@ -458,17 +473,17 @@ export function RemoteConsole() {
         <div className="font-[weight:inherit] rounded-lg bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
           {accessError ? (
             <>
-              远程终端权限状态读取失败({accessError})。为安全起见,确认开通前不发起任何连接。
+              {t('accessReadFailedWarning', { error: accessError })}
               <button
                 type="button"
                 onClick={retryAccess}
                 className="ml-1 underline underline-offset-2 hover:text-amber-900"
               >
-                重试
+                {t('retry')}
               </button>
             </>
           ) : (
-            '正在核验远程终端权限…'
+            t('accessChecking')
           )}
         </div>
       )}
@@ -486,8 +501,7 @@ export function RemoteConsole() {
 
       {accessChecked && access && !access.enabled && (
         <div className="font-[weight:inherit] rounded-lg bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
-          远程终端是生产服务器上的一条真 shell,默认只对管理员开放。当前账号还未开通:
-          请管理员在「用户管理」里为你的账号打开「远程终端」开关,开通后刷新本页即可使用。
+          {t('accessDisabledNotice')}
         </div>
       )}
 
@@ -497,7 +511,7 @@ export function RemoteConsole() {
             <div className="flex items-center justify-between px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <Server className="h-4 w-4 text-muted-foreground" />
-                <span className="text-body font-medium text-foreground">主机</span>
+                <span className="text-body font-medium text-foreground">{t('hosts')}</span>
                 <span className="font-[weight:inherit] text-label text-muted-foreground">
                   {hosts.length}
                 </span>
@@ -507,7 +521,7 @@ export function RemoteConsole() {
                   type="button"
                   onClick={() => void refresh()}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-                  aria-label="刷新主机库"
+                  aria-label={t('refreshHostsAria')}
                 >
                   <RefreshCw className={cn('h-3.5 w-3.5', hostsLoading && 'animate-spin')} />
                 </button>
@@ -518,7 +532,7 @@ export function RemoteConsole() {
                     setDraft(createDraft())
                   }}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-                  aria-label="新建远程连接"
+                  aria-label={t('newRemoteAria')}
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -528,9 +542,9 @@ export function RemoteConsole() {
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 pb-2">
               {hosts.length === 0 && !hostsLoading && (
                 <div className="font-[weight:inherit] rounded-lg bg-muted/40 px-3 py-6 text-center text-label leading-5 text-muted-foreground">
-                  还没有保存的主机
+                  {t('noHosts')}
                   <br />
-                  点右上角 + 新建一条,配一次以后换设备也能一键连
+                  {t('noHostsHint')}
                 </div>
               )}
               {sortedHosts.map((h) => {
@@ -553,7 +567,7 @@ export function RemoteConsole() {
                               : probe
                                 ? probe.ok
                                   ? 'online'
-                                  : probe.error === '检测中…'
+                                  : probe.error === t('probing')
                                     ? 'busy'
                                     : 'offline'
                                 : 'idle'
@@ -574,7 +588,7 @@ export function RemoteConsole() {
                           {probe?.ok && typeof probe.latencyMs === 'number'
                             ? ` · ${probe.latencyMs}ms`
                             : ''}
-                          {probe && !probe.ok && probe.error && probe.error !== '检测中…'
+                          {probe && !probe.ok && probe.error && probe.error !== t('probing')
                             ? ` · ${probe.error}`
                             : ''}
                         </span>
@@ -585,7 +599,7 @@ export function RemoteConsole() {
                         )}
                         {h.lastConnectedAt ? (
                           <span className="mt-0.5 block w-full truncate text-[11px] text-muted-foreground/70">
-                            {describeAgo(h.lastConnectedAt)}
+                            {describeAgo(h.lastConnectedAt, (key, values) => t(key, values))}
                           </span>
                         ) : null}
                         {h.lastTuneup ? (
@@ -595,9 +609,12 @@ export function RemoteConsole() {
                               h.lastTuneup.warn > 0 ? 'text-amber-600' : 'text-muted-foreground/70',
                             )}
                           >
-                            上次体检:
-                            {h.lastTuneup.warn > 0 ? `${h.lastTuneup.warn} 项待修` : '全部正常'} ·
-                            {describeAgo(h.lastTuneup.at)}
+                            {t('lastTuneup')}
+                            {h.lastTuneup.warn > 0
+                              ? t('tuneupWarn', { count: h.lastTuneup.warn })
+                              : t('tuneupAllOk')}{' '}
+                            ·
+                            {describeAgo(h.lastTuneup.at, (key, values) => t(key, values))}
                           </span>
                         ) : null}
                       </button>
@@ -608,14 +625,14 @@ export function RemoteConsole() {
                         onClick={() => void probeHost(h)}
                         className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
                       >
-                        测一下
+                        {t('probe')}
                       </button>
                       <button
                         type="button"
                         onClick={() => void runTuneup(h)}
                         className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
                       >
-                        体检
+                        {t('tuneup')}
                       </button>
                       <button
                         type="button"
@@ -625,7 +642,7 @@ export function RemoteConsole() {
                         }}
                         className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
                       >
-                        编辑
+                        {t('edit')}
                       </button>
                       <button
                         type="button"
@@ -647,7 +664,7 @@ export function RemoteConsole() {
                           pendingDeleteId === h.id &&
                             'bg-destructive/10 text-destructive opacity-100',
                         )}
-                        aria-label={pendingDeleteId === h.id ? '再点一次确认删除' : '删除'}
+                        aria-label={pendingDeleteId === h.id ? t('confirmDeleteAgain') : t('delete')}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -659,7 +676,7 @@ export function RemoteConsole() {
 
             <div className="border-t border-line-divider px-3 py-2 text-[11px] leading-4 text-muted-foreground">
               <Shield className="mr-1 inline h-3 w-3" />
-              密码/私钥正文只留本机浏览器;私钥路径由服务端读盘,所以换设备也能连。
+              {t('browserSecretsNote')}
             </div>
           </aside>
 
@@ -688,10 +705,10 @@ export function RemoteConsole() {
                       type="button"
                       onClick={() => (activeHost ? void runTuneup(activeHost) : undefined)}
                       className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
-                      aria-label="被控端体检"
+                      aria-label={t('remoteHostCheckAria')}
                     >
                       <Shield className="h-3.5 w-3.5" />
-                      被控端
+                      {t('remoteHost')}
                     </button>
                     <button
                       type="button"
@@ -699,7 +716,7 @@ export function RemoteConsole() {
                       className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
-                      重连
+                      {t('reconnect')}
                     </button>
                     <button
                       type="button"
@@ -707,7 +724,7 @@ export function RemoteConsole() {
                       className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <Unplug className="h-3.5 w-3.5" />
-                      断开
+                      {t('disconnect')}
                     </button>
                   </div>
                 </div>
@@ -729,17 +746,17 @@ export function RemoteConsole() {
                         )}
                       >
                         {COMMAND_ICON_BY_ID[q.id] ?? <Command className="h-3.5 w-3.5" />}
-                        {pendingCommandId === q.id ? '再点一次确认' : q.label}
+                        {pendingCommandId === q.id ? t('confirmAgain') : q.label}
                       </button>
                     ))}
                     <button
                       type="button"
                       onClick={() => setCmdPanelOpen((v) => !v)}
                       className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                      aria-label="管理常用命令"
+                      aria-label={t('manageCommandsAria')}
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      常用命令
+                      {t('commonCommands')}
                     </button>
                     {toast && (
                       <span className="ml-auto truncate text-[11px] text-muted-foreground">
@@ -759,7 +776,7 @@ export function RemoteConsole() {
 
                 {(localError ?? error) && (
                   <div className="font-[weight:inherit] border-b border-line-divider bg-destructive/10 px-3 py-1.5 text-label text-destructive">
-                    {humanizeError(localError ?? error)}
+                    {humanizeError(localError ?? error, translateError)}
                   </div>
                 )}
 
@@ -782,7 +799,7 @@ export function RemoteConsole() {
                 draft={draft}
                 busy={busy}
                 loading={loading}
-                errorText={humanizeError(localError ?? error)}
+                errorText={humanizeError(localError ?? error, translateError)}
                 onPatch={patch}
                 onSubmit={(e) => void submit(e)}
                 onClose={() => setDraft(null)}
@@ -805,8 +822,8 @@ export function RemoteConsole() {
         <div className="flex min-h-0 flex-1 items-center justify-center rounded-xl bg-card">
           <p className="max-w-md px-6 text-center font-[weight:inherit] text-label leading-6 text-muted-foreground">
             {accessChecked
-              ? '当前账号未开通远程终端,主机与终端区域不加载。'
-              : '权限未确认,主机与终端区域暂不加载。'}
+              ? t('accessNotEnabledHidden')
+              : t('accessUnconfirmedHidden')}
           </p>
         </div>
       )}

@@ -2,25 +2,36 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { pgTable, varchar, numeric, timestamp } from 'drizzle-orm/pg-core'
+import { pgTable, uuid, varchar, integer, timestamp, uniqueIndex, index } from 'drizzle-orm/pg-core'
+import { users } from './users.js'
 
 /**
- * 用户 Token 余额表。
+ * API 订阅配额发放/回收台账（2026-12-18 智汇值统一时从 token_flows.op_type=6 拆出）。
  *
- * 历史:apps/api 代码(agents.ts / miniapp-compat-routes.ts)直接 SQL 引用此表,
- * 但 TS schema 与 migration 从未定义,导致运行时 500 "关系 user_token_balance 不存在"。
- * 2026-08-04 补建,字段对齐 SQL 查询:
- *   - user_uuid 主键(与 users.id UUID 一致)
- *   - balance / frozen_balance 用 numeric(20,4) 支持积分小数
- *   - updated_at 由应用层维护(代码用 updated_at = now())
+ * 配额是开发者 API Key 的调用次数额度，不是钱，绝不进智汇值流水。
+ * kind: 'grant' 订单发放 / 'revoke' 退款回收。同一订单同一 kind 只允许一条（幂等）。
  */
-export const userTokenBalance = pgTable('user_token_balance', {
-  userUuid: varchar('user_uuid', { length: 64 }).primaryKey(),
-  balance: numeric('balance', { precision: 20, scale: 4 }).default('0').notNull(),
-  frozenBalance: numeric('frozen_balance', { precision: 20, scale: 4 }).default('0').notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+export const apiQuotaGrants = pgTable(
+  'api_quota_grants',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    orderNo: varchar('order_no', { length: 64 }).notNull(),
+    kind: varchar('kind', { length: 16 }).default('grant').notNull(),
+    /** >0 实际发放/回收量；0 余额未变更；-1 无限额度。 */
+    amount: integer('amount').notNull(),
+    balanceAfter: integer('balance_after').notNull().default(0),
+    description: varchar('description', { length: 255 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    orderKindUnique: uniqueIndex('ux_api_quota_grants_order_kind').on(t.orderNo, t.kind),
+    userIdx: index('ix_api_quota_grants_user').on(t.userId),
+  }),
+)
 
-export type UserTokenBalance = typeof userTokenBalance.$inferSelect
-export type NewUserTokenBalance = typeof userTokenBalance.$inferInsert
+export type ApiQuotaGrant = typeof apiQuotaGrants.$inferSelect
+export type NewApiQuotaGrant = typeof apiQuotaGrants.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

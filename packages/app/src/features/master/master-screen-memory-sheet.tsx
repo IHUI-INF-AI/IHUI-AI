@@ -46,6 +46,7 @@ export function MasterMemorySheet({
   onRefresh?: () => void
   titleLabel?: string
   emptyLabel?: string
+  colorScheme?: 'light' | 'dark'
 }) {
   // 记忆会越攒越多:只分组不搜索,找一条旧约定要一路翻。搜索在本地做,不再打接口。
   const [keyword, setKeyword] = useState('')

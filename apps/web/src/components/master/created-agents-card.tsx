@@ -19,13 +19,15 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { agentAvatarStatus } from '@ihui/shared'
 import { AgentAvatar } from './agent-avatar'
 import { MasterButton } from './master-button'
 import { MasterDispatchButton } from './master-dispatch-composer'
-import { masterLastRunLabel, masterRoleLabel } from './master-utils'
+import { masterLastRunLabelKey } from './master-run-label-keys'
+import { masterRoleLabelKey } from './master-role-label-keys'
 import { judgeAgentHealth } from './master-agent-health'
 import {
   SCOPE_LABELS,
@@ -62,6 +64,9 @@ export function AgentDefinitionCard({
   onCopy: () => void
   onChat: () => void
 }) {
+  const t = useTranslations('agentCard')
+  const statusT = useTranslations('masterRunLabels')
+  const roleT = useTranslations('masterAgentForm')
   const active = item.status === 'active'
   const runsTotal = item.stats?.runsTotal ?? 0
   const runs7d = item.stats?.runs7d ?? 0
@@ -69,9 +74,10 @@ export function AgentDefinitionCard({
   const costText =
     Number.isFinite(costPoints7d) && costPoints7d > 0 ? String(item.stats?.costPoints7d) : ''
   const lastRunAt = item.stats?.lastRunAt ?? ''
-  const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
-  const retention = item.status === 'deleted' ? retentionText(item.purgeAfter) : ''
-  const name = item.displayName?.trim() || '未命名智能体'
+  const lastRunKey = masterLastRunLabelKey(item.stats?.lastRunStatus)
+  const lastRunLabel = lastRunKey ? statusT(lastRunKey) : ''
+  const retention = item.status === 'deleted' ? retentionText(item.purgeAfter, t) : ''
+  const name = item.displayName?.trim() || t('unnamed')
   // 同一个判据（master-agent-health.ts），这一处是"在用的"列表：卡片描边 + 角标一起说。
   const health = judgeAgentHealth({
     runsTotal,
@@ -95,7 +101,7 @@ export function AgentDefinitionCard({
             type="checkbox"
             checked={selected}
             onChange={onToggleSelect}
-            aria-label={`选择 ${name}`}
+            aria-label={t('selectAria', { name })}
             className="mt-2 h-3.5 w-3.5 shrink-0 accent-master-gold"
           />
         )}
@@ -128,7 +134,7 @@ export function AgentDefinitionCard({
                 STATUS_STYLES[item.status] ?? 'bg-master-soft text-master-ink-muted'
               }`}
             >
-              {item.status === 'active' ? '可用' : item.status === 'disabled' ? '已停用' : '不可用'}
+              {item.status === 'active' ? t('statusActive') : item.status === 'disabled' ? t('statusDisabled') : t('statusUnavailable')}
             </span>
           </div>
           {item.description && (
@@ -137,22 +143,22 @@ export function AgentDefinitionCard({
             </p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
-            <span>{SCOPE_LABELS[item.scope] ?? '未知范围'}</span>
-            <span>· {masterRoleLabel(item.role)}</span>
+            <span>{SCOPE_LABELS[item.scope] ? t(SCOPE_LABELS[item.scope] ?? 'unknownScope') : t('unknownScope')}</span>
+            <span>· {roleT(masterRoleLabelKey(item.role))}</span>
             <span>· v{item.version}</span>
-            <span>· {item.tools.length} 个工具</span>
-            {item.updatedAt && <span>· {dateText(item.updatedAt)} 更新</span>}
+            <span>· {t('toolsCount', { count: item.tools.length })}</span>
+            {item.updatedAt && <span>· {t('updatedAt', { time: dateText(item.updatedAt) })}</span>}
             {retention && <span className="text-master-orange">· {retention}</span>}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-caption tabular-nums text-master-ink-subtle">
-            <span>{runsTotal > 0 ? `派过 ${runsTotal} 次` : '还没派过单'}</span>
-            {runs7d > 0 && <span>· 近 7 天 {runs7d} 次</span>}
+            <span>{runsTotal > 0 ? t('dispatchedTimes', { count: runsTotal }) : t('neverDispatched')}</span>
+            {runs7d > 0 && <span>· {t('recent7d', { count: runs7d })}</span>}
             {/* 全失败也要给 0%，不能被 successRate>0 挡掉。 */}
             {runs7d > 0 && item.stats && (
-              <span>· 成功率 {Math.round(item.stats.successRate * 100)}%</span>
+              <span>· {t('successRate', { rate: Math.round(item.stats.successRate * 100) })}</span>
             )}
-            {costText && <span>· 近 7 天用 {costText} 积分</span>}
-            {runsTotal > 0 && lastRunAt && <span>· 最近 {dateText(lastRunAt)}</span>}
+            {costText && <span>· {t('cost7d', { points: costText })}</span>}
+            {runsTotal > 0 && lastRunAt && <span>· {t('lastAt', { time: dateText(lastRunAt) })}</span>}
             {lastRunLabel && <span>· {lastRunLabel}</span>}
           </div>
         </div>
@@ -168,7 +174,7 @@ export function AgentDefinitionCard({
             ) : (
               <RotateCcw className="h-3.5 w-3.5" />
             )}
-            恢复
+            {t('actionRestore')}
           </MasterButton>
         ) : (
           <>
@@ -178,14 +184,14 @@ export function AgentDefinitionCard({
             />
             <MasterButton onClick={onChat} disabled={!active}>
               <MessageCircle className="h-3.5 w-3.5" />
-              对话
+              {t('actionChat')}
             </MasterButton>
             {/* 内置定义后端只允许启停（改字段直接 AGENT_PROTECTED），
                 和「全部（三套）」行同一口径：不给点了必失败的编辑入口。 */}
             {!item.isBuiltin && (
               <MasterButton onClick={onEdit}>
                 <Pencil className="h-3.5 w-3.5" />
-                编辑
+                {t('actionEdit')}
               </MasterButton>
             )}
             <MasterButton onClick={onCopy} disabled={copying}>
@@ -194,7 +200,7 @@ export function AgentDefinitionCard({
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
-              复制
+              {t('actionCopy')}
             </MasterButton>
             <MasterButton onClick={onToggle} disabled={busy}>
               {busy ? (
@@ -204,11 +210,11 @@ export function AgentDefinitionCard({
               ) : (
                 <PlayCircle className="h-3.5 w-3.5" />
               )}
-              {active ? '停用' : '启用'}
+              {active ? t('actionDisable') : t('actionEnable')}
             </MasterButton>
             <MasterButton onClick={onDelete} disabled={busy || item.isBuiltin} tone="danger">
               <Trash2 className="h-3.5 w-3.5" />
-              删除
+              {t('actionDelete')}
             </MasterButton>
           </>
         )}

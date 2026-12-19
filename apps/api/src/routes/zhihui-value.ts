@@ -6,12 +6,11 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { eq, desc, sql, and, gte, lte, ilike, inArray } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
-import { userMargins, tokenFlows, users, withdrawalFlows } from '@ihui/database'
+import { zhihuiValueAccounts, zhihuiValueTransactions, users, withdrawalFlows } from '@ihui/database'
 import { requireAuth, requireAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { generateOrderNumber } from '../utils/crypto-random.js'
 import { logAction } from '../services/audit-service.js'
-import { decryptJSON } from '../utils/crypto.js'
 import { validateTopupAmount } from '../services/topup-discount-service.js'
 import { requireStepUpForTwoFactorUser } from '../services/two-factor-step-up-store.js'
 import {
@@ -20,10 +19,6 @@ import {
   commissionTotals,
   withdrawalSummary,
 } from '../db/commission-queries.js'
-import {
-  exchangeWalletToPoints,
-  WalletExchangeError,
-} from '../services/wallet-points-exchange-service.js'
 import {
   BANK_CARD_MAX,
   BankCardStoreError,
@@ -36,9 +31,8 @@ import {
 } from '../services/bank-card-store.js'
 
 /**
- * 钱包路由 — /api/wallet/*
- * 数据源：user_margins（余额）+ token_flows（流水）
- * opType: 0=充值 1=扣减(提现) 2=过期 3=退款 4=佣金 5=管理员调整
+ * 智汇值路由 — /api/zhihui-value/*（唯一账户与流水入口）
+ * 数据源：zhihui_value_accounts（余额/每日赠送/预扣/冻结）+ zhihui_value_transactions（统一流水）
  */
 
 const rechargeSchema = z.object({
@@ -73,37 +67,13 @@ const bankCardAddSchema = z.object({
 
 const bankCardIdSchema = z.string().trim().min(1).max(64)
 
-const convertToPointsSchema = z.object({
-  /** 1 分 = 1 积分;最低 ¥1,避免 1 分钱的粉尘转账 */
-  amount: z.number().int().min(100, '最低兑换 100 积分(¥1)').max(1_000_000),
-  /** 客户端幂等键;不传则用 request.id。同一 key 只兑换一次。 */
-  idempotencyKey: z.string().min(1).max(32).optional(),
-})
-
 const recordsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   status: z.string().optional(),
 })
 
-/**
- * 解密提现 remark(P0-5 安全加固)。
- * - 以 'withdrawal:' 开头:加密数据,用 decryptJSON 解密后重建展示文案
- * - 其他:明文老数据,原样返回(向后兼容)
- * - 解密失败(数据损坏/密钥变更):返回原值,不阻断展示
- */
-function decryptWithdrawalRemark(remark: string | null | undefined): string | null {
-  if (!remark || !remark.startsWith('withdrawal:')) return remark ?? null
-  try {
-    const payload = JSON.parse(remark.slice('withdrawal:'.length))
-    const data = decryptJSON(payload) as { accountType?: string; account?: string }
-    return `提现到 ${data.accountType ?? ''}(${data.account ?? ''})`
-  } catch {
-    return remark
-  }
-}
-
-const walletRoutes: FastifyPluginAsync = async (server) => {
+const zhihuiValueRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAuth)
 
   // GET /bank-cards - 银行卡列表(G-962 B8;mobile-rn BankCardScreen 消费 data 数组)
@@ -187,28 +157,37 @@ const walletRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // GET /overview — 统一账户总览：余额 + 佣金 + 提现口径一次取齐
-  server.get('/overview', async (request, reply) => {
+  // GET /account — 智汇值账户总览（余额/每日赠送/预扣/冻结/累计/佣金/提现口径一次取齐）
+  server.get('/account', async (request, reply) => {
     const userId = request.userId!
 
-    const [marginRows, totals, wd] = await Promise.all([
+    const [accountRows, totals, wd] = await Promise.all([
       db
-        .select({
-          balance: userMargins.tokenQuantity,
-          frozenBalance: userMargins.frozenQuantity,
-        })
-        .from(userMargins)
-        .where(eq(userMargins.userId, userId))
+        .select()
+        .from(zhihuiValueAccounts)
+        .where(eq(zhihuiValueAccounts.userId, userId))
         .limit(1),
       commissionTotals(userId),
       withdrawalSummary(userId),
     ])
     const available = await availableWithdrawal(userId)
+    const acc = accountRows[0]
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
+    const dailyCents = acc && acc.dailyDate === today ? acc.dailyCents : 0
+    const balanceCents = acc?.balanceCents ?? 0
+    const reservedCents = acc?.reservedCents ?? 0
 
     return reply.send(
       success({
-        pointsBalance: marginRows[0]?.balance ?? 0,
-        frozenPoints: marginRows[0]?.frozenBalance ?? 0,
+        balanceCents,
+        dailyCents,
+        reservedCents,
+        frozenCents: acc?.frozenCents ?? 0,
+        availableCents: Math.max(0, balanceCents + dailyCents - reservedCents),
+        totalEarnedCents: acc?.totalEarnedCents ?? 0,
+        totalSpentCents: acc?.totalSpentCents ?? 0,
+        level: acc?.level ?? 1,
+        experience: acc?.experience ?? 0,
         commissionTotalCents: totals.totalCommissionCents,
         withdrawableCents: available,
         withdrawalPendingCents: wd.pendingAmount,
@@ -217,38 +196,38 @@ const walletRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  // GET /balance
+  // GET /balance — 兼容轻量查询（只读余额与累计口径）
   server.get('/balance', async (request, reply) => {
     const userId = request.userId!
-
-    const [margin] = await db
+    const [acc] = await db
       .select()
-      .from(userMargins)
-      .where(eq(userMargins.userId, userId))
+      .from(zhihuiValueAccounts)
+      .where(eq(zhihuiValueAccounts.userId, userId))
       .limit(1)
-
-    if (!margin) {
-      return reply.send(
-        success({ balance: 0, frozenBalance: 0, totalRecharge: 0, totalWithdraw: 0 }),
-      )
-    }
-
     const [rechargeSum] = await db
-      .select({ total: sql<number>`coalesce(sum(quantity), 0)::bigint` })
-      .from(tokenFlows)
-      .where(and(eq(tokenFlows.userId, userId), eq(tokenFlows.opType, 0)))
-
+      .select({ total: sql<number>`coalesce(sum(abs(${zhihuiValueTransactions.amountCents})), 0)::bigint` })
+      .from(zhihuiValueTransactions)
+      .where(
+        and(
+          eq(zhihuiValueTransactions.userId, userId),
+          eq(zhihuiValueTransactions.source, 'recharge'),
+        ),
+      )
     const [withdrawSum] = await db
-      .select({ total: sql<number>`coalesce(sum(abs(quantity)), 0)::bigint` })
-      .from(tokenFlows)
-      .where(and(eq(tokenFlows.userId, userId), eq(tokenFlows.opType, 1)))
-
+      .select({ total: sql<number>`coalesce(sum(abs(${zhihuiValueTransactions.amountCents})), 0)::bigint` })
+      .from(zhihuiValueTransactions)
+      .where(
+        and(
+          eq(zhihuiValueTransactions.userId, userId),
+          eq(zhihuiValueTransactions.source, 'withdraw'),
+        ),
+      )
     return reply.send(
       success({
-        balance: margin.tokenQuantity,
-        frozenBalance: margin.frozenQuantity,
-        totalRecharge: toCount(rechargeSum?.total),
-        totalWithdraw: toCount(withdrawSum?.total),
+        balanceCents: acc?.balanceCents ?? 0,
+        frozenCents: acc?.frozenCents ?? 0,
+        totalRechargeCents: toCount(rechargeSum?.total),
+        totalWithdrawCents: toCount(withdrawSum?.total),
       }),
     )
   })
@@ -269,40 +248,8 @@ const walletRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, validation.reason ?? '充值金额校验失败'))
       }
       const orderNo = generateOrderNumber('RC')
-      // 不 update userMargins,不 insert tokenFlows!余额增加只能走支付回调
+      // 不 update zhihuiValueAccounts,不 insert zhihuiValueTransactions!余额增加只能走支付回调
       return reply.status(201).send(success({ orderNo, payUrl: undefined }))
-    },
-  )
-
-  // POST /convert-to-points — 钱包余额兑换 AI 积分(1 分 = 1 积分)
-  // 钱包与 AI 积分是两本账;这是唯一允许的兑换桥,只允许 wallet → points,反向不允许。
-  server.post(
-    '/convert-to-points',
-    { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
-    async (request, reply) => {
-      const parsed = convertToPointsSchema.safeParse(request.body)
-      if (!parsed.success) {
-        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-      }
-      try {
-        const result = await exchangeWalletToPoints(
-          request.userId!,
-          parsed.data.amount,
-          parsed.data.idempotencyKey ?? request.id,
-        )
-        return reply.send(
-          success({
-            ...result,
-            rate: '1 分 = 1 积分',
-          }),
-        )
-      } catch (e) {
-        if (e instanceof WalletExchangeError) {
-          return reply.status(400).send(error(400, e.message, e.code))
-        }
-        request.log.error({ err: e }, 'wallet convert-to-points failed')
-        return reply.status(500).send(error(500, '兑换积分失败,请稍后重试'))
-      }
     },
   )
 
@@ -382,7 +329,58 @@ const walletRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // GET /withdraw/records
+  // GET /transactions — 统一智汇值流水（分页 + 类型/来源/时间/关键字筛选）
+  server.get('/transactions', async (request, reply) => {
+    const userId = request.userId!
+    const parsed = transactionsQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const { page, pageSize, type, source, keyword, startDate, endDate } = parsed.data
+    const offset = (page - 1) * pageSize
+    const conds = [eq(zhihuiValueTransactions.userId, userId)]
+    if (type) conds.push(eq(zhihuiValueTransactions.type, type))
+    if (source) conds.push(eq(zhihuiValueTransactions.source, source))
+    if (keyword) conds.push(ilike(zhihuiValueTransactions.description, `%${keyword}%`))
+    if (startDate) conds.push(gte(zhihuiValueTransactions.createdAt, startDate))
+    if (endDate) conds.push(lte(zhihuiValueTransactions.createdAt, endDate))
+    const where = and(...conds)
+
+    const [list, countRows] = await Promise.all([
+      dbRead
+        .select()
+        .from(zhihuiValueTransactions)
+        .where(where)
+        .orderBy(desc(zhihuiValueTransactions.createdAt))
+        .limit(pageSize)
+        .offset(offset),
+      dbRead
+        .select({ count: sql<number>`count(*)::bigint` })
+        .from(zhihuiValueTransactions)
+        .where(where),
+    ])
+
+    return reply.send(
+      success({
+        list: list.map((f) => ({
+          id: f.id,
+          type: f.type,
+          source: f.source,
+          amountCents: f.amountCents,
+          balanceAfterCents: f.balanceAfterCents,
+          description: f.description,
+          referenceId: f.referenceId,
+          relatedOrderNo: f.relatedOrderNo,
+          createdAt: f.createdAt.toISOString(),
+        })),
+        total: toCount(countRows[0]?.count),
+        page,
+        pageSize,
+      }),
+    )
+  })
+
+  // GET /withdraw/records — 提现记录（以 withdrawal_flows 为准，展示真实审核状态）
   server.get('/withdraw/records', async (request, reply) => {
     const userId = request.userId!
     const parsed = recordsQuerySchema.safeParse(request.query)
@@ -391,40 +389,43 @@ const walletRoutes: FastifyPluginAsync = async (server) => {
     }
     const { page, pageSize } = parsed.data
     const offset = (page - 1) * pageSize
-
-    const conditions = [eq(tokenFlows.userId, userId), eq(tokenFlows.opType, 1)]
-    const list = await db
-      .select()
-      .from(tokenFlows)
-      .where(and(...conditions))
-      .orderBy(desc(tokenFlows.createdAt))
-      .limit(pageSize)
-      .offset(offset)
-    const [countResult] = await db
-      .select({ count: sql<number>`count(*)::bigint` })
-      .from(tokenFlows)
-      .where(and(...conditions))
-
+    const where = eq(withdrawalFlows.userId, userId)
+    const [list, countRows] = await Promise.all([
+      dbRead
+        .select()
+        .from(withdrawalFlows)
+        .where(where)
+        .orderBy(desc(withdrawalFlows.createdAt))
+        .limit(pageSize)
+        .offset(offset),
+      dbRead
+        .select({ count: sql<number>`count(*)::bigint` })
+        .from(withdrawalFlows)
+        .where(where),
+    ])
+    const statusText = (v: number): string =>
+      v === 0 ? 'pending' : v === 1 ? 'approved' : v === 2 ? 'completed' : v === 3 ? 'rejected' : 'failed'
     return reply.send(
       success({
         list: list.map((f) => ({
           id: f.id,
-          amount: Math.abs(f.quantity),
-          balanceAfter: f.balanceAfter,
+          amount: f.originalAmount,
+          actualAmount: f.amount,
+          fee: f.fee,
           type: 'withdraw' as const,
-          status: 'pending',
-          payMethod: null,
-          remark: decryptWithdrawalRemark(f.remark),
+          status: statusText(f.status),
+          payMethod: f.method,
+          remark: f.rejectReason ?? f.failureReason ?? null,
           createdAt: f.createdAt.toISOString(),
         })),
-        total: toCount(countResult?.count),
+        total: toCount(countRows[0]?.count),
         page,
         pageSize,
       }),
     )
   })
 
-  // GET /recharge/records
+  // GET /recharge/records — 充值记录
   server.get('/recharge/records', async (request, reply) => {
     const userId = request.userId!
     const parsed = recordsQuerySchema.safeParse(request.query)
@@ -433,33 +434,37 @@ const walletRoutes: FastifyPluginAsync = async (server) => {
     }
     const { page, pageSize } = parsed.data
     const offset = (page - 1) * pageSize
-
-    const conditions = [eq(tokenFlows.userId, userId), eq(tokenFlows.opType, 0)]
-    const list = await db
-      .select()
-      .from(tokenFlows)
-      .where(and(...conditions))
-      .orderBy(desc(tokenFlows.createdAt))
-      .limit(pageSize)
-      .offset(offset)
-    const [countResult] = await db
-      .select({ count: sql<number>`count(*)::bigint` })
-      .from(tokenFlows)
-      .where(and(...conditions))
-
+    const where = and(
+      eq(zhihuiValueTransactions.userId, userId),
+      eq(zhihuiValueTransactions.source, 'recharge'),
+    )
+    const [list, countRows] = await Promise.all([
+      dbRead
+        .select()
+        .from(zhihuiValueTransactions)
+        .where(where)
+        .orderBy(desc(zhihuiValueTransactions.createdAt))
+        .limit(pageSize)
+        .offset(offset),
+      dbRead
+        .select({ count: sql<number>`count(*)::bigint` })
+        .from(zhihuiValueTransactions)
+        .where(where),
+    ])
     return reply.send(
       success({
         list: list.map((f) => ({
           id: f.id,
-          amount: f.quantity,
-          balanceAfter: f.balanceAfter,
+          amountCents: f.amountCents,
+          balanceAfterCents: f.balanceAfterCents,
           type: 'recharge' as const,
           status: 'success',
           payMethod: null,
-          remark: f.remark,
+          description: f.description,
+          relatedOrderNo: f.relatedOrderNo,
           createdAt: f.createdAt.toISOString(),
         })),
-        total: toCount(countResult?.count),
+        total: toCount(countRows[0]?.count),
         page,
         pageSize,
       }),
@@ -467,33 +472,37 @@ const walletRoutes: FastifyPluginAsync = async (server) => {
   })
 }
 
+const transactionsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  type: z.string().max(16).optional(),
+  source: z.string().max(32).optional(),
+  keyword: z.string().max(100).optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
+})
+
 /**
- * 管理员钱包路由 — 主 agent 注册前缀 /api/admin/wallet/*
- * 端点:GET /stats(统计聚合)/ GET /flows(全量流水审计)/ POST /adjust(管理员调整余额)
+ * 管理员智汇值路由 — 主 agent 注册前缀 /api/admin/zhihui-value/*
+ * 端点:GET /stats(统计聚合)/ GET /flows(全量流水审计)/ POST /adjust(管理员调整)
  */
 const adminFlowsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   userId: z.uuid().optional(),
-  opType: z.coerce.number().int().min(0).max(5).optional(),
-  startDate: z.coerce
-    .date()
-    .refine((d) => !isNaN(d.getTime()), '无效日期')
-    .optional(),
-  endDate: z.coerce
-    .date()
-    .refine((d) => !isNaN(d.getTime()), '无效日期')
-    .optional(),
+  type: z.string().max(16).optional(),
+  source: z.string().max(32).optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
   keyword: z.string().max(100).optional(),
 })
 
 const adjustSchema = z.object({
   userId: z.uuid({ error: '用户 ID 格式错误' }),
-  amount: z
+  amountCents: z
     .number()
     .int()
     .refine((v) => v !== 0, '调整金额不能为 0'),
-  opType: z.union([z.literal(0), z.literal(5)]),
   remark: z.string().max(500).optional(),
 })
 
@@ -513,147 +522,110 @@ export function toCount(value: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-export const adminWalletRoutes: FastifyPluginAsync = async (server) => {
+export const adminZhihuiValueRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
 
-  // GET /stats — 钱包统计聚合(全部 dbRead + Promise.all 并发)
+  // GET /stats — 智汇值统计聚合(全部 dbRead + Promise.all 并发)
   server.get('/stats', async (_request, reply) => {
     const todayStart = startOfDay(new Date())
     const sevenDaysAgo = startOfDay(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000))
-
-    const [
-      rechargeSum,
-      withdrawSum,
-      commissionSum,
-      adjustSum,
-      todayRecharge,
-      todayWithdraw,
-      daily,
-      activeWallets,
-    ] = await Promise.all([
-      dbRead
-        .select({ total: sql<number>`coalesce(sum(${tokenFlows.quantity}), 0)::bigint` })
-        .from(tokenFlows)
-        .where(eq(tokenFlows.opType, 0)),
-      dbRead
-        .select({ total: sql<number>`coalesce(sum(abs(${tokenFlows.quantity})), 0)::bigint` })
-        .from(tokenFlows)
-        .where(eq(tokenFlows.opType, 1)),
-      dbRead
-        .select({ total: sql<number>`coalesce(sum(${tokenFlows.quantity}), 0)::bigint` })
-        .from(tokenFlows)
-        .where(eq(tokenFlows.opType, 4)),
-      dbRead
-        .select({ total: sql<number>`coalesce(sum(${tokenFlows.quantity}), 0)::bigint` })
-        .from(tokenFlows)
-        .where(eq(tokenFlows.opType, 5)),
-      dbRead
-        .select({
-          count: sql<number>`count(*)::bigint`,
-          amount: sql<number>`coalesce(sum(${tokenFlows.quantity}), 0)::bigint`,
-        })
-        .from(tokenFlows)
-        .where(and(eq(tokenFlows.opType, 0), gte(tokenFlows.createdAt, todayStart))),
-      dbRead
-        .select({
-          count: sql<number>`count(*)::bigint`,
-          amount: sql<number>`coalesce(sum(abs(${tokenFlows.quantity})), 0)::bigint`,
-        })
-        .from(tokenFlows)
-        .where(and(eq(tokenFlows.opType, 1), gte(tokenFlows.createdAt, todayStart))),
-      dbRead
-        .select({
-          date: sql<string>`to_char(date_trunc('day', ${tokenFlows.createdAt}), 'YYYY-MM-DD')`,
-          recharge: sql<number>`coalesce(sum(${tokenFlows.quantity}) filter (where ${tokenFlows.opType} = 0), 0)::bigint`,
-          withdraw: sql<number>`coalesce(sum(abs(${tokenFlows.quantity})) filter (where ${tokenFlows.opType} = 1), 0)::bigint`,
-          commission: sql<number>`coalesce(sum(${tokenFlows.quantity}) filter (where ${tokenFlows.opType} = 4), 0)::bigint`,
-        })
-        .from(tokenFlows)
-        .where(gte(tokenFlows.createdAt, sevenDaysAgo))
-        .groupBy(sql`date_trunc('day', ${tokenFlows.createdAt})`)
-        .orderBy(sql`date_trunc('day', ${tokenFlows.createdAt})`),
-      dbRead
-        .select({ count: sql<number>`count(*)::bigint` })
-        .from(userMargins)
-        .where(sql`${userMargins.tokenQuantity} > 0`),
-    ])
+    const tx = zhihuiValueTransactions
+    const [rechargeSum, withdrawSum, commissionSum, adjustSum, todayRecharge, todayWithdraw, daily, activeWallets] =
+      await Promise.all([
+        dbRead.select({ total: sql<number>`coalesce(sum(abs(${tx.amountCents})), 0)::bigint` }).from(tx).where(eq(tx.source, 'recharge')),
+        dbRead.select({ total: sql<number>`coalesce(sum(abs(${tx.amountCents})), 0)::bigint` }).from(tx).where(eq(tx.source, 'withdraw')),
+        dbRead.select({ total: sql<number>`coalesce(sum(${tx.amountCents}), 0)::bigint` }).from(tx).where(eq(tx.source, 'commission')),
+        dbRead.select({ total: sql<number>`coalesce(sum(${tx.amountCents}), 0)::bigint` }).from(tx).where(eq(tx.source, 'admin_adjust')),
+        dbRead
+          .select({ count: sql<number>`count(*)::bigint`, amount: sql<number>`coalesce(sum(abs(${tx.amountCents})), 0)::bigint` })
+          .from(tx)
+          .where(and(eq(tx.source, 'recharge'), gte(tx.createdAt, todayStart))),
+        dbRead
+          .select({ count: sql<number>`count(*)::bigint`, amount: sql<number>`coalesce(sum(abs(${tx.amountCents})), 0)::bigint` })
+          .from(tx)
+          .where(and(eq(tx.source, 'withdraw'), gte(tx.createdAt, todayStart))),
+        dbRead
+          .select({
+            date: sql<string>`to_char(date_trunc('day', ${tx.createdAt}), 'YYYY-MM-DD')`,
+            recharge: sql<number>`coalesce(sum(abs(${tx.amountCents})) filter (where ${tx.source} = 'recharge'), 0)::bigint`,
+            withdraw: sql<number>`coalesce(sum(abs(${tx.amountCents})) filter (where ${tx.source} = 'withdraw'), 0)::bigint`,
+            commission: sql<number>`coalesce(sum(${tx.amountCents}) filter (where ${tx.source} = 'commission'), 0)::bigint`,
+          })
+          .from(tx)
+          .where(gte(tx.createdAt, sevenDaysAgo))
+          .groupBy(sql`date_trunc('day', ${tx.createdAt})`)
+          .orderBy(sql`date_trunc('day', ${tx.createdAt})`),
+        dbRead
+          .select({ count: sql<number>`count(*)::bigint` })
+          .from(zhihuiValueAccounts)
+          .where(sql`${zhihuiValueAccounts.balanceCents} > 0`),
+      ])
 
     return reply.send(
       success({
-        totalRecharge: toCount(rechargeSum[0]?.total),
-        totalWithdraw: toCount(withdrawSum[0]?.total),
-        totalCommission: toCount(commissionSum[0]?.total),
-        totalAdminAdjust: toCount(adjustSum[0]?.total),
-        todayRecharge: {
-          count: toCount(todayRecharge[0]?.count),
-          amount: toCount(todayRecharge[0]?.amount),
-        },
-        todayWithdraw: {
-          count: toCount(todayWithdraw[0]?.count),
-          amount: toCount(todayWithdraw[0]?.amount),
-        },
+        totalRechargeCents: toCount(rechargeSum[0]?.total),
+        totalWithdrawCents: toCount(withdrawSum[0]?.total),
+        totalCommissionCents: toCount(commissionSum[0]?.total),
+        totalAdminAdjustCents: toCount(adjustSum[0]?.total),
+        todayRecharge: { count: toCount(todayRecharge[0]?.count), amountCents: toCount(todayRecharge[0]?.amount) },
+        todayWithdraw: { count: toCount(todayWithdraw[0]?.count), amountCents: toCount(todayWithdraw[0]?.amount) },
         daily: daily.map((d) => ({
           date: d.date,
-          recharge: toCount(d.recharge),
-          withdraw: toCount(d.withdraw),
-          commission: toCount(d.commission),
+          rechargeCents: toCount(d.recharge),
+          withdrawCents: toCount(d.withdraw),
+          commissionCents: toCount(d.commission),
         })),
         activeWallets: toCount(activeWallets[0]?.count),
       }),
     )
   })
 
-  // GET /flows — 全量流水审计(管理员视角,所有用户)+ 分页筛选 + JOIN users
+  // GET /flows — 全量智汇值流水审计(管理员视角,所有用户)+ 分页筛选 + JOIN users
   server.get('/flows', async (request, reply) => {
     const parsed = adminFlowsQuerySchema.safeParse(request.query)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { page, pageSize, userId, opType, startDate, endDate, keyword } = parsed.data
+    const { page, pageSize, userId, type, source, startDate, endDate, keyword } = parsed.data
     const offset = (page - 1) * pageSize
-
     const conds = []
-    if (userId) conds.push(eq(tokenFlows.userId, userId))
-    if (opType !== undefined) conds.push(eq(tokenFlows.opType, opType))
-    if (startDate) conds.push(gte(tokenFlows.createdAt, startDate))
-    if (endDate) conds.push(lte(tokenFlows.createdAt, endDate))
-    if (keyword) conds.push(ilike(tokenFlows.remark, `%${keyword}%`))
+    if (userId) conds.push(eq(zhihuiValueTransactions.userId, userId))
+    if (type) conds.push(eq(zhihuiValueTransactions.type, type))
+    if (source) conds.push(eq(zhihuiValueTransactions.source, source))
+    if (startDate) conds.push(gte(zhihuiValueTransactions.createdAt, startDate))
+    if (endDate) conds.push(lte(zhihuiValueTransactions.createdAt, endDate))
+    if (keyword) conds.push(ilike(zhihuiValueTransactions.description, `%${keyword}%`))
     const where = and(...conds)
 
     const [list, totalRows] = await Promise.all([
       dbRead
         .select({
-          id: tokenFlows.id,
-          userId: tokenFlows.userId,
-          opType: tokenFlows.opType,
-          quantity: tokenFlows.quantity,
-          balanceAfter: tokenFlows.balanceAfter,
-          remark: tokenFlows.remark,
-          operatorId: tokenFlows.operatorId,
-          relatedOrderNo: tokenFlows.relatedOrderNo,
-          createdAt: tokenFlows.createdAt,
+          id: zhihuiValueTransactions.id,
+          userId: zhihuiValueTransactions.userId,
+          type: zhihuiValueTransactions.type,
+          source: zhihuiValueTransactions.source,
+          amountCents: zhihuiValueTransactions.amountCents,
+          balanceAfterCents: zhihuiValueTransactions.balanceAfterCents,
+          description: zhihuiValueTransactions.description,
+          referenceId: zhihuiValueTransactions.referenceId,
+          operatorId: zhihuiValueTransactions.operatorId,
+          relatedOrderNo: zhihuiValueTransactions.relatedOrderNo,
+          createdAt: zhihuiValueTransactions.createdAt,
           nickname: users.nickname,
           avatar: users.avatar,
         })
-        .from(tokenFlows)
-        .innerJoin(users, eq(tokenFlows.userId, users.id))
+        .from(zhihuiValueTransactions)
+        .innerJoin(users, eq(zhihuiValueTransactions.userId, users.id))
         .where(where)
-        .orderBy(desc(tokenFlows.createdAt))
+        .orderBy(desc(zhihuiValueTransactions.createdAt))
         .limit(pageSize)
         .offset(offset),
-      dbRead
-        .select({ count: sql<number>`count(*)::bigint` })
-        .from(tokenFlows)
-        .where(where),
+      dbRead.select({ count: sql<number>`count(*)::bigint` }).from(zhihuiValueTransactions).where(where),
     ])
 
     return reply.send(
       success({
-        list: list.map((f) => ({
-          ...f,
-          remark: decryptWithdrawalRemark(f.remark),
-          createdAt: f.createdAt.toISOString(),
-        })),
+        list: list.map((f) => ({ ...f, createdAt: f.createdAt.toISOString() })),
         total: toCount(totalRows[0]?.count),
         page,
         pageSize,
@@ -661,7 +633,7 @@ export const adminWalletRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  // POST /adjust — 管理员调整余额(事务:查余额 → 更新 → 记流水 → 审计)
+  // POST /adjust — 管理员调整智汇值余额(事务:查余额 → 更新 → 记流水 → 审计)
   server.post(
     '/adjust',
     { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
@@ -670,104 +642,59 @@ export const adminWalletRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      const { userId, amount, opType, remark } = parsed.data
+      const { userId, amountCents, remark } = parsed.data
       const operatorId = request.userId!
-
       try {
         const result = await db.transaction(async (tx) => {
-          // P0 并发竞态修复(2026-08-01):原 read-then-write(SELECT balance → 计算 → UPDATE)
-          // 两个管理员并发调整同一用户会丢失更新。改为原子 UPDATE + WHERE 校验,
-          // 对正数调整无约束,对负数调整校验调整后余额 >=0;UPDATE 不命中时按"无 margin 记录"分支处理。
-          let marginRow: { tokenQuantity: number; frozenQuantity: number } | undefined
-          if (amount >= 0) {
-            // 正数调整:UPDATE 命中即成功;不命中则需创建 margin 行
-            const [updated] = await tx
-              .update(userMargins)
-              .set({ tokenQuantity: sql`token_quantity + ${amount}`, updatedAt: new Date() })
-              .where(eq(userMargins.userId, userId))
-              .returning()
-            marginRow = updated ?? undefined
-          } else {
-            // 负数调整:WHERE 子句内联 `token_quantity + amount >= 0`,余额不足时不命中
-            const [updated] = await tx
-              .update(userMargins)
-              .set({ tokenQuantity: sql`token_quantity + ${amount}`, updatedAt: new Date() })
-              .where(and(eq(userMargins.userId, userId), sql`token_quantity + ${amount} >= 0`))
-              .returning()
-            if (!updated) {
-              // 不命中:要么无 margin 行,要么余额不足
-              const [existing] = await tx
-                .select()
-                .from(userMargins)
-                .where(eq(userMargins.userId, userId))
-                .limit(1)
-              if (existing) {
-                throw Object.assign(new Error('调整后余额不能为负数'), { statusCode: 400 })
-              }
-              // 无 margin 行 + 负数调整:余额为 0,新余额 = amount < 0,拒绝
-              throw Object.assign(new Error('调整后余额不能为负数'), { statusCode: 400 })
-            }
-            marginRow = updated
-          }
-          // balanceAfter:marginRow 存在时是其更新后的 tokenQuantity;
-          // marginRow 不存在(amount>=0 且首次调整)时新余额 = amount
-          const newBalance = marginRow?.tokenQuantity ?? amount
-          const flowValues = {
-            userId,
-            opType,
-            quantity: amount,
-            balanceAfter: newBalance,
-            remark: remark ?? `管理员调整 ${amount > 0 ? '+' : ''}${amount}`,
-            operatorId,
-          }
-          if (marginRow) {
-            const [flow] = await tx.insert(tokenFlows).values(flowValues).returning()
-            // P2 修复(2026-08-06):流水插入未返回行时抛错回滚,避免 flow 为 undefined
-            // 导致下方 result.flow.balanceAfter 直接 NPE
-            if (!flow) throw new Error('余额调整成功但流水记录创建失败')
-            return { margin: marginRow, flow }
-          }
-          // amount >= 0 且 margin 不存在:创建 margin 行
-          const [created] = await tx
-            .insert(userMargins)
-            .values({ userId, tokenQuantity: amount, frozenQuantity: 0 })
+          await tx.insert(zhihuiValueAccounts).values({ userId }).onConflictDoNothing({ target: zhihuiValueAccounts.userId })
+          const [updated] = await tx
+            .update(zhihuiValueAccounts)
+            .set({
+              balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${amountCents}`,
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(zhihuiValueAccounts.userId, userId),
+                amountCents >= 0
+                  ? undefined
+                  : sql`${zhihuiValueAccounts.balanceCents} + ${amountCents} >= 0`,
+              ),
+            )
             .returning()
-          // P2 修复(2026-08-06):创建 margin/流水未返回行时抛错回滚,替代原 `!` 非空断言
-          if (!created) throw new Error('创建余额记录失败')
-          const [flow] = await tx.insert(tokenFlows).values(flowValues).returning()
+          if (!updated) throw Object.assign(new Error('调整后余额不能为负数'), { statusCode: 400 })
+          const [flow] = await tx
+            .insert(zhihuiValueTransactions)
+            .values({
+              userId,
+              type: 'adjust',
+              source: 'admin_adjust',
+              amountCents,
+              balanceAfterCents: updated.balanceCents,
+              description: remark ?? `管理员调整 ${amountCents > 0 ? '+' : ''}${amountCents}`,
+              operatorId,
+            })
+            .returning()
           if (!flow) throw new Error('余额调整成功但流水记录创建失败')
-          return { margin: created, flow }
+          return { account: updated, flow }
         })
-
         await logAction({
           userId: operatorId,
-          action: 'wallet.admin_adjust',
-          resourceType: 'wallet',
+          action: 'zhihui_value.admin_adjust',
+          resourceType: 'zhihui_value',
           resourceId: userId,
-          details: {
-            targetUserId: userId,
-            amount,
-            opType,
-            remark,
-            balanceAfter: result.flow.balanceAfter,
-          },
+          details: { targetUserId: userId, amountCents, remark, balanceAfterCents: result.flow.balanceAfterCents },
         })
-
         return reply.status(201).send(success(result))
       } catch (e) {
         const err = e as Error & { statusCode?: number }
         const statusCode = err.statusCode ?? 500
-        // 异常原文只进服务端日志;5xx/未知异常对外统一兜底,DB/内部异常文本不出仓。
-        // 4xx 只可能来自本服务显式抛出的业务错误(如 applyWithdrawal 的"可提现余额不足"),
-        // 保留业务文案,与 finance.ts / user/withdrawal-routes.ts 等既有提现入口口径一致。
-        request.log.error({ err: e }, 'wallet operation failed')
-        const message =
-          statusCode < 500 ? err.message || '操作失败,请稍后重试' : '服务暂时不可用,请稍后重试'
+        request.log.error({ err: e }, 'zhihui value adjust failed')
+        const message = statusCode < 500 ? err.message || '操作失败,请稍后重试' : '服务暂时不可用,请稍后重试'
         return reply.status(statusCode).send(error(statusCode, message))
       }
     },
   )
 }
 
-export default walletRoutes
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+export default zhihuiValueRoutes

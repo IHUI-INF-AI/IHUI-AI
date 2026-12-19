@@ -8,7 +8,14 @@
  * 与记忆抽屉共用右侧 `sheet` 外壳，本表只补汇报摘要条、分组卡与明细行。
  * 所有间距/圆角/描边走设计令牌，状态色取语义 token，不写裸色值。
  */
-import { FONT_WEIGHTS, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  rnSpacingFor,
+  FONT_WEIGHTS,
+  STROKE_WIDTH,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -80,7 +87,7 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
     },
     reportBatchNotice: {
       marginHorizontal: rnSpacing['sm-loose'],
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       gap: rnSpacing.xs,
@@ -165,7 +172,7 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
     },
     reportDotOk: { backgroundColor: tk.success.deepText },
-    reportDotFail: { backgroundColor: tk.danger.deepText },
+    reportDotDanger: { backgroundColor: tk.danger.deepText },
     reportLatestText: {
       flex: 1,
       fontSize: rnType.caption.size,
@@ -199,7 +206,7 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
-    reportItemStatusFail: {
+    reportItemStatusDanger: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
@@ -215,7 +222,7 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    reportItemError: {
+    reportItemIssueText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.danger.deepText,
@@ -269,7 +276,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
     },
     reportExecuteNoticeOk: { color: tk.success.deepText },
-    reportExecuteNoticeFail: { color: tk.danger.deepText },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

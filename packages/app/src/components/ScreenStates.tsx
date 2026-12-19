@@ -499,6 +499,8 @@ export interface PressableCardProps {
   testID?: string
   /** 读屏名称；不传时由卡片内可见文字承担，纯图标卡片必须显式传。 */
   accessibilityLabel?: string
+  /** 读屏角色；默认 button，与原先内部固定值一致 */
+  accessibilityRole?: 'button'
 }
 
 export function PressableCard({
@@ -509,6 +511,7 @@ export function PressableCard({
   style,
   testID,
   accessibilityLabel,
+  accessibilityRole = 'button',
 }: PressableCardProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -544,7 +547,7 @@ export function PressableCard({
         onPressOut={pressOut}
         onPress={onPress}
         testID={testID}
-        accessibilityRole="button"
+        accessibilityRole={accessibilityRole}
         accessibilityLabel={accessibilityLabel}
         style={[styles.pressCard, style]}
       >
