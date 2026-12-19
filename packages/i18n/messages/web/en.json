@@ -19250,6 +19250,7 @@
       "ariaLabel": "What's new: announcements, events and product updates",
       "kinds": {
         "update": "New",
+        "appUpdate": "Update",
         "activityLive": "Event",
         "activitySoon": "Soon",
         "notice": "Notice",

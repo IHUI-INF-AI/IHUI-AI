@@ -6,29 +6,48 @@
  * 首页「最新动态」播报条数据装配(纯函数,无 React 依赖,单测直接打这里)。
  *
  * 2026-12-19 李总要求公告栏「自动更新、最吸睛」:应用更新/能力上新、活动、
- * 公告都要主动告知用户。数据面三条来源、全部来自后台实时接口:
- * 1) 后台公告 GET /api/announcements?platform=web —— type=update 打「上新」徽标;
- * 2) 后台活动 GET /api/activities —— 按当前时间算「活动(进行中)」/「预告(即将开始)」,
+ * 公告都要主动告知用户。数据面四条来源、全部来自后台实时接口:
+ * 1) 自动动态 GET /api/home/highlights —— 应用最新版本(应用更新)+ 能力上新(feat 提交
+ *    自动清洗),全自动无需人工发公告;应用更新打「更新」徽标并可点去下载页;
+ * 2) 后台公告 GET /api/announcements?platform=web —— type=update 打「上新」徽标;
+ * 3) 后台活动 GET /api/activities —— 按当前时间算「活动(进行中)」/「预告(即将开始)」,
  *    已结束或超过 UPCOMING_WINDOW_MS 的活动不上条(公开接口返回全部 published,含已结束);
- * 3) 都没数据时由 Marquee 回落 i18n 静态兜底(本模块只产出空数组)。
+ * 4) 都没数据时由 Marquee 回落 i18n 静态兜底(本模块只产出空数组)。
  *
- * 排序(越靠前越吸睛):置顶公告 → 进行中活动 → 上新类公告 → 其余公告 → 即将开始活动;
- * 同类内维持各自的时间序(公告按发布时间倒序,活动按列表原序)。最多 TICKER_LIMIT 条。
+ * 排序(越靠前越吸睛):置顶公告 → 进行中活动 → 自动动态(应用更新/能力上新) →
+ * 上新类公告 → 其余公告 → 即将开始活动;同类内维持各自的时间序
+ * (公告按发布时间倒序,活动按列表原序)。最多 TICKER_LIMIT 条。
  */
 
 export type TickerKind =
-  'update' | 'activity-live' | 'activity-soon' | 'notice' | 'warning' | 'maintenance'
+  | 'update'
+  | 'app-update'
+  | 'activity-live'
+  | 'activity-soon'
+  | 'notice'
+  | 'warning'
+  | 'maintenance'
 
 export interface TickerItem {
-  /** 带来源前缀的唯一键(ann-/act-),防止公告与活动 id 撞车 */
+  /** 带来源前缀的唯一键(ann-/act-/auto-),防止不同来源 id 撞车 */
   id: string
-  /** 播报正文:公告标题 / 活动标题 */
+  /** 播报正文:公告标题 / 活动标题 / 自动动态文案 */
   text: string
   kind: TickerKind
-  /** 点击去向:公告详情 / 活动详情 */
-  href: string
-  /** 7 天内新发布的公告打 NEW 标 */
+  /** 点击去向:公告详情 / 活动详情 / 应用下载页;能力上新无独立详情页时为空 */
+  href?: string
+  /** 7 天内新发布的条目打 NEW 标 */
   isNew: boolean
+}
+
+/** 后端 /api/home/highlights 自动动态条目(应用更新 + 能力上新) */
+export interface TickerHighlight {
+  id: string
+  kind: 'app-update' | 'feature'
+  text: string
+  href?: string
+  publishedAt?: string
+  isNew?: boolean
 }
 
 export interface TickerAnnouncement {
@@ -73,11 +92,12 @@ function toTime(value: string | undefined): number {
   return Number.isFinite(t) ? t : Number.NaN
 }
 
-/** 把「公告 + 活动」装配成播报条列表(空数据返回空数组) */
+/** 把「公告 + 活动 + 全自动动态」装配成播报条列表(空数据返回空数组) */
 export function buildHomeTickerItems(
   announcements: readonly TickerAnnouncement[],
   activities: readonly TickerActivity[],
   now: number = Date.now(),
+  highlights: readonly TickerHighlight[] = [],
 ): TickerItem[] {
   // 防御性排序:后端已置顶+时间倒序,这里再排一次防数据源变化
   const sortedAnns = [...announcements].sort((a, b) => {
@@ -131,5 +151,32 @@ export function buildHomeTickerItems(
     }
   }
 
-  return [...pinned, ...live, ...updates, ...others, ...soon].slice(0, HOME_TICKER_LIMIT)
+  const auto: TickerItem[] = highlights
+    .filter((h) => !!h?.id && !!h?.text)
+    .map((h) => {
+      const published = toTime(h.publishedAt)
+      const isNew =
+        h.isNew ??
+        (Number.isFinite(published) &&
+          now - published >= 0 &&
+          now - published <= TICKER_NEW_WINDOW_MS)
+      return {
+        id: `auto-${h.id}`,
+        text: h.text,
+        kind: h.kind === 'app-update' ? 'app-update' : 'update',
+        ...(h.href ? { href: h.href } : {}),
+        isNew,
+      }
+    })
+
+  const seen = new Set<string>()
+  const merged = [...pinned, ...live, ...auto, ...updates, ...others, ...soon]
+  return merged
+    .filter((item) => {
+      const key = item.text.trim()
+      if (!key || seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .slice(0, HOME_TICKER_LIMIT)
 }

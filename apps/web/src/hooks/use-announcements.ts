@@ -6,7 +6,12 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Announcement } from '@/lib/content'
-import { buildHomeTickerItems, type TickerActivity, type TickerItem } from '@/lib/home-ticker'
+import {
+  buildHomeTickerItems,
+  type TickerActivity,
+  type TickerHighlight,
+  type TickerItem,
+} from '@/lib/home-ticker'
 
 /**
  * 公告/活动实时播报数据源(2026-12-19 修通接线 + 升级「最新动态」播报条)。
@@ -31,10 +36,13 @@ const REFETCH_INTERVAL_MS = 60 * 1000
 const WEB_ANNOUNCEMENTS_URL = '/api/announcements?platform=web'
 /** 公开活动列表(后端只返回 published;是否进行中/已结束由前端按当前时间算) */
 const WEB_ACTIVITIES_URL = '/api/activities'
+/** 全自动动态:应用最新版本 + 近 14 天能力上新(后端自动聚合,无需人工维护) */
+const WEB_HIGHLIGHTS_URL = '/api/home/highlights'
 
 /** 同一份公开公告数据,跑马灯与工作台公告条共用一条缓存 */
 const WEB_ANNOUNCEMENTS_QUERY_KEY = ['announcements', 'web'] as const
 const WEB_ACTIVITIES_QUERY_KEY = ['activities', 'web-ticker'] as const
+const WEB_HIGHLIGHTS_QUERY_KEY = ['home-highlights', 'web-ticker'] as const
 
 function useWebAnnouncements() {
   return useQuery<Announcement[]>({
@@ -64,18 +72,39 @@ function useWebActivities() {
   })
 }
 
+function useWebHighlights() {
+  return useQuery<TickerHighlight[]>({
+    queryKey: WEB_HIGHLIGHTS_QUERY_KEY,
+    queryFn: async () => {
+      const d = await api<{ list: TickerHighlight[] }>(WEB_HIGHLIGHTS_URL)
+      return d.list ?? []
+    },
+    staleTime: REFETCH_INTERVAL_MS,
+    refetchInterval: REFETCH_INTERVAL_MS,
+    refetchOnWindowFocus: true,
+    retry: 1,
+  })
+}
+
 /**
- * 首页「最新动态」播报条列表(公告 + 活动,装配规则见 lib/home-ticker.ts);
- * 两个来源都还没数据/都为空时返回 null,由 Marquee 回落 i18n 静态兜底。
+ * 首页「最新动态」播报条列表(后台公告 + 活动 + 全自动应用更新/能力上新,
+ * 装配规则见 lib/home-ticker.ts);三个来源都还没数据/都为空时返回 null,
+ * 由 Marquee 回落 i18n 静态兜底。
  */
 export function useHomeTickerItems(): TickerItem[] | null {
   const { data: announcements } = useWebAnnouncements()
   const { data: activities } = useWebActivities()
+  const { data: highlights } = useWebHighlights()
   return React.useMemo(() => {
-    if (!announcements && !activities) return null
-    const items = buildHomeTickerItems(announcements ?? [], activities ?? [])
+    if (!announcements && !activities && !highlights) return null
+    const items = buildHomeTickerItems(
+      announcements ?? [],
+      activities ?? [],
+      Date.now(),
+      highlights ?? [],
+    )
     return items.length > 0 ? items : null
-  }, [announcements, activities])
+  }, [announcements, activities, highlights])
 }
 
 /** 最新一条公告(工作台首页公告条用):无公告返回 null */

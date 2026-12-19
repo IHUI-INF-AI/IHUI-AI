@@ -15,7 +15,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 type MockTickerItem = {
   id: string
   text: string
-  kind?: 'update' | 'activity-live' | 'activity-soon' | 'notice' | 'warning' | 'maintenance'
+  kind?:
+    | 'update'
+    | 'app-update'
+    | 'activity-live'
+    | 'activity-soon'
+    | 'notice'
+    | 'warning'
+    | 'maintenance'
   href?: string
   isNew?: boolean
 }
@@ -86,5 +93,30 @@ describe('Marquee 公告栏读取后台公告与活动', () => {
     liveMock.current = null
     render(<Marquee />)
     expect(screen.getAllByText('静态兜底甲').length).toBeGreaterThan(0)
+  })
+
+  it('自动动态:应用更新显示「更新」徽标并可点去下载,能力上新无链接不渲染箭头', () => {
+    liveMock.current = [
+      {
+        id: 'auto-ver-ios-1.34.8',
+        text: '手机端 1.34.8 已上线',
+        kind: 'app-update',
+        href: '/download',
+        isNew: true,
+      },
+      {
+        id: 'auto-feat-abc',
+        text: '停保参保材料自动生成并挂载',
+        kind: 'update',
+        isNew: false,
+      },
+    ]
+    render(<Marquee />)
+    expect(screen.getAllByText('marketing.marquee.kinds.appUpdate').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('停保参保材料自动生成并挂载').length).toBeGreaterThan(0)
+    const links = screen.getAllByRole('link')
+    expect(links.some((a) => a.getAttribute('href') === '/download')).toBe(true)
+    const featureSpan = screen.getAllByText('停保参保材料自动生成并挂载')[0]!
+    expect(featureSpan.closest('a')).toBeNull()
   })
 })

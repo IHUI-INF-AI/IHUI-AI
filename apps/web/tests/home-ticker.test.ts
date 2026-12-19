@@ -160,4 +160,64 @@ describe('buildHomeTickerItems 首页动态播报装配', () => {
     }))
     expect(buildHomeTickerItems(many, [], NOW)).toHaveLength(HOME_TICKER_LIMIT)
   })
+
+  it('全自动动态:进行中活动后跟上应用更新(可点下载)与能力上新(无链接),同为上新文案不重复', () => {
+    const items = buildHomeTickerItems(
+      [
+        { id: 'u1', title: '手动上新公告', type: 'update', publishedAt: iso(-2 * HOUR) },
+      ],
+      [
+        {
+          id: 'x-live',
+          slug: 'live-event',
+          title: '进行中的活动',
+          startAt: iso(-1 * DAY),
+          endAt: iso(DAY),
+          status: 'published',
+        },
+      ],
+      NOW,
+      [
+        {
+          id: 'ver-ios-1.34.8',
+          kind: 'app-update',
+          text: '手机端 1.34.8 已上线',
+          href: '/download',
+          publishedAt: iso(-3 * HOUR),
+          isNew: true,
+        },
+        {
+          id: 'feat-123',
+          kind: 'feature',
+          text: '停保参保材料自动生成并挂载',
+          publishedAt: iso(-4 * HOUR),
+        },
+      ],
+    )
+    expect(items.map((i) => i.text)).toEqual([
+      '进行中的活动',
+      '手机端 1.34.8 已上线',
+      '停保参保材料自动生成并挂载',
+      '手动上新公告',
+    ])
+    expect(items.find((i) => i.id === 'auto-ver-ios-1.34.8')).toMatchObject({
+      kind: 'app-update',
+      href: '/download',
+      isNew: true,
+    })
+    const feature = items.find((i) => i.id === 'auto-feat-123')
+    expect(feature).toMatchObject({ kind: 'update', isNew: true })
+    expect(feature?.href).toBeUndefined()
+  })
+
+  it('自动动态与后台公告同文时只留一条(排序靠前的自动动态优先)', () => {
+    const items = buildHomeTickerItems(
+      [{ id: 'a1', title: '同一句', type: 'update', publishedAt: iso(-HOUR) }],
+      [],
+      NOW,
+      [{ id: 'h1', kind: 'feature', text: '同一句', publishedAt: iso(-HOUR) }],
+    )
+    expect(items).toHaveLength(1)
+    expect(items[0]?.id).toBe('auto-h1')
+  })
 })
