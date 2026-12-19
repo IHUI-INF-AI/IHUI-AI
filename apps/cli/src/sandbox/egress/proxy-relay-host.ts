@@ -18,6 +18,7 @@
  * 用 `resolveEgressPolicy(process.env)` 与父进程同一份 env 取值装配、同一把尺。
  */
 
+import { errorCodeOrUnknown } from '@ihui/shared/utils/error-code'
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
 import { connect } from 'node:net';
@@ -139,14 +140,6 @@ export interface ManagedRelayResult {
 
 let memo: ManagedRelayResult | null = null;
 
-function errnoOf(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code?: unknown }).code;
-    if (typeof code === 'string' && code !== '') return code;
-  }
-  return 'unknown';
-}
-
 /** 进程内至多启动一枚 relay;拿不到就绪 ⇒ url=null + 点名(失效方向是"不点腿",不是"假装点")。 */
 export function ensureManagedEgressRelay(
   env: Record<string, string | undefined>,
@@ -174,7 +167,7 @@ function launchManagedEgressRelay(
   } catch (error) {
     return {
       url: null,
-      warnings: [`egress relay: project root unreadable (${errnoOf(error)}); proxy leg not wired (undetermined, not a pass)`],
+      warnings: [`egress relay: project root unreadable (${errorCodeOrUnknown(error, { nonEmpty: true })}); proxy leg not wired (undetermined, not a pass)`],
     };
   }
   if (root === null) {
@@ -196,7 +189,7 @@ function launchManagedEgressRelay(
   try {
     unlinkSync(readyFile);
   } catch (error) {
-    const code = errnoOf(error);
+    const code = errorCodeOrUnknown(error, { nonEmpty: true });
     if (code !== 'ENOENT' && code !== 'ENOTDIR') {
       return {
         url: null,

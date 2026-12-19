@@ -17,6 +17,7 @@
  * - planSessionId 随状态文件持久化,新实例可恢复结构化计划
  * - clearPlan 仅清除计划关联,不联动清除 todos.json(由 todo-write 语义管理)
  */
+import { errorCodeOrUnknown as planBuildReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { tryParseJson, isRecord } from '../util/json.js';
@@ -47,13 +48,6 @@ export interface PlanBuildState {
 }
 
 const VALID_MODES: ReadonlySet<PlanBuildMode> = new Set<PlanBuildMode>(['plan', 'build', 'review']);
-
-function planBuildReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
-}
 
 export class PlanBuildCoordinator {
   private mode: PlanBuildMode = 'build';

@@ -23,6 +23,7 @@
  * 的 ScanItem 形态,`ingest` 幂等落为 RepairTaskRecord(同 key 重放不重置既有状态)。
  */
 
+import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { Redis } from 'ioredis'
@@ -180,12 +181,6 @@ interface StoreFileShape {
 
 function nowIso(): string {
   return new Date().toISOString()
-}
-
-function nodeErrorCode(err: unknown): string | undefined {
-  if (!err || typeof err !== 'object' || !('code' in err)) return undefined
-  const code = (err as { code: unknown }).code
-  return typeof code === 'string' ? code : undefined
 }
 
 /** 由当前记录推导迁移后的记录(纯函数;文件存储与共享权威源共用同一份规则)。 */

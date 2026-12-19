@@ -51,6 +51,7 @@ export * from './deep-equal-records'
 // 端内不得再写 `.message.includes('…')` 自判成因 —— 对账门 check-error-attribution-single-source
 export * from './error-attribution'
 export * from './error-messages'
+export * from './error-code'
 export * from './file-helpers'
 // MIME 唯一出口(2026-12-14 补回):`mimeOfFile`/`extOfMime` 曾被并发改动从索引摘掉,
 // CLI 产物仓与知识库命令因此 import 失败;文件实现仍在,索引必须显式转出。

@@ -34,6 +34,7 @@
  * 调度:cron 每 10 分钟一次(Asia/Shanghai)。由 index.ts 接线,ENABLE_OPS_WATCH_READER=false 禁用。
  * 停机:stopOpsWatchReaderScheduler 进 shutdown syncStopPhase 清单。
  */
+import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import cron, { type ScheduledTask } from 'node-cron'
 import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -90,12 +91,6 @@ export interface DedupRecord {
   failures: number
   /** CDN 本 outage episode 是否已告警(闩锁),恢复后重置。 */
   alerted: boolean
-}
-
-function nodeErrorCode(err: unknown): string | undefined {
-  if (!err || typeof err !== 'object' || !('code' in err)) return undefined
-  const code = (err as { code: unknown }).code
-  return typeof code === 'string' ? code : undefined
 }
 
 export class OpsWatchDedupStore {

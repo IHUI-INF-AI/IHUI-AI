@@ -16,6 +16,7 @@
  *   - /tasks:用户主动管理,全局 ~/.ihui/tasks.json,单条增删改语义
  */
 
+import { errorCodeOrUnknown as taskReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -83,13 +84,6 @@ export function getTasksPath(): string {
 // === 加载/保存 ===
 
 const EMPTY_STORE: TasksStore = { version: 1, workspaces: {}, nextId: 1 };
-
-function taskReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
-}
 
 /** 一次读取的产物:解析出的 store + 与它严格同源的磁盘基线(写盘时用它做 stale 冲突检测)。 */
 interface LoadedStore {

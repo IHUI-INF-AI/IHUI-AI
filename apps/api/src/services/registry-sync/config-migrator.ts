@@ -14,6 +14,7 @@
  * 绝不修改 .env / config.py / package.json / docker-compose.yml 的"当前值",
  * 仅在管理员显式触发迁移时把文件内容恢复到已确认的基线快照。
  */
+import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { readFile, writeFile, mkdir, readdir, copyFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ConfigFileType, ConfigMigrateRequest, ConfigMigrateResponse } from '@ihui/types'
@@ -74,14 +75,6 @@ export async function copyOrPlaceholder(src: string, dst: string): Promise<void>
     }
     throw new Error(`配置备份读不到,不能写成空占位 (${code ?? 'unknown'}): ${src}`)
   }
-}
-
-function nodeErrorCode(error: unknown): string | undefined {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code?: unknown }).code
-    if (typeof code === 'string') return code
-  }
-  return undefined
 }
 
 /** 兼容性校验(检查 schema 兼容、键名冲突、类型匹配) */

@@ -21,6 +21,7 @@
  *   省略 <file>(或传目录)时自动发现候选;非交互环境列完清单即报错,绝不挂起等输入。
  */
 
+import { errorCodeOrUnknown as errnoCode } from '@ihui/shared/utils/error-code'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -211,12 +212,6 @@ type Measured =
   | { kind: 'stat'; stat: SessionScanStat }
   | { kind: 'missing' }
   | { kind: 'unmeasured' };
-
-function errnoCode(error: unknown): string {
-  return error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string'
-    ? (error as { code: string }).code
-    : 'unknown';
-}
 
 async function measure(io: SessionScanIo, target: string): Promise<Measured> {
   try {

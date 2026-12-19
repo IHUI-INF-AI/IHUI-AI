@@ -12,6 +12,7 @@
  * 锁的射程见 tests/worktree-trash-crossdrive.test.ts ④ 与 tests/worktree-containment.test.ts ⑥。
  */
 
+import { errorCodeOrUnknown as pathCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 // 删除保护链的目录回收腿(goal-b49 W1-①):同盘 rename 腿与跨盘镜像腿复用同两件既有出口,不另造第二把尺(§0.6)
@@ -50,12 +51,6 @@ export type WorktreeCleanupOutcome =
  * 命拒 = 越出隔离区根 ⇒ 先出声再返 `refused`,排在 `existsSync`/`git worktree remove`/回收站
  * rename/`rmSync` 之前 ⇒ 一个字节不删。合法隔离区因"隔离区叶子直子"那一臂不误杀。
  */
-function pathCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
-}
 
 export function cleanupWorktree(
   wtPath: string,

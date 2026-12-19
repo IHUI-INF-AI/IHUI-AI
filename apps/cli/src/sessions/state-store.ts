@@ -12,6 +12,7 @@
  *   - 状态机 4 态:running / completed / failed / cancelled
  */
 
+import { errorCodeOrUnknown as sessionReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -94,13 +95,6 @@ export function sessionPathKind(
     if (code === 'ENOENT' || code === 'ENOTDIR') return { kind: 'missing' };
     return { kind: 'unread', code };
   }
-}
-
-function sessionReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 /**

@@ -24,6 +24,7 @@
  *   ihui ai-skills remove <id> [--json]
  */
 
+import { errorCodeOrUnknown as skillListReadCode } from '@ihui/shared/utils/error-code'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 import * as fs from 'node:fs';
@@ -115,13 +116,6 @@ function isAiSkillList(v: unknown): v is AiSkillMeta[] {
 function getInstalledSkillsPath(): string {
   const home = process.env.HOME || process.env.USERPROFILE || os.homedir();
   return path.join(home, '.ihui', 'ai-skills.json');
-}
-
-function skillListReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 function loadInstalledSkills(filePath = getInstalledSkillsPath()): Set<string> {

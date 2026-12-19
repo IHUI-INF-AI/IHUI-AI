@@ -15,6 +15,7 @@
  *   ihui plan delete <name> [--force]
  */
 
+import { errorCodeOrUnknown as errnoCode } from '@ihui/shared/utils/error-code'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 import {
@@ -165,13 +166,6 @@ function planLookup(
     if (code === 'ENOENT' || code === 'ENOTDIR') return 'missing';
     return 'unread';
   }
-}
-
-function errnoCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 export type PlanListRead =

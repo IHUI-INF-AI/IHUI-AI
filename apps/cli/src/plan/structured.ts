@@ -12,6 +12,7 @@
  *   - 损坏文件降级为 null,不抛错(沿用 plan-build 的容错风格)
  */
 
+import { errorCodeOrUnknown as planReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { tryParseJson, isRecord, isJsonArray } from '../util/json.js';
@@ -94,13 +95,6 @@ export function parseStructuredPlan(raw: string): StructuredPlan | null {
     createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : new Date().toISOString(),
     updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
   };
-}
-
-function planReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 /** 结构化计划持久化仓库(load/save/updateStepStatus,零外部依赖) */

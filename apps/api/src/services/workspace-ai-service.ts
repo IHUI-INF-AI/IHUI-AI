@@ -9,6 +9,7 @@
  * 所有模块采用内存存储 + 文件持久化（~/.ihui/ 风格），最小化外部依赖。
  */
 
+import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { exec, execFile, spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
@@ -123,14 +124,6 @@ function readJson<T>(file: string, fallback: T): T {
   } catch {
     return fallback
   }
-}
-
-function nodeErrorCode(error: unknown): string | undefined {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code?: unknown }).code
-    if (typeof code === 'string') return code
-  }
-  return undefined
 }
 
 /** 确实没有才用 fallback。读不到或内容损坏必须抛,调用方不得把 fallback 写回去。 */

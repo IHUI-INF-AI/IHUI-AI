@@ -19,6 +19,7 @@
  *   - IHUI_NO_UPDATE_CHECK=1 / --no-update-check:禁用检查
  */
 
+import { errorCodeOrUnknown as cacheReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -139,13 +140,6 @@ interface CacheShape {
   checkedAt: number;
   latestVersion?: string;
   minGate?: GateCacheShape;
-}
-
-function cacheReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 /**

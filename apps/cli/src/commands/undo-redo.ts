@@ -19,6 +19,7 @@
  *   - undoStack 上限 100,超过自动 shift 最老的
  */
 
+import { errorCodeOrUnknown as undoHistoryReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { captureWriteBaseline, commitAtomicWrite } from '../util/atomic-write.js';
@@ -180,13 +181,6 @@ function undoTargetKind(
     if (code === 'ENOENT' || code === 'ENOTDIR') return { kind: 'missing' };
     return { kind: 'unread', code };
   }
-}
-
-function undoHistoryReadCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
-    return (error as { code: string }).code;
-  }
-  return 'unknown';
 }
 
 /**

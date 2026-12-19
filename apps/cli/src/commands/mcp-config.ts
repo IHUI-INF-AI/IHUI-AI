@@ -7,6 +7,7 @@
  * 配置存储在 ~/.ihui/mcp.json
  */
 
+import { errorCodeOrUnknown } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -412,14 +413,6 @@ export interface LoadMcpConfigOptions {
   onUnread?: (filePath: string, code: string) => void;
 }
 
-function mcpConfigErrorCode(error: unknown): string {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    const code = (error as { code?: unknown }).code;
-    if (typeof code === 'string' && code !== '') return code;
-  }
-  return 'unknown';
-}
-
 function reportUnreadMcpConfig(filePath: string, code: string, onUnread?: (filePath: string, code: string) => void): void {
   if (onUnread) {
     onUnread(filePath, code);
@@ -460,7 +453,7 @@ export function loadMcpConfig(cwd: string = process.cwd(), opts: LoadMcpConfigOp
     try {
       raw = fs.readFileSync(p, 'utf-8');
     } catch (error) {
-      const code = mcpConfigErrorCode(error);
+      const code = errorCodeOrUnknown(error, { nonEmpty: true });
       if (code === 'ENOENT' || code === 'ENOTDIR') continue;
       reportUnreadMcpConfig(p, code, opts.onUnread);
       continue;
@@ -470,7 +463,7 @@ export function loadMcpConfig(cwd: string = process.cwd(), opts: LoadMcpConfigOp
       // 数组/标量不是合法 McpConfig,防止误合并损坏配置(normalizeMcpInput 内部已过滤)
       acc = deepMergeMcpConfig(acc, normalizeMcpInput(parsed));
     } catch (error) {
-      reportUnreadMcpConfig(p, mcpConfigErrorCode(error), opts.onUnread);
+      reportUnreadMcpConfig(p, errorCodeOrUnknown(error, { nonEmpty: true }), opts.onUnread);
     }
   }
   return acc;
@@ -482,7 +475,7 @@ function saveMcpConfig(config: McpConfig): void {
   try {
     existing = fs.readFileSync(configPath, 'utf-8');
   } catch (error) {
-    const code = mcpConfigErrorCode(error);
+    const code = errorCodeOrUnknown(error, { nonEmpty: true });
     if (code !== 'ENOENT' && code !== 'ENOTDIR') {
       throw new Error(`mcp.json 读不到,不能把它覆盖成新配置 (${code})`);
     }
