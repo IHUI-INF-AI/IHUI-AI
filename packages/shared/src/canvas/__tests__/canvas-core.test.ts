@@ -108,6 +108,13 @@ describe('画布视觉语义(节点色调与连线端点色)', () => {
     expect(canvasEdgeArrowPath(100, 50, 'right')).toBe('M 108 45.5 L 101.5 50 L 108 54.5')
   })
 
+  it('连线箭头支持按屏幕坐标系缩放且非法倍率回落 1', () => {
+    expect(canvasEdgeArrowPath(100, 50, 'left', 0.5)).toBe('M 96 47.8 L 99.3 50 L 96 52.3')
+    expect(canvasEdgeArrowPath(100, 50, 'right', 2)).toBe('M 116 41 L 103 50 L 116 59')
+    expect(canvasEdgeArrowPath(100, 50, 'left', 0)).toBe('M 92 45.5 L 98.5 50 L 92 54.5')
+    expect(canvasEdgeArrowPath(100, 50, 'left', Number.NaN)).toBe('M 92 45.5 L 98.5 50 L 92 54.5')
+  })
+
   it('节点实时组件阈值:选中即进入,未选中需放大到 175% 以上', () => {
     expect(CANVAS_NODE_LIVE_ZOOM).toBe(1.75)
     expect(isCanvasNodeLive(true, 0.5)).toBe(true)
@@ -585,6 +592,10 @@ describe('画布几何', () => {
     const point = centerOnWorldPoint({ x: 500, y: 400 }, 300, 200)
     expect(point).toEqual({ x: 350, y: 300 })
     expect(bezierEdgePath(0, 0, 200, 100)).toContain('C')
+    expect(bezierEdgePath(100, 50, 140, 90, 0.5)).toBe(
+      'M 100 50 C 124 50, 116 90, 140 90',
+    )
+    expect(bezierEdgePath(0, 0, 200, 100, 0)).toBe(bezierEdgePath(0, 0, 200, 100))
   })
 })
 

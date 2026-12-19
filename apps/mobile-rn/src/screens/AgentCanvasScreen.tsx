@@ -248,6 +248,9 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
 
   const edgePaths = useMemo(() => {
     const viewport = doc.viewport
+    // 节点卡片按 zoom 缩放,而连线/箭头画在屏幕坐标系里;两者必须同倍率缩放,
+    // 否则缩到 38% 时箭头仍保持 13dp 原尺寸,看起来像压在节点之间的大蓝箭头。
+    const edgeScale = Math.max(0.5, Math.min(2, viewport.zoom))
     return doc.edges.flatMap((edge) => {
       const source = nodeById.get(edge.source)
       const target = nodeById.get(edge.target)
@@ -263,10 +266,11 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
           y1: p1.y,
           x2: p2.x,
           y2: p2.y,
-          d: bezierEdgePath(p1.x, p1.y, p2.x, p2.y),
-          arrowD: canvasEdgeArrowPath(p2.x, p2.y, 'left'),
+          d: bezierEdgePath(p1.x, p1.y, p2.x, p2.y, edgeScale),
+          arrowD: canvasEdgeArrowPath(p2.x, p2.y, 'left', edgeScale),
           fromHex: tones.from,
           toHex: tones.to,
+          scale: edgeScale,
           active:
             selectedNodeSet.has(edge.source) ||
             selectedNodeSet.has(edge.target) ||
@@ -839,7 +843,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     d={edge.d}
                     stroke={`url(#${edge.gradientId})`}
                     strokeOpacity={edge.active ? 0.2 : 0.08}
-                    strokeWidth={edge.active ? 10 : 7}
+                    strokeWidth={(edge.active ? 10 : 7) * edge.scale}
                     strokeLinecap="round"
                     fill="none"
                   />
@@ -847,14 +851,14 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     d={edge.d}
                     stroke={`url(#${edge.gradientId})`}
                     strokeOpacity={edge.active ? 1 : 0.86}
-                    strokeWidth={edge.active ? 2.4 : 1.6}
+                    strokeWidth={(edge.active ? 2.4 : 1.6) * edge.scale}
                     strokeLinecap="round"
                     fill="none"
                   />
                   <Path
                     d={edge.arrowD}
                     stroke={`url(#${edge.gradientId})`}
-                    strokeWidth={edge.active ? 2.4 : 1.8}
+                    strokeWidth={(edge.active ? 2.4 : 1.8) * edge.scale}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     fill="none"

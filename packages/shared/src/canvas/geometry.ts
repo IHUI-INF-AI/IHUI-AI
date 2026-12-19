@@ -109,21 +109,30 @@ export function nodeInputPoint(node: CanvasNode, viewport: CanvasViewport): Canv
 }
 
 /** 水平贝塞尔连线路径(节点之间端点) */
-export function bezierEdgePath(x1: number, y1: number, x2: number, y2: number): string {
-  const dx = Math.max(48, Math.abs(x2 - x1) * 0.5)
+export function bezierEdgePath(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  scale = 1,
+): string {
+  const s = Number.isFinite(scale) && scale > 0 ? scale : 1
+  const dx = Math.max(48 * s, Math.abs(x2 - x1) * 0.5)
   const c1x = x1 + dx
   const c2x = x2 - dx
   return `M ${round(x1)} ${round(y1)} C ${round(c1x)} ${round(y1)}, ${round(c2x)} ${round(y2)}, ${round(x2)} ${round(y2)}`
 }
 
-/** 连线末端箭头(与贝塞尔曲线末端水平切线对齐,Web/RN 共用) */
+/** 连线末端箭头(与贝塞尔曲线末端水平切线对齐,Web/RN 共用;scale 供按目标坐标系等比缩放) */
 export function canvasEdgeArrowPath(
   x: number,
   y: number,
   incomingSide: 'left' | 'right' = 'left',
+  scale = 1,
 ): string {
   const dir = incomingSide === 'right' ? 1 : -1
-  return `M ${round(x + dir * 8)} ${round(y - 4.5)} L ${round(x + dir * 1.5)} ${round(y)} L ${round(x + dir * 8)} ${round(y + 4.5)}`
+  const s = Number.isFinite(scale) && scale > 0 ? scale : 1
+  return `M ${round(x + dir * 8 * s)} ${round(y - 4.5 * s)} L ${round(x + dir * 1.5 * s)} ${round(y)} L ${round(x + dir * 8 * s)} ${round(y + 4.5 * s)}`
 }
 
 function round(n: number): number {
