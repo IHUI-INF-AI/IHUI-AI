@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TooltipProvider } from '@radix-ui/react-tooltip'
 import { NextIntlClientProvider } from 'next-intl'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 唯一搜索框已收口到共享 SearchInput（点击展开面板，输入本体在面板里），面板本体由该组件
 // 自己的单测覆盖；本文件只验业务筛选行为，故用总管域共用替身（search-input-stub）退化成受控 input。
@@ -147,6 +147,12 @@ const messages = mergeMessages(sharedMessages as never, webMessages as never) as
 
 import { MasterChatPanel } from '../MasterChatPanel'
 import type { MasterChatPageContext } from '../master-chat-panel-types'
+import { useAuthStore } from '@/stores/auth'
+
+beforeEach(() => {
+  // 游客态已由「历史对话 / 值班汇报 / 工作台」单独收口；这些主流程用例按已登录用户渲染。
+  useAuthStore.setState({ isAuthenticated: true })
+})
 
 afterEach(() => {
   cleanup()

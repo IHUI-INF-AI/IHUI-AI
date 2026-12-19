@@ -80,7 +80,7 @@ describe('Web 任务文案表', () => {
     expect(createMasterTasksT('en')('masterTasks.pause')).toBe('Pause')
     expect(createMasterTasksT('ja')('masterTasks.title')).toBe('マイタスク')
     expect(createMasterTasksT('ko')('masterTasks.taskCount', { count: 2 })).toBe('2개 작업')
-    expect(createMasterTasksT('zh-TW')('masterTasks.pause')).toBe(t('masterTasks.pause'))
+    expect(createMasterTasksT('zh-TW')('masterTasks.pause')).toBe('暫停')
   })
 
   it('每一种语言的紧凑表都与 shared 词包逐字一致', () => {

@@ -25,6 +25,7 @@ vi.mock('next-intl', async () => {
 
 import { MASTER_PERSONA_CHANGED_EVENT } from '@/hooks/use-master-persona'
 import { MasterTierPicker } from '../master-tier-picker'
+import { useAuthStore } from '@/stores/auth'
 
 /**
  * 模型档位选择器回归锁（2026-12-16）：
@@ -47,6 +48,8 @@ function envelope(payload: unknown): Response {
 }
 
 beforeEach(() => {
+  // useMasterPersona 的取数受登录守卫约束：未登录不发请求，档位会一直停在默认「自动档」。
+  useAuthStore.setState({ isAuthenticated: true })
   store.modelTier = 'fast'
   calls.length = 0
   vi.stubGlobal(
@@ -96,7 +99,9 @@ describe('MasterTierPicker', () => {
       fireEvent.click(screen.getByRole('option', { name: /强档/ }))
 
       await waitFor(() => {
-        const put = calls.find((call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT')
+        const put = calls.find(
+          (call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT',
+        )
         expect(put).toBeTruthy()
         expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({ modelTier: 'strong' })
       })
@@ -116,7 +121,9 @@ describe('MasterTierPicker', () => {
     fireEvent.click(screen.getByRole('option', { name: /自动/ }))
 
     await waitFor(() => {
-      const put = calls.find((call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT')
+      const put = calls.find(
+        (call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT',
+      )
       expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({ modelTier: null })
     })
   })
