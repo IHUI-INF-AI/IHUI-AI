@@ -21,7 +21,13 @@
  * raised 仅保留给浮层/遮罩上的卡片(更新重启提示、安装确认模态、导入分析 sheet 选项行)。
  */
 import type { ViewStyle } from 'react-native'
-import { STROKE_WIDTH, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  FLOATING_BAR_ELEVATION,
+  STROKE_WIDTH,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 
 /** 只取本档真正用到的色槽(结构性最小集) */
 export interface CardSurfaceTokens {
@@ -44,6 +50,78 @@ export function cardSurface(_tk: CardSurfaceTokens): ViewStyle {
   return {
     backgroundColor: _tk.surface.card,
     borderRadius: rnRadiusFor.card,
+  }
+}
+
+/** 顶栏 / 底栏悬浮卡片的实体厚度(2026-12-19 李总「稍微有点厚度的卡片」): 2dp 一排底边。 */
+export const FLOATING_BAR_THICKNESS = rnSpacing['2xs']
+
+export interface FloatingBarThicknessTokens {
+  surface: { card: string; muted: string }
+  line: { container: string }
+}
+
+/**
+ * 顶栏 / 底栏共用的卡片面层:白面铺满内容区,只负责圆角与裁剪;
+ * 底部让出 `FLOATING_BAR_THICKNESS` 的实体厚度层,由同圆角的厚度底座连续包住下圆角。
+ */
+export function floatingBarFace(tk: FloatingBarThicknessTokens, radius: number): ViewStyle {
+  return {
+    backgroundColor: tk.surface.card,
+    borderRadius: radius,
+    marginBottom: FLOATING_BAR_THICKNESS,
+    overflow: 'hidden',
+  }
+}
+
+/**
+ * 顶栏 / 底栏共用的实体厚度底座(2026-12-20 李总「圆角处理差」返修):
+ * 与卡面同宽、同圆角、同高,整体下移 `FLOATING_BAR_THICKNESS`;露出的下沿沿着下圆角
+ * 连续收圆,不再是用直角矩形条贴在圆角里面被硬裁出断口。
+ */
+export function floatingBarThicknessBase(
+  tk: FloatingBarThicknessTokens,
+  radius: number,
+): ViewStyle {
+  return {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: FLOATING_BAR_THICKNESS,
+    bottom: 0,
+    backgroundColor: tk.surface.muted,
+    borderRadius: radius,
+  }
+}
+
+/**
+ * 顶栏 / 底栏共用的外轮廓描边:罩在「卡面 + 厚度底座」的并集上,
+ * 让下圆角描边与厚度唇边共用同一条圆弧,不再出现描边和厚度各走各的断角。
+ */
+export function floatingBarOutline(tk: FloatingBarThicknessTokens, radius: number): ViewStyle {
+  return {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    borderRadius: radius,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tk.line.container,
+  }
+}
+
+/**
+ * 顶栏 / 底栏共用的悬浮外框宿主:相对定位 + 圆角 + 卡面底色(Android elevation 需不透明底)
+ * + 与全站统一的悬浮投影 `FLOATING_BAR_ELEVATION`。投影层与圆角裁剪面分属两层,
+ * 外层不写 overflow:'hidden',阴影不会被自身圆角硬切。
+ */
+export function floatingBarShell(tk: FloatingBarThicknessTokens, radius: number): ViewStyle {
+  return {
+    position: 'relative',
+    borderRadius: radius,
+    backgroundColor: tk.surface.card,
+    ...FLOATING_BAR_ELEVATION,
   }
 }
 

@@ -36,10 +36,49 @@ function exportedBlock(source: string, name: string): string {
 }
 
 describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)', () => {
+  it('顶底共用有厚度圆角壳:卡面让出厚度 + 同圆角底座 + 外轮廓描边', () => {
+    const appearance = readFileSync(
+      join(ROOT, '..', '..', 'packages', 'ui-native', 'src', 'card-appearance.ts'),
+      'utf8',
+    )
+    expect(appearance, '卡面未让出实体厚度层').toMatch(
+      /floatingBarFace[\s\S]*?marginBottom:\s*FLOATING_BAR_THICKNESS/,
+    )
+    expect(appearance, '卡面丢了圆角裁剪').toMatch(/floatingBarFace[\s\S]*?overflow:\s*'hidden'/)
+    expect(appearance, '厚度底座未同圆角下移').toMatch(
+      /floatingBarThicknessBase[\s\S]*?top:\s*FLOATING_BAR_THICKNESS[\s\S]*?borderRadius:\s*radius/,
+    )
+    expect(appearance, '外轮廓描边未罩住卡面与厚度并集').toMatch(
+      /floatingBarOutline[\s\S]*?borderRadius:\s*radius[\s\S]*?borderWidth:\s*STROKE_WIDTH\.base/,
+    )
+    expect(appearance, '旧的直角矩形厚度条不得回潮').not.toMatch(/floatingBarThicknessEdge/)
+
+    const header = read('../../packages/app/src/components/PageHeader.tsx')
+    expect(header, '顶栏未用共享圆角卡面').toMatch(/floatingBarFace\(tk, shellRadius\)/)
+    expect(header, '顶栏未用共享同圆角厚度底座').toMatch(
+      /floatingBarThicknessBase\(tk, shellRadius\)/,
+    )
+    expect(header, '顶栏未用共享外轮廓描边').toMatch(/floatingBarOutline\(tk, shellRadius\)/)
+    expect(header, '顶栏旧直角厚度条不得回潮').not.toMatch(/header-surface-thickness-edge/)
+
+    const styles = read('src/components/TabBar.styles.ts')
+    expect(styles, '底栏未用共享厚度壳几何').toMatch(
+      /container:\s*\{[\s\S]*?\.\.\.floatingBarShell\(tk, TAB_BAR_RADIUS\)/,
+    )
+    expect(styles, '底栏裁剪面未接共享圆角卡面').toMatch(
+      /clip:\s*\{[\s\S]*?\.\.\.floatingBarFace\(tk, TAB_BAR_RADIUS\)/,
+    )
+    expect(styles, '底栏未接共享厚度底座').toMatch(
+      /thicknessBase:\s*floatingBarThicknessBase\(tk, TAB_BAR_RADIUS\)/,
+    )
+    expect(styles, '底栏未接共享外轮廓描边').toMatch(
+      /outline:\s*floatingBarOutline\(tk, TAB_BAR_RADIUS\)/,
+    )
+  })
+
   it('静息卡面不裁内容也不自带投影键,投影统一由外层宿承担', () => {
     const src = read('src/theme/bar-surface.ts')
     const surface = exportedBlock(src, 'BAR_SURFACE')
-    const clip = exportedBlock(src, 'BAR_CLIP')
 
     expect(surface, 'BAR_SURFACE 又写回 overflow:hidden,圆角裁内容会牵着面层一起裁').not.toMatch(
       /overflow:\s*'hidden'/,
@@ -50,8 +89,6 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(surface, 'BAR_SURFACE 不该引用悬浮投影(BAR_FLOAT_SHADOW)').not.toMatch(
       /BAR_FLOAT_SHADOW/,
     )
-    expect(clip, 'BAR_CLIP 丢失圆角裁剪').toMatch(/overflow:\s*'hidden'/)
-    expect(clip, 'BAR_CLIP 丢失圆角').toMatch(/borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/)
   })
 
   it('顶栏与底栏共用同一枚 FLOATING_BAR_ELEVATION,且数值出自 ELEVATION_STEPS 唯一源', () => {
@@ -59,16 +96,23 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(elevation, 'FLOATING_BAR_ELEVATION 未锚定 ELEVATION_STEPS 档位').toMatch(
       /FLOATING_BAR_ELEVATION[^=]*=\s*ELEVATION_STEPS\.md/,
     )
+    const appearance = readFileSync(
+      join(ROOT, '..', '..', 'packages', 'ui-native', 'src', 'card-appearance.ts'),
+      'utf8',
+    )
+    expect(appearance, '共享悬浮壳未挂统一悬浮投影').toMatch(
+      /floatingBarShell[\s\S]*?\.\.\.FLOATING_BAR_ELEVATION/,
+    )
     const styles = read('src/components/TabBar.styles.ts')
-    expect(styles, 'TabBar 胶囊容器未接统一悬浮投影').toMatch(
-      /container:\s*\{[\s\S]*?\.\.\.FLOATING_BAR_ELEVATION/,
+    expect(styles, 'TabBar 胶囊容器未接共享悬浮壳(含统一投影)').toMatch(
+      /container:\s*\{[\s\S]*?\.\.\.floatingBarShell\(tk, TAB_BAR_RADIUS\)/,
     )
     expect(styles, 'TabBar 容器投影层又叠了 overflow:hidden,阴影会被圆角硬切').not.toMatch(
-      /container:\s*\{[\s\S]*?overflow:\s*'hidden'[\s\S]*?\}/,
+      /container:\s*\{[^}]*overflow:\s*'hidden'/,
     )
     const header = read('../../packages/app/src/components/PageHeader.tsx')
-    expect(header, '共享顶栏外框未接统一悬浮投影').toMatch(
-      /HeaderSurface[\s\S]*?\.\.\.FLOATING_BAR_ELEVATION/,
+    expect(header, '共享顶栏外框未接共享悬浮壳(含统一投影)').toMatch(
+      /HeaderSurface[\s\S]*?floatingBarShell\(tk, shellRadius\)/,
     )
     // 投影宿主(外框)与 overflow:hidden 裁剪面必须分层:同一对象同时含两者会裁掉外散阴影
     expect(header, '顶栏投影与圆角裁剪写在同一对象').not.toMatch(
@@ -126,9 +170,7 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
     expect(frame, 'PageFrame 没有按调用屏提供的 ref 包正文取样宿主').toMatch(
       /<BarHaloBlurTarget[\s\S]*?targetRef=\{contentBlurRef\}[\s\S]*?onReady=\{onContentBlurReady\}/,
     )
-    expect(frame, 'PageFrame 页头遮罩不该接 blur 取样').not.toMatch(
-      /<BarHaloMask[^>]*blurTarget/,
-    )
+    expect(frame, 'PageFrame 页头遮罩不该接 blur 取样').not.toMatch(/<BarHaloMask[^>]*blurTarget/)
     const shell = read('../../packages/app/src/components/PageShell.tsx')
     expect(shell, 'PageShell 又默认铺页头底色').not.toMatch(/headerLayerBackground=/)
 
@@ -192,15 +234,22 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
   it('TabBar 同样拆层,底栏圆角仍收住图标行', () => {
     const styles = read('src/components/TabBar.styles.ts')
     const view = read('src/components/TabBar.tsx')
-    expect(styles, 'TabBar.container 没接共享停靠面').toMatch(/\.\.\.BAR_SURFACE/)
-    expect(styles, 'TabBar 没接独立裁剪层').toMatch(/\.\.\.BAR_CLIP/)
+    expect(styles, 'TabBar.container 没接共享厚度壳几何').toMatch(
+      /\.\.\.floatingBarShell\(tk, TAB_BAR_RADIUS\)/,
+    )
+    expect(styles, 'TabBar.clip 没接共享圆角卡面').toMatch(
+      /\.\.\.floatingBarFace\(tk, TAB_BAR_RADIUS\)/,
+    )
     // 2026-12-18:停靠 chrome 统一透明悬浮,底栏投影落在胶囊容器层,裁剪仍归独立 clip 子层。
     expect(styles, 'TabBar.container 又把 overflow 写回外框').not.toMatch(
-      /container:\s*\{[\s\S]*?overflow:\s*'hidden'[\s\S]*?\}/,
+      /container:\s*\{[^}]*overflow:\s*'hidden'/,
     )
     // 内联形态是 `style={[tabBarStyleSheet.clip, {...}]}`(要叠 floatGap 与底边直角),
     // 锁"clip 被挂到渲染树"这件事本身,不锁外层是字符串还是数组。
     expect(view, 'TabBar 没把图标行收进 clip 子层').toMatch(/tabBarStyleSheet\.clip/)
+    expect(view, 'TabBar 没挂共享厚度底座').toMatch(/tabBarStyleSheet\.thicknessBase/)
+    expect(view, 'TabBar 没挂共享外轮廓描边').toMatch(/tabBarStyleSheet\.outline/)
+    expect(view, 'TabBar 旧直角厚度条不得回潮').not.toMatch(/tabbar-thickness-edge/)
     // 2026-12-14 纯色化:受光层(rim/sheen)与按压径向光已随材质删除,不得回潮。
     expect(view, 'TabBar 又挂回受光层,材质回潮').not.toMatch(/<BarLighting/)
     expect(view, 'TabBar 又挂回按压径向光,材质回潮').not.toMatch(/pressGlow/)

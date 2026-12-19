@@ -9,7 +9,6 @@ import {
   useCallback,
   useRef,
   useState,
-  type ComponentType,
   type ReactElement,
   type ReactNode,
 } from 'react'
@@ -23,16 +22,21 @@ import {
   type ViewStyle,
 } from 'react-native'
 import {
-  FLOATING_BAR_ELEVATION,
-  STROKE_WIDTH,
   FONT_WEIGHTS,
-  ICON_SIZES,
   TYPE_TRACKING,
+  ICON_SIZES,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
+import type { AppIcon } from '@ihui/types'
+import {
+  floatingBarFace,
+  floatingBarOutline,
+  floatingBarShell,
+  floatingBarThicknessBase,
+} from '@ihui/ui-native'
 import { getTokens } from '../theme/tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
 import {
@@ -66,40 +70,6 @@ interface PageHeaderTextProps {
 export const HEADER_INSET_PX = rnSpacingFor.pagePadX
 export const HEADER_HEIGHT_PX = 56
 // 标题列的最小左右避让与实测推导都在 page-header-side-inset.ts 里,页头只消费。
-
-/** 带图标的页头标题:保留历史导出,供社区搜索历史、产物列表等页面继续复用。 */
-export interface PageHeaderTitleProps {
-  icon?: ComponentType<{ color?: string; size?: number }>
-  leading?: ReactNode
-  colorScheme?: 'light' | 'dark'
-  style?: StyleProp<ViewStyle>
-  children?: ReactNode
-}
-
-export function PageHeaderTitle({
-  icon: Icon,
-  leading,
-  colorScheme,
-  style,
-  children,
-}: PageHeaderTitleProps) {
-  const systemScheme = useAppColorScheme()
-  const scheme = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
-  const tk = getTokens(scheme)
-  return (
-    <View style={[styles.titleWithIcon, style]}>
-      {leading}
-      {Icon ? <Icon color={tk.text.primary} size={ICON_SIZES.xl} /> : null}
-      {typeof children === 'string' || typeof children === 'number' ? (
-        <Text style={[styles.titleWithIconText, { color: tk.text.primary }]} numberOfLines={1}>
-          {children}
-        </Text>
-      ) : (
-        children
-      )}
-    </View>
-  )
-}
 
 export interface PageHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
@@ -159,38 +129,33 @@ export function HeaderSurface({
   const tk = getTokens(scheme)
   const shellRadius = borderRadius ?? rnRadius.xl
 
-  // 2026-12-18 李总:顶栏与底栏统一悬浮效果 —— 外框只负责投影与圆角底(Android elevation
-  // 需要外框自身有底色才能投出轮廓影),内层负责描边与 overflow:hidden 裁剪内容;
-  // 投影与裁剪刻意分两层,避免外散阴影被自身圆角硬切(守门 check-shadow-single-source 同锁)。
+  // 2026-12-18 李总:顶栏与底栏统一悬浮效果 —— 外框负责投影与圆角底(Android elevation
+  // 需要外框自身有底色才能投出轮廓影);同圆角厚度底座下移 2dp 包住下圆角,内容面只做
+  // 圆角裁剪,外轮廓描边罩住卡面+厚度并集。投影与裁剪刻意分两层,避免外散阴影被圆角硬切。
   return (
     <View
       {...rest}
       testID={rest.testID ?? 'header-surface-shadow-host'}
       style={[
         styles.shadowHost,
-        {
-          borderRadius: shellRadius,
-          backgroundColor: tk.surface.card,
-          ...FLOATING_BAR_ELEVATION,
-        },
+        floatingBarShell(tk, shellRadius),
         inset > 0 && { marginHorizontal: inset },
       ]}
     >
-      {/* nested-surface-exempt: Android elevation 投影外框需自身铺卡面,内层为描边与裁剪同卡面 */}
+      {/* 实体厚度底座在卡面之后、同圆角下移:底边与下圆角连续收圆,不再用直角条硬裁。 */}
       <View
-        style={[
-          styles.surface,
-          {
-            borderRadius: shellRadius,
-            backgroundColor: tk.surface.card,
-            borderWidth: STROKE_WIDTH.base,
-            borderColor: tk.line.container,
-          },
-          style,
-        ]}
-      >
-        {children}
-      </View>
+        pointerEvents="none"
+        testID="header-surface-thickness-base"
+        style={floatingBarThicknessBase(tk, shellRadius)}
+      />
+      {/* nested-surface-exempt: Android elevation 投影外框需自身铺卡面,内容面只负责圆角裁剪 */}
+      <View style={[styles.surface, floatingBarFace(tk, shellRadius), style]}>{children}</View>
+      {/* 外轮廓描边罩住卡面 + 厚度并集,下圆角描边与厚度共用同一条圆弧。 */}
+      <View
+        pointerEvents="none"
+        testID="header-surface-outline"
+        style={floatingBarOutline(tk, shellRadius)}
+      />
     </View>
   )
 }
@@ -379,6 +344,42 @@ function schemeFromChildren(children: ReactNode): 'light' | 'dark' | undefined {
   return undefined
 }
 
+export interface PageHeaderTitleProps {
+  /** 可选标题前导装饰(如头像):参与居中标题行,不承担按压动作。 */
+  leading?: ReactNode
+  /** 可选标题装饰图标:18dp、text.medium,只做识别不做动作(动作必须走 HeaderIconButton)。 */
+  icon?: AppIcon
+  children?: ReactNode
+  colorScheme?: 'light' | 'dark'
+}
+
+/**
+ * 页头标题区(可选装饰图标 + 标准标题文字)。
+ *
+ * 2026-12-19 立:此前页头标题带装饰图标时各页自拼 View/Text,Artifacts 的内层 Text
+ * 甚至没套标准标题样式、FinanceAiHub 还让图标掉进左侧 leading 区紧贴返回键。
+ * 统一走本组件后:标题容器由 PageHeader 识别并居中,图标尺寸/墨色与文字样式单一来源。
+ */
+export function PageHeaderTitle({
+  leading,
+  icon: Icon,
+  children,
+  colorScheme,
+}: PageHeaderTitleProps) {
+  const systemScheme = useAppColorScheme()
+  const scheme = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
+  const tk = getTokens(scheme)
+  return (
+    <View style={styles.titleWithIcon}>
+      {leading ?? null}
+      {Icon ? <Icon size={ICON_SIZES.lg} color={tk.text.medium} /> : null}
+      <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={1}>
+        {children}
+      </Text>
+    </View>
+  )
+}
+
 export function PageHeader({
   children,
   footer,
@@ -479,19 +480,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   back: { marginBottom: 0, marginTop: 0 },
-  titleWithIcon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing['2xs'],
-  },
-  titleWithIconText: {
-    fontSize: rnType.subtitle.size,
-    lineHeight: rnType.subtitle.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    letterSpacing: TYPE_TRACKING.title,
-  },
-  leading: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
+  leading: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   titleContainer: {
     flexGrow: 0,
     flexShrink: 0,
@@ -506,7 +495,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  trailing: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
+  trailing: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+  titleWithIcon: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   title: {
     flexGrow: 0,
     flexShrink: 0,

@@ -148,10 +148,11 @@ describe('顶栏/底栏共用纯色停靠面 + 页面底结构锁(AGENTS §4「�
     expect(chromeSrc, 'NavChrome 又在端内自绘停靠面,顶栏与底栏会分叉').not.toMatch(
       /\.\.\.BAR_SURFACE/,
     )
-    expect(tabSrc, 'TabBar.container 没接 BAR_SURFACE ⇒ 底栏与顶栏分叉').toMatch(
-      /\.\.\.BAR_SURFACE/,
+    expect(tabSrc, 'TabBar.container 没接共享悬浮壳(底色/圆角/投影同源)⇒ 底栏与顶栏分叉').toMatch(
+      /\.\.\.floatingBarShell\(tk, TAB_BAR_RADIUS\)/,
     )
-    expect(tabSrc, 'TabBar 又在端内写死卡面底色 ⇒ 改一处不会双方生效').not.toMatch(
+    const containerBlock = tabSrc.match(/container:\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(containerBlock, 'TabBar 又在端内写死卡面底色 ⇒ 改一处不会双方生效').not.toMatch(
       /backgroundColor:\s*tk\.surface\.card/,
     )
 
@@ -163,7 +164,9 @@ describe('顶栏/底栏共用纯色停靠面 + 页面底结构锁(AGENTS §4「�
     expect(surfaceSrc, '停靠面没取 1px 中性描边,面与页底会糊在一起').toMatch(
       /borderColor:\s*tk\.line\.container/,
     )
-    expect(surfaceSrc, '停靠面没取圆角令牌').toMatch(/borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/)
+    expect(surfaceSrc, '停靠面没取圆角令牌').toMatch(
+      /borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/,
+    )
     expect(surfaceSrc, '停靠面又出现背景模糊/半透明派生,玻璃回潮').not.toMatch(
       /backdropFilter|BackdropFilter|withAlpha\(/,
     )
