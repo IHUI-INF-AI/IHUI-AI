@@ -16,7 +16,8 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -34,16 +35,48 @@ export function AgentSettingScreen({
   onChange,
   onSave,
   onBack,
+  onRetry,
   colorScheme = 'light',
 }: AgentSettingScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const hero = (
+    <BrandHero
+      colorScheme={colorScheme}
+      eyebrow="IHUI AI"
+      title={t('agentSetting.title')}
+      style={{ marginBottom: rnSpacing.sm }}
+      testID="agent-setting-hero"
+    />
+  )
 
-  if (loading || !setting) {
+  if (loading) {
     return (
       <View style={styles.container}>
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </View>
+    )
+  }
+
+  if (!setting) {
+    return (
+      <PageShell
+        title={t('agentSetting.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
+        {hero}
+        <View style={styles.body}>
+          <ErrorState
+            message={error || t('agentSetting.loadFailed')}
+            onRetry={onRetry}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+            dense
+          />
+        </View>
+      </PageShell>
     )
   }
 
@@ -54,13 +87,7 @@ export function AgentSettingScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('agentSetting.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="agent-setting-hero"
-      />
+      {hero}
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.body}>
           <Text style={styles.label}>{t('agentSetting.name')}</Text>
@@ -94,7 +121,7 @@ export function AgentSettingScreen({
             <Text style={styles.label}>{t('agentSetting.enabled')}</Text>
             <Switch checked={setting.enabled} onCheckedChange={(v) => onChange({ enabled: v })} />
           </View>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <ErrorToast message={error} />
           {toast ? <Text style={styles.toast}>{toast}</Text> : null}
           <Button
             variant="default"
@@ -147,12 +174,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-    },
-    error: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
     },
     toast: {
       marginTop: rnSpacing.sm,

@@ -798,6 +798,7 @@ export interface AgentSettingScreenProps {
   onChange: (patch: Partial<AgentSettingData>) => void
   onSave: () => void
   onBack: () => void
+  onRetry?: () => void
   colorScheme?: 'light' | 'dark'
 }
 

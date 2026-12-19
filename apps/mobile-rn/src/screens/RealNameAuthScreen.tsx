@@ -9,6 +9,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import {
   RealNameAuthScreen as SharedRealNameAuthScreen,
+  ErrorToast,
   type RealNameAuthItem,
   type RealNameAuthStatus,
 } from '@ihui/rn-app'
@@ -41,16 +42,21 @@ export function RealNameAuthScreen() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [toastError, setToastError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
+    setLoading(true)
+    setLoadError('')
     void (async () => {
       try {
         const resp = await fetchApi<RealNameAuthMyResponse>('/auth/realname/my')
         if (cancelled) return
         if (!resp.success) {
           // 透出后端 message(未登录/服务异常),而非一律「加载失败」。
-          setError(resp.error || t('realNameAuth.loadFailed'))
+          setLoadError(resp.error || t('realNameAuth.loadFailed'))
           return
         }
         const d = resp.data
@@ -61,7 +67,7 @@ export function RealNameAuthScreen() {
           reason: d?.rejectReason ?? undefined,
         })
       } catch {
-        if (!cancelled) setError(t('realNameAuth.loadFailed'))
+        if (!cancelled) setLoadError(t('realNameAuth.loadFailed'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -69,15 +75,17 @@ export function RealNameAuthScreen() {
     return () => {
       cancelled = true
     }
-  }, [t])
+  }, [t, reloadKey])
 
   const onSubmit = useCallback(async () => {
     if (!name || !idNumber) {
       setError(t('realNameAuth.fieldsRequired'))
+      setToastError('')
       return
     }
     setSubmitting(true)
     setError('')
+    setToastError('')
     try {
       const resp = await fetchApi<unknown>('/auth/realname/submit', {
         method: 'POST',
@@ -86,32 +94,42 @@ export function RealNameAuthScreen() {
       })
       if (!resp.success) {
         // 提交失败要说明原因(姓名与证件号不匹配/已在审核中/次数超限),否则用户只能盲改重试。
-        setError(resp.error || t('realNameAuth.failed'))
+        setToastError(resp.error || t('realNameAuth.failed'))
         return
       }
       setStatus({ status: 'pending', name, idNumber })
     } catch {
-      setError(t('realNameAuth.failed'))
+      setToastError(t('realNameAuth.failed'))
     } finally {
       setSubmitting(false)
     }
   }, [name, idNumber, t])
 
   return (
-    <SharedRealNameAuthScreen
-      t={t}
-      status={status}
-      name={name}
-      idNumber={idNumber}
-      loading={loading}
-      submitting={submitting}
-      error={error}
-      onNameChange={setName}
-      onIdNumberChange={setIdNumber}
-      onSubmit={onSubmit}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-    />
+    <>
+      <ErrorToast message={toastError} />
+      <SharedRealNameAuthScreen
+        t={t}
+        status={status}
+        name={name}
+        idNumber={idNumber}
+        loading={loading}
+        submitting={submitting}
+        error={status ? error : loadError}
+        onNameChange={(value) => {
+          setName(value)
+          if (error) setError('')
+        }}
+        onIdNumberChange={(value) => {
+          setIdNumber(value)
+          if (error) setError('')
+        }}
+        onSubmit={onSubmit}
+        onBack={() => navigation.goBack()}
+        onRetry={() => setReloadKey((k) => k + 1)}
+        colorScheme={resolvedTheme}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

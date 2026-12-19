@@ -422,6 +422,7 @@ export interface RealNameAuthScreenProps {
   onIdNumberChange: (idNumber: string) => void
   onSubmit: () => void
   onBack: () => void
+  onRetry?: () => void
   colorScheme?: 'light' | 'dark'
 }
 
@@ -503,6 +504,7 @@ export interface IdentityVerifyScreenProps {
   error: string
   onSubmit: () => void
   onBack: () => void
+  onRetry?: () => void
   colorScheme?: 'light' | 'dark'
 }
 

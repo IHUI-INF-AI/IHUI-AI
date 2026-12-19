@@ -40,9 +40,12 @@ export function IdentityVerifyScreen() {
   const [reason, setReason] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
+    setLoading(true)
+    setError('')
     void (async () => {
       try {
         const res = await fetchApi<RealnameMyResponse>('/api/auth/realname/my')
@@ -59,7 +62,7 @@ export function IdentityVerifyScreen() {
     return () => {
       cancelled = true
     }
-  }, [t])
+  }, [t, reloadKey])
 
   // 本屏无姓名/证号输入框,提交流程由兄弟屏 RealNameAuthScreen(收 realName+idCard)承载
   const handleGoVerify = () => {
@@ -76,6 +79,7 @@ export function IdentityVerifyScreen() {
       error={error}
       onSubmit={handleGoVerify}
       onBack={() => navigation.goBack()}
+      onRetry={() => setReloadKey((k) => k + 1)}
       colorScheme={resolvedTheme}
     />
   )

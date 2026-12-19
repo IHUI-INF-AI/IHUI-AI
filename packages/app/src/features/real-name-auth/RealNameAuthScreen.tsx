@@ -17,7 +17,8 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -44,10 +45,20 @@ export function RealNameAuthScreen({
   onIdNumberChange,
   onSubmit,
   onBack,
+  onRetry,
   colorScheme = 'light',
 }: RealNameAuthScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const hero = (
+    <BrandHero
+      colorScheme={colorScheme}
+      eyebrow="IHUI AI"
+      title={t('realNameAuth.title')}
+      style={{ marginBottom: rnSpacing.sm }}
+      testID="real-name-auth-hero"
+    />
+  )
 
   if (loading) {
     return (
@@ -58,14 +69,31 @@ export function RealNameAuthScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('realNameAuth.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="real-name-auth-hero"
-        />
+        {hero}
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+      </PageShell>
+    )
+  }
+
+  if (!status && error) {
+    return (
+      <PageShell
+        style={styles.container}
+        title={t('realNameAuth.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
+        {hero}
+        <View style={styles.body}>
+          <ErrorState
+            message={error}
+            onRetry={onRetry}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+            dense
+          />
+        </View>
       </PageShell>
     )
   }
@@ -81,13 +109,7 @@ export function RealNameAuthScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('realNameAuth.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="real-name-auth-hero"
-      />
+      {hero}
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.statusLabel}>{t('realNameAuth.status')}</Text>
@@ -99,7 +121,7 @@ export function RealNameAuthScreen({
           ) : (
             <Text style={styles.hint}>{t('realNameAuth.unverifiedDesc')}</Text>
           )}
-          {status?.reason ? <Text style={styles.errorText}>{status.reason}</Text> : null}
+          {status?.reason ? <Text style={styles.reasonText}>{status.reason}</Text> : null}
         </View>
         {showForm ? (
           <View style={styles.card}>
@@ -121,7 +143,9 @@ export function RealNameAuthScreen({
               placeholder={t('user.realname.form.idCardPlaceholder')}
               placeholderTextColor={tk.text.secondary}
             />
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            <View style={styles.fieldGap}>
+              <FieldError message={error} colorScheme={colorScheme} />
+            </View>
             <Button
               variant="default"
               style={styles.submitBtn}
@@ -186,10 +210,13 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    errorText: {
+    reasonText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
+    },
+    fieldGap: {
       marginTop: rnSpacing.sm,
     },
     submitBtn: {

@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { IdentityVerifyStatus, IdentityVerifyScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -38,16 +38,48 @@ export function IdentityVerifyScreen({
   error,
   onSubmit,
   onBack,
+  onRetry,
   colorScheme = 'light',
 }: IdentityVerifyScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const hero = (
+    <BrandHero
+      colorScheme={colorScheme}
+      eyebrow="IHUI AI"
+      title={t('identityVerify.title')}
+      style={{ marginBottom: rnSpacing.sm }}
+      testID="identity-verify-hero"
+    />
+  )
 
   if (loading) {
     return (
       <View style={styles.container}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </View>
+    )
+  }
+
+  if (error) {
+    return (
+      <PageShell
+        title={t('identityVerify.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
+        {hero}
+        <View style={styles.body}>
+          <ErrorState
+            message={error}
+            onRetry={onRetry}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+            dense
+          />
+        </View>
+      </PageShell>
     )
   }
 
@@ -65,13 +97,7 @@ export function IdentityVerifyScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('identityVerify.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="identity-verify-hero"
-      />
+      {hero}
       <ScrollView
         style={styles.body}
         contentContainerStyle={{
@@ -84,7 +110,7 @@ export function IdentityVerifyScreen({
           <Text style={[styles.status, status === 'verified' && styles.statusOk]}>
             {t(STATUS_KEY[status])}
           </Text>
-          {reason ? <Text style={styles.errorText}>{reason}</Text> : null}
+          {reason ? <Text style={styles.reasonText}>{reason}</Text> : null}
         </View>
         {status !== 'verified' && status !== 'pending' ? (
           <View style={styles.card}>
@@ -101,7 +127,6 @@ export function IdentityVerifyScreen({
                 </Button>
               </View>
             ))}
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
             <Button
               variant="default"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
@@ -159,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.display.lineHeight,
       color: tk.text.medium,
     },
-    errorText: {
+    reasonText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,

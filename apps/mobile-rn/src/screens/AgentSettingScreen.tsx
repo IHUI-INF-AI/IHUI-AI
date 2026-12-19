@@ -24,6 +24,7 @@ export function AgentSettingScreen() {
   const [toast, setToast] = useState('')
 
   const load = useCallback(async () => {
+    setLoading(true)
     setError('')
     try {
       const res = await fetchApi<AgentSettingData>('/agent-setting')
@@ -53,7 +54,7 @@ export function AgentSettingScreen() {
       if (!res.success) throw new Error()
       setToast(t('agentSetting.saved'))
     } catch {
-      setError(t('agentSetting.loadFailed'))
+      setError(t('common.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -70,6 +71,7 @@ export function AgentSettingScreen() {
       onChange={(patch) => setSetting((prev) => (prev ? { ...prev, ...patch } : prev))}
       onSave={onSave}
       onBack={() => navigation.goBack()}
+      onRetry={() => void load()}
       colorScheme={resolvedTheme}
     />
   )
