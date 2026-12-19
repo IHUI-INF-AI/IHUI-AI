@@ -16,12 +16,12 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Button, Textarea, Input } from '@ihui/ui-react'
-import { Loader2, MonitorSmartphone, Power } from 'lucide-react'
+import { Button, Textarea } from '@ihui/ui-react'
+import { Loader2 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { isTauri } from '@/lib/tauri-bridge'
-import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import {
   GAME_KEY_MAP,
   QUALITY_PRESETS,
