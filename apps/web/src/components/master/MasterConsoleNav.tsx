@@ -12,7 +12,13 @@
 'use client'
 
 import { Bot } from 'lucide-react'
-import { Fragment, type ComponentType } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  type ComponentType,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 export interface MasterConsoleNavItem<K extends string> {
@@ -40,9 +46,61 @@ export function MasterConsoleNav<K extends string>({
   onSelect,
   variant,
 }: MasterConsoleNavProps<K>) {
+  const navRef = useRef<HTMLElement | null>(null)
+
+  // 2026-12-19：抽屉页签多于一个屏宽时会横向滚动（工作区三项 + 运营四屏），
+  // 深链/外部入口切到靠后的页签时把它滚进可见区，不让人对着半个裁掉的选中项找。
+  useEffect(() => {
+    if (variant !== 'tabs') return
+    const tab = navRef.current?.querySelector<HTMLElement>(`[data-master-console-tab="${view}"]`)
+    if (tab && typeof tab.scrollIntoView === 'function') {
+      try {
+        tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      } catch {
+        // 旧环境不认配置对象：滚不动也不影响页签切换。
+      }
+    }
+  }, [variant, view, items])
+
+  // 2026-12-19：横向页签支持方向键 / Home / End，焦点跟着走并即时切换，
+  // 与「更多」菜单、命令面板的键盘模型同款；不改变原生 button 角色与测试口径。
+  const onTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const target = event.target as HTMLElement
+    const current = target.closest<HTMLButtonElement>('[data-master-console-tab]')
+    if (!current) return
+    if (
+      event.key !== 'ArrowRight' &&
+      event.key !== 'ArrowLeft' &&
+      event.key !== 'Home' &&
+      event.key !== 'End'
+    ) {
+      return
+    }
+    const buttons = Array.from(
+      navRef.current?.querySelectorAll<HTMLButtonElement>('[data-master-console-tab]') ?? [],
+    )
+    if (buttons.length === 0) return
+    event.preventDefault()
+    const index = Math.max(0, buttons.indexOf(current))
+    const nextIndex =
+      event.key === 'ArrowRight'
+        ? (index + 1) % buttons.length
+        : event.key === 'ArrowLeft'
+          ? (index - 1 + buttons.length) % buttons.length
+          : event.key === 'Home'
+            ? 0
+            : buttons.length - 1
+    const next = buttons[nextIndex]
+    if (!next) return
+    next.focus()
+    const nextKey = next.dataset.masterConsoleTab as K | undefined
+    if (nextKey) onSelect(nextKey)
+  }
+
   if (variant === 'tabs') {
     return (
       <nav
+        ref={navRef}
         aria-label="总管工作区页签"
         className="flex min-w-0 items-center gap-0.5 overflow-x-auto text-size-label"
       >
@@ -60,7 +118,9 @@ export function MasterConsoleNav<K extends string>({
               <Button
                 variant="bare"
                 type="button"
+                data-master-console-tab={item.key}
                 onClick={() => onSelect(item.key)}
+                onKeyDown={onTabKeyDown}
                 aria-current={active ? 'page' : undefined}
                 className={`h-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 transition ${
                   active

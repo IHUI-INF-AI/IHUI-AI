@@ -53,5 +53,30 @@ describe('MasterConsoleNav', () => {
     fireEvent.click(screen.getByRole('button', { name: '智能体库' }))
     expect(onSelect).toHaveBeenCalledWith('registry')
   })
+
+  it('横向 tab：方向键 / Home / End 切换并带走焦点，到头会循环', () => {
+    const onSelect = vi.fn()
+    render(<MasterConsoleNav items={ITEMS} view="chat" onSelect={onSelect} variant="tabs" />)
+    const chat = screen.getByRole('button', { name: '总管' })
+    const registry = screen.getByRole('button', { name: '智能体库' })
+    const approvals = screen.getByRole('button', { name: /待你确认/ })
+
+    chat.focus()
+    fireEvent.keyDown(chat, { key: 'ArrowRight' })
+    expect(onSelect).toHaveBeenLastCalledWith('registry')
+    expect(document.activeElement).toBe(registry)
+
+    fireEvent.keyDown(registry, { key: 'End' })
+    expect(onSelect).toHaveBeenLastCalledWith('approvals')
+    expect(document.activeElement).toBe(approvals)
+
+    fireEvent.keyDown(approvals, { key: 'Home' })
+    expect(onSelect).toHaveBeenLastCalledWith('chat')
+    expect(document.activeElement).toBe(chat)
+
+    fireEvent.keyDown(chat, { key: 'ArrowLeft' })
+    expect(onSelect).toHaveBeenLastCalledWith('approvals')
+    expect(document.activeElement).toBe(approvals)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

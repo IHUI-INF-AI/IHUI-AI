@@ -112,6 +112,9 @@ export function MasterCockpitHeader({
   }, [])
   const runMoreAction = (action: () => void) => () => {
     setMoreOpen(false)
+    // 先把焦点还给「更多」触发器再执行动作：随后打开的弹层（项目 / 记忆 / 偏好）
+    // 会把焦点接进弹层，关掉弹层时才能还给这颗按钮，而不是落到页面顶上。
+    moreAnchorRef.current?.querySelector('button')?.focus()
     action()
   }
   // 打开后把焦点送进菜单第一项；方向键 / Home / End 在菜单项间移动。

@@ -10,9 +10,10 @@ vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: openLoginMoc
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
-import { MasterQuickAsk } from '../MasterQuickAsk'
+import { MasterQuickAsk, MASTER_QUICK_ASK_DRAFT_KEY } from '../MasterQuickAsk'
 
 beforeEach(() => {
+  window.localStorage.removeItem(MASTER_QUICK_ASK_DRAFT_KEY)
   useAiPanelStore.setState({ masterMode: false, open: false, floatMode: false })
   useMasterFollowupStore.setState({ pending: null })
   openLoginMock.mockClear()
@@ -48,5 +49,47 @@ describe('MasterQuickAsk', () => {
     expect(openLoginMock).toHaveBeenCalledWith('/master')
     expect(useAiPanelStore.getState().masterMode).toBe(false)
     expect(useMasterFollowupStore.getState().pending).toBeNull()
+  })
+
+  it('中文输入法组字中按回车不发送，组字结束后的回车才放开', () => {
+    render(<MasterQuickAsk />)
+    const input = screen.getByLabelText('想对总管说什么') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'nihao' } })
+    fireEvent.compositionStart(input)
+
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false)
+    expect(useMasterFollowupStore.getState().pending).toBeNull()
+
+    fireEvent.compositionEnd(input)
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true)
+  })
+
+  it('草稿自动留存，重新挂载恢复，提交成功后清空', () => {
+    const first = render(<MasterQuickAsk />)
+    const input = screen.getByLabelText('想对总管说什么') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '写了一半的问题' } })
+    expect(window.localStorage.getItem(MASTER_QUICK_ASK_DRAFT_KEY)).toBe('写了一半的问题')
+
+    first.unmount()
+    render(<MasterQuickAsk />)
+    const restored = screen.getByLabelText('想对总管说什么') as HTMLInputElement
+    expect(restored.value).toBe('写了一半的问题')
+
+    fireEvent.submit(screen.getByTestId('master-quick-ask'))
+    expect(useMasterFollowupStore.getState().pending).toBe('写了一半的问题')
+    expect(restored.value).toBe('')
+    expect(window.localStorage.getItem(MASTER_QUICK_ASK_DRAFT_KEY)).toBeNull()
+  })
+
+  it('有内容时才出现清空按钮，一点同时清掉输入与草稿', () => {
+    render(<MasterQuickAsk />)
+    const input = screen.getByLabelText('想对总管说什么') as HTMLInputElement
+    expect(screen.queryByRole('button', { name: '清空输入' })).toBeNull()
+
+    fireEvent.change(input, { target: { value: '先写一点' } })
+    fireEvent.click(screen.getByRole('button', { name: '清空输入' }))
+
+    expect(input.value).toBe('')
+    expect(window.localStorage.getItem(MASTER_QUICK_ASK_DRAFT_KEY)).toBeNull()
   })
 })

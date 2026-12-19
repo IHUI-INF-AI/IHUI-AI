@@ -14,7 +14,7 @@
  * 空着提交只开面板。游客提交先唤起登录。
  */
 import * as React from 'react'
-import { ArrowUp, Sparkles } from 'lucide-react'
+import { ArrowUp, Sparkles, X } from 'lucide-react'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
@@ -24,6 +24,26 @@ import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
 export const MASTER_QUICK_ASK_PLACEHOLDER = '问总管：说一件事，它来拆解、派活、盯结果…'
+
+/** 未发送的草稿按浏览器记住：切去别的页面再回来，写了一半的问题还在。 */
+export const MASTER_QUICK_ASK_DRAFT_KEY = 'ihui.master.quickAsk.draft'
+
+function readDraft(): string {
+  try {
+    return window.localStorage.getItem(MASTER_QUICK_ASK_DRAFT_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function writeDraft(value: string): void {
+  try {
+    if (value) window.localStorage.setItem(MASTER_QUICK_ASK_DRAFT_KEY, value)
+    else window.localStorage.removeItem(MASTER_QUICK_ASK_DRAFT_KEY)
+  } catch {
+    // 隐私模式/配额满：只是不留草稿，不打断发送。
+  }
+}
 
 /** 把一句话交给总管（单一出口：驾驶舱输入条、命令面板共用）。 */
 export function askMaster(question: string, options: { guest?: boolean } = {}): boolean {
@@ -45,10 +65,31 @@ export function MasterQuickAsk({
   className?: string
 }) {
   const [value, setValue] = React.useState('')
+  const [hydrated, setHydrated] = React.useState(false)
+  const composingRef = React.useRef(false)
+
+  // 挂载后再读草稿，避免 SSR 首帧与客户端不一致。
+  React.useEffect(() => {
+    const saved = readDraft()
+    if (saved) setValue(saved)
+    setHydrated(true)
+  }, [])
+  React.useEffect(() => {
+    if (!hydrated) return
+    writeDraft(value)
+  }, [hydrated, value])
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (askMaster(value, { guest })) setValue('')
+  }
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // 中文输入法组字时按回车是在选词/确认候选，不是发送：拦下默认行为，
+    // 免得拼音还没落字就把半句话发出去。
+    if (event.key === 'Enter' && (composingRef.current || event.nativeEvent.isComposing)) {
+      event.preventDefault()
+    }
   }
 
   return (
@@ -72,11 +113,31 @@ export function MasterQuickAsk({
         maxLength={4000}
         autoComplete="off"
         enterKeyHint="send"
+        onCompositionStart={() => {
+          composingRef.current = true
+        }}
+        onCompositionEnd={() => {
+          composingRef.current = false
+        }}
+        onKeyDown={onKeyDown}
         className={cn(
           'min-w-0 flex-1 border-0 bg-transparent py-1 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint',
           MASTER_FOCUS_RING,
         )}
       />
+      {value ? (
+        <button
+          type="button"
+          aria-label="清空输入"
+          onClick={() => setValue('')}
+          className={cn(
+            'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink',
+            MASTER_FOCUS_RING,
+          )}
+        >
+          <X className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      ) : null}
       <MasterButton
         tone="inkSolid"
         size="compact"

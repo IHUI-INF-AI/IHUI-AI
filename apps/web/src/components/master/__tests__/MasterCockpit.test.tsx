@@ -311,9 +311,13 @@ describe('MasterCockpit', () => {
     render(<MasterCockpit />)
 
     openMoreMenu()
-    fireEvent.click(screen.getByRole('menuitem', { name: /项目/ }))
+    const item = screen.getByRole('menuitem', { name: /项目/ })
+    item.focus()
+    fireEvent.click(item)
     expect(screen.getByRole('dialog', { name: '项目档案' })).toBeTruthy()
     expect(screen.getByTestId('master-project-dialog')).toBeTruthy()
+    // 执行菜单动作前焦点已还给「更多」触发器，随后弹层关闭才能把焦点还到这里。
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '更多操作' }))
   })
 
   it('深链 ?view=project 直接弹出项目档案，关闭后地址退回驾驶舱根', () => {
