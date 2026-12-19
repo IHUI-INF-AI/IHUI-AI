@@ -13,17 +13,10 @@ import { toast } from 'sonner'
 import { Settings } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import {
-  Button,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  NativeSelect,
-  Input,
-} from '@ihui/ui-react'
-import { DataTable } from '@/components/data/DataTable'
+import { Button, Tabs, TabsList, TabsTrigger, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { RESOURCE as ATT_RESOURCE } from './helpers'
+import { DataTable } from '@/components/data/DataTable'
 
 const HR_SAL_CFG = '/api/hr-salary-config'
 const PAY_PERM = 'hr:payroll'
