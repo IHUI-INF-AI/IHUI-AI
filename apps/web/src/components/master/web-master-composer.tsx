@@ -8,6 +8,7 @@
  * 输入卡本体是跨端唯一共享组件 `@ihui/rn-app/components/MasterComposer`
  * （RN 原生与 Web 经 react-native-web 渲染同一份源码）；本文件只保留 Web 端
  * 必须自己提供的能力：附件上传（选/拖/贴）、实时语音弹层、加号菜单与总管发送接线。
+ * 2026-12-19 拆分：头部附件条与加号菜单进 web-master-composer-header，拒因文案进 web-master-composer-utils。
  */
 'use client'
 
@@ -15,9 +16,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
-import { X } from 'lucide-react'
 import type { ChatAttachmentInput } from '@ihui/types'
-import { Button } from '@ihui/ui-react'
 import { MasterComposer } from '@ihui/rn-app/components/MasterComposer'
 
 import { toast } from '@/components/common/Toaster'
@@ -25,8 +24,9 @@ import {
   CHAT_ATTACHMENT_ACCEPT,
   canSendReferences,
   useMessageReferences,
-  type AttachmentRejection,
 } from '@/hooks/use-message-references'
+import { WebMasterComposerHeader } from './web-master-composer-header'
+import { describeRejections } from './web-master-composer-utils'
 
 const RealtimeVoiceDialog = dynamic(
   () => import('@/components/chat/realtime-voice-dialog').then((m) => m.RealtimeVoiceDialog),
@@ -48,18 +48,6 @@ export interface WebMasterComposerProps {
   focusOnMount?: boolean
   modelSlot?: React.ReactNode
   onNewSession?: () => void
-}
-
-function describeRejections(rejections: AttachmentRejection[]): string {
-  return rejections
-    .map((item) => {
-      const names = item.fileNames.slice(0, 3).join('、')
-      const more = item.fileNames.length > 3 ? ` 等 ${item.fileNames.length} 个文件` : ''
-      if (item.code === 'accept') return `${names}${more}这种文件不支持`
-      if (item.code === 'max_file_size') return `${names}${more}超过 50MB`
-      return `${names}${more}超出单条消息附件数量上限`
-    })
-    .join('；')
 }
 
 export function WebMasterComposer({
@@ -179,86 +167,26 @@ export function WebMasterComposer({
   const showHeader = refs.references.length > 0 || menuOpen
 
   const headerSlot = showHeader ? (
-    <div className="relative">
-      {refs.references.length > 0 ? (
-        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-          {refs.references.map((item) => (
-            <div
-              key={item.id}
-              className="flex max-w-full items-center gap-1 rounded-md border border-line-container bg-card px-2 py-1 text-label"
-            >
-              <span className="max-w-52 truncate text-foreground">{item.label}</span>
-              {item.uploadState === 'uploading' ? (
-                <span className="shrink-0 text-muted-foreground">上传中</span>
-              ) : item.uploadState === 'error' || item.uploadState === 'terminal' ? (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="2xs"
-                    className="shrink-0 text-destructive"
-                    onClick={() => refs.retryReference(item.id)}
-                  >
-                    上传失败，重试
-                  </Button>
-                </>
-              ) : null}
-              <Button
-                variant="icon-muted"
-                size="icon-3xs"
-                aria-label={`移除 ${item.label}`}
-                onClick={() => refs.removeReference(item.id)}
-              >
-                <X className="h-3 w-3" />
-              </Button>
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {menuOpen ? (
-        <div
-          role="menu"
-          className="absolute bottom-full left-0 z-30 mb-1 flex min-w-40 flex-col gap-0.5 rounded-md border border-line-container bg-popover p-1 shadow-md"
-        >
-          <Button
-            variant="ghost"
-            size="2xs"
-            className="justify-start"
-            role="menuitem"
-            onClick={() => {
+    <WebMasterComposerHeader
+      references={refs.references}
+      menuOpen={menuOpen}
+      hasValue={value.length > 0}
+      onRetryReference={(id) => refs.retryReference(id)}
+      onRemoveReference={(id) => refs.removeReference(id)}
+      onPickAttachment={() => {
+        setMenuOpen(false)
+        fileInputRef.current?.click()
+      }}
+      onNewSession={
+        onNewSession
+          ? () => {
               setMenuOpen(false)
-              fileInputRef.current?.click()
-            }}
-          >
-            添加附件
-          </Button>
-          {onNewSession ? (
-            <Button
-              variant="ghost"
-              size="2xs"
-              className="justify-start"
-              role="menuitem"
-              onClick={() => {
-                setMenuOpen(false)
-                onNewSession()
-              }}
-            >
-              新对话
-            </Button>
-          ) : null}
-          {value.length > 0 || refs.references.length > 0 ? (
-            <Button
-              variant="ghost"
-              size="2xs"
-              className="justify-start"
-              role="menuitem"
-              onClick={clearDraft}
-            >
-              清空输入
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+              onNewSession()
+            }
+          : undefined
+      }
+      onClearDraft={clearDraft}
+    />
   ) : null
 
   return (
@@ -327,3 +255,4 @@ export function WebMasterComposer({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

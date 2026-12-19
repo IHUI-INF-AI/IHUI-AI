@@ -13,11 +13,11 @@
  *
  * 不做的事：不在这里改配置（那是 MasterAgentEditor），不在这里看运行日志全文
  * （那是任务详情）。这一层只回答「它靠谱吗、上次为什么失败」。
+ * 2026-12-19 拆分：运行记录项进 MasterAgentBriefRun，请求形状与结论映射进 master-agent-brief-model。
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Activity, ArrowRight, Loader2, MessageCircle, X } from 'lucide-react'
+import { Activity, Loader2, X } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
 import { agentAvatarStatus } from '@ihui/shared'
@@ -28,40 +28,13 @@ import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { AgentAvatar } from './agent-avatar'
 import { masterApi } from './master-api'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { durationText, failureBriefPrompt, isFailureRun, whenText } from './master-failure-brief'
-import { MasterRunErrorNotice } from './master-run-error'
-import { unifiedRowLabel } from './created-agents-unified-label'
-import { MasterButton } from './master-button'
-import { MasterDispatchButton } from './master-dispatch-composer'
+import { failureBriefPrompt, whenText } from './master-failure-brief'
+import { unifiedRowLabel, unifiedStatusText } from './created-agents-unified-label'
+import { MasterAgentBriefRun } from './MasterAgentBriefRun'
+import { MasterAgentBriefFooter } from './MasterAgentBriefFooter'
+import { MasterAgentBriefStats } from './MasterAgentBriefStats'
+import type { DefinitionRun } from './master-agent-brief-model'
 import type { UnifiedAgentItem } from './master-types'
-
-/** 后端 `/definitions/:id/runs` 的形状（只取这里用得到的字段）。 */
-interface DefinitionRun {
-  id: string
-  status: string
-  goal: string
-  startedAt: string | null
-  endedAt: string | null
-  errorMessage: string | null
-  createdAt: string
-  /** 这一次落下了几件产物（文件/链接）。0 件时不显示 —— 有些任务本来就是只回话。 */
-  artifactCount?: number
-}
-
-/** 结论 → 词条键 + 颜色。没登记的结论原样显示，不吞掉信息。 */
-const STATUS_KEYS: Record<string, { key: string; tone: string }> = {
-  succeeded: { key: 'statusSucceeded', tone: 'text-master-green' },
-  failed: { key: 'statusFailed', tone: 'text-master-red' },
-  timeout: { key: 'statusTimeout', tone: 'text-master-red' },
-  // 后端落库用的是单 l 的 `canceled`（见 agent-registry-runs-service 的终态集合），
-  // 写 `cancelled` 会漏成一个英文原文，实测踩到过一次。
-  canceled: { key: 'statusCanceled', tone: 'text-master-ink-faint' },
-  cancelled: { key: 'statusCanceled', tone: 'text-master-ink-faint' },
-  running: { key: 'statusRunning', tone: 'text-master-gold' },
-  queued: { key: 'statusQueued', tone: 'text-master-ink-subtle' },
-  paused: { key: 'statusPaused', tone: 'text-master-gold' },
-  blocked: { key: 'statusBlocked', tone: 'text-master-gold' },
-}
 
 export function MasterAgentBriefDrawer({
   item,
@@ -74,6 +47,7 @@ export function MasterAgentBriefDrawer({
 }) {
   const t = useTranslations('agentBrief')
   const tRow = useTranslations('createdAgentsRow')
+  const tStatus = useTranslations('agentStatus')
   const locale = useLocale()
   const label = unifiedRowLabel(item)
   // registry 项的 id 就是定义 id；工作台项的定义另挂在 definitionId 上。
@@ -85,16 +59,8 @@ export function MasterAgentBriefDrawer({
         : source === 'subagent-role'
           ? tRow('sourceRole')
           : source
-  const statusTextOf = (status?: string | null) => {
-    const key = (status ?? '').trim().toLowerCase()
-    return key === 'active'
-      ? t('statusActive')
-      : key === 'disabled'
-        ? t('statusDisabled')
-        : key === 'deleted'
-          ? t('statusDeleted')
-          : t('statusUnknown')
-  }
+  // 状态码统一走共享映射（2026-12-16）：工作台 published 显示「已上架」，不把英文状态码露给用户。
+  const statusText = (status?: string | null) => unifiedStatusText(status, tStatus)
   const definitionId = item.source === 'registry' ? item.id : (item.definitionId ?? '')
   const reg = ctx.defById.get(definitionId) ?? ctx.defById.get(item.id)
 
@@ -190,7 +156,7 @@ export function MasterAgentBriefDrawer({
           <div className="min-w-0 flex-1">
             <p className="truncate text-size-body font-semibold text-master-ink">{label.title}</p>
             <p className="truncate text-size-caption text-master-ink-subtle">
-              {sourceLabel(item.source)} · {statusTextOf(item.status)}
+              {sourceLabel(item.source)} · {statusText(item.status)}
               {stats?.lastRunAt ? t('lastRun', { time: whenText(stats.lastRunAt, locale) }) : ''}
             </p>
           </div>
@@ -209,26 +175,7 @@ export function MasterAgentBriefDrawer({
             <p className="text-size-label leading-6 text-master-ink-muted">{label.description}</p>
           ) : null}
 
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="rounded-md bg-master-canvas px-2.5 py-2">
-              <p className="text-size-badge text-master-ink-faint">{t('totalRuns')}</p>
-              <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
-                {stats ? t('runsCount', { count: stats.runsTotal }) : '—'}
-              </p>
-            </div>
-            <div className="rounded-md bg-master-canvas px-2.5 py-2">
-              <p className="text-size-badge text-master-ink-faint">{t('last7d')}</p>
-              <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
-                {stats ? t('runsCount', { count: stats.runs7d }) : '—'}
-              </p>
-            </div>
-            <div className="rounded-md bg-master-canvas px-2.5 py-2">
-              <p className="text-size-badge text-master-ink-faint">{t('successRate7d')}</p>
-              <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
-                {stats && stats.runs7d > 0 ? `${Math.round(stats.successRate * 100)}%` : '—'}
-              </p>
-            </div>
-          </div>
+          <MasterAgentBriefStats stats={stats ?? null} t={t} />
 
           <div className="mt-4 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-size-caption font-medium text-master-ink-muted">
@@ -262,9 +209,7 @@ export function MasterAgentBriefDrawer({
             </p>
           ) : !definitionId ? (
             <p className="mt-3 text-size-caption leading-6 text-master-ink-faint">
-              {item.source === 'subagent-role'
-? t('roleNoRuns')
-                : t('notLinked')}
+              {item.source === 'subagent-role' ? t('roleNoRuns') : t('notLinked')}
             </p>
           ) : runs && runs.length === 0 ? (
             <p className="mt-3 text-size-caption leading-6 text-master-ink-faint">
@@ -272,94 +217,36 @@ export function MasterAgentBriefDrawer({
             </p>
           ) : (
             <ul className="mt-2 space-y-1.5">
-              {(runs ?? []).map((run) => {
-                const meta = STATUS_KEYS[run.status] ?? {
-                  key: '',
-                  tone: 'text-master-ink-subtle',
-                }
-                return (
-                  <li
-                    key={run.id}
-                    data-testid={`brief-run-${run.id}`}
-                    className="rounded-md bg-master-canvas px-2.5 py-2"
-                  >
-                    <div className="flex items-center gap-2 text-size-caption">
-                      <span className={`shrink-0 font-medium ${meta.tone}`}>{meta.key ? t(meta.key) : run.status}</span>
-                      <span className="shrink-0 text-master-ink-faint">
-                        {whenText(run.startedAt ?? run.createdAt, locale)}
-                      </span>
-                      {durationText(run, t) ? (
-                        <span className="shrink-0 text-master-ink-faint">{durationText(run, t)}</span>
-                      ) : null}
-                      {(run.artifactCount ?? 0) > 0 ? (
-                        <span className="shrink-0 text-master-ink-faint">
-                          {t('artifactCount', { count: run.artifactCount ?? 0 })}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 line-clamp-2 text-size-caption leading-5 text-master-ink-muted">
-                      {run.goal || t('noGoal')}
-                    </p>
-                    <MasterRunErrorNotice message={run.errorMessage} lines={2} className="mt-1" />
-                    {isFailureRun(run.status) ? (
-                      <TapTarget
-                        type="button"
-                        onClick={() => reviewFailure(run)}
-                        aria-label={t('whyFailedAria', { name: label.title })}
-                        className="mt-1 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-gold transition hover:underline"
-                      >
-                        {t('whyFailed')}
-                        <ArrowRight className="h-3 w-3" aria-hidden />
-                      </TapTarget>
-                    ) : null}
-                  </li>
-                )
-              })}
+              {(runs ?? []).map((run) => (
+                <MasterAgentBriefRun
+                  key={run.id}
+                  run={run}
+                  agentName={label.title}
+                  onReviewFailure={reviewFailure}
+                />
+              ))}
             </ul>
           )}
         </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-divider px-4 py-3">
-          {canDispatch ? (
-            <MasterDispatchButton
-              agentName={label.title}
-              tone="inkSolid"
-              label={t('dispatch')}
-              onSubmitted={onClose}
-            />
-          ) : item.source === 'subagent-role' ? (
-            <span className="text-size-caption leading-5 text-master-ink-faint">
-              {t('roleCantDispatch')}
-            </span>
-          ) : (
-            <span className="text-size-caption leading-5 text-master-ink-faint">
-              {t('linkFirst')}
-            </span>
-          )}
-          {reg ? (
-            <MasterButton
-              onClick={() => {
-                ctx.setChatTarget(reg)
-                // 履历抽屉是盖在清单上的模态，点「对话」打开单聊抽屉后要自己先退场，
-                // 否则它会继续压在最上面，用户看不到刚打开的对话。
-                onClose()
-              }}
-              disabled={reg.status !== 'active'}
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              {t('chat')}
-            </MasterButton>
-          ) : null}
-          <Link
-            href="/master?view=tasks"
-            className="rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
-          >
-            {t('openTasks')}
-          </Link>
-        </footer>
+        <MasterAgentBriefFooter
+          canDispatch={canDispatch}
+          isRole={item.source === 'subagent-role'}
+          hasReg={Boolean(reg)}
+          regActive={reg?.status === 'active'}
+          title={label.title}
+          onDispatchSubmitted={onClose}
+          onChat={() => {
+            if (!reg) return
+            ctx.setChatTarget(reg)
+            // 履历抽屉是盖在清单上的模态，点「对话」打开单聊抽屉后要自己先退场，
+            // 否则它会继续压在最上面，用户看不到刚打开的对话。
+            onClose()
+          }}
+          t={t}
+        />
       </section>
     </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

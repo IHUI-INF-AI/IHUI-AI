@@ -4,21 +4,21 @@
 
 'use client'
 
+/**
+ * 子智能体单聊抽屉（含「历史对话」面板）。
+ * 2026-12-19 拆分：历史对话面板进 AgentChatHistoryPanel，本文件只留会话状态与抽屉骨架。
+ */
 import { useEffect, useId, useRef, useState } from 'react'
-import { History, Loader2, MessageSquarePlus, Sparkles, X } from 'lucide-react'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { toast } from '@/components/common/Toaster'
 
 import { AgentAvatar } from './agent-avatar'
-import { AgentChatManageMenu, type AgentChatManageItem } from './agent-chat-manage-menu'
+import { AgentChatDrawerHeader } from './AgentChatDrawerHeader'
+import type { AgentChatManageItem } from './agent-chat-manage-menu'
+import { AgentChatHistoryPanel } from './AgentChatHistoryPanel'
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
-import { MasterButton } from './master-button'
-import { TapTarget } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
-import { MasterInlineNotice } from './master-inline-notice'
-import { MasterSessionList } from './master-session-list'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
@@ -169,165 +169,68 @@ export function MasterAgentChatDrawer({
         aria-label={`与${displayName}对话`}
         className="relative flex h-full w-full max-w-[560px] flex-col border-l border-line-divider bg-master-surface shadow-elevation-xl"
       >
-        <header className="flex shrink-0 items-center gap-3 border-b border-line-divider px-4 py-3">
-          <AgentAvatar name={displayName} size="md" />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <p className="truncate text-size-body font-semibold text-master-ink">{displayName}</p>
-              <AgentChatManageMenu items={manageItems ?? []} />
-            </div>
-            <p className="truncate text-size-caption text-master-ink-subtle">
-              单独对话 · 能直接动手 · 治理与发布回总管
-            </p>
-          </div>
-          {sending && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-master-ink-faint" />}
-          {/* 交给总管（2026-12-16）：单聊里聊清楚了、该派活了，不用自己再开面板敲 @名字 ——
-              预填「@名字 」到总管输入框，把「要它干什么」留给用户补完再发。 */}
-          <MasterButton
-            tone="line3"
-            size="caption"
-            className="h-8 shrink-0 gap-1 px-2"
-            aria-label={`交给总管派活给${displayName}`}
-            onClick={() => {
-              abortRef.current?.abort()
-              prefillMasterDispatch(displayName)
-              onClose()
-            }}
-          >
-            <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
-            交给总管
-          </MasterButton>
-          <TapTarget
-            type="button"
-            onClick={() => setHistoryOpen((value) => !value)}
-            aria-label="历史对话"
-            aria-expanded={historyOpen}
-            aria-pressed={historyOpen}
-            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition ${
-              historyOpen
-                ? 'bg-master-soft-2 text-master-ink'
-                : 'text-master-ink-muted hover:bg-master-soft-2'
-            }`}
-          >
-            <History className="h-4 w-4" />
-          </TapTarget>
-          <TapTarget
-            type="button"
-            onClick={() => {
-              clearDeleteConfirm()
-              startNewSession()
-              setHistoryOpen(false)
-            }}
-            aria-label="新对话"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
-          >
-            <MessageSquarePlus className="h-4 w-4" />
-          </TapTarget>
-          <TapTarget
-            type="button"
-            onClick={() => {
-              abortRef.current?.abort()
-              onClose()
-            }}
-            aria-label="关闭"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
-          >
-            <X className="h-4 w-4" />
-          </TapTarget>
-        </header>
+        <AgentChatDrawerHeader
+          displayName={displayName}
+          manageItems={manageItems}
+          sending={sending}
+          historyOpen={historyOpen}
+          onHandoff={() => {
+            abortRef.current?.abort()
+            prefillMasterDispatch(displayName)
+            onClose()
+          }}
+          onToggleHistory={() => setHistoryOpen((value) => !value)}
+          onNewSession={() => {
+            clearDeleteConfirm()
+            startNewSession()
+            setHistoryOpen(false)
+          }}
+          onClose={() => {
+            abortRef.current?.abort()
+            onClose()
+          }}
+        />
 
         {/* 历史对话（2026-12-18）：复用总管同一套会话列表能力（搜索 / 改名 / 两段式删除 /
             继续加载更早）；服务端仍按 `agent-<定义ID>-` 前缀隔离，标题以 session_title 行承载。 */}
         {historyOpen && (
-          <div
-            data-testid="agent-chat-history-panel"
-            className="max-h-72 shrink-0 overflow-y-auto border-b border-line-divider bg-master-canvas px-3 py-2"
-          >
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <p className="text-size-caption font-medium text-master-ink-muted">
-                历史对话{sessionsTotal ? `（${sessionsTotal}）` : ''}
-              </p>
-              {(sessionsLoading || historyLoading) && (
-                <Loader2 className="h-3 w-3 animate-spin text-master-ink-faint" aria-hidden />
-              )}
-            </div>
-            {sessionsFailed && !sessionsLoading ? (
-              <MasterInlineNotice
-                tone="error"
-                action={
-                  <MasterButton size="badge" type="button" onClick={() => void reloadSessions()}>
-                    重新读取
-                  </MasterButton>
-                }
-              >
-                历史对话没读出来
-              </MasterInlineNotice>
-            ) : null}
-            {sessions.length === 0 && !sessionsLoading && !sessionsFailed ? (
-              <p className="px-1 py-2 text-size-caption text-master-ink-faint">
-                还没有历史对话，发第一句就会自动存下来。
-              </p>
-            ) : sessions.length === 0 ? null : (
-              <>
-                <SearchInput
-                  value={sessionFilter}
-                  onChange={(event) => setSessionFilter(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape' && sessionFilter) {
-                      event.stopPropagation()
-                      setSessionFilter('')
-                    }
-                  }}
-                  placeholder="搜索对话标题或内容"
-                  aria-label="搜索历史对话"
-                  clearAriaLabel="清空搜索"
-                  wrapperClassName="mb-1.5 w-full"
-                />
-                <MasterSessionList
-                  sessions={visibleSessions}
-                  sessionId={sessionId}
-                  renamingId={renamingId}
-                  renamingText={renamingText}
-                  renameBusy={renameBusy}
-                  pendingDeleteId={pendingDeleteId}
-                  onRenamingTextChange={setRenamingText}
-                  onStartRename={(item) => {
-                    setRenamingId(item.session_id)
-                    setRenamingText(item.title)
-                    setPendingDeleteId(null)
-                  }}
-                  onCancelRename={() => {
-                    setRenamingId(null)
-                    setRenamingText('')
-                  }}
-                  onRename={(sid, title) => void submitRename(sid, title)}
-                  onPendingDelete={requestDelete}
-                  onDelete={handleDelete}
-                  onSwitch={(sid) => {
-                    if (sending) return
-                    clearDeleteConfirm()
-                    switchSession(sid)
-                    setHistoryOpen(false)
-                  }}
-                />
-                {sessions.length < sessionsTotal ? (
-                  <div className="mt-1 rounded-md bg-master-surface px-2 py-1.5 text-center">
-                    <TapTarget
-                      type="button"
-                      disabled={sessionsLoading || sending}
-                      onClick={() => void loadMoreSessions()}
-                      className="rounded-md px-2 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft disabled:opacity-60"
-                    >
-                      {sessionsLoading ? '正在读取更早的对话…' : '加载更早的对话'}
-                    </TapTarget>
-                    <p className="text-size-badge text-master-ink-faint">
-                      已加载 {sessions.length} / 共 {sessionsTotal} 条
-                    </p>
-                  </div>
-                ) : null}
-              </>
-            )}
-          </div>
+          <AgentChatHistoryPanel
+            sessions={sessions}
+            visibleSessions={visibleSessions}
+            sessionsTotal={sessionsTotal}
+            sessionId={sessionId}
+            sending={sending}
+            sessionsLoading={sessionsLoading}
+            historyLoading={historyLoading}
+            sessionsFailed={sessionsFailed}
+            sessionFilter={sessionFilter}
+            onSessionFilterChange={setSessionFilter}
+            renamingId={renamingId}
+            renamingText={renamingText}
+            renameBusy={renameBusy}
+            pendingDeleteId={pendingDeleteId}
+            onRenamingTextChange={setRenamingText}
+            onStartRename={(item) => {
+              setRenamingId(item.session_id)
+              setRenamingText(item.title)
+              setPendingDeleteId(null)
+            }}
+            onCancelRename={() => {
+              setRenamingId(null)
+              setRenamingText('')
+            }}
+            onRename={(sid, title) => void submitRename(sid, title)}
+            onPendingDelete={requestDelete}
+            onDelete={handleDelete}
+            onSwitch={(sid) => {
+              if (sending) return
+              clearDeleteConfirm()
+              switchSession(sid)
+              setHistoryOpen(false)
+            }}
+            onReload={() => void reloadSessions()}
+            onLoadMore={() => void loadMoreSessions()}
+          />
         )}
 
         <div className="min-h-0 flex-1">
@@ -346,3 +249,4 @@ export function MasterAgentChatDrawer({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
