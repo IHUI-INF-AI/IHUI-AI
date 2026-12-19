@@ -36,6 +36,7 @@ import { apiOrThrow as api } from '@/lib/api'
 import { Badge, Card, btnGhost, field } from '../hr-lifecycle/ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { UnitWorkbench } from '@/components/social-insurance/unit-workbench'
+import { PersonalOfficialPanel } from '@/components/social-insurance/personal-official-panel'
 
 const BASE = '/api/social-insurance'
 const PERM = 'hr:payroll:manage'
@@ -47,6 +48,8 @@ interface Profile {
   id: string
   insuredName: string
   insuredType: InsuredType
+  insuredIdCard?: string | null
+  insuredPhone?: string | null
   regionName: string
   pensionStatus: string
   medicalStatus: string
@@ -121,6 +124,8 @@ function moneyText(v: string | null | undefined): string {
 const emptyProfile = {
   insuredName: '',
   insuredType: 'flexible' as InsuredType,
+  insuredIdCard: '',
+  insuredPhone: '',
   regionName: '长春市',
   pensionStatus: 'active',
   medicalStatus: 'active',
@@ -177,6 +182,8 @@ export default function SocialInsurancePage() {
     setForm({
       insuredName: p.insuredName,
       insuredType: p.insuredType,
+      insuredIdCard: p.insuredIdCard ?? '',
+      insuredPhone: p.insuredPhone ?? '',
       regionName: p.regionName,
       pensionStatus: p.pensionStatus,
       medicalStatus: p.medicalStatus,
@@ -202,6 +209,8 @@ export default function SocialInsurancePage() {
         body: JSON.stringify({
           insuredName: form.insuredName.trim(),
           insuredType: form.insuredType,
+          insuredIdCard: form.insuredIdCard.trim() || null,
+          insuredPhone: form.insuredPhone.trim() || null,
           regionName: form.regionName.trim(),
           pensionStatus: form.pensionStatus,
           medicalStatus: form.medicalStatus,
@@ -311,7 +320,7 @@ export default function SocialInsurancePage() {
   return (
     <FeaturePageShell
       title="社保医保"
-      description="参保档案、每月实缴、断缴提醒和单位费率就绪度；申报缴款仍走电子税务局，不代缴。"
+      description="参保档案、每月实缴、断缴提醒、单位费率就绪度和官方停保代办；申报缴款仍走电子税务局，不代缴。"
     >
       <HasPermi
         code={PERM}
@@ -476,6 +485,24 @@ export default function SocialInsurancePage() {
                     </NativeSelect>
                   </label>
                   <label className="text-label">
+                    身份证号
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
+                      value={form.insuredIdCard}
+                      onChange={(e) => setForm((s) => ({ ...s, insuredIdCard: e.target.value }))}
+                      placeholder="官方停保必需，如 2201**********"
+                    />
+                  </label>
+                  <label className="text-label">
+                    手机号
+                    <Input
+                      className={`${field} mt-1 w-full h-auto`}
+                      value={form.insuredPhone}
+                      onChange={(e) => setForm((s) => ({ ...s, insuredPhone: e.target.value }))}
+                      placeholder="选填，官方网厅预留手机号"
+                    />
+                  </label>
+                  <label className="text-label">
                     参保地
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
@@ -582,6 +609,12 @@ export default function SocialInsurancePage() {
                 </div>
               </Card>
 
+              <PersonalOfficialPanel
+                profile={summary?.profile ?? null}
+                period={summary?.currentMonth ?? thisMonth()}
+                onChanged={load}
+              />
+
               <Card
                 title="每月缴费台账"
                 actions={<Plus className="h-4 w-4 text-muted-foreground" />}
@@ -665,9 +698,8 @@ export default function SocialInsurancePage() {
               </Card>
 
               <p className="text-label text-muted-foreground">
-                说明：本页只做台账与提醒。真实申报、缴费请走吉林省电子税务局「地方特色 -
-                社保费」或吉林税务社保缴费入口；凭证号以官方回执为准。
-                参保类型选择「单位职工」时，单位费率会按参保地 + 当年匹配薪资配置里的费率。
+                说明：本页做台账、提醒与官方停保代办。申报、缴费仍走吉林省电子税务局「地方特色 -
+                社保费」或吉林税务社保缴费入口；凭证号以官方回执为准。个人参保选择「灵活就业」或「城乡居民」并补全身份证号后，可在「官方停保代办」按官方个人网厅流程办理养老/医保停保；单位职工请到「单位业务台」办理。
               </p>
             </>
           )}

@@ -35,6 +35,9 @@ export const JOB_TYPES = [
   'personnel_change',
   'personnel_stop',
   'medical_stop',
+  'flexible_hrss_stop',
+  'flexible_medical_stop',
+  'resident_medical_stop',
   'declaration',
   'assessment',
   'payment',
@@ -73,11 +76,15 @@ export const socialInsuranceOfficialJob = pgTable(
     evidencePath: text('evidence_path'),
     evidenceSha256: varchar('evidence_sha256', { length: 64 }),
     evidenceSourceUrl: text('evidence_source_url'),
-    /** 停保类事项对应的职工档案与人员快照(非停保事项为空) */
+    /** 停保类事项对应的单位职工档案与人员快照(非停保事项为空) */
     employeeId: uuid('employee_id'),
+    /** 个人停保类事项对应的个人参保档案(灵活就业/城乡居民停保) */
+    profileId: uuid('profile_id'),
     subjectName: varchar('subject_name', { length: 60 }),
     subjectIdCard: varchar('subject_id_card', { length: 32 }),
     stopReason: varchar('stop_reason', { length: 200 }),
+    /** 停保日期(YYYY-MM-DD),个人停保按官方表单填写 */
+    stopDate: varchar('stop_date', { length: 10 }),
     /** 失败/阻断原因,面向业务中文 */
     message: varchar('message', { length: 500 }),
     logLines: jsonb('log_lines').$type<string[]>().default([]).notNull(),
@@ -91,12 +98,16 @@ export const socialInsuranceOfficialJob = pgTable(
   (t) => ({
     periodIdx: index('ix_social_ins_official_job_period').on(t.periodMonth),
     statusIdx: index('ix_social_ins_official_job_status').on(t.status),
+    profileIdx: index('ix_social_ins_official_job_profile').on(t.profileId),
     periodTypeUq: uniqueIndex('uq_social_ins_official_job_period_type_plain')
       .on(t.periodMonth, t.jobType)
-      .where(sql`${t.employeeId} IS NULL`),
+      .where(sql`${t.employeeId} IS NULL AND ${t.profileId} IS NULL`),
     periodTypeEmployeeUq: uniqueIndex('uq_social_ins_official_job_period_type_employee')
       .on(t.periodMonth, t.jobType, t.employeeId)
       .where(sql`${t.employeeId} IS NOT NULL`),
+    periodTypeProfileUq: uniqueIndex('uq_social_ins_official_job_period_type_profile')
+      .on(t.periodMonth, t.jobType, t.profileId)
+      .where(sql`${t.profileId} IS NOT NULL`),
   }),
 )
 
