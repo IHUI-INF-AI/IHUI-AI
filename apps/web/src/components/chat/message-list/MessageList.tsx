@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { FallbackEvent } from '@ihui/api-client'
@@ -93,7 +94,12 @@ import {
   editMessageAndRerun,
   editAiMessageAsVersion,
 } from '@/hooks/use-chat/send-message'
-import { ToolApprovalDialog } from '@/components/ai/tool-approval-dialog'
+import { useToolApprovalPending } from '@/components/ai/tool-approval-helpers'
+// 工具审批弹窗体量较大且只在有待审批请求时出现，按需加载避免进入首屏核心包。
+const ToolApprovalDialog = dynamic(
+  () => import('@/components/ai/tool-approval-dialog').then((m) => m.ToolApprovalDialog),
+  { ssr: false },
+)
 
 interface MessageListProps {
   messages: ChatMessage[]
@@ -602,6 +608,7 @@ export function MessageList({
   // 既真正落在对话流里，又保持窗口化坐标系仍以 messageId 为单位。
   // 归属判据三端同源：`@ihui/shared/chat/notice-log` 的 `placeNotices`。
   const notices = useNoticeLog(conversationId)
+  const toolApprovalPending = useToolApprovalPending()
   // 流式每帧都会换 `visibleMessages` 引用,但消息 id/时刻集合通常不变 ⇒ 提示归属不会变。
   // 用「锚点签名 + 记录引用」双判复用上一次落点:否则每帧新 Map 会把全部消息块拖进重渲染
   // (renderMessageBlock 的依赖里有 noticePlacement),长会话流式直接掉帧。
@@ -1295,7 +1302,7 @@ export function MessageList({
       />
       {/* 工具调用审批弹窗(2026-08-30 立):高危工具执行前请求用户批准/拒绝。
           全局单实例,通过 EventSource 订阅 tool-approval SSE 事件自驱动弹窗。 */}
-      <ToolApprovalDialog />
+      {toolApprovalPending ? <ToolApprovalDialog /> : null}
       {/* P0-4(2026-09-13):全屏画布 overlay(全局单实例,store.open 驱动;
           入口:ArtifactCanvas 卡片 Maximize2 / 消息内 html|svg 代码块「在画布打开」) */}
       <CanvasOverlay />
