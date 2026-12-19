@@ -4,6 +4,7 @@
 
 'use client'
 
+import { InlineEmpty as Empty } from '@/components/common/InlineEmpty'
 import { SectionCard } from '@/components/common/section-card'
 
 import { hrTone } from './types'
@@ -15,13 +16,7 @@ export const field =
 /** 区块卡片:标题 + 可选操作区 + 内容 */
 export const Card = SectionCard
 
-export function Empty({ text }: { text: string }) {
-  return (
-    <p className="font-[weight:inherit] py-3 text-center text-label text-muted-foreground">
-      {text}
-    </p>
-  )
-}
+export { Empty }
 
 /** 状态徽章:ok 绿 / warn 黄 / danger 红 / 其余灰(词表与页内 hrTone 同一真相源) */
 export function Badge({ status }: { status: string }) {

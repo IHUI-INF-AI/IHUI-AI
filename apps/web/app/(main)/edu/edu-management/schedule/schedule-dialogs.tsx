@@ -25,6 +25,7 @@ import { Tooltip } from '@/components/feedback'
 
 import { applyTermToForm } from '../term-form'
 import { type EduClass, type Term } from '../study-plan/types'
+import { ClassDialogView } from '../class-dialog'
 
 export interface ScheduleEntry {
   id: string
@@ -388,83 +389,23 @@ export function ClassDialog({
   onSave: (data: { name: string; grade: string }) => Promise<void>
 }) {
   const t = useTranslations('eduSchedule')
-  const [name, setName] = React.useState('')
-  const [grade, setGrade] = React.useState('')
-  const [saving, setSaving] = React.useState(false)
-
-  React.useEffect(() => {
-    if (open) {
-      setName('')
-      setGrade('')
-    }
-  }, [open])
-
-  const handleSave = async () => {
-    if (!name.trim()) return
-    setSaving(true)
-    try {
-      await onSave({ name: name.trim(), grade: grade.trim() })
-      onOpenChange(false)
-    } finally {
-      setSaving(false)
-    }
-  }
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('classManagement')}</DialogTitle>
-        </DialogHeader>
-
-        <div className="max-h-48 space-y-1 overflow-y-auto rounded-md p-2">
-          {classes.length === 0 ? (
-            <p className="py-4 text-center text-body text-muted-foreground">{t('noClasses')}</p>
-          ) : (
-            classes.map((c) => (
-              <div
-                key={c.id}
-                className="flex items-center justify-between rounded-md px-2 py-1.5 text-body"
-              >
-                <span>
-                  {c.name}
-                  {c.grade && (
-                    <span className="ml-2 text-label text-muted-foreground">({c.grade})</span>
-                  )}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="space-y-3">
-          <p className="text-body font-medium">{t('createClass')}</p>
-          <div className="grid gap-1.5">
-            <Label>{t('className')}</Label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('classNamePlaceholder')}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label>{t('grade')}</Label>
-            <Input
-              value={grade}
-              onChange={(e) => setGrade(e.target.value)}
-              placeholder={t('gradePlaceholder')}
-            />
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button onClick={handleSave} disabled={saving || !name.trim()}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {t('createClassButton')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ClassDialogView
+      open={open}
+      onOpenChange={onOpenChange}
+      classes={classes}
+      onSave={onSave}
+      labels={{
+        title: t('classManagement'),
+        empty: t('noClasses'),
+        createTitle: t('createClass'),
+        className: t('className'),
+        classNamePlaceholder: t('classNamePlaceholder'),
+        grade: t('grade'),
+        gradePlaceholder: t('gradePlaceholder'),
+        createButton: t('createClassButton'),
+      }}
+    />
   )
 }
 
