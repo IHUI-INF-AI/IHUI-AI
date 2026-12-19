@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-embedded-browser-data"
+description = "Enables the embedded_browser_data command without any pre-configured scope."
+commands.allow = ["embedded_browser_data"]
+
+[[permission]]
+identifier = "deny-embedded-browser-data"
+description = "Denies the embedded_browser_data command without any pre-configured scope."
+commands.deny = ["embedded_browser_data"]

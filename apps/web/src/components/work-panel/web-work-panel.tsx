@@ -14,7 +14,6 @@ import {
   Input,
   InputShellProvider,
 } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import {
@@ -34,10 +33,30 @@ import {
   Pause,
   Play,
   Trash2,
+  Bookmark,
+  History,
+  Settings,
+  BookOpen,
+  Camera,
+  Save,
+  Volume2,
+  VolumeX,
+  Pin,
+  PinOff,
+  Copy,
+  RotateCcw,
+  RotateCw,
+  Code2,
+  Globe,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
-import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
+import {
+  useWorkPanelStore,
+  normalizeUrl,
+  SEARCH_ENGINE_OPTIONS,
+  searchEngineUrl,
+} from '@/stores/work-panel'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMounted } from '@/hooks/use-mounted'
 import { Empty } from '@/components/common/Empty'
@@ -65,18 +84,24 @@ import {
   dockedBrowserStop,
   dockedBrowserSwitchTab,
   getDockedBrowserTabs,
-  getDockedBrowserStore,
   getDockedBrowserUrl,
-  dockedBrowserFavoriteRemove,
-  dockedBrowserFavoriteToggle,
-  dockedBrowserHistoryClear,
+  getDockedBrowserBookmarks,
+  addDockedBrowserBookmark,
+  updateDockedBrowserBookmark,
+  deleteDockedBrowserBookmark,
+  deleteDockedBrowserHistory,
+  clearDockedBrowserBookmarksHistory,
+  importDockedBrowserSystemBookmarks,
   onDockedBrowserPoppedOut,
   onDockedBrowserTabs,
   getDockedBrowserDownloads,
   clearDockedBrowserDownloads,
   controlDockedBrowserDownload,
+  saveDockedBrowserDownloadAs,
   onDockedBrowserDownloads,
   onDockedBrowserPermission,
+  onDockedBrowserPermissionRequest,
+  decideDockedBrowserPermission,
   openDockedBrowserDownload,
   revealDockedBrowserDownload,
   dockedBrowserPrint,
@@ -85,14 +110,31 @@ import {
   clearDockedBrowserPermissions,
   dockedBrowserReorderTabs,
   setDockedBrowserPageVisible,
+  getBrowserSettings,
+  setBrowserSettings,
+  DEFAULT_BROWSER_SETTINGS,
+  saveDockedBrowserBase64,
+  getDockedBrowserPageSource,
+  saveDockedBrowserPage,
+  dockedBrowserReaderMode,
+  dockedBrowserTabAction,
+  embeddedBrowserAgent,
+  pickSavePath,
+  pickDirectory,
   isTauri,
 } from '@/lib/tauri-bridge'
 import type {
-  DockedBrowserStore,
   DockedBrowserTab,
   DockDownload,
   DockedBrowserPermissions,
+  DockPermissionRequest,
+  DockBrowserData,
+  BrowserSettings,
 } from '@/lib/tauri-bridge'
+import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
+import { DockSettingsModal } from './dock-settings-modal'
+import { DockLibraryModal } from './dock-library-modal'
+import { formatBytes, formatDuration } from './dock-format'
 import { ADD_TEXT_REFERENCE_EVENT } from '@/components/chat/annotation-anchor'
 import { parseEmbedMessage } from '@/lib/embed-message-trust'
 import { Tooltip } from '@/components/feedback'
@@ -111,7 +153,15 @@ function dockTabsEqual(a: DockedBrowserTab[], b: DockedBrowserTab[]): boolean {
     const y = b[i]
     // noUncheckedIndexedAccess:长度已比对过,这里只是让类型收窄
     if (!x || !y) return false
-    if (x.id !== y.id || x.url !== y.url || x.title !== y.title || x.active !== y.active) {
+    if (
+      x.id !== y.id ||
+      x.url !== y.url ||
+      x.title !== y.title ||
+      x.active !== y.active ||
+      x.favicon !== y.favicon ||
+      x.muted !== y.muted ||
+      x.pinned !== y.pinned
+    ) {
       return false
     }
   }
@@ -146,6 +196,31 @@ function dockTabLabel(t: { title?: string; url: string }): string {
   }
 }
 
+function DockMenuItem({
+  icon,
+  label,
+  onClick,
+  disabled,
+}: {
+  icon: React.ReactNode
+  label: string
+  onClick: () => void
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
+    >
+      <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+    </button>
+  )
+}
+
 const DOCK_SESSION_KEY = 'ihui.dock.session.v1'
 const PERMISSION_KINDS = [
   'camera',
@@ -178,6 +253,11 @@ const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
   isSecure,
   isLoading,
   placeholder,
+  bookmarks,
+  history,
+  searchEngine,
+  onCycleSearchEngine,
+  onSuggestOpenChange,
   runDockAction,
 }: {
   isReadOnlyPip: boolean
@@ -185,12 +265,85 @@ const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
   isSecure: boolean
   isLoading: boolean
   placeholder: string
+  bookmarks: DockBrowserData['bookmarks']
+  history: DockBrowserData['history']
+  searchEngine: string
+  onCycleSearchEngine: () => void
+  onSuggestOpenChange: (open: boolean) => void
   runDockAction: (action: () => Promise<string | null>) => Promise<void>
 }) {
+  const tw = useTranslations('workPanel')
   const addressInput = useWorkPanelStore((s) => s.addressInput)
-  const onChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    useWorkPanelStore.getState().setAddressInput(e.target.value)
-  }, [])
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  const [focused, setFocused] = React.useState(false)
+  const [activeIndex, setActiveIndex] = React.useState(-1)
+  const currentEngine =
+    SEARCH_ENGINE_OPTIONS.find((opt) => opt.id === searchEngine) ?? SEARCH_ENGINE_OPTIONS[0]
+  const engineLabel = currentEngine?.label ?? 'Bing'
+  const engineId = currentEngine?.id ?? 'bing'
+
+  const query = addressInput.trim()
+  const queryNorm = query.toLowerCase()
+  const suggestItems = React.useMemo(() => {
+    const out: Array<{ kind: 'bookmark' | 'history'; url: string; title: string }> = []
+    const seen = new Set<string>()
+    for (const b of bookmarks) {
+      if (out.length >= 8) break
+      if (
+        queryNorm &&
+        !b.title.toLowerCase().includes(queryNorm) &&
+        !b.url.toLowerCase().includes(queryNorm)
+      ) {
+        continue
+      }
+      if (seen.has(b.url)) continue
+      seen.add(b.url)
+      out.push({ kind: 'bookmark', url: b.url, title: b.title || b.url })
+    }
+    for (const h of history) {
+      if (out.length >= 8) break
+      if (
+        queryNorm &&
+        !h.title.toLowerCase().includes(queryNorm) &&
+        !h.url.toLowerCase().includes(queryNorm)
+      ) {
+        continue
+      }
+      if (seen.has(h.url)) continue
+      seen.add(h.url)
+      out.push({ kind: 'history', url: h.url, title: h.title || h.url })
+    }
+    return out
+  }, [bookmarks, history, queryNorm])
+
+  const showSuggest =
+    isDockedMode && !isReadOnlyPip && focused && (suggestItems.length > 0 || query.length > 0)
+
+  React.useEffect(() => {
+    onSuggestOpenChange(showSuggest)
+  }, [showSuggest, onSuggestOpenChange])
+  React.useEffect(() => () => onSuggestOpenChange(false), [onSuggestOpenChange])
+
+  const navigateNormalized = React.useCallback(
+    (raw: string, forceSearch = false) => {
+      if (!raw.trim()) return
+      let target = forceSearch ? searchEngineUrl(raw.trim(), engineId) : normalizeUrl(raw, engineId)
+      if (!target) return
+      if (target.startsWith('/')) {
+        try {
+          target = new URL(target, window.location.origin).toString()
+        } catch {
+          return
+        }
+      }
+      setFocused(false)
+      setActiveIndex(-1)
+      inputRef.current?.blur()
+      void runDockAction(() => dockedBrowserNavigate(target))
+    },
+    [engineId, runDockAction],
+  )
+
   const handleSubmit = React.useCallback(() => {
     // 停靠/画中画监看都是"跟随已有 Browser Hub 会话",地址栏不是导航入口。
     if (isReadOnlyPip) return
@@ -199,46 +352,143 @@ const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
       store.navigate(store.addressInput, 'user')
       return
     }
-    const raw = store.addressInput.trim()
-    if (!raw) return
-    // 与 iframe/外部浏览器共用同一套判定：有域名补 https，没域名按搜索词处理。
-    const normalized = normalizeUrl(raw)
-    if (!normalized) return
-    let target = normalized
-    if (target.startsWith('/')) {
-      try {
-        target = new URL(target, window.location.origin).toString()
-      } catch {
-        return
-      }
-    }
-    void runDockAction(() => dockedBrowserNavigate(target))
-  }, [isDockedMode, isReadOnlyPip, runDockAction])
+    navigateNormalized(store.addressInput)
+  }, [isDockedMode, isReadOnlyPip, navigateNormalized])
+
+  const handleChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setActiveIndex(-1)
+    useWorkPanelStore.getState().setAddressInput(e.target.value)
+  }, [])
+
   return (
-    <form
-      className="flex min-w-0 flex-1 items-center"
-      onSubmit={(e) => {
-        e.preventDefault()
-        handleSubmit()
+    <div
+      className="relative flex min-w-0 flex-1 items-center"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setFocused(false)
+          setActiveIndex(-1)
+        }
       }}
     >
-      <InputShellProvider>
-        <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
-          {isSecure === false ? null : isSecure ? (
-            <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
+      <form
+        className="flex min-w-0 flex-1 items-center"
+        onSubmit={(e) => {
+          e.preventDefault()
+          handleSubmit()
+        }}
+      >
+        <InputShellProvider>
+          <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
+            {isSecure === false ? null : isSecure ? (
+              <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
+            ) : null}
+            <Input
+              ref={inputRef}
+              data-ihui-address-input=""
+              type="text"
+              value={addressInput}
+              onChange={handleChange}
+              onFocus={() => setFocused(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && showSuggest) {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setFocused(false)
+                  setActiveIndex(-1)
+                  inputRef.current?.blur()
+                  return
+                }
+                if (!showSuggest || suggestItems.length === 0) return
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  setActiveIndex((i) => (i + 1) % suggestItems.length)
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  setActiveIndex((i) => (i <= 0 ? suggestItems.length - 1 : i - 1))
+                } else if (e.key === 'Enter' && activeIndex >= 0) {
+                  const chosen = suggestItems[activeIndex]
+                  if (chosen) {
+                    e.preventDefault()
+                    navigateNormalized(chosen.url)
+                  }
+                }
+              }}
+              placeholder={placeholder}
+              className="font-[weight:inherit] h-5 min-w-0 flex-1 px-0 text-label"
+            />
+            {isLoading && (
+              <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
+            )}
+          </div>
+        </InputShellProvider>
+      </form>
+
+      {showSuggest ? (
+        <div
+          data-testid="dock-address-suggestions"
+          className="absolute left-0 right-0 top-full z-[1250] mt-1 max-h-72 overflow-y-auto rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+        >
+          {suggestItems.map((item, index) => (
+            <button
+              key={`${item.kind}:${item.url}`}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setActiveIndex(index)}
+              onClick={() => navigateNormalized(item.url)}
+              className={cn(
+                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors',
+                activeIndex === index ? 'bg-muted' : 'hover:bg-muted/60',
+              )}
+            >
+              {item.kind === 'bookmark' ? (
+                <Bookmark className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              ) : (
+                <History className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs text-foreground">{item.title}</span>
+                <span className="block truncate text-[10px] text-muted-foreground">{item.url}</span>
+              </span>
+              <span className="shrink-0 text-[10px] text-muted-foreground">
+                {item.kind === 'bookmark'
+                  ? tw('addressSuggestBookmarks')
+                  : tw('addressSuggestHistory')}
+              </span>
+            </button>
+          ))}
+          {query ? (
+            <div className="mt-1 border-t border-line-divider pt-1">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => navigateNormalized(query, true)}
+                  className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground hover:bg-muted/60"
+                >
+                  <Globe className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate">
+                    {tw('searchWith', { engine: engineLabel, query })}
+                  </span>
+                </button>
+                <Tooltip content={tw('switchSearchEngineAria')}>
+                  <Button
+                    type="button"
+                    size="2xs"
+                    variant="tertiary"
+                    aria-label={tw('switchSearchEngineAria')}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={onCycleSearchEngine}
+                    className="shrink-0"
+                  >
+                    {engineLabel}
+                  </Button>
+                </Tooltip>
+              </div>
+            </div>
           ) : null}
-          <Input
-            data-ihui-address-input=""
-            type="text"
-            value={addressInput}
-            onChange={onChange}
-            placeholder={placeholder}
-            className="font-[weight:inherit] h-5 min-w-0 flex-1 px-0 text-label"
-          />
-          {isLoading && <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />}
         </div>
-      </InputShellProvider>
-    </form>
+      ) : null}
+    </div>
   )
 })
 
@@ -247,6 +497,14 @@ export function WebWorkPanel() {
   const tw = useTranslations('workPanel')
   const twRef = React.useRef(tw)
   twRef.current = tw
+  const tr = React.useCallback(
+    (key: string, values?: Record<string, string | number>) =>
+      (twRef.current as unknown as (k: string, v?: Record<string, string | number>) => string)(
+        key,
+        values,
+      ),
+    [],
+  )
   const panelRef = React.useRef<HTMLDivElement>(null)
   const permissionLabel = React.useCallback((kind: string) => {
     switch (kind) {
@@ -300,6 +558,9 @@ export function WebWorkPanel() {
       devtools: tw('devtools'),
       popout: tw('popout'),
       findInPage: tw('findAria'),
+      searchLibrary: tw('searchLibrary'),
+      manageLibrary: tw('manageLibrary'),
+      removeHistory: tw('removeHistory'),
     }),
     [tw],
   )
@@ -556,8 +817,16 @@ export function WebWorkPanel() {
           // 值没变就不 set:zustand 每次 set 都会通知订阅者(面板选择器虽浅比较,
           // 但没必要白跑一轮)。
           const active = next.find((t) => t.active)
-          if (active?.url && active.url !== useWorkPanelStore.getState().addressInput) {
-            useWorkPanelStore.getState().setAddressInput(active.url)
+          if (active?.url) {
+            const store = useWorkPanelStore.getState()
+            store.syncDockedTab(active.url, dockTabLabel(active))
+            // 用户正在地址栏输入时不要把页面跳转/标题更新回填进输入框，否则会冲掉正在输入的查询词。
+            const addressEditing =
+              typeof document !== 'undefined' &&
+              document.activeElement?.hasAttribute?.('data-ihui-address-input')
+            if (!addressEditing && active.url !== store.addressInput) {
+              store.setAddressInput(active.url)
+            }
           }
         }),
       )
@@ -593,13 +862,17 @@ export function WebWorkPanel() {
     }
   }, [desktop, isDockedMode])
 
-  // 停靠档收藏 / 历史来自宿主进程的 browser_store(与独立窗口共用同一份文件):
+  // 停靠档完整书签 / 历史(与 Chrome/Edge 导入共用同一份 Rust 存储):
   // 裸 webview 里的第三方页面拿不到本站 localStorage,所以这一档必须走原生命令。
   // 浏览过程中历史在变,所以每次标签列表推送(页面落点变化)都重拉一次快照。
-  const [dockStore, setDockStore] = React.useState<DockedBrowserStore>({
-    favorites: [],
+  const [dockLibrary, setDockLibrary] = React.useState<DockBrowserData>({
+    bookmarks: [],
     history: [],
   })
+  const refreshDockLibrary = React.useCallback(async () => {
+    const data = await getDockedBrowserBookmarks()
+    setDockLibrary(data)
+  }, [])
   // 依赖只取"落点集合"而不是整个 dockTabs:标题变化(未读数之类)不该触发拉取,
   // 且重定向链会连续改 URL —— 300ms 去抖把它们合成一次请求。
   const dockUrlKey = React.useMemo(
@@ -610,8 +883,8 @@ export function WebWorkPanel() {
     if (!desktop || !isDockedMode) return
     let alive = true
     const timer = setTimeout(() => {
-      void getDockedBrowserStore().then((s) => {
-        if (alive) setDockStore(s)
+      void getDockedBrowserBookmarks().then((data) => {
+        if (alive) setDockLibrary(data)
       })
     }, 300)
     return () => {
@@ -620,7 +893,20 @@ export function WebWorkPanel() {
     }
   }, [desktop, isDockedMode, dockUrlKey])
 
-  const lastClosedDockUrlRef = React.useRef<string | null>(null)
+  const [browserSettings, setBrowserSettingsState] =
+    React.useState<BrowserSettings>(DEFAULT_BROWSER_SETTINGS)
+  React.useEffect(() => {
+    if (!desktop || !isDockedMode) return
+    let alive = true
+    void getBrowserSettings().then((s) => {
+      if (alive) setBrowserSettingsState(s)
+    })
+    return () => {
+      alive = false
+    }
+  }, [desktop, isDockedMode])
+
+  const closedDockUrlsRef = React.useRef<string[]>([])
   const handleDockTabSelect = React.useCallback(
     (id: number) => {
       void runDockAction(() => dockedBrowserSwitchTab(id))
@@ -630,7 +916,11 @@ export function WebWorkPanel() {
   const handleDockTabClose = React.useCallback(
     (id: number) => {
       const closing = dockTabs.find((t) => t.id === id)
-      if (closing?.url) lastClosedDockUrlRef.current = closing.url
+      if (closing?.url && closing.url !== 'about:blank') {
+        const stack = closedDockUrlsRef.current
+        stack.push(closing.url)
+        if (stack.length > 20) stack.splice(0, stack.length - 20)
+      }
       void runDockAction(() => dockedBrowserCloseTab(id))
     },
     [dockTabs, runDockAction],
@@ -757,10 +1047,92 @@ export function WebWorkPanel() {
   const [downloads, setDownloads] = React.useState<DockDownload[]>([])
   const [downloadsOpen, setDownloadsOpen] = React.useState(false)
   const [permissionsOpen, setPermissionsOpen] = React.useState(false)
+  const [settingsOpen, setSettingsOpen] = React.useState(false)
+  const [libraryOpen, setLibraryOpen] = React.useState(false)
+  const [libraryInitialTab, setLibraryInitialTab] = React.useState<'bookmarks' | 'history'>(
+    'bookmarks',
+  )
+  const [sourceOpen, setSourceOpen] = React.useState(false)
+  const [sourceText, setSourceText] = React.useState('')
+  const [pageToolsMenu, setPageToolsMenu] = React.useState<{ x: number; y: number } | null>(null)
+  const [tabMenu, setTabMenu] = React.useState<{ id: number; x: number; y: number } | null>(null)
+  const [addressSuggestOpen, setAddressSuggestOpen] = React.useState(false)
+  const [permissionRequests, setPermissionRequests] = React.useState<DockPermissionRequest[]>([])
+  const [permissionPromptBusy, setPermissionPromptBusy] = React.useState(false)
+  const [downloadRates, setDownloadRates] = React.useState<
+    Record<string, { speed: number; eta: number | null }>
+  >({})
+  const downloadSamplesRef = React.useRef(new Map<string, { received: number; at: number }>())
+  const downloadRatesRef = React.useRef<Record<string, { speed: number; eta: number | null }>>({})
+  downloadRatesRef.current = downloadRates
   const [permissionData, setPermissionData] = React.useState<DockedBrowserPermissions | null>(null)
-  const modalOpen = downloadsOpen || permissionsOpen
+  const permissionPromptOpen = permissionRequests.length > 0
+  const modalOpen =
+    downloadsOpen ||
+    permissionsOpen ||
+    settingsOpen ||
+    libraryOpen ||
+    sourceOpen ||
+    pageToolsMenu !== null ||
+    tabMenu !== null ||
+    addressSuggestOpen ||
+    permissionPromptOpen
   const [permissionHint, setPermissionHint] = React.useState('')
   const lastPermissionHintRef = React.useRef('')
+
+  // 下载实时速度 / 剩余时间:轮询快照每 500ms 推一次,用两次字节差算瞬时速率并做平滑。
+  React.useEffect(() => {
+    const now = performance.now()
+    const samples = downloadSamplesRef.current
+    const prevRates = downloadRatesRef.current
+    const next: Record<string, { speed: number; eta: number | null }> = {}
+    const aliveIds = new Set<string>()
+    for (const d of downloads) {
+      if (d.state !== 'progress') continue
+      aliveIds.add(d.id)
+      const prev = samples.get(d.id)
+      samples.set(d.id, { received: d.received, at: now })
+      if (d.paused || !prev) {
+        const kept = prevRates[d.id]
+        if (kept) next[d.id] = kept
+        continue
+      }
+      const dt = (now - prev.at) / 1000
+      if (dt <= 0) continue
+      const instant = Math.max(0, (d.received - prev.received) / dt)
+      const old = prevRates[d.id]?.speed ?? instant
+      const speed = old > 0 ? old * 0.6 + instant * 0.4 : instant
+      const eta = speed > 0 && d.total > d.received ? (d.total - d.received) / speed : null
+      next[d.id] = { speed, eta }
+    }
+    for (const id of Array.from(samples.keys())) {
+      if (!aliveIds.has(id)) samples.delete(id)
+    }
+    setDownloadRates((prev) => {
+      const keys = Object.keys(next)
+      const prevKeys = Object.keys(prev)
+      if (keys.length === prevKeys.length) {
+        let same = true
+        for (const k of keys) {
+          const a = next[k]
+          const b = prev[k]
+          if (!a || !b) {
+            same = false
+            break
+          }
+          if (
+            Math.abs(a.speed - b.speed) > Math.max(1, a.speed * 0.02) ||
+            Math.abs((a.eta ?? -1) - (b.eta ?? -1)) > 1
+          ) {
+            same = false
+            break
+          }
+        }
+        if (same) return prev
+      }
+      return next
+    })
+  }, [downloads])
 
   React.useEffect(() => {
     if (!isDockedMode) return
@@ -825,6 +1197,59 @@ export function WebWorkPanel() {
     }
   }, [isDockedMode, permissionLabel])
 
+  // 页面请求尚未记忆的站点权限 → 原生侧挂起请求并发事件,这里弹授权条让用户显式选择。
+  React.useEffect(() => {
+    if (!isDockedMode) return
+    let alive = true
+    let off: (() => void) | undefined
+    void onDockedBrowserPermissionRequest((req) => {
+      if (!alive || !req?.id) return
+      setPermissionRequests((prev) =>
+        prev.some((item) => item.id === req.id) ? prev : [...prev, req],
+      )
+    }).then((un) => {
+      if (alive) off = un
+      else un()
+    })
+    return () => {
+      alive = false
+      off?.()
+    }
+  }, [isDockedMode])
+
+  const handlePermissionDecide = React.useCallback(
+    async (decision: 'allow-once' | 'always' | 'deny') => {
+      const req = permissionRequests[0]
+      if (!req || permissionPromptBusy) return
+      setPermissionPromptBusy(true)
+      try {
+        const err = await decideDockedBrowserPermission(req.id, decision)
+        if (err) {
+          toast.error(err)
+        } else {
+          const label = permissionLabel(req.kind)
+          if (decision === 'allow-once') {
+            toast.success(twRef.current('permissionAllowedOnce', { permission: label }))
+          } else if (decision === 'always') {
+            toast.success(
+              twRef.current('permissionAllowedAlways', {
+                origin: req.origin,
+                permission: label,
+              }),
+            )
+          } else {
+            toast.info(twRef.current('permissionDeniedDone', { permission: label }))
+          }
+        }
+        // 后端无论成功还是报错都已经消费掉该挂起请求，前端同步移除，避免残留死提示条。
+        setPermissionRequests((prev) => prev.filter((item) => item.id !== req.id))
+      } finally {
+        setPermissionPromptBusy(false)
+      }
+    },
+    [permissionLabel, permissionPromptBusy, permissionRequests],
+  )
+
   React.useEffect(() => {
     if (!isDockedMode) return
     void setDockedBrowserPageVisible(!modalOpen)
@@ -832,6 +1257,48 @@ export function WebWorkPanel() {
       void setDockedBrowserPageVisible(true)
     }
   }, [isDockedMode, modalOpen])
+
+  // Esc 逐层关闭停靠浏览器自己的弹层/面板（查找条、地址建议、库内搜索等已在各自输入框里
+  // preventDefault，这里只看未消费的 Esc）。
+  React.useEffect(() => {
+    if (!isDockedMode) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (sourceOpen) {
+        event.preventDefault()
+        setSourceOpen(false)
+      } else if (settingsOpen) {
+        event.preventDefault()
+        setSettingsOpen(false)
+      } else if (libraryOpen) {
+        event.preventDefault()
+        setLibraryOpen(false)
+      } else if (permissionsOpen) {
+        event.preventDefault()
+        setPermissionsOpen(false)
+      } else if (downloadsOpen) {
+        event.preventDefault()
+        setDownloadsOpen(false)
+      } else if (pageToolsMenu) {
+        event.preventDefault()
+        setPageToolsMenu(null)
+      } else if (tabMenu) {
+        event.preventDefault()
+        setTabMenu(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [
+    downloadsOpen,
+    isDockedMode,
+    libraryOpen,
+    pageToolsMenu,
+    permissionsOpen,
+    settingsOpen,
+    sourceOpen,
+    tabMenu,
+  ])
 
   const openDownloads = React.useCallback(() => {
     setPermissionsOpen(false)
@@ -892,8 +1359,390 @@ export function WebWorkPanel() {
     }
     const data = await getDockedBrowserPermissions()
     if (data) setPermissionData(data)
+    // 清除站点权限时同步撤掉对应站点尚未作答的授权条，避免对已清空的挂起请求继续作答。
+    setPermissionRequests((prev) => (origin ? prev.filter((req) => req.origin !== origin) : []))
     toast.success(twRef.current('permissionCleared'))
   }, [])
+
+  const openSettings = React.useCallback(() => {
+    setDownloadsOpen(false)
+    setPermissionsOpen(false)
+    setLibraryOpen(false)
+    setSettingsOpen(true)
+    void getBrowserSettings().then(setBrowserSettingsState)
+  }, [])
+
+  const openLibrary = React.useCallback(
+    (tab: 'bookmarks' | 'history' = 'bookmarks') => {
+      setDownloadsOpen(false)
+      setPermissionsOpen(false)
+      setSettingsOpen(false)
+      setLibraryInitialTab(tab)
+      setLibraryOpen(true)
+      void refreshDockLibrary()
+    },
+    [refreshDockLibrary],
+  )
+
+  const handleSaveSettings = React.useCallback(
+    async (patch: Partial<BrowserSettings>): Promise<boolean> => {
+      const res = await setBrowserSettings(patch)
+      if (res.error) {
+        toast.error(twRef.current('settingsSaveFailed', { error: res.error }))
+        return false
+      }
+      setBrowserSettingsState((prev) => res.settings ?? { ...prev, ...patch })
+      toast.success(twRef.current('settingsSaved'))
+      return true
+    },
+    [],
+  )
+
+  const handleCycleSearchEngine = React.useCallback(async () => {
+    const list = SEARCH_ENGINE_OPTIONS
+    const index = list.findIndex((opt) => opt.id === browserSettings.searchEngine)
+    const next = list[(index + 1) % list.length]
+    if (!next) return
+    const res = await setBrowserSettings({ searchEngine: next.id })
+    if (res.error) {
+      toast.error(twRef.current('settingsSaveFailed', { error: res.error }))
+      return
+    }
+    setBrowserSettingsState((prev) => res.settings ?? { ...prev, searchEngine: next.id })
+  }, [browserSettings.searchEngine])
+
+  const handlePickDownloadDir = React.useCallback(() => pickDirectory(), [])
+
+  const handleSaveAsDownload = React.useCallback(async (d: DockDownload) => {
+    const picked = await pickSavePath(d.fileName)
+    if (!picked) return
+    const err = await saveDockedBrowserDownloadAs(d.path, picked)
+    if (err) {
+      toast.error(twRef.current('downloadSaveAsFailed', { error: err }))
+    } else {
+      toast.success(twRef.current('downloadSavedAs', { path: picked }))
+    }
+  }, [])
+
+  const handleRetryDownload = React.useCallback(
+    async (d: DockDownload) => {
+      if (!isDockedMode || !d.url) return
+      // 原标签还在就切回该标签重新导航，不再每次重试都多开一个空白标签页。
+      const sameTabExists = dockTabs.some((tab) => tab.id === d.tabId)
+      let err: string | null
+      if (sameTabExists) {
+        await dockedBrowserSwitchTab(d.tabId)
+        err = await dockedBrowserNavigate(d.url)
+      } else {
+        err = await dockedBrowserNewTab(d.url)
+      }
+      if (err) toast.error(err)
+      else toast.success(twRef.current('downloadRetryStarted'))
+    },
+    [dockTabs, isDockedMode],
+  )
+
+  const handleOpenLibraryUrl = React.useCallback(
+    (target: string) => {
+      if (isDockedMode) void runDockAction(() => dockedBrowserNavigate(target))
+      else navigate(target, 'user')
+    },
+    [isDockedMode, navigate, runDockAction],
+  )
+
+  const handleAddBookmark = React.useCallback(
+    async (rawUrl: string, rawTitle: string): Promise<boolean> => {
+      const target = normalizeUrl(rawUrl, browserSettings.searchEngine)
+      if (!/^https?:/i.test(target)) {
+        toast.error(twRef.current('bookmarkAddFailed', { error: rawUrl }))
+        return false
+      }
+      const res = await addDockedBrowserBookmark(target, rawTitle.trim() || target)
+      if (res.error) {
+        toast.error(twRef.current('bookmarkAddFailed', { error: res.error }))
+        return false
+      }
+      toast.success(twRef.current('bookmarkAdded'))
+      await refreshDockLibrary()
+      return true
+    },
+    [browserSettings.searchEngine, refreshDockLibrary],
+  )
+
+  const handleUpdateBookmark = React.useCallback(
+    async (id: string, nextTitle: string): Promise<boolean> => {
+      const res = await updateDockedBrowserBookmark(id, nextTitle.trim())
+      if (res.error) {
+        toast.error(twRef.current('bookmarkUpdateFailed', { error: res.error }))
+        return false
+      }
+      toast.success(twRef.current('bookmarkUpdated'))
+      await refreshDockLibrary()
+      return true
+    },
+    [refreshDockLibrary],
+  )
+
+  const handleDeleteBookmark = React.useCallback(
+    async (id: string) => {
+      const err = await deleteDockedBrowserBookmark(id)
+      if (err) toast.error(err)
+      await refreshDockLibrary()
+    },
+    [refreshDockLibrary],
+  )
+
+  const handleDeleteHistory = React.useCallback(
+    async (target: string) => {
+      const err = await deleteDockedBrowserHistory(target)
+      if (err) toast.error(err)
+      await refreshDockLibrary()
+    },
+    [refreshDockLibrary],
+  )
+
+  const handleClearHistory = React.useCallback(() => {
+    if (isDockedMode) {
+      void clearDockedBrowserBookmarksHistory().then((err) => {
+        if (err) toast.error(err)
+        void refreshDockLibrary()
+      })
+      return
+    }
+    clearHistory()
+  }, [isDockedMode, clearHistory, refreshDockLibrary])
+
+  const handleImportBookmarks = React.useCallback(async () => {
+    const res = await importDockedBrowserSystemBookmarks()
+    if (res.error) {
+      toast.error(twRef.current('libraryImportFailed', { error: res.error }))
+    } else if (res.summary) {
+      toast.success(
+        twRef.current('libraryImportDone', {
+          imported: res.summary.imported,
+          skipped: res.summary.skipped,
+        }),
+      )
+    }
+    await refreshDockLibrary()
+  }, [refreshDockLibrary])
+
+  const handleScreenshot = React.useCallback(async () => {
+    setPageToolsMenu(null)
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+    const path = await pickSavePath(`page-${stamp}.png`, [{ name: 'PNG', extensions: ['png'] }])
+    if (!path) {
+      toast.info(twRef.current('pageScreenshotPickFailed'))
+      return
+    }
+    try {
+      const res = await embeddedBrowserAgent('screenshot')
+      const b64 = typeof res.screenshot === 'string' ? res.screenshot : ''
+      if (!b64) throw new Error('empty screenshot')
+      const err = await saveDockedBrowserBase64(path, b64)
+      if (err) throw new Error(err)
+      toast.success(twRef.current('pageScreenshotSaved', { path }))
+    } catch (e) {
+      toast.error(
+        twRef.current('pageScreenshotFailed', {
+          error: e instanceof Error ? e.message : String(e),
+        }),
+      )
+    }
+  }, [])
+
+  const handleSavePage = React.useCallback(async () => {
+    if (!isDockedMode) return
+    setPageToolsMenu(null)
+    const safeName =
+      (title || '')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .trim()
+        .slice(0, 60) || 'page'
+    const path = await pickSavePath(`${safeName}.html`, [
+      { name: 'HTML', extensions: ['html', 'htm'] },
+    ])
+    if (!path) {
+      toast.info(twRef.current('pageSavePickFailed'))
+      return
+    }
+    const err = await saveDockedBrowserPage(path)
+    if (err) toast.error(twRef.current('pageSaveFailed', { error: err }))
+    else toast.success(twRef.current('pageSaveSuccess', { path }))
+  }, [isDockedMode, title])
+
+  const handleViewSource = React.useCallback(async () => {
+    if (!isDockedMode) return
+    setPageToolsMenu(null)
+    const src = await getDockedBrowserPageSource()
+    if (src === null) {
+      toast.error(twRef.current('pageSourceFailed'))
+      return
+    }
+    setSourceText(src)
+    setSourceOpen(true)
+  }, [isDockedMode])
+
+  const handleReaderToggle = React.useCallback(async () => {
+    if (!isDockedMode) return
+    setPageToolsMenu(null)
+    const res = await dockedBrowserReaderMode()
+    if (!res.ok) {
+      toast.error(twRef.current('readerFailed', { error: res.error ?? '' }))
+      return
+    }
+    toast.success(twRef.current(res.on ? 'readerOn' : 'readerOff'))
+  }, [isDockedMode])
+
+  const toggleDockTabMute = React.useCallback(
+    async (id: number) => {
+      const target = dockTabs.find((t) => t.id === id)
+      const nextMuted = !target?.muted
+      const err = await dockedBrowserTabAction(id, nextMuted ? 'mute' : 'unmute')
+      if (err) {
+        toast.error(twRef.current('tabActionFailed', { error: err }))
+        return
+      }
+      toast.success(twRef.current(nextMuted ? 'tabMuted' : 'tabUnmuted'))
+      setDockTabs(await getDockedBrowserTabs())
+    },
+    [dockTabs],
+  )
+
+  const toggleDockTabPin = React.useCallback(
+    async (id: number) => {
+      const target = dockTabs.find((t) => t.id === id)
+      const nextPinned = !target?.pinned
+      const err = await dockedBrowserTabAction(id, nextPinned ? 'pin' : 'unpin')
+      if (err) {
+        toast.error(twRef.current('tabActionFailed', { error: err }))
+        return
+      }
+      toast.success(twRef.current(nextPinned ? 'tabPinned' : 'tabUnpinned'))
+      setDockTabs(await getDockedBrowserTabs())
+    },
+    [dockTabs],
+  )
+
+  const closeDockTabsByIds = React.useCallback(
+    async (ids: number[]) => {
+      for (const id of ids) {
+        const closing = dockTabs.find((t) => t.id === id)
+        if (closing?.url && closing.url !== 'about:blank') {
+          closedDockUrlsRef.current.push(closing.url)
+        }
+        await dockedBrowserCloseTab(id)
+      }
+    },
+    [dockTabs],
+  )
+
+  const handleDockTabContextMenu = React.useCallback(
+    (e: React.MouseEvent, tab: DockedBrowserTab) => {
+      e.preventDefault()
+      e.stopPropagation()
+      const pr = panelRef.current?.getBoundingClientRect()
+      const x = e.clientX - (pr?.left ?? 0)
+      const y = e.clientY - (pr?.top ?? 0)
+      setTabMenu({
+        id: tab.id,
+        x: Math.max(4, Math.min(x, (pr?.width ?? 800) - 208)),
+        y: Math.max(4, Math.min(y, (pr?.height ?? 600) - 320)),
+      })
+    },
+    [],
+  )
+
+  const handleCopyText = React.useCallback(async (text: string, successText: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.success(successText)
+    } catch {
+      try {
+        const ta = document.createElement('textarea')
+        ta.value = text
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        ta.remove()
+        toast.success(successText)
+      } catch {
+        toast.error(text)
+      }
+    }
+  }, [])
+
+  // 收藏 / 历史:停靠档读完整书签存储(与 Chrome/Edge 导入共用),Web 档仍走本站 store。
+  const effectiveFavorites = React.useMemo(
+    () =>
+      isDockedMode
+        ? dockLibrary.bookmarks.map((b) => ({ url: b.url, title: b.title, addedAt: b.createdAt }))
+        : favorites,
+    [isDockedMode, dockLibrary.bookmarks, favorites],
+  )
+  const effectiveRecentUrls = React.useMemo(
+    () =>
+      isDockedMode
+        ? dockLibrary.history.map((h) => ({ url: h.url, title: h.title, visitedAt: h.visitedAt }))
+        : recentUrls,
+    [isDockedMode, dockLibrary.history, recentUrls],
+  )
+  const activeDock = isDockedMode ? (dockTabs.find((t) => t.active) ?? null) : null
+  const currentUrl = activeDock?.url || url
+  const currentTitle = activeDock ? dockTabLabel(activeDock) : title
+  const isFavorite = effectiveFavorites.some((f) => f.url === currentUrl)
+  const handleToggleFavorite = React.useCallback(() => {
+    if (isDockedMode) {
+      if (!currentUrl) return
+      void (async () => {
+        const existing = dockLibrary.bookmarks.find((b) => b.url === currentUrl)
+        if (existing) {
+          const err = await deleteDockedBrowserBookmark(existing.id)
+          if (err) toast.error(err)
+        } else {
+          const res = await addDockedBrowserBookmark(currentUrl, currentTitle || currentUrl)
+          if (res.error) {
+            toast.error(twRef.current('bookmarkAddFailed', { error: res.error }))
+          } else {
+            toast.success(twRef.current('bookmarkAdded'))
+          }
+        }
+        await refreshDockLibrary()
+      })()
+      return
+    }
+    if (!url) return
+    if (isFavorite) removeFavorite(url)
+    else addFavorite(url, title ?? url)
+  }, [
+    isDockedMode,
+    dockLibrary.bookmarks,
+    currentUrl,
+    currentTitle,
+    isFavorite,
+    addFavorite,
+    removeFavorite,
+    refreshDockLibrary,
+  ])
+  const handleRemoveFavorite = React.useCallback(
+    (target: string) => {
+      if (isDockedMode) {
+        void (async () => {
+          const existing = dockLibrary.bookmarks.find((b) => b.url === target)
+          if (existing) {
+            const err = await deleteDockedBrowserBookmark(existing.id)
+            if (err) toast.error(err)
+          }
+          await refreshDockLibrary()
+        })()
+        return
+      }
+      removeFavorite(target)
+    },
+    [isDockedMode, dockLibrary.bookmarks, removeFavorite, refreshDockLibrary],
+  )
 
   const renderPermissionRows = (origin: string, perms: Record<string, boolean>) => (
     <div className="space-y-1">
@@ -910,6 +1759,7 @@ export function WebWorkPanel() {
               size="2xs"
               variant={allowed ? 'default' : 'tertiary'}
               aria-pressed={allowed}
+              aria-label={`${permissionLabel(kind)} · ${origin}：${allowed ? tw('permissionAllow') : tw('permissionBlock')}`}
               onClick={() => void handleSetPermission(origin, kind, !allowed)}
               className="min-w-16"
             >
@@ -950,13 +1800,16 @@ export function WebWorkPanel() {
     if (activeTabId) closeTab(activeTabId)
   }, [activeTabId, closeTab, dockTabs, handleDockTabClose, isDockedMode])
   const handleReopenTabShortcut = React.useCallback(() => {
-    if (isDockedMode && lastClosedDockUrlRef.current) {
-      const url = lastClosedDockUrlRef.current
-      lastClosedDockUrlRef.current = null
+    if (isDockedMode) {
+      const url = closedDockUrlsRef.current.pop()
+      if (!url) {
+        toast.info(twRef.current('reopenNone'))
+        return
+      }
       void runDockAction(() => dockedBrowserNewTab(url))
       return
     }
-    if (!isDockedMode) newTab()
+    newTab()
   }, [isDockedMode, newTab, runDockAction])
 
   // 页面有焦点时（焦点在原生子 webview 里）父 React 收不到按键：
@@ -1012,6 +1865,45 @@ export function WebWorkPanel() {
             case 'prev-tab':
               cycleDockTab(-1)
               break
+            case 'favorite':
+              handleToggleFavorite()
+              break
+            case 'history':
+              openLibrary('history')
+              break
+            case 'downloads':
+              openDownloads()
+              break
+            case 'print':
+              void dockedBrowserPrint().then((err) => err && toast.error(err))
+              break
+            case 'save-page':
+              void handleSavePage()
+              break
+            case 'view-source':
+              void handleViewSource()
+              break
+            case 'clear-data':
+              openSettings()
+              break
+            case 'tab-1':
+            case 'tab-2':
+            case 'tab-3':
+            case 'tab-4':
+            case 'tab-5':
+            case 'tab-6':
+            case 'tab-7':
+            case 'tab-8': {
+              const idx = Number(event.payload?.action.slice(4)) - 1
+              const target = dockTabs[idx]
+              if (target) handleDockTabSelect(target.id)
+              break
+            }
+            case 'tab-last': {
+              const target = dockTabs[dockTabs.length - 1]
+              if (target) handleDockTabSelect(target.id)
+              break
+            }
             default:
               break
           }
@@ -1032,15 +1924,23 @@ export function WebWorkPanel() {
     applyZoom,
     cycleDockTab,
     desktop,
+    dockTabs,
     focusAddressBar,
     handleBack,
     handleCloseTabShortcut,
+    handleDockTabSelect,
     handleForward,
     handleNewTabShortcut,
     handleReopenTabShortcut,
     handleReload,
+    handleSavePage,
+    handleToggleFavorite,
+    handleViewSource,
     isDockedMode,
+    openDownloads,
     openFind,
+    openLibrary,
+    openSettings,
     runDockAction,
   ])
 
@@ -1370,6 +2270,7 @@ export function WebWorkPanel() {
               void runDockAction(() => dockedBrowserReorderTabs(ids))
             }}
             onDragEnd={() => setDragTabId(null)}
+            onContextMenu={(e) => handleDockTabContextMenu(e, t)}
             onAuxClick={(e) => {
               // 中键关闭标签：真实浏览器的基础操作，避免只能精准点小叉。
               if (e.button !== 1) return
@@ -1382,15 +2283,30 @@ export function WebWorkPanel() {
               t.active
                 ? 'bg-background text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground',
+              t.pinned && 'max-w-[150px]',
             )}
           >
             <Tooltip content={t.title || t.url}>
               <TapTarget
                 type="button"
                 onClick={() => handleDockTabSelect(t.id)}
-                className="min-w-0 flex-1 truncate text-left"
+                className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
               >
-                {dockTabLabel(t)}
+                {t.pinned ? <Pin className="h-3 w-3 shrink-0" /> : null}
+                {t.favicon ? (
+                  <img
+                    src={t.favicon}
+                    alt=""
+                    className="h-3.5 w-3.5 shrink-0 rounded-xs object-contain"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                  />
+                ) : (
+                  <Globe className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                )}
+                <span className="min-w-0 flex-1 truncate">{dockTabLabel(t)}</span>
+                {t.muted ? <VolumeX className="h-3 w-3 shrink-0 opacity-70" /> : null}
               </TapTarget>
             </Tooltip>
             <TapTarget
@@ -1470,6 +2386,45 @@ export function WebWorkPanel() {
             onClick={() => void dockedBrowserPrint().then((err) => err && toast.error(err))}
           >
             <Printer />
+          </Button>
+        </Tooltip>
+        <Tooltip content={tw('pageTools')}>
+          <Button
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={tw('pageTools')}
+            aria-haspopup="menu"
+            aria-expanded={pageToolsMenu !== null}
+            className={pageToolsMenu ? 'bg-accent text-foreground hover:bg-accent' : undefined}
+            onClick={(e) => {
+              if (pageToolsMenu) {
+                setPageToolsMenu(null)
+                return
+              }
+              const pr = panelRef.current?.getBoundingClientRect()
+              const br = e.currentTarget.getBoundingClientRect()
+              setPageToolsMenu({
+                x: Math.max(
+                  4,
+                  Math.min(br.right - (pr?.left ?? 0) - 216, (pr?.width ?? 800) - 224),
+                ),
+                y: br.bottom - (pr?.top ?? 0) + 4,
+              })
+            }}
+          >
+            <BookOpen />
+          </Button>
+        </Tooltip>
+        <Tooltip content={tw('browserSettingsTitle')}>
+          <Button
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={tw('browserSettingsTitle')}
+            onClick={openSettings}
+          >
+            <Settings />
           </Button>
         </Tooltip>
         <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line-divider" />
@@ -1681,48 +2636,6 @@ export function WebWorkPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- next-intl 4.13.4 的 t 每次渲染换新引用(实测 same=false),补进依赖会让本 effect 每渲染重跑
   }, [isProxyMode, status, onFailed, proxyUrl])
 
-  // 收藏 / 历史(2026-10-24 用户要求「两种形态都该有」):
-  // web 端(iframe/代理)用本站 store;停靠档换成宿主进程的 browser_store ——
-  // 与独立窗口同一份数据,收藏在停靠档点过,弹出后仍然在。
-  const effectiveFavorites = isDockedMode ? dockStore.favorites : favorites
-  const effectiveRecentUrls = isDockedMode ? dockStore.history : recentUrls
-  const isFavorite = effectiveFavorites.some((f) => f.url === url)
-  const handleToggleFavorite = React.useCallback(() => {
-    if (isDockedMode) {
-      void dockedBrowserFavoriteToggle().then((s) => {
-        if (s) setDockStore(s)
-      })
-      return
-    }
-    if (!url) return
-    if (isFavorite) {
-      removeFavorite(url)
-    } else {
-      addFavorite(url, title ?? url)
-    }
-  }, [isDockedMode, url, title, isFavorite, addFavorite, removeFavorite])
-  const handleRemoveFavorite = React.useCallback(
-    (target: string) => {
-      if (isDockedMode) {
-        void dockedBrowserFavoriteRemove(target).then((s) => {
-          if (s) setDockStore(s)
-        })
-        return
-      }
-      removeFavorite(target)
-    },
-    [isDockedMode, removeFavorite],
-  )
-  const handleClearHistory = React.useCallback(() => {
-    if (isDockedMode) {
-      void dockedBrowserHistoryClear().then((s) => {
-        if (s) setDockStore(s)
-      })
-      return
-    }
-    clearHistory()
-  }, [isDockedMode, clearHistory])
-
   // 键盘快捷键(2026-09-02,对齐 主流 AI IDE 内嵌浏览器):
   // 仅在焦点位于面板 chrome(工具栏/地址栏)时生效——代理 iframe 为跨源 sandbox(opaque origin),
   // 其键盘事件被隔离不会冒泡到父文档,这是沙箱固有限制(与 主流 AI IDE 一致)。
@@ -1813,6 +2726,59 @@ export function WebWorkPanel() {
         void runDockAction(dockedBrowserDevtools)
         return
       }
+      if (isDockedMode && mod && e.shiftKey && e.key === 'Delete') {
+        e.preventDefault()
+        e.stopPropagation()
+        openSettings()
+        return
+      }
+      if (isDockedMode && mod && !e.altKey && !e.shiftKey) {
+        const lower = e.key.toLowerCase()
+        if (lower === 'd') {
+          e.preventDefault()
+          e.stopPropagation()
+          handleToggleFavorite()
+          return
+        }
+        if (lower === 'h') {
+          e.preventDefault()
+          e.stopPropagation()
+          openLibrary('history')
+          return
+        }
+        if (lower === 'j') {
+          e.preventDefault()
+          e.stopPropagation()
+          openDownloads()
+          return
+        }
+        if (lower === 'p') {
+          e.preventDefault()
+          e.stopPropagation()
+          void dockedBrowserPrint().then((err) => err && toast.error(err))
+          return
+        }
+        if (lower === 's') {
+          e.preventDefault()
+          e.stopPropagation()
+          void handleSavePage()
+          return
+        }
+        if (lower === 'u') {
+          e.preventDefault()
+          e.stopPropagation()
+          void handleViewSource()
+          return
+        }
+        if (/^[1-9]$/.test(e.key)) {
+          e.preventDefault()
+          e.stopPropagation()
+          const idx = e.key === '9' ? dockTabs.length - 1 : Number(e.key) - 1
+          const target = dockTabs[idx]
+          if (target) handleDockTabSelect(target.id)
+          return
+        }
+      }
       if (mod && (e.key === 'l' || e.key === 'L')) {
         e.preventDefault()
         e.stopPropagation()
@@ -1823,20 +2789,32 @@ export function WebWorkPanel() {
       applyZoom,
       closeFind,
       cycleDockTab,
+      dockTabs,
       findOpen,
       focusAddressBar,
       handleBack,
       handleCloseTabShortcut,
+      handleDockTabSelect,
       handleForward,
       handleNewTabShortcut,
       handleReopenTabShortcut,
       handleReload,
+      handleSavePage,
+      handleToggleFavorite,
+      handleViewSource,
       isDockedMode,
+      openDownloads,
       openFind,
+      openLibrary,
+      openSettings,
       runDockAction,
       runFind,
     ],
   )
+
+  const pendingPermission = permissionRequests[0] ?? null
+  const activeDockTab = dockTabs.find((t) => t.active) ?? null
+  const contextDockTab = tabMenu ? (dockTabs.find((t) => t.id === tabMenu.id) ?? null) : null
 
   if (!effectiveOpen) return null
 
@@ -1859,6 +2837,7 @@ export function WebWorkPanel() {
       onKeyDown={handlePanelKeyDown}
       className={panelLayoutClass}
       data-testid="web-work-panel"
+      data-ihui-dock-browser={isDockedMode ? '' : undefined}
     >
       {findOpen ? (
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 查找条容器承接内部输入框/按钮冒泡的 Escape 关闭；输入框本身可聚焦、按钮键盘可达
@@ -1873,8 +2852,9 @@ export function WebWorkPanel() {
             }
           }}
         >
-          <SearchInput
+          <Input
             ref={findInputRef}
+            type="text"
             value={findText}
             onChange={(e) => {
               setFindText(e.target.value)
@@ -1882,7 +2862,7 @@ export function WebWorkPanel() {
             }}
             placeholder={tw('findPlaceholder')}
             aria-label={tw('findAria')}
-            wrapperClassName="w-44 shrink-0"
+            className="h-7 w-44 shrink-0 text-label"
           />
           <Tooltip content={tw('findMatchCase')}>
             <Button
@@ -2001,8 +2981,11 @@ export function WebWorkPanel() {
                         : 0
                   const size =
                     d.total > 0
-                      ? `${Math.round(d.received / 1024 / 1024)} / ${Math.round(d.total / 1024 / 1024)} MB`
-                      : ''
+                      ? `${formatBytes(d.received)} / ${formatBytes(d.total)}`
+                      : d.received > 0
+                        ? formatBytes(d.received)
+                        : ''
+                  const rate = downloadRates[d.id]
                   return (
                     <div
                       key={d.id}
@@ -2036,6 +3019,25 @@ export function WebWorkPanel() {
                                 </span>
                               ) : null}
                             </div>
+                            {!d.paused && rate && rate.speed > 0 ? (
+                              <div className="flex items-center gap-2 text-[10px] tabular-nums text-muted-foreground">
+                                <span>
+                                  {tw('downloadSpeed', { speed: formatBytes(rate.speed) })}
+                                </span>
+                                {rate.eta !== null ? (
+                                  <span>
+                                    {tw('downloadEta', { eta: formatDuration(rate.eta) })}
+                                  </span>
+                                ) : null}
+                                {d.total > 0 ? (
+                                  <span>
+                                    {tw('downloadRemaining', {
+                                      size: formatBytes(Math.max(0, d.total - d.received)),
+                                    })}
+                                  </span>
+                                ) : null}
+                              </div>
+                            ) : null}
                             {d.paused ? (
                               <div className="text-[10px] text-amber-600">
                                 {tw('downloadPaused')}
@@ -2128,8 +3130,31 @@ export function WebWorkPanel() {
                                 <FolderOpen className="h-3.5 w-3.5" />
                               </Button>
                             </Tooltip>
+                            <Tooltip content={tw('downloadSaveAs')}>
+                              <Button
+                                type="button"
+                                size="icon-2xs"
+                                variant="icon-muted"
+                                aria-label={tw('downloadSaveAs')}
+                                onClick={() => void handleSaveAsDownload(d)}
+                              >
+                                <Save className="h-3.5 w-3.5" />
+                              </Button>
+                            </Tooltip>
                           </>
-                        ) : null}
+                        ) : (
+                          <Tooltip content={tw('downloadRetry')}>
+                            <Button
+                              type="button"
+                              size="icon-2xs"
+                              variant="icon-muted"
+                              aria-label={tw('downloadRetry')}
+                              onClick={() => void handleRetryDownload(d)}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </Button>
+                          </Tooltip>
+                        )}
                       </div>
                     </div>
                   )
@@ -2147,7 +3172,12 @@ export function WebWorkPanel() {
             if (e.target === e.currentTarget) setPermissionsOpen(false)
           }}
         >
-          <div className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={tw('sitePermissions')}
+            className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+          >
             <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">
                 <ShieldCheck className="h-4 w-4" />
@@ -2264,6 +3294,245 @@ export function WebWorkPanel() {
           </div>
         </div>
       ) : null}
+      {isDockedMode && pendingPermission ? (
+        <DockPermissionPrompt
+          request={pendingPermission}
+          permissionLabel={permissionLabel(pendingPermission.kind)}
+          t={tr}
+          busy={permissionPromptBusy}
+          onDecide={(decision) => void handlePermissionDecide(decision)}
+        />
+      ) : null}
+      {pageToolsMenu && isDockedMode ? (
+        <>
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭页面工具菜单 */}
+          <div className="absolute inset-0 z-[1390]" onMouseDown={() => setPageToolsMenu(null)} />
+          <div
+            role="menu"
+            aria-label={tr('pageTools')}
+            data-testid="dock-page-tools-menu"
+            className="absolute z-[1400] w-56 rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+            style={{ left: pageToolsMenu.x, top: pageToolsMenu.y }}
+          >
+            <DockMenuItem
+              icon={<Camera className="h-3.5 w-3.5" />}
+              label={tr('pageToolsScreenshot')}
+              onClick={() => {
+                setPageToolsMenu(null)
+                void handleScreenshot()
+              }}
+            />
+            <DockMenuItem
+              icon={<Save className="h-3.5 w-3.5" />}
+              label={tr('pageToolsSavePage')}
+              onClick={() => {
+                setPageToolsMenu(null)
+                void handleSavePage()
+              }}
+            />
+            <DockMenuItem
+              icon={<Code2 className="h-3.5 w-3.5" />}
+              label={tr('pageToolsViewSource')}
+              onClick={() => void handleViewSource()}
+            />
+            <DockMenuItem
+              icon={<BookOpen className="h-3.5 w-3.5" />}
+              label={tr('pageToolsReader')}
+              onClick={() => void handleReaderToggle()}
+            />
+            <DockMenuItem
+              icon={<Printer className="h-3.5 w-3.5" />}
+              label={tr('pageToolsPrint')}
+              onClick={() => {
+                setPageToolsMenu(null)
+                void dockedBrowserPrint().then((err) => err && toast.error(err))
+              }}
+            />
+            <div className="my-1 h-px bg-line-divider" />
+            <DockMenuItem
+              icon={
+                activeDockTab?.muted ? (
+                  <Volume2 className="h-3.5 w-3.5" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )
+              }
+              label={activeDockTab?.muted ? tr('pageToolsUnmute') : tr('pageToolsMute')}
+              disabled={!activeDockTab}
+              onClick={() => {
+                setPageToolsMenu(null)
+                if (activeDockTab) void toggleDockTabMute(activeDockTab.id)
+              }}
+            />
+          </div>
+        </>
+      ) : null}
+      {tabMenu && contextDockTab ? (
+        <>
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签右键菜单 */}
+          <div
+            className="absolute inset-0 z-[1390]"
+            onMouseDown={() => setTabMenu(null)}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              setTabMenu(null)
+            }}
+          />
+          <div
+            role="menu"
+            aria-label={tr('browserTab')}
+            data-testid="dock-tab-context-menu"
+            className="absolute z-[1400] w-52 rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+            style={{ left: tabMenu.x, top: tabMenu.y }}
+          >
+            <DockMenuItem
+              icon={<RotateCcw className="h-3.5 w-3.5" />}
+              label={tr('ctxReopenClosed')}
+              disabled={closedDockUrlsRef.current.length === 0}
+              onClick={() => {
+                setTabMenu(null)
+                handleReopenTabShortcut()
+              }}
+            />
+            <DockMenuItem
+              icon={<Copy className="h-3.5 w-3.5" />}
+              label={tr('ctxDuplicate')}
+              onClick={() => {
+                setTabMenu(null)
+                void runDockAction(() => dockedBrowserNewTab(contextDockTab.url))
+              }}
+            />
+            <DockMenuItem
+              icon={<RotateCw className="h-3.5 w-3.5" />}
+              label={tr('ctxReload')}
+              onClick={() => {
+                setTabMenu(null)
+                if (contextDockTab.active) {
+                  handleReload()
+                } else {
+                  void (async () => {
+                    await dockedBrowserSwitchTab(contextDockTab.id)
+                    await dockedBrowserReload()
+                  })()
+                }
+              }}
+            />
+            <DockMenuItem
+              icon={
+                contextDockTab.muted ? (
+                  <Volume2 className="h-3.5 w-3.5" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )
+              }
+              label={contextDockTab.muted ? tr('ctxUnmute') : tr('ctxMute')}
+              onClick={() => {
+                setTabMenu(null)
+                void toggleDockTabMute(contextDockTab.id)
+              }}
+            />
+            <DockMenuItem
+              icon={
+                contextDockTab.pinned ? (
+                  <PinOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Pin className="h-3.5 w-3.5" />
+                )
+              }
+              label={contextDockTab.pinned ? tr('ctxUnpin') : tr('ctxPin')}
+              onClick={() => {
+                setTabMenu(null)
+                void toggleDockTabPin(contextDockTab.id)
+              }}
+            />
+            <DockMenuItem
+              icon={<Copy className="h-3.5 w-3.5" />}
+              label={tr('ctxCopyUrl')}
+              onClick={() => {
+                setTabMenu(null)
+                void handleCopyText(contextDockTab.url, tr('ctxCopied'))
+              }}
+            />
+            <div className="my-1 h-px bg-line-divider" />
+            <DockMenuItem
+              icon={<X className="h-3.5 w-3.5" />}
+              label={tr('ctxCloseTab')}
+              onClick={() => {
+                setTabMenu(null)
+                handleDockTabClose(contextDockTab.id)
+              }}
+            />
+            <DockMenuItem
+              icon={<X className="h-3.5 w-3.5" />}
+              label={tr('ctxCloseOthers')}
+              disabled={dockTabs.length <= 1}
+              onClick={() => {
+                setTabMenu(null)
+                void closeDockTabsByIds(
+                  dockTabs.filter((t) => t.id !== contextDockTab.id).map((t) => t.id),
+                )
+              }}
+            />
+            {(() => {
+              const idx = dockTabs.findIndex((t) => t.id === contextDockTab.id)
+              const rightIds = idx >= 0 ? dockTabs.slice(idx + 1).map((t) => t.id) : []
+              return (
+                <DockMenuItem
+                  icon={<X className="h-3.5 w-3.5" />}
+                  label={tr('ctxCloseRight')}
+                  disabled={rightIds.length === 0}
+                  onClick={() => {
+                    setTabMenu(null)
+                    void closeDockTabsByIds(rightIds)
+                  }}
+                />
+              )
+            })()}
+          </div>
+        </>
+      ) : null}
+      {settingsOpen ? (
+        <DockSettingsModal
+          settings={browserSettings}
+          t={tr}
+          onSave={handleSaveSettings}
+          onPickDownloadDir={handlePickDownloadDir}
+          onRepair={() => {
+            setSettingsOpen(false)
+            handleRepair()
+          }}
+          onClearHistory={() => void handleClearHistory()}
+          onClearSitePermissions={() => void handleClearPermissions()}
+          onClose={() => setSettingsOpen(false)}
+        />
+      ) : null}
+      {libraryOpen ? (
+        <DockLibraryModal
+          key={libraryInitialTab}
+          initialTab={libraryInitialTab}
+          data={dockLibrary}
+          currentUrl={url}
+          currentTitle={title ?? ''}
+          t={tr}
+          onClose={() => setLibraryOpen(false)}
+          onOpen={handleOpenLibraryUrl}
+          onAddBookmark={handleAddBookmark}
+          onUpdateBookmark={handleUpdateBookmark}
+          onDeleteBookmark={(id) => void handleDeleteBookmark(id)}
+          onDeleteHistory={(target) => void handleDeleteHistory(target)}
+          onClearHistory={() => void handleClearHistory()}
+          onImport={handleImportBookmarks}
+        />
+      ) : null}
+      {sourceOpen ? (
+        <DockSourceModal
+          source={sourceText}
+          url={url}
+          t={tr}
+          onCopy={() => void handleCopyText(sourceText, tr('pageSourceCopied'))}
+          onClose={() => setSourceOpen(false)}
+        />
+      ) : null}
       <WorkPanel
         open={effectiveOpen}
         onClose={closePanel}
@@ -2274,6 +3543,11 @@ export function WebWorkPanel() {
             isSecure={url.startsWith('https://')}
             isLoading={isLoading}
             placeholder={workPanelLabels.addressPlaceholder}
+            bookmarks={dockLibrary.bookmarks}
+            history={dockLibrary.history}
+            searchEngine={browserSettings.searchEngine}
+            onCycleSearchEngine={() => void handleCycleSearchEngine()}
+            onSuggestOpenChange={setAddressSuggestOpen}
             runDockAction={runDockAction}
           />
         }
@@ -2300,6 +3574,8 @@ export function WebWorkPanel() {
           else navigate(target, 'user')
         }}
         onRemoveFavorite={handleRemoveFavorite}
+        onRemoveHistory={(target) => void handleDeleteHistory(target)}
+        onManageLibrary={() => openLibrary('bookmarks')}
         onClearHistory={handleClearHistory}
         // 停靠档的历史栈在前端是空的(导航发生在原生 webview 里),按钮不能按栈禁用
         canBack={isDockedMode ? true : canBack}

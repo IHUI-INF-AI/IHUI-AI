@@ -294,10 +294,12 @@ export function TagsView() {
         if (hasNewTab) suppressAutoOpenRef.current = false
         const dockedTab = st.tabs.find((t) => t.state.mode === 'docked')
         if (dockedTab) {
-          // 已有停靠 Tab:落点变了就跟过去;只是新开了一个标签就把收起的工区再展开
-          if (target.url && dockedTab.url !== target.url) {
-            // 工作区已被用户收起时不要被 URL 变化拽开,只等用户点「浏览器」页签
-            if (st.open) st.openDockedTab(target.url)
+          // 已有停靠 Tab:透传落点与标题,不改面板开合/激活页签;落点变化且面板已开时再展开。
+          if (target.url && dockedTab.url !== target.url && st.open) {
+            st.openDockedTab(target.url, target.title || undefined)
+          } else if (target.url) {
+            st.syncDockedTab(target.url, target.title || undefined)
+            if (hasNewTab && !st.open) st.openPanel()
           } else if (hasNewTab && !st.open) st.openPanel()
           return
         }
@@ -307,7 +309,7 @@ export function TagsView() {
         // 每个 tick 都重试,不做"只接管一次"短路:一次 set 被加密 persist 抖动打断,
         // 不该让工作区永远不展开 —— seen 短路正是「页签出现但面板空着」的成因。
         // openDockedTab 内部 set({open:true}) ⇒ AI/原生打开浏览器时工作区自动展开。
-        st.openDockedTab(target.url)
+        st.openDockedTab(target.url, target.title || undefined)
       } catch {
         /* 非桌面端 / 壳里没有这条命令时静默,页签回落到 store 判定 */
       }

@@ -385,16 +385,19 @@ pub fn embedded_browser_record_history(
     url: String,
     title: Option<String>,
 ) -> Result<(), String> {
+    record_visit(&app, &url, title.as_deref().unwrap_or(""))
+}
+
+/// 供停靠浏览器等内部模块直接写历史(与命令共用同一条去重/上限逻辑)。
+pub(crate) fn record_visit(app: &AppHandle, url: &str, title: &str) -> Result<(), String> {
     let url = url.trim().to_string();
     if !is_browsable_url(&url) {
-        return Err(format!("只能记录 http/https 地址: {url}"));
+        return Ok(());
     }
-    let path = store_path(&app)?;
+    let path = store_path(app)?;
     let mut data = load_data_from(&path);
-    let title = title
-        .map(|t| t.trim().to_string())
-        .filter(|t| !t.is_empty())
-        .unwrap_or_else(|| url.clone());
+    let title = title.trim();
+    let title = if title.is_empty() { url.clone() } else { title.to_string() };
 
     data.history.retain(|h| h.url != url);
     data.history.insert(
@@ -407,6 +410,59 @@ pub fn embedded_browser_record_history(
     );
     normalize(&mut data);
     save_data_to(&path, &data)
+}
+
+/// 更新一条书签的标题与地址(改地址时仍按 http/https 校验并去重)。
+#[tauri::command]
+pub fn embedded_browser_update_bookmark(
+    app: AppHandle,
+    id: String,
+    title: String,
+    url: Option<String>,
+) -> Result<Bookmark, String> {
+    let path = store_path(&app)?;
+    let mut data = load_data_from(&path);
+    let idx = data
+        .bookmarks
+        .iter()
+        .position(|b| b.id == id)
+        .ok_or_else(|| "书签不存在或已被删除".to_string())?;
+    let next_title = title.trim().to_string();
+    if next_title.is_empty() {
+        return Err("书签标题不能为空".to_string());
+    }
+    let next_url = match url {
+        Some(raw) if !raw.trim().is_empty() => {
+            let candidate = raw.trim().to_string();
+            if !is_browsable_url(&candidate) {
+                return Err(format!("只能收藏 http/https 地址: {candidate}"));
+            }
+            if data.bookmarks.iter().any(|b| b.id != id && b.url == candidate) {
+                return Err("已存在相同地址的书签".to_string());
+            }
+            candidate
+        }
+        _ => data.bookmarks[idx].url.clone(),
+    };
+    data.bookmarks[idx].title = next_title;
+    data.bookmarks[idx].url = next_url;
+    let updated = data.bookmarks[idx].clone();
+    normalize(&mut data);
+    save_data_to(&path, &data)?;
+    Ok(updated)
+}
+
+/// 删除单条历史记录(按 URL,幂等)。
+#[tauri::command]
+pub fn embedded_browser_delete_history(app: AppHandle, url: String) -> Result<(), String> {
+    let path = store_path(&app)?;
+    let mut data = load_data_from(&path);
+    let before = data.history.len();
+    data.history.retain(|h| h.url != url);
+    if data.history.len() != before {
+        save_data_to(&path, &data)?;
+    }
+    Ok(())
 }
 
 /// 从本机 Chrome / Edge 的 Bookmarks JSON 导入书签。

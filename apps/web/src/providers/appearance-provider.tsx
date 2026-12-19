@@ -371,6 +371,10 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.isComposing) return
+      // 工作区停靠浏览器工具栏内 Ctrl+=/-/0 归停靠页面自身缩放（面板 onKeyDown 处理），
+      // 不能被应用外观缩放抢先拦截，否则两个快捷键互相吞掉。
+      if (event.target instanceof Element && event.target.closest('[data-ihui-dock-browser]'))
+        return
       const code = event.code
       const key = event.key
       const plus = code === 'Equal' || code === 'NumpadAdd' || key === '=' || key === '+'

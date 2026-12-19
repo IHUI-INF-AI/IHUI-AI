@@ -23,6 +23,7 @@ import {
   Search,
   MousePointer2,
   Code2,
+  Settings2,
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
@@ -132,6 +133,10 @@ export interface WorkPanelProps {
   onSelectFromList?: (url: string) => void
   /** 从 dropdown 移除收藏 */
   onRemoveFavorite?: (url: string) => void
+  /** 从 dropdown 删除单条历史 */
+  onRemoveHistory?: (url: string) => void
+  /** 打开完整的书签与历史管理面板 */
+  onManageLibrary?: () => void
   /** 清空历史记录 */
   onClearHistory?: () => void
   /** Tab 列表 */
@@ -181,6 +186,12 @@ export interface WorkPanelLabels {
   devtools: string
   popout: string
   findInPage: string
+  /** 书签/历史下拉内搜索框占位 */
+  searchLibrary: string
+  /** 打开完整书签与历史管理 */
+  manageLibrary: string
+  /** 删除单条历史 */
+  removeHistory: string
 }
 
 /** i18n 默认值(不传 labels 时回退到英文;界面语言文案一律由调用端 labels 注入) */
@@ -211,6 +222,9 @@ const DEFAULT_LABELS: WorkPanelLabels = {
   devtools: 'Developer tools',
   popout: 'Pop out',
   findInPage: 'Find in page',
+  searchLibrary: 'Search bookmarks and history',
+  manageLibrary: 'Manage bookmarks & history',
+  removeHistory: 'Remove from history',
 }
 
 export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
@@ -248,6 +262,8 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       recentUrls,
       onSelectFromList,
       onRemoveFavorite,
+      onRemoveHistory,
+      onManageLibrary,
       onClearHistory,
       tabs,
       activeTabId,
@@ -269,6 +285,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
     // P3+:收藏 + 历史 dropdown 面板状态
     const [dropdownOpen, setDropdownOpen] = React.useState(false)
     const [dropdownTab, setDropdownTab] = React.useState<'favorites' | 'history'>('favorites')
+    const [dropdownQuery, setDropdownQuery] = React.useState('')
     const dropdownRef = React.useRef<HTMLDivElement>(null)
     const dropdownTriggerRef = React.useRef<HTMLButtonElement>(null)
     // Esc 层栈(2026-09-26 立):dropdown 的浮层注册 id
@@ -318,8 +335,16 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
     // 是否启用 dropdown(需要 onSelectFromList + 至少一个列表数据源)
     const dropdownEnabled = !!onSelectFromList && (!!favorites || !!recentUrls)
 
-    // 当前 tab 列表数据
-    const dropdownItems = dropdownTab === 'favorites' ? (favorites ?? []) : (recentUrls ?? [])
+    // 当前 tab 列表数据(带下拉内搜索过滤)
+    const rawDropdownItems = dropdownTab === 'favorites' ? (favorites ?? []) : (recentUrls ?? [])
+    const dropdownQueryNorm = dropdownQuery.trim().toLowerCase()
+    const dropdownItems = dropdownQueryNorm
+      ? rawDropdownItems.filter(
+          (item) =>
+            item.title.toLowerCase().includes(dropdownQueryNorm) ||
+            item.url.toLowerCase().includes(dropdownQueryNorm),
+        )
+      : rawDropdownItems
 
     return (
       <div
@@ -458,7 +483,9 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             </ToolbarButton>
           )}
           {/* 2026-09-16 全项目统一关闭按钮 token(标题栏行内,不加 POSITION) */}
-          <CloseButton aria-label={labels.closePanel} title={labels.closePanel} onClick={onClose} />
+          <Tooltip content={labels.closePanel}>
+            <CloseButton aria-label={labels.closePanel} onClick={onClose} />
+          </Tooltip>
         </div>
 
         {/* P3+:收藏 + 历史 dropdown 面板 */}
@@ -510,11 +537,29 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
               </Button>
             </div>
 
+            {/* 下拉内搜索:按标题/网址过滤收藏与历史 */}
+            {rawDropdownItems.length > 0 && (
+              <div className="px-1 pb-1">
+                <Input
+                  type="text"
+                  value={dropdownQuery}
+                  onChange={(e) => setDropdownQuery(e.target.value)}
+                  placeholder={labels.searchLibrary}
+                  aria-label={labels.searchLibrary}
+                  className="h-7 text-xs"
+                />
+              </div>
+            )}
+
             {/* 列表(2026-07-25 用户反馈:彻底隐藏滚动条,鼠标滚轮/触摸板足够) */}
             <div className="hover-scroll max-h-60 overflow-y-auto py-0.5">
-              {dropdownItems.length === 0 ? (
+              {rawDropdownItems.length === 0 ? (
                 <div className="px-2 py-4 text-center text-xs text-muted-foreground">
                   {dropdownTab === 'favorites' ? labels.emptyFavorites : labels.emptyHistory}
+                </div>
+              ) : dropdownItems.length === 0 ? (
+                <div className="px-2 py-4 text-center text-xs text-muted-foreground">
+                  {labels.searchLibrary}
                 </div>
               ) : (
                 dropdownItems.map((item) => (
@@ -547,6 +592,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                               onRemoveFavorite(item.url)
                             }}
                             className="shrink-0 rounded-md p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
+                            aria-label={labels.removeFavorite}
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -554,26 +600,63 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                         <TooltipContent>{labels.removeFavorite}</TooltipContent>
                       </Tooltip>
                     )}
+                    {dropdownTab === 'history' && onRemoveHistory && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onRemoveHistory(item.url)
+                            }}
+                            className="shrink-0 rounded-md p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
+                            aria-label={labels.removeHistory}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>{labels.removeHistory}</TooltipContent>
+                      </Tooltip>
+                    )}
                   </div>
                 ))
               )}
             </div>
 
-            {/* footer:清空(仅历史 tab 且非空) */}
-            {dropdownTab === 'history' && dropdownItems.length > 0 && onClearHistory && (
-              <div className="mt-1 pt-1">
-                <Button
-                  variant="bare"
-                  size="2xs"
-                  onClick={() => {
-                    onClearHistory()
-                    setDropdownOpen(false)
-                  }}
-                  className="gap-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  <span>{labels.clearHistory}</span>
-                </Button>
+            {/* footer:管理入口常驻;清空仅历史 tab 且非空 */}
+            {(onManageLibrary ||
+              (dropdownTab === 'history' && rawDropdownItems.length > 0 && onClearHistory)) && (
+              <div className="mt-1 flex items-center justify-between gap-1 border-t border-line-divider pt-1">
+                {dropdownTab === 'history' && rawDropdownItems.length > 0 && onClearHistory ? (
+                  <Button
+                    variant="bare"
+                    size="2xs"
+                    onClick={() => {
+                      onClearHistory()
+                      setDropdownOpen(false)
+                    }}
+                    className="gap-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>{labels.clearHistory}</span>
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                {onManageLibrary && (
+                  <Button
+                    variant="bare"
+                    size="2xs"
+                    onClick={() => {
+                      setDropdownOpen(false)
+                      onManageLibrary()
+                    }}
+                    className="gap-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <Settings2 className="h-3 w-3" />
+                    <span>{labels.manageLibrary}</span>
+                  </Button>
+                )}
               </div>
             )}
           </div>

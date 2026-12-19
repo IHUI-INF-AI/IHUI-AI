@@ -29,7 +29,7 @@ pub const IDLE_SECS_RANGE: std::ops::RangeInclusive<u32> = 60..=86_400;
 
 /// 浏览器内存策略。每个字段都有默认值,默认值只由下面手写的 `impl Default` 决定
 /// (字段级 `serde(default)` 会取类型自己的 Default,那是本仓记过的坑)。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct BrowserSettings {
     /// 停靠档同时存在的标签数上限(默认 6)。
@@ -38,16 +38,36 @@ pub struct BrowserSettings {
     pub max_tabs: u32,
     /// 隐藏标签安静满这么多秒就休眠丢弃;`0` = 关闭空闲休眠(默认 900 = 15 分钟)。
     pub idle_discard_secs: u32,
+    /// 主页按钮与新建标签页默认打开的地址。
+    pub home_page: String,
+    /// 地址栏搜索默认使用的搜索引擎 id(bing/baidu/google/sogou/duckduckgo)。
+    pub search_engine: String,
+    /// 停靠浏览器下载目录;空串 = 系统默认的 `Downloads/IHUI`。
+    pub download_dir: String,
 }
+
+/// 支持切换的搜索引擎 id 白名单。
+pub const SEARCH_ENGINES: [&str; 5] = ["bing", "baidu", "google", "sogou", "duckduckgo"];
+/// 默认主页。
+pub const DEFAULT_HOME_PAGE: &str = "https://aizhs.top/";
+/// 默认搜索引擎。
+pub const DEFAULT_SEARCH_ENGINE: &str = "bing";
 
 impl Default for BrowserSettings {
     fn default() -> Self {
-        Self { max_dock_tabs: 6, max_tabs: 12, idle_discard_secs: 900 }
+        Self {
+            max_dock_tabs: 6,
+            max_tabs: 12,
+            idle_discard_secs: 900,
+            home_page: DEFAULT_HOME_PAGE.to_string(),
+            search_engine: DEFAULT_SEARCH_ENGINE.to_string(),
+            download_dir: String::new(),
+        }
     }
 }
 
 /// `set_browser_settings` 的入参:每档都是 `Option`,缺失 = 不改这一档。
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct BrowserSettingsPatch {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -56,6 +76,12 @@ pub struct BrowserSettingsPatch {
     pub max_tabs: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub idle_discard_secs: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub home_page: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub search_engine: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub download_dir: Option<String>,
 }
 
 impl BrowserSettingsPatch {
@@ -64,6 +90,9 @@ impl BrowserSettingsPatch {
             max_dock_tabs: self.max_dock_tabs.unwrap_or(base.max_dock_tabs),
             max_tabs: self.max_tabs.unwrap_or(base.max_tabs),
             idle_discard_secs: self.idle_discard_secs.unwrap_or(base.idle_discard_secs),
+            home_page: self.home_page.unwrap_or(base.home_page),
+            search_engine: self.search_engine.unwrap_or(base.search_engine),
+            download_dir: self.download_dir.unwrap_or(base.download_dir),
         }
     }
 }
@@ -99,6 +128,25 @@ pub fn normalize_settings(s: BrowserSettings) -> BrowserSettings {
         );
         out.idle_discard_secs = clamped;
     }
+    let home = out.home_page.trim().to_string();
+    let lower = home.to_ascii_lowercase();
+    let rest = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"));
+    let valid_home = rest
+        .map(|r| {
+            let host = r.split(['/', '?', '#']).next().unwrap_or("");
+            !host.is_empty() && !host.starts_with(':') && !host.contains(char::is_whitespace)
+        })
+        .unwrap_or(false);
+    out.home_page = if valid_home { home } else { DEFAULT_HOME_PAGE.to_string() };
+    let engine = out.search_engine.trim().to_ascii_lowercase();
+    out.search_engine = if SEARCH_ENGINES.contains(&engine.as_str()) {
+        engine
+    } else {
+        DEFAULT_SEARCH_ENGINE.to_string()
+    };
+    out.download_dir = out.download_dir.trim().trim_end_matches(['/', '\\']).to_string();
     out
 }
 
@@ -161,7 +209,7 @@ pub fn init(app: &tauri::AppHandle) {
 
 /// 当前生效值(每次判定都读,改完立即生效)。
 pub fn current() -> BrowserSettings {
-    *cell().read().unwrap_or_else(|e| e.into_inner())
+    cell().read().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// 合并 patch → 归一 → 落盘 → 更新进程内真值。落盘失败也要更新内存值?
@@ -177,7 +225,7 @@ pub fn apply(
         .app_config_dir()
         .map_err(|e| IpcError::internal(format!("app_config_dir: {e}")))?;
     save_settings_to(&settings_path_in(dir.as_path()), &next)?;
-    *cell().write().unwrap_or_else(|e| e.into_inner()) = next;
+    *cell().write().unwrap_or_else(|e| e.into_inner()) = next.clone();
     Ok(next)
 }
 
@@ -199,7 +247,10 @@ mod tests {
         assert_eq!(d.max_dock_tabs, 6);
         assert_eq!(d.max_tabs, 12);
         assert_eq!(d.idle_discard_secs, 900);
-        assert_eq!(normalize_settings(d), d, "默认值必须已经是归一后的形态");
+        assert_eq!(d.home_page, DEFAULT_HOME_PAGE);
+        assert_eq!(d.search_engine, DEFAULT_SEARCH_ENGINE);
+        assert!(d.download_dir.is_empty());
+        assert_eq!(normalize_settings(d.clone()), d, "默认值必须已经是归一后的形态");
     }
 
     #[test]
@@ -208,6 +259,7 @@ mod tests {
             max_dock_tabs: 1,
             max_tabs: 99,
             idle_discard_secs: 5,
+            ..Default::default()
         });
         assert_eq!(got.max_dock_tabs, 4);
         assert_eq!(got.max_tabs, 16);
@@ -240,7 +292,14 @@ mod tests {
     fn round_trip_and_bom_tolerance() {
         let dir = scratch_dir("roundtrip");
         let path = settings_path_in(&dir);
-        let wanted = BrowserSettings { max_dock_tabs: 5, max_tabs: 8, idle_discard_secs: 120 };
+        let wanted = BrowserSettings {
+            max_dock_tabs: 5,
+            max_tabs: 8,
+            idle_discard_secs: 120,
+            home_page: "https://example.com/".to_string(),
+            search_engine: "baidu".to_string(),
+            download_dir: "D:\\Downloads".to_string(),
+        };
         save_settings_to(&path, &wanted).expect("save");
         assert_eq!(load_settings_from(&path), wanted);
 
@@ -258,6 +317,29 @@ mod tests {
         assert_eq!(merged.max_tabs, 10);
         assert_eq!(merged.max_dock_tabs, 6);
         assert_eq!(merged.idle_discard_secs, 900);
+        assert_eq!(merged.home_page, DEFAULT_HOME_PAGE);
+        assert_eq!(merged.search_engine, DEFAULT_SEARCH_ENGINE);
         assert_eq!(serde_json::to_string(&BrowserSettingsPatch::default()).unwrap(), "{}");
+    }
+
+    #[test]
+    fn web_preferences_are_normalized() {
+        let got = normalize_settings(BrowserSettings {
+            home_page: " javascript:alert(1) ".to_string(),
+            search_engine: "UNKNOWN".to_string(),
+            download_dir: "  D:\\IHUI\\Downloads\\  ".to_string(),
+            ..Default::default()
+        });
+        assert_eq!(got.home_page, DEFAULT_HOME_PAGE);
+        assert_eq!(got.search_engine, DEFAULT_SEARCH_ENGINE);
+        assert_eq!(got.download_dir, "D:\\IHUI\\Downloads");
+
+        let ok = normalize_settings(BrowserSettings {
+            home_page: " https://example.com/start ".to_string(),
+            search_engine: " Baidu ".to_string(),
+            ..Default::default()
+        });
+        assert_eq!(ok.home_page, "https://example.com/start");
+        assert_eq!(ok.search_engine, "baidu");
     }
 }

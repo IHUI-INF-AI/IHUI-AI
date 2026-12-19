@@ -1,0 +1,263 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+'use client'
+
+import * as React from 'react'
+import { Settings, X, FolderOpen, RotateCcw } from 'lucide-react'
+import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
+import type { BrowserSettings } from '@/lib/tauri-bridge'
+
+type Translate = (key: string, values?: Record<string, string | number>) => string
+
+const IDLE_OPTIONS = [0, 60, 300, 900, 1800, 3600, 86400] as const
+
+export interface DockSettingsModalProps {
+  settings: BrowserSettings
+  t: Translate
+  onSave: (patch: Partial<BrowserSettings>) => Promise<boolean>
+  onPickDownloadDir: () => Promise<string | null>
+  onRepair: () => void
+  onClearHistory: () => void
+  onClearSitePermissions: () => void
+  onClose: () => void
+}
+
+/** 浏览器设置：主页 / 搜索引擎 / 下载目录 / 标签与休眠上限 / 清理数据。 */
+export function DockSettingsModal({
+  settings,
+  t,
+  onSave,
+  onPickDownloadDir,
+  onRepair,
+  onClearHistory,
+  onClearSitePermissions,
+  onClose,
+}: DockSettingsModalProps) {
+  const [homePage, setHomePage] = React.useState(settings.homePage)
+  const [searchEngine, setSearchEngine] = React.useState(settings.searchEngine)
+  const [downloadDir, setDownloadDir] = React.useState(settings.downloadDir)
+  const [maxDockTabs, setMaxDockTabs] = React.useState(String(settings.maxDockTabs))
+  const [maxTabs, setMaxTabs] = React.useState(String(settings.maxTabs))
+  const [idleDiscardSecs, setIdleDiscardSecs] = React.useState(settings.idleDiscardSecs)
+  const [saving, setSaving] = React.useState(false)
+
+  React.useEffect(() => {
+    setHomePage(settings.homePage)
+    setSearchEngine(settings.searchEngine)
+    setDownloadDir(settings.downloadDir)
+    setMaxDockTabs(String(settings.maxDockTabs))
+    setMaxTabs(String(settings.maxTabs))
+    setIdleDiscardSecs(settings.idleDiscardSecs)
+  }, [settings])
+
+  const clampInt = (raw: string, min: number, max: number, fallback: number) => {
+    const n = Number.parseInt(raw, 10)
+    if (!Number.isFinite(n)) return fallback
+    return Math.min(max, Math.max(min, n))
+  }
+
+  const handleSave = async () => {
+    if (saving) return
+    setSaving(true)
+    try {
+      const ok = await onSave({
+        homePage: homePage.trim(),
+        searchEngine,
+        downloadDir: downloadDir.trim(),
+        maxDockTabs: clampInt(maxDockTabs, 1, 12, settings.maxDockTabs),
+        maxTabs: clampInt(maxTabs, 2, 20, settings.maxTabs),
+        idleDiscardSecs,
+      })
+      if (ok) onClose()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handlePickDir = async () => {
+    const picked = await onPickDownloadDir()
+    if (picked) setDownloadDir(picked)
+  }
+
+  return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
+    <div
+      className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('browserSettingsTitle')}
+        data-testid="dock-settings-modal"
+        className="flex max-h-[76vh] w-[min(640px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+          <div className="flex items-center gap-2 text-label font-medium text-foreground">
+            <Settings className="h-4 w-4" />
+            {t('browserSettingsTitle')}
+          </div>
+          <Button
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={t('browserSettingsClose')}
+            onClick={onClose}
+          >
+            <X />
+          </Button>
+        </div>
+
+        <div className="hover-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+          <div>
+            <label htmlFor="dock-set-home" className="text-xs font-medium text-foreground">
+              {t('settingsHomePage')}
+            </label>
+            <Input
+              id="dock-set-home"
+              type="text"
+              value={homePage}
+              onChange={(e) => setHomePage(e.target.value)}
+              placeholder="https://aizhs.top/"
+              className="mt-1 h-8 text-label"
+            />
+            <div className="mt-1 text-[10px] text-muted-foreground">
+              {t('settingsHomePageHint')}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="dock-set-engine" className="text-xs font-medium text-foreground">
+                {t('settingsSearchEngine')}
+              </label>
+              <NativeSelect
+                id="dock-set-engine"
+                className="mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-label"
+                value={searchEngine}
+                onChange={(e) => setSearchEngine(e.target.value)}
+              >
+                {SEARCH_ENGINE_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div>
+              <label htmlFor="dock-set-idle" className="text-xs font-medium text-foreground">
+                {t('settingsIdleDiscard')}
+              </label>
+              <NativeSelect
+                id="dock-set-idle"
+                className="mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-label"
+                value={String(idleDiscardSecs)}
+                onChange={(e) => setIdleDiscardSecs(Number(e.target.value))}
+              >
+                {IDLE_OPTIONS.map((secs) => (
+                  <option key={secs} value={secs}>
+                    {secs === 0
+                      ? t('settingsIdleOff')
+                      : t('settingsIdleMinutes', { n: Math.round(secs / 60) })}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="dock-set-dir" className="text-xs font-medium text-foreground">
+              {t('settingsDownloadDir')}
+            </label>
+            <div className="mt-1 flex items-center gap-1.5">
+              <Input
+                id="dock-set-dir"
+                type="text"
+                value={downloadDir}
+                onChange={(e) => setDownloadDir(e.target.value)}
+                placeholder={t('settingsDownloadDirDefault')}
+                className="h-8 min-w-0 flex-1 text-label"
+              />
+              <Button
+                type="button"
+                size="2xs"
+                variant="tertiary"
+                onClick={() => void handlePickDir()}
+                className="h-8 shrink-0 gap-1"
+              >
+                <FolderOpen className="h-3.5 w-3.5" />
+                {t('settingsChooseFolder')}
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="dock-set-dock-tabs" className="text-xs font-medium text-foreground">
+                {t('settingsMaxDockTabs')}
+              </label>
+              <Input
+                id="dock-set-dock-tabs"
+                type="number"
+                min={1}
+                max={12}
+                value={maxDockTabs}
+                onChange={(e) => setMaxDockTabs(e.target.value)}
+                className="mt-1 h-8 text-label"
+              />
+            </div>
+            <div>
+              <label htmlFor="dock-set-tabs" className="text-xs font-medium text-foreground">
+                {t('settingsMaxTabs')}
+              </label>
+              <Input
+                id="dock-set-tabs"
+                type="number"
+                min={2}
+                max={20}
+                value={maxTabs}
+                onChange={(e) => setMaxTabs(e.target.value)}
+                className="mt-1 h-8 text-label"
+              />
+            </div>
+          </div>
+
+          <div className="border-t border-line-divider pt-3">
+            <div className="text-xs font-medium text-foreground">{t('settingsDataTitle')}</div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <Button
+                type="button"
+                size="2xs"
+                variant="tertiary"
+                onClick={onRepair}
+                className="gap-1"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {t('settingsRepairPage')}
+              </Button>
+              <Button type="button" size="2xs" variant="tertiary" onClick={onClearHistory}>
+                {t('clearHistory')}
+              </Button>
+              <Button type="button" size="2xs" variant="tertiary" onClick={onClearSitePermissions}>
+                {t('settingsClearPermissions')}
+              </Button>
+            </div>
+            <div className="mt-1 text-[10px] text-muted-foreground">{t('settingsRepairHint')}</div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-1.5 border-t border-line-container px-4 py-3">
+          <Button type="button" size="sm" variant="tertiary" onClick={onClose}>
+            {t('browserSettingsClose')}
+          </Button>
+          <Button type="button" size="sm" disabled={saving} onClick={() => void handleSave()}>
+            {saving ? t('settingsSaving') : t('settingsSave')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -63,6 +63,16 @@ const DOCK_HOME: &str = "https://aizhs.top/";
 const SENTINEL_HOST: &str = "browser.ihui.invalid";
 const BROWSER_PROFILE_DIR: &str = "builtin-browser-profile";
 
+/// 当前设置的主页(非法/空值回退到内置默认主页)。
+fn dock_home() -> String {
+    let home = crate::browser_settings::current().home_page;
+    if crate::embedded_browser::is_browsable_url(&home) {
+        home
+    } else {
+        DOCK_HOME.to_string()
+    }
+}
+
 /// 页面加载卡死自愈的"已修过"记账（key = `标签id|URL`）。
 /// 同一标签同一 URL 只自动清缓存重载一次：坏站若在"慢"与"重载"之间来回，
 /// 无限自愈会变成无限刷新。
@@ -245,6 +255,12 @@ struct DockTab {
     url: String,
     title: String,
     active: bool,
+    #[serde(default)]
+    favicon: String,
+    #[serde(default)]
+    muted: bool,
+    #[serde(default)]
+    pinned: bool,
 }
 
 #[derive(Default)]
@@ -1116,6 +1132,9 @@ fn views(app: &AppHandle) -> Vec<DockTab> {
             url: t.url.clone(),
             title: t.title.clone(),
             active: s.active == Some(t.id),
+            favicon: t.favicon.clone(),
+            muted: t.muted,
+            pinned: t.pinned,
         })
         .collect()
 }
@@ -1467,6 +1486,7 @@ fn update_tab(app: &AppHandle, id: u64, url: Option<String>, title: Option<Strin
             if let Some(url) = url {
                 if t.url != url {
                     t.url = url;
+                    t.favicon.clear();
                     changed = true;
                 }
             }
@@ -1513,7 +1533,62 @@ fn refresh_title(app: &AppHandle, id: u64) {
                 .unwrap_or_default()
         };
         crate::browser_store::record_visit(&app, &url, &title);
+        let _ = crate::browser_bookmarks::record_visit(&app, &url, &title);
+        refresh_favicon(&app, id);
     });
+}
+
+/// 从页面 `<link rel="icon">` 读 favicon 地址（https、http 本机/内网站点、data 图标都可展示，与主窗 img-src CSP 对齐）。
+const FAVICON_SCRIPT: &str = r#"(function(){try{var ls=document.querySelectorAll('link[rel*="icon"]');var href='';for(var i=0;i<ls.length;i++){if(ls[i].href){href=ls[i].href;break;}}if(!href){href=location.origin+'/favicon.ico';}return /^(https?:\/\/|data:image\/)/i.test(href)?href:'';}catch(e){return '';}})()"#;
+
+fn update_tab_favicon(app: &AppHandle, id: u64, favicon: String) {
+    let changed = {
+        let mut s = state(app);
+        if let Some(t) = s.tabs.iter_mut().find(|t| t.id == id) {
+            if t.favicon != favicon {
+                t.favicon = favicon;
+                true
+            } else {
+                false
+            }
+        } else {
+            false
+        }
+    };
+    if changed {
+        emit_tabs(app);
+    }
+}
+
+fn refresh_favicon(app: &AppHandle, id: u64) {
+    let Some(wv) = app.get_webview(&tab_label(id)) else {
+        return;
+    };
+    let app = app.clone();
+    let _ = wv.eval_with_callback(FAVICON_SCRIPT, move |raw| {
+        let favicon = serde_json::from_str::<String>(&raw).unwrap_or_default();
+        update_tab_favicon(&app, id, favicon);
+    });
+}
+
+fn mute_script(muted: bool) -> &'static str {
+    if muted {
+        "document.querySelectorAll('audio,video').forEach(function(m){try{m.muted=true;}catch(e){}});"
+    } else {
+        "document.querySelectorAll('audio,video').forEach(function(m){try{m.muted=false;}catch(e){}});"
+    }
+}
+
+fn sync_tab_mute(app: &AppHandle, id: u64) {
+    let muted = state(app)
+        .tabs
+        .iter()
+        .find(|t| t.id == id)
+        .map(|t| t.muted)
+        .unwrap_or(false);
+    if let Some(wv) = app.get_webview(&tab_label(id)) {
+        let _ = wv.eval(mute_script(muted));
+    }
 }
 
 fn pick_script(token: &str) -> String {
@@ -1849,6 +1924,10 @@ const DOCK_PERMISSION_KINDS: [&str; 7] = [
 /// 首次访问时从应用数据目录的 `dock-permissions.json` 恢复，改动即时落盘。
 static DOCK_PERMISSIONS: OnceLock<Mutex<HashMap<String, bool>>> = OnceLock::new();
 static DOCK_PERMISSIONS_FILE: OnceLock<PathBuf> = OnceLock::new();
+/// “仅本次运行允许”的临时授权：不落盘，重启即失效，和永久授权分开记。
+static DOCK_SESSION_PERMISSIONS: OnceLock<Mutex<HashMap<String, bool>>> = OnceLock::new();
+/// 等待用户在权限提示条里作答的请求：requestId -> (origin, kind)。
+static DOCK_PENDING_PERMISSIONS: OnceLock<Mutex<HashMap<String, (String, String)>>> = OnceLock::new();
 
 fn dock_data_file(
     app: &AppHandle,
@@ -1961,7 +2040,11 @@ fn emit_downloads(app: &AppHandle) {
     );
 }
 
-fn download_dir() -> PathBuf {
+fn download_dir(_app: &AppHandle) -> PathBuf {
+    let configured = crate::browser_settings::current().download_dir;
+    if !configured.trim().is_empty() {
+        return PathBuf::from(configured);
+    }
     let home = std::env::var_os("USERPROFILE")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
@@ -2000,6 +2083,34 @@ fn safe_file_name(raw: &str, url: &str) -> String {
     name
 }
 
+/// RFC 5987 的 `filename*=` 值按规范是百分号编码的 UTF-8；不解码会把
+/// `%E6%B5%8B...` 原样写进文件名，列表和落盘路径都变成乱码。
+fn percent_decode_utf8(raw: &str) -> String {
+    let hex = |b: u8| -> Option<u8> {
+        match b {
+            b'0'..=b'9' => Some(b - b'0'),
+            b'a'..=b'f' => Some(b - b'a' + 10),
+            b'A'..=b'F' => Some(b - b'A' + 10),
+            _ => None,
+        }
+    };
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let (Some(h), Some(l)) = (hex(bytes[i + 1]), hex(bytes[i + 2])) {
+                out.push((h << 4) | l);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 fn file_name_from_disposition(disposition: &str, url: &str) -> String {
     let mut chosen = String::new();
     for part in disposition.split(';') {
@@ -2009,7 +2120,7 @@ fn file_name_from_disposition(disposition: &str, url: &str) -> String {
             // filename*=UTF-8''%E4%B8%AD%E6%96%87.pdf
             let raw = &part[part.len() - rest.len()..];
             let raw = raw.rsplit("''").next().unwrap_or(raw);
-            chosen = raw.trim_matches('"').to_string();
+            chosen = percent_decode_utf8(raw.trim_matches('"'));
             break;
         }
         if let Some(rest) = lower.strip_prefix("filename=") {
@@ -2078,6 +2189,122 @@ fn permission_kind_name(kind: webview2_com::Microsoft::Web::WebView2::Win32::COR
     }
 }
 
+#[cfg(target_os = "windows")]
+fn permission_kind_from_name(name: &str) -> Option<webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PERMISSION_KIND> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::*;
+    match name {
+        "camera" => Some(COREWEBVIEW2_PERMISSION_KIND_CAMERA),
+        "microphone" => Some(COREWEBVIEW2_PERMISSION_KIND_MICROPHONE),
+        "geolocation" => Some(COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION),
+        "notifications" => Some(COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS),
+        "clipboard" => Some(COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ),
+        "files" => Some(COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE),
+        _ => None,
+    }
+}
+
+/// 把用户在权限提示条 / 站点权限面板里的选择同步进 WebView2 自己的权限库。
+/// WebView2 会把 PermissionRequested 回调里给出的 DENY 记成站点级拒绝，重载后不再发事件；
+/// 因此必须用 Profile4.SetPermissionState 覆盖（Some(true)=允许、Some(false)=拒绝、None=恢复默认/清除）。
+#[cfg(target_os = "windows")]
+fn schedule_reload_after_permission(app: Option<AppHandle>) {
+    if let Some(app) = app {
+        let app_inner = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let _ = reload_active(&app_inner);
+        });
+    }
+}
+
+/// 把用户在权限提示条 / 站点权限面板里的选择同步进 WebView2 自己的权限库。
+/// WebView2 会把 PermissionRequested 回调里给出的 DENY 记成站点级拒绝，重载后不再发事件；
+/// 因此必须用 Profile4.SetPermissionState 覆盖（Some(true)=允许、Some(false)=拒绝、None=恢复默认/清除）。
+#[cfg(target_os = "windows")]
+fn set_webview2_permission(
+    app: &AppHandle,
+    origin: &str,
+    kind: &str,
+    allowed: Option<bool>,
+    reload_after: bool,
+) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2Profile4, ICoreWebView2_13, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+        COREWEBVIEW2_PERMISSION_STATE_DEFAULT, COREWEBVIEW2_PERMISSION_STATE_DENY,
+    };
+    use webview2_com::SetPermissionStateCompletedHandler;
+    use windows::core::{Interface, PCWSTR};
+    let Some(kind_enum) = permission_kind_from_name(kind) else {
+        if reload_after {
+            let _ = reload_active(app);
+        }
+        return;
+    };
+    let Some(wv) = active_webview(app) else {
+        return;
+    };
+    let state = match allowed {
+        Some(true) => COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+        Some(false) => COREWEBVIEW2_PERMISSION_STATE_DENY,
+        None => COREWEBVIEW2_PERMISSION_STATE_DEFAULT,
+    };
+    let origin_owned = origin.to_string();
+    let app_for_reload = if reload_after { Some(app.clone()) } else { None };
+    let _ = wv.with_webview(move |pw| {
+        let controller = pw.controller();
+        let Ok(core) = (unsafe { controller.CoreWebView2() }) else {
+            schedule_reload_after_permission(app_for_reload.clone());
+            return;
+        };
+        let core13: ICoreWebView2_13 = match core.cast() {
+            Ok(x) => x,
+            Err(e) => {
+                log::warn!("[embedded-browser-dock] 权限同步失败(CoreWebView2_13 不可用): {e}");
+                schedule_reload_after_permission(app_for_reload.clone());
+                return;
+            }
+        };
+        let Ok(profile) = (unsafe { core13.Profile() }) else {
+            schedule_reload_after_permission(app_for_reload.clone());
+            return;
+        };
+        let profile4: ICoreWebView2Profile4 = match profile.cast() {
+            Ok(x) => x,
+            Err(e) => {
+                log::warn!("[embedded-browser-dock] 权限同步失败(Profile4 不可用): {e}");
+                schedule_reload_after_permission(app_for_reload.clone());
+                return;
+            }
+        };
+        let wide: Vec<u16> = origin_owned.encode_utf16().chain(std::iter::once(0)).collect();
+        let app_for_handler = app_for_reload.clone();
+        let handler = SetPermissionStateCompletedHandler::create(Box::new(move |hr| {
+            if let Err(e) = hr {
+                log::warn!("[embedded-browser-dock] 权限同步回调失败: {e}");
+            }
+            // 必须等 WebView2 写完权限库再重载，否则页面可能仍按旧状态加载。
+            schedule_reload_after_permission(app_for_handler);
+            Ok(())
+        }));
+        if let Err(e) = unsafe { profile4.SetPermissionState(kind_enum, PCWSTR(wide.as_ptr()), state, &handler) } {
+            log::warn!("[embedded-browser-dock] 权限同步调用失败: {e}");
+            schedule_reload_after_permission(app_for_reload.clone());
+        }
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn set_webview2_permission(
+    app: &AppHandle,
+    _origin: &str,
+    _kind: &str,
+    _allowed: Option<bool>,
+    reload_after: bool,
+) {
+    if reload_after {
+        let _ = reload_active(app);
+    }
+}
+
 fn permissions_store(app: &AppHandle) -> &'static Mutex<HashMap<String, bool>> {
     DOCK_PERMISSIONS.get_or_init(|| {
         let loaded = std::fs::read_to_string(dock_data_file(
@@ -2105,22 +2332,40 @@ fn save_permissions(app: &AppHandle) {
     }
 }
 
-fn permission_allowed(app: &AppHandle, origin: &str, kind: &str) -> bool {
+/// 读取权限状态：先查本次运行临时授权，再查持久化记忆；None = 从未决定，需要询问用户。
+fn permission_state(app: &AppHandle, origin: &str, kind: &str) -> Option<bool> {
+    let key = permission_key(origin, kind);
+    if let Some(v) = DOCK_SESSION_PERMISSIONS
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&key)
+        .copied()
+    {
+        return Some(v);
+    }
     permissions_store(app)
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .get(&permission_key(origin, kind))
+        .get(&key)
         .copied()
-        .unwrap_or(false)
 }
 
 fn permission_map_for(origin: &str, map: &HashMap<String, bool>) -> serde_json::Map<String, Value> {
+    let session = DOCK_SESSION_PERMISSIONS
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
     let mut out = serde_json::Map::new();
     for kind in DOCK_PERMISSION_KINDS {
-        out.insert(
-            kind.to_string(),
-            Value::Bool(map.get(&permission_key(origin, kind)).copied().unwrap_or(false)),
-        );
+        let key = permission_key(origin, kind);
+        let allowed = session
+            .get(&key)
+            .copied()
+            .or_else(|| map.get(&key).copied())
+            .unwrap_or(false);
+        out.insert(kind.to_string(), Value::Bool(allowed));
     }
     out
 }
@@ -2165,12 +2410,12 @@ fn install_dock_downloads(
     };
 
     let app_start = app.clone();
-    let dir = download_dir();
-    let _ = std::fs::create_dir_all(&dir);
     let handler = DownloadStartingEventHandler::create(Box::new(move |_sender, args| {
         let Some(args) = args else {
             return Ok(());
         };
+        let dir = download_dir(&app_start);
+        let _ = std::fs::create_dir_all(&dir);
         let op = unsafe { args.DownloadOperation()? };
         let mut raw_url = PWSTR::null();
         let _ = unsafe { op.Uri(&mut raw_url) };
@@ -2321,19 +2566,46 @@ fn install_dock_permissions(
         let mut kind = webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION;
         let _ = unsafe { args.PermissionKind(&mut kind) };
         let name = permission_kind_name(kind);
-        let allowed = permission_allowed(&app_perm, &origin, name);
-        let state = if allowed {
+        let decision = permission_state(&app_perm, &origin, name);
+        let state = if decision == Some(true) {
             COREWEBVIEW2_PERMISSION_STATE_ALLOW
         } else {
             COREWEBVIEW2_PERMISSION_STATE_DENY
         };
         let _ = unsafe { args.SetState(state) };
-        if !allowed {
-            let _ = app_perm.emit_to(
-                "main",
-                "embedded-browser://dock-permission",
-                json!({ "origin": origin, "kind": name, "allowed": false }),
-            );
+        match decision {
+            Some(true) => {}
+            Some(false) => {
+                let _ = app_perm.emit_to(
+                    "main",
+                    "embedded-browser://dock-permission",
+                    json!({ "origin": origin, "kind": name, "allowed": false }),
+                );
+            }
+            None => {
+                // 从未决定过：先拒绝这一次并弹出授权条；用户选“仅本次/始终允许”后
+                // 后端重载当前页面，页面再次请求时按已记录的决定放行。
+                let request_id = new_token();
+                DOCK_PENDING_PERMISSIONS
+                    .get_or_init(|| Mutex::new(HashMap::new()))
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .insert(request_id.clone(), (origin.clone(), name.to_string()));
+                let _ = app_perm.emit_to(
+                    "main",
+                    "embedded-browser://dock-permission-request",
+                    json!({ "id": request_id, "origin": origin, "kind": name }),
+                );
+                // WebView2 会把本次自动 DENY 记成站点级记忆，导致用户暂不回答/刷新后
+                // 下次访问直接拒绝且再也不弹授权条。这里在拒绝完当前请求后把 WebView2
+                // 自己的状态恢复为 DEFAULT，让后续访问仍能重新请求并触发授权条。
+                let reset_app = app_perm.clone();
+                let reset_origin = origin.clone();
+                let reset_name = name.to_string();
+                let _ = app_perm.run_on_main_thread(move || {
+                    set_webview2_permission(&reset_app, &reset_origin, &reset_name, None, false);
+                });
+            }
         }
         Ok(())
     }));
@@ -2448,6 +2720,216 @@ pub fn embedded_browser_dock_reveal_download(path: String) -> Result<(), String>
     Ok(())
 }
 
+/// 下载另存为：把已下载的文件复制到用户选择的新位置。
+#[tauri::command]
+pub fn embedded_browser_dock_save_file_as(source: String, target: String) -> Result<String, String> {
+    let src = PathBuf::from(source.trim());
+    let dst = PathBuf::from(target.trim());
+    if source.trim().is_empty() || !src.is_file() {
+        return Err("原下载文件不存在或已被移动".to_string());
+    }
+    if target.trim().is_empty() {
+        return Err("请选择另存到的位置".to_string());
+    }
+    if src == dst {
+        return Ok(dst.to_string_lossy().to_string());
+    }
+    if let Some(parent) = dst.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::copy(&src, &dst).map_err(|e| format!("另存下载文件失败: {e}"))?;
+    Ok(dst.to_string_lossy().to_string())
+}
+
+/// 写入 base64 数据(页面截图落盘等)。
+#[tauri::command]
+pub fn embedded_browser_dock_save_base64(path: String, data_base64: String) -> Result<String, String> {
+    use base64::Engine;
+    let target = PathBuf::from(path.trim());
+    if path.trim().is_empty() {
+        return Err("保存路径不能为空".to_string());
+    }
+    if let Some(parent) = target.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let raw = data_base64
+        .split_once(',')
+        .map(|(_, b)| b)
+        .unwrap_or(data_base64.as_str());
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(raw.trim())
+        .map_err(|e| format!("图片数据解码失败: {e}"))?;
+    std::fs::write(&target, bytes).map_err(|e| format!("写入文件失败: {e}"))?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+async fn active_page_source(app: &AppHandle) -> Result<String, String> {
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let script = "JSON.stringify({html:(document.documentElement?document.documentElement.outerHTML:'')})";
+    let value = crate::embedded_browser_agent::eval_json_on(&wv, script, Duration::from_secs(6)).await?;
+    Ok(value.get("html").and_then(Value::as_str).unwrap_or("").to_string())
+}
+
+/// 读取当前页渲染后的 HTML 源码(给“查看源码”面板用)。
+#[tauri::command]
+pub async fn embedded_browser_dock_page_source(app: AppHandle) -> Result<String, String> {
+    active_page_source(&app).await
+}
+
+/// 保存网页：把当前页渲染后的 HTML 以 UTF-8 写到用户选择的路径。
+#[tauri::command]
+pub async fn embedded_browser_dock_save_page(app: AppHandle, path: String) -> Result<String, String> {
+    let target = PathBuf::from(path.trim());
+    if path.trim().is_empty() {
+        return Err("保存路径不能为空".to_string());
+    }
+    let html = active_page_source(&app).await?;
+    if let Some(parent) = target.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::write(&target, html.as_bytes()).map_err(|e| format!("保存网页失败: {e}"))?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+const READER_SCRIPT: &str = r##"(function(){
+  try {
+    var old = document.getElementById('__ihui_reader_root');
+    if (old) {
+      old.remove();
+      document.documentElement.style.removeProperty('overflow');
+      window.__IHUI_READER_ON = false;
+      return JSON.stringify({ on: false });
+    }
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    var article = document.querySelector('article') || document.querySelector('main') || document.body;
+    var nodes = article ? article.querySelectorAll('h1,h2,h3,p,li,blockquote,pre') : [];
+    var content = '';
+    if (nodes && nodes.length >= 2) {
+      var seen = 0;
+      for (var i = 0; i < nodes.length && seen < 500; i++) {
+        var el = nodes[i];
+        var text = (el.innerText || '').trim();
+        if (!text) continue;
+        var tag = el.tagName.toLowerCase();
+        if (tag === 'h1' || tag === 'h2' || tag === 'h3') content += '<h2>' + esc(text) + '</h2>';
+        else if (tag === 'pre') content += '<pre>' + esc(text) + '</pre>';
+        else content += '<p>' + esc(text) + '</p>';
+        seen++;
+      }
+    }
+    if (!content && article) {
+      var plain = (article.innerText || '').trim();
+      content = plain.split(/\n{2,}/).map(function(p){ return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
+    }
+    var root = document.createElement('div');
+    root.id = '__ihui_reader_root';
+    root.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#f6f3ec;color:#1f2328;overflow:auto;padding:40px 20px 96px;box-sizing:border-box;';
+    var sheet = document.createElement('style');
+    sheet.textContent = '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;}' +
+      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto 18px;font:14px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:#6b6b63;}' +
+      '#__ihui_reader_root .rd-close{border:1px solid #d8d4ca;background:#fff;color:#1f2328;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}' +
+      '#__ihui_reader_root h1{font-size:28px;line-height:1.35;margin:0 0 24px;color:#111;}' +
+      '#__ihui_reader_root h2{font-size:21px;line-height:1.45;margin:28px 0 10px;color:#111;}' +
+      '#__ihui_reader_root p{margin:0 0 16px;}' +
+      '#__ihui_reader_root pre{white-space:pre-wrap;background:#ebe7dd;padding:12px 14px;border-radius:8px;font-size:14px;overflow:auto;}' +
+      '#__ihui_reader_root blockquote{border-left:3px solid #c8c2b3;margin:0 0 16px;padding-left:14px;color:#55524b;}';
+    root.appendChild(sheet);
+    var bar = document.createElement('div');
+    bar.className = 'rd-bar';
+    var tip = document.createElement('span');
+    tip.textContent = '阅读模式';
+    var close = document.createElement('button');
+    close.className = 'rd-close';
+    close.textContent = '退出阅读模式';
+    close.onclick = function(){ root.remove(); document.documentElement.style.removeProperty('overflow'); window.__IHUI_READER_ON = false; };
+    bar.appendChild(tip);
+    bar.appendChild(close);
+    var wrap = document.createElement('div');
+    wrap.className = 'rd-wrap';
+    var h1 = document.createElement('h1');
+    h1.textContent = document.title || '';
+    var body = document.createElement('div');
+    body.innerHTML = content || '<p>这个页面没有可提取的正文。</p>';
+    wrap.appendChild(h1);
+    wrap.appendChild(body);
+    root.appendChild(bar);
+    root.appendChild(wrap);
+    document.body.appendChild(root);
+    window.__IHUI_READER_ON = true;
+    return JSON.stringify({ on: true });
+  } catch (e) {
+    return JSON.stringify({ on: false, error: String((e && e.message) || e) });
+  }
+})()"##;
+
+/// 切换当前页的沉浸阅读模式(提取正文到干净浮层，再按一次退出)。
+#[tauri::command]
+pub async fn embedded_browser_dock_reader_mode(app: AppHandle) -> Result<bool, String> {
+    let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let value = crate::embedded_browser_agent::eval_json_on(&wv, READER_SCRIPT, Duration::from_secs(5)).await?;
+    if let Some(err) = value.get("error").and_then(Value::as_str) {
+        if !err.is_empty() {
+            return Err(format!("进入阅读模式失败: {err}"));
+        }
+    }
+    Ok(value.get("on").and_then(Value::as_bool).unwrap_or(false))
+}
+
+/// 调整单个标签的状态：静音 / 固定。
+#[tauri::command]
+pub fn embedded_browser_dock_tab_action(
+    app: AppHandle,
+    id: u64,
+    action: String,
+) -> Result<(), String> {
+    let muted_now: Option<bool> = {
+        let mut s = state(&app);
+        let Some(tab) = s.tabs.iter_mut().find(|t| t.id == id) else {
+            return Err("标签不存在".to_string());
+        };
+        match action.as_str() {
+            "mute" => {
+                tab.muted = true;
+                Some(true)
+            }
+            "unmute" => {
+                tab.muted = false;
+                Some(true)
+            }
+            "toggle-mute" => {
+                tab.muted = !tab.muted;
+                Some(true)
+            }
+            "pin" => {
+                tab.pinned = true;
+                None
+            }
+            "unpin" => {
+                tab.pinned = false;
+                None
+            }
+            "toggle-pin" => {
+                tab.pinned = !tab.pinned;
+                None
+            }
+            other => return Err(format!("不支持的标签操作: {other}")),
+        }
+    };
+    if muted_now.is_some() {
+        sync_tab_mute(&app, id);
+    } else {
+        let mut s = state(&app);
+        let (mut pinned, rest): (Vec<DockTab>, Vec<DockTab>) =
+            s.tabs.iter().cloned().partition(|t| t.pinned);
+        pinned.extend(rest);
+        s.tabs = pinned;
+    }
+    emit_tabs(&app);
+    Ok(())
+}
+
 /// 读取各站点的权限记录（7 类权限 + 已记住的全部站点）。
 #[tauri::command]
 pub fn embedded_browser_dock_permissions(app: AppHandle) -> Value {
@@ -2471,6 +2953,59 @@ pub fn embedded_browser_dock_permissions(app: AppHandle) -> Value {
     json!({ "origin": origin, "permissions": permissions, "sites": sites })
 }
 
+/// 对权限请求条上的选择作答：allow-once / always / deny。
+#[tauri::command]
+pub fn embedded_browser_dock_permission_decide(
+    app: AppHandle,
+    id: String,
+    decision: String,
+) -> Result<(), String> {
+    let (origin, kind) = DOCK_PENDING_PERMISSIONS
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id)
+        .ok_or_else(|| "权限请求已处理或已过期".to_string())?;
+    let key = permission_key(&origin, &kind);
+    match decision.as_str() {
+        "allow-once" => {
+            DOCK_SESSION_PERMISSIONS
+                .get_or_init(|| Mutex::new(HashMap::new()))
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(key, true);
+            set_webview2_permission(&app, &origin, &kind, Some(true), true);
+        }
+        "always" => {
+            {
+                let mut map = permissions_store(&app)
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
+                map.insert(key.clone(), true);
+            }
+            save_permissions(&app);
+            DOCK_SESSION_PERMISSIONS
+                .get_or_init(|| Mutex::new(HashMap::new()))
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&key);
+            set_webview2_permission(&app, &origin, &kind, Some(true), true);
+        }
+        "deny" => {
+            {
+                let mut map = permissions_store(&app)
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
+                map.insert(key.clone(), false);
+            }
+            save_permissions(&app);
+            set_webview2_permission(&app, &origin, &kind, Some(false), false);
+        }
+        other => return Err(format!("不支持的权限选择: {other}")),
+    }
+    Ok(())
+}
+
 /// 设置某个站点的权限（允许或拒绝），即时写入磁盘。
 #[tauri::command]
 pub fn embedded_browser_dock_permission_set(
@@ -2479,13 +3014,20 @@ pub fn embedded_browser_dock_permission_set(
     kind: String,
     allowed: bool,
 ) -> Result<(), String> {
+    let key = permission_key(&origin, &kind);
     {
         let mut map = permissions_store(&app)
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        map.insert(permission_key(&origin, &kind), allowed);
+        map.insert(key.clone(), allowed);
     }
     save_permissions(&app);
+    DOCK_SESSION_PERMISSIONS
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&key);
+    set_webview2_permission(&app, &origin, &kind, Some(allowed), true);
     Ok(())
 }
 
@@ -2495,19 +3037,64 @@ pub fn embedded_browser_dock_permission_clear(
     app: AppHandle,
     origin: Option<String>,
 ) -> Result<(), String> {
+    let mut webview_resets: Vec<(String, String)> = Vec::new();
+    let target_owned = origin
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
     {
         let mut map = permissions_store(&app)
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        match origin.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let mut session = DOCK_SESSION_PERMISSIONS
+            .get_or_init(|| Mutex::new(HashMap::new()))
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        match target_owned.as_deref() {
             Some(target) => {
                 let prefix = format!("{target}|");
                 map.retain(|key, _| !key.starts_with(&prefix));
+                session.retain(|key, _| !key.starts_with(&prefix));
+                for kind in DOCK_PERMISSION_KINDS {
+                    webview_resets.push((target.to_string(), kind.to_string()));
+                }
             }
-            None => map.clear(),
+            None => {
+                for key in map.keys().chain(session.keys()) {
+                    if let Some((o, k)) = key.split_once('|') {
+                        webview_resets.push((o.to_string(), k.to_string()));
+                    }
+                }
+                map.clear();
+                session.clear();
+            }
+        }
+    }
+    if let Some(pending_mutex) = DOCK_PENDING_PERMISSIONS.get() {
+        let mut pending = pending_mutex.lock().unwrap_or_else(|e| e.into_inner());
+        match target_owned.as_deref() {
+            Some(target) => {
+                pending.retain(|_, (o, k)| {
+                    if o == target {
+                        webview_resets.push((o.clone(), k.clone()));
+                        false
+                    } else {
+                        true
+                    }
+                });
+            }
+            None => {
+                for (_, (o, k)) in pending.drain() {
+                    webview_resets.push((o, k));
+                }
+            }
         }
     }
     save_permissions(&app);
+    for (origin_item, kind_item) in webview_resets {
+        set_webview2_permission(&app, &origin_item, &kind_item, None, false);
+    }
     Ok(())
 }
 
@@ -2951,15 +3538,27 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
             unsafe { args.VirtualKey(&mut vk)? };
             let action = if ctrl {
                 match vk {
+                    0x44 if !shift => Some("favorite"),          // D 收藏当前页
                     0x46 => Some("find"),                 // F
+                    0x48 if !shift => Some("history"),           // H 历史记录
+                    0x4A if !shift => Some("downloads"),         // J 下载
                     0x4C => Some("focus-address"),        // L
+                    0x50 if !shift => Some("print"),             // P 打印/另存 PDF
                     0x52 => Some("reload"),               // R
+                    0x53 if !shift => Some("save-page"),         // S 保存网页
+                    0x55 if !shift => Some("view-source"),       // U 查看源码
                     0xBB | 0x6B => Some("zoom-in"),       // OEM + / 小键盘 +
                     0xBD | 0x6D => Some("zoom-out"),      // OEM - / 小键盘 -
                     0x30 | 0x60 => Some("zoom-reset"),    // 0 / 小键盘 0
+                    0x31..=0x38 => Some(
+                        ["tab-1", "tab-2", "tab-3", "tab-4", "tab-5", "tab-6", "tab-7", "tab-8"]
+                            [(vk - 0x31) as usize],
+                    ),
+                    0x39 => Some("tab-last"),
                     0x54 => Some(if shift { "reopen-tab" } else { "new-tab" }), // T
                     0x57 => Some("close-tab"),            // W
                     0x09 => Some(if shift { "prev-tab" } else { "next-tab" }), // Tab
+                    0x2E if shift => Some("clear-data"),  // Ctrl+Shift+Delete 清除数据
                     _ => None,
                 }
             } else if alt && vk == 0x25 {
@@ -3086,7 +3685,11 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     let app_load = app.clone();
     let token_nav = token.clone();
     let browser_args_str = crate::embedded_browser::browser_args();
-    let mut builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(url.clone()))
+    // 宿位先建在 about:blank，目标地址只在 add_child 成功后显式导航一次：
+    // 直接给目标地址会被 Builder 先加载一次、末尾又显式 navigate 一次，下载链接
+    // 等响应会触发两次 DownloadStarting（用户点一次重试出现两条下载记录）。
+    let initial_url = Url::parse("about:blank").unwrap_or_else(|_| url.clone());
+    let mut builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(initial_url))
         // 原生 UA，避免与 WebView2 的 UA-CH 不一致触发税局风控。
         .additional_browser_args(&browser_args_str)
         // 停靠形态也必须挂交收权胶囊/提示条/确认条(2026-12-05):旧实现只注入
@@ -3211,6 +3814,8 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                     apply_page_zoom(&wv, &url, &rect);
                 }
                 crate::browser_store::record_visit(&app, &url, &url);
+                let _ = crate::browser_bookmarks::record_visit(&app, &url, &url);
+                sync_tab_mute(&app, id);
                 refresh_title(&app, id);
                 // 停靠形态没有工具条,胶囊/提示条/确认条全靠推送;导航到新文档后
                 // 注入脚本内部的 agentPhase 归 idle、确认条默认 display:none,
@@ -3267,6 +3872,9 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
             url: url.to_string(),
             title: url.to_string(),
             active: false,
+            favicon: String::new(),
+            muted: false,
+            pinned: false,
         });
         s.active = Some(id);
     }
@@ -3601,7 +4209,7 @@ pub fn repair_active(app: &AppHandle) -> Result<(), String> {
 }
 
 pub fn home_active(app: &AppHandle) -> Result<(), String> {
-    navigate_active(app, DOCK_HOME)
+    navigate_active(app, &dock_home())
 }
 
 pub fn new_tab(app: &AppHandle, url: Option<String>) -> Result<Value, String> {
@@ -3655,7 +4263,7 @@ fn new_popup_tab(app: &AppHandle, url: String, parent: u64, key: String) -> Resu
 }
 
 fn new_tab_with_id(app: &AppHandle, url: Option<String>) -> Result<(Value, u64), String> {
-    let target = url.clone().unwrap_or_else(|| DOCK_HOME.to_string());
+    let target = url.clone().unwrap_or_else(dock_home);
     // about:blank 是页面先开空白窗再写地址的常见套路，必须放行（随后由父页下发的导航指令接手）。
     if target != "about:blank" && !crate::embedded_browser::is_browsable_url(&target) {
         return Err("内置浏览器只支持 http/https 地址".to_string());

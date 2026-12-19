@@ -78,7 +78,11 @@ export function buildCsp({ nonce, dev }: BuildCspOptions): string {
     // 数十家外部站点,域名无法事先枚举,故 img-src 额外放行 `https:` 通配。仅放宽图片
     // 加载(图片字节不执行脚本),script-src/connect-src 等其余指令保持收口不放宽;
     // 远程封面在入库前已探测可用,前端 NewsCoverImage 加载失败还会回退站内默认封面。
-    "img-src 'self' data: blob: https: https://www.aizhs.top https://*.aizhs.top https://api.dicebear.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com https://platform-lookaside.fbsx.com https://test-for-dp.oss-cn-guangzhou.aliyuncs.com",
+    // 2026-12-19 增补:停靠浏览器标签 favicon 支持 http 站点(后端抓取 favicon 后返回其原始
+    // http URL),WebView2 在 dev 的 http://localhost 页面下会被本响应头拦截成 naturalWidth=0,
+    // 故 img-src 放行 `http:`;HTTPS 页面的混合内容拦截仍由浏览器兜底,图片字节不执行脚本。
+    // 与桌面壳 tauri.conf.json 的 CSP 同源同名单,改一处必须同改另一处。
+    "img-src 'self' data: blob: https: http: https://www.aizhs.top https://*.aizhs.top https://api.dicebear.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com https://platform-lookaside.fbsx.com https://test-for-dp.oss-cn-guangzhou.aliyuncs.com",
     "font-src 'self' data:",
     dev
       ? "connect-src 'self' blob: https: wss: ws: http://localhost:* http://127.0.0.1:* http://ipc.localhost https://ipc.localhost"

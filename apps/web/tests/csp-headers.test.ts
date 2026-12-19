@@ -98,6 +98,8 @@ describe('生产 CSP(NODE_ENV=production)', () => {
     expect(imgSrc).toContain('data:')
     expect(imgSrc).toContain('blob:')
     expect(imgSrc.split(/\s+/)).toContain('https:')
+    // 2026-12-19:停靠浏览器标签 favicon 可能是 http 站点原始 URL,不放行会被响应头拦成 0 宽。
+    expect(imgSrc.split(/\s+/)).toContain('http:')
   })
 })
 

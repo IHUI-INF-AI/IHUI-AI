@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-embedded-browser-update-bookmark"
+description = "Enables the embedded_browser_update_bookmark command without any pre-configured scope."
+commands.allow = ["embedded_browser_update_bookmark"]
+
+[[permission]]
+identifier = "deny-embedded-browser-update-bookmark"
+description = "Denies the embedded_browser_update_bookmark command without any pre-configured scope."
+commands.deny = ["embedded_browser_update_bookmark"]

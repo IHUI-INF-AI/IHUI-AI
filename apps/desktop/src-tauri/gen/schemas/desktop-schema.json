@@ -2505,16 +2505,46 @@
           "markdownDescription": "Enables the close_in_chrome command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_add_bookmark command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-add-bookmark",
+          "markdownDescription": "Enables the embedded_browser_add_bookmark command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_agent command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-agent",
           "markdownDescription": "Enables the embedded_browser_agent command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_clear_history command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-clear-history",
+          "markdownDescription": "Enables the embedded_browser_clear_history command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_close command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-close",
           "markdownDescription": "Enables the embedded_browser_close command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_data command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-data",
+          "markdownDescription": "Enables the embedded_browser_data command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_delete_bookmark command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-delete-bookmark",
+          "markdownDescription": "Enables the embedded_browser_delete_bookmark command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_delete_history command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-delete-history",
+          "markdownDescription": "Enables the embedded_browser_delete_history command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_devtools command without any pre-configured scope.",
@@ -2643,6 +2673,12 @@
           "markdownDescription": "Enables the embedded_browser_dock_open_download command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_page_source command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-page-source",
+          "markdownDescription": "Enables the embedded_browser_dock_page_source command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_page_visible command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-page-visible",
@@ -2653,6 +2689,12 @@
           "type": "string",
           "const": "allow-embedded-browser-dock-permission-clear",
           "markdownDescription": "Enables the embedded_browser_dock_permission_clear command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_permission_decide command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-permission-decide",
+          "markdownDescription": "Enables the embedded_browser_dock_permission_decide command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_dock_permission_set command without any pre-configured scope.",
@@ -2685,6 +2727,12 @@
           "markdownDescription": "Enables the embedded_browser_dock_print command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_reader_mode command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-reader-mode",
+          "markdownDescription": "Enables the embedded_browser_dock_reader_mode command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_reload command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-reload",
@@ -2709,6 +2757,24 @@
           "markdownDescription": "Enables the embedded_browser_dock_reveal_download command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_save_base64 command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-save-base64",
+          "markdownDescription": "Enables the embedded_browser_dock_save_base64 command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_save_file_as command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-save-file-as",
+          "markdownDescription": "Enables the embedded_browser_dock_save_file_as command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_save_page command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-save-page",
+          "markdownDescription": "Enables the embedded_browser_dock_save_page command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_stop command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-stop",
@@ -2725,6 +2791,12 @@
           "type": "string",
           "const": "allow-embedded-browser-dock-switch-tab",
           "markdownDescription": "Enables the embedded_browser_dock_switch_tab command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_tab_action command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-tab-action",
+          "markdownDescription": "Enables the embedded_browser_dock_tab_action command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_dock_tabs command without any pre-configured scope.",
@@ -2745,6 +2817,12 @@
           "markdownDescription": "Enables the embedded_browser_dock_zoom command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_import_system_bookmarks command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-import-system-bookmarks",
+          "markdownDescription": "Enables the embedded_browser_import_system_bookmarks command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_new_tab command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-new-tab",
@@ -2763,10 +2841,22 @@
           "markdownDescription": "Enables the embedded_browser_pip command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_record_history command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-record-history",
+          "markdownDescription": "Enables the embedded_browser_record_history command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_state command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-state",
           "markdownDescription": "Enables the embedded_browser_state command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_update_bookmark command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-update-bookmark",
+          "markdownDescription": "Enables the embedded_browser_update_bookmark command without any pre-configured scope."
         },
         {
           "description": "Enables the get_admin_window_info command without any pre-configured scope.",
@@ -3585,16 +3675,46 @@
           "markdownDescription": "Denies the close_in_chrome command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_add_bookmark command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-add-bookmark",
+          "markdownDescription": "Denies the embedded_browser_add_bookmark command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_agent command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-agent",
           "markdownDescription": "Denies the embedded_browser_agent command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_clear_history command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-clear-history",
+          "markdownDescription": "Denies the embedded_browser_clear_history command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_close command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-close",
           "markdownDescription": "Denies the embedded_browser_close command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_data command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-data",
+          "markdownDescription": "Denies the embedded_browser_data command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_delete_bookmark command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-delete-bookmark",
+          "markdownDescription": "Denies the embedded_browser_delete_bookmark command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_delete_history command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-delete-history",
+          "markdownDescription": "Denies the embedded_browser_delete_history command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_devtools command without any pre-configured scope.",
@@ -3723,6 +3843,12 @@
           "markdownDescription": "Denies the embedded_browser_dock_open_download command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_page_source command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-page-source",
+          "markdownDescription": "Denies the embedded_browser_dock_page_source command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_page_visible command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-page-visible",
@@ -3733,6 +3859,12 @@
           "type": "string",
           "const": "deny-embedded-browser-dock-permission-clear",
           "markdownDescription": "Denies the embedded_browser_dock_permission_clear command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_permission_decide command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-permission-decide",
+          "markdownDescription": "Denies the embedded_browser_dock_permission_decide command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_dock_permission_set command without any pre-configured scope.",
@@ -3765,6 +3897,12 @@
           "markdownDescription": "Denies the embedded_browser_dock_print command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_reader_mode command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-reader-mode",
+          "markdownDescription": "Denies the embedded_browser_dock_reader_mode command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_reload command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-reload",
@@ -3789,6 +3927,24 @@
           "markdownDescription": "Denies the embedded_browser_dock_reveal_download command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_save_base64 command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-save-base64",
+          "markdownDescription": "Denies the embedded_browser_dock_save_base64 command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_save_file_as command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-save-file-as",
+          "markdownDescription": "Denies the embedded_browser_dock_save_file_as command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_save_page command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-save-page",
+          "markdownDescription": "Denies the embedded_browser_dock_save_page command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_stop command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-stop",
@@ -3805,6 +3961,12 @@
           "type": "string",
           "const": "deny-embedded-browser-dock-switch-tab",
           "markdownDescription": "Denies the embedded_browser_dock_switch_tab command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_tab_action command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-tab-action",
+          "markdownDescription": "Denies the embedded_browser_dock_tab_action command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_dock_tabs command without any pre-configured scope.",
@@ -3825,6 +3987,12 @@
           "markdownDescription": "Denies the embedded_browser_dock_zoom command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_import_system_bookmarks command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-import-system-bookmarks",
+          "markdownDescription": "Denies the embedded_browser_import_system_bookmarks command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_new_tab command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-new-tab",
@@ -3843,10 +4011,22 @@
           "markdownDescription": "Denies the embedded_browser_pip command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_record_history command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-record-history",
+          "markdownDescription": "Denies the embedded_browser_record_history command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_state command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-state",
           "markdownDescription": "Denies the embedded_browser_state command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_update_bookmark command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-update-bookmark",
+          "markdownDescription": "Denies the embedded_browser_update_bookmark command without any pre-configured scope."
         },
         {
           "description": "Denies the get_admin_window_info command without any pre-configured scope.",

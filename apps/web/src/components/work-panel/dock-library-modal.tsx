@@ -1,0 +1,412 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+'use client'
+
+import * as React from 'react'
+import {
+  Bookmark,
+  History,
+  X,
+  Trash2,
+  ExternalLink,
+  DownloadCloud,
+  Pencil,
+  Check,
+} from 'lucide-react'
+import { Button, Input, SearchInput } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
+import type { DockBookmark, DockBrowserData } from '@/lib/tauri-bridge'
+
+type Translate = (key: string, values?: Record<string, string | number>) => string
+
+export interface DockLibraryModalProps {
+  data: DockBrowserData
+  initialTab?: 'bookmarks' | 'history'
+  currentUrl: string
+  currentTitle: string
+  t: Translate
+  onClose: () => void
+  onOpen: (url: string) => void
+  onAddBookmark: (url: string, title: string) => Promise<boolean>
+  onUpdateBookmark: (id: string, title: string) => Promise<boolean>
+  onDeleteBookmark: (id: string) => void
+  onDeleteHistory: (url: string) => void
+  onClearHistory: () => void
+  onImport: () => Promise<void>
+}
+
+function formatTime(ms: number): string {
+  if (!ms) return ''
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(ms))
+  } catch {
+    return ''
+  }
+}
+
+/** 书签与历史管理面板：搜索、重命名、单条删除、导入系统浏览器书签。 */
+export function DockLibraryModal({
+  data,
+  initialTab = 'bookmarks',
+  currentUrl,
+  currentTitle,
+  t,
+  onClose,
+  onOpen,
+  onAddBookmark,
+  onUpdateBookmark,
+  onDeleteBookmark,
+  onDeleteHistory,
+  onClearHistory,
+  onImport,
+}: DockLibraryModalProps) {
+  const [tab, setTab] = React.useState<'bookmarks' | 'history'>(initialTab)
+  const [query, setQuery] = React.useState('')
+  const [editingId, setEditingId] = React.useState<string | null>(null)
+  const [editTitle, setEditTitle] = React.useState('')
+  const [newUrl, setNewUrl] = React.useState('')
+  const [newTitle, setNewTitle] = React.useState('')
+  const [importing, setImporting] = React.useState(false)
+
+  const q = query.trim().toLowerCase()
+  const bookmarks = q
+    ? data.bookmarks.filter(
+        (b) => b.title.toLowerCase().includes(q) || b.url.toLowerCase().includes(q),
+      )
+    : data.bookmarks
+  const history = q
+    ? data.history.filter(
+        (h) => h.title.toLowerCase().includes(q) || h.url.toLowerCase().includes(q),
+      )
+    : data.history
+
+  const handleAdd = async () => {
+    const url = newUrl.trim()
+    if (!url) return
+    const ok = await onAddBookmark(url, newTitle.trim())
+    if (ok) {
+      setNewUrl('')
+      setNewTitle('')
+    }
+  }
+
+  const handleSaveEdit = async (b: DockBookmark) => {
+    const title = editTitle.trim()
+    if (!title) return
+    const ok = await onUpdateBookmark(b.id, title)
+    if (ok) {
+      setEditingId(null)
+      setEditTitle('')
+    }
+  }
+
+  const handleImport = async () => {
+    if (importing) return
+    setImporting(true)
+    try {
+      await onImport()
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
+    <div
+      className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('libraryTitle')}
+        data-testid="dock-library-modal"
+        className="flex max-h-[78vh] w-[min(760px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              size="2xs"
+              variant={tab === 'bookmarks' ? 'secondary' : 'ghost'}
+              onClick={() => setTab('bookmarks')}
+              className="gap-1"
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+              {t('libraryBookmarks')}
+              <span className="text-[10px] text-muted-foreground">{data.bookmarks.length}</span>
+            </Button>
+            <Button
+              type="button"
+              size="2xs"
+              variant={tab === 'history' ? 'secondary' : 'ghost'}
+              onClick={() => setTab('history')}
+              className="gap-1"
+            >
+              <History className="h-3.5 w-3.5" />
+              {t('libraryHistory')}
+              <span className="text-[10px] text-muted-foreground">{data.history.length}</span>
+            </Button>
+          </div>
+          <Button
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={t('libraryClose')}
+            onClick={onClose}
+          >
+            <X />
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-2 border-b border-line-container px-4 py-2">
+          <SearchInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('librarySearchPlaceholder')}
+            aria-label={t('librarySearchPlaceholder')}
+            wrapperClassName="min-w-0 flex-1"
+          />
+          {tab === 'history' && data.history.length > 0 && (
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              onClick={onClearHistory}
+              className="shrink-0 gap-1"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {t('clearHistory')}
+            </Button>
+          )}
+        </div>
+
+        <div className="hover-scroll min-h-0 flex-1 overflow-y-auto p-2">
+          {tab === 'bookmarks' ? (
+            <div className="space-y-0.5">
+              <div className="mb-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-muted/40 p-2">
+                <Input
+                  type="text"
+                  value={newUrl}
+                  onChange={(e) => setNewUrl(e.target.value)}
+                  placeholder={t('libraryAddUrlPlaceholder')}
+                  aria-label={t('libraryAddUrlPlaceholder')}
+                  className="h-7 min-w-[12rem] flex-1 text-xs"
+                />
+                <Input
+                  type="text"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder={t('libraryAddTitlePlaceholder')}
+                  aria-label={t('libraryAddTitlePlaceholder')}
+                  className="h-7 w-40 text-xs"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void handleAdd()
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="2xs"
+                  variant="tertiary"
+                  disabled={!newUrl.trim()}
+                  onClick={() => void handleAdd()}
+                >
+                  {t('libraryAddBookmark')}
+                </Button>
+                {currentUrl && (
+                  <Button
+                    type="button"
+                    size="2xs"
+                    variant="tertiary"
+                    onClick={() => {
+                      setNewUrl(currentUrl)
+                      setNewTitle(currentTitle)
+                    }}
+                  >
+                    {t('libraryUseCurrentPage')}
+                  </Button>
+                )}
+              </div>
+              {bookmarks.length === 0 ? (
+                <div className="px-2 py-8 text-center text-xs text-muted-foreground">
+                  {data.bookmarks.length === 0 ? t('libraryEmptyBookmarks') : t('libraryNoMatches')}
+                </div>
+              ) : (
+                bookmarks.map((b) => (
+                  <div
+                    key={b.id}
+                    className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/50"
+                  >
+                    <div className="min-w-0 flex-1">
+                      {editingId === b.id ? (
+                        <div className="flex items-center gap-1">
+                          <Input
+                            type="text"
+                            value={editTitle}
+                            autoFocus
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') void handleSaveEdit(b)
+                              if (e.key === 'Escape') setEditingId(null)
+                            }}
+                            className="h-7 min-w-0 flex-1 text-xs"
+                          />
+                          <Button
+                            type="button"
+                            size="icon-2xs"
+                            variant="icon-muted"
+                            aria-label={t('librarySaveTitle')}
+                            onClick={() => void handleSaveEdit(b)}
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon-2xs"
+                            variant="icon-muted"
+                            aria-label={t('libraryCancelEdit')}
+                            onClick={() => setEditingId(null)}
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <>
+                          <Tooltip content={b.title || b.url}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onOpen(b.url)
+                                onClose()
+                              }}
+                              className="block w-full truncate text-left text-xs text-foreground hover:underline"
+                            >
+                              {b.title || b.url}
+                            </button>
+                          </Tooltip>
+                          <div className="truncate text-[10px] text-muted-foreground">{b.url}</div>
+                        </>
+                      )}
+                    </div>
+                    {editingId !== b.id && (
+                      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                        <span className="mr-1 text-[10px] tabular-nums text-muted-foreground">
+                          {formatTime(b.createdAt)}
+                        </span>
+                        <Button
+                          type="button"
+                          size="icon-2xs"
+                          variant="icon-muted"
+                          aria-label={t('libraryRename')}
+                          onClick={() => {
+                            setEditingId(b.id)
+                            setEditTitle(b.title)
+                          }}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-2xs"
+                          variant="icon-muted"
+                          aria-label={t('libraryDelete')}
+                          onClick={() => onDeleteBookmark(b.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          ) : history.length === 0 ? (
+            <div className="px-2 py-8 text-center text-xs text-muted-foreground">
+              {data.history.length === 0 ? t('emptyHistory') : t('libraryNoMatches')}
+            </div>
+          ) : (
+            <div className="space-y-0.5">
+              {history.map((h) => (
+                <div
+                  key={h.url}
+                  className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/50"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpen(h.url)
+                      onClose()
+                    }}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <div className="truncate text-xs text-foreground hover:underline">
+                      {h.title || h.url}
+                    </div>
+                    <div className="truncate text-[10px] text-muted-foreground">{h.url}</div>
+                  </button>
+                  <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                    {formatTime(h.visitedAt)}
+                  </span>
+                  <Button
+                    type="button"
+                    size="icon-2xs"
+                    variant="icon-muted"
+                    aria-label={t('libraryDelete')}
+                    className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    onClick={() => onDeleteHistory(h.url)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-t border-line-container px-4 py-2.5">
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              className="gap-1"
+              onClick={() => void handleImport()}
+              disabled={importing}
+            >
+              <DownloadCloud className="h-3.5 w-3.5" />
+              {importing ? t('libraryImporting') : t('libraryImport')}
+            </Button>
+            <span className="text-[10px] text-muted-foreground">{t('libraryImportHint')}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            {currentUrl && (
+              <Button
+                type="button"
+                size="2xs"
+                variant="tertiary"
+                className="gap-1"
+                onClick={() => {
+                  onOpen(currentUrl)
+                  onClose()
+                }}
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {t('libraryOpenCurrent')}
+              </Button>
+            )}
+            <Button type="button" size="2xs" variant="tertiary" onClick={onClose}>
+              {t('libraryClose')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

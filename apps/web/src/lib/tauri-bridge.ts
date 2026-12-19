@@ -1358,6 +1358,77 @@ export function revealDockedBrowserDownload(path: string): Promise<string | null
   return invokeDockAction('embedded_browser_dock_reveal_download', { path })
 }
 
+/** 下载另存为：复制到用户选择的新路径，成功返回 null，失败返回错误文案。 */
+export async function saveDockedBrowserDownloadAs(
+  source: string,
+  target: string,
+): Promise<string | null> {
+  if (!isTauri()) return '仅桌面端支持下载另存为'
+  try {
+    await invokeDockIpc<string>('embedded_browser_dock_save_file_as', { source, target })
+    return null
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return err.message
+  }
+}
+
+/** 把 base64 数据写到本地文件（页面截图落盘）。 */
+export async function saveDockedBrowserBase64(
+  path: string,
+  dataBase64: string,
+): Promise<string | null> {
+  if (!isTauri()) return '仅桌面端支持保存图片'
+  try {
+    await invokeDockIpc<string>('embedded_browser_dock_save_base64', { path, dataBase64 })
+    return null
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return err.message
+  }
+}
+
+/** 读取当前页渲染后的 HTML 源码；失败返回 null。 */
+export async function getDockedBrowserPageSource(): Promise<string | null> {
+  if (!isTauri()) return null
+  try {
+    return await invokeDockIpc<string>('embedded_browser_dock_page_source')
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    console.warn('[embedded-browser] page source failed:', err.code, err.message)
+    return null
+  }
+}
+
+/** 把当前页 HTML 保存到指定路径。 */
+export function saveDockedBrowserPage(path: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_save_page', { path })
+}
+
+/** 切换当前页阅读模式；返回切换后的开关状态。 */
+export async function dockedBrowserReaderMode(): Promise<{
+  ok: boolean
+  on: boolean
+  error?: string
+}> {
+  if (!isTauri()) return { ok: false, on: false, error: '仅桌面端支持阅读模式' }
+  try {
+    const on = await invokeDockIpc<boolean>('embedded_browser_dock_reader_mode')
+    return { ok: true, on: Boolean(on) }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { ok: false, on: false, error: err.message }
+  }
+}
+
+/** 单个标签状态操作：静音 / 固定。 */
+export function dockedBrowserTabAction(
+  id: number,
+  action: 'mute' | 'unmute' | 'toggle-mute' | 'pin' | 'unpin' | 'toggle-pin',
+): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_tab_action', { id, action })
+}
+
 /** 打开系统打印预览（含“另存为 PDF”）。 */
 export function dockedBrowserPrint(): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_print')
@@ -1532,6 +1603,9 @@ export interface DockedBrowserTab {
   url: string
   title: string
   active: boolean
+  favicon?: string
+  muted?: boolean
+  pinned?: boolean
 }
 
 /** 新建停靠标签页(不传 url 则开主页)。 */
@@ -1615,6 +1689,35 @@ export async function onDockedBrowserPermission(
   }
 }
 
+export interface DockPermissionRequest {
+  id: string
+  origin: string
+  kind: string
+}
+
+/** 监听页面主动发起的权限请求（用户尚未选择过该站点此权限）。 */
+export async function onDockedBrowserPermissionRequest(
+  handler: (payload: DockPermissionRequest) => void,
+): Promise<() => void> {
+  if (!isTauri()) return () => {}
+  try {
+    const { listen } = await import('@tauri-apps/api/event')
+    return await listen<DockPermissionRequest>('embedded-browser://dock-permission-request', (e) =>
+      handler(e.payload),
+    )
+  } catch {
+    return () => {}
+  }
+}
+
+/** 对权限请求条上的选择作答：仅本次允许 / 始终允许 / 拒绝。 */
+export function decideDockedBrowserPermission(
+  id: string,
+  decision: 'allow-once' | 'always' | 'deny',
+): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_permission_decide', { id, decision })
+}
+
 /** 收藏 / 历史快照(与独立窗口**共用**同一份 Rust 存储)。 */
 export interface DockedBrowserStore {
   favorites: Array<{ url: string; title: string }>
@@ -1667,6 +1770,178 @@ export async function dockedBrowserHistoryClear(): Promise<DockedBrowserStore | 
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     console.warn('[embedded-browser] history clear failed:', err.code, err.message)
     return null
+  }
+}
+
+// ================== 完整书签 / 历史(与 Chrome/Edge 导入共用一份存储) ==================
+
+export interface DockBookmark {
+  id: string
+  url: string
+  title: string
+  createdAt: number
+}
+
+export interface DockHistoryEntry {
+  url: string
+  title: string
+  visitedAt: number
+}
+
+export interface DockBrowserData {
+  bookmarks: DockBookmark[]
+  history: DockHistoryEntry[]
+}
+
+export interface DockImportSummary {
+  imported: number
+  skipped: number
+  total: number
+  sources: string[]
+}
+
+export async function getDockedBrowserBookmarks(): Promise<DockBrowserData> {
+  if (!isTauri()) return { bookmarks: [], history: [] }
+  try {
+    const r = await invokeDockIpc<Partial<DockBrowserData>>('embedded_browser_data')
+    return { bookmarks: r?.bookmarks ?? [], history: r?.history ?? [] }
+  } catch {
+    return { bookmarks: [], history: [] }
+  }
+}
+
+export async function addDockedBrowserBookmark(
+  url: string,
+  title?: string,
+): Promise<{ bookmark?: DockBookmark; error?: string }> {
+  if (!isTauri()) return { error: '仅桌面端支持书签管理' }
+  try {
+    const bookmark = await invokeDockIpc<DockBookmark>('embedded_browser_add_bookmark', {
+      url,
+      title: title ?? null,
+    })
+    return { bookmark }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { error: err.message }
+  }
+}
+
+export async function updateDockedBrowserBookmark(
+  id: string,
+  title: string,
+  url?: string,
+): Promise<{ bookmark?: DockBookmark; error?: string }> {
+  if (!isTauri()) return { error: '仅桌面端支持书签管理' }
+  try {
+    const bookmark = await invokeDockIpc<DockBookmark>('embedded_browser_update_bookmark', {
+      id,
+      title,
+      url: url ?? null,
+    })
+    return { bookmark }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { error: err.message }
+  }
+}
+
+export async function deleteDockedBrowserBookmark(id: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_delete_bookmark', { id })
+}
+
+export async function deleteDockedBrowserHistory(url: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_delete_history', { url })
+}
+
+export async function clearDockedBrowserBookmarksHistory(): Promise<string | null> {
+  return invokeDockAction('embedded_browser_clear_history')
+}
+
+export async function importDockedBrowserSystemBookmarks(): Promise<{
+  summary?: DockImportSummary
+  error?: string
+}> {
+  if (!isTauri()) return { error: '仅桌面端支持导入系统书签' }
+  try {
+    const summary = await invokeDockIpc<DockImportSummary>(
+      'embedded_browser_import_system_bookmarks',
+    )
+    return { summary }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { error: err.message }
+  }
+}
+
+/** 浏览器设置（主页 / 搜索引擎 / 下载目录 / 标签与休眠上限）。 */
+export interface BrowserSettings {
+  maxDockTabs: number
+  maxTabs: number
+  idleDiscardSecs: number
+  homePage: string
+  searchEngine: string
+  downloadDir: string
+}
+
+export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
+  maxDockTabs: 6,
+  maxTabs: 12,
+  idleDiscardSecs: 900,
+  homePage: 'https://aizhs.top/',
+  searchEngine: 'bing',
+  downloadDir: '',
+}
+
+interface RawBrowserSettings {
+  max_dock_tabs?: number
+  max_tabs?: number
+  idle_discard_secs?: number
+  home_page?: string
+  search_engine?: string
+  download_dir?: string
+}
+
+function normalizeBrowserSettings(raw: RawBrowserSettings | null | undefined): BrowserSettings {
+  return {
+    maxDockTabs: raw?.max_dock_tabs ?? DEFAULT_BROWSER_SETTINGS.maxDockTabs,
+    maxTabs: raw?.max_tabs ?? DEFAULT_BROWSER_SETTINGS.maxTabs,
+    idleDiscardSecs: raw?.idle_discard_secs ?? DEFAULT_BROWSER_SETTINGS.idleDiscardSecs,
+    homePage: raw?.home_page ?? DEFAULT_BROWSER_SETTINGS.homePage,
+    searchEngine: raw?.search_engine ?? DEFAULT_BROWSER_SETTINGS.searchEngine,
+    downloadDir: raw?.download_dir ?? DEFAULT_BROWSER_SETTINGS.downloadDir,
+  }
+}
+
+export async function getBrowserSettings(): Promise<BrowserSettings> {
+  if (!isTauri()) return DEFAULT_BROWSER_SETTINGS
+  try {
+    const raw = await invokeDockIpc<RawBrowserSettings>('get_browser_settings')
+    return normalizeBrowserSettings(raw)
+  } catch {
+    return DEFAULT_BROWSER_SETTINGS
+  }
+}
+
+export async function setBrowserSettings(
+  patch: Partial<BrowserSettings>,
+): Promise<{ settings?: BrowserSettings; error?: string }> {
+  if (!isTauri()) return { error: '仅桌面端支持浏览器设置' }
+  const rawPatch: RawBrowserSettings = {}
+  if (patch.maxDockTabs !== undefined) rawPatch.max_dock_tabs = patch.maxDockTabs
+  if (patch.maxTabs !== undefined) rawPatch.max_tabs = patch.maxTabs
+  if (patch.idleDiscardSecs !== undefined) rawPatch.idle_discard_secs = patch.idleDiscardSecs
+  if (patch.homePage !== undefined) rawPatch.home_page = patch.homePage
+  if (patch.searchEngine !== undefined) rawPatch.search_engine = patch.searchEngine
+  if (patch.downloadDir !== undefined) rawPatch.download_dir = patch.downloadDir
+  try {
+    const raw = await invokeDockIpc<RawBrowserSettings>('set_browser_settings', {
+      patch: rawPatch,
+    })
+    return { settings: normalizeBrowserSettings(raw) }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { error: err.message }
   }
 }
 

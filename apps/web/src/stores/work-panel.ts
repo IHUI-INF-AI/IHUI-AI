@@ -78,11 +78,40 @@ function isSafeUrl(href: string): boolean {
   return /^(https?:|mailto:|\/|#)/.test(href)
 }
 
-/** 规范化 URL:无协议补 https://,搜索词转搜索引擎 */
-export function normalizeUrl(input: string): string {
+/** 地址栏可切换的搜索引擎(与 Rust browser_settings::SEARCH_ENGINES 同源)。 */
+export type SearchEngineId = 'bing' | 'baidu' | 'google' | 'sogou' | 'duckduckgo'
+
+export const SEARCH_ENGINE_OPTIONS: ReadonlyArray<{
+  id: SearchEngineId
+  label: string
+  template: string
+}> = [
+  { id: 'bing', label: 'Bing', template: 'https://www.bing.com/search?q=%s' },
+  { id: 'baidu', label: '百度', template: 'https://www.baidu.com/s?wd=%s' },
+  { id: 'google', label: 'Google', template: 'https://www.google.com/search?q=%s' },
+  { id: 'sogou', label: '搜狗', template: 'https://www.sogou.com/web?query=%s' },
+  { id: 'duckduckgo', label: 'DuckDuckGo', template: 'https://duckduckgo.com/?q=%s' },
+]
+
+/** 按搜索引擎 id 拼搜索地址；未知 id 回落到 Bing。 */
+export function searchEngineUrl(query: string, engine: string = 'bing'): string {
+  const chosen = SEARCH_ENGINE_OPTIONS.find((item) => item.id === engine) ?? {
+    id: 'bing' as const,
+    label: 'Bing',
+    template: 'https://www.bing.com/search?q=%s',
+  }
+  return chosen.template.replace('%s', encodeURIComponent(query))
+}
+
+/** 规范化 URL:无协议补 https://,搜索词转所选搜索引擎(默认 Bing)。 */
+export function normalizeUrl(input: string, engine: string = 'bing'): string {
   const trimmed = input.trim()
   if (!trimmed) return ''
-  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  if (/^(https?|about):\/\//i.test(trimmed) || trimmed === 'about:blank') return trimmed
+  if (/^search:/i.test(trimmed)) {
+    const keyword = trimmed.slice(7).trim()
+    return keyword ? searchEngineUrl(keyword, engine) : ''
+  }
   if (trimmed.startsWith('/')) return trimmed
   // 本机地址在真实浏览器里算 URL，不是搜索词；端口和 IPv6 都要认。
   if (/^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d+)?(?:[/?#]|$)/i.test(trimmed)) {
@@ -91,7 +120,7 @@ export function normalizeUrl(input: string): string {
   if (/^[\w-]+(\.[\w-]+)+/.test(trimmed) && !/\s/.test(trimmed)) {
     return `https://${trimmed}`
   }
-  return `https://www.bing.com/search?q=${encodeURIComponent(trimmed)}`
+  return searchEngineUrl(trimmed, engine)
 }
 
 /**
@@ -335,6 +364,8 @@ interface WorkPanelState {
    * 铺在 Tab 内容区上(docked 模式)。非桌面端调用无效 —— 调用方自己判定运行环境。
    */
   openDockedTab: (url: string, title?: string) => string
+  /** 同步停靠标签的当前落点与标题（不改面板开合，也不抢当前工作区标签）。 */
+  syncDockedTab: (url: string, title?: string) => void
   /** 关闭 Tab */
   closeTab: (tabId: string) => void
   /** 切换激活 Tab */
@@ -426,15 +457,19 @@ export const useWorkPanelStore = create<WorkPanelState>()(
       openDockedTab: (url, title) => {
         const { tabs } = get()
         const existing = tabs.find((t) => t.state.mode === 'docked')
+        const nextTitle = title ?? existing?.title ?? existing?.state.title ?? url
         const tab: WorkPanelTab = existing
           ? {
               ...existing,
               url,
-              title: title ?? existing.title,
+              title: nextTitle,
               updatedAt: Date.now(),
-              state: { status: 'loaded', url, mode: 'docked', title },
+              state: { status: 'loaded', url, mode: 'docked', title: nextTitle },
             }
-          : { ...createTab(url, title), state: { status: 'loaded', url, mode: 'docked' } }
+          : {
+              ...createTab(url, nextTitle),
+              state: { status: 'loaded', url, mode: 'docked', title: nextTitle },
+            }
         const nextTabs = [...tabs.filter((t) => t.state.mode !== 'docked'), tab].slice(-MAX_TABS)
         set({
           open: true,
@@ -443,6 +478,33 @@ export const useWorkPanelStore = create<WorkPanelState>()(
           addressInput: url,
         })
         return tab.id
+      },
+      syncDockedTab: (url, title) => {
+        const { tabs } = get()
+        const existing = tabs.find((t) => t.state.mode === 'docked')
+        if (!existing) return
+        const nextTitle = title ?? existing.state.title ?? existing.title
+        if (
+          existing.url === url &&
+          existing.state.url === url &&
+          existing.state.title === nextTitle &&
+          existing.title === nextTitle
+        ) {
+          return
+        }
+        set({
+          tabs: tabs.map((t) =>
+            t.id === existing.id
+              ? {
+                  ...t,
+                  url,
+                  title: nextTitle,
+                  updatedAt: Date.now(),
+                  state: { ...t.state, status: 'loaded', url, mode: 'docked', title: nextTitle },
+                }
+              : t,
+          ),
+        })
       },
       closePanel: () => set({ open: false }),
       toggle: () => set((s) => ({ open: !s.open })),
