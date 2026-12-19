@@ -5,6 +5,7 @@
 'use client'
 
 import { bizTodayKey } from '@/lib/biz-day'
+import { windowPercent } from '@/lib/window-percent'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -28,7 +29,6 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 import { cn } from '@/lib/utils'
 import { formatQuotaTokens as formatTokens } from '@/lib/number-format'
@@ -61,11 +61,6 @@ interface DashboardUsage {
     upstreamCostCents: number
     platformFeeCents: number
   }
-}
-
-function windowPercent(used: number, limit: number): number {
-  if (!Number.isFinite(limit) || limit <= 0) return 0
-  return clampPercent(Math.round((used / limit) * 100))
 }
 
 export default function DeveloperHomePageClient() {
