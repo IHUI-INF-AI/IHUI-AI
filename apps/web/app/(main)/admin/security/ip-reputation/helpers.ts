@@ -9,6 +9,8 @@ import {
 } from '@ihui/api-client'
 import type { IpReputation, BlockIpRequest, BlockIpResponse, UnblockIpResponse } from './types'
 
+export { riskScoreClass as scoreClass } from '../security-shared'
+
 export async function fetchIpReputation(ip: string): Promise<IpReputation> {
   const res = await getIpReputation(ip)
   if (!res.success) throw new Error(res.error)
@@ -25,13 +27,6 @@ export async function unblockIp(ip: string): Promise<UnblockIpResponse> {
   const res = await unblockIpRequest(ip)
   if (!res.success) throw new Error(res.error)
   return res.data
-}
-
-export function scoreClass(score: number): string {
-  if (score >= 80) return 'text-red-600'
-  if (score >= 50) return 'text-orange-600'
-  if (score >= 20) return 'text-yellow-600'
-  return 'text-green-600'
 }
 
 export function scoreLabel(score: number): string {

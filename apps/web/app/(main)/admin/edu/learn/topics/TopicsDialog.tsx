@@ -25,15 +25,9 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { selectClass, textareaClass } from '@/lib/edu'
+import { splitIds } from '@/lib/split-ids'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import type { TForm, Topic } from './types'
-
-function splitIds(v: string): string[] {
-  return v
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-}
 
 interface Props {
   open: boolean

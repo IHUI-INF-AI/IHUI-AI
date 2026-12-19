@@ -21,6 +21,9 @@ export function bizDayKey(d: Date): string {
 /** 今天(业务时区)的日期键 */
 export const bizTodayKey = (): string => bizDayKey(new Date())
 
+/** 今天(业务时区)的月份键 YYYY-MM */
+export const bizThisMonthKey = (): string => bizTodayKey().slice(0, 7)
+
 /** 业务时区下 n 天前的日期键(n=0 即今天) */
 export function bizDaysAgoKey(n: number): string {
   return bizDayKey(new Date(Date.now() - n * 86400_000))

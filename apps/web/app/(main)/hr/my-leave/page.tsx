@@ -17,6 +17,7 @@ import { CalendarDays, ChevronDown, Loader2, Send } from 'lucide-react'
 
 import { Card, CardContent, Button, Textarea, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
+import { bizTodayKey } from '@/lib/biz-day'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { HrSelfLinkPanel } from '@/components/hr/hr-self-link-panel'
@@ -104,11 +105,6 @@ function LeaveApproval({ leaveId }: { leaveId: string }) {
   )
 }
 
-/** 上海时区的今天(YYYY-MM-DD)。 */
-function bizToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
-}
-
 /** 请假天数(含首尾;UTC 解析避免时区少算一天)。 */
 function daysBetween(start: string, end: string): number {
   if (!start || !end) return 0
@@ -124,7 +120,7 @@ export default function MyLeavePage() {
   const { allow } = useAuthGate()
   const qc = useQueryClient()
 
-  const today = bizToday()
+  const today = bizTodayKey()
   const [leaveType, setLeaveType] = React.useState('')
   const [startDate, setStartDate] = React.useState(today)
   const [endDate, setEndDate] = React.useState(today)

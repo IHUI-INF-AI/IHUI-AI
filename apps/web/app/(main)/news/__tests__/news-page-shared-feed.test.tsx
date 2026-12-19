@@ -42,6 +42,10 @@ interface ListProps {
   onRetry?: () => void
   readIds?: string[]
   onItemOpen?: (id: string) => void
+  favoriteIds?: readonly string[]
+  onToggleFavorite?: (id: string) => void
+  emptyTitle?: string
+  emptyDescription?: string
 }
 interface Option {
   id: string

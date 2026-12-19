@@ -33,6 +33,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { FeaturePageShell } from '@/components/layout'
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
+import { bizThisMonthKey, bizTodayKey } from '@/lib/biz-day'
 import { Badge, Card, btnGhost, field } from '../hr-lifecycle/ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { UnitWorkbench } from '@/components/social-insurance/unit-workbench'
@@ -120,12 +121,11 @@ const STATUS_LABEL: Record<PayStatus, string> = {
 }
 
 function thisMonth(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  return bizThisMonthKey()
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10)
+  return bizTodayKey()
 }
 
 function moneyText(v: string | null | undefined): string {

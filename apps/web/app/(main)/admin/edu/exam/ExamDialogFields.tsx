@@ -4,6 +4,7 @@
 
 'use client'
 import { selectClass, textareaClass } from '@/lib/edu'
+import { splitIds } from '@/lib/split-ids'
 import {
   Input,
   Label,
@@ -21,13 +22,6 @@ import type { PaperForm } from './types'
 interface Props {
   form: PaperForm
   onFormChange: (patch: Partial<PaperForm>) => void
-}
-
-function splitIds(v: string): string[] {
-  return v
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
 }
 
 export function ExamDialogFields({ form, onFormChange }: Props) {

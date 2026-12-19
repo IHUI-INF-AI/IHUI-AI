@@ -38,6 +38,28 @@ export function formatMetaTime(value?: string, locale = 'zh-CN'): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale, { hour12: false })
 }
 
+/** 审计/巡检时间字段：空值显示 —，非法时间原样回显。 */
+export function formatGenUiTime(value: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('zh-CN', { hour12: false })
+}
+
+/** 巡检间隔：按分钟/秒/毫秒选择最易读的整数单位。 */
+export function formatGenUiInterval(ms: number): string {
+  if (ms <= 0) return '未启用'
+  if (ms % 60_000 === 0) return `${ms / 60_000} 分钟`
+  if (ms % 1_000 === 0) return `${ms / 1_000} 秒`
+  return `${ms} 毫秒`
+}
+
+/** 巡检耗时：1 秒内显示毫秒，否则保留一位小数的秒。 */
+export function formatGenUiDuration(ms: number): string {
+  if (ms < 1_000) return `${Math.max(1, Math.round(ms))}ms`
+  return `${(ms / 1_000).toFixed(1)}s`
+}
+
 export const TEXTAREA_CLASS =
   'h-[440px] w-full resize-y rounded-md border border-line-container bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 

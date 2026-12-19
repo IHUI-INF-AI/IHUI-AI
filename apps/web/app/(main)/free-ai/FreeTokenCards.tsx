@@ -24,6 +24,7 @@ import { listFreeTokenCards, type FreeTokenCard, type FreeTokenCardLevel } from 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { formatYuanFromCents as fmtYuan } from './format'
 
 /** 等级 → 卡面样式（纸卡最素，闪卡紫金双环）。 */
 const LEVEL_CARD: Record<FreeTokenCardLevel, string> = {
@@ -46,12 +47,6 @@ const LEVEL_TEXT: Record<FreeTokenCardLevel, string> = {
   blue: 'text-sky-300',
   gold: 'text-amber-300',
   rainbow: 'text-fuchsia-300',
-}
-
-function fmtYuan(cents: number): string {
-  const yuan = cents / 100
-  if (Number.isInteger(yuan)) return String(yuan)
-  return yuan.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
 }
 
 function levelKey(level: FreeTokenCardLevel): string {
