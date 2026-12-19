@@ -29,23 +29,19 @@
  * 若项目在 Expo 侧开启了推送访问控制，则配 EXPO_ACCESS_TOKEN（可选）。
  */
 
+import { fetchWithTimeout as fetchWithTimeoutBase } from '../utils/fetch-with-timeout.js'
+
+function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = 15_000,
+): Promise<Response> {
+  return fetchWithTimeoutBase(url, options, timeoutMs)
+}
 import { env } from 'node:process'
 import { createHash, randomUUID, sign, constants } from 'node:crypto'
 
 /** P1 修复:fetch 加 AbortController 超时,防止网络异常时请求挂起耗尽连接池 */
-async function fetchWithTimeout(
-  url: string,
-  options: RequestInit = {},
-  timeoutMs = 15000,
-): Promise<Response> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try {
-    return await fetch(url, { ...options, signal: controller.signal })
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 // =============================================================================
 // 类型定义

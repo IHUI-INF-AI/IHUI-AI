@@ -13,6 +13,15 @@
  * - JWTOAuthApp: JWT 授权 (服务端直接签发, 最常用)
  */
 
+import { fetchWithTimeout as fetchWithTimeoutBase } from '../utils/fetch-with-timeout.js'
+
+function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = 10_000,
+): Promise<Response> {
+  return fetchWithTimeoutBase(url, options, timeoutMs)
+}
 import { env } from 'node:process'
 import { createHash, randomBytes } from 'node:crypto'
 import { getAgentAccessToken, getPrivateKey } from './agent-auth-utils.js'
@@ -20,21 +29,7 @@ import { UPSTREAM_API_BASE } from '../lib/upstream-config.js'
 
 const DEFAULT_TTL = 86399
 
-
 /** P1 修复:fetch 加 AbortController 超时,防止网络异常时请求挂起耗尽连接池 */
-async function fetchWithTimeout(
-  url: string,
-  options: RequestInit = {},
-  timeoutMs = 10000,
-): Promise<Response> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try {
-    return await fetch(url, { ...options, signal: controller.signal })
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 /** OAuth 令牌结果 */
 export interface OAuthTokenResult {
