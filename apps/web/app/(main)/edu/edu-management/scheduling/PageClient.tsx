@@ -4,6 +4,10 @@
 
 'use client'
 
+import {
+  eduTermListQueryOptions,
+  eduClassListQueryOptions,
+} from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
@@ -24,7 +28,6 @@ import {
 
 import { cn } from '@/lib/utils'
 import {
-  eduClassList,
   eduScheduleChangeAction,
   eduScheduleChangeList,
   eduSchedulingAutoGenerate,
@@ -38,7 +41,6 @@ import {
   eduTeacherScheduleDelete,
   eduTeacherScheduleList,
   eduTeacherScheduleUpdate,
-  eduTermList,
 } from '@ihui/api-client'
 import { TruncatedText } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
@@ -108,12 +110,8 @@ export default function SchedulingPage() {
 
   /* ── Queries ── */
   const { data: termsData } = useQuery({
-    queryKey: ['edu-ai-management', 'term'],
+    ...eduTermListQueryOptions<{ list: Term[] }>(),
     enabled: allow,
-    queryFn: async () => {
-      const r = await eduTermList<{ list: Term[] }>()
-      return unwrapApiResult(r)
-    },
   })
   const terms = React.useMemo(() => termsData?.list ?? [], [termsData])
 
@@ -125,11 +123,8 @@ export default function SchedulingPage() {
   }, [terms, selectedTermId])
 
   const { data: classesData } = useQuery({
-    queryKey: ['edu-ai-management', 'class', selectedTermId],
-    queryFn: async () => {
-      const r = await eduClassList<{ list: EduClass[] }>({ termId: selectedTermId })
-      return unwrapApiResult(r)
-    },
+    ...eduClassListQueryOptions<{ list: EduClass[] }>(selectedTermId),
+
     enabled: !!selectedTermId,
   })
   const classes = React.useMemo(() => classesData?.list ?? [], [classesData])
