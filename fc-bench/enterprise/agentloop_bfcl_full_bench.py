@@ -306,6 +306,7 @@ async def run_case(
         parallel_tool_calls=True,
         enable_checkpoint=False,
         enable_memory=False,
+        enable_post_run_learning=False,
         approval_enabled=False,
         permission_mode="default",
         llm_retry_max=args.llm_retry_max,
@@ -342,6 +343,7 @@ async def run_case(
             )
         turn_truth = truth[turn_index] if turn_index < len(truth) else []
         calls: list[dict[str, Any]] = []
+        effective_calls: list[dict[str, Any]] = []
         error_text = ""
         final_text = ""
         model_mark = len(getattr(llm_state, "models_seen", []) or [])
@@ -352,12 +354,13 @@ async def run_case(
                 loop.run(messages), timeout=args.turn_timeout
             )
             calls = _flatten_calls(result)
+            effective_calls = [call for call in calls if not call.get("skipped")]
             final_text = str(getattr(result, "final_response", "") or "")[:800]
             # 零工具回合重试：BFCL 的当前回合有必须执行的动作时，模型仍可能
             # 只写一段“状态：待执行/未调用工具”的摘要就收尾。这不是能力分，
             # 而是“该动手却只说话”。不点名具体工具，只补一条执行要求并把
             # tool_choice 强制为 required 再跑一次，避免把空回合直接判死。
-            if not calls and turn_truth:
+            if not effective_calls and turn_truth:
                 messages.append(
                     {
                         "role": "user",
@@ -375,6 +378,9 @@ async def run_case(
                         loop.run(messages), timeout=args.turn_timeout
                     )
                     calls = _flatten_calls(result)
+                    effective_calls = [
+                        call for call in calls if not call.get("skipped")
+                    ]
                     final_text = str(
                         getattr(result, "final_response", "") or ""
                     )[:800]
@@ -389,11 +395,16 @@ async def run_case(
         # 2026-12-13:网关断连时 httpx 抛异常被主循环吞掉,回合变成"零调用零文本",
         # 会被当成模型能力失败(第二轮 60 个空回合的真因)。LLM 客户端记下最后
         # 一次上游错误,这里把这类空回合明确标成 infra,不记进模型分。
-        if not calls and not final_text:
+        if not effective_calls and not final_text:
             llm_last_error = str(getattr(llm_state, "last_error", "") or "")
             if llm_last_error:
                 error_text = error_text or llm_last_error
         call_strings = [
+            _call_to_str(str(call.get("name") or ""), call.get("args") or {})
+            for call in effective_calls
+            if call.get("name")
+        ]
+        model_call_strings = [
             _call_to_str(str(call.get("name") or ""), call.get("args") or {})
             for call in calls
             if call.get("name")
@@ -416,6 +427,8 @@ async def run_case(
                 "ok": ok,
                 "calls": calls,
                 "callStrings": call_strings,
+                "modelCallStrings": model_call_strings,
+                "skippedCallCount": len(calls) - len(effective_calls),
                 "truth": turn_truth,
                 "finalText": final_text,
                 "error": error_text,
@@ -428,7 +441,7 @@ async def run_case(
         if not ok:
             stop_reason = str(verdict.get("error_type") or "checker_failed")
             break
-        if any("cancel" in str(call.get("name") or "").lower() for call in calls):
+        if any("cancel" in str(call.get("name") or "").lower() for call in effective_calls):
             messages.append(
                 {
                     "role": "system",

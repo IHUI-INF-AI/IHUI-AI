@@ -984,6 +984,7 @@ async def run_agent_messages(
         parallel_tool_calls=True,
         enable_checkpoint=False,
         enable_memory=False,
+        enable_post_run_learning=False,
         approval_enabled=False,
         permission_mode="default",
         llm_retry_max=1,

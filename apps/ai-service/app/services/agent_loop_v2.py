@@ -248,9 +248,13 @@ from .multi_action_guard import (
     twitter_credentials_from_text,
 )
 from .precondition_repair import (
+    build_auto_list_probe,
     build_path_not_found_nudge,
     build_precondition_nudge,
+    depends_on_cwd_tool,
     error_text_of,
+    format_auto_list_observation,
+    is_directory_navigation_tool,
 )
 from .task_contract import (
     build_contract_nudge,
@@ -3511,6 +3515,10 @@ class AgentLoopV2:
         # 没有提问上行通道,若仍阻塞等 300s 会把整次执行拖死(评测与自动化实测);
         # False 时提问工具立即回结构化"非交互"提示,让模型基于现有信息继续。
         interactive_user: bool = True,
+        # 评测/隔离运行开关(2026-12-20):关掉成功后记忆提炼、GraphRAG/Skill 闭环与
+        # meta_learner 后置自评，避免评测进程继续调用默认辅助模型制造噪声/拖慢退出。
+        # None = 读 env AGENT_POST_RUN_LEARNING_ENABLED(默认 on，生产行为不变)。
+        enable_post_run_learning: bool | None = None,
     ):
         """
         Args:
@@ -4056,6 +4064,13 @@ class AgentLoopV2:
         # enable_memory 仅在 user_id 存在时才真正生效
         self._enable_memory: bool = bool(enable_memory and user_id)
         self._memory_svc: MemoryService | None = memory_svc
+        # 后置学习闭环(记忆提炼 / GraphRAG / Skill 自进化 / meta_learner 自评):
+        # 默认 on；评测与隔离运行传 False 或设 AGENT_POST_RUN_LEARNING_ENABLED=off。
+        self._enable_post_run_learning: bool = (
+            _env_flag("AGENT_POST_RUN_LEARNING_ENABLED", default=True)
+            if enable_post_run_learning is None
+            else bool(enable_post_run_learning)
+        )
 
         # 1-7 团队接力配置(2026-09-03 立)。优先级:构造参数 > env AGENT_TEAM_RELAY_ENABLED
         # (默认 off,向后兼容:off 时默认路径与现状逐零差异)。team_context 显式传入优先,
@@ -9547,7 +9562,7 @@ class AgentLoopV2:
         # 2026-12-16:改为 fire-and-forget —— 记忆提炼是可选后置动作,内部要额外调一次 LLM
         # (默认档 nvidia/nemotron 网关偶发长时间无响应,曾把 013 等用例拖到 3~5 分钟超时)。
         # 与下方 _fire_post_success_closures 同一纪律:不阻塞主链路,不覆盖已生成的 result。
-        if result.success:
+        if result.success and self._enable_post_run_learning:
             self._fire_closure_task(self._persist_memory_insights(messages))
             # W1(2026-09):v1 特性闭环移植(对标 agent_loop.py L422-466 完成后出口)。
             # GraphRAG / memory consolidate / Skill 自进化评估,全部 fire-and-forget
@@ -9555,7 +9570,7 @@ class AgentLoopV2:
             self._fire_post_success_closures(messages)
         # L4 自进化:后置自评 fire-and-forget(成功/失败都触发,不阻塞主链路)
         # paused/cancelled 状态不触发(用户主动操作,非真实失败,无可学习信号)
-        if result.stop_reason in {
+        if self._enable_post_run_learning and result.stop_reason in {
             TurnStopReason.COMPLETED,
             TurnStopReason.ERROR,
             TurnStopReason.MAX_ITERATIONS,
@@ -10482,6 +10497,9 @@ class AgentLoopV2:
             return
         try:
             if not is_readonly_tool(name):
+                return
+            # 依赖当前目录的相对路径只读工具不提前抢跑：同批前序 cd 可能失败/改变目录。
+            if depends_on_cwd_tool(name, args):
                 return
             if self._approval_enabled and self._is_high_risk_tool_instance(name):
                 return
@@ -12714,23 +12732,30 @@ class AgentLoopV2:
                         messages.append({"role": "user", "content": _pc_note})
                 except Exception as _pc_err:  # noqa: BLE001 - 提示失败不阻塞主链路
                     logger.warning("前置条件修复提示注入失败(跳过): %s", _pc_err)
-                # 2026-12-20 路径不存在纠偏提示:模型把目录名拼错被工具拒绝后,
-                # 常直接新建近名目录把错别字固化(Trae base_2 实测);先提醒列目录
-                # 核对准确名称,不自动改参数、不拦截原调用。
+                # 2026-12-20 路径不存在纠偏:优先由程序侧自动执行一次只读列目录，
+                # 把真实目录列表直接回灌给模型；自动探测不可用时再退回提示护栏。
                 try:
-                    _pn_failed = [
-                        (tr.name, error_text_of(tr.result) or str(tr.error or ""))
-                        for tr in tool_results
-                        if not self._tool_result_succeeded(tr)
-                    ]
-                    _pn_note, _pn_keys = build_path_not_found_nudge(
-                        _pn_failed,
-                        self._tools,
-                        already=self._path_not_found_nudged,
+                    _pn_auto_note, _pn_auto_key = await self._auto_probe_path_listing(
+                        tool_calls, tool_results
                     )
-                    if _pn_note:
-                        self._path_not_found_nudged.update(_pn_keys)
-                        messages.append({"role": "user", "content": _pn_note})
+                    if _pn_auto_note:
+                        if _pn_auto_key is not None:
+                            self._path_not_found_nudged.add(_pn_auto_key)
+                        messages.append({"role": "user", "content": _pn_auto_note})
+                    else:
+                        _pn_failed = [
+                            (tr.name, error_text_of(tr.result) or str(tr.error or ""))
+                            for tr in tool_results
+                            if not self._tool_result_succeeded(tr)
+                        ]
+                        _pn_note, _pn_keys = build_path_not_found_nudge(
+                            _pn_failed,
+                            self._tools,
+                            already=self._path_not_found_nudged,
+                        )
+                        if _pn_note:
+                            self._path_not_found_nudged.update(_pn_keys)
+                            messages.append({"role": "user", "content": _pn_note})
                 except Exception as _pn_err:  # noqa: BLE001 - 提示失败不阻塞主链路
                     logger.warning("路径不存在纠偏提示注入失败(跳过): %s", _pn_err)
                 # 2026-12-14 动作覆盖前置提示:只在本回合预算只剩最后 2 轮时介入。
@@ -14308,6 +14333,24 @@ class AgentLoopV2:
             retry_count=retry_count,
         )
 
+    @staticmethod
+    def _skipped_after_failed_nav_result(
+        tc: ToolCall, nav_name: str, nav_error: str
+    ) -> ToolResult:
+        msg = (
+            f"未执行：同批前序目录切换 `{nav_name}` 失败（{str(nav_error or '')[:120]}），"
+            f"为避免在错误目录产生副作用，本次 `{tc.name}` 已跳过；"
+            "请依据随后返回的真实目录结果纠正目录后再重试。"
+        )
+        return ToolResult(
+            tool_call_id=tc.id,
+            name=tc.name,
+            result={"ok": False, "error": msg},
+            error=msg,
+            duration_ms=0.0,
+            error_type="skipped_after_failed_nav",
+        )
+
     async def _gather_tools_readonly_gated(self, tool_calls: list[ToolCall]) -> list[Any]:
         """并行批调度(C01,2026-12-06 起按资源依赖):无冲突的只读可跨过在跑的写开工。
 
@@ -14327,6 +14370,7 @@ class AgentLoopV2:
         """
         slots: list[Any] = [None] * len(tool_calls)
         inflight: list[tuple[int, ToolCall, asyncio.Task[Any]]] = []
+        failed_navs: list[tuple[int, str, str]] = []
 
         from .mcp_server import _get_workspace_roots
         from .tool_scheduler import scheduler_for
@@ -14338,6 +14382,13 @@ class AgentLoopV2:
             workspace_root=_roots[0] if _roots else None,
             limit=5,
         )
+
+        def failed_nav_for(index: int) -> tuple[str, str] | None:
+            tc = tool_calls[index]
+            for nav_idx, nav_name, nav_error in reversed(failed_navs):
+                if index > nav_idx and depends_on_cwd_tool(tc.name, tc.args if isinstance(tc.args, dict) else {}):
+                    return nav_name, nav_error
+            return None
 
         def take_done(done: set[asyncio.Task[Any]]) -> list[tuple[int, Any]]:
             nonlocal inflight
@@ -14352,6 +14403,15 @@ class AgentLoopV2:
                 else:
                     exc = task.exception()
                     slots[idx] = exc if exc is not None else task.result()
+                item = slots[idx]
+                if isinstance(item, ToolResult) and is_directory_navigation_tool(_tc.name):
+                    if not self._tool_result_succeeded(item):
+                        nav_error = error_text_of(item.result) or str(item.error or "")
+                        failed_navs.append(
+                            (idx, _tc.name, nav_error[:200] or "directory change failed")
+                        )
+                    else:
+                        failed_navs[:] = [entry for entry in failed_navs if entry[0] > idx]
                 completed.append((idx, slots[idx]))
             inflight = still
             return completed
@@ -14363,6 +14423,13 @@ class AgentLoopV2:
                 if index is None:
                     break
                 tc = tool_calls[index]
+                failed_nav = failed_nav_for(index)
+                if failed_nav is not None:
+                    nav_name, nav_error = failed_nav
+                    skipped = self._skipped_after_failed_nav_result(tc, nav_name, nav_error)
+                    slots[index] = skipped
+                    await self._emit_tool_result_one(tc, skipped)
+                    continue
                 # 守门 247:原为裸 `asyncio.create_task(...)` 塞进元组后 append,
                 # 持有判据落在那枚局部 `inflight` 列表上(liveness 链级判不了,W2 只报数)。
                 # 改走唯一出口:`spawn` 内部即 asyncio.create_task,起任务的时刻、传参、
@@ -14558,6 +14625,71 @@ class AgentLoopV2:
         except Exception as e:  # noqa: BLE001 - 感知增强失败不阻塞主链路
             logger.warning("感知上下文注入失败(跳过): %s", e)
 
+    async def _auto_probe_path_listing(
+        self, tool_calls: list[ToolCall], tool_results: list[ToolResult]
+    ) -> tuple[str | None, tuple[str, str] | None]:
+        """路径不存在时程序侧自动执行一次只读列目录，把真实结果直接回灌。
+
+        比只催模型“去调 ls”更确定：不依赖模型是否服从提示。只在工具面里存在
+        只读列目录工具、失败回执明确是路径不存在、且同批调用尚未包含该工具时触发；
+        执行失败/参数不安全则返回 None，由原有提示护栏兜底。
+        """
+        if not tool_calls or len(tool_calls) != len(tool_results):
+            return None, None
+        details: list[tuple[str, dict[str, Any], str]] = []
+        for tc, tr in zip(tool_calls, tool_results, strict=False):
+            if self._tool_result_succeeded(tr):
+                continue
+            err = error_text_of(tr.result) or str(tr.error or "")
+            if err:
+                details.append((
+                    tc.name,
+                    tc.args if isinstance(tc.args, dict) else {},
+                    err,
+                ))
+        plan = build_auto_list_probe(
+            details, self._tools, already=self._path_not_found_nudged
+        )
+        if plan is None:
+            return None, None
+        list_tool, args, failed_tool, failed_err, key = plan
+        batch_names = {str(tc.name or "").lower() for tc in tool_calls}
+        if str(list_tool).lower() in batch_names:
+            return None, None
+        td = self._tools.get(list_tool)
+        if td is None:
+            return None, None
+        try:
+            from .tool_schema import validate_tool_arguments
+
+            invalid = validate_tool_arguments(
+                getattr(td, "parameters", {}) or {}, args, tool_name=list_tool
+            )
+            if invalid is not None:
+                return None, None
+        except Exception as exc:  # noqa: BLE001 - 校验异常不停主链
+            logger.debug("路径不存在自动列目录参数校验跳过: %s", exc)
+        try:
+            raw = td.executor(args)
+            if inspect.isawaitable(raw):
+                timeout = min(
+                    float(getattr(self, "tool_timeout", 60.0) or 60.0), 10.0
+                )
+                raw = await asyncio.wait_for(raw, timeout=timeout)
+        except Exception as exc:  # noqa: BLE001 - 自动探测失败回落提示护栏
+            logger.info("路径不存在自动列目录失败(回落提示护栏): tool=%s, err=%s", list_tool, exc)
+            return None, None
+        note = format_auto_list_observation(list_tool, failed_tool, failed_err, raw)
+        if not note:
+            return None, None
+        logger.info(
+            "路径不存在自动列目录已回灌: failed=%s, list=%s, args=%s",
+            failed_tool,
+            list_tool,
+            args,
+        )
+        return note, key
+
     async def _execute_tools(self, tool_calls: list[ToolCall]) -> list[ToolResult]:
         """执行工具调用(并行或串行)。"""
         # 批58(接线):记录本轮模型尝试过的工具调用(对标 codex
@@ -14635,6 +14767,7 @@ class AgentLoopV2:
         else:
             # 串行执行(2026-08-01 P1 修复:变量名改为 serial_results,避免与并行分支的 results 重定义)
             serial_results: list[ToolResult] = []
+            failed_nav: tuple[str, str] | None = None
             try:
                 for idx, tc in enumerate(tool_calls):
                     # AIS-064:串行分支同样包中断器 —— 修前只 `await _execute_single(tc)`,
@@ -14643,12 +14776,25 @@ class AgentLoopV2:
                     # `_LoopInterrupted` 由下方既有 except 接住并做"已完成前序 settle"。
                     # 串行分支同样消费流式预执行结果：已跑完的直接复用，
                     # 没预取的才现场执行。
-                    _prefetched = self._take_prefetched(tc)
-                    result = await self._wait_interruptible(
-                        _prefetched
-                        if _prefetched is not None
-                        else self._execute_single(tc)
-                    )
+                    if failed_nav is not None and depends_on_cwd_tool(
+                        tc.name, tc.args if isinstance(tc.args, dict) else {}
+                    ):
+                        result = self._skipped_after_failed_nav_result(
+                            tc, failed_nav[0], failed_nav[1]
+                        )
+                    else:
+                        _prefetched = self._take_prefetched(tc)
+                        result = await self._wait_interruptible(
+                            _prefetched
+                            if _prefetched is not None
+                            else self._execute_single(tc)
+                        )
+                    if is_directory_navigation_tool(tc.name):
+                        if self._tool_result_succeeded(result):
+                            failed_nav = None
+                        else:
+                            nav_error = error_text_of(result.result) or str(result.error or "")
+                            failed_nav = (tc.name, nav_error[:200] or "directory change failed")
                     result = await self._run_post_tool_hooks(tc, result)
                     serial_results.append(result)
                     self._attach_tool_output_artifact(tc, result)

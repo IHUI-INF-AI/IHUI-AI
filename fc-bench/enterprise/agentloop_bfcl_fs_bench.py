@@ -706,9 +706,11 @@ def _flatten_calls(result: Any) -> list[dict[str, Any]]:
         for index, call in enumerate(tool_calls):
             output: Any = None
             error: Any = None
+            error_type: Any = None
             if index < len(tool_results):
                 output = getattr(tool_results[index], "result", None)
                 error = getattr(tool_results[index], "error", None)
+                error_type = getattr(tool_results[index], "error_type", None)
                 if output is None:
                     output = getattr(tool_results[index], "output", None)
             calls.append(
@@ -717,6 +719,10 @@ def _flatten_calls(result: Any) -> list[dict[str, Any]]:
                     "args": getattr(call, "args", {}) or {},
                     "result": output,
                     "error": error,
+                    "errorType": error_type,
+                    # 运行时确定性护栏跳过的调用不能进入官方判分器重放状态：
+                    # 它没有真实执行，不应在回放世界里产生副作用。
+                    "skipped": error_type == "skipped_after_failed_nav",
                 }
             )
     return calls
@@ -731,6 +737,7 @@ async def run_case(item: dict[str, Any], truth: list[list[str]], llm: Any, args:
         parallel_tool_calls=True,
         enable_checkpoint=False,
         enable_memory=False,
+        enable_post_run_learning=False,
         approval_enabled=False,
         permission_mode="default",
         llm_retry_max=args.llm_retry_max,

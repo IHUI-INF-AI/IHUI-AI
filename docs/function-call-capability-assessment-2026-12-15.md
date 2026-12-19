@@ -1266,3 +1266,28 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   - `fc-bench/enterprise/agentloop_bfcl_full_bench.py` 与 `agentloop_bfcl_agentic_bench.py`：`--base-url auto`（或只给 `--api-key-env` 不给 base）自动解析；`OpenAICompatLLM` 连接瞬断后调用解析器自动切换并重试，无需人工改端口。
   - `apps/ai-service/app/core/account_pool_route.py`：`ACCOUNT_POOL_GATEWAY_BASE=auto` 使用同一解析器；`is_account_pool_base` 认可当前候选集合，避免切换瞬间漏掉账号池请求头。
 - **实测**：共享 CLI 默认输出 `http://127.0.0.1:8805/v1`；把首候选改成不可达端口后自动切换到 `http://127.0.0.1:8802/v1`；全部不可用时退出码 3 并明确报错。回归测试 `tests/test_account_pool_gateway.py tests/test_pending_live_eval.py tests/test_account_pool_route.py` 现读 **40 passed in 29.41s**；`run-ai-eval.ps1` 语法解析 0 错误。
+
+## 13.39 路径不存在自动列目录、同批目录依赖短路、评测噪声门控与空回复重试（2026-12-20）
+
+- **① 路径不存在时程序自动只读列目录并回灌真实结果（不再只催模型调 ls）**：
+  - 起因：Trae `multi_turn_base_2` 中 `cd('document')` 报目录不存在后，模型不列目录反而 `mkdir('document')` 把拼写错误固化；上一轮的提示护栏实测仍 0/5，模型改为停下反复解释要求确认。
+  - 修改 `precondition_repair.py`：抽出 `_pick_list_tool` 复用只读列目录工具评分（排除 mkdir/touch/write/create/delete/remove/edit/move/rename）；新增 `_build_list_probe_args` 按 JSON Schema 只填必填字段（无必填的 `ls` 传 `{}`，必填路径字段传 `"."`）；新增 `build_auto_list_probe` 与 `format_auto_list_observation`（拒绝 `ok:false`/error/空输出，最多 2000 字符，提示依据真实名称继续、不要误建近名路径、不要再次调 ls、不要停下来向用户确认）。
+  - `agent_loop_v2.py` 新增 `_auto_probe_path_listing`：失败回执命中路径不存在类错误时，用 `tool_schema.validate_tool_arguments` 校验后直接调用只读列目录执行器（最多等 10 秒，兼容 awaitable），成功则把真实目录结果作为 user 观察消息回灌并记入去重集合；执行失败/参数不安全才回落原有提示护栏。
+- **② 同批 `cd` 失败后自动跳过后续依赖当前目录的文件调用**：
+  - 实测 `trae-base2-autolist-20261220.json`：自动列目录已让模型改对目录为 `documents`，但首轮模型把 `cd('document')` 与 `touch('TeamNotes.txt')` 放在同一批，`cd` 失败后 `touch` 仍在旧目录（根目录）执行成功，造成根目录多出 `TeamNotes.txt` 的永久状态分叉，官方判分 `instance_state_mismatch`，整题仍 0/5。
+  - `precondition_repair.py` 新增纯判据 `is_directory_navigation_tool`（识别 cd/chdir/change_dir 等）与 `depends_on_cwd_tool`（仅命中文件系统工具族且路径为相对/省略默认当前目录时返回 True；全绝对路径的独立调用与网络/平台工具不受影响）。
+  - `agent_loop_v2.py` 并行调度 `_gather_tools_readonly_gated` 与串行分支统一接入：同批目录切换工具失败后，后续索引更大且依赖当前目录的工具不再真实执行，直接返回 `error_type="skipped_after_failed_nav"` 的合成结果（提示“未执行…请依据随后返回的真实目录结果纠正目录后再重试”）；若同批后续又出现一次成功的 `cd`，则清除此前失败标记，后续绝对/相对调用照常执行。流式预取也跳过依赖当前目录的相对路径只读工具，避免抢跑读到旧目录结果。
+  - 评测回放口径对齐：运行时跳过的调用没有真实执行，不应在官方判分器重放世界里产生副作用。`agentloop_bfcl_fs_bench.py::_flatten_calls` 增加 `errorType`/`skipped` 字段；`agentloop_bfcl_full_bench.py` 仍保留全部模型调用在 `calls` 与 `modelCallStrings` 供审计，但送入官方判分器的 `callStrings` / `decoded` 只含实际执行的有效调用，并记录 `skippedCallCount`。对上一份 `trae-base2-skiptouch-20261220.json` 用官方判分器按有效调用离线复核：首回合返回 `valid: True`。
+- **③ 评测态关闭后置学习，减少默认辅助模型噪声与耗时**：
+  - `AgentLoopV2.__init__` 新增 `enable_post_run_learning: bool | None = None`，显式值优先，否则读 `AGENT_POST_RUN_LEARNING_ENABLED`（生产默认 on）。run 出口成功后的 `_persist_memory_insights`、`_fire_post_success_closures` 与 `meta_learner.evaluate_and_record` 三路均受开关门控。
+  - 四个基准构造（`agentloop_bfcl_full_bench.py`、`agentloop_bfcl_fs_bench.py`、`agentloop_multiturn_bench.py`、`agentloop_bfcl_agentic_bench.py`）全部传 `enable_post_run_learning=False`；`deploy/local-prod/run-ai-eval.ps1` 增加 `AGENT_POST_RUN_LEARNING_ENABLED='false'`。
+- **④ OpenAI 兼容评测客户端对 HTTP 200 空回复有界重试**：`fc-bench/enterprise/agentloop_multiturn_bench.py::OpenAICompatLLM.__call__` 在 200 且 `choices[0].message` 既无 tool_calls 又无 content 时，若 attempts 仍有余量则记 `openai_compat_empty_message` 并按 `1.5s*(attempt+1)` 退避重试；耗尽后保留 `last_error`，让评测侧继续按 infra/未判定处理。非空即清空 `last_error` 并保存解析结果。
+- **⑤ 回归测试与静态检查（现读）**：
+  - `apps/ai-service/tests/test_precondition_repair.py` 新增自动列目录纯函数 4 例、AgentLoop 集成 2 例（自动 ls 成功 + ls 崩溃回落 nudge）、同批短路纯函数 1 例与并行/串行集成各 1 例；连同 `test_post_run_learning_toggle.py` 合并 **20 passed in 199.66s**。
+  - `fc-bench/enterprise/test_openai_compat_empty_retry.py` **2 passed in 1.71s**；`py_compile` 对改动核心与四个基准均通过；`ruff check` 对 `precondition_repair.py`、上述两个新增/改动测试文件 **All checks passed**（`agent_loop_v2.py` 存量超长文件仍有历史 ruff 告警，不在本次改动行）。
+- **⑥ Trae 真实号池复测读数（`trae/Doubao-Seed-2.1-Pro`，--base-url auto 自动选网关，--max-iterations 8，--disable-guidance）**：
+  - 历史基线：`trae-base2-20261220.json` 0/5（cd 拼错后 mkdir 固化错误）。
+  - 自动列目录后：`trae-base2-autolist-20261220.json` 仍 0/5，暴露同批 `cd`+`touch` 状态分叉，触发本轮第 ② 组短路修复。
+  - 短路修复后首次 live：`trae-base2-skiptouch-20261220.json` 报告显示 4 个模型调用含 `touch` 被标记“未执行”，实际运行世界未产生根目录文件；当时判分器仍按原始 4 调用重放，故报告记 0/5；现已按有效执行调用对齐回放口径并离线复核首回合 `valid: True`。
+  - 再用最新代码 live 复跑：`trae-base2-skiptouch2-20261220.json` **turnsPass=3/5 = 60.00%，fullPass=0/1，infraTurns=0，耗时 529.3s**；turn0（cd 目录 + touch）、turn1（echo 写入）、turn2（diff 比对）通过；turn3 失败为 `multi_turn:execution_response_mismatch`——模型采用 `cp TeamNotes -> IdeasArchive` 再 `mv IdeasArchive -> Archived` 的等价替代路径，BFCL 判分器按标准答案 `cp TeamNotes -> Archived / cd Archived / mv TeamNotes -> IdeasArchive` 逐条比对执行回执，模型路径不同但最终状态等价，属模型决策路径偏差而非运行时护栏；turn4 因此未继续执行。**不把 3/5 冒充全量 200 题读数，本轮只验证 base2 单题定向提升与护栏有效性。**
+- **⑦ 本轮仍未闭合的边界（如实记录）**：Trae 供给仍存在高比例 300s 读超时/空回合（本轮首跑曾自动切换到 8802 兜底，第二跑走 8805）；Raccoon 仍 502 积分不足；Agentic web_search 零成本检索源质量与 1000 条办公隐藏集 live 分母仍未取得有效全量读数；上游元数据遗留（Trae 4 个小写模型被定价准入触发器拦截、Minimax 401、Zcode 无项目 api-key、Codex 无启用账号）本轮未改。

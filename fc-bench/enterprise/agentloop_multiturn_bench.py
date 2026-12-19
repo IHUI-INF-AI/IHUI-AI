@@ -833,6 +833,7 @@ class OpenAICompatLLM:
         # 2026-12-09 外部通道稳定性:429/5xx 退避重试 3 次(免费模型上游限流常见)。
         last_error = ""
         response = None
+        parsed_message: dict[str, Any] | None = None
         for attempt in range(self.attempts):
             # 同 OllamaLLM:绕过系统残留代理,否则外部通道全部 ConnectError。
             try:
@@ -864,7 +865,22 @@ class OpenAICompatLLM:
                     continue
                 raise
             if response.status_code == 200:
-                self.last_error = ""
+                choices = response.json().get("choices") or [{}]
+                candidate = (choices[0] or {}).get("message") or {}
+                if not (candidate.get("tool_calls") or []) and not (candidate.get("content") or ""):
+                    # 2026-12-20：200 空包是号池/上游偶发异常，不是模型真的无话可说。
+                    # 先按有界次数重试，避免一次空回合把整题打成 infra；重试耗尽
+                    # 仍为空则保留 last_error，评测侧继续按供给故障判未判定。
+                    empty_error = "openai_compat_empty_message"
+                    if attempt < self.attempts - 1:
+                        last_error = empty_error
+                        self.last_error = empty_error
+                        await asyncio.sleep(1.5 * (attempt + 1))
+                        continue
+                    self.last_error = empty_error
+                else:
+                    self.last_error = ""
+                parsed_message = candidate
                 break
             last_error = f"openai_compat_http_{response.status_code}: {response.text[:200]}"
             self.last_error = last_error
@@ -881,10 +897,9 @@ class OpenAICompatLLM:
                 await asyncio.sleep(3 * (attempt + 1))
                 continue
             raise RuntimeError(last_error)
-        if response is None or response.status_code != 200:
+        if response is None or response.status_code != 200 or parsed_message is None:
             raise RuntimeError(last_error or "openai_compat_no_response")
-        choices = response.json().get("choices") or [{}]
-        message = (choices[0] or {}).get("message") or {}
+        message = parsed_message
         raw_calls = message.get("tool_calls") or []
         calls = []
         for index, raw in enumerate(raw_calls):
@@ -935,7 +950,14 @@ async def _run_once(
     world = World()
     tools = _build_tools(world)
     llm = llm_factory(effective_model) if llm_factory is not None else OllamaLLM(effective_model)
-    loop = AgentLoopV2(llm, tools, max_iterations=max_iterations)
+    loop = AgentLoopV2(
+        llm,
+        tools,
+        max_iterations=max_iterations,
+        enable_checkpoint=False,
+        enable_memory=False,
+        enable_post_run_learning=False,
+    )
     messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
 
     turns: list[dict[str, Any]] = []

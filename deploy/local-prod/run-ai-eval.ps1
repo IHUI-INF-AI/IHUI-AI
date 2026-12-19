@@ -64,6 +64,9 @@ $env:IHUI_EVAL_PORT = "$Port"
 # 2026-12-17(P0-1 评测影子沙箱):via-agent 产品分评测要覆盖写盘/执行类用例而不碰仓库 ——
 # 影子工作区由 golden runner 每用例清空重建;只有评测实例开这个开关,生产(8803)不开。
 $env:AGENT_EVAL_SHADOW = '1'
+# 评测实例只测主链：关闭成功后记忆提炼/GraphRAG/Skill 自进化/meta_learner 自评后台任务，
+# 避免它们继续调用默认辅助模型制造噪声与拖慢进程退出。
+$env:AGENT_POST_RUN_LEARNING_ENABLED = 'false'
 if (-not $env:AGENT_EVAL_SHADOW_WORKSPACE) {
   $env:AGENT_EVAL_SHADOW_WORKSPACE = Join-Path $Root '.ihui-agent\state\fc-eval-workspace'
 }
