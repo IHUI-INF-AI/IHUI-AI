@@ -209,11 +209,15 @@ export async function createCronJob(input: {
   return res.data
 }
 
-export async function deleteCronJob(id: string): Promise<boolean> {
+async function deleteTaskResource(id: string): Promise<boolean> {
   const res = await fetchApi<{ deleted?: boolean }>(OPENCLAW_PATHS.tasks.byId(id), {
     method: 'DELETE',
   })
   return res.success
+}
+
+export async function deleteCronJob(id: string): Promise<boolean> {
+  return deleteTaskResource(id)
 }
 
 export async function createWebhook(input: {
@@ -231,10 +235,7 @@ export async function createWebhook(input: {
 }
 
 export async function deleteWebhook(id: string): Promise<boolean> {
-  const res = await fetchApi<{ deleted?: boolean }>(OPENCLAW_PATHS.tasks.byId(id), {
-    method: 'DELETE',
-  })
-  return res.success
+  return deleteTaskResource(id)
 }
 
 export async function createHook(input: {
@@ -252,10 +253,7 @@ export async function createHook(input: {
 }
 
 export async function deleteHook(id: string): Promise<boolean> {
-  const res = await fetchApi<{ deleted?: boolean }>(OPENCLAW_PATHS.tasks.byId(id), {
-    method: 'DELETE',
-  })
-  return res.success
+  return deleteTaskResource(id)
 }
 
 // ===== Integrations / Channels =====

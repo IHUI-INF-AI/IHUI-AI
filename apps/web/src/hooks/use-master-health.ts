@@ -21,6 +21,8 @@ import { POLL_RETRY_MS as RETRY_MS } from '@/lib/poll-backoff'
 import { fetchApi } from '@ihui/api-client'
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
+import { createRetryScheduler } from './retry-scheduler'
+
 const POLL_MS = 60_000
 
 export type HealthVerdict = 'healthy' | 'watch' | 'critical' | 'idle'
@@ -73,10 +75,16 @@ const EMPTY: MasterHealth = {
 let snapshot: MasterHealth = EMPTY
 const listeners = new Set<() => void>()
 let timer: number | undefined
-let retryTimer: number | undefined
 let failures = 0
 let subscribers = 0
 let inFlight = false
+
+const { clearRetry, scheduleRetry } = createRetryScheduler({
+  delays: RETRY_MS,
+  getFailures: () => failures,
+  hasSubscribers: () => subscribers > 0,
+  run: () => void load(),
+})
 let unsubAuth: (() => void) | undefined
 
 function emit(): void {
@@ -110,22 +118,6 @@ async function load(): Promise<void> {
     inFlight = false
     emit()
   }
-}
-
-function clearRetry(): void {
-  if (retryTimer === undefined) return
-  window.clearTimeout(retryTimer)
-  retryTimer = undefined
-}
-
-function scheduleRetry(): void {
-  if (retryTimer !== undefined || subscribers === 0) return
-  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
-  const delay = RETRY_MS[Math.min(failures - 1, RETRY_MS.length - 1)]
-  retryTimer = window.setTimeout(() => {
-    retryTimer = undefined
-    void load()
-  }, delay)
 }
 
 function start(): void {

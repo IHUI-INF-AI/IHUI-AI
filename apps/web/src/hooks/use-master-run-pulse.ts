@@ -19,6 +19,8 @@ import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { fetchApi } from '@ihui/api-client'
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
+import { createRetryScheduler } from './retry-scheduler'
+
 const POLL_MS = 30_000
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 // 失败退避（2026-12-12 实测补）：首屏 load 若正好撞在登录态恢复之前（401），
@@ -72,10 +74,16 @@ function guestSnapshot(): MasterRunPulse {
 let snapshot: MasterRunPulse = EMPTY
 const listeners = new Set<(value: MasterRunPulse) => void>()
 let timer: number | undefined
-let retryTimer: number | undefined
 let failures = 0
 let subscribers = 0
 let inFlight = false
+
+const { clearRetry, scheduleRetry } = createRetryScheduler({
+  delays: RETRY_MS,
+  getFailures: () => failures,
+  hasSubscribers: () => subscribers > 0,
+  run: () => void load(),
+})
 
 async function load(): Promise<void> {
   // 2026-12-14 游客守卫：未登录不轮询，避免公开页每条拍出一次 401 占掉首屏并发槽位。
@@ -164,28 +172,6 @@ function stop(): void {
   if (timer === undefined) return
   window.clearInterval(timer)
   timer = undefined
-}
-
-function clearRetry(): void {
-  if (retryTimer === undefined) return
-  window.clearTimeout(retryTimer)
-  retryTimer = undefined
-}
-
-/**
- * 失败后补一次短退避重试。
- *
- * 只在有订阅者、页面可见时排期；同一时刻只排一枚（`retryTimer` 守卫），
- * 成功一次就清零。轮询本体仍是 30 秒，这条只是把「首屏撞上 401」那一下救回来。
- */
-function scheduleRetry(): void {
-  if (retryTimer !== undefined || subscribers === 0) return
-  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
-  const delay = RETRY_MS[Math.min(failures - 1, RETRY_MS.length - 1)]
-  retryTimer = window.setTimeout(() => {
-    retryTimer = undefined
-    void load()
-  }, delay)
 }
 
 /**
