@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍‍​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 官方个人网厅「缴费/欠费」与「办件结果」文本解析(2026-12-20)。
@@ -46,7 +46,16 @@ const DATE_TOKEN = /^20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}$/
 const AMOUNT_TOKEN = /^(?:[¥￥]\s*)?(\d{1,7}(?:,\d{3})*(?:\.\d{1,2})?)(?:元)?$/
 
 function normalizePeriod(raw: string): string | null {
-  const matched = raw.trim().match(/^(20\d{2})\s*(?:[-/.年])\s*(\d{1,2})\s*月?$/)
+  const trimmed = raw.trim()
+  const compact = trimmed.match(/^(20\d{2})(0[1-9]|1[0-2])$/)
+  if (compact) {
+    const year = Number(compact[1])
+    const month = Number(compact[2])
+    if (Number.isInteger(year) && year >= 1990 && year <= 2100 && month >= 1 && month <= 12) {
+      return `${year}-${String(month).padStart(2, '0')}`
+    }
+  }
+  const matched = trimmed.match(/^(20\d{2})\s*(?:[-/.年])\s*(\d{1,2})\s*月?$/)
   if (!matched) return null
   const year = Number(matched[1])
   const month = Number(matched[2])
@@ -102,9 +111,12 @@ function containsNegatedArrears(text: string): boolean {
 
 function statusFrom(window: string): OfficialPaymentStatus | null {
   const cleaned = window.replace(/实缴金额|应缴金额|缴费金额/g, '金额')
-  if (!containsNegatedArrears(cleaned) && /(?:欠费|欠缴|未缴|应缴未缴)/.test(cleaned)) return 'arrears'
-  if (/(?:待缴|未到账|待入账)/.test(cleaned) && !/(?:已缴|已入库|已到账)/.test(cleaned)) return 'pending'
+  if (!containsNegatedArrears(cleaned) && /(?:欠费|欠缴|未缴|应缴未缴)/.test(cleaned))
+    return 'arrears'
+  if (/(?:待缴|未到账|待入账)/.test(cleaned) && !/(?:已缴|已入库|已到账)/.test(cleaned))
+    return 'pending'
   if (/(?:已缴|已缴费|已入库|已到账|缴费成功|代缴成功)/.test(cleaned)) return 'paid'
+  if (/是否足额到账\s*[:：]?\s*是/.test(cleaned)) return 'paid'
   return null
 }
 
@@ -122,8 +134,14 @@ function parseRecordWindow(periodMonth: string, window: string): OfficialPayment
     '总金额',
     '应缴金额',
   ])
-  const pensionAmount = amountBeforeLabel(window, ['养老(?:保险)?(?:实缴|缴费)?金额', '养老(?:保险)?费'])
-  const medicalAmount = amountBeforeLabel(window, ['医疗(?:保险)?(?:实缴|缴费)?金额', '医疗(?:保险)?费'])
+  const pensionAmount = amountBeforeLabel(window, [
+    '养老(?:保险)?(?:实缴|缴费)?金额',
+    '养老(?:保险)?费',
+  ])
+  const medicalAmount = amountBeforeLabel(window, [
+    '医疗(?:保险)?(?:实缴|缴费)?金额',
+    '医疗(?:保险)?费',
+  ])
   const tokens = window.split(/[|\n\t ]+/).filter(Boolean)
   const numeric: number[] = []
   for (let i = 0; i < tokens.length; i += 1) {
@@ -305,6 +323,283 @@ export function parseOfficialPaymentRecords(text: string): OfficialPaymentParseR
   return { records, arrears }
 }
 
+/** 官方缴费查询页结构化表格快照(由页面探针读取真实 DOM 表头/行,避免把菜单、表头或相邻列数字混在一起) */
+export interface OfficialPaymentTableSnapshot {
+  source: 'hrss' | 'medical' | string
+  tableLabel: string
+  headers: string[]
+  rows: string[][]
+  footer?: string[]
+  /** 人社“是否足额到账”筛选值:是=已足额到账,否=未足额/欠费 */
+  filter?: string | null
+  url?: string
+}
+
+interface StructuredPaymentBucket {
+  paid: number
+  arrears: number
+  pending: number
+  paidAt?: string
+  snippets: string[]
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function compactCell(value: string | undefined | null): string {
+  return String(value ?? '')
+    .replace(/\s+/g, '')
+    .replace(/：/g, ':')
+}
+
+function normalizeHeader(value: string): string {
+  return compactCell(value).replace(/:$/, '')
+}
+
+function findHeaderIndex(headers: string[], names: string[]): number {
+  const normalized = headers.map(normalizeHeader)
+  for (const name of names) {
+    const index = normalized.indexOf(name)
+    if (index >= 0) return index
+  }
+  return -1
+}
+
+function parseTableAmount(value: string | undefined | null): number | undefined {
+  const raw = compactCell(value).replace(/[¥￥,元]/g, '')
+  if (!raw) return undefined
+  const matched = raw.match(/-?\d+(?:\.\d{1,2})?/)
+  if (!matched) return undefined
+  const amount = Number(matched[0])
+  if (!Number.isFinite(amount) || amount < 0 || amount > 99_999_999) return undefined
+  return roundMoney(amount)
+}
+
+function insuranceFromLabel(label: string): 'pension' | 'medical' | null {
+  const text = compactCell(label)
+  if (/(?:失业|工伤)/.test(text)) return null
+  if (/养老/.test(text)) return 'pension'
+  if (/医疗|医保/.test(text)) return 'medical'
+  return null
+}
+
+function insuranceFromRowLabel(
+  label: string,
+  rowKind: string,
+  typeText: string,
+): 'pension' | 'medical' | null {
+  const text = compactCell(`${label} ${rowKind} ${typeText}`)
+  if (/(?:长期照护|护理保险)/.test(text) && !/基本医疗保险/.test(text)) return null
+  if (/(?:大额医疗费用补助|基本医疗保险|职工医疗|居民医疗|医疗保险|医保)/.test(text))
+    return 'medical'
+  if (/(?:基本养老保险|职工养老|居民养老|养老保险)/.test(text)) return 'pension'
+  return null
+}
+
+function structuredArrears(records: OfficialPaymentRecord[]): OfficialArrearsItem[] {
+  return records
+    .filter((record) => record.status === 'arrears' || record.status === 'pending')
+    .map((record) => {
+      const insurance = record.insurance
+      return {
+        periodMonth: record.periodMonth,
+        insurance,
+        label:
+          insurance === 'medical' ? '医疗保险' : insurance === 'pension' ? '养老保险' : '社保医保',
+        amount: record.totalAmount ?? null,
+        guidance: arrearsGuidance(insurance),
+      }
+    })
+}
+
+/**
+ * 解析官方缴费查询页真实表格快照:
+ * - 人社“个人缴费信息查询”:按“对应费款所属期”归集实际归属月份(没有对应属期时用费款所属期),
+ *   按页签识别企业职工基本养老保险(失业/工伤不写入养老或医疗台账),
+ *   按“是否足额到账”=是/否区分已缴与欠费,同月正常缴费与基数调整补缴按官方“合计”求和;
+ * - 医保“参保缴费信息”:跳过长期照护保险,读取基本医疗保险及大额医疗费用补助,缴费时间作为到账日期。
+ */
+export function parseOfficialPaymentTables(
+  tables: OfficialPaymentTableSnapshot[],
+): OfficialPaymentParseResult {
+  const buckets = new Map<string, StructuredPaymentBucket>()
+  const seen = new Set<string>()
+
+  for (const snapshot of tables) {
+    const headers = (snapshot.headers ?? []).map((header) => String(header ?? ''))
+    if (headers.length === 0) continue
+    const periodIndex = findHeaderIndex(headers, ['费款所属期'])
+    if (periodIndex < 0) continue
+    const correspondingIndex = findHeaderIndex(headers, ['对应费款所属期'])
+    const totalIndex = findHeaderIndex(headers, ['合计', '缴费总额', '实缴金额', '缴费金额'])
+    const unitIndex = findHeaderIndex(headers, ['单位应缴金额', '单位应缴'])
+    const personalIndex = findHeaderIndex(headers, ['个人应缴金额', '个人应缴'])
+    if (totalIndex < 0 && unitIndex < 0 && personalIndex < 0) continue
+    const dateIndex = findHeaderIndex(headers, ['缴费时间', '缴费日期', '到账日期'])
+    const kindIndex = findHeaderIndex(headers, ['险种类型', '险种'])
+    const typeIndex = findHeaderIndex(headers, ['缴费类型'])
+    const baseIndex = findHeaderIndex(headers, ['缴费基数'])
+    const label = compactCell(snapshot.tableLabel)
+    const labelInsurance = insuranceFromLabel(label)
+    const filter = compactCell(snapshot.filter)
+    const filterStatus: OfficialPaymentStatus | null =
+      filter === '否' ? 'arrears' : filter === '是' ? 'paid' : null
+
+    for (const row of snapshot.rows ?? []) {
+      if (!Array.isArray(row) || row.length === 0) continue
+      const basePeriod = normalizePeriod(String(row[periodIndex] ?? ''))
+      const correspondingPeriod =
+        correspondingIndex >= 0 ? normalizePeriod(String(row[correspondingIndex] ?? '')) : null
+      // 人社表的“费款所属期”是缴费批次月份，“对应费款所属期”才是实际归属月份
+      // (例如 2026-03 一次补缴 2022-09~2023-02 六笔,按归属月归集后每个月恰好一笔)
+      const periodMonth = correspondingPeriod ?? basePeriod
+      if (!periodMonth) continue
+      const rowKind = kindIndex >= 0 ? String(row[kindIndex] ?? '') : ''
+      const typeText = typeIndex >= 0 ? String(row[typeIndex] ?? '') : ''
+      const rowText = compactCell(`${rowKind} ${typeText}`)
+      const insurance = labelInsurance ?? insuranceFromRowLabel(label, rowKind, typeText)
+      if (!insurance) continue
+      if (/(?:长期照护|护理保险)/.test(rowText) && !/基本医疗保险/.test(rowText)) continue
+      const total = totalIndex >= 0 ? parseTableAmount(row[totalIndex]) : undefined
+      const unit = unitIndex >= 0 ? parseTableAmount(row[unitIndex]) : undefined
+      const personal = personalIndex >= 0 ? parseTableAmount(row[personalIndex]) : undefined
+      const amount =
+        total ??
+        (unit !== undefined || personal !== undefined
+          ? roundMoney((unit ?? 0) + (personal ?? 0))
+          : undefined)
+      if (amount === undefined || amount <= 0) continue
+
+      let status: OfficialPaymentStatus = filterStatus ?? 'paid'
+      if (/(?:欠费|欠缴|未缴|未足额|待缴|未到账)/.test(rowText)) status = 'arrears'
+      else if (/(?:已缴|已到账|足额到账|缴费成功)/.test(rowText)) status = 'paid'
+
+      const dedupeKey = [
+        snapshot.source,
+        label,
+        filter,
+        periodMonth,
+        insurance,
+        status,
+        typeText,
+        correspondingIndex >= 0 ? (row[correspondingIndex] ?? '') : '',
+        baseIndex >= 0 ? (row[baseIndex] ?? '') : '',
+        unit ?? '',
+        personal ?? '',
+        total ?? '',
+      ].join('|')
+      if (seen.has(dedupeKey)) continue
+      seen.add(dedupeKey)
+
+      const key = `${periodMonth}|${insurance}`
+      const bucket =
+        buckets.get(key) ??
+        ({ paid: 0, arrears: 0, pending: 0, snippets: [] } satisfies StructuredPaymentBucket)
+      bucket[status] = roundMoney(bucket[status] + amount)
+      const paidAt = dateIndex >= 0 ? normalizeDate(String(row[dateIndex] ?? '')) : undefined
+      if (status === 'paid' && paidAt && (!bucket.paidAt || paidAt > bucket.paidAt))
+        bucket.paidAt = paidAt
+      if (bucket.snippets.length < 2) {
+        const tableName = label || (insurance === 'medical' ? '医疗保险' : '养老保险')
+        const rowLabel = typeText || rowKind || '缴费'
+        bucket.snippets.push(`${tableName} ${periodMonth} ${rowLabel} 合计${amount.toFixed(2)}元`)
+      }
+      buckets.set(key, bucket)
+    }
+  }
+
+  const periods = [...new Set([...buckets.keys()].map((key) => key.split('|')[0] ?? ''))].filter(
+    Boolean,
+  )
+  const records: OfficialPaymentRecord[] = []
+  for (const periodMonth of periods.sort((a, b) => b.localeCompare(a))) {
+    const pensionBucket = buckets.get(`${periodMonth}|pension`)
+    const medicalBucket = buckets.get(`${periodMonth}|medical`)
+    if (!pensionBucket && !medicalBucket) continue
+    let status: OfficialPaymentStatus = 'paid'
+    if (pensionBucket?.arrears || medicalBucket?.arrears) status = 'arrears'
+    else if (pensionBucket?.pending || medicalBucket?.pending) status = 'pending'
+    const pensionAmount = pensionBucket
+      ? roundMoney(pensionBucket.paid + pensionBucket.arrears + pensionBucket.pending)
+      : undefined
+    const medicalAmount = medicalBucket
+      ? roundMoney(medicalBucket.paid + medicalBucket.arrears + medicalBucket.pending)
+      : undefined
+    const totalAmount = roundMoney((pensionAmount ?? 0) + (medicalAmount ?? 0))
+    const paidAtCandidates = [pensionBucket?.paidAt, medicalBucket?.paidAt].filter(
+      (value): value is string => Boolean(value),
+    )
+    const snippets = [...(pensionBucket?.snippets ?? []), ...(medicalBucket?.snippets ?? [])].slice(
+      0,
+      3,
+    )
+    const insurance: OfficialInsuranceKind =
+      pensionAmount !== undefined && medicalAmount !== undefined
+        ? 'both'
+        : medicalAmount !== undefined
+          ? 'medical'
+          : 'pension'
+    records.push({
+      periodMonth,
+      pensionAmount,
+      medicalAmount,
+      totalAmount,
+      status,
+      insurance,
+      paidAt: paidAtCandidates.sort().at(-1),
+      snippet: snippets.join('；').slice(0, 180),
+    })
+  }
+
+  return { records, arrears: structuredArrears(records) }
+}
+
+/** 把同一月份来自人社/医保多个页面的记录合并为一条,养老与医疗金额分别保留并重算总额 */
+export function mergeOfficialPaymentRecords(
+  records: OfficialPaymentRecord[],
+): OfficialPaymentRecord[] {
+  const byMonth = new Map<string, OfficialPaymentRecord>()
+  for (const record of records) {
+    const existing = byMonth.get(record.periodMonth)
+    if (!existing) {
+      byMonth.set(record.periodMonth, record)
+      continue
+    }
+    const priority = { arrears: 3, pending: 2, paid: 1 } as const
+    const status =
+      priority[record.status] > priority[existing.status] ? record.status : existing.status
+    const pensionAmount = record.pensionAmount ?? existing.pensionAmount
+    const medicalAmount = record.medicalAmount ?? existing.medicalAmount
+    const hasSplitAmount = pensionAmount !== undefined || medicalAmount !== undefined
+    const totalAmount = hasSplitAmount
+      ? roundMoney((pensionAmount ?? 0) + (medicalAmount ?? 0))
+      : (record.totalAmount ?? existing.totalAmount)
+    const paidAtCandidates = [record.paidAt, existing.paidAt].filter((value): value is string =>
+      Boolean(value),
+    )
+    byMonth.set(record.periodMonth, {
+      ...existing,
+      ...record,
+      status,
+      pensionAmount,
+      medicalAmount,
+      totalAmount,
+      insurance:
+        pensionAmount !== undefined && medicalAmount !== undefined
+          ? 'both'
+          : medicalAmount !== undefined
+            ? 'medical'
+            : pensionAmount !== undefined
+              ? 'pension'
+              : record.insurance,
+      paidAt: paidAtCandidates.sort().at(-1),
+      voucherNo: record.voucherNo ?? existing.voucherNo,
+    })
+  }
+  return [...byMonth.values()].sort((a, b) => b.periodMonth.localeCompare(a.periodMonth))
+}
+
 export type OfficialJobResultState = 'approved' | 'pending' | 'rejected' | 'unknown'
 
 export interface OfficialJobResultInfo {
@@ -323,8 +618,10 @@ export interface OfficialJobResultQuery {
   jobType?: string | null
 }
 
-const REJECT_WORDS = /退回|不予受理|审核不通过|审核未通过|未通过|办理失败|申请失败|已撤销|已作废|已拒绝|不符合条件/
-const APPROVE_WORDS = /已办结|办理成功|审核通过|审批通过|已通过|已生效|已完成|办结完成|终止成功|暂停成功/
+const REJECT_WORDS =
+  /退回|不予受理|审核不通过|审核未通过|未通过|办理失败|申请失败|已撤销|已作废|已拒绝|不符合条件/
+const APPROVE_WORDS =
+  /已办结|办理成功|审核通过|审批通过|已通过|已生效|已完成|办结完成|终止成功|暂停成功/
 const PENDING_WORDS = /待审核|审核中|受理中|办理中|处理中|待受理|已受理|已提交|在办|待办理|等待审核/
 
 function contextAround(text: string, anchors: string[]): string | null {
@@ -344,8 +641,8 @@ function findRejectReason(context: string): string | null {
     .split(/[\n。；;]+/)
     .map((raw) => raw.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
-  const explicit = lines.find(
-    (line) => /(?:退回|驳回|不予受理|未通过|审核不通过|失败)原因|原因\s*[:：]/.test(line),
+  const explicit = lines.find((line) =>
+    /(?:退回|驳回|不予受理|未通过|审核不通过|失败)原因|原因\s*[:：]/.test(line),
   )
   if (explicit) {
     return explicit
@@ -368,9 +665,14 @@ export function parseOfficialJobResult(
   query: OfficialJobResultQuery,
 ): OfficialJobResultInfo {
   const compact = text.replace(/\u00a0/g, ' ')
-  const anchors = [query.officialRef?.trim(), query.subjectName?.trim(), query.periodMonth?.trim(), query.jobLabel?.trim()]
-    .filter((value): value is string => Boolean(value && value.length >= 2))
-  const context = contextAround(compact, anchors) ?? (!anchors.length && compact.length <= 5000 ? compact : null)
+  const anchors = [
+    query.officialRef?.trim(),
+    query.subjectName?.trim(),
+    query.periodMonth?.trim(),
+    query.jobLabel?.trim(),
+  ].filter((value): value is string => Boolean(value && value.length >= 2))
+  const context =
+    contextAround(compact, anchors) ?? (!anchors.length && compact.length <= 5000 ? compact : null)
   if (!context) {
     return { state: 'unknown', statusText: null, officialRef: null, reason: null, summary: null }
   }
@@ -379,7 +681,9 @@ export function parseOfficialJobResult(
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter((line) => line.length > 0 && line.length <= 200)
   const matchedLine = (pattern: RegExp) =>
-    statusSentences.find((line) => pattern.test(line) && /办理|审核|状态|受理|办结|退回|通过|失败/.test(line)) ?? null
+    statusSentences.find(
+      (line) => pattern.test(line) && /办理|审核|状态|受理|办结|退回|通过|失败/.test(line),
+    ) ?? null
   const rejectLine = matchedLine(REJECT_WORDS)
   const approveLine = matchedLine(APPROVE_WORDS)
   const pendingLine = matchedLine(PENDING_WORDS)
@@ -412,7 +716,8 @@ export function parseOfficialJobResult(
     /(?:受理编号|申请编号|业务编号|办件编号|流水号)\s*[:：]?\s*([A-Za-z0-9-]{6,40})/,
   )
   const officialRef = refMatch?.[1] ?? (query.officialRef?.trim() || null)
-  const reason = state === 'rejected' ? findRejectReason(context) ?? statusText : null
+  const reason = state === 'rejected' ? (findRejectReason(context) ?? statusText) : null
   const summary = statusText ? statusText.slice(0, 500) : null
   return { state, statusText, officialRef, reason, summary }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,13 +1,15 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​​‌‌​​‌​‍‍​‌​‌‌​‌‍‍​​‌‌​‌​‌‍‍​​‌​​‌​​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
 
 import {
   arrearsGuidance,
+  mergeOfficialPaymentRecords,
   parseOfficialJobResult,
   parseOfficialPaymentRecords,
+  parseOfficialPaymentTables,
 } from '../src/services/official-channel/official-portal-ledger.js'
 
 describe('官方个人网厅缴费与欠费解析', () => {
@@ -69,6 +71,428 @@ describe('官方个人网厅缴费与欠费解析', () => {
   })
 })
 
+describe('官方缴费查询真实表格结构(人社与医保校准)', () => {
+  const hrssHeaders = [
+    '序号',
+    '单位编号',
+    '单位名称',
+    '费款所属期',
+    '对应费款所属期',
+    '缴费基数',
+    '缴费类型',
+    '单位应缴金额',
+    '个人应缴金额',
+    '单位应缴金额利息',
+    '个人应缴金额利息',
+    '单位应缴金额滞纳金',
+    '个人应缴金额滞纳金',
+    '其他来源应缴金额',
+    '合计',
+  ]
+
+  it('人社个人缴费信息查询:按对应费款所属期归集养老缴费,失业工伤不写入台账', () => {
+    const tables = [
+      {
+        source: 'hrss',
+        tableLabel: '企业职工基本养老保险',
+        headers: hrssHeaders,
+        filter: '是',
+        rows: [
+          [
+            '1',
+            '4000334924',
+            '吉**',
+            '202611',
+            '202611',
+            '4488.9',
+            '正常应缴',
+            '718.22',
+            '359.11',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '1077.33',
+          ],
+          [
+            '2',
+            '4000334924',
+            '吉**',
+            '202610',
+            '202610',
+            '4488.9',
+            '正常应缴',
+            '718.22',
+            '359.11',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '1077.33',
+          ],
+          [
+            '3',
+            '4000334924',
+            '吉**',
+            '202609',
+            '202609',
+            '4488.9',
+            '正常应缴',
+            '718.22',
+            '359.11',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '1077.33',
+          ],
+          [
+            '4',
+            '4000334924',
+            '吉**',
+            '202609',
+            '202608',
+            '95.7',
+            '缴费基数调整补缴',
+            '15.31',
+            '7.65',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '22.96',
+          ],
+          [
+            '5',
+            '4000334924',
+            '吉**',
+            '202608',
+            '202608',
+            '4393.2',
+            '正常应缴',
+            '702.91',
+            '351.46',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '1054.37',
+          ],
+          [
+            '6',
+            '4000334924',
+            '吉**',
+            '202609',
+            '202607',
+            '95.7',
+            '缴费基数调整补缴',
+            '15.31',
+            '7.65',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '22.96',
+          ],
+          [
+            '7',
+            '4000334924',
+            '吉**',
+            '202607',
+            '202607',
+            '4393.2',
+            '正常应缴',
+            '702.91',
+            '351.46',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '1054.37',
+          ],
+        ],
+      },
+      {
+        source: 'hrss',
+        tableLabel: '失业保险',
+        headers: hrssHeaders,
+        filter: '是',
+        rows: [
+          [
+            '1',
+            '4000334924',
+            '吉**',
+            '202611',
+            '202611',
+            '4488.9',
+            '正常应缴',
+            '31.42',
+            '13.47',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '44.89',
+          ],
+        ],
+      },
+      {
+        source: 'hrss',
+        tableLabel: '工伤保险',
+        headers: hrssHeaders,
+        filter: '是',
+        rows: [
+          [
+            '1',
+            '4000334924',
+            '吉**',
+            '202611',
+            '202611',
+            '4488.9',
+            '正常应缴',
+            '7.18',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '7.18',
+          ],
+        ],
+      },
+    ]
+    const result = parseOfficialPaymentTables(tables)
+    expect(result.records).toHaveLength(5)
+    const sep = result.records.find((item) => item.periodMonth === '2026-09')
+    expect(sep?.status).toBe('paid')
+    expect(sep?.pensionAmount).toBe(1077.33)
+    expect(sep?.medicalAmount).toBeUndefined()
+    expect(sep?.totalAmount).toBe(1077.33)
+    expect(sep?.insurance).toBe('pension')
+    expect(sep?.snippet).toContain('企业职工基本养老保险')
+    expect(result.records.find((item) => item.periodMonth === '2026-08')?.pensionAmount).toBe(
+      1077.33,
+    )
+    expect(result.records.find((item) => item.periodMonth === '2026-07')?.pensionAmount).toBe(
+      1077.33,
+    )
+    const nov = result.records.find((item) => item.periodMonth === '2026-11')
+    expect(nov?.pensionAmount).toBe(1077.33)
+    expect(result.arrears).toHaveLength(0)
+  })
+
+  it('人社个人缴费信息查询:是否足额到账=否 的月份识别为欠费', () => {
+    const result = parseOfficialPaymentTables([
+      {
+        source: 'hrss',
+        tableLabel: '企业职工基本养老保险',
+        headers: hrssHeaders,
+        filter: '否',
+        rows: [
+          [
+            '1',
+            '4000334924',
+            '吉**',
+            '202612',
+            '202612',
+            '4488.9',
+            '正常应缴',
+            '718.22',
+            '359.11',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '1077.33',
+          ],
+        ],
+      },
+    ])
+    expect(result.records).toHaveLength(1)
+    expect(result.records[0]?.periodMonth).toBe('2026-12')
+    expect(result.records[0]?.status).toBe('arrears')
+    expect(result.records[0]?.pensionAmount).toBe(1077.33)
+    expect(result.arrears).toHaveLength(1)
+    expect(result.arrears[0]?.label).toBe('养老保险')
+    expect(result.arrears[0]?.guidance).toContain('吉林税务社保缴费')
+  })
+
+  it('医保参保缴费信息:按险种类型取基本医疗与大额补助,跳过长期照护', () => {
+    const tables = [
+      {
+        source: 'medical',
+        tableLabel: '参保缴费信息',
+        headers: [
+          '序号',
+          '险种类型',
+          '费款所属期',
+          '缴费时间',
+          '缴费基数',
+          '缴费总额',
+          '个人应缴',
+          '单位应缴',
+          '缴交单位名称',
+        ],
+        filter: null,
+        rows: [
+          [
+            '1',
+            '职工基本医疗保险',
+            '202611',
+            '2026-11-24',
+            '4488.90',
+            '435.43',
+            '89.78',
+            '345.65',
+            '吉林省爱智汇人工智能科技有限公司',
+          ],
+          [
+            '2',
+            '长期照护保险',
+            '202611',
+            '2026-11-24',
+            '4488.90',
+            '0.00',
+            '0.00',
+            '0.00',
+            '吉林省爱智汇人工智能科技有限公司',
+          ],
+          [
+            '3',
+            '长期照护保险',
+            '202610',
+            '2026-09-23',
+            '4393.20',
+            '0.00',
+            '0.00',
+            '0.00',
+            '吉林省爱智汇人工智能科技有限公司',
+          ],
+          [
+            '4',
+            '职工基本医疗保险',
+            '202610',
+            '2026-09-23',
+            '4393.20',
+            '426.14',
+            '87.86',
+            '338.28',
+            '吉林省爱智汇人工智能科技有限公司',
+          ],
+          [
+            '5',
+            '大额医疗费用补助',
+            '202601',
+            '2026-01-10',
+            '100.00',
+            '58.33',
+            '58.33',
+            '0.00',
+            '吉林省爱智汇人工智能科技有限公司',
+          ],
+        ],
+      },
+    ]
+    const result = parseOfficialPaymentTables(tables)
+    expect(result.records).toHaveLength(3)
+    const nov = result.records.find((item) => item.periodMonth === '2026-11')
+    expect(nov?.medicalAmount).toBe(435.43)
+    expect(nov?.pensionAmount).toBeUndefined()
+    expect(nov?.insurance).toBe('medical')
+    expect(nov?.status).toBe('paid')
+    expect(nov?.paidAt).toBe('2026-11-24')
+    expect(
+      result.records.some(
+        (item) => item.periodMonth === '2026-10' && item.medicalAmount === 426.14,
+      ),
+    ).toBe(true)
+    expect(
+      result.records.some((item) => item.periodMonth === '2026-01' && item.medicalAmount === 58.33),
+    ).toBe(true)
+    expect(
+      result.records.some((item) => item.periodMonth === '2026-10' && item.totalAmount === 0),
+    ).toBe(false)
+  })
+
+  it('人社与医保同月记录可拼成同一月份养老+医疗总额', () => {
+    const hrss = parseOfficialPaymentTables([
+      {
+        source: 'hrss',
+        tableLabel: '企业职工基本养老保险',
+        headers: hrssHeaders,
+        filter: '是',
+        rows: [
+          [
+            '1',
+            '4000334924',
+            '吉**',
+            '202611',
+            '202611',
+            '4488.9',
+            '正常应缴',
+            '718.22',
+            '359.11',
+            '0',
+            '0',
+            '0',
+            '0',
+            '0',
+            '1077.33',
+          ],
+        ],
+      },
+    ]).records
+    const medical = parseOfficialPaymentTables([
+      {
+        source: 'medical',
+        tableLabel: '参保缴费信息',
+        headers: [
+          '序号',
+          '险种类型',
+          '费款所属期',
+          '缴费时间',
+          '缴费基数',
+          '缴费总额',
+          '个人应缴',
+          '单位应缴',
+          '缴交单位名称',
+        ],
+        filter: null,
+        rows: [
+          [
+            '1',
+            '职工基本医疗保险',
+            '202611',
+            '2026-11-24',
+            '4488.90',
+            '435.43',
+            '89.78',
+            '345.65',
+            '吉林省爱智汇人工智能科技有限公司',
+          ],
+        ],
+      },
+    ]).records
+    const merged = mergeOfficialPaymentRecords([...hrss, ...medical])
+    expect(merged).toHaveLength(1)
+    expect(merged[0]?.periodMonth).toBe('2026-11')
+    expect(merged[0]?.pensionAmount).toBe(1077.33)
+    expect(merged[0]?.medicalAmount).toBe(435.43)
+    expect(merged[0]?.totalAmount).toBe(1512.76)
+    expect(merged[0]?.insurance).toBe('both')
+  })
+})
+
 describe('官方办件结果回查解析', () => {
   const query = {
     jobLabel: '灵活就业养老保险停保',
@@ -112,3 +536,4 @@ describe('官方办件结果回查解析', () => {
     expect(parseOfficialJobResult(text, query).state).toBe('unknown')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
