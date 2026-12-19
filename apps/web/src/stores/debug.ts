@@ -20,6 +20,8 @@ import {
   type StackFrame,
 } from '@/lib/api/debug'
 
+import { readBrowserJson as loadJson, writeBrowserJson as saveJson } from '@/lib/safe-kv'
+
 export type DebugState = 'stopped' | 'running' | 'paused'
 
 export interface VariableNode {
@@ -45,25 +47,6 @@ export interface ConsoleLog {
 const BREAKPOINTS_KEY = 'ide:breakpoints'
 const WATCHES_KEY = 'ide:watches'
 const MAX_LOGS = 200
-
-function loadJson<T>(key: string, fallback: T): T {
-  if (typeof window === 'undefined') return fallback
-  try {
-    const raw = window.localStorage.getItem(key)
-    return raw ? (JSON.parse(raw) as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function saveJson(key: string, value: unknown): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    /* ignore */
-  }
-}
 
 export interface DebugStore {
   debugState: DebugState

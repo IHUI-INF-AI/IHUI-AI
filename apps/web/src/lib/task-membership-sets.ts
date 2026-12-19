@@ -20,6 +20,10 @@
  */
 
 /** 会话状态(中性)。终态 = completed | error。 */
+import { buildWorkspaceKey as buildMembershipWorkspaceKey } from './workspace-key'
+
+export { buildMembershipWorkspaceKey }
+
 export type MembershipSessionStatus = 'draft' | 'running' | 'completed' | 'error'
 
 export interface MembershipSessionRow {
@@ -67,13 +71,6 @@ export interface MembershipEndpoint {
 }
 
 /** 工作区身份键:优先用 identity(同路径本地/多端并存时不串),缺省回退路径。 */
-export function buildMembershipWorkspaceKey(
-  workspacePath: string,
-  workspaceIdentity?: string,
-): string {
-  const identity = workspaceIdentity?.trim()
-  return identity ? identity : workspacePath
-}
 
 /** 实体键 = 工作区键::sessionId,跨 endpoint 合并时的去重键。 */
 export function buildMembershipEntityKey(row: {

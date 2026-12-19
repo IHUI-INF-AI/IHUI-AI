@@ -10,6 +10,8 @@
  * 只搬「配置」不搬「运行数据」：id、版本号、统计、内置标记、团队归属一律不导出，
  * 导入时一律在导入者名下新建（scope=personal），不覆盖别人的东西。
  */
+import { finiteNumberOrUndefined as num } from '@ihui/shared/utils/number-guard'
+
 export const AGENT_PACK_KIND = 'ihui-agent-pack'
 export const AGENT_PACK_VERSION = 1
 
@@ -56,10 +58,6 @@ function strList(v: unknown): string[] | undefined {
     .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
     .map((x) => x.trim())
   return list.length ? Array.from(new Set(list)) : undefined
-}
-
-function num(v: unknown): number | undefined {
-  return typeof v === 'number' && Number.isFinite(v) ? v : undefined
 }
 
 /** 从定义详情里摘出可携带字段（白名单，绝不整包 spread）。 */

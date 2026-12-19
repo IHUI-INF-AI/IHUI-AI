@@ -16,20 +16,13 @@ import {
   type PromptBucketIndex,
 } from '@ihui/shared/chat/prompt-drafts'
 
+import { resolveBrowserKv as defaultStorage } from './safe-kv'
+
 /** 可注入存储(单测用内存假件;缺省 localStorage)。 */
 export interface BucketStorage {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
   removeItem(key: string): void
-}
-
-function defaultStorage(): BucketStorage | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
 }
 
 /**

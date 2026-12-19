@@ -20,7 +20,7 @@ import { fetchApi } from '@/lib/api'
 import { executeWorkspaceTool } from '@/lib/workspace-tool-executor'
 import { resolveWorkspaceDirectoryHandle, toRelativeWorkspacePath } from '@/lib/workspace-file-save'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
-import { useAiPanelStore } from '@/stores/ai-panel'
+import { resolveWorkspacePath } from '@/lib/workspace-path'
 import { EXT_LANG } from '@/stores/ide-workspace'
 import { toast } from '@/components/common'
 import { fileExtOf } from '@ihui/shared/utils'
@@ -89,14 +89,6 @@ export interface ApplyCodeBlockResult {
   /** 成功时返回落盘路径(相对工作区) */
   path?: string
   error?: string
-}
-
-/** 解析当前活动工作区路径(AI 面板绑定优先,回退 IDE 工作区) */
-function resolveWorkspacePath(): string | null {
-  const aiWs = useAiPanelStore.getState().activeWorkspace?.path
-  if (aiWs) return aiWs
-  const ideWs = useIDEWorkspace.getState().workspacePath
-  return ideWs || null
 }
 
 /** 读文件旧内容:优先浏览器 handle,回退 IDE fetchFileContent(API/Tauri) */

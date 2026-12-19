@@ -39,6 +39,8 @@
  * 开销(与 Qoder 同一档);低于此值时窗口化的收益抵不过占位块带来的布局抖动风险
  * (块数少 ⇒ 视口外的块少 ⇒ 省不下 parse,却多两次高度占位计算)。
  */
+import { isFiniteNumber } from '@ihui/shared/utils/number-guard'
+
 export const STATIC_BLOCK_VIRTUALIZE_MIN_CHARS = 16384
 
 /**
@@ -95,10 +97,6 @@ export interface StaticBlockWindow {
    * 这个字段是判据诚实性的一部分:调用方与测试都能分清"不需要"与"算不出"。
    */
   readonly reason: string | null
-}
-
-function isFiniteNumber(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v)
 }
 
 function firstIndexCovering(offsets: readonly number[], position: number): number {

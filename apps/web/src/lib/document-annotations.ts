@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { fetchApi } from '@/lib/api'
+import { apiOrThrow } from '@/lib/api'
 
 /**
  * 文档批注共享模型(2026-11-27 立)。
@@ -154,14 +154,10 @@ export function toPreviewAnnotationPin(
   return null
 }
 
-export async function fetchDocumentAnnotations(
-  documentId: string,
-): Promise<DocumentAnnotationRecord[]> {
-  const res = await fetchApi<DocumentAnnotationRecord[]>(
+export function fetchDocumentAnnotations(documentId: string): Promise<DocumentAnnotationRecord[]> {
+  return apiOrThrow<DocumentAnnotationRecord[]>(
     `/api/feature-center/documents/annotations?documentId=${encodeURIComponent(documentId)}`,
   )
-  if (!res.success) throw new Error(res.error)
-  return res.data
 }
 
 export async function createDocumentAnnotation(input: {
@@ -169,15 +165,10 @@ export async function createDocumentAnnotation(input: {
   body: string
   parentId?: string
 }): Promise<DocumentAnnotationRecord> {
-  const res = await fetchApi<DocumentAnnotationRecord>(
-    '/api/feature-center/documents/annotations',
-    {
-      method: 'POST',
-      body: JSON.stringify(input),
-    },
-  )
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return apiOrThrow<DocumentAnnotationRecord>('/api/feature-center/documents/annotations', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
 }
 
 export async function updateDocumentAnnotation(
@@ -185,19 +176,26 @@ export async function updateDocumentAnnotation(
   documentId: string,
   status: 'open' | 'resolved',
 ): Promise<void> {
-  const res = await fetchApi(`/api/feature-center/documents/annotations/${id}`, {
+  await apiOrThrow(`/api/feature-center/documents/annotations/${id}`, {
     method: 'PATCH',
     body: JSON.stringify({ documentId, status }),
   })
-  if (!res.success) throw new Error(res.error)
 }
 
 export async function deleteDocumentAnnotation(id: string, documentId: string): Promise<void> {
-  const res = await fetchApi(`/api/feature-center/documents/annotations/${id}`, {
+  await apiOrThrow(`/api/feature-center/documents/annotations/${id}`, {
     method: 'DELETE',
     body: JSON.stringify({ documentId }),
   })
-  if (!res.success) throw new Error(res.error)
+}
+
+/** 文档审查接口统一解包：POST /api/office/review 并返回 findings。 */
+async function requestDocumentReview(input: unknown): Promise<AiReviewFinding[]> {
+  const data = await apiOrThrow<{ findings: AiReviewFinding[] }>('/api/office/review', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return data.findings
 }
 
 /**
@@ -210,12 +208,7 @@ export async function reviewDocumentFragment(input: {
   text: string
   elements?: readonly { name: string; text: string }[]
 }): Promise<AiReviewFinding[]> {
-  const res = await fetchApi<{ findings: AiReviewFinding[] }>('/api/office/review', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-  if (!res.success) throw new Error(res.error)
-  return res.data.findings
+  return requestDocumentReview(input)
 }
 
 /**
@@ -226,12 +219,7 @@ export async function reviewDocumentBlocks(input: {
   title: string
   blocks: readonly AiReviewBlock[]
 }): Promise<AiReviewFinding[]> {
-  const res = await fetchApi<{ findings: AiReviewFinding[] }>('/api/office/review', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-  if (!res.success) throw new Error(res.error)
-  return res.data.findings
+  return requestDocumentReview(input)
 }
 
 /** 把 AI findings 落成页内 pin;同一位置同一结论由服务端去重。 */
@@ -242,14 +230,12 @@ export async function saveAiFindings(input: {
   anchor: Record<string, unknown>
   findings: readonly AiReviewFinding[]
 }): Promise<{ created: DocumentAnnotationRecord[]; skipped: number }> {
-  const res = await fetchApi<{ created: DocumentAnnotationRecord[]; skipped: number }>(
+  return apiOrThrow<{ created: DocumentAnnotationRecord[]; skipped: number }>(
     '/api/feature-center/documents/annotations/ai',
     {
       method: 'POST',
       body: JSON.stringify(input),
     },
   )
-  if (!res.success) throw new Error(res.error)
-  return res.data
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

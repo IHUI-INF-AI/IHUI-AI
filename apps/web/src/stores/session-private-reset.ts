@@ -30,6 +30,7 @@
  * 故**刻意不清**。清的是跨用户可见的私有内容与其私有引用。
  */
 
+import { resolveLocalStorage as safeStorage } from '@/lib/safe-kv'
 import { useChatStore } from './chat'
 import { cancelCoalescedPersistWrites } from './persist-helpers'
 import { resetChatPaneStores } from './chat-panes'
@@ -72,14 +73,6 @@ const CHAT_PANE_KEY_PREFIX = 'ihui-chat-pane-'
 const UNREADABLE_SUFFIX = '.unreadable'
 
 /** 安全取 localStorage:SSR / 隐私模式下属性访问本身即抛,清收口绝不能因此打断登出。 */
-function safeStorage(): Storage | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.localStorage ?? null
-  } catch {
-    return null
-  }
-}
 
 /**
  * 清磁盘:遍历 manifest 逐个 removeItem(含 `.unreadable` 旁路键),再按前缀清多窗格 chat。

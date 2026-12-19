@@ -16,6 +16,8 @@
  */
 
 /** 浮窗最小尺寸:低于此值文字/验证码不可辨,监看失去意义 */
+import { asString } from '@ihui/shared/utils/trim-string'
+
 export const PIP_MIN_WIDTH = 320
 export const PIP_MIN_HEIGHT = 200
 /** 默认尺寸:约主屏 1/3 宽,不遮挡主工作区 */
@@ -109,10 +111,6 @@ export interface BrowserPipTaskView {
   total: number
   /** true = 当前有检查点正在等人,浮窗应出现「继续」 */
   waitingAtCheckpoint: boolean
-}
-
-function asString(value: unknown): string {
-  return typeof value === 'string' ? value : ''
 }
 
 function normalizeCheckpointStatus(value: unknown): BrowserPipCheckpointStatus {

@@ -21,6 +21,7 @@ import type {
   CrudSpecInput,
 } from '../spec/schema'
 import type { CapabilityDef } from '../spec/capabilities'
+import { isBooleanType as isBoolType, isNumericType as isNumberType } from './data-type'
 import { parseStaticDefault, type StaticDefault } from './defaults'
 
 export interface TableColumnMeta {
@@ -99,22 +100,6 @@ function snakeToCamel(input: string): string {
 
 function humanize(name: string): string {
   return name.split('_').filter(Boolean).join(' ')
-}
-
-function isBoolType(dataType: string): boolean {
-  return dataType.toLowerCase().includes('bool')
-}
-
-function isNumberType(dataType: string): boolean {
-  const t = dataType.toLowerCase()
-  return (
-    t.includes('int') ||
-    t.includes('numeric') ||
-    t.includes('decimal') ||
-    t.includes('double') ||
-    t.includes('real') ||
-    t.includes('float')
-  )
 }
 
 function isDateType(dataType: string): boolean {

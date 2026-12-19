@@ -29,6 +29,8 @@
  *   默认单窗格(树里无非根承载叶)paneId 恒 null,与既有根窗格行为逐字节一致。
  */
 
+import { subscribeListener } from '@ihui/shared/utils/listener-set'
+
 export interface TurnDeepLinkTarget {
   conversationId: string
   turnOrdinal: number
@@ -110,10 +112,7 @@ export function peekTurnDeepLink(
 
 /** 订阅目标变化(返回退订函数);只有"值真变了"才通知 */
 export function subscribeTurnDeepLink(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+  return subscribeListener(listeners, listener)
 }
 
 /**

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { readBrowserJson as loadState, writeBrowserJson as saveState } from '@/lib/safe-kv'
 import {
   useReactTable,
   getCoreRowModel,
@@ -31,24 +32,6 @@ import {
  *
  * 状态可持久化到 localStorage(storageKey 非空时)。
  */
-function loadState<T>(key: string, fallback: T): T {
-  if (typeof window === 'undefined') return fallback
-  try {
-    const raw = window.localStorage.getItem(key)
-    return raw ? (JSON.parse(raw) as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function saveState<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    // quota / serialization errors — ignore
-  }
-}
 
 export interface UseClientTableOptions<TData> {
   data: TData[]

@@ -23,6 +23,7 @@ import type { CheckpointAvailabilityEvent, CheckpointAvailabilityState } from '@
 
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
+import { subscribeListener } from '@ihui/shared/utils/listener-set'
 
 export interface CheckpointAvailabilityEntry {
   workspacePath: string
@@ -85,8 +86,7 @@ export function getCheckpointAvailabilitySnapshot(): readonly CheckpointAvailabi
 
 /** 订阅状态表变化(useSyncExternalStore 的 subscribe) */
 export function subscribeCheckpointAvailability(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+  return subscribeListener(listeners, listener)
 }
 
 /** 清空(登出/单测隔离用:广播面不会自己清空,登出后留着别人的工作区名是错的) */

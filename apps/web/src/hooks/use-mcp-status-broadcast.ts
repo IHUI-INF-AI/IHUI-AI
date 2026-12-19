@@ -26,6 +26,7 @@ import type { McpConnectionState, McpStatusEvent } from '@ihui/types'
 
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
+import { subscribeListener } from '@ihui/shared/utils/listener-set'
 
 /** 界面上的一行(一个 server 只有一行) */
 export interface McpStatusEntry {
@@ -103,8 +104,7 @@ export function getMcpStatusSnapshot(): readonly McpStatusEntry[] {
 
 /** 订阅状态表变化(useSyncExternalStore 的 subscribe) */
 export function subscribeMcpStatus(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+  return subscribeListener(listeners, listener)
 }
 
 /** 清空(登出/单测隔离用;广播面不会自己清空,而登出后留着别人的 server 名是错的) */
