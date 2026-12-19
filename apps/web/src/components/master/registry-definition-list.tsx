@@ -19,17 +19,27 @@ import { MasterButton } from '@/components/master/master-button'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
-export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
+export function RegistryDefinitionList({
+  ctx,
+  searchOpen,
+  onSearchOpenChange,
+}: {
+  ctx: RegistryConsoleData
+  /** 顶栏搜索按钮受控打开唯一搜索面板；不传时由搜索条自己管开合。 */
+  searchOpen?: boolean
+  onSearchOpenChange?: (open: boolean) => void
+}) {
   const t = useTranslations('masterAgentList')
   const tForm = useTranslations('masterAgentForm')
+  const filtersActive = ctx.query.trim().length > 0 || ctx.status !== 'active'
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
         <div>
-          <h2 className="text-size-headline font-semibold leading-8 text-master-ink">{t('title')}</h2>
-          <p className="mt-1 text-size-label text-master-ink-subtle">
-            {t('subtitle')}
-          </p>
+          <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
+            {t('title')}
+          </h2>
+          <p className="mt-1 text-size-label text-master-ink-subtle">{t('subtitle')}</p>
         </div>
         <MasterButton tone="inkSolid" size="label" onClick={ctx.toggleCreate}>
           <Plus className="h-3.5 w-3.5" />
@@ -56,6 +66,8 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
           aria-label={t('searchAria')}
           value={ctx.query}
           onChange={(event) => ctx.setQuery(event.target.value)}
+          open={searchOpen}
+          onOpenChange={onSearchOpenChange}
           onKeyDown={(event) => {
             if (event.key === 'Escape') ctx.setQuery('')
           }}
@@ -86,9 +98,24 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
         {ctx.loading ? (
           <p className="py-14 text-center text-size-label text-master-ink-faint">{t('loading')}</p>
         ) : ctx.visibleItems.length === 0 ? (
-          <p className="rounded-lg border border-line-divider bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
-            {t('empty')}
-          </p>
+          <div className="rounded-lg border border-line-divider bg-master-canvas py-14 text-center">
+            <p className="text-size-label text-master-ink-faint">
+              {filtersActive ? t('noMatch') : t('empty')}
+            </p>
+            {filtersActive && (
+              <Button
+                variant="bare"
+                type="button"
+                onClick={() => {
+                  ctx.setQuery('')
+                  ctx.setStatus('active')
+                }}
+                className={`mt-3 inline-flex h-auto items-center rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 ${MASTER_FOCUS_RING}`}
+              >
+                {t('clearFilters')}
+              </Button>
+            )}
+          </div>
         ) : (
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
             {ctx.visibleItems.map((item) => (

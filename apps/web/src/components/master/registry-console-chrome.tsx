@@ -16,7 +16,17 @@ import { MasterConsoleNav } from './MasterConsoleNav'
 import type { RegistryConsoleData } from './registry-console-data'
 import { TapTarget, Button } from '@ihui/ui-react'
 
-export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
+export function RegistryConsoleHeader({
+  ctx,
+  sidebarOpen = true,
+  onToggleSidebar,
+  onSearch,
+}: {
+  ctx: RegistryConsoleData
+  sidebarOpen?: boolean
+  onToggleSidebar?: () => void
+  onSearch?: () => void
+}) {
   const t = useTranslations('registryConsole')
   return (
     <header className="flex h-[60px] shrink-0 items-center gap-1 bg-master-soft-4 px-3 text-size-body text-master-ink-muted">
@@ -30,6 +40,9 @@ export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
       <TapTarget
         type="button"
         aria-label={t('menuAria')}
+        aria-expanded={sidebarOpen}
+        aria-controls="master-console-sidebar"
+        onClick={onToggleSidebar}
         className="flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Menu className="h-4 w-4" />
@@ -37,7 +50,7 @@ export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
       <TapTarget
         type="button"
         aria-label={t('searchAria')}
-        onClick={() => ctx.setView('registry')}
+        onClick={onSearch ?? (() => ctx.setView('registry'))}
         className="flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Search className="h-4 w-4" />
@@ -61,7 +74,10 @@ export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
 export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
   const t = useTranslations('registryConsole')
   return (
-    <aside className="flex w-[336px] shrink-0 flex-col overflow-hidden px-3 pb-3 max-lg:w-[280px]">
+    <aside
+      id="master-console-sidebar"
+      className="flex w-[336px] shrink-0 flex-col overflow-hidden px-3 pb-3 max-lg:w-[280px]"
+    >
       <TapTarget
         type="button"
         onClick={ctx.newConversation}
@@ -94,7 +110,9 @@ export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-body-sm text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
             >
               <FileText className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" />
-              <span className="min-w-0 flex-1 truncate">{item.displayName || t('untitledAgent')}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {item.displayName || t('untitledAgent')}
+              </span>
               {item.status === 'active' && (
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-master-info" />
               )}

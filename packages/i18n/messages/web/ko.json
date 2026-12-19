@@ -33028,6 +33028,8 @@
     "refresh": "새로 고침",
     "loading": "불러오는 중…",
     "empty": "아직 에이전트가 없습니다",
+    "noMatch": "조건에 맞는 에이전트가 없습니다",
+    "clearFilters": "필터 지우기",
     "unnamed": "이름 없는 에이전트",
     "scopeTeam": "팀",
     "scopePersonal": "개인",

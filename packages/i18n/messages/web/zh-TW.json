@@ -33195,6 +33195,8 @@
     "refresh": "重新整理",
     "loading": "載入中…",
     "empty": "這裡還沒有智慧體",
+    "noMatch": "沒有符合篩選條件的智慧體",
+    "clearFilters": "清空篩選",
     "unnamed": "未命名智慧體",
     "scopeTeam": "團隊",
     "scopePersonal": "個人",

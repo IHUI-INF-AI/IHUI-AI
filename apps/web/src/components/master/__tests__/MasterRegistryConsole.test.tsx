@@ -32,8 +32,18 @@ vi.mock('next-intl', async () => {
   }
   const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
     lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  // 同一个命名空间始终返回同一个函数：否则每次渲染都生成新 t，
+  // 而数据层 reload 的 useCallback 依赖 t，会让加载副作用在每次渲染后重新触发。
+  const translatorCache = new Map<string, ReturnType<typeof withNs>>()
   return {
-    useTranslations: (ns = '') => withNs(ns),
+    useTranslations: (ns = '') => {
+      let translator = translatorCache.get(ns)
+      if (!translator) {
+        translator = withNs(ns)
+        translatorCache.set(ns, translator)
+      }
+      return translator
+    },
     useLocale: () => 'zh-CN',
     NextIntlClientProvider: ({ children }: { children: unknown }) => children,
   }
@@ -195,8 +205,7 @@ describe('MasterRegistryConsole', () => {
 
     render(<MasterRegistryConsole />)
     fireEvent.click(screen.getByRole('button', { name: '智能体库' }))
-    await screen.findAllByText('写作助手')
-    fireEvent.click(screen.getByRole('button', { name: '详情' }))
+    fireEvent.click(await screen.findByRole('button', { name: '详情' }))
 
     await screen.findByText(/v2 · update/)
   })
@@ -232,8 +241,7 @@ describe('MasterRegistryConsole', () => {
 
     render(<MasterRegistryConsole />)
     fireEvent.click(screen.getByRole('button', { name: '智能体库' }))
-    await screen.findAllByText('写作助手')
-    fireEvent.click(screen.getByRole('button', { name: '删除' }))
+    fireEvent.click(await screen.findByRole('button', { name: '删除' }))
 
     const dialog = await screen.findByRole('dialog')
     expect(screen.getByText(/将删除「写作助手」/)).toBeTruthy()
@@ -419,6 +427,64 @@ describe('MasterRegistryConsole', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: '关体检' }))
     expect(onCloseWorkspace).toHaveBeenCalledTimes(1)
+  })
+
+  it('筛选无结果时给出无匹配说明，并支持一键清空筛选', async () => {
+    const calls = installFetch((call) => {
+      if (call.url.includes('/approvals')) return jsonResponse({ code: 0, data: { items: [] } })
+      if (call.url.includes('status=deleted')) {
+        return jsonResponse({ code: 0, data: { items: [], total: 0 } })
+      }
+      return jsonResponse({ code: 0, data: { items: [definition], total: 1 } })
+    })
+    render(<MasterRegistryConsole />)
+    await screen.findByRole('button', { name: '删除' })
+
+    fireEvent.change(screen.getByRole('combobox', { name: '按状态筛选智能体' }), {
+      target: { value: 'deleted' },
+    })
+    await screen.findByText('没有符合筛选条件的智能体')
+    expect(screen.queryByText('这里还没有智能体')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '清空筛选' }))
+    await screen.findByRole('button', { name: '删除' })
+    expect(screen.getByRole('combobox', { name: '按状态筛选智能体' })).toHaveProperty(
+      'value',
+      'active',
+    )
+    expect(calls.some((call) => call.url.includes('status=active'))).toBe(true)
+  })
+
+  it('顶栏「菜单」可收起并重新展开左侧栏，aria-expanded 同步状态', () => {
+    installFetch(() => jsonResponse({ code: 0, data: { items: [], total: 0 } }))
+    render(<MasterRegistryConsole />)
+
+    const toggle = screen.getByRole('button', { name: '菜单' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(toggle.getAttribute('aria-controls')).toBe('master-console-sidebar')
+    expect(screen.getByRole('button', { name: '智能体库' })).toBeTruthy()
+
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: '智能体库' })).toBeNull()
+
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: '智能体库' })).toBeTruthy()
+  })
+
+  it('顶栏「搜索」切到智能体库后直接打开唯一搜索面板', async () => {
+    installFetch(() => jsonResponse({ code: 0, data: { items: [definition], total: 1 } }))
+    const { container } = render(<MasterRegistryConsole />)
+
+    await screen.findAllByText('写作助手')
+    const panel = container.querySelector('[data-search-open]')
+    expect(panel?.getAttribute('data-search-open')).toBe('false')
+
+    fireEvent.click(screen.getByRole('button', { name: '搜索' }))
+    expect(container.querySelector('[data-search-open]')?.getAttribute('data-search-open')).toBe(
+      'true',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

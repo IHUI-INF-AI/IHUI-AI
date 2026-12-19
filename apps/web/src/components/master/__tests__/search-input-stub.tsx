@@ -31,6 +31,7 @@ export interface SearchInputStubProps {
   placeholder?: string
   'aria-label'?: string
   clearAriaLabel?: string
+  open?: boolean
 }
 
 export function SearchInputStub(props: SearchInputStubProps): React.ReactElement {
@@ -38,7 +39,7 @@ export function SearchInputStub(props: SearchInputStubProps): React.ReactElement
   const emit = (value: string) => props.onChange?.({ target: { value }, currentTarget: { value } })
 
   return (
-    <div>
+    <div data-search-open={props.open ? 'true' : 'false'}>
       <input
         type="search"
         value={props.value ?? ''}

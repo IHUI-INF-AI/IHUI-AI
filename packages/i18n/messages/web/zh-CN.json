@@ -33195,6 +33195,8 @@
     "refresh": "刷新",
     "loading": "加载中…",
     "empty": "这里还没有智能体",
+    "noMatch": "没有符合筛选条件的智能体",
+    "clearFilters": "清空筛选",
     "unnamed": "未命名智能体",
     "scopeTeam": "团队",
     "scopePersonal": "个人",

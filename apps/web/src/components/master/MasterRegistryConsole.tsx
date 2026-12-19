@@ -90,16 +90,35 @@ export function MasterRegistryConsole({
     setTaskStatusGroup(initialTaskStatusGroup ?? null)
     setTaskRunId(initialRunId ?? null)
   }, [initialTaskStatusGroup, initialRunId])
+  // 2026-12-19：顶栏「菜单」与「搜索」原本点了没反应/只切页不打开搜索面板。
+  // 侧栏可收起给正文让出宽度；搜索按钮切到智能体库后直接打开唯一搜索面板。
+  const [sidebarOpen, setSidebarOpen] = React.useState(true)
+  const [searchOpen, setSearchOpen] = React.useState(false)
+  React.useEffect(() => {
+    if (ctx.view !== 'registry') setSearchOpen(false)
+  }, [ctx.view])
+  const setView = ctx.setView
+  const openRegistrySearch = React.useCallback(() => {
+    setView('registry')
+    setSearchOpen(true)
+  }, [setView])
   return (
     <div
       className={`relative flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden text-master-ink ${
         embedded ? 'bg-transparent' : 'bg-master-soft-4'
       }`}
     >
-      {!embedded && <RegistryConsoleHeader ctx={ctx} />}
+      {!embedded && (
+        <RegistryConsoleHeader
+          ctx={ctx}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen((open) => !open)}
+          onSearch={openRegistrySearch}
+        />
+      )}
 
       <div className={`flex min-h-0 flex-1 overflow-hidden ${embedded ? '' : 'pt-6'}`}>
-        {!embedded && <RegistryConsoleSidebar ctx={ctx} />}
+        {!embedded && sidebarOpen && <RegistryConsoleSidebar ctx={ctx} />}
 
         <main className={`min-w-0 flex-1 ${embedded ? '' : 'pb-3 pr-3'}`}>
           <div
@@ -168,7 +187,13 @@ export function MasterRegistryConsole({
 
             {ctx.view === 'registry' && embedded && <MasterCreatedAgentsPanel />}
 
-            {ctx.view === 'registry' && !embedded && <RegistryDefinitionList ctx={ctx} />}
+            {ctx.view === 'registry' && !embedded && (
+              <RegistryDefinitionList
+                ctx={ctx}
+                searchOpen={searchOpen}
+                onSearchOpenChange={setSearchOpen}
+              />
+            )}
 
             {ctx.view === 'approvals' && <RegistryApprovalList ctx={ctx} />}
           </div>

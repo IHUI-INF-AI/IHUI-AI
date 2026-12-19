@@ -33028,6 +33028,8 @@
     "refresh": "更新",
     "loading": "読み込み中…",
     "empty": "ここにはまだエージェントがありません",
+    "noMatch": "条件に一致するエージェントがいません",
+    "clearFilters": "フィルターをクリア",
     "unnamed": "名称未設定のエージェント",
     "scopeTeam": "チーム",
     "scopePersonal": "個人",
