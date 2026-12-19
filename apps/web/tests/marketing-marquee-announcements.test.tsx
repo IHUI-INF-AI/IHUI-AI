@@ -118,5 +118,10 @@ describe('Marquee 公告栏读取后台公告与活动', () => {
     expect(links.some((a) => a.getAttribute('href') === '/download')).toBe(true)
     const featureSpan = screen.getAllByText('停保参保材料自动生成并挂载')[0]!
     expect(featureSpan.closest('a')).toBeNull()
+    // 样式与项目规范统一:不透明白底卡片、无渐变、鲜标用业务中文「最新」而非英文 NEW
+    const bar = screen.getByLabelText('marketing.marquee.ariaLabel')
+    expect(bar.className).not.toMatch(/gradient/)
+    expect(screen.getAllByText('最新').length).toBeGreaterThan(0)
+    expect(screen.queryByText('NEW')).toBeNull()
   })
 })

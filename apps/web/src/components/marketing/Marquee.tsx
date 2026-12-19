@@ -43,7 +43,10 @@ type KindBadgeKey =
   | 'kinds.warning'
   | 'kinds.maintenance'
 
-/** 播报条徽标:类别色只走「浅底色 + 状态色文字 + 图标」,不画描边(描边系统规则) */
+/**
+ * 播报条徽标:类别色只走全站语义状态 token(浅底色 + 状态色文字 + 图标),
+ * 不画描边、不用渐变、不用 Tailwind 原始色板(描边系统/设计 token 统一规则)。
+ */
 const KIND_META: Record<
   TickerKind,
   { badgeKey: KindBadgeKey; icon: LucideIcon; className: string }
@@ -51,37 +54,37 @@ const KIND_META: Record<
   update: {
     badgeKey: 'kinds.update',
     icon: Sparkles,
-    className: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+    className: 'bg-success/10 text-success-text',
   },
   'app-update': {
     badgeKey: 'kinds.appUpdate',
     icon: Download,
-    className: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
+    className: 'bg-info/10 text-info-text',
   },
   'activity-live': {
     badgeKey: 'kinds.activityLive',
     icon: Flame,
-    className: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+    className: 'bg-danger/10 text-danger-text',
   },
   'activity-soon': {
     badgeKey: 'kinds.activitySoon',
     icon: CalendarClock,
-    className: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
+    className: 'bg-warning/15 text-warning-text',
   },
   notice: {
     badgeKey: 'kinds.notice',
     icon: Info,
-    className: 'bg-primary/10 text-primary',
+    className: 'bg-muted text-muted-foreground',
   },
   warning: {
     badgeKey: 'kinds.warning',
     icon: AlertTriangle,
-    className: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+    className: 'bg-warning/15 text-warning-text',
   },
   maintenance: {
     badgeKey: 'kinds.maintenance',
     icon: Wrench,
-    className: 'bg-orange-500/15 text-orange-600 dark:text-orange-400',
+    className: 'bg-warning/10 text-warning-text',
   },
 }
 
@@ -119,13 +122,13 @@ export function Marquee({ items }: MarqueeProps) {
     // (父容器已无 max-w-7xl 限制,撑满营销区域 1962/2449px;
     // marquee 容器之前无 w-full,按内容收缩,导致右侧 25% 黑地)
     <div
-      className="relative flex w-full items-center gap-2 overflow-hidden rounded-lg bg-gradient-to-r from-primary/10 via-card to-rose-500/10 px-2 py-1.5 sm:gap-2.5 sm:px-3"
+      className="relative flex w-full items-center gap-2 overflow-hidden rounded-lg bg-card px-2 py-1.5 text-card-foreground sm:gap-2.5 sm:px-2.5"
       aria-label={t('ariaLabel')}
     >
-      <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-gradient-to-r from-primary to-emerald-500 px-2 py-1 text-label font-semibold text-white">
+      <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-2 py-1 text-label font-semibold text-primary-foreground">
         <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-xs bg-white opacity-70 motion-reduce:animate-none" />
-          <span className="relative inline-flex h-1.5 w-1.5 rounded-xs bg-white" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-xs bg-primary-foreground opacity-70 motion-reduce:animate-none" />
+          <span className="relative inline-flex h-1.5 w-1.5 rounded-xs bg-primary-foreground" />
         </span>
         <Megaphone className="h-3.5 w-3.5" />
         {t('label')}
@@ -141,7 +144,7 @@ export function Marquee({ items }: MarqueeProps) {
             const meta = item.kind ? KIND_META[item.kind] : null
             const Icon = meta?.icon
             const itemClass =
-              'mx-5 inline-flex items-center gap-1.5 text-body text-foreground/85 transition-colors'
+              'mx-3 inline-flex items-center gap-1.5 text-label text-foreground transition-colors'
             const inner = (
               <>
                 {meta && Icon ? (
@@ -162,8 +165,8 @@ export function Marquee({ items }: MarqueeProps) {
                 )}
                 <span className="font-medium">{item.text}</span>
                 {item.isNew ? (
-                  <span className="rounded-xs bg-rose-500 px-1 py-0.5 text-size-badge font-semibold uppercase leading-none text-white">
-                    NEW
+                  <span className="rounded-xs bg-primary px-1 py-0.5 text-size-badge font-semibold leading-none text-primary-foreground">
+                    最新
                   </span>
                 ) : null}
                 {item.href ? (
