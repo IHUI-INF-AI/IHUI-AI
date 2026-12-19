@@ -7099,6 +7099,29 @@ const checks = [
       '     应急放行：HUSKY_SKIP_WEB_DIALOG_OUTLINE=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
+  // 358:RN 顶栏统一规范(2026-12-19 立)。动作按钮只认 HeaderIconButton、标题装饰只认 PageHeaderTitle,
+  // 禁原生 Button/Tappable、禁裸图标、禁自定义 View 包标题、NavBar 禁旧文字属性;零存量,新增即红。
+  {
+    id: '358',
+    label: '🎯 RN 顶栏统一规范(动作 HeaderIconButton / 标题 PageHeaderTitle / 禁自绘控件)',
+    script: 'check-rn-header-actions.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/mobile-rn/src/',
+      'packages/app/src/',
+      'scripts/check-rn-header-actions.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_RN_HEADER_ACTIONS',
+    onFailHint: [
+      '  💡 红 = RN 顶栏动作或标题形态不符合统一规范。',
+      '     改法:动作按钮改 HeaderIconButton(icon + 必填 accessibilityLabel,36×36 盒 / 24dp 图标);',
+      '     标题装饰图标改 PageHeaderTitle;标题/副标题直接平铺 <Text>;NavBar 图标动作放 leftActions/rightActions 数组。',
+      '     自检:node scripts/check-rn-header-actions.mjs --self-test',
+      '     复跑:node scripts/check-rn-header-actions.mjs(HEAD 面) / --worktree(含未提交改动)',
+      '     应急放行:HUSKY_SKIP_RN_HEADER_ACTIONS=1 git commit ...(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
   // 359 分享单一真相源(2026-12-20):分享按钮/图标/系统分享/微信分享/ShareSheet 全项目一份。
   // 唯一实现:shared/share-core + RN share-service + Web shareOnWeb + 两端 ShareButton/ShareGlyph。
   // 基线 share-single-source-baseline.json 已清零,新增即红。
@@ -7531,8 +7554,7 @@ const checks = [
   // R6 任何角色禁叠 /N(淡边改浅底色);R7 豁免带理由;R8 区域容器禁四边描边(含状态色,差值棘轮,锚点=该文件 HEAD 违规数)。
   {
     id: '323',
-    label:
-      '🧱 容器描边体系(blocking:7 角色单源 + 三档宽度白名单 + 禁 /N + 区域容器禁四边描边)',
+    label: '🧱 容器描边体系(blocking:7 角色单源 + 三档宽度白名单 + 禁 /N + 区域容器禁四边描边)',
     script: 'check-border-system.mjs',
     args: [],
     mode: 'blocking',

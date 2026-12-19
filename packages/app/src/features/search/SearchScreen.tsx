@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, Keyboard, View, Text, FlatList, StyleSheet } from 'react-native'
 import { Search, SearchX, X } from 'lucide-react-native'
@@ -12,7 +11,6 @@ import {
   rnMotion,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -20,12 +18,13 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, Button, cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
 /** 搜索输入收起时高度为 0；展开后 = 输入井 48 + 与结果列表的 16 间距。 */
 const SEARCH_FIELD_HEIGHT = 48
 const SEARCH_REVEAL_HEIGHT = SEARCH_FIELD_HEIGHT + rnSpacing.lg
@@ -97,21 +96,13 @@ export function SearchScreen({
         <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('common.search')}</Text>
-          <Button
-            variant="icon-muted"
-            size="icon-lg"
+          <HeaderIconButton
+            icon={searchOpened ? X : Search}
             accessibilityLabel={searchOpened ? t('common.close') : t('common.search')}
             accessibilityState={{ expanded: searchOpened }}
             onPress={toggleSearch}
-            style={styles.searchToggle}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            {searchOpened ? (
-              <X size={NAVBAR_ACTION_GLYPH_PX} color={tk.brandAccent.deep} />
-            ) : (
-              <Search size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
-            )}
-          </Button>
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >
@@ -240,12 +231,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    },
-    searchToggle: {
-      width: rnControlHeight.medium,
-      height: rnControlHeight.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     searchField: {
       height: SEARCH_FIELD_HEIGHT,

@@ -5,6 +5,7 @@
 import { badgeTextStyle } from '@ihui/ui-native'
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View, FlatList } from 'react-native'
+import { Plus, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
@@ -19,6 +20,7 @@ import {
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
@@ -146,18 +148,14 @@ export function BankCardScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('bankCard.title')}</Text>
           {onAddCard ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              style={styles.addBtn}
+            <HeaderIconButton
+              icon={adding ? X : Plus}
               onPress={() => (adding ? resetForm() : setAdding(true))}
               disabled={formBusy}
+              accessibilityLabel={adding ? t('common.cancel') : t('bankCard.add')}
               testID="bank-card-add"
-            >
-              <Text style={styles.addBtnText}>
-                {adding ? t('common.cancel') : t('bankCard.add')}
-              </Text>
-            </Button>
+              colorScheme={colorScheme}
+            />
           ) : null}
         </PageShell.Header>
       }

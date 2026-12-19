@@ -13,13 +13,14 @@
  *    "我几个孩子各欠多少、哪个最近到期"(单孩子明细仍走 EduChildBills)。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CalendarCheck } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
+import { BrandHero, getTokens, HeaderIconButton, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -197,13 +198,12 @@ function EduParentScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
       actions={
-        <Button
-          variant="outline"
-          size="mini"
+        <HeaderIconButton
+          icon={CalendarCheck}
           onPress={() => navigation.navigate('EduMyAttendance')}
-        >
-          {t('eduMyAttendance.title')}
-        </Button>
+          accessibilityLabel={t('eduMyAttendance.title')}
+          colorScheme={resolvedTheme}
+        />
       }
     >
       <View style={styles.tabBar}>

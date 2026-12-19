@@ -4,16 +4,17 @@
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
+import { Reply } from 'lucide-react-native'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { MessageDetailData, MessageDetailScreenProps } from '@ihui/types'
 
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Tappable } from '@ihui/ui-native'
 /** 消息详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageDetailData, MessageDetailScreenProps }
 
@@ -45,14 +46,14 @@ export function MessageDetailScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('messageDetail.title')}</Text>
-          <Tappable
-            accessibilityRole="button"
+          <HeaderIconButton
+            icon={Reply}
             onPress={onReply}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             disabled={loading || !!error || !message}
-          >
-            <Text style={styles.replyText}>{t('messageDetail.reply')}</Text>
-          </Tappable>
+            accessibilityLabel={t('messageDetail.reply')}
+            accessibilityState={{ disabled: loading || !!error || !message }}
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >

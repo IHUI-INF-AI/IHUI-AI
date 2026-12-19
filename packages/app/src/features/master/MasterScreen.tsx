@@ -17,11 +17,11 @@
  * 空态与输入区 / 本地状态各自成文件，本文件只留骨架与接线。
  */
 
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { FlatList, ScrollView, Text, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -34,7 +34,7 @@ import { MasterScreenOverlays } from './master-screen-overlays'
 import { useMasterScreenUi } from './use-master-screen-ui'
 import type { SharedMasterScreenProps } from './master-screen-types'
 
-import { Button, KeyboardAware } from '@ihui/ui-native'
+import { KeyboardAware } from '@ihui/ui-native'
 import { rnSpacing } from '@ihui/design-tokens'
 export type {
   MasterAgentSummary,
@@ -112,31 +112,22 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           {/* 页头收敛(2026-12-10):只留「新对话」一个主操作 + 「⋯」溢出菜单。
               低频入口(智能体/任务/待确认/历史)收进底部菜单,标题行不再挤 5 个按钮。 */}
           {/* 2026-12-17 李总真机再报「总管文字没居中」:页头右侧只保留两枚纯图标动作,
-              标题不再被右槽占位挤离屏幕中心。 */}
+              标题不再被右槽占位挤离屏幕中心。2026-12-19 动作按钮统一走 HeaderIconButton,
+              两枚之间间距与 NavBar/PageHeader 同为 rnSpacing.xs(4dp)。 */}
           {/* 2026-12-17 最优形态:BrandHero 不承载动态状态(副标题本就是页面说明位),
               运行三态改由卡片下方独立状态行承载,可点按重试。 */}
-          {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):「新对话」去文字只留 28dp 加号,
-              文案由 accessibilityLabel(newSessionLabel) 承担;图标盒 36×36 走 headerIconAction。 */}
-          <Button
-            variant="icon-muted"
-            size="icon-lg"
-
+          <HeaderIconButton
+            icon={Plus}
             onPress={onNewSession}
-
             accessibilityLabel={newSessionLabel}
-          >
-            <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
-          </Button>
-          <Button
-            variant="icon-muted"
-            size="icon-lg"
-
+            colorScheme={mode}
+          />
+          <HeaderIconButton
+            icon={MoreHorizontal}
             onPress={() => ui.setMoreOpen(true)}
-
             accessibilityLabel="更多"
-          >
-            <MoreHorizontal size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
-          </Button>
+            colorScheme={mode}
+          />
         </PageShell.Header>
       }
     >

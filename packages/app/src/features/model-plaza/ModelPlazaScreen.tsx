@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
+import { GitCompareArrows } from 'lucide-react-native'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
@@ -22,6 +23,7 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { SearchInput } from '../../components/SearchInput'
@@ -33,7 +35,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, badgeTextStyle, cardSurface, Button, Refreshable } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Refreshable } from '@ihui/ui-native'
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
 
@@ -195,9 +197,12 @@ export function ModelPlazaScreen({
             colorScheme={colorScheme}
             testID="model-plaza-provider-filter"
           />
-          <Button variant="outline" size="lg" onPress={onPressCompare}>
-            <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
-          </Button>
+          <HeaderIconButton
+            icon={GitCompareArrows}
+            onPress={onPressCompare}
+            accessibilityLabel={t('modelPlaza.compareBtn')}
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >

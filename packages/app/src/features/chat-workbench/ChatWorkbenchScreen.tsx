@@ -17,7 +17,6 @@
  * 移动端对话本体由既有 ChatScreen 承载)、大屏模式(localStorage 偏好 + documentElement 属性)。
  * 排序与选中两个算式一律 import @ihui/shared,不在本件复算(AGENTS §0.6)。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { History, Monitor, Plus } from 'lucide-react-native'
 import { Text, View } from 'react-native'
@@ -33,8 +32,7 @@ import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 import { WorkbenchSessionRail } from './WorkbenchSessionRail'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-
-import { Button } from '@ihui/ui-native'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { rnSpacing } from '@ihui/design-tokens'
 export interface ChatWorkbenchScreenProps {
   t: TFunction
@@ -111,45 +109,29 @@ export function ChatWorkbenchScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('chatWorkbenchPage.title')}</Text>
           <View style={styles.headerActions}>
-            {/*
-              2026-12-17 顶栏按钮统一「纯图标 + 28dp」(李总真机定规):
-              去文字后语义交由 accessibilityLabel,a11yLabel 文案沿用原按钮名;盒统一 regular(36)。
-            */}
             {onOpenWebWorkbench ? (
-              <Button
-                variant="secondary"
-                size="regular"
-                style={styles.headBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
+              <HeaderIconButton
+                icon={Monitor}
                 onPress={onOpenWebWorkbench}
-              >
-                <Monitor size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
-              </Button>
+                accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
+                colorScheme={colorScheme}
+              />
             ) : null}
             {onOpenHistory ? (
-              <Button
-                variant="secondary"
-                size="regular"
-                style={styles.headBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t('chatWorkbenchPage.history')}
+              <HeaderIconButton
+                icon={History}
                 onPress={onOpenHistory}
-              >
-                <History size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
-              </Button>
+                accessibilityLabel={t('chatWorkbenchPage.history')}
+                colorScheme={colorScheme}
+              />
             ) : null}
             {onNewConversation ? (
-              <Button
-                variant="secondary"
-                size="regular"
-                style={styles.headBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t('chatWorkbenchPage.newConversation')}
+              <HeaderIconButton
+                icon={Plus}
                 onPress={onNewConversation}
-              >
-                <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
-              </Button>
+                accessibilityLabel={t('chatWorkbenchPage.newConversation')}
+                colorScheme={colorScheme}
+              />
             ) : null}
           </View>
         </PageShell.Header>

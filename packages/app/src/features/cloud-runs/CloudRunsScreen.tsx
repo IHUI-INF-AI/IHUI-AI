@@ -11,7 +11,6 @@
  *
  * web 侧 /cloud-run 与 /cloud-agent 复用同一实现（CloudRunsView:4 自述），本屏同为一屏两路由。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Cloud, RefreshCw } from 'lucide-react-native'
@@ -25,8 +24,9 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 
-import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export interface CloudRunItem {
   run_id: string
@@ -173,21 +173,16 @@ export function CloudRunsScreen({
       header={
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <View style={{ flex: 1 }}>
-            <Text>{t('cloudRuns.title')}</Text>
-            <Text style={styles.subtitle}>{t('cloudRuns.subtitle')}</Text>
-          </View>
+          <Text>{t('cloudRuns.title')}</Text>
+          <Text>{t('cloudRuns.subtitle')}</Text>
           <View style={styles.headerActions}>
-            {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):原「刷新」文字去掉,语义留 accessibilityLabel */}
-            <Button
-              variant="icon-muted"
-              size="icon-lg"
+            {/* 顶栏纯图标动作统一走 HeaderIconButton:24dp 图标 + text.medium 墨色。 */}
+            <HeaderIconButton
+              icon={RefreshCw}
+              onPress={() => onRefresh?.()}
               accessibilityLabel={t('cloudRuns.refresh')}
-              hitSlop={8}
-              onPress={onRefresh}
-            >
-              <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.DEFAULT} strokeWidth={2} />
-            </Button>
+              colorScheme={colorScheme}
+            />
           </View>
         </PageShell.Header>
       }

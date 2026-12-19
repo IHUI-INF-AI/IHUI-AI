@@ -10,12 +10,13 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { Store } from 'lucide-react-native'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, HeaderIconButton, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -113,13 +114,12 @@ export function MyAppsScreen() {
             label={t('apps.myApps')}
           />
           <Text style={[styles.title, { color: tk.text.primary }]}>{t('apps.myApps')}</Text>
-          <Button
-            variant="ghost"
-            size="mini"
+          <HeaderIconButton
+            icon={Store}
             onPress={() => navigation.navigate('AppSquare' as never)}
-          >
-            <Text style={[styles.link, { color: tk.text.primary }]}>应用广场</Text>
-          </Button>
+            accessibilityLabel="应用广场"
+            colorScheme={resolvedTheme}
+          />
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             AI 生成的声明式应用，保存即生效；共 {total} 个
           </Text>

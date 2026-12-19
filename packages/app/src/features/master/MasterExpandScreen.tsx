@@ -9,7 +9,6 @@
  * ② 一句话说目标，自动拆出 3–6 个岗位并一键全部录用。
  * 模板、在位判据、拆岗位清洗、建岗请求体全部走 `@ihui/shared/master`，本屏只管画与点击。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
@@ -37,6 +36,7 @@ import {
 } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { ErrorState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { TextField } from '../../components/TextField'
@@ -238,15 +238,12 @@ export function MasterExpandScreen({
       onBack={onBack}
       actions={
         onRefresh ? (
-          <Button
-            variant="icon-muted"
-            size="icon-lg"
+          <HeaderIconButton
+            icon={RefreshCw}
             onPress={onRefresh}
             accessibilityLabel="刷新扩编清单"
-            hitSlop={8}
-          >
-            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
-          </Button>
+            colorScheme={colorScheme}
+          />
         ) : undefined
       }
     >

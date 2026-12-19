@@ -12,15 +12,16 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
+import { Check } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { TextField } from '../../components/TextField'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button } from '@ihui/ui-native'
 /**
  * KnowledgeCreateScreen 知识库新建(共享层)props 契约。
  * 平台无关:ingestKnowledgeText 提交流、Alert 反馈、导航由 wrapper 注入。
@@ -75,15 +76,14 @@ export function KnowledgeCreateScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
-          <Button
-            variant="ghost"
-            size="mini"
+          <HeaderIconButton
+            icon={Check}
             onPress={onSubmit}
             disabled={submitting}
             accessibilityLabel={t('knowledgeCreate.submit')}
-          >
-            <Text style={styles.submitText}>{t('knowledgeCreate.submit')}</Text>
-          </Button>
+            accessibilityState={{ disabled: submitting }}
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >

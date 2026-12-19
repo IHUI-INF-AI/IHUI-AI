@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState, type ReactNode } from 'react'
+import { Plus } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import type { MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
 import { LONGTERM_MEMORY_TYPE_LABELS, type LongTermMemoryEntry } from '@ihui/api-client'
@@ -19,6 +20,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
@@ -266,7 +268,11 @@ export function MemoryScreen({
           {LONGTERM_MEMORY_TYPE_LABELS[item.type] ?? item.type}
         </Text>
         <View style={styles.miniTag}>
-          <RatingStars value={Math.max(0, Math.min(5, item.importance))} colorScheme={colorScheme} size="xs" />
+          <RatingStars
+            value={Math.max(0, Math.min(5, item.importance))}
+            colorScheme={colorScheme}
+            size="xs"
+          />
         </View>
       </View>
       <Text style={styles.entryText} numberOfLines={4}>
@@ -319,13 +325,12 @@ export function MemoryScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text>{t('memory.title')}</Text>
-          <Tappable
-            accessibilityRole="button"
+          <HeaderIconButton
+            icon={Plus}
             onPress={onOpenCreate}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Text style={styles.createText}>{t('memory.create')}</Text>
-          </Tappable>
+            accessibilityLabel={t('memory.create')}
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >

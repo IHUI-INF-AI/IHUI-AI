@@ -5,15 +5,17 @@
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
+import { MessageSquarePlus } from 'lucide-react-native'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseQAListItem, CourseQAListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 课程问答列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CourseQAListItem, CourseQAListScreenProps }
@@ -48,13 +50,12 @@ export function CourseQAListScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('courseQAList.title')}</Text>
           {onAsk ? (
-            <Tappable
-              accessibilityRole="button"
+            <HeaderIconButton
+              icon={MessageSquarePlus}
               onPress={onAsk}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Text style={styles.askText}>{t('edu.qa.askBtn')}</Text>
-            </Tappable>
+              accessibilityLabel={t('edu.qa.askBtn')}
+              colorScheme={colorScheme}
+            />
           ) : null}
         </PageShell.Header>
       }

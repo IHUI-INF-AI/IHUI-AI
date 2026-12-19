@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { Download, ShoppingBag, Star } from 'lucide-react-native'
@@ -19,6 +18,7 @@ import {
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -105,20 +105,12 @@ export function SkillMarketListScreen({
           />
         ) : null}
         {onOpenPurchases ? (
-          <Button
-            variant="tertiary"
-            size="mini"
-            style={styles.purchasesLink}
+          <HeaderIconButton
+            icon={ShoppingBag}
             onPress={onOpenPurchases}
-            accessibilityRole="button"
-          >
-            <ShoppingBag
-              size={NAVBAR_ACTION_GLYPH_PX}
-              color={tk.brandAccent.deep}
-              strokeWidth={2}
-            />
-            <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
-          </Button>
+            accessibilityLabel={t('skillsMarket.myPurchases')}
+            colorScheme={colorScheme}
+          />
         ) : null}
       </View>
     </PageShell.Header>
@@ -323,17 +315,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     countText: {
       fontSize: rnType.caption.size,
-      color: tk.brandAccent.deep,
-    },
-    purchasesLink: {
-      flexShrink: 0,
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-    },
-    purchasesLinkText: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brandAccent.deep,
     },
     subtitle: {

@@ -11,7 +11,6 @@
  * (web 同源 cookie、RN/小程序走 @ihui/api-client getArtifacts/getArtifactDownload)。
  * 导出格式矩阵唯一源 @ihui/api-client ARTIFACT_SUPPORTED_FMTS(video_ref 无导出形态)。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { Download, Eye, MessageSquare, PackageOpen, RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -31,6 +30,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { PageHeaderTitle } from '../../components/PageHeader'
 import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
@@ -108,7 +108,6 @@ export interface ArtifactsScreenProps {
 function createArtifactsStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -272,10 +271,9 @@ export function ArtifactsScreen({
   const header = (
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <View style={styles.headerTitleRow}>
-        <PackageOpen size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
-        <Text>{t('artifacts.title')}</Text>
-      </View>
+      <PageHeaderTitle icon={PackageOpen} colorScheme={colorScheme}>
+        {t('artifacts.title')}
+      </PageHeaderTitle>
     </PageShell.Header>
   )
 

@@ -121,10 +121,8 @@ export function StudyRecordScreen({
       header={
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <View style={styles.titleBox}>
-            <Text style={styles.title}>{t('studyRecord.title')}</Text>
-            <Text style={styles.subtitle}>{t('studyRecord.subtitle', { name: userNickname })}</Text>
-          </View>
+          <Text numberOfLines={1}>{t('studyRecord.title')}</Text>
+          <Text>{t('studyRecord.subtitle', { name: userNickname })}</Text>
         </PageShell.Header>
       }
     >

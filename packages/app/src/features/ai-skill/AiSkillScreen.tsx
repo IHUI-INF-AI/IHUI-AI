@@ -8,14 +8,16 @@ import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { Upload } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import {
   EmptyState,
   ErrorState,
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { Refreshable, Tappable, badgeBox, cardSurface } from '@ihui/ui-native'
+import { Refreshable, badgeBox, cardSurface } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -91,25 +93,14 @@ export function AiSkillScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('aiSkill.title')}</Text>
           {onImport ? (
-            <Tappable
+            <HeaderIconButton
+              icon={Upload}
               onPress={onImport}
               disabled={importing}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('aiSkill.importButton')}
-              accessibilityState={{ disabled: importing }}
-              // 按压反馈(2026-11-13):这里是纯 Pressable,RN 不提供默认按压态 ⇒
-              // 原来按下毫无变化,用户会以为没点上而连点。按压态由 Tappable 内部持有
-              // (2026-11-14 修正):函数形态 style 会被 cssInterop 吃掉、连整份内联样式一起丢,
-              // 故 style 只给静态档,不在这里手写 `pressed && ...`。
-              style={styles.headerAction}
-            >
-              <Text
-                style={[styles.headerActionText, importing ? styles.headerActionDisabled : null]}
-              >
-                {importing ? t('aiSkill.importing') : t('aiSkill.importButton')}
-              </Text>
-            </Tappable>
+              accessibilityLabel={importing ? t('aiSkill.importing') : t('aiSkill.importButton')}
+              accessibilityState={{ disabled: importing, busy: importing }}
+              colorScheme={colorScheme}
+            />
           ) : (
             <View style={styles.headerSidePlaceholder} />
           )}

@@ -10,7 +10,6 @@
  * 挂载点:apps/mobile-rn 薄壳会话内 Modal(ChatScreen「+」面板入口)与独立壳屏复用同一份。
  */
 
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import {
@@ -24,6 +23,7 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
@@ -94,18 +94,12 @@ export function QuickNotesScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('quickNotes.title')}</Text>
-          <Button
-            variant="default"
-            size="regular"
-            style={styles.addBtn}
+          <HeaderIconButton
+            icon={Plus}
             onPress={onStartCreate}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityRole="button"
             accessibilityLabel={t('quickNotes.new')}
-          >
-            {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):去「新建」文字,改由 accessibilityLabel 朗读 */}
-            <Plus size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} strokeWidth={2} />
-          </Button>
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >

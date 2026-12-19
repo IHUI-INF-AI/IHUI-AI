@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { FlatList, Text, View, StyleSheet } from 'react-native'
-import { MessagesSquare } from 'lucide-react-native'
+import { MessagesSquare, Plus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskListScreenProps } from '../../types'
 
@@ -19,6 +19,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { BrandHero } from '../../components/BrandHero'
 import {
   EmptyState,
@@ -28,7 +29,7 @@ import {
 } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** 问答列表共享屏 — props 注入式跨端组件 */
 export type { AskListScreenProps }
 
@@ -95,13 +96,12 @@ export function AskListScreen({
         <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('askList.title')}</Text>
-          <Tappable
-            accessibilityRole="button"
+          <HeaderIconButton
+            icon={Plus}
             onPress={onCreate}
             accessibilityLabel={t('common.add')}
-          >
-            <Text style={styles.action}>+</Text>
-          </Tappable>
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >

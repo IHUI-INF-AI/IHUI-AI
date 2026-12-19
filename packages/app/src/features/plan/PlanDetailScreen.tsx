@@ -4,7 +4,7 @@
 
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
+import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type {
   PlanDocument,
@@ -18,6 +18,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PlanProgressBlock, formatDate } from './PlanListScreen'
 import {
@@ -150,28 +151,18 @@ export function PlanDetailScreen({
       <Text numberOfLines={1}>{headerTitle}</Text>
       {plan ? (
         <>
-          <Button
-            variant="ghost"
-            size="mini"
-            style={styles.headerBtn}
+          <HeaderIconButton
+            icon={Pencil}
             accessibilityLabel={t('planPage.edit')}
             onPress={() => setEditing(true)}
-          >
-            <Text style={[styles.headerBtnText, { color: tk.text.secondary }]}>
-              {t('planPage.edit')}
-            </Text>
-          </Button>
-          <Button
-            variant="ghost"
-            size="mini"
-            style={styles.headerBtn}
+            colorScheme={colorScheme}
+          />
+          <HeaderIconButton
+            icon={Trash2}
             accessibilityLabel={t('planPage.delete')}
             onPress={() => setConfirmOpen(true)}
-          >
-            <Text style={[styles.headerBtnText, { color: tk.error.onBg }]}>
-              {t('planPage.delete')}
-            </Text>
-          </Button>
+            colorScheme={colorScheme}
+          />
         </>
       ) : null}
     </PageShell.Header>

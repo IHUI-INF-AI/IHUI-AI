@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
-import { Star } from 'lucide-react-native'
+import { Pencil, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentDetailScreenProps } from '../../types'
 
@@ -18,6 +18,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -70,9 +71,12 @@ export function AgentDetailScreen({
           <Text style={styles.category}>{item.category}</Text>
           {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
           {onEdit ? (
-            <Button variant="secondary" size="sm" style={styles.editBtn} onPress={onEdit}>
-              <Text style={styles.editBtnText}>{t('common.edit')}</Text>
-            </Button>
+            <HeaderIconButton
+              icon={Pencil}
+              onPress={onEdit}
+              accessibilityLabel={t('common.edit')}
+              colorScheme={colorScheme}
+            />
           ) : null}
         </PageShell.Header>
       }

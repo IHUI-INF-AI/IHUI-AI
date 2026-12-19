@@ -9,14 +9,14 @@
  * 每只智能体一张卡，结论只读后端给的 verdict/reason，端内不重算；
  * 「未参战」单独一档，读不到就写读不到，绝不画 0。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
 import { rnSpacing } from '@ihui/design-tokens'
-import { Button, Refreshable } from '@ihui/ui-native'
+import { Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
@@ -92,15 +92,12 @@ export function MasterHealthScreen({
             testID="master-health-filter-bar"
           />
           {onRefresh ? (
-            <Button
-              variant="icon-muted"
-              size="icon-lg"
+            <HeaderIconButton
+              icon={RefreshCw}
               onPress={() => void onRefresh()}
               accessibilityLabel={t('masterHealth.refresh')}
-              hitSlop={8}
-            >
-              <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
-            </Button>
+              colorScheme={colorScheme}
+            />
           ) : null}
         </View>
       }

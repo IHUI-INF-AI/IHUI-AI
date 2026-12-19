@@ -16,7 +16,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { Heart, History } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
@@ -258,13 +260,19 @@ export function AiWorldScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
           <View style={styles.headerActions}>
-            <Tappable accessibilityRole="button" onPress={onPressFavorites} hitSlop={HIT_SLOP}>
-              <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
-            </Tappable>
+            <HeaderIconButton
+              icon={Heart}
+              onPress={() => onPressFavorites?.()}
+              accessibilityLabel={t('aiWorld.favorites')}
+              colorScheme={colorScheme}
+            />
             {onPressHistory ? (
-              <Tappable accessibilityRole="button" onPress={onPressHistory} hitSlop={HIT_SLOP}>
-                <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
-              </Tappable>
+              <HeaderIconButton
+                icon={History}
+                onPress={() => onPressHistory?.()}
+                accessibilityLabel={t('aiWorld.history')}
+                colorScheme={colorScheme}
+              />
             ) : null}
           </View>
         </PageShell.Header>
@@ -552,12 +560,8 @@ function createStyles(tk: AppThemeTokens) {
     /* 顶栏 */
     headerActions: {
       flexDirection: 'row',
-      gap: rnSpacing.md,
-    },
-    headerActionText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.brand.DEFAULT,
+      alignItems: 'center',
+      gap: rnSpacing.xs,
     },
     /* Tab 行 */
     /** 塞进玻璃头里的页签条(2026-12-14):头壳自己收口,这里只留一点点底距。 */

@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
+import { Plus } from 'lucide-react-native'
 import {
   FlatList,
   StyleSheet,
@@ -17,19 +18,13 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import {
-  badgeTextStyle,
-  badgeBox,
-  cardSurface,
-  AppImage,
-  Tappable,
-  Refreshable,
-} from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, AppImage, Refreshable } from '@ihui/ui-native'
 /** 生图任务状态(对齐 @ihui/api-client AigcTask['status']) */
 export type ImageGenTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
@@ -162,13 +157,12 @@ export function ImageGenHistoryScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('imageGen.title')}</Text>
-          <Tappable
-            accessibilityRole="button"
+          <HeaderIconButton
+            icon={Plus}
             onPress={onCreate}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Text style={styles.createText}>{t('imageGen.create')}</Text>
-          </Tappable>
+            accessibilityLabel={t('imageGen.create')}
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >

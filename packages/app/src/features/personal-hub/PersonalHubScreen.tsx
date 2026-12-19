@@ -14,8 +14,8 @@
  *   动作失败           → 只挂动作提示,不动列表
  */
 
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo, useState } from 'react'
+import { RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import {
@@ -30,6 +30,7 @@ import {
 } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -113,24 +114,16 @@ export function PersonalHubScreen({
       header={
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>{t('hub.title')}</Text>
-            <Text style={styles.subtitle}>{t('hub.subtitle')}</Text>
-          </View>
-          <Button
-            variant="outline"
-            size="md"
-            accessibilityRole="button"
+          <Text numberOfLines={1}>{t('hub.title')}</Text>
+          <Text>{t('hub.subtitle')}</Text>
+          <HeaderIconButton
+            icon={RefreshCw}
             onPress={onSync}
             disabled={syncing}
-            hitSlop={styles.hitSlop}
-          >
-            {syncing ? (
-              <Loading size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} />
-            ) : (
-              <Text style={styles.syncText}>{t('hub.sync')}</Text>
-            )}
-          </Button>
+            accessibilityLabel={t('hub.sync')}
+            accessibilityState={{ disabled: syncing, busy: syncing }}
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >

@@ -13,7 +13,6 @@
  * 路由与入口：RootNavigator.tsx:680/1247（默认导出），drawer-nav.ts:244/903-904。
  * 端口口径：共享屏全部 props 逐项真实接线；不回落空函数，不造 noop。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -23,8 +22,11 @@ import { fetchApi, fetchChatModels, type LlmModel } from '@ihui/api-client'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
-import { StudyIndexScreen as SharedStudyIndexScreen, CategoryMenu } from '@ihui/rn-app'
-import { Button } from '@ihui/ui-native'
+import {
+  StudyIndexScreen as SharedStudyIndexScreen,
+  CategoryMenu,
+  HeaderIconButton,
+} from '@ihui/rn-app'
 import { tokens as tk } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -153,19 +155,12 @@ export function StudyIndexScreen() {
                 colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
                 testID="study-index-category-bar"
               />
-              <Button
-                variant="icon-muted"
-                size="icon-lg"
-                hitSlop={BACK_HIT_SLOP}
+              <HeaderIconButton
+                icon={showSearch ? X : Search}
                 onPress={() => setShowSearch((v) => !v)}
-                accessibilityLabel="搜索"
-              >
-                {showSearch ? (
-                  <X size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
-                ) : (
-                  <Search size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
-                )}
-              </Button>
+                accessibilityLabel={showSearch ? '关闭搜索' : '搜索'}
+                hitSlop={BACK_HIT_SLOP}
+              />
             </View>
           }
         />
@@ -222,7 +217,7 @@ export function StudyIndexScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tk.surface.bg },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
 })
 
 export default StudyIndexScreen

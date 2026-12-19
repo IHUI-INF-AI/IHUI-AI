@@ -7,14 +7,15 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui
 import { useMemo } from 'react'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { Heart, NotebookPen } from 'lucide-react-native'
+import { Heart, NotebookPen, Plus } from 'lucide-react-native'
 import { BrandHero } from '../../components/BrandHero'
 import type { NoteListItem, NoteListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 笔记列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { NoteListItem, NoteListScreenProps }
@@ -50,14 +51,12 @@ export function NoteListScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('noteList.title')}</Text>
           {onCreate ? (
-            <Tappable
-              accessibilityRole="button"
+            <HeaderIconButton
+              icon={Plus}
               onPress={onCreate}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel={t('common.add')}
-            >
-              <Text style={styles.createText}>+</Text>
-            </Tappable>
+              colorScheme={colorScheme}
+            />
           ) : null}
         </PageShell.Header>
       }

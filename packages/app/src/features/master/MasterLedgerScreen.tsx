@@ -9,7 +9,6 @@
  * 纯逻辑（折算/文案/判据）全在 `@ihui/shared/master`；宿主只负责取数与导航。
  * 读不到就写「读不到」，绝不把读不到画成 0。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
@@ -29,6 +28,7 @@ import {
 } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
 import { FieldError } from '../../components/FieldError'
@@ -80,15 +80,12 @@ export function MasterLedgerScreen({
       onBack={onBack}
       actions={
         onRefresh ? (
-          <Button
-            variant="icon-muted"
-            size="icon-lg"
+          <HeaderIconButton
+            icon={RefreshCw}
             onPress={onRefresh}
             accessibilityLabel="刷新经营账本"
-            hitSlop={8}
-          >
-            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
-          </Button>
+            colorScheme={colorScheme}
+          />
         ) : undefined
       }
     >
@@ -122,7 +119,7 @@ export function MasterLedgerScreen({
               <Text style={styles.tileValue}>
                 {showNumbers ? costText(summary.totalCostPoints) : '—'}
               </Text>
-              <Text style={styles.tileLabel}>消耗智汇值</Text>
+              <Text style={styles.tileLabel}>消耗积分</Text>
             </View>
             <View style={styles.tile}>
               <Text style={styles.tileValue}>
@@ -186,7 +183,7 @@ export function MasterLedgerScreen({
           {showNumbers && active.length > 0 ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>谁在产出、谁在拖后腿</Text>
-              <Text style={styles.subNote}>按近 7 天消耗智汇值从高到低</Text>
+              <Text style={styles.subNote}>按近 7 天消耗积分从高到低</Text>
               {shown.map((emp, index) => (
                 <View key={emp.id} style={[styles.row, index > 0 && styles.rowDivider]}>
                   <View style={styles.rowMain}>

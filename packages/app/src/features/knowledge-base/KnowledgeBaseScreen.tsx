@@ -5,10 +5,12 @@
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
+import { Plus } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -155,13 +157,12 @@ export function KnowledgeBaseScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
-          <Tappable
-            accessibilityRole="button"
+          <HeaderIconButton
+            icon={Plus}
             onPress={onCreate}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Text style={styles.addText}>{t('knowledgeBase.add')}</Text>
-          </Tappable>
+            accessibilityLabel={t('knowledgeBase.add')}
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >

@@ -12,16 +12,18 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
+import { RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { SearchInput } from '../../components/SearchInput'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeTextStyle, badgeBox, Button } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox } from '@ihui/ui-native'
 /**
  * 压缩事件(结构对齐 @ihui/api-client ContextCompressionEvent)。
  */
@@ -126,9 +128,12 @@ export function ContextScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('context.title')}</Text>
-          <Button variant="ghost" size="sm" onPress={onRetry}>
-            <Text style={styles.retryText}>{t('common.retry')}</Text>
-          </Button>
+          <HeaderIconButton
+            icon={RefreshCw}
+            onPress={onRetry}
+            accessibilityLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
         </PageShell.Header>
       }
     >
