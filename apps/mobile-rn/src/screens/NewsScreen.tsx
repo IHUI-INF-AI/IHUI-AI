@@ -37,16 +37,14 @@ import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useNewsFeed } from '@ihui/shared/hooks/use-news-feed'
+import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
 import {
   buildNewsCategoryOptions,
   NEWS_PAGE_SIZE,
-  NEWS_READ_IDS_STORAGE_KEY,
   normalizeNewsArticleList,
   normalizeNewsCategories,
-  parseNewsReadIds,
   pickPinnedNewsArticle,
   toArticleListItem,
-  withNewsReadId,
   type NewsListArticle,
   type NewsNormalizedCategory,
 } from '@ihui/shared/news'
@@ -65,6 +63,12 @@ import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/** 资讯已读存储适配器(模块级单例):键名/解析/幂等追加全在共享 useNewsReadIds,与 Web 同一份实现 */
+const NEWS_READ_STORAGE = {
+  getItem: (key: string) => AsyncStorage.getItem(key),
+  setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
+}
 
 /**
  * 资讯条目分页不再在本文件声明形状:`getNews`(@ihui/api-client)的返回面就是
@@ -103,8 +107,8 @@ export default function NewsScreenWrapper() {
   /** 列表状态(items/loading/refreshing/loadingMore/error/page/hasMore)统一由 usePaginatedList 持有 */
   /** 搜索输入 / 防抖生效词 / 分类筛选 / 请求参数:与 Web 资讯页共用同一个跨端状态 hook */
   const feed = useNewsFeed()
-  /** 已读 id(显式注入共享屏,屏内不碰存储;本端持久化在 AsyncStorage) */
-  const [readIds, setReadIds] = useState<string[]>([])
+  /** 已读 id(显式注入共享屏,屏内不碰存储;本端适配器落 AsyncStorage,与 Web 共用 useNewsReadIds) */
+  const { readIds, markRead } = useNewsReadIds(NEWS_READ_STORAGE)
   /** 分类选项数据源:`news_categories` 表实回(「全部」由 buildNewsCategoryOptions 统一合成在最前) */
   const [categories, setCategories] = useState<readonly NewsNormalizedCategory[]>([])
   /** 置顶资讯(只认 /api/news/articles/pinned 实回,与 Web 侧栏同源) */
@@ -121,23 +125,6 @@ export default function NewsScreenWrapper() {
   const blurRef = useRef<View | null>(null)
   const [blurVersion, setBlurVersion] = useState(0)
   const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
-
-  /** 已读集合:进页读一次,点击时乐观写入(存储键与解析/追加规则均来自共享层) */
-  useEffect(() => {
-    let cancelled = false
-    void AsyncStorage.getItem(NEWS_READ_IDS_STORAGE_KEY)
-      .then((raw) => {
-        // 已离开资讯页就丢弃这份已读表:用户看不到列表,不必再回填,也避免卸载后 setState
-        if (cancelled || !raw) return
-        setReadIds(parseNewsReadIds(raw))
-      })
-      .catch(() => {
-        // 存储读取失败时静默忽略(已读集合非关键路径)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   const showFloat = useCallback((message: string, type: FloatBoxType = 'info') => {
     setFloatBox({ visible: true, type, message })
@@ -361,17 +348,12 @@ export default function NewsScreenWrapper() {
 
   const handleItemClick = useCallback(
     (item: ArticleListItem) => {
-      // 已读态:乐观更新 + 落 AsyncStorage(共享层提供幂等追加与存储键)
-      setReadIds((prev) => {
-        const next = withNewsReadId(prev, item.id)
-        if (next === prev) return prev
-        void AsyncStorage.setItem(NEWS_READ_IDS_STORAGE_KEY, JSON.stringify(next))
-        return next
-      })
+      // 已读态:乐观更新 + 落 AsyncStorage(共享 hook 负责幂等追加与存储键)
+      markRead(item.id)
       // 列表与详情同域(news_articles)后才能真打开:web 资讯列表项跳 `/news/${id}`,RN 等价路由 = NewsArticle。
       rootNav?.navigate('NewsArticle', { id: item.id })
     },
-    [rootNav],
+    [markRead, rootNav],
   )
 
   /** 分类选项(含「全部」在最前):与 Web 共用 buildNewsCategoryOptions,端内不再自拼「全部」 */

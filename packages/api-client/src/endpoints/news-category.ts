@@ -6,10 +6,11 @@
  * 资讯分类页端点(Wave3 补 RN 承载,2026-10-26 后端契约现读):
  *  - GET /api/news/categories → data { list } (apps/api/src/routes/news.ts:136;后端仅下发启用分类)
  *  - GET /api/news/articles   → data { list,total,page,pageSize } (apps/api/src/routes/news.ts:167;categoryId 须为 uuid)
+ *  列表取数唯一出口 = community.ts 的 `getNews`(2026-12-19 收口:本文件不再另写一份
+ *  `getNewsArticles`,避免同一条 /news/articles 在 api-client 里出现两套封装)。
  */
 import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
-import { buildQs, type PageData } from '../utils.js'
 
 // ===================== 资讯(news) =====================
 
@@ -39,15 +40,6 @@ export interface NewsArticleRow {
 
 export async function getNewsCategories(): Promise<ApiResult<{ list: NewsCategoryRow[] }>> {
   return fetchApi<{ list: NewsCategoryRow[] }>('/api/news/categories')
-}
-
-export async function getNewsArticles(query: {
-  page: number
-  pageSize: number
-  categoryId?: string
-  search?: string
-}): Promise<ApiResult<PageData<NewsArticleRow>>> {
-  return fetchApi<PageData<NewsArticleRow>>(`/api/news/articles${buildQs(query)}`)
 }
 
 /**

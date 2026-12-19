@@ -18,6 +18,8 @@ interface Props {
   categoryId: string
   onCategoryChange: (id: string) => void
   pinned: NewsListArticle[]
+  /** 点击文章(列表或置顶)时标记已读,与 RN 共用 useNewsReadIds */
+  onItemOpen?: (id: string) => void
   className?: string
 }
 
@@ -35,7 +37,7 @@ export function NewsCategoryBar({
   options,
   categoryId,
   onCategoryChange,
-}: Omit<Props, 'pinned' | 'className'>) {
+}: Omit<Props, 'pinned' | 'className' | 'onItemOpen'>) {
   return (
     <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @[960px]:hidden">
       {options.map((option) => (
@@ -58,7 +60,14 @@ export function NewsCategoryBar({
   )
 }
 
-export function NewsSidebar({ options, categoryId, onCategoryChange, pinned, className }: Props) {
+export function NewsSidebar({
+  options,
+  categoryId,
+  onCategoryChange,
+  pinned,
+  onItemOpen,
+  className,
+}: Props) {
   const t = useTranslations('news')
 
   return (
@@ -97,6 +106,7 @@ export function NewsSidebar({ options, categoryId, onCategoryChange, pinned, cla
               <Link
                 key={item.id}
                 href={`/news/${item.id}`}
+                onClick={() => onItemOpen?.(item.id)}
                 className="block rounded-lg px-3 py-2 transition-colors hover:bg-accent"
               >
                 <p className="line-clamp-2 text-body-sm font-medium">{item.title}</p>

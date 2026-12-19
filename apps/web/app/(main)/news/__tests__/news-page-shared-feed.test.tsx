@@ -40,6 +40,8 @@ interface ListProps {
   total: number
   onPageChange: (p: number) => void
   onRetry?: () => void
+  readIds?: string[]
+  onItemOpen?: (id: string) => void
 }
 interface Option {
   id: string
@@ -50,6 +52,7 @@ interface SidebarProps {
   categoryId: string
   onCategoryChange: (id: string) => void
   pinned: { id: string; title: string; isPinned: boolean }[]
+  onItemOpen?: (id: string) => void
 }
 type BarProps = Pick<SidebarProps, 'options' | 'categoryId' | 'onCategoryChange'>
 
@@ -122,6 +125,7 @@ beforeEach(() => {
   mocks.getNewsCategories.mockReset()
   mocks.getPinnedNewsArticles.mockReset()
   mocks.getNews.mockReset()
+  window.localStorage.clear()
 
   mocks.getNewsCategories.mockResolvedValue({
     success: true,
@@ -240,12 +244,33 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
     expect(mocks.capture.sidebar?.categoryId).toBe('CAT1')
     expect(mocks.calls.some((q) => q.categoryId === 'CAT1' && q.page === 2)).toBe(false)
   })
+
+  it('已读状态走共享 useNewsReadIds:读 localStorage 同键,点击后写入并传给列表', async () => {
+    window.localStorage.setItem('news_read_ids', JSON.stringify(['old-id']))
+    renderPage()
+    await waitReady()
+    await waitFor(() => expect(mocks.capture.list?.readIds).toEqual(['old-id']))
+    expect(typeof mocks.capture.list?.onItemOpen).toBe('function')
+    expect(typeof mocks.capture.sidebar?.onItemOpen).toBe('function')
+    act(() => mocks.capture.list?.onItemOpen?.('a1'))
+    await waitFor(() => expect(mocks.capture.list?.readIds).toEqual(['old-id', 'a1']))
+    expect(JSON.parse(window.localStorage.getItem('news_read_ids') ?? '[]')).toEqual([
+      'old-id',
+      'a1',
+    ])
+    // 重复点击同一篇不重复追加
+    act(() => mocks.capture.list?.onItemOpen?.('a1'))
+    expect(mocks.capture.list?.readIds).toEqual(['old-id', 'a1'])
+  })
 })
 
 describe('资讯页单一真相源结构锁', () => {
   it('Web 首页只做薄视图:防抖/拼参/本地类型文件都已退场', () => {
     const page = readFileSync(join(NEWS_DIR, 'PageClient.tsx'), 'utf8')
     expect(page).toContain('useNewsFeed')
+    expect(page, '已读状态必须复用跨端共享 hook,不得端内自写 storage 读写').toContain(
+      'useNewsReadIds',
+    )
     expect(page).toContain('@ihui/shared/news')
     expect(page, '页面内不得再写第二套防抖').not.toContain('setTimeout(')
     expect(page, '页面内不得再手拼 URLSearchParams').not.toContain('URLSearchParams')
@@ -261,6 +286,7 @@ describe('资讯页单一真相源结构锁', () => {
   it('RN 资讯屏与 Web 消费同一个共享 hook 和参数构造器', () => {
     const rn = read('apps/mobile-rn/src/screens/NewsScreen.tsx')
     expect(rn).toContain('useNewsFeed')
+    expect(rn, '已读状态必须与 Web 共用 useNewsReadIds').toContain('useNewsReadIds')
     expect(rn).toContain('@ihui/shared/news')
     expect(rn, 'RN 屏不得再手拼 keyword 字段').not.toMatch(/keyword\s*\?:/)
     expect(rn).toContain('getNewsCategories')

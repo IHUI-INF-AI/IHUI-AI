@@ -24,6 +24,10 @@ interface Props {
   total: number
   onPageChange: (p: number) => void
   onRetry?: () => void
+  /** 已读文章 id(与 RN 共用 useNewsReadIds 的同一份存储口径) */
+  readIds?: readonly string[]
+  /** 点击文章时标记已读 */
+  onItemOpen?: (id: string) => void
 }
 
 export function NewsList({
@@ -35,6 +39,8 @@ export function NewsList({
   total,
   onPageChange,
   onRetry,
+  readIds = [],
+  onItemOpen,
 }: Props) {
   const t = useTranslations('news')
   const tc = useTranslations('common')
@@ -69,64 +75,78 @@ export function NewsList({
         <Empty icon={FileText} title={t('empty')} />
       ) : (
         <div className="space-y-3">
-          {items.map((item, idx) => (
-            <Link key={item.id} href={`/news/${item.id}`} className="group block">
-              <Card className="overflow-hidden transition-colors hover:bg-accent/40">
-                <CardContent className="flex gap-4 p-4 min-[640px]:p-4">
-                  {item.coverImage ? (
-                    <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-muted @[520px]:h-[88px] @[520px]:w-[132px]">
-                      <NewsCoverImage
-                        fill
-                        src={item.coverImage}
-                        alt={item.title}
-                        // 首条新闻封面是列表 LCP,加 priority 预加载;其余懒加载
-                        priority={idx === 0 && page === 1}
-                        loading={idx === 0 && page === 1 ? 'eager' : 'lazy'}
-                        sizes="(max-width: 640px) 112px, 132px"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  ) : null}
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex items-start gap-2">
-                      {item.isPinned && (
-                        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-label font-medium leading-none text-primary">
-                          <Pin className="h-3 w-3" />
-                          {t('pinned')}
-                        </span>
-                      )}
-                      <h2 className="min-w-0 flex-1 text-title transition-colors group-hover:text-primary">
-                        <span className="line-clamp-2">{item.title}</span>
-                      </h2>
-                    </div>
-                    {item.summary && (
-                      <p className="mt-1.5 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
-                        {item.summary}
-                      </p>
-                    )}
-                    <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-3 text-label text-muted-foreground">
-                      {item.authorName && (
-                        <>
-                          <span className="font-medium text-foreground/75">{item.authorName}</span>
-                          <span aria-hidden className="text-muted-foreground/40">
-                            ·
+          {items.map((item, idx) => {
+            const read = readIds.includes(item.id)
+            return (
+              <Link
+                key={item.id}
+                href={`/news/${item.id}`}
+                className="group block"
+                onClick={() => onItemOpen?.(item.id)}
+              >
+                <Card
+                  className={`overflow-hidden transition-colors hover:bg-accent/40${read ? ' opacity-60' : ''}`}
+                >
+                  <CardContent className="flex gap-4 p-4 min-[640px]:p-4">
+                    {item.coverImage ? (
+                      <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-muted @[520px]:h-[88px] @[520px]:w-[132px]">
+                        <NewsCoverImage
+                          fill
+                          src={item.coverImage}
+                          alt={item.title}
+                          // 首条新闻封面是列表 LCP,加 priority 预加载;其余懒加载
+                          priority={idx === 0 && page === 1}
+                          loading={idx === 0 && page === 1 ? 'eager' : 'lazy'}
+                          sizes="(max-width: 640px) 112px, 132px"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : null}
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-start gap-2">
+                        {item.isPinned && (
+                          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-label font-medium leading-none text-primary">
+                            <Pin className="h-3 w-3" />
+                            {t('pinned')}
                           </span>
-                        </>
+                        )}
+                        <h2
+                          className={`min-w-0 flex-1 text-title transition-colors group-hover:text-primary${read ? ' text-muted-foreground' : ''}`}
+                        >
+                          <span className="line-clamp-2">{item.title}</span>
+                        </h2>
+                      </div>
+                      {item.summary && (
+                        <p className="mt-1.5 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
+                          {item.summary}
+                        </p>
                       )}
-                      <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>
-                      <span aria-hidden className="text-muted-foreground/40">
-                        ·
-                      </span>
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Eye className="h-3.5 w-3.5" />
-                        {t('viewCount', { count: item.viewCount })}
-                      </span>
+                      <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-3 text-label text-muted-foreground">
+                        {item.authorName && (
+                          <>
+                            <span className="font-medium text-foreground/75">
+                              {item.authorName}
+                            </span>
+                            <span aria-hidden className="text-muted-foreground/40">
+                              ·
+                            </span>
+                          </>
+                        )}
+                        <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>
+                        <span aria-hidden className="text-muted-foreground/40">
+                          ·
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Eye className="h-3.5 w-3.5" />
+                          {t('viewCount', { count: item.viewCount })}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
+                  </CardContent>
+                </Card>
+              </Link>
+            )
+          })}
         </div>
       )}
 

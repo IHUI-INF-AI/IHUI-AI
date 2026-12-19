@@ -143,5 +143,27 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
       'buildNewsCategoryOptions',
     )
   })
+
+  it('已读状态走共享 useNewsReadIds,端内不再自写存储键与解析规则', () => {
+    const src = read(SCREEN)
+    expect(src, '已读必须复用与 Web 相同的共享 hook').toContain('useNewsReadIds')
+    expect(src, '存储键不得端内自己引用,统一收在共享 hook').not.toContain(
+      'NEWS_READ_IDS_STORAGE_KEY',
+    )
+    expect(src, '解析/追加不得端内自己调,统一收在共享 hook').not.toContain('parseNewsReadIds')
+    expect(src).not.toContain('withNewsReadId')
+  })
+
+  it('资讯列表取数在 api-client 里只有一个出口 getNews,分类屏同走它', () => {
+    const categoryScreen = read('apps/mobile-rn/src/screens/NewsCategoryScreen.tsx')
+    expect(categoryScreen, '分类屏列表也走唯一出口 getNews').toMatch(/\bgetNews\s*\(/)
+    expect(categoryScreen).not.toContain('getNewsArticles')
+    const newsCategoryApi = read(API_CLIENT_NEWS_CATEGORY)
+    expect(
+      newsCategoryApi,
+      '同一条 /news/articles 不得保留第二套 getNewsArticles 封装',
+    ).not.toMatch(/export\s+async\s+function\s+getNewsArticles/)
+    expect(read(SCREEN)).not.toContain('getNewsArticles')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
