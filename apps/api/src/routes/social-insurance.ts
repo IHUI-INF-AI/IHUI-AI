@@ -36,7 +36,8 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core'
 
-import { hrInsuranceRateConfig } from '@ihui/database'
+import { hrInsuranceRateConfig, userAuthInfo, users } from '@ihui/database'
+import { decryptField } from '../utils/crypto.js'
 import { db } from '../db/index.js'
 import { MEDIA_FILE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
 import { requirePermission } from '../plugins/require-permission.js'
@@ -1003,6 +1004,99 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         .where(eq(socialInsuranceProfile.userId, userId))
         .limit(1)
       reply.send(success({ profile: row ?? null }))
+    },
+  )
+
+  // A0. 自动获取参保档案：从当前登录人已审核通过的实名认证信息带出姓名/身份证号/手机号。
+  // 用户不再手抄身份证；已有档案只刷新实名三要素，保留其参保类型、缴费基数等业务字段。
+  const autoFillProfileSchema = z
+    .object({
+      insuredType: z.enum(['unit', 'flexible', 'resident']).optional(),
+      regionName: z.string().trim().min(1).max(100).optional(),
+    })
+    .optional()
+
+  server.post(
+    '/profile/auto-fill',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '从实名认证信息自动获取参保档案' }),
+    },
+    async (request, reply) => {
+      const userId = userIdOf(request)
+      if (!userId) {
+        reply.status(401).send(error(401, '未登录', 'UNAUTHORIZED'))
+        return
+      }
+      const parsed = autoFillProfileSchema.safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误', 'VALIDATION_FAILED'))
+        return
+      }
+      const [auth] = await db
+        .select()
+        .from(userAuthInfo)
+        .where(eq(userAuthInfo.userUuid, userId))
+        .limit(1)
+      if (!auth || auth.authStatus !== 'approved') {
+        reply
+          .status(400)
+          .send(error(400, '账户尚未完成实名认证，无法自动获取参保人信息', 'REALNAME_NOT_VERIFIED'))
+        return
+      }
+      let idCard = ''
+      try {
+        idCard = auth.idCard ? decryptField(auth.idCard).trim() : ''
+      } catch {
+        reply.status(500).send(error(500, '实名认证身份证号解密失败，请重新完成实名认证', 'REALNAME_DECRYPT_FAILED'))
+        return
+      }
+      const insuredName = (auth.realName ?? '').trim()
+      if (!insuredName || !idCard) {
+        reply.status(400).send(error(400, '实名认证信息缺少姓名或身份证号', 'REALNAME_INCOMPLETE'))
+        return
+      }
+      if (!/^(\d{15}|\d{17}[\dXx])$/.test(idCard)) {
+        reply.status(400).send(error(400, '实名认证身份证号格式异常，请重新完成实名认证', 'REALNAME_IDCARD_INVALID'))
+        return
+      }
+      const [user] = await db
+        .select({ phone: users.phone })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1)
+      const insuredPhone = (auth.phone || user?.phone || '').trim().slice(0, 20)
+      const [existing] = await db
+        .select()
+        .from(socialInsuranceProfile)
+        .where(eq(socialInsuranceProfile.userId, userId))
+        .limit(1)
+      try {
+        const [row] = existing
+          ? await db
+              .update(socialInsuranceProfile)
+              .set({ insuredName, insuredIdCard: idCard, insuredPhone, updatedAt: new Date() })
+              .where(eq(socialInsuranceProfile.id, existing.id))
+              .returning()
+          : await db
+              .insert(socialInsuranceProfile)
+              .values({
+                userId,
+                insuredName,
+                insuredIdCard: idCard,
+                insuredPhone,
+                insuredType: parsed.data?.insuredType ?? 'flexible',
+                regionName: parsed.data?.regionName ?? '长春市',
+                pensionStatus: 'active',
+                medicalStatus: 'active',
+                payDay: 15,
+                enabled: true,
+              })
+              .returning()
+        reply.send(success({ profile: row, source: '实名认证信息', filled: ['insuredName', 'insuredIdCard', 'insuredPhone'] }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
     },
   )
 

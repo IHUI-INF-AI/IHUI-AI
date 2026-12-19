@@ -143,6 +143,7 @@ export default function SocialInsurancePage() {
   const [entry, setEntry] = React.useState<EntryInfo | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
+  const [autoFilling, setAutoFilling] = React.useState(false)
   const [launching, setLaunching] = React.useState(false)
   const [tab, setTab] = React.useState<'unit' | 'personal'>('unit')
   const [form, setForm] = React.useState({ ...emptyProfile })
@@ -163,7 +164,17 @@ export default function SocialInsurancePage() {
         api<Summary>(`${BASE}/summary`),
         api<EntryInfo>(`${BASE}/entry`).catch(() => null),
       ])
-      setSummary(data)
+      let nextSummary = data
+      if (!data.profile) {
+        try {
+          // 首次进入自动从账户实名认证信息带出姓名/身份证号/手机号，不再让人手抄。
+          await api(`${BASE}/profile/auto-fill`, { method: 'POST', body: JSON.stringify({}) })
+          nextSummary = await api<Summary>(`${BASE}/summary`)
+        } catch {
+          // 账户未实名认证等情况保留下方手工表单兜底。
+        }
+      }
+      setSummary(nextSummary)
       if (entryData) setEntry(entryData)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '社保医保数据加载失败')
@@ -196,6 +207,25 @@ export default function SocialInsurancePage() {
       note: p.note ?? '',
     })
   }, [summary?.profile])
+
+  const autoFillProfile = async () => {
+    setAutoFilling(true)
+    try {
+      await api(`${BASE}/profile/auto-fill`, {
+        method: 'POST',
+        body: JSON.stringify({
+          insuredType: form.insuredType,
+          regionName: form.regionName.trim() || '长春市',
+        }),
+      })
+      toast.success('已从实名认证信息自动获取参保人姓名、身份证号和手机号')
+      await load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '自动获取失败')
+    } finally {
+      setAutoFilling(false)
+    }
+  }
 
   const saveProfile = async () => {
     if (!form.insuredName.trim()) {
@@ -459,7 +489,23 @@ export default function SocialInsurancePage() {
                 </div>
               )}
 
-              <Card title="参保档案" actions={<Save className="h-4 w-4 text-muted-foreground" />}>
+              <Card
+                title="参保档案"
+                actions={
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="2xs"
+                      variant="tertiary"
+                      disabled={autoFilling}
+                      onClick={() => void autoFillProfile()}
+                    >
+                      {autoFilling ? '获取中…' : '自动获取实名信息'}
+                    </Button>
+                    <Save className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                }
+              >
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                   <label className="text-label">
                     参保人
