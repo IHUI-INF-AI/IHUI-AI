@@ -4,7 +4,7 @@
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -27,6 +27,18 @@ const ITEMS: ReadonlyArray<{
 export function NewsDeskNav() {
   const pathname = usePathname() || ''
   const [hash, setHash] = useState('')
+
+  const handleItemClick = (event: MouseEvent<HTMLAnchorElement>, targetHash?: string) => {
+    if (!targetHash || pathname !== '/news/ai-news') return
+    event.preventDefault()
+    if (window.location.hash === targetHash) {
+      document
+        .getElementById(targetHash.slice(1))
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    window.location.hash = targetHash
+  }
 
   useEffect(() => {
     const sync = () => setHash(window.location.hash)
@@ -52,6 +64,7 @@ export function NewsDeskNav() {
           <Link
             key={item.href}
             href={item.href}
+            onClick={(event) => handleItemClick(event, item.requiresHash)}
             aria-current={active ? 'page' : undefined}
             className={cn(
               'shrink-0 rounded-lg px-3 py-1.5 text-body-sm font-medium transition-colors',

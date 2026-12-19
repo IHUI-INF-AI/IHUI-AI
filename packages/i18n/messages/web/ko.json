@@ -11278,6 +11278,14 @@
     "title": "AI 월드 프로젝트 생성",
     "toastCreated": "생성 성공"
   },
+  "aiWorldDetailPage": {
+    "title": "항목 상세",
+    "fetchFailed": "항목을 불러오지 못했습니다",
+    "createdLabel": "게시일",
+    "updatedLabel": "업데이트",
+    "favorited": "즐겨찾기됨",
+    "favoriteFailed": "즐겨찾기 작업에 실패했습니다. 나중에 다시 시도해 주세요"
+  },
   "aiWorldEditPage": {
     "back": "뒤로",
     "cancel": "취소",

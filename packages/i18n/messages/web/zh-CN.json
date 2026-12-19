@@ -11248,6 +11248,14 @@
     "title": "创建 AI 世界项目",
     "toastCreated": "创建成功"
   },
+  "aiWorldDetailPage": {
+    "title": "条目详情",
+    "fetchFailed": "条目加载失败",
+    "createdLabel": "发布于",
+    "updatedLabel": "更新时间",
+    "favorited": "已收藏",
+    "favoriteFailed": "收藏操作失败，请稍后重试"
+  },
   "aiWorldEditPage": {
     "back": "返回",
     "cancel": "取消",
