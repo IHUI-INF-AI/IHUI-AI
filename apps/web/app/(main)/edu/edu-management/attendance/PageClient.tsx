@@ -75,7 +75,7 @@ import {
   type LeaveFormData,
   LeaveDialog,
   ApproveDialog,
-} from './attendance-dialogs'
+} from './attendance-dialog-panels'
 import {
   AttendanceTrendChart,
   buildAttendanceTrendSeries,

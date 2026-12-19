@@ -1073,7 +1073,9 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
     expect(page).toContain("t('loading')")
     expect(page).not.toContain('Loading...')
     expect(page).not.toContain('订单已创建,正在等待支付结果')
-    expect(page.match(/href="\/assets\?tab=zhihui-value"/g)?.length ?? 0).toBe(3)
+    // 真钱充值成功页的返回入口按场景指向真钱账户，固定写死智汇值返回入口的仅剩 2 处
+expect(page.match(/href="\/assets\?tab=zhihui-value"/g)?.length ?? 0).toBe(2)
+expect(page).toContain("isFiat ? '/assets?tab=fiat' : '/assets?tab=zhihui-value'")
   })
 })
 

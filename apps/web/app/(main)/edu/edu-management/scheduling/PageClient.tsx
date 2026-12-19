@@ -75,7 +75,7 @@ import {
   type EduTeacher,
   type RuleFormData,
   type TeacherScheduleFormData,
-} from './scheduling-dialogs'
+} from './scheduling-dialog-panels'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /* ─── Types ─── */
