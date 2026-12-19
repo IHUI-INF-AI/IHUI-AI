@@ -11,6 +11,8 @@ const allMessages = {
   aiNewsFeed: { title: 'feed' },
   aiNews: { title: 'ai news' },
   aiAssist: { title: 'assist' },
+  aiWorld: { title: 'world' },
+  aiWorldDetailPage: { title: 'detail' },
   aiWorldCreatePage: { title: 'create' },
 } as unknown as AbstractIntlMessages
 
@@ -33,5 +35,13 @@ describe('按路由词库切片：精确路由优先于通配路由', () => {
     const sliced = sliceRouteMessages('/news/ai-world/create', allMessages)
     expect(sliced).toBeTruthy()
     expect(sliced?.messages.aiWorldCreatePage).toBeTruthy()
+  })
+
+  it('/news/ai-world/123 详情必须带 aiWorldDetailPage、aiWorld 与 common', () => {
+    const sliced = sliceRouteMessages('/news/ai-world/123', allMessages)
+    expect(sliced).toBeTruthy()
+    expect(sliced?.messages.aiWorldDetailPage).toBeTruthy()
+    expect(sliced?.messages.aiWorld).toBeTruthy()
+    expect(sliced?.messages.common).toBeTruthy()
   })
 })

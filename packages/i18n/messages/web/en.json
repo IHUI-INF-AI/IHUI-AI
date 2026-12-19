@@ -11248,6 +11248,14 @@
     "title": "Create AI World Project",
     "toastCreated": "Created successfully"
   },
+  "aiWorldDetailPage": {
+    "title": "Details",
+    "fetchFailed": "Failed to load this item",
+    "createdLabel": "Published",
+    "updatedLabel": "Updated",
+    "favorited": "Favorited",
+    "favoriteFailed": "Favorite action failed, please try again later"
+  },
   "aiWorldEditPage": {
     "back": "Back",
     "cancel": "Cancel",

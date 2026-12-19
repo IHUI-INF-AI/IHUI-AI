@@ -11278,6 +11278,14 @@
     "title": "AIワールドプロジェクト作成",
     "toastCreated": "作成しました"
   },
+  "aiWorldDetailPage": {
+    "title": "詳細",
+    "fetchFailed": "項目の読み込みに失敗しました",
+    "createdLabel": "公開日",
+    "updatedLabel": "更新日時",
+    "favorited": "お気に入り済み",
+    "favoriteFailed": "操作に失敗しました。後でもう一度お試しください"
+  },
   "aiWorldEditPage": {
     "back": "戻る",
     "cancel": "キャンセル",
