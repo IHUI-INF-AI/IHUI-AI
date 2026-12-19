@@ -15,6 +15,7 @@ import type {
 import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -178,7 +179,7 @@ export function PromoteScreen({
               )}
             </View>
 
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            <ErrorToast message={error} />
           </>
         ) : null}
       </ScrollView>
@@ -193,12 +194,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
-      marginTop: rnSpacing.sm,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-      textAlign: 'center',
       marginTop: rnSpacing.sm,
     },
     backBtn: { marginBottom: rnSpacing.sm },

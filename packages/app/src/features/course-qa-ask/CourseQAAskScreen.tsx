@@ -16,6 +16,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
+import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -64,7 +65,9 @@ export function CourseQAAskScreen({
           multiline
           textAlignVertical="top"
         />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <View style={styles.fieldGap}>
+          <FieldError message={error} colorScheme={colorScheme} />
+        </View>
         {success ? <Text style={styles.toast}>{t('courseQAAsk.success')}</Text> : null}
         <Button
           style={styles.btn}
@@ -104,10 +107,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
+    fieldGap: {
       marginTop: rnSpacing.sm,
     },
     toast: {

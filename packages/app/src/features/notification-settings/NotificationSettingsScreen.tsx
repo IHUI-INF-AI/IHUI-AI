@@ -17,6 +17,7 @@ import type {
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -142,7 +143,7 @@ export function NotificationSettingsScreen({
             </View>
           </>
         ) : null}
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        <ErrorToast message={error} />
         {success ? <Text style={styles.successText}>{success}</Text> : null}
         {extraLinks && extraLinks.length > 0 ? (
           <View>
@@ -222,7 +223,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     linkText: { flex: 1, marginRight: rnSpacing.md },
     linkDesc: { ...rnType.caption, color: tk.text.secondary, marginTop: rnSpacing.xs },
-    errorText: { ...rnType.body, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
     successText: { ...rnType.body, color: tk.success.deepText, marginBottom: rnSpacing.sm },
     saveBtn: {
       marginTop: rnSpacing.sm,

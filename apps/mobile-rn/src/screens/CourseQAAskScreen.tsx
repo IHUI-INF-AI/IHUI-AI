@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { CourseQAAskScreen as SharedCourseQAAskScreen } from '@ihui/rn-app'
+import { CourseQAAskScreen as SharedCourseQAAskScreen, ErrorToast } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -20,6 +20,7 @@ export function CourseQAAskScreen() {
   const [question, setQuestion] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
   const [success, setSuccess] = useState(false)
 
   const submit = async () => {
@@ -30,6 +31,7 @@ export function CourseQAAskScreen() {
     }
     setSubmitting(true)
     setError('')
+    setToastError('')
     setSuccess(false)
     try {
       // 后端 createQASchema:title 必填且 ≤200、content 可选 ⇒ 前 200 字作标题、全文进 content,输入不丢
@@ -41,24 +43,30 @@ export function CourseQAAskScreen() {
       setSuccess(true)
       setQuestion('')
     } catch {
-      setError(t('courseQAAsk.submitting'))
+      setToastError(t('courseQAAsk.submitting'))
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <SharedCourseQAAskScreen
-      t={t}
-      question={question}
-      submitting={submitting}
-      error={error}
-      success={success}
-      onQuestionChange={setQuestion}
-      onSubmit={submit}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-    />
+    <>
+      <ErrorToast message={toastError} />
+      <SharedCourseQAAskScreen
+        t={t}
+        question={question}
+        submitting={submitting}
+        error={error}
+        success={success}
+        onQuestionChange={(value) => {
+          setQuestion(value)
+          if (error) setError('')
+        }}
+        onSubmit={submit}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

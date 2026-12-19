@@ -32,6 +32,7 @@ import {
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import {
@@ -42,6 +43,7 @@ import {
   Avatar,
   Dialog,
   Button,
+  ShareButton,
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
@@ -342,7 +344,7 @@ export function DistributionScreen({
             )}
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <ErrorToast message={error} />
         </ScrollView>
       )}
 
@@ -422,15 +424,16 @@ export function DistributionScreen({
             <View style={styles.qrActions}>
               {qrSheet.shareAction ??
                 (qrSheet.shareLabel && qrSheet.onShare ? (
-                  <Button
+                  <ShareButton
+                    label={qrSheet.shareLabel}
+                    hideIcon
                     variant="default"
                     size="touch"
                     style={styles.qrActionBtn}
+                    textStyle={styles.qrActionText}
                     onPress={qrSheet.onShare}
                     accessibilityLabel={qrSheet.shareLabel}
-                  >
-                    <Text style={styles.qrActionText}>{qrSheet.shareLabel}</Text>
-                  </Button>
+                  />
                 ) : null)}
               {qrSheet.copyLabel && qrSheet.onCopy ? (
                 <Button
@@ -629,12 +632,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-      textAlign: 'center',
-      marginTop: rnSpacing.sm,
     },
     title: {
       fontSize: rnType.display.size,

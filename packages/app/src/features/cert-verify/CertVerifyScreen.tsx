@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import type { CertVerifyScreenProps } from '../../types'
 
 import {
@@ -79,7 +80,7 @@ export function CertVerifyScreen({
           {loading ? t('common.loading') : t('certVerify.verify')}
         </Button>
         {loading ? <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} /> : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <ErrorToast message={error} />
         {result ? (
           <View style={[styles.resultCard, result.valid ? styles.validCard : styles.invalidCard]}>
             <Text
@@ -150,12 +151,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
-    },
-    error: {
-      marginTop: rnSpacing.md,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     resultCard: {
       marginTop: rnSpacing.lg,
