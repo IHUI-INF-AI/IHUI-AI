@@ -32,6 +32,7 @@ import {
 import { createGithubPullRequest } from '@ihui/api-client'
 
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import { toast } from '@/components/common'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
@@ -62,7 +63,11 @@ export function humanizeBranchName(branch: string): string {
 function formatTime(ts: number | null): string {
   if (!ts) return '—'
   try {
-    return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    return formatDateTimeFields(
+      ts,
+      { hour: '2-digit', minute: '2-digit' },
+      { locale: null, empty: '—' },
+    )
   } catch {
     return '—'
   }

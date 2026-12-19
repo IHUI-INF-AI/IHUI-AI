@@ -20,6 +20,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Textarea } from '@ihui/ui-react'
 import type { HubTurnResult, HubWorkItem } from '@ihui/api-client'
+import { formatDateTimeFields } from '@/lib/format'
 
 import {
   hubHttpStatus,
@@ -48,15 +49,12 @@ function newClientTurnId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-function formatWhen(iso: string, locale?: string): string {
-  const at = new Date(iso)
-  if (Number.isNaN(at.getTime())) return ''
-  return new Intl.DateTimeFormat(locale, {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(at)
+function formatWhen(iso: string): string {
+  return formatDateTimeFields(
+    iso,
+    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    { locale: null, empty: '' },
+  )
 }
 
 function feedbackFor(result: HubTurnResult, t: Translator): string {

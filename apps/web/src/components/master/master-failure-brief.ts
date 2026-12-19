@@ -19,30 +19,15 @@ export function isFailureRun(status: string): boolean {
   return FAILURE_STATUSES.has(status)
 }
 
-const timeFmtCache = new Map<string, Intl.DateTimeFormat>()
-
 export function whenText(iso: string | null, locale = 'zh-CN'): string {
   if (!iso) return '—'
   const t = new Date(iso)
   if (Number.isNaN(t.getTime())) return '—'
-  if (locale === 'zh-CN') {
-    return formatDateTimeFields(
-      t,
-      { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
-      { empty: '—' },
-    )
-  }
-  let fmt = timeFmtCache.get(locale)
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat(locale, {
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-    timeFmtCache.set(locale, fmt)
-  }
-  return fmt.format(t)
+  return formatDateTimeFields(
+    t,
+    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    { locale, empty: '—' },
+  )
 }
 
 /** 时长文案：按调用方词条出（durationMin/durationSec），五语言一致。 */

@@ -28,18 +28,13 @@ import { Loader2, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { listApprovalGrants, revokeApprovalGrant } from '@ihui/api-client'
 import type { ApprovalGrant } from '@ihui/api-client'
 import { confirmDialog } from '@/components/feedback'
+import { formatDateTime } from '@/lib/format'
 
-/** 时间展示统一 Intl.DateTimeFormat(AGENTS §4);locale 跟随浏览器。 */
-const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'short',
-  timeStyle: 'short',
-})
-
-function formatDateTime(value: string | null): string {
+function formatRuleTime(value: string | null): string {
   if (!value) return ''
   const ts = Date.parse(value)
   if (Number.isNaN(ts)) return value
-  return DATE_FORMAT.format(new Date(ts))
+  return formatDateTime(ts, { dateStyle: 'short', timeStyle: 'short', locale: null })
 }
 
 export function ApprovedRulesPanel() {
@@ -183,11 +178,11 @@ export function ApprovedRulesPanel() {
                         </code>
                         <div className="mt-0.5 flex flex-wrap gap-x-3 text-size-badge text-muted-foreground">
                           <span>
-                            {t('createdAtHeader')}: {formatDateTime(grant.createdAt)}
+                            {t('createdAtHeader')}: {formatRuleTime(grant.createdAt)}
                           </span>
                           <span>
                             {t('expiresAtHeader')}:{' '}
-                            {grant.expiresAt ? formatDateTime(grant.expiresAt) : t('neverExpires')}
+                            {grant.expiresAt ? formatRuleTime(grant.expiresAt) : t('neverExpires')}
                           </span>
                         </div>
                       </div>
