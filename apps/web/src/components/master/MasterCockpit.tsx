@@ -18,17 +18,16 @@
  */
 
 import * as React from 'react'
-import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { X } from 'lucide-react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterPulseRail } from './MasterPulseRail'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
 import type { MasterTaskStatusGroup } from '@ihui/rn-app'
-import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
+import type { ConsoleView } from './MasterRegistryConsole'
 import { isMasterOpsView, type MasterOpsView } from './registry-console-shared'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
+import { MasterCockpitOpsDrawer } from './master-cockpit-ops-drawer'
 import { MasterFirstRunGuide } from './MasterFirstRunGuide'
 import { MasterQuickAsk } from './MasterQuickAsk'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
@@ -42,7 +41,6 @@ import { useMasterPersona } from '@/hooks/use-master-persona'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
 import { useMasterLayerEscape } from './use-master-layer-escape'
-import { TapTarget } from '@ihui/ui-react'
 
 /** 进 /master 自动铺开对话面板的最小视口：停靠档起点 1280（2026-12-15 起）。 */
 const AUTO_OPEN_PANEL_MIN_WIDTH = 1280
@@ -62,8 +60,6 @@ type CockpitOverlay = ConsoleView | 'schedule'
 /** 深链可带的 view：除抽屉/待办外，`project` 直接弹「项目档案」（2026-12-19 补）。 */
 export type MasterCockpitInitialView = CockpitOverlay | 'project'
 
-/** 工作区抽屉在浮层层栈里的身份（Esc 互斥用）。 */
-const OPS_OVERLAY_ID = 'master-cockpit-ops'
 /** 页头「偏好 / 记忆」两颗弹层同占一格：它们互斥，一次只开一个。 */
 const PERSONA_OVERLAY_ID = 'master-cockpit-persona'
 
@@ -157,11 +153,10 @@ export function MasterCockpit({
     clearViewQuery()
   }, [clearViewQuery])
 
-  // 工作区抽屉的进栈/出栈由下面的共享钩子承担（只随 opsView 进出，不随弹层状态重跑，
-  // 否则一次偏好开关就会把这层顶回栈顶，压过其上刚打开的抽屉）。
-  // 少了这一格，抽屉上面再开「智能体履历」时一次 Esc 会把两层一起关掉。
+  // 工作区抽屉与待办弹层各自用 useMasterOverlayTrap 进栈：一次 Esc 只退最上面这层，
+  // 且开关抽屉不会牵动偏好/记忆弹层的进栈状态。
 
-  // Esc 先收偏好/记忆弹层，没有弹层时收工作区抽屉：
+  // Esc 先收偏好/记忆弹层，没有弹层时工作区抽屉自己的焦点陷阱接管：
   // 键盘用户不该只能靠点遮罩或右上角 X 才出得去。
   // 2026-12-18：两层都改走共享捕获钩子 —— 一次 Esc 只退最上面这层，
   // 且不再穿到底层 AI 面板把整个侧栏一起关掉。
@@ -169,7 +164,6 @@ export function MasterCockpit({
     setPersonaOpen(false)
     setMemoryOpen(false)
   })
-  useMasterLayerEscape(Boolean(opsView), OPS_OVERLAY_ID, closeOps)
 
   const openMasterChat = React.useCallback(() => {
     useAiPanelStore.getState().openMaster()
@@ -279,55 +273,13 @@ export function MasterCockpit({
       </div>
 
       {opsView && opsView !== 'schedule' ? (
-        <div
-          className="fixed inset-0 z-modal flex bg-black/25"
-          role="dialog"
-          aria-modal="true"
-          aria-label="总管工作区"
-        >
-          <button
-            type="button"
-            aria-label="关闭工作区"
-            className="min-w-0 flex-1 cursor-default"
-            onClick={closeOps}
-          />
-          {/* 宽度从 760 提到 960：任务表、审批历史、协作团队都要放表格，
-              760 下多一列就横向挤压；960 在 1280 屏上仍留出左侧驾驶舱的轮廓。
-              2026-12-18：运营四屏并入同一个 960 抽屉，不再另开 720 窄抽屉 ——
-              从任务看失败 → 体检看惯犯 → 账本看成本，全程原地切页签。 */}
-          <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
-            <div className="flex h-10 shrink-0 items-center justify-between px-3">
-              <span className="text-body font-medium">总管工作区</span>
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/workspace"
-                  className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
-                >
-                  回工作空间
-                </Link>
-                <TapTarget
-                  type="button"
-                  onClick={closeOps}
-                  aria-label="收起工作区"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </TapTarget>
-              </div>
-            </div>
-            <div className="min-h-0 flex-1">
-              <MasterRegistryConsole
-                embedded
-                keepPanelOpen
-                initialView={opsView}
-                initialTaskStatusGroup={taskStatusGroup}
-                initialRunId={taskRunId}
-                onCloseWorkspace={closeOps}
-                onViewChange={setOpsView}
-              />
-            </div>
-          </div>
-        </div>
+        <MasterCockpitOpsDrawer
+          initialView={opsView}
+          taskStatusGroup={taskStatusGroup}
+          taskRunId={taskRunId}
+          onClose={closeOps}
+          onViewChange={setOpsView}
+        />
       ) : null}
 
       {opsView === 'schedule' ? (
