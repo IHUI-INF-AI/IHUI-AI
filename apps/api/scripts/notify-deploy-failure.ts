@@ -640,9 +640,6 @@ interface DispatchResult {
   reasons: string[]
 }
 
-function errText(e: unknown): string {
-  return errorMessage(e)
-}
 
 /**
  * 传输顺序:SMTP(齐备即首选)→ 不可用或抛错则回落 Resend。
@@ -681,7 +678,7 @@ async function dispatchMail(
       )
       return { ok: true, channel: 'smtp', reasons }
     } catch (e) {
-      reasons.push(`SMTP 发送失败,回落 Resend: ${errText(e)}`)
+      reasons.push(`SMTP 发送失败,回落 Resend: ${errorMessage(e)}`)
     }
   } else {
     reasons.push(`SMTP 通道不可用(缺 ${cfg.smtp.missing.join('、')})`)
@@ -718,7 +715,7 @@ async function dispatchMail(
       const body = await res.text().catch(() => '')
       reasons.push(`Resend HTTP ${res.status}${body ? `: ${body.slice(0, 200)}` : ''}`)
     } catch (e) {
-      reasons.push(`Resend 请求失败: ${errText(e)}`)
+      reasons.push(`Resend 请求失败: ${errorMessage(e)}`)
     }
   } else {
     reasons.push(`Resend 通道不可用(缺 ${cfg.resend.missing.join('、')})`)
@@ -964,7 +961,7 @@ function recordMailAttempt(
     appendFileSync(file, `${JSON.stringify(row)}\n`, 'utf8')
     return null
   } catch (e) {
-    return `投递台账写入失败(不影响本次发信,但发信量会少这一条): ${errText(e)}`
+    return `投递台账写入失败(不影响本次发信,但发信量会少这一条): ${errorMessage(e)}`
   }
 }
 
@@ -1084,7 +1081,7 @@ function claimAlertId(
     return {
       ok: true,
       release: () => {},
-      degraded: `alertId 占位不可用(${errText(e)})⇒ 本轮退回仅窗口去重`,
+      degraded: `alertId 占位不可用(${errorMessage(e)})⇒ 本轮退回仅窗口去重`,
     }
   }
   const token = `${process.pid}-${nowMs.toString(36)}-${randomBytes(4).toString('hex')}`
@@ -1173,7 +1170,7 @@ function parseDedupeState(text: string): { state: DedupeState; problem: string |
   try {
     raw = JSON.parse(text)
   } catch (e) {
-    return { state: {}, problem: `状态文件不是合法 JSON(${errText(e)}),本轮按未寄出处理(宁可重寄)` }
+    return { state: {}, problem: `状态文件不是合法 JSON(${errorMessage(e)}),本轮按未寄出处理(宁可重寄)` }
   }
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return { state: {}, problem: '状态文件顶层不是对象,本轮按未寄出处理(宁可重寄)' }
@@ -1231,7 +1228,7 @@ function resolveChannels(
   } catch (e) {
     // 默认路径缺失是常态(干净 checkout / CI 只有进程 env),不值得噪音;显式传了却读不到必须说
     if (args.envFile !== undefined) {
-      warnings.push(`--env-file 读取失败,仅用进程环境变量: ${errText(e)}`)
+      warnings.push(`--env-file 读取失败,仅用进程环境变量: ${errorMessage(e)}`)
     }
   }
   const effective = fillMissingEnv(env, fileVars)
@@ -1341,7 +1338,7 @@ async function probeChannels(
         channels.push({
           channel: 'smtp',
           verdict: 'fail',
-          why: redactSecrets(errText(e), [cfg.smtp.pass, cfg.smtp.user]),
+          why: redactSecrets(errorMessage(e), [cfg.smtp.pass, cfg.smtp.user]),
         })
       }
     }
@@ -1466,7 +1463,7 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
     try {
       fileContent = stripBom(deps.readTextFile(args.messageFile))
     } catch (e) {
-      warnings.push(`--message-file 读取失败,回落其他消息来源: ${errText(e)}`)
+      warnings.push(`--message-file 读取失败,回落其他消息来源: ${errorMessage(e)}`)
     }
   }
   const message = composeMessage({
@@ -1714,7 +1711,7 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
         )
         writeState(statePath, JSON.stringify(next, null, 1))
       } catch (e) {
-        warnings.push(`去重状态写入失败(不影响本次发送,但下一轮可能重寄): ${errText(e)}`)
+        warnings.push(`去重状态写入失败(不影响本次发送,但下一轮可能重寄): ${errorMessage(e)}`)
       }
     }
     return {
@@ -1905,7 +1902,7 @@ async function main(
     for (const r of outcome.reasons) announceFailure(r)
     return computeExitCode(outcome)
   } catch (e) {
-    announceFailure(`脚本异常: ${errText(e)}`)
+    announceFailure(`脚本异常: ${errorMessage(e)}`)
     return parseCliArgs(argv).strict ? 2 : 0
   }
 }
@@ -1932,7 +1929,7 @@ if (isDirectRun) {
       process.exitCode = code
     },
     (e: unknown) => {
-      console.error(`[alert-mail] 未捕获异常: ${errText(e)}`)
+      console.error(`[alert-mail] 未捕获异常: ${errorMessage(e)}`)
       process.exitCode = 2
     },
   )

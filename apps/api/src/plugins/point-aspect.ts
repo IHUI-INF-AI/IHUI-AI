@@ -103,9 +103,6 @@ export const __test__ = {
   },
 }
 
-function errorReason(e: unknown): string {
-  return errorMessage(e)
-}
 
 /** 重放上次失败的操作;单次尝试 + 保留队列(不再叠加退避,避免拖慢后续触发)。 */
 async function drainPendingPoints(server: FastifyInstance): Promise<void> {
@@ -128,7 +125,7 @@ async function drainPendingPoints(server: FastifyInstance): Promise<void> {
           userId: item.input.memberId,
           operation: item.operation,
           points: item.input.amount,
-          reason: errorReason(e),
+          reason: errorMessage(e),
           err: e,
         },
         'point-aspect: pending points compensation failed, keep queued',
@@ -163,7 +160,7 @@ async function grantWithRetry(
       pointCode: rule.pointCode,
       points: input.amount,
       attempts: RETRY_ATTEMPTS,
-      reason: errorReason(lastError),
+      reason: errorMessage(lastError),
       err: lastError,
     },
     'point-aspect: increasePoints failed after retries, queued for compensation',

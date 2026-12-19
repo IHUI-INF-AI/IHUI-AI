@@ -13,6 +13,7 @@
  *
  * 真实申报以人社/医保/税务核定为准；本模块不联网、不代报、不代缴。
  */
+import { centsToYuanString as money } from '@ihui/shared/utils/number-format'
 import { and, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
 
 import {
@@ -187,9 +188,6 @@ function toNumber(value: string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-function money(cents: number): string {
-  return (cents / 100).toFixed(2)
-}
 
 function rateCents(baseYuan: number, rate: number): number {
   return Math.round(baseYuan * 100 * rate)

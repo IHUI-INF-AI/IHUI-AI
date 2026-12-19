@@ -17,6 +17,7 @@
  * 保留 upstream 的能力说明与出处，遵守 MIT。
  */
 
+import { finiteNumberOrNull as asNumber } from '@ihui/shared/utils/number-guard'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
 import { sleep } from '@ihui/shared/utils/async'
@@ -88,9 +89,6 @@ async function qrImageContent(value: string): Promise<string> {
   return QRCode.toDataURL(value, { width: 480, margin: 2 })
 }
 
-function asNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null
-}
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []

@@ -22,6 +22,7 @@
  *   - 导出/导入只处理本 store 的配置字段,不碰其他 store 的 localStorage 键。
  */
 
+import { roundTo as roundScale } from '@ihui/shared/utils/number-format'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { clampNumber as clamp } from '@ihui/shared/utils/clamp'
@@ -392,9 +393,6 @@ const COLOR_VISIONS: readonly ColorVisionMode[] = [
 
 /* ============================== 工具 ============================== */
 
-function roundScale(value: number): number {
-  return Math.round(value * 100) / 100
-}
 
 function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value)

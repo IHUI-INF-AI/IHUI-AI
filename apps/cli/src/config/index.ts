@@ -77,9 +77,6 @@ function describeJsonRoot(v: unknown): string {
   return typeof v
 }
 
-function errorText(e: unknown): string {
-  return errorMessage(e)
-}
 
 /**
  * 安全加载 settings.json。
@@ -109,7 +106,7 @@ function loadSettingsFile(
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code
     if (code === 'ENOENT' || code === 'ENOTDIR') return {}
-    throw new Error(`配置读不到 "${p}":${errorText(e)}`)
+    throw new Error(`配置读不到 "${p}":${errorMessage(e)}`)
   }
 
   let raw: string
@@ -118,14 +115,14 @@ function loadSettingsFile(
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code
     if (code === 'ENOENT' || code === 'ENOTDIR') return {}
-    throw new Error(`配置读不到 "${p}":${errorText(e)}`)
+    throw new Error(`配置读不到 "${p}":${errorMessage(e)}`)
   }
 
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
   } catch (e) {
-    console.warn(`[config] ${p} 不是合法 JSON,该层按空处理:${errorText(e)}`)
+    console.warn(`[config] ${p} 不是合法 JSON,该层按空处理:${errorMessage(e)}`)
     return {}
   }
 

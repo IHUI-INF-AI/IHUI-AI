@@ -157,9 +157,6 @@ function generatePassword(length = 24): string {
   return chars.join('')
 }
 
-function errMsg(e: unknown): string {
-  return errorMessage(e)
-}
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
@@ -213,7 +210,7 @@ async function main() {
     await updateAdminPassword(hash)
     console.info('[reset-admin-password] 直接 UPDATE 成功(触发器未拦截)')
   } catch (e) {
-    console.warn(`[reset-admin-password] 直接 UPDATE 失败,走降级路径(禁用触发器): ${errMsg(e)}`)
+    console.warn(`[reset-admin-password] 直接 UPDATE 失败,走降级路径(禁用触发器): ${errorMessage(e)}`)
     // 2026-09-14 修复(生产实测):原实现用 `DISABLE TRIGGER ALL`,但 users 表带有外键约束触发器
     // (RI_ConstraintTrigger_a_*,属 system trigger),仅超级用户可禁用 → 应用角色必然报
     // `permission denied: "RI_ConstraintTrigger_a_xxx" is a system trigger`(SQLSTATE 42501),
@@ -231,7 +228,7 @@ async function main() {
         await setTrigger(t, 'DISABLE')
         disabledAny = true
       } catch (de) {
-        console.warn(`[reset-admin-password] 禁用触发器 ${t} 失败: ${errMsg(de)}`)
+        console.warn(`[reset-admin-password] 禁用触发器 ${t} 失败: ${errorMessage(de)}`)
       }
     }
     if (!disabledAny) throw new Error('无法禁用系统管理员保护触发器,降级路径不可用')
@@ -244,7 +241,7 @@ async function main() {
           await setTrigger(t, 'ENABLE')
         } catch (re) {
           console.error(
-            `[reset-admin-password] 严重:恢复触发器 ${t} 失败,users 的系统管理员保护可能仍处禁用态,需立即人工核查! ${errMsg(re)}`,
+            `[reset-admin-password] 严重:恢复触发器 ${t} 失败,users 的系统管理员保护可能仍处禁用态,需立即人工核查! ${errorMessage(re)}`,
           )
           throw re
         }
@@ -271,7 +268,7 @@ async function main() {
 }
 
 main().catch((e: unknown) => {
-  console.error(`[reset-admin-password] 失败: ${errMsg(e)}`)
+  console.error(`[reset-admin-password] 失败: ${errorMessage(e)}`)
   process.exit(1)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

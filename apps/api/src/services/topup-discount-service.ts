@@ -20,6 +20,7 @@
  *   - multiplier 1.2 = 充 100 到账 120
  *   - bonus 20 = 额外送 20
  */
+import { roundTo as roundCents } from '@ihui/shared/utils/number-format'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 import { isFiniteNumber } from '@ihui/shared/utils/number-guard'
 import { eq } from 'drizzle-orm'
@@ -139,9 +140,6 @@ export async function calculateTopupBonus(
 }
 
 /** 金额按"分"取整(0.01 元精度),消除浮点尾差。 */
-function roundCents(value: number): number {
-  return Math.round(value * 100) / 100
-}
 
 // =============================================================================
 // 3. validateTopupAmount — 校验最低充值额

@@ -190,9 +190,6 @@ function fail(
   };
 }
 
-function transportMessage(err: unknown): string {
-  return errorMessage(err);
-}
 
 /**
  * 编排一次分叉:解析源会话 → 取历史找分叉点 → 调 branchConversation。
@@ -215,7 +212,7 @@ export async function runBranch(args: BranchArgs): Promise<BranchOutcome> {
       source = latest;
     }
   } catch (err) {
-    return fail('errTransportFailed', null, transportMessage(err));
+    return fail('errTransportFailed', null, errorMessage(err));
   }
 
   let anchor: BranchAnchor;
@@ -224,7 +221,7 @@ export async function runBranch(args: BranchArgs): Promise<BranchOutcome> {
     if (!res.success) return fail('errRequestFailed', source, res.error, res.status);
     anchor = pickBranchAnchor(res.data.messages);
   } catch (err) {
-    return fail('errTransportFailed', source, transportMessage(err));
+    return fail('errTransportFailed', source, errorMessage(err));
   }
 
   if (!anchor.ok) {
@@ -248,7 +245,7 @@ export async function runBranch(args: BranchArgs): Promise<BranchOutcome> {
       usedFallbackConversation: args.conversationId === null,
     };
   } catch (err) {
-    return fail('errTransportFailed', source, transportMessage(err));
+    return fail('errTransportFailed', source, errorMessage(err));
   }
 }
 

@@ -22,6 +22,7 @@
  * 桥自身回执/错误语义由 HTTP 状态 + JSON 字段表达，适配器不替桥猜。
  */
 
+import { finiteNumberOrNull as asNumber } from '@ihui/shared/utils/number-guard'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
 import { sleep } from '@ihui/shared/utils/async'
@@ -62,9 +63,6 @@ function asRecord(value: unknown): JsonRecord | null {
     : null
 }
 
-function asNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null
-}
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
