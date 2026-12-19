@@ -17,6 +17,7 @@
  * 注意是 `SmsSdkAppId` 而**不是** `SdkAppId`(凭印象写会一直撞 MissingParameter)。
  * 国内号码必须带 `+86` 前缀。
  */
+import { maskPhoneStars as maskPhone } from '@ihui/shared/utils/format-mobile'
 import { env } from 'node:process'
 import { TencentTc3AuthStrategy } from './vendor-auth-strategies.js'
 import { logger } from '../utils/logger.js'
@@ -152,10 +153,6 @@ function judgeTencentSendResponse(raw: unknown): SmsDeliveryResult {
   const code = typeof first?.Code === 'string' ? first.Code : ''
   if (!code) return { sent: false, reason: 'tencent_response_unparsable' }
   return code === 'Ok' ? { sent: true } : { sent: false, reason: `tencent_rejected:${code}` }
-}
-
-function maskPhone(phone: string): string {
-  return phone.length >= 7 ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : '***'
 }
 
 /** 只取机器可读的错误码,丢弃自由文本正文(守门 67)。 */

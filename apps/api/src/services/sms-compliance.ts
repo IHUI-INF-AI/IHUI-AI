@@ -15,6 +15,8 @@
  *  - 查黑名单失败 ⇒ 返回 known:false,由调用方决定是否 fail-closed(营销默认拒绝发送);
  *  - 写审计失败 ⇒ 只 warn,绝不让已经发出去的短信回滚成"发送失败"。
  */
+import { maskPhoneStars as maskSmsPhone } from '@ihui/shared/utils/format-mobile'
+export { maskSmsPhone }
 import { createHash } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { env } from 'node:process'
@@ -30,9 +32,6 @@ export function normalizeSmsPhone(phone: string): string {
 }
 
 /** 号码掩码:仅留前 3 后 4。台账号码保护(A6)后,列表接口只返回这一形态。 */
-export function maskSmsPhone(phone: string): string {
-  return phone.length >= 7 ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : '***'
-}
 
 /** 号码哈希:与迁移里 `encode(sha256(convert_to(phone,'UTF8')),'hex')` 同一算法。
  *  用途是台账号码保护与排障索引;明文 `phone` 列仅回执对账内部使用,不再出接口。 */

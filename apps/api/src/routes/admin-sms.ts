@@ -12,6 +12,7 @@
  *    全量用户还要 `confirm: "SEND_ALL"`。dryRun=true 不消耗额度。
  *  - 每次结果都写 sms_delivery_logs(发送审计),回执由 /api/sms/callback 对账。
  */
+import { maskPhoneStars as maskPhone } from '@ihui/shared/utils/format-mobile'
 import { sleep } from '@ihui/shared/utils/async'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
@@ -105,10 +106,6 @@ const broadcastSchema = z.object({
   dryRun: z.boolean().optional().default(false),
   confirm: z.string().optional(),
 })
-
-function maskPhone(phone: string): string {
-  return phone.length >= 7 ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : '***'
-}
 
 function templateMatrix(review: Record<string, SmsReviewInfo>): Array<{
   category: 'notice' | 'marketing'

@@ -89,13 +89,19 @@ export function isValidSmsCode(value: unknown, length = 6): boolean {
  * maskPhone('13812345678') // '138****5678'
  * maskPhone('13812')       // '138**'
  */
-export function maskPhone(phone: string): string {
-  if (typeof phone !== 'string') return ''
+export function maskPhone(phone: string, options?: { shortFallback?: string }): string {
+  if (typeof phone !== 'string') return options?.shortFallback ?? ''
   if (phone.length < 7) {
+    if (options?.shortFallback !== undefined) return options.shortFallback
     if (phone.length <= 3) return phone
     return phone.slice(0, 3) + '*'.repeat(phone.length - 3)
   }
   return phone.slice(0, 3) + '****' + phone.slice(-4)
+}
+
+/** 手机号脱敏（短信/后台统一口径）：不足 7 位统一回退 `***`。 */
+export function maskPhoneStars(phone: string): string {
+  return maskPhone(phone, { shortFallback: '***' })
 }
 
 /**
