@@ -10,9 +10,9 @@ import { TrendingUp, Building2, Calendar, ArrowUp, ArrowDown } from 'lucide-reac
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Badge } from '@/components/data'
+import { Empty } from '@/components/common'
 import { getFormatters } from '@/lib/date-utils'
 import type { AiFundingItem } from '@/lib/ai-news-api'
-import { EmptyState } from './EmptyState'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { parseNumeric } from './text-utils'
 
@@ -76,9 +76,9 @@ export function FundingSection({ items }: Props) {
   if (items.length === 0) {
     return (
       <section aria-label={t('funding.label')}>
-        <EmptyState
-          icon={<TrendingUp className="h-6 w-6" />}
-          message={t('funding.empty')}
+        <Empty
+          icon={TrendingUp}
+          title={t('funding.empty')}
           action={<AiAssistButton ctx={{ channel: 'search', errorCode: 'aiNews.funding_empty' }} />}
         />
       </section>
