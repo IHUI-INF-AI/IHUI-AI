@@ -39,6 +39,10 @@ REPORTS_DIR = HERE / "reports"
 
 _LLM_FAILURE_MARKERS = (
     "[LLM 调用失败]",
+    "模型调用失败。",
+    "模型服务当前被限流",
+    "模型响应超时",
+    "模型凭据无效或未配置",
     "预算硬停止",
     "额度已用尽",
     "已达硬停止阈值",
@@ -253,6 +257,10 @@ def _claims_completion_without_artifact(final_text: str) -> bool:
 
 
 def _is_llm_failure_response(data: dict[str, Any], final_text: str) -> bool:
+    # 总管会把裸上游错误转成中文可行动话术，并保留结构化 llm_error；
+    # 环境/模型通道失败绝不能算成任务失败拉低交付成功率。
+    if isinstance(data.get("llm_error"), dict) and data["llm_error"]:
+        return True
     error = str(data.get("error") or "")
     combined = f"{final_text}\n{error}"
     if any(marker in combined for marker in _LLM_FAILURE_MARKERS):

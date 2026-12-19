@@ -187,6 +187,25 @@ def test_keywords_any_accepts_semantic_alternative() -> None:
     assert any("里程碑/启动阶段" in err for err in bad["errors"])
 
 
+def test_humanized_llm_failure_is_infra_not_task_failure() -> None:
+    case = _case()
+    data = {
+        "final_response": "模型调用失败。请稍后重试；若一直失败，回我一句「继续」，我换条路再试。",
+        "tool_calls": [],
+        "llm_error": {"humanized": True, "kind": "other", "raw_excerpt": "[Errno 22] Invalid argument"},
+    }
+    row = suite.evaluate_case(case, data)
+    assert row["infra_error"] is True
+    assert row["task_pass"] is False
+    assert any("模型通道失败或空回复" in err for err in row["errors"])
+
+    marker_row = suite.evaluate_case(
+        case,
+        {"final_response": "模型服务当前被限流（免费额度用尽或并发过高）。稍等一会儿再问一次。", "tool_calls": []},
+    )
+    assert marker_row["infra_error"] is True
+
+
 def test_empty_final_response_is_task_failure_not_infra() -> None:
     case = _case(kind="tool_only")
     row = suite.evaluate_case(
