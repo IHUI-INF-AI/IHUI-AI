@@ -6,10 +6,40 @@
 
 import * as React from 'react'
 import { ArrowUpRight, ExternalLink, Info } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, NativeSelect, Input } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  NativeSelect,
+  Input,
+} from '@ihui/ui-react'
 import { rankBadgeText } from '@ihui/shared'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
-import { SOURCE_LABEL, SOURCE_ORDER, RankBadge, formatTokens, formatVotes, formatContext, formatPrice, formatSigned, formatSeconds, formatDuration, PriceCell, SourceValue, ModelCell, type Data } from './benchmark-shared'
+import {
+  SOURCE_LABEL,
+  SOURCE_ORDER,
+  RankBadge,
+  formatTokens,
+  formatVotes,
+  formatContext,
+  formatPrice,
+  formatSigned,
+  formatSeconds,
+  formatDuration,
+  PriceCell,
+  SourceValue,
+  ModelCell,
+  type Data,
+} from './benchmark-shared'
 
 export function OverallAllTable({ data }: { data: Data }) {
   const all = data.overallAll ?? []

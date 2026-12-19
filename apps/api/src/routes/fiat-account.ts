@@ -6,6 +6,7 @@ import { logAction } from '../services/audit-service.js'
 import { success, error } from '../utils/response.js'
 import {
   FiatAccountError,
+  createFiatUsdtRecharge,
   createFiatWithdrawal,
   exchangeFiatToZhihui,
   getFiatAccountSummary,
@@ -18,6 +19,11 @@ import {
 
 const exchangeSchema = z.object({
   amountCents: z.number().int().min(100, '兑换金额至少 1 元'),
+})
+
+const usdtRechargeSchema = z.object({
+  amountCents: z.number().int().min(100, '充值金额至少 1 元'),
+  network: z.enum(['TRC20', 'ERC20'], { message: 'USDT 网络仅支持 TRC20 或 ERC20' }),
 })
 
 const withdrawCreateSchema = z
@@ -99,6 +105,34 @@ export const fiatAccountRoutes: FastifyPluginAsync = async (server) => {
       return fail(request, reply, e, 'fiat recharge orders failed')
     }
   })
+
+  server.post(
+    '/usdt/create',
+    { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const parsed = usdtRechargeSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+      try {
+        const result = await createFiatUsdtRecharge(
+          request.userId!,
+          parsed.data.amountCents,
+          parsed.data.network,
+        )
+        return reply.status(201).send(success(result))
+      } catch (e) {
+        const status =
+          e && typeof e === 'object' && 'statusCode' in e
+            ? Number((e as { statusCode?: unknown }).statusCode)
+            : 0
+        if (status >= 400 && status < 500 && e instanceof Error) {
+          return reply.status(status).send(error(status, e.message))
+        }
+        return fail(request, reply, e, 'fiat usdt recharge create failed')
+      }
+    },
+  )
 
   server.post(
     '/exchange',

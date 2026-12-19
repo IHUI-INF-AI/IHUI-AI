@@ -16,7 +16,6 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Button, Textarea } from '@ihui/ui-react'
 
 import { isTauri } from '@/lib/tauri-bridge'
 import {
