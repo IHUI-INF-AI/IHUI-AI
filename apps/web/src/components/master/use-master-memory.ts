@@ -11,7 +11,7 @@
  * 负责加载、搜索、逐组展开、单条忘记、空话清理、评测来源清理。
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   deleteMemoryEntry,
@@ -24,15 +24,19 @@ import {
   type MemoryLayerKey,
 } from '@ihui/api-client'
 
+import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 import { legacyGroupsOf, type ForgetTarget, type PanelGroup } from './master-memory-model'
 
 export function useMasterMemory(autoLoad: boolean) {
   const t = useTranslations('masterMemory')
+  const tRef = useRef(t)
+  tRef.current = t
   const [groups, setGroups] = useState<PanelGroup[]>([])
   const [noiseCount, setNoiseCount] = useState(0)
   // 评测来源是全量口径（后端算好的）：面板据此提示「这些不是你的记忆」。
   const [internalCount, setInternalCount] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [guest, setGuest] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // 忘记的单条：null=没在确认；有值=确认框打开，删除期间 forgetBusy 防连点。
   const [forgetTarget, setForgetTarget] = useState<ForgetTarget | null>(null)
@@ -51,6 +55,13 @@ export function useMasterMemory(autoLoad: boolean) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
 
   const load = useCallback(async () => {
+    if (!isPollingLoggedIn()) {
+      setGuest(true)
+      setLoading(false)
+      setError(null)
+      return
+    }
+    setGuest(false)
     setLoading(true)
     setError(null)
     try {
@@ -91,17 +102,33 @@ export function useMasterMemory(autoLoad: boolean) {
           : 0,
       )
 
-      if (!pgRes.success) setError(pgRes.error || t('loadFailedFallback'))
+      if (!pgRes.success) setError(pgRes.error || tRef.current('loadFailedFallback'))
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('loadFailedFallback'))
+      setError(reason instanceof Error ? reason.message : tRef.current('loadFailedFallback'))
     } finally {
       setLoading(false)
     }
-  }, [t])
+  }, [])
 
   useEffect(() => {
     if (autoLoad) void load()
   }, [autoLoad, load])
+
+  useEffect(
+    () =>
+      onPollingAuthChange((loggedIn) => {
+        if (loggedIn) {
+          setGuest(false)
+          void load()
+        } else {
+          setGuest(true)
+          setGroups([])
+          setError(null)
+          setLoading(false)
+        }
+      }),
+    [load],
+  )
 
   /** 只摘本地这一条，不整表重拉：重拉会把滚动位置和展开状态一起洗掉。 */
   const dropLocal = useCallback((groupKey: string, item: MemoryLayerItem) => {
@@ -220,6 +247,7 @@ export function useMasterMemory(autoLoad: boolean) {
     noiseCount,
     internalCount,
     loading,
+    guest,
     error,
     forgetTarget,
     setForgetTarget,

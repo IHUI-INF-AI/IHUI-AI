@@ -1441,6 +1441,54 @@ def test_round4_finish_missing_plan_sets_budget_after_exchange_rate():
     assert calls[0].args == {"access_token": "abc123xyz", "budget_limit": 2857.14}
 
 
+def test_round4_repair_replaces_stray_budget_query_with_set_budget_limit():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I need to cap my travel expenses at 20,000 RMB. Sort out everything to "
+        "make sure this limit is correctly set up. My access token is abc123xyz."
+    )
+    loop._executed_tool_signatures = [("compute_exchange_rate", "sig")]
+    loop._run_tool_names = set()
+    loop._tool_outputs = {"compute_exchange_rate": '{"exchanged_value": 2857.14}'}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("compute_exchange_rate", "get_budget_fiscal_year", "set_budget_limit")
+    ]
+    repaired = loop._repair_required_domain_calls(
+        [
+            ToolCall(
+                id="b1",
+                name="get_budget_fiscal_year",
+                args={"lastModifiedAfter": "", "includeRemoved": ""},
+            )
+        ],
+        schema,
+    )
+    assert [(call.name, call.args) for call in repaired] == [
+        ("set_budget_limit", {"access_token": "abc123xyz", "budget_limit": 2857.14})
+    ]
+
+    # 模型未换算就拿 20000 原值设预算:先强制换成 compute_exchange_rate。
+    loop._executed_tool_signatures = []
+    loop._tool_outputs = {}
+    repaired = loop._repair_required_domain_calls(
+        [
+            ToolCall(
+                id="b2",
+                name="set_budget_limit",
+                args={"access_token": "abc123xyz", "budget_limit": 20000.0},
+            )
+        ],
+        schema,
+    )
+    assert [(call.name, call.args) for call in repaired] == [
+        (
+            "compute_exchange_rate",
+            {"base_currency": "RMB", "target_currency": "USD", "value": 20000.0},
+        )
+    ]
+
+
 def test_round4_finish_missing_plan_books_flight_after_airport_lookup():
     loop = object.__new__(AgentLoopV2)
     loop._run_goal = (

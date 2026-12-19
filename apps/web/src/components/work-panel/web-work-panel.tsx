@@ -716,14 +716,21 @@ export function WebWorkPanel() {
       const current = dockTabs.map((t) => t.url)
       const missing = saved.filter((u) => !current.includes(u)).slice(0, 8)
       if (missing.length > 0) {
-        const keepActive = dockTabs.find((t) => t.active)?.id
         void (async () => {
           for (const u of missing) {
             const err = await dockedBrowserNewTab(u)
             if (err) break
           }
-          if (keepActive !== null && keepActive !== undefined)
-            await dockedBrowserSwitchTab(keepActive)
+          // 用户点开工作区「浏览器」时先建的是 about:blank 占位标签；
+          // 补回上次会话后应把焦点给最后恢复的真实页面，而不是把用户晾在空白页。
+          // 新建标签本身已经是 active（非空白）时不做切换，避免把用户刚切到的
+          // 其他标签又抢回去。
+          const latest = await getDockedBrowserTabs()
+          const current = latest.find((t) => t.active)
+          if (!current || current.url === 'about:blank') {
+            const fallback = [...latest].reverse().find((t) => t.url && t.url !== 'about:blank')
+            if (fallback) await dockedBrowserSwitchTab(fallback.id)
+          }
         })()
       }
       return
@@ -764,6 +771,24 @@ export function WebWorkPanel() {
       off?.()
     }
   }, [isDockedMode])
+
+  // WebView2 的下载进度事件只在状态切换时触发，传输过程中不会持续推送；
+  // 面板打开或有任务进行中时轮询现读字节数，暂停/继续后的进度条才会实时走动。
+  const hasActiveDownload = downloads.some((d) => d.state === 'progress')
+  React.useEffect(() => {
+    if (!isDockedMode) return
+    if (!downloadsOpen && !hasActiveDownload) return
+    let alive = true
+    const timer = window.setInterval(() => {
+      void getDockedBrowserDownloads().then((list) => {
+        if (alive) setDownloads(list)
+      })
+    }, 500)
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+    }
+  }, [isDockedMode, downloadsOpen, hasActiveDownload])
 
   React.useEffect(() => {
     if (!isDockedMode) return
@@ -1152,6 +1177,8 @@ export function WebWorkPanel() {
     }
   }
 
+  const dockTabsRef = React.useRef<DockedBrowserTab[]>([])
+  dockTabsRef.current = dockTabs
   const dockedRef = React.useRef<{
     open: boolean
     url: string
@@ -1180,8 +1207,14 @@ export function WebWorkPanel() {
         const st = dockedRef.current
         if (st.open) {
           if (st.url !== targetUrl) {
+            // 用户地址栏/原生侧已经完成导航时，标签事件会先把新 URL 同步回来；
+            // 此时原生页就在目标地址，不能再发一次 navigate（否则每次导航都会加载两遍，
+            // SSO 一次性回调更会被二次加载烧掉票）。
+            const nativeUrl = dockTabsRef.current.find((t) => t.active)?.url
             dockedRef.current = { open: true, url: targetUrl, rect: st.rect }
-            await runDockAction(() => dockedBrowserNavigate(targetUrl))
+            if (nativeUrl !== targetUrl) {
+              await runDockAction(() => dockedBrowserNavigate(targetUrl))
+            }
           } else if (
             !st.rect ||
             Math.abs(st.rect.x - rect.x) > 1 ||

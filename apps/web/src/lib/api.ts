@@ -223,12 +223,28 @@ if (typeof window !== 'undefined') {
  * 懒触发策略(2026-07-23 用户要求"刚进页面不弹出,只有需要登录的功能点击后才弹出"):
  * - GET 请求(页面初始加载 / 查询)的 401 不弹窗,避免一进页面就被弹窗打断
  * - 非 GET 请求(POST/PUT/DELETE/PATCH,即用户主动操作如安装/评分/发消息)的 401 才弹窗
+ * - 后台静默接口(如预测式编辑 `/api/llm/fim/*`,契约要求失败静默)永不弹窗
  * - 统一走 openLoginDialogOnce(2026-07-24 深度根治):自带全局去重 guard + 公开路径白名单
  */
-function requestLoginDialogForUnauthorized(method: string): void {
+const SILENT_UNAUTHORIZED_URL_PREFIXES = ['/api/llm/fim/'] as const
+
+function isSilentUnauthorizedUrl(url: string | undefined): boolean {
+  if (!url) return false
+  let pathname = url
+  try {
+    pathname = new URL(url, 'http://localhost').pathname
+  } catch {
+    pathname = url.split('?')[0] ?? url
+  }
+  return SILENT_UNAUTHORIZED_URL_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+}
+
+function requestLoginDialogForUnauthorized(method: string, url?: string): void {
   if (typeof window === 'undefined') return
   // 仅用户主动操作(非 GET)的 401 才弹窗
   if (method === 'GET') return
+  // 预测式编辑等后台静默接口失败必须静默,不能把匿名访客弹成登录墙
+  if (isSilentUnauthorizedUrl(url)) return
   // 2026-08-14 修复:页面刷新后 isAuthenticated=true 但 token=null(刷新中)时,
   // 不触发弹窗。避免 bootstrap 静默刷新期间被其他并发请求的 401 打断。
   // refresh 成功 → token 恢复 → 后续请求正常;refresh 失败 → 结束会话,isAuthenticated=false,
@@ -250,13 +266,13 @@ setUnauthorizedHandler((ctx) => {
   // 引导链未落定：本批 401 多来自“token 尚未写入时就发出的后台请求”，
   // 不能当作会话失效去清凭据；由 bootstrap 的 /auth/refresh 结果统一裁决。
   if (isAuthBootstrapInFlight()) {
-    requestLoginDialogForUnauthorized(ctx.method)
+    requestLoginDialogForUnauthorized(ctx.method, ctx.url)
     return
   }
   // 内存里已有 access token 时的 401，多半是“请求发出时还没 token”的并发早期请求，
   // 或单接口权限问题；据此清整个会话会把刚建立的登录态误杀。
   if (useAuthStore.getState().token) {
-    requestLoginDialogForUnauthorized(ctx.method)
+    requestLoginDialogForUnauthorized(ctx.method, ctx.url)
     return
   }
   // 2026-11-22 桌面端 dev 实测：冷启动时十几个后台 hook 先于 bootstrap 发出请求，
@@ -265,11 +281,11 @@ setUnauthorizedHandler((ctx) => {
   // 浏览器仍有会话提示 cookie ⇒ 引导链尚未落定，本次 401 不代表会话失效：
   // 交给 bootstrap 的刷新结果裁决，这里只按原有语义决定要不要弹登录框。
   if (!useAuthStore.getState().token && getSessionHintCookie()) {
-    requestLoginDialogForUnauthorized(ctx.method)
+    requestLoginDialogForUnauthorized(ctx.method, ctx.url)
     return
   }
   useAuthStore.getState().expireSession()
-  requestLoginDialogForUnauthorized(ctx.method)
+  requestLoginDialogForUnauthorized(ctx.method, ctx.url)
 })
 
 /**
@@ -295,7 +311,7 @@ export async function fetchApi<T>(
 ): Promise<ApiResult<T>> {
   const result = await fetchApiShared<T>(url, options)
   if (!result.success && result.status === 401) {
-    requestLoginDialogForUnauthorized((options.method ?? 'GET').toUpperCase())
+    requestLoginDialogForUnauthorized((options.method ?? 'GET').toUpperCase(), url)
   }
   return result
 }

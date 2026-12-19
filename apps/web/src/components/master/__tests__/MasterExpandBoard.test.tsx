@@ -43,12 +43,16 @@ const ledgerState = {
   schedule: null,
   unavailable: false,
   settled: true,
+  guest: false,
   refresh,
 }
 
 vi.mock('@/hooks/use-master-ledger', () => ({
   useMasterLedger: () => ledgerState,
 }))
+vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
+
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 
 const masterApi = vi.fn()
 vi.mock('../master-api', () => ({
@@ -82,6 +86,8 @@ beforeEach(() => {
   ledgerState.staff = []
   ledgerState.roster = { registry: 2, workspace: 1, subagentRole: 1, total: 4 }
   ledgerState.settled = true
+  ledgerState.guest = false
+  vi.mocked(openLoginDialogOnce).mockClear()
   refresh.mockClear()
   masterApi.mockReset()
   enqueue.mockClear()
@@ -382,6 +388,18 @@ describe('MasterExpandBoard', () => {
     expect(body.startNow).toBe(true)
     expect(body.mode).toBeUndefined()
     expect(body.agents).toBeUndefined()
+  })
+
+  it('游客不报花名册读不到，改为引导登录查看扩编', () => {
+    ledgerState.guest = true
+    ledgerState.roster = null
+    const { container } = render(<MasterExpandBoard onClose={() => {}} />)
+
+    expect(container.textContent).toContain('登录后查看扩编')
+    expect(container.textContent).not.toContain('花名册读不到')
+    expect(screen.queryByRole('button', { name: '重新读在编花名册' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '登录查看扩编' }))
+    expect(vi.mocked(openLoginDialogOnce)).toHaveBeenCalledWith('/master')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

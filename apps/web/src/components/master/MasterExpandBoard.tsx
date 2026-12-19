@@ -25,9 +25,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { RefreshCw, UserPlus, X } from 'lucide-react'
+import { LogIn, RefreshCw, UserPlus, X } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -48,6 +49,7 @@ export function MasterExpandBoard({
   const t = useTranslations('masterExpand')
   const {
     ledger,
+    guest,
     loading,
     staffUnread,
     existing,
@@ -94,16 +96,18 @@ export function MasterExpandBoard({
           </span>
         </span>
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="2xs"
-            onClick={ledger.refresh}
-            aria-label={t('refreshAria')}
-            className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
-          >
-            <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
-            {t('refresh')}
-          </Button>
+          {guest ? null : (
+            <Button
+              variant="ghost"
+              size="2xs"
+              onClick={ledger.refresh}
+              aria-label={t('refreshAria')}
+              className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            >
+              <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
+              {t('refresh')}
+            </Button>
+          )}
           <TapTarget
             type="button"
             onClick={onClose}
@@ -115,81 +119,97 @@ export function MasterExpandBoard({
         </div>
       </div>
 
-      <div className="shrink-0 px-3 pb-1.5">
-        <p className="text-size-badge leading-4 text-master-ink-faint">
-          {t('intro')}
-          <span className="ml-1">
-            {ledger.roster
-              ? t('rosterCount', {
-                  total: ledger.roster.total,
-                  registry: ledger.roster.registry,
-                  workspace: ledger.roster.workspace,
-                  subagentRole: ledger.roster.subagentRole,
-                })
-              : loading
-                ? t('rosterLoading')
-                : t('rosterUnread')}
-          </span>
-        </p>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        <ExpandBoardGoalTeam
-          goal={goal}
-          onGoalChange={setGoal}
-          teamBusy={teamBusy}
-          proposing={proposing}
-          proposeError={proposeError}
-          proposals={proposals}
-          teamOnDuty={teamOnDuty}
-          teamMissing={teamMissing}
-          teamResult={teamResult}
-          hiringTeam={hiringTeam}
-          staffUnread={staffUnread}
-          loading={loading}
-          onPropose={proposeTeam}
-          onHireTeam={hireTeam}
-        />
-
-        {staffUnread ? (
+      {guest ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
           <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
-            <p className="text-size-label leading-5 text-master-ink-muted">
-              {t('rosterUnreadNote')}
-            </p>
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={ledger.refresh}
-              className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
-            >
-              <RefreshCw className="h-3 w-3" aria-hidden />
-              {t('retry')}
+            <p className="text-size-label leading-5 text-master-ink-muted">{t('guestDesc')}</p>
+            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
+              <LogIn className="h-3 w-3" aria-hidden />
+              {t('guestAction')}
             </Button>
           </div>
-        ) : null}
-
-        <div className="space-y-2">
-          {MASTER_EXPAND_KITS.map((kit) => (
-            <ExpandBoardKitCard
-              key={kit.id}
-              kit={kit}
-              existing={existing}
-              result={results[kit.id]}
-              thisBusy={busyKit === kit.id}
-              blocked={!!busyKit || staffUnread || loading}
-              onHire={(target) => void hire(target)}
-            />
-          ))}
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="shrink-0 px-3 pb-1.5">
+            <p className="text-size-badge leading-4 text-master-ink-faint">
+              {t('intro')}
+              <span className="ml-1">
+                {ledger.roster
+                  ? t('rosterCount', {
+                      total: ledger.roster.total,
+                      registry: ledger.roster.registry,
+                      workspace: ledger.roster.workspace,
+                      subagentRole: ledger.roster.subagentRole,
+                    })
+                  : loading
+                    ? t('rosterLoading')
+                    : t('rosterUnread')}
+              </span>
+            </p>
+          </div>
 
-      <ExpandBoardFooter
-        createdAll={createdAll}
-        lastBatch={lastBatch}
-        alwaysOnState={alwaysOnState}
-        onAskMaster={askMaster}
-        onStartAlwaysOn={startAlwaysOn}
-      />
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+            <ExpandBoardGoalTeam
+              goal={goal}
+              onGoalChange={setGoal}
+              teamBusy={teamBusy}
+              proposing={proposing}
+              proposeError={proposeError}
+              proposals={proposals}
+              teamOnDuty={teamOnDuty}
+              teamMissing={teamMissing}
+              teamResult={teamResult}
+              hiringTeam={hiringTeam}
+              staffUnread={staffUnread}
+              loading={loading}
+              onPropose={proposeTeam}
+              onHireTeam={hireTeam}
+            />
+
+            {staffUnread ? (
+              <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
+                <p className="text-size-label leading-5 text-master-ink-muted">
+                  {t('rosterUnreadNote')}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={ledger.refresh}
+                  className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden />
+                  {t('retry')}
+                </Button>
+              </div>
+            ) : null}
+
+            <div className="space-y-2">
+              {MASTER_EXPAND_KITS.map((kit) => (
+                <ExpandBoardKitCard
+                  key={kit.id}
+                  kit={kit}
+                  existing={existing}
+                  result={results[kit.id]}
+                  thisBusy={busyKit === kit.id}
+                  blocked={!!busyKit || staffUnread || loading}
+                  onHire={(target) => void hire(target)}
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {guest ? null : (
+        <ExpandBoardFooter
+          createdAll={createdAll}
+          lastBatch={lastBatch}
+          alwaysOnState={alwaysOnState}
+          onAskMaster={askMaster}
+          onStartAlwaysOn={startAlwaysOn}
+        />
+      )}
     </div>
   )
 }

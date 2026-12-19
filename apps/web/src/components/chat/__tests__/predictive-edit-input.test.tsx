@@ -13,11 +13,12 @@
  * message-input.tsx 的 useState 持有草稿那一条接线(该文件此刻由他席持有,本票禁改)。
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as React from 'react'
 
 import { WebInputCore } from '@/components/chat/web-input-core'
 import { usePredictiveEditPrefsStore } from '@/stores/predictive-edit'
+import { useAuthStore } from '@/stores/auth'
 
 // Tooltip 与本票判据无关,但它来自 @/components/feedback 整桶导出(会牵进 next 运行时依赖);
 // 换成透明容器,断言面不受影响(与 web-input-core-enter-key-ordering.test.tsx 同形)。
@@ -54,8 +55,13 @@ function Harness({ initial, onSend }: { initial: string; onSend?: () => void }) 
 
 const textarea = () => screen.getByRole('textbox') as HTMLTextAreaElement
 
+beforeEach(() => {
+  useAuthStore.setState({ isAuthenticated: true })
+})
+
 afterEach(() => {
   cleanup()
+  useAuthStore.setState({ isAuthenticated: false })
   usePredictiveEditPrefsStore.setState({ enabled: true })
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -117,6 +123,25 @@ describe('Predictive Edit — 总开关(用户意志)', () => {
 })
 
 describe('Predictive Edit — 失败静默且不阻塞发送', () => {
+  it('匿名访客 ⇒ 不发后台 edit-intent 请求（公开页不被 401 弹登录框）', async () => {
+    useAuthStore.setState({ isAuthenticated: false })
+    const fetchSpy = vi.fn(async () =>
+      jsonResponse(
+        envelope({
+          disposition: 'suggested',
+          actions: [{ kind: 'insert', start: 0, end: 0, text: '>> ' }],
+        }),
+      ),
+    )
+    vi.stubGlobal('fetch', fetchSpy)
+
+    render(<Harness initial="用一百字以内总结这条新闻：" />)
+
+    await new Promise((r) => setTimeout(r, 900))
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('predictive-edit-suggestion')).toBeNull()
+  })
+
   it('网络失败 ⇒ 无建议条、无错误文案,Enter 仍照常发送', async () => {
     const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
     vi.stubGlobal(

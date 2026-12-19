@@ -35,6 +35,7 @@ import { masterApi } from './master-api'
 export function useMasterMonetize(onClose: () => void) {
   const t = useTranslations('masterMonetize')
   const ledger = useMasterLedger()
+  const guest = ledger.guest === true
   const [reloadKey, setReloadKey] = React.useState(0)
   const [artifacts, setArtifacts] = React.useState<LoadState<ArtifactSummary>>({
     status: 'loading',
@@ -46,6 +47,14 @@ export function useMasterMonetize(onClose: () => void) {
 
   React.useEffect(() => {
     let alive = true
+    if (guest) {
+      // 游客态不拉产物库与市场上架，面板显示登录引导；登录后 guest 翻转为 false 会自动重拉。
+      setArtifacts({ status: 'error' })
+      setMarket({ status: 'error' })
+      return () => {
+        alive = false
+      }
+    }
     setArtifacts({ status: 'loading' })
     setMarket({ status: 'loading' })
 
@@ -76,7 +85,7 @@ export function useMasterMonetize(onClose: () => void) {
     return () => {
       alive = false
     }
-  }, [reloadKey])
+  }, [reloadKey, guest])
 
   const refreshAll = React.useCallback(() => {
     setReloadKey((key) => key + 1)
@@ -143,14 +152,17 @@ export function useMasterMonetize(onClose: () => void) {
     }
   }, [artifacts, focusName, market, rosterTotal])
 
-  const copyDraft = React.useCallback(async (draft: ListingDraft) => {
-    try {
-      await navigator.clipboard.writeText(draftToText(draft))
-      toast.success(t('copiedDraftTitle'), { description: t('copiedDraftDesc') })
-    } catch {
-      toast.error(t('copyDraftFailed'))
-    }
-  }, [t])
+  const copyDraft = React.useCallback(
+    async (draft: ListingDraft) => {
+      try {
+        await navigator.clipboard.writeText(draftToText(draft))
+        toast.success(t('copiedDraftTitle'), { description: t('copiedDraftDesc') })
+      } catch {
+        toast.error(t('copyDraftFailed'))
+      }
+    },
+    [t],
+  )
 
   const staffValue = rosterReady ? String(ledger.roster?.total ?? 0) : ledger.settled ? '—' : '…'
   const artifactValue =
@@ -203,6 +215,7 @@ export function useMasterMonetize(onClose: () => void) {
 
   return {
     ledger,
+    guest,
     reloadKey,
     artifacts,
     market,

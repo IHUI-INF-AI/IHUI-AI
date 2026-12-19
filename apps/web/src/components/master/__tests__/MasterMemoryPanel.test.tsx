@@ -37,6 +37,14 @@ vi.mock('@ihui/api-client', () => ({
   purgeInternalMemories: vi.fn(),
 }))
 
+const authState = vi.hoisted(() => ({ loggedIn: true }))
+vi.mock('@/lib/auth-poll-guard', () => ({
+  isPollingLoggedIn: () => authState.loggedIn,
+  onPollingAuthChange: () => () => {},
+}))
+vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
+
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import {
   deleteMemoryEntry,
   deleteMemoryLayerItem,
@@ -108,6 +116,7 @@ function payload() {
 }
 
 beforeEach(() => {
+  authState.loggedIn = true
   // 旧库默认空：只有显式设置的用例才有 Redis 条目
   mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
 })
@@ -430,6 +439,21 @@ describe('记忆来源与评测清理', () => {
     fireEvent.click(screen.getByText('确认清掉'))
 
     await waitFor(() => expect(purgeInternalMemories).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('MasterMemoryPanel 游客态', () => {
+  it('游客不拉记忆接口，改为引导登录查看总管记忆', () => {
+    authState.loggedIn = false
+    vi.mocked(openLoginDialogOnce).mockClear()
+    const { container } = render(<MasterMemoryPanel />)
+
+    expect(container.textContent).toContain('登录后查看总管记忆')
+    expect(container.textContent).not.toContain('总管还没沉淀记忆')
+    expect(screen.queryByRole('button', { name: '刷新记忆' })).toBeNull()
+    expect(getMemoryLayers).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '登录查看记忆' }))
+    expect(vi.mocked(openLoginDialogOnce)).toHaveBeenCalledWith('/master')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

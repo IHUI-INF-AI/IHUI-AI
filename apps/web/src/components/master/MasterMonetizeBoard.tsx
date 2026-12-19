@@ -26,9 +26,10 @@
 
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ChevronRight, Coins, RefreshCw, Sparkles, X } from 'lucide-react'
+import { ChevronRight, Coins, LogIn, RefreshCw, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { MasterMonetizeArtifactStep } from './MasterMonetizeArtifactStep'
 import { MasterMonetizeDraftStep } from './MasterMonetizeDraftStep'
@@ -61,16 +62,18 @@ export function MasterMonetizeBoard({
           </span>
         </span>
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="2xs"
-            onClick={b.refreshAll}
-            aria-label={t('refreshAria')}
-            className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
-          >
-            <RefreshCw className={cn('h-3 w-3', b.loading && 'animate-spin')} aria-hidden />
-            {t('refresh')}
-          </Button>
+          {b.guest ? null : (
+            <Button
+              variant="ghost"
+              size="2xs"
+              onClick={b.refreshAll}
+              aria-label={t('refreshAria')}
+              className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            >
+              <RefreshCw className={cn('h-3 w-3', b.loading && 'animate-spin')} aria-hidden />
+              {t('refresh')}
+            </Button>
+          )}
           <TapTarget
             type="button"
             onClick={onClose}
@@ -82,79 +85,98 @@ export function MasterMonetizeBoard({
         </div>
       </div>
 
-      <div className="grid shrink-0 grid-cols-3 gap-1.5 px-3 pb-1.5">
-        {b.tiles.map((tile) => {
-          const Icon = tile.icon
-          return (
-            <div
-              key={tile.key}
-              className={cn('flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5', tile.bg)}
+      {b.guest ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+          <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
+            <p className="text-size-label leading-5 text-master-ink-muted">{t('guestDesc')}</p>
+            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
+              <LogIn className="h-3 w-3" aria-hidden />
+              {t('guestAction')}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="grid shrink-0 grid-cols-3 gap-1.5 px-3 pb-1.5">
+            {b.tiles.map((tile) => {
+              const Icon = tile.icon
+              return (
+                <div
+                  key={tile.key}
+                  className={cn(
+                    'flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5',
+                    tile.bg,
+                  )}
+                >
+                  <span
+                    className={cn('inline-flex items-center gap-1 text-size-caption', tile.tone)}
+                  >
+                    <Icon className="h-3 w-3" aria-hidden />
+                    {tile.label}
+                  </span>
+                  <span className={cn('text-base font-semibold tabular-nums', tile.tone)}>
+                    {tile.value}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="flex shrink-0 flex-col gap-0.5 px-3 pb-1.5">
+            <span className="text-size-badge leading-4 text-master-ink-faint">
+              {t('boardDataNote', { note: b.artifactNote })}
+            </span>
+            {b.dataPartial ? (
+              <span className="text-size-badge leading-4 text-master-gold">
+                {t('boardPartial')}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+            <ol className="space-y-2">
+              <MasterMonetizeArtifactStep
+                artifacts={b.artifacts}
+                artifactItems={b.artifactItems}
+                focusIndex={b.focusIndex}
+                onPin={b.setPinIndex}
+                onOpenArtifacts={() => router.push('/artifacts')}
+              />
+              <MasterMonetizeDraftStep
+                draftState={b.draftState}
+                focusName={b.focusName}
+                onGenerate={() => void b.generateDraft()}
+                onCopy={(draft) => void b.copyDraft(draft)}
+              />
+              <MasterMonetizeLandingStep
+                market={b.market}
+                followupTitle={suggestedName}
+                onAskMaster={b.askMaster}
+              />
+              <MasterMonetizeMetricsStep m={m} focusName={b.focusName} onAskMaster={b.askMaster} />
+            </ol>
+          </div>
+
+          <div className="shrink-0 bg-master-soft px-2 py-2">
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => b.askMaster(b.monetizePrompt)}
+              className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+              aria-label={t('boardAskMasterAria')}
             >
-              <span className={cn('inline-flex items-center gap-1 text-size-caption', tile.tone)}>
-                <Icon className="h-3 w-3" aria-hidden />
-                {tile.label}
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles className="h-3 w-3" aria-hidden />
+                {t('boardAskMasterBtn')}
               </span>
-              <span className={cn('text-base font-semibold tabular-nums', tile.tone)}>
-                {tile.value}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-
-      <div className="flex shrink-0 flex-col gap-0.5 px-3 pb-1.5">
-        <span className="text-size-badge leading-4 text-master-ink-faint">
-          {t('boardDataNote', { note: b.artifactNote })}
-        </span>
-        {b.dataPartial ? (
-          <span className="text-size-badge leading-4 text-master-gold">
-            {t('boardPartial')}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        <ol className="space-y-2">
-          <MasterMonetizeArtifactStep
-            artifacts={b.artifacts}
-            artifactItems={b.artifactItems}
-            focusIndex={b.focusIndex}
-            onPin={b.setPinIndex}
-            onOpenArtifacts={() => router.push('/artifacts')}
-          />
-          <MasterMonetizeDraftStep
-            draftState={b.draftState}
-            focusName={b.focusName}
-            onGenerate={() => void b.generateDraft()}
-            onCopy={(draft) => void b.copyDraft(draft)}
-          />
-          <MasterMonetizeLandingStep
-            market={b.market}
-            followupTitle={suggestedName}
-            onAskMaster={b.askMaster}
-          />
-          <MasterMonetizeMetricsStep m={m} focusName={b.focusName} onAskMaster={b.askMaster} />
-        </ol>
-      </div>
-
-      <div className="shrink-0 bg-master-soft px-2 py-2">
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => b.askMaster(b.monetizePrompt)}
-          className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-          aria-label={t('boardAskMasterAria')}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3" aria-hidden />
-            {t('boardAskMasterBtn')}
-          </span>
-          <ChevronRight className="h-3 w-3" aria-hidden />
-        </Button>
-        <p className="px-2 pt-1 text-size-badge leading-4 text-master-ink-faint">
-          {t('boardFootnote')}
-        </p>
-      </div>
+              <ChevronRight className="h-3 w-3" aria-hidden />
+            </Button>
+            <p className="px-2 pt-1 text-size-badge leading-4 text-master-ink-faint">
+              {t('boardFootnote')}
+            </p>
+          </div>
+        </>
+      )}
     </div>
   )
 }
