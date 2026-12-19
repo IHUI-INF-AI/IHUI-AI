@@ -34,6 +34,7 @@ import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspa
 // 统计与徽章判定都必须先归一,否则错得很安静。
 import { permissionModeWire } from '@ihui/types/permission-mode'
 import { getRelativeTimeParts } from './format'
+import { localDayKey } from './date-utils'
 
 /** localStorage 键,与 full-access-acknowledged 同前缀保持一致 */
 export const PERMISSION_HISTORY_KEY = 'ihui:permission-mode-history'
@@ -242,11 +243,7 @@ export function formatRelativeTime(timestamp: number, now: number = Date.now()):
   if (parts.justNow) return '刚刚'
   // 超过 30 天显示具体日期
   if (parts.unit === 'day' && parts.value >= 30) {
-    const d = new Date(timestamp)
-    const y = d.getFullYear()
-    const m = d.getMonth() + 1
-    const dd = d.getDate()
-    return `${y}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}`
+    return localDayKey(timestamp) ?? '-'
   }
   const suffixByUnit = { second: '秒前', minute: '分钟前', hour: '小时前', day: '天前' } as const
   return `${parts.value}${suffixByUnit[parts.unit]}`

@@ -37,6 +37,7 @@ import {
   type AutomationScheduleType,
 } from '@ihui/api-client'
 import { useToast } from '@/hooks/use-toast'
+import { formatDateTimeLocalInput } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
   buildRruleFromParts,
@@ -99,17 +100,6 @@ function localToIso(value: string): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 
-/** ISO → datetime-local 本地值(编辑回显) */
-function isoToLocal(iso: string | null): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(
-    d.getMinutes(),
-  )}`
-}
-
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -134,7 +124,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
         name: editing.name,
         prompt: editing.prompt,
         scheduleType: editing.scheduleType,
-        scheduledAt: isoToLocal(editing.scheduledAt),
+        scheduledAt: formatDateTimeLocalInput(editing.scheduledAt),
         frequency: 'daily',
         time: EMPTY_FORM.time,
         days: EMPTY_FORM.days,

@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { formatDateTimeLocalInput } from '@/lib/format'
 import { toast } from '@/components/common'
 import { confirmDialog } from '@/components/feedback'
 
@@ -140,11 +141,6 @@ export function useCrudResource<T extends { id: string }>(opts: {
   }
 }
 
-function toLocalInput(d: Date) {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
 const inputCls = 'h-9 w-full'
 
 /** 声明式表单 Dialog:文本 / 数字 / 下拉 / 日期时间,编辑时按 initial 预填 */
@@ -169,7 +165,7 @@ export function CrudFormDialog(props: {
       const v = src ? src[f.key] : undefined
       if (f.type === 'datetime') {
         const d = typeof v === 'string' || v instanceof Date ? new Date(v as string) : null
-        init[f.key] = v && d && !isNaN(d.getTime()) ? toLocalInput(d) : ''
+        init[f.key] = v && d && !isNaN(d.getTime()) ? formatDateTimeLocalInput(d) : ''
       } else {
         init[f.key] = v === null || v === undefined ? '' : String(v)
       }

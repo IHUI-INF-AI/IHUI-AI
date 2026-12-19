@@ -17,6 +17,7 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button, Card, CardContent, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDateTimeFields } from '@/lib/format'
+import { localDayKey } from '@/lib/date-utils'
 
 export type TaskStatus = 'scheduled' | 'published' | 'failed' | 'draft'
 
@@ -51,10 +52,7 @@ const STATUS_BADGE: Record<TaskStatus, string> = {
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
 function toDateString(d: Date): string {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+  return localDayKey(d) ?? ''
 }
 
 function groupByDate(tasks: readonly ScheduledTask[]): Map<string, ScheduledTask[]> {

@@ -7,7 +7,7 @@
  * 从 unit-workbench.tsx 拆出:单文件行数门要求新增文件小于 800 行。
  */
 
-
+import { localMonthKey } from '@/lib/date-utils'
 
 export const BASE = '/api/social-insurance/unit/workbench'
 
@@ -138,8 +138,7 @@ export interface Overview {
 }
 
 export function thisMonth(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  return localMonthKey(new Date()) ?? ''
 }
 
 export function money(value: string | null | undefined): string {

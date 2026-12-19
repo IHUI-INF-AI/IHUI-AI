@@ -87,7 +87,7 @@
     "subtitle": "账户、收藏、学习与订阅",
     "sections": {
       "assets": "我的资产",
-      "points": "权益与积分",
+      "points": "权益与智汇值",
       "study": "我的学习",
       "content": "我的内容",
       "account": "账号与安全",
@@ -111,7 +111,7 @@
         "desc": "智汇消耗信息"
       },
       "points": {
-        "label": "我的积分"
+        "label": "我的智汇值"
       },
       "vip": {
         "label": "我的会员"
@@ -1951,8 +1951,8 @@
       "usageEmpty": "暂无使用数据",
       "dailyColDate": "日期",
       "dailyColCount": "请求次数",
-      "dailyColPoints": "积分",
-      "dailyTotal": "近30天总计: {points} 积分",
+      "dailyColPoints": "智汇值",
+      "dailyTotal": "近30天总计: {points} 智汇值",
       "modelTitle": "模型使用明细",
       "modelColName": "模型",
       "modelColTokens": "Token 数",
@@ -2155,7 +2155,7 @@
     }
   },
   "wallet": {
-    "flowPointsExchange": "兑换 AI 积分",
+    "flowPointsExchange": "兑换 AI 智汇值",
     "title": "我的钱包",
     "balance": "可用余额",
     "frozen": "冻结金额",
@@ -2184,12 +2184,12 @@
     "duration": "{n} 分钟"
   },
   "pointHistory": {
-    "title": "积分明细",
-    "empty": "暂无积分记录",
-    "loadFailed": "加载积分失败",
+    "title": "智汇值明细",
+    "empty": "暂无智汇值记录",
+    "loadFailed": "加载智汇值失败",
     "balance": "余额",
-    "dailyGrantNote": "每日赠送的积分不进明细，仅当日有效，次日自动清零",
-    "heroSubtitle": "每一笔积分增减都记录在这里，随时对账",
+    "dailyGrantNote": "每日赠送的智汇值不进明细，仅当日有效，次日自动清零",
+    "heroSubtitle": "每一笔智汇值增减都记录在这里，随时对账",
     "heroCountLabel": "条流水"
   },
   "noteList": {
@@ -2273,10 +2273,10 @@
     "sectionThirdPartyBody": "未经您同意,我们不会向第三方共享您的个人信息。"
   },
   "pointRule": {
-    "title": "积分规则",
-    "empty": "暂无积分规则",
-    "loadFailed": "加载积分规则失败",
-    "heroSubtitle": "了解积分怎么赚、怎么用，规则都在这里",
+    "title": "智汇值规则",
+    "empty": "暂无智汇值规则",
+    "loadFailed": "加载智汇值规则失败",
+    "heroSubtitle": "了解智汇值怎么赚、怎么用，规则都在这里",
     "heroCountLabel": "条规则"
   },
   "vipLevel": {
@@ -2474,14 +2474,14 @@
   },
   "checkIn": {
     "title": "每日签到",
-    "subtitle": "坚持签到赢积分",
+    "subtitle": "坚持签到赢智汇值",
     "loadFailed": "加载签到信息失败",
     "retry": "重试",
     "empty": "暂无签到记录",
     "streak": "连续签到",
     "monthlyDays": "本月签到",
     "totalDays": "累计签到",
-    "todayReward": "今日积分",
+    "todayReward": "今日智汇值",
     "checkInBtn": "签到",
     "checkedIn": "已签到",
     "calendar": "签到日历",
@@ -2489,18 +2489,18 @@
     "signFailed": "签到失败"
   },
   "pointsMall": {
-    "title": "积分商城",
-    "subtitle": "用积分兑换好礼",
+    "title": "智汇值商城",
+    "subtitle": "用智汇值兑换好礼",
     "loadFailed": "加载商品失败",
     "retry": "重试",
     "empty": "暂无商品",
-    "balance": "我的积分",
-    "pointsUnit": "积分",
+    "balance": "我的智汇值",
+    "pointsUnit": "智汇值",
     "stock": "库存 {count}",
     "redeem": "兑换",
     "redeemSuccess": "兑换成功",
     "redeemFailed": "兑换失败",
-    "insufficient": "积分不足"
+    "insufficient": "智汇值不足"
   },
   "liveList": {
     "title": "直播列表",
@@ -2536,7 +2536,7 @@
     "monthly": "月榜",
     "total": "总榜",
     "rank": "排名",
-    "points": "积分",
+    "points": "智汇值",
     "isMe": "我",
     "unitCreation": "分",
     "listTitle": "AI榜单",
@@ -2601,7 +2601,7 @@
       }
     },
     "privileges": "会员特权",
-    "subtitle": "每天赠送算力点，按量使用全部模型与功能：写作、绘图、视频、智能体一站打通"
+    "subtitle": "每天赠送智汇值，按量使用全部模型与功能：写作、绘图、视频、智能体一站打通"
   },
   "login": {
     "title": "登录",
@@ -3286,8 +3286,8 @@
       "signInUnsigned": "未签到",
       "signInStreak": "最大连续天数",
       "unitDay": "天",
-      "signInReward": "今日奖励积分",
-      "unitPoint": "分",
+      "signInReward": "今日奖励智汇值",
+      "unitPoint": "智汇值",
       "signIn7d": "近 7 天签到",
       "noSignIn7d": "暂无数据",
       "panelEdge": "边缘网络",
@@ -3895,7 +3895,7 @@
       },
       "elementPack": {
         "heatmap": {
-          "title": "积分消耗热力图",
+          "title": "智汇值消耗热力图",
           "legendLabel": "图例",
           "dayTitle": "{date} 的单日消耗",
           "tab": {
@@ -6004,7 +6004,7 @@
   "sourceApp": "手机",
   "sourceMiniApp": "小程序",
   "usage": {
-    "creditsHeatmapTitle": "积分消耗热力图",
+    "creditsHeatmapTitle": "智汇值消耗热力图",
     "creditsHeatmapTabHeatmap": "热力",
     "creditsHeatmapTabSessions": "会话",
     "creditsHeatmapLegendLabel": "图例",
