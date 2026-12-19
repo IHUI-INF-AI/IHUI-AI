@@ -6,6 +6,7 @@
 
 import { useMemo, useState } from 'react'
 import { Button, NativeSelect , Input } from '@ihui/ui-react'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 const BASE_URL = 'https://www.aizhs.top/v1'
 const DEFAULT_MODEL = 'deepseek-v4.1-flash-1017'
@@ -80,11 +81,10 @@ export function ClientConfigGenerator() {
   const snippet = useMemo(() => buildSnippet(client, key, model), [client, key, model])
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(snippet)
+    if (await copyTextToClipboard(snippet)) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    } catch {
+    } else {
       setCopied(false)
     }
   }

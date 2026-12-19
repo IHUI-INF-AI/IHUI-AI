@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -79,12 +80,9 @@ export default function CardSharePage() {
   })
 
   async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(shareUrl)
+    if (await copyTextToClipboard(shareUrl)) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // ignore
     }
   }
 

@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Check, Copy, Loader2, TrendingUp, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -66,11 +67,10 @@ export default function ReferralPage() {
 
   const copyCode = useCallback(async () => {
     if (!code) return
-    try {
-      await navigator.clipboard.writeText(code)
+    if (await copyTextToClipboard(code)) {
       setCopied(true)
       setTimeout(() => setCopied(false), 1600)
-    } catch {
+    } else {
       setCopied(false)
     }
   }, [code])
