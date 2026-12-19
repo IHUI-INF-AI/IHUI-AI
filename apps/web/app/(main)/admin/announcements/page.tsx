@@ -12,7 +12,7 @@ import { AnnouncementFilter } from './AnnouncementFilter'
 import { AnnouncementTable } from './AnnouncementTable'
 import { AnnouncementDialog } from './AnnouncementDialog'
 import { MaintenanceNoticeDialog } from './MaintenanceNoticeDialog'
-import { api, fetchList, EMPTY_FORM, announcementToForm } from './helpers'
+import { api, fetchList, EMPTY_FORM, announcementToForm, buildAnnouncementPayload } from './helpers'
 import type { Announcement, AnnouncementForm } from './types'
 import { AdminPageContainer } from '@/components/common'
 
@@ -33,12 +33,7 @@ export default function AdminAnnouncementsPage() {
 
   const saveMut = useMutation({
     mutationFn: () => {
-      const body = {
-        title: form.title,
-        content: form.content,
-        isPinned: form.isPinned,
-        isPublished: form.isPublished,
-      }
+      const body = buildAnnouncementPayload(form)
       return editing
         ? api(`/api/admin/announcements/${editing.id}`, {
             method: 'PATCH',
@@ -48,13 +43,17 @@ export default function AdminAnnouncementsPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'announcements'] })
+      qc.invalidateQueries({ queryKey: ['announcements'] })
       close()
     },
     onError: (e: Error) => setErr(e.message),
   })
   const delMut = useMutation({
     mutationFn: (id: string) => api(`/api/admin/announcements/${id}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'announcements'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'announcements'] })
+      qc.invalidateQueries({ queryKey: ['announcements'] })
+    },
   })
 
   function openCreate() {

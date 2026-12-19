@@ -36,6 +36,9 @@ const CACHE_VERSION =
   SW_BUILD_ID === 'SW_BUILD_ID_PLACEHOLDER' ? 'dev-' + Date.now() : SW_BUILD_ID
 const CORE_CACHE = `ihui-core-${CACHE_VERSION}`
 const STATIC_CACHE = `ihui-static-${CACHE_VERSION}`
+// 页面导航最多等网络 1.8 秒再回退本机旧页：边缘动态页缓存命中仅需几毫秒，冷回源约 0.4~1.1 秒；
+// 旧值 250ms 会在正常回源时把上一构建的旧页面（引用旧脚本分片）抢在最新页面前返回，导致刷新后仍是旧页或卡加载。
+const PAGE_NETWORK_TIMEOUT_MS = 1800
 // 注意:这里**不放 '/'**。首页 HTML 若进 precache,install 那一刻的快照会被永久留在
 // CORE_CACHE 里,而页面请求虽走 network-first,离线兜底却会翻出这份陈旧 HTML,
 // 其内引用的 chunk hash 可能已被新构建取代 ⇒ 白屏。只预缓存与业务内容无关的静态壳。
@@ -141,9 +144,9 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 页面请求：网络优先，但最多等 250ms；超时先回本机缓存，网络返回后继续刷新缓存。
-  // 根因：公网某个 Cloudflare 边缘 IP 会“TCP/TLS 成功但响应悬挂”，network-first
-  // 会把冷启动硬生生拖到 3~15s。缓存只用于已经成功打开过一次的页面。
+  // 页面请求：网络优先，最多等 1.8 秒；只有网络确实超时或失败才回退本机缓存，
+  // 网络返回后继续把最新整页写回缓存。这样既不会在正常回源（边缘冷命中约 0.4~1.1 秒）时
+  // 误把上一构建的旧页面甩给浏览器，也仍能兜住 Cloudflare 个别边缘 IP 响应悬挂 3~15 秒的情况。
   const isPageRequest = request.mode === 'navigate' || accept.includes('text/html')
   if (!isPageRequest) return
 
@@ -171,8 +174,12 @@ self.addEventListener('fetch', (event) => {
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         })
       }
-      const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), 250))
+      let timer = null
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => resolve(cached), PAGE_NETWORK_TIMEOUT_MS)
+      })
       const first = await Promise.race([network, timeout])
+      if (timer) clearTimeout(timer)
       return first || cached
     })(),
   )
