@@ -24,6 +24,7 @@ vi.mock('../src/config/index.js', () => ({
 // Mock content-queries 以隔离数据库依赖（公开端点会调用 find* 查询）
 vi.mock('../src/db/content-queries.js', () => ({
   findAnnouncements: vi.fn().mockResolvedValue([]),
+  findAnnouncementsAdmin: vi.fn().mockResolvedValue([]),
   findAnnouncementById: vi.fn(),
   createAnnouncement: vi.fn(),
   updateAnnouncement: vi.fn(),
@@ -110,6 +111,14 @@ describe('content routes', () => {
       method: 'POST',
       url: '/api/admin/announcements',
       body: { title: 't', content: 'c' },
+    })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('GET /api/admin/announcements 未登录返回 401', async () => {
+    const res = await server.inject({
+      method: 'GET',
+      url: '/api/admin/announcements',
     })
     expect(res.statusCode).toBe(401)
   })

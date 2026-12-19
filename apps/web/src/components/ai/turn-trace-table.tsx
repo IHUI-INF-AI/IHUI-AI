@@ -19,18 +19,12 @@ import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { formatMs } from '@/lib/format'
 import { buildTurnTraceRows, type TurnTraceMessageLike } from '@/lib/turn-trace'
-import { Tooltip } from '@/components/feedback'
 
 export interface TurnTraceTableProps {
   messages: readonly TurnTraceMessageLike[]
   className?: string
-}
-
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${Math.round(ms)}ms`
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
-  return `${Math.floor(ms / 60_000)}m${Math.round((ms % 60_000) / 1000)}s`
 }
 
 function formatNumber(value: number): string {
@@ -75,26 +69,25 @@ export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
                 <td className="px-3 py-1.5">
                   <div className="tabular-nums text-foreground/80">{row.ordinal}</div>
                   {row.label ? (
-                    <Tooltip content={row.label}>
-                      <div className="max-w-[160px] truncate text-muted-foreground">
-                        {row.label}
-                      </div>
-                    </Tooltip>
+                    <div className="max-w-[160px] truncate text-muted-foreground" title={row.label}>
+                      {row.label}
+                    </div>
                   ) : null}
                 </td>
-                <Tooltip content={row.model ?? ''}>
-                  <td className="max-w-[140px] truncate px-2 py-1.5">{row.model ?? '—'}</td>
-                </Tooltip>
-                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
-                  {row.durationMs > 0 ? formatDuration(row.durationMs) : '—'}
+                <td className="max-w-[140px] truncate px-2 py-1.5" title={row.model ?? ''}>
+                  {row.model ?? '—'}
                 </td>
-                <Tooltip content={`${t('tracePromptTokens')} / ${t('traceCompletionTokens')}`}>
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
-                    {row.usage.totalTokens > 0
-                      ? `${formatNumber(row.usage.promptTokens)} / ${formatNumber(row.usage.completionTokens)}`
-                      : '—'}
-                  </td>
-                </Tooltip>
+                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
+                  {row.durationMs > 0 ? formatMs(row.durationMs) : '—'}
+                </td>
+                <td
+                  className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums"
+                  title={`${t('tracePromptTokens')} / ${t('traceCompletionTokens')}`}
+                >
+                  {row.usage.totalTokens > 0
+                    ? `${formatNumber(row.usage.promptTokens)} / ${formatNumber(row.usage.completionTokens)}`
+                    : '—'}
+                </td>
                 <td className="px-2 py-1.5 text-right tabular-nums">
                   {row.toolCalls > 0 ? row.toolCalls : '—'}
                 </td>

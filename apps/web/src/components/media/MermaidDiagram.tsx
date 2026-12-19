@@ -14,6 +14,7 @@ import { ICON_BUTTON_BASE_CLASS, ICON_BUTTON_SIZES } from '@ihui/design-tokens' 
 import { svgElementToPngBlob } from '@/lib/copy-as-image'
 import { copyBlobToClipboard, canCopyBlobToClipboard } from '@/lib/clipboard'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
+import { usePageVisibility } from '@/hooks/use-page-visibility'
 // G-854:倍率域 / 适应视口 / 定点缩放的算式改走共享层唯一出口,组件内不得再留第二份
 // (改造前这里是 `MermaidDiagram.tsx` 里的私有 `clampZoom` + 三个常量,逐字搬走了)
 import { ZOOM_STEP, clampZoom, fitZoom } from '@ihui/shared/utils/diagram-viewport'
@@ -71,30 +72,6 @@ interface MermaidDiagramProps {
 }
 
 /**
- * 页面可见性(本链路唯一的一个开关,不要再在别处读 document.hidden)。
- *
- * 为什么需要它:mermaid 的 parse + layout 是主线程同步工作,在后台标签页里
- * 做完也没有任何人看到 —— 而流式回答恰恰最容易发生在"用户已经切走了"的时候。
- * 隐藏期间不发起渲染;回到前台由本 hook 翻牌触发一次正常渲染(不是重渲染)。
- *
- * SSR 面:本组件经 `dynamic({ ssr:false })` 挂载,`document` 恒存在;
- * 仍留 `typeof document` 兜底,是为了让单测能在无 DOM 环境下 import 而不炸。
- */
-function usePageVisible(): boolean {
-  const [visible, setVisible] = React.useState<boolean>(() =>
-    typeof document === 'undefined' ? true : document.visibilityState === 'visible',
-  )
-  React.useEffect(() => {
-    const sync = (): void => setVisible(document.visibilityState === 'visible')
-    document.addEventListener('visibilitychange', sync)
-    // 订阅后立刻回读一次:state 初值与订阅之间标签页可能已经切换过
-    sync()
-    return () => document.removeEventListener('visibilitychange', sync)
-  }, [])
-  return visible
-}
-
-/**
  * Mermaid 渲染错误边界。
  * 单次渲染失败不会冒泡到外层页面,保证整页可用。
  */
@@ -144,7 +121,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
   const cacheKey = mermaidCacheKey(resolvedTheme, code)
   const [svg, setSvg] = React.useState<string | null>(() => readMermaidSvgCache(cacheKey))
   const [error, setError] = React.useState<Error | null>(null)
-  const pageVisible = usePageVisible()
+  const pageVisible = usePageVisibility()
 
   // 用 useId 生成唯一 id,避免多实例冲突
   const rawId = React.useId()

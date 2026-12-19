@@ -86,6 +86,7 @@ vi.mock('../src/db/system-queries.js', () => ({
 // =============================================================================
 vi.mock('../src/db/content-queries.js', () => ({
   findAnnouncements: vi.fn(),
+  findAnnouncementsAdmin: vi.fn(),
   findAnnouncementById: vi.fn(),
   // F-488:公开详情改用 isAnnouncementVisible(唯一判据),mock 保持同语义,
   // 否则「合法 UUID 且公告存在返回 200」会被缺失导出打成 500。

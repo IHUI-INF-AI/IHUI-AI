@@ -8,6 +8,7 @@ import { authenticate } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import {
   findAnnouncements,
+  findAnnouncementsAdmin,
   findAnnouncementById,
   isAnnouncementVisible,
   createAnnouncement,
@@ -450,6 +451,12 @@ export const adminContentRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
 
   // ----- Announcements Admin -----
+
+  // GET /announcements - 管理端公告列表（含未发布草稿，供 /admin/announcements 管理页）
+  server.get('/announcements', async (_request, reply) => {
+    const list = await findAnnouncementsAdmin()
+    return reply.send(success({ list }))
+  })
 
   // POST /announcements - 创建公告
   server.post('/announcements', async (request, reply) => {
