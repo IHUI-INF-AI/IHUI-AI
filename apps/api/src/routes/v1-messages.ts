@@ -23,6 +23,7 @@
  * 设计参考 v1-public.ts 的 streamChatCompletion + /chat/completions handler,
  * 不修改 v1-public.ts(其他 subagent 在改),内部独立实现转换+调用。
  */
+import { toSafeTokenInt as safeInt } from '../utils/safe-count.js'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -675,15 +676,6 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         }
 
         // 估算 token(与 v1-public 一致:ai-service 偶发脱敏 usage 为 '***')
-        const safeInt = (v: unknown, fallbackChars: number): number => {
-          if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v)
-          if (typeof v === 'string') {
-            const n = Number(v)
-            if (Number.isFinite(n) && n >= 0) return Math.floor(n)
-            return Math.max(1, Math.ceil(fallbackChars / 4))
-          }
-          return Math.max(1, Math.ceil(fallbackChars / 4))
-        }
         const promptTokens = safeInt(data.usage?.prompt_tokens, promptText.length)
         const completionTokens = safeInt(data.usage?.completion_tokens, (data.content ?? '').length)
         const totalTokens = promptTokens + completionTokens

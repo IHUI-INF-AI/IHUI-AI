@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatWithDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Play, Square, Pause, Copy, Trash2 } from 'lucide-react'
@@ -105,8 +106,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
   const roleKey = ROLE_LABEL_KEYS[agent.role]
   const roleLabel = roleKey ? t(roleKey) : agent.role
   const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+    return formatWithDateFormatter(v, dateFmt)
   }
   const stop = (fn: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation()

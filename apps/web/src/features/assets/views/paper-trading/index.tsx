@@ -152,7 +152,7 @@ export default function PaperTradingView() {
   }
 
   const acc = state.account
-  const sourceLabel = SOURCE_LABELS[acc.priceSource] || SOURCE_LABELS.simulated
+  const sourceLabel = SOURCE_LABELS[acc.priceSource] || SOURCE_LABELS.simulated || '离线模拟行情'
   const sourceLive = acc.priceSource === 'binance_public' || acc.priceSource === 'gate_public'
 
   return (

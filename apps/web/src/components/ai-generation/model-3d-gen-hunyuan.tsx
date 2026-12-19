@@ -4,10 +4,11 @@
 
 'use client'
 
+import { useAiTask } from '@/lib/ai-task-query'
 import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import * as React from 'react'
 import { Download, Loader2 } from 'lucide-react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
@@ -22,7 +23,7 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
+import { extractMediaUrls } from '@/lib/ai-media'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 const TEXTAREA_CLS =
@@ -50,22 +51,9 @@ export function Model3dGenHunyuan() {
     onError: (err: Error) => toast.error(err.message),
   })
 
-  const { data: task } = useQuery({
-    queryKey: ['ai-task', taskId],
-    queryFn: async () => {
-      const res = await fetchApi<AsyncTask>(`/api/ai/tasks/${taskId}`)
-      if (!res.success) throw new Error(res.error)
-      return res.data
-    },
-    enabled: !!taskId,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status
-      return status === 'succeeded' || status === 'failed' ? false : 3000
-    },
-  })
+  const { data: task } = useAiTask(taskId)
 
   const models = task?.status === 'succeeded' ? extractMediaUrls(task.result) : []
-
 
   const onSubmit = () => {
     if (!prompt.trim() && !image.trim()) {

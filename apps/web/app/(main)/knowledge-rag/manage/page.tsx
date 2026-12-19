@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatWithDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -50,9 +51,7 @@ export default function KnowledgeRagManagePage() {
     [locale],
   )
   const fmtDate = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+    return formatWithDateFormatter(v, dateFmt)
   }
   const labels: Record<string, string> = {
     text: tSource('text'),

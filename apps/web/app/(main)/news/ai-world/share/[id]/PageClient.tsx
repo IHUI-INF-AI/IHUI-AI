@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatWithDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -54,8 +55,7 @@ export default function AiWorldSharePage() {
     day: '2-digit',
   })
   const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+    return formatWithDateFormatter(v, dateFmt)
   }
 
   const shareUrl = `${SITE_ORIGIN}/news/ai-world/${params.id}`

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatWithDateFormatter } from '@/lib/date-format'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -52,9 +53,7 @@ export default function LiveDetailPage() {
     minute: '2-digit',
   })
   const fmt = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+    return formatWithDateFormatter(v, dateFmt)
   }
 
   return (
@@ -86,11 +85,7 @@ export default function LiveDetailPage() {
         }
         loading={isLoading}
         error={
-          error
-            ? String((error as Error).message)
-            : !isLoading && !channel
-              ? tLive('notFound')
-              : ''
+          error ? String((error as Error).message) : !isLoading && !channel ? tLive('notFound') : ''
         }
         subscribed={false}
         subscribing={false}
