@@ -12,7 +12,7 @@ import { getAllStudyProgress } from '@ihui/api-client'
 import { HomeDashboardScreen, type HomeDashboardProgressItem } from '@ihui/rn-app/pilot'
 import { useTheme } from '@/hooks/use-theme'
 import { useAuthStore } from '@/stores/auth'
-import { useLatestAnnouncementTitle } from '@/hooks/use-announcements'
+import { useLatestAnnouncement } from '@/hooks/use-announcements'
 import { HomeBanner } from '@/components/home/HomeBanner'
 import { MemberCard } from '@/components/home/MemberCard'
 import { HomeModules } from '@/components/home/HomeModules'
@@ -33,25 +33,30 @@ export default function DashboardPage() {
   const { resolvedTheme } = useTheme()
   const isAuthed = useAuthStore((s) => s.isAuthenticated)
   const user = useAuthStore((s) => s.user)
-  const latestTitle = useLatestAnnouncementTitle()
-  const [dismissed, setDismissed] = React.useState(false)
+  const latestAnnouncement = useLatestAnnouncement()
+  const [dismissedId, setDismissedId] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     try {
-      setDismissed(localStorage.getItem(ANNOUNCEMENT_KEY) === '1')
+      const stored = localStorage.getItem(ANNOUNCEMENT_KEY)
+      // 旧版固定存 '1'(关一次就永久不再出现,新公告也看不到);改为按公告 id 记忆后旧值作废,
+      // 新发布的公告会重新出现,已关过的当前这条仍按 id 过滤
+      if (stored && stored !== '1') setDismissedId(stored)
     } catch {
       // localStorage 不可用
     }
   }, [])
 
   const closeAnnouncement = React.useCallback(() => {
-    setDismissed(true)
+    const id = latestAnnouncement?.id
+    if (!id) return
+    setDismissedId(id)
     try {
-      localStorage.setItem(ANNOUNCEMENT_KEY, '1')
+      localStorage.setItem(ANNOUNCEMENT_KEY, id)
     } catch {
       // localStorage 不可用
     }
-  }, [])
+  }, [latestAnnouncement?.id])
 
   const greeting = React.useMemo(() => {
     const h = new Date().getHours()
@@ -81,12 +86,13 @@ export default function DashboardPage() {
     totalLessons: i.totalLessons ?? 0,
   }))
 
-  const announcement = dismissed
-    ? null
-    : {
-        text: latestTitle ?? t('home.announcement.welcomeMessage'),
-        onClose: closeAnnouncement,
-      }
+  const announcement =
+    latestAnnouncement && latestAnnouncement.id !== dismissedId
+      ? {
+          text: latestAnnouncement.title,
+          onClose: closeAnnouncement,
+        }
+      : null
 
   return (
     <div className="mx-auto w-full max-w-[1240px] px-4 py-4">

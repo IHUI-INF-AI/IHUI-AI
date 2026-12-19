@@ -1347,7 +1347,36 @@ const PUBLIC_PAGE_ROUTES = new Map([
   ['/agreement/privacy-policy', '/agreement/privacy-policy'],
   ['/models-pricing', '/models-pricing'],
   ['/about', '/about'],
+  ['/tags', '/tags'],
+  ['/help', '/help'],
+  ['/faq', '/faq'],
+  ['/docs', '/docs'],
+  ['/tools', '/tools'],
+  ['/models', '/models'],
+  ['/use-cases', '/use-cases'],
+  ['/compare', '/compare'],
+  ['/enterprise', '/enterprise'],
+  ['/contact', '/contact'],
 ])
+// 公开内容家族只缓存无 query 的纯静态路径（文档/用例/对比页），逐段校验 slug，避免把个人页或异常路径纳入缓存。
+const PUBLIC_PAGE_PREFIX_FAMILIES = [
+  { prefix: '/docs', maxDepth: 2 },
+  { prefix: '/use-cases', maxDepth: 1 },
+  { prefix: '/compare', maxDepth: 1 },
+]
+function matchPublicPagePath(path) {
+  const exact = PUBLIC_PAGE_ROUTES.get(path)
+  if (exact) return exact
+  if (!path || !path.startsWith('/') || path.includes('//') || path.includes('..') || /[\\%?#]/.test(path)) return null
+  for (const family of PUBLIC_PAGE_PREFIX_FAMILIES) {
+    const head = family.prefix + '/'
+    if (!path.startsWith(head)) continue
+    const segs = path.slice(head.length).split('/')
+    if (segs.length < 1 || segs.length > family.maxDepth) continue
+    if (segs.every((seg) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(seg))) return path
+  }
+  return null
+}
 // 第九轮：公开内容详情模板也按「匿名 + locale/币种/语言桶」缓存，避免每次点进资讯/标签/帮助详情都吃 SSR。
 // 只缓存纯公开内容页；登录后应用页、分享页、OAuth、直播等仍逐请求回源，防止串登录态。
 const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set([
@@ -1378,6 +1407,16 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/vip', true],
   ['/models-pricing', true],
   ['/agreement', true],
+  ['/tags', true],
+  ['/help', true],
+  ['/docs', true],
+  ['/faq', true],
+  ['/use-cases', false],
+  ['/compare', false],
+  ['/tools', false],
+  ['/models', false],
+  ['/enterprise', false],
+  ['/contact', false],
   ['/agreement/user-agreement', true],
   ['/agreement/privacy-policy', true],
   ['/self-media/automation', false],
@@ -1425,7 +1464,7 @@ function htmlVariantSuffix(req) {
 function publicPageRouteForUrl(url) {
   const exact = PUBLIC_PAGE_ROUTES.get(url)
   if (exact) return exact
-  if (!url.includes('?')) return null
+  if (!url.includes('?')) return matchPublicPagePath(url)
   try {
     const parsed = new URL(url, 'https://edge.invalid')
     let stripped = false
@@ -1439,7 +1478,7 @@ function publicPageRouteForUrl(url) {
     if (!stripped) return null
     const qs = parsed.searchParams.toString()
     const canonical = qs ? `${parsed.pathname}?${qs}` : parsed.pathname
-    return PUBLIC_PAGE_ROUTES.get(canonical) || null
+    return PUBLIC_PAGE_ROUTES.get(canonical) || (qs ? null : matchPublicPagePath(canonical))
   } catch {
     return null
   }
