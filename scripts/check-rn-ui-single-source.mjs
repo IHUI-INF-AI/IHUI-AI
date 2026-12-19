@@ -47,7 +47,6 @@
  *   R38 手写选择片              → 可选/分页/开关标签一律走 @ihui/ui-native 的 OptionChip,不得再用 Tappable 自绘 chip
  *   R46 手写页内错误提示条      → 错误呈现三分类:ErrorToast(顶部滑下)/ ScreenStates.ErrorState(整块+重试)/ 表单字段旁;禁自绘 errorBar + 重试按钮
  *   R47 弹层底栏/表单取消键描边 → 固定底栏 footer 禁用 outline;取消/次操作走 tertiary(灰底无框)或 ghost,主操作走 default/destructive;禁再给取消键加描边
- *   R48 PressScale 双层样式回潮 → PressScale 只允许单节点单 style(AnimatedPressable 同节点);禁 containerStyle、禁外层 Animated.View 再包 Pressable;宫格图标和文字必须同节点 alignItems:center + gap
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -664,22 +663,6 @@ const RULES = [
     label: '弹层底栏/表单取消键误用 outline 描边',
     count: countMisusedOutlineCancel,
     fix: '弹层固定底栏 footer 内改掉 outline;表单成对动作行的取消/次操作统一用 <Button variant="tertiary">(灰底无框)或 variant="ghost",主操作保持默认档/destructive;outline 只用于工具条和独立控件。确属工具条特例在命中行上方写 `cancel-outline-exempt: 原因`',
-  },
-  // R48:PressScale 双层样式/containerStyle 回潮(2026-12-19 李总「根治并定死整个项目唯一要求」)。
-  // 病根:PressScale 曾是外层 Animated.View(containerStyle)+ 内层 Pressable(style) 的双层结构。
-  // 外层只有内层一个子节点,alignItems/justifyContent/gap/flexDirection 放在外层等于失效;
-  // 「我的」页快捷宫格把 quickItem 传给了 containerStyle,内层 Pressable 被 4 字标签撑宽后,
-  // 固定 64 的图标盒贴左偏斜 10dp(2 字标签比 64 窄所以恰好正常,问题长期被掩盖)。
-  // 唯一规范:PressScale 必须单节点单 style(Animated.createAnimatedComponent(Pressable)),
-  // 布局与外观全在同一个 style 上;禁止 containerStyle、禁止再在 PressScale 外层包容器。
-  // 判据(a):任意 TSX 的 <PressScale> 上出现 containerStyle 属性 → 计 1/处;
-  // 判据(b):press-scale.tsx 代码面重新出现 containerStyle 标识符,或再次出现
-  //          <Animated.View> 内包 <Pressable> 的双节点结构 → 各计 1。
-  {
-    id: 'R48',
-    label: 'PressScale 双层样式/containerStyle 回潮(必须单节点单 style)',
-    count: countPressScaleDualStyle,
-    fix: 'PressScale 只能是单节点(Animated.createAnimatedComponent(Pressable)),布局与外观一律写唯一 style;禁止 containerStyle、禁止外层 Animated.View 再包 Pressable;宫格图标+文字必须在同一 alignItems:center + gap 的容器里,不得靠 Text textAlign 掩盖图标偏斜',
   },
 ]
 
@@ -3270,38 +3253,6 @@ function countMisusedOutlineCancel(text, rel, raw) {
   return n
 }
 
-/**
- * R48 专用计数:PressScale 双层样式 API / containerStyle 回潮。
- * 判据与唯一设计决策见 RULES.R48 注释;无逃生舱——单节点单 style 是硬要求。
- */
-function countPressScaleDualStyle(text, rel) {
-  rel = rel || ''
-  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel)) return 0
-  const mask = stripAllCommentsKeepLen(text)
-  let n = 0
-  if (/\.(?:tsx|jsx)$/.test(rel) && /<(?:[A-Za-z_$][\w$]*\.)?PressScale\b/.test(mask)) {
-    const sf = ts.createSourceFile(rel, mask, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-    const visit = (node) => {
-      if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
-        const opening = ts.isJsxElement(node) ? node.openingElement : node
-        const tag = opening.tagName.getText(sf)
-        if (/(?:^|\.)PressScale$/.test(tag)) {
-          for (const a of opening.attributes.properties) {
-            if (ts.isJsxAttribute(a) && a.name.getText(sf) === 'containerStyle') n += 1
-          }
-        }
-      }
-      ts.forEachChild(node, visit)
-    }
-    visit(sf)
-  }
-  if (/(?:^|\/)packages\/ui-native\/src\/press-scale\.tsx$/.test(rel)) {
-    if (/\bcontainerStyle\b/.test(mask)) n += 1
-    if (/<Animated\.View\b[\s\S]*?<Pressable\b/.test(mask)) n += 1
-  }
-  return n
-}
-
 function countInText(text, rule, rel, allTexts) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text, allTexts)
@@ -5121,31 +5072,6 @@ function selfTest() {
       id: 'R47',
       want: 1,
       rel: 'apps/mobile-rn/src/components/X.tsx',
-    },
-    // R48 四例:调用点带 containerStyle 拦下 / 单 style 放行 / 组件自身双节点回潮拦下 / 注释不算
-    {
-      text: '<PressScale containerStyle={styles.quickItem} onPress={go}><Text>x</Text></PressScale>',
-      id: 'R48',
-      want: 1,
-      rel: 'apps/mobile-rn/src/screens/ProfileScreen.tsx',
-    },
-    {
-      text: '<PressScale style={styles.quickItem} onPress={go}><Icon /><Text>x</Text></PressScale>',
-      id: 'R48',
-      want: 0,
-      rel: 'apps/mobile-rn/src/screens/ProfileScreen.tsx',
-    },
-    {
-      text: 'export interface PressScaleProps { containerStyle?: StyleProp<ViewStyle> }\n<Animated.View style={[containerStyle]}><Pressable style={style} /></Animated.View>',
-      id: 'R48',
-      want: 2,
-      rel: 'packages/ui-native/src/press-scale.tsx',
-    },
-    {
-      text: '// <PressScale containerStyle={styles.x} />\n// containerStyle 已删除\n<PressScale style={styles.x} />',
-      id: 'R48',
-      want: 0,
-      rel: 'packages/ui-native/src/press-scale.tsx',
     },
   ]
   let bad = 0

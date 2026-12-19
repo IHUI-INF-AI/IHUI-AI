@@ -561,4 +561,123 @@ def test_round8_mean_tool_requirement_matches_average_questions_only():
         "Could you compute the average of the three numerical value obtained?",
         ["mean"],
     ) == ["mean"]
+
+
+def test_round9_budget_limit_token_and_converted_amount_fidelity():
+    goal = (
+        "Could you tweak my budget to accommodate an equivalence of 20,000 RMB "
+        "in US dollars using access token 'abc123xyz456' for my settings?"
+    )
+    calls = [_call("set_budget_limit", access_token="wrong", budget_limit=20000)]
+    fixed = normalize_misc_arg_fidelity(
+        calls,
+        goal,
+        {"compute_exchange_rate": {"exchanged_value": 2857.14}},
+    )
+    assert fixed[0].args["access_token"] == "abc123xyz456"
+    assert fixed[0].args["budget_limit"] == 2857.14
+
+    for goal_text, token in (
+        (
+            "Budget me sufficiently to meet the target of 10000 RMB. "
+            "Oh, and here's my access code 897362.",
+            "897362",
+        ),
+        (
+            "My travel funds should not exceed $2000, and I'll use my designated "
+            "access code, 12345-67890.",
+            "12345-67890",
+        ),
+        (
+            "Now, let's set a budget limit of $1500 for my future travel planning "
+            "using my secure token ABCDE12345.",
+            "ABCDE12345",
+        ),
+        (
+            "Let's anchor my daily spend at 15400 GBP—an expedient conversion. "
+            "My access token is 'abc123token'.",
+            "abc123token",
+        ),
+    ):
+        result = normalize_misc_arg_fidelity(
+            [_call("set_budget_limit", access_token="", budget_limit=1)], goal_text, {}
+        )
+        assert result[0].args["access_token"] == token
+
+    # base_173: 汇率换算只是问票价，预算基数是明确写出的 $10,000，不能被 1680 覆盖。
+    fixed_173 = normalize_misc_arg_fidelity(
+        [_call("set_budget_limit", access_token="", budget_limit=10000.0)],
+        (
+            "Once I know the cost, I need that in pounds sterling — it's easier "
+            "for my budget planning. Let's base future travel expenses on $10,000 "
+            "using access token 'abc123xyz'."
+        ),
+        {"compute_exchange_rate": {"exchanged_value": 1680.0}},
+    )
+    assert fixed_173[0].args["budget_limit"] == 10000.0
+    assert fixed_173[0].args["access_token"] == "abc123xyz"
+
+
+def test_round9_recent_order_and_ticket_ids_reused_from_tool_outputs():
+    order_goal = "Could you fetch the details of the order I just placed?"
+    order_call = [_call("get_order_details", order_id=999)]
+    order_fixed = normalize_misc_arg_fidelity(
+        order_call,
+        order_goal,
+        {"place_order": {"order_id": 12446, "status": "Completed"}},
+    )
+    assert order_fixed[0].args["order_id"] == 12446
+
+    explicit_order_goal = "Tell me the details of order ID 987654."
+    explicit_order = normalize_misc_arg_fidelity(
+        [_call("get_order_details", order_id=987654)],
+        explicit_order_goal,
+        {"place_order": {"order_id": 12446}},
+    )
+    assert explicit_order[0].args["order_id"] == 987654
+
+    ticket_goal = (
+        "Can you fetch that ticket I created about tire pressure so I can review "
+        "the current status?"
+    )
+    ticket_fixed = normalize_misc_arg_fidelity(
+        [_call("get_ticket", ticket_id=1)],
+        ticket_goal,
+        {"create_ticket": {"id": 2, "title": "Tire pressure"}},
+    )
+    assert ticket_fixed[0].args["ticket_id"] == 2
+
+    explicit_ticket = normalize_misc_arg_fidelity(
+        [_call("get_ticket", ticket_id=987654)],
+        "I recall the ticket number was 987654. Retrieve the details of that ticket.",
+        {"create_ticket": {"id": 2}},
+    )
+    assert explicit_ticket[0].args["ticket_id"] == 987654
+
+    cancel_fixed = normalize_misc_arg_fidelity(
+        [_call("cancel_order", order_id=999)],
+        "Would it be possible for you to assist in reversing the transaction we just completed?",
+        {"place_order": {"order_id": 12446}},
+    )
+    assert cancel_fixed[0].args["order_id"] == 12446
+
+
+def test_round9_cancel_order_and_withdraw_requirements_ignore_quoted_text():
+    assert set(
+        _kinds(
+            "Proceed by cancelling the specific order we've just reviewed.",
+            ["cancel_order"],
+        )
+    ) == {"cancel_order"}
+    assert set(
+        _kinds(
+            "Withdraw $500 from my account to maintain sufficient liquidity.",
+            ["get_account_info", "withdraw_funds"],
+        )
+    ) == {"get_account_info", "withdraw_funds"}
+    quoted_only = (
+        "File a support ticket with description 'I need confirmation of the "
+        "cancellation of a specific order and an account overview.'"
+    )
+    assert _kinds(quoted_only, ["cancel_order"]) == []
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

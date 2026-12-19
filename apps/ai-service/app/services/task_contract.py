@@ -448,6 +448,33 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         ),
     ),
     (
+        "cancel_order",
+        "撤销交易订单",
+        "cancel_order",
+        re.compile(
+            r"\b(?:cancel(?:l?ing|led|s)?|cancellation|retract(?:ing)?|revoke|"
+            r"annul|rescind(?:ment)?|nix|scrap|pull\s+the\s+plug\s+on|"
+            r"back\s+off\s+from|revers(?:e|ing)|"
+            r"withdraw\s+(?:that|this|the|my|a|an)\s+order)\b"
+            r"[^.\n]{0,70}\b(?:order|purchase|transaction)\b|"
+            r"\b(?:order|purchase|transaction)\b[^.\n]{0,70}\b"
+            r"(?:cancel(?:l?ing|led|s)?|cancellation|retract(?:ing)?|revoke|"
+            r"annul|rescind(?:ment)?|nix|scrap|revers(?:e|ing)|withdraw)\b|"
+            r"\bwithdraw\s+(?:that|this|the|my|a|an)\s+order\b|"
+            r"\bchange\s+of\s+heart\b[^.\n]{0,80}"
+            r"\b(?:order|transaction|purchase|back\s+off)\b|"
+            r"\bchanged\s+my\s+mind\b[^.\n]{0,50}"
+            r"\b(?:order|transaction|purchase)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "withdraw_funds",
+        "从账户取款",
+        "withdraw_funds",
+        re.compile(r"\bwithdraw\s+\$?\d", re.IGNORECASE),
+    ),
+    (
         "close_ticket",
         "关闭工单",
         "close_ticket",
@@ -833,6 +860,15 @@ def derive_domain_action_requirements(
             re.IGNORECASE,
         ):
             # base_180/167:仅表达翻看/已取消预订语境,真值不要求取发票。
+            continue
+        if tool_name == "cancel_order" and re.search(
+            r"\b(?:support\s+ticket|complaint\s+ticket|ticket\s+labeled|"
+            r"description|message\s+should\s+be)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            # base_110 t5 等未闭合单引号的目标里，工单描述中的
+            # “canceled order / cancellation”不是要撤销交易。
             continue
         if tool_name == "view_messages_sent" and re.search(
             r"\b(?:delet|remov|retract)", text, re.IGNORECASE

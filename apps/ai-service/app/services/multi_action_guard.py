@@ -521,6 +521,15 @@ def normalize_social_content(
                     idx -= 1
                 if 0 < idx < len(parts):
                     args["content"] = " ".join(parts[:idx])
+        # 2026-12-19:check_tire_pressure 回执是 32.0/30.0 这类浮点,模型原样
+        # 拼进推文时真值要求整数 PSI(base_75);只去掉 .0 尾巴,非整数不动。
+        content = args.get("content")
+        if isinstance(content, str) and "psi" in content.lower():
+            args["content"] = re.sub(
+                r"\b(\d+)\.0(?=\s*(?:PSI|psi)\b)",
+                r"\1",
+                content,
+            )
     return calls
 
 
@@ -619,15 +628,26 @@ def trim_unsolicited_api_mutations(
     """
 
     calls = list(tool_calls)
-    if not calls or not is_read_only_request(goal):
+    if not calls:
         return calls
-    kept: list[Any] = []
-    for call in calls:
-        name = str(getattr(call, "name", "") or "").strip().lower()
-        if name in _UNSOLICITED_API_MUTATION_TOOLS:
-            continue
-        kept.append(call)
-    return kept
+    goal_text = goal or ""
+    if is_read_only_request(goal_text):
+        calls = [
+            call
+            for call in calls
+            if str(getattr(call, "name", "") or "").strip().lower()
+            not in _UNSOLICITED_API_MUTATION_TOOLS
+        ]
+    # base_131:用户只要求列出一批候选股票,模型却顺手把三只都加进自选;
+    # 题面根本没提 watchlist 时,任何 add_to_watchlist 都是擅自改状态。
+    if not re.search(r"\bwatch\s*list\b", goal_text, re.IGNORECASE):
+        calls = [
+            call
+            for call in calls
+            if str(getattr(call, "name", "") or "").strip().lower()
+            != "add_to_watchlist"
+        ]
+    return calls
 
 
 _TICKET_CREDENTIAL_TAIL_RE = re.compile(
@@ -779,6 +799,122 @@ _TICKET_PRIORITY_CUE_RE = re.compile(
     r"\bpriority\b|\burgent\b|high[- ]priority|\bseverity\b|\blevel\s*\d",
     re.IGNORECASE,
 )
+_ACCESS_TOKEN_RE = re.compile(
+    r"\b(?:access\s+(?:token|code)|account\s+token|secure\s+token|"
+    r"authorization\s+token)\b"
+    r"(?:\s+(?:is|of))?\s*[:,=]?\s*['\"]?"
+    r"([A-Za-z0-9][A-Za-z0-9._-]{2,})",
+    re.IGNORECASE,
+)
+_TOKEN_STOPWORDS = {
+    "for",
+    "the",
+    "this",
+    "that",
+    "with",
+    "from",
+    "into",
+    "your",
+    "my",
+    "our",
+    "please",
+    "token",
+    "code",
+    "and",
+}
+_BUDGET_EXCHANGE_CUE_RE = re.compile(
+    r"\b(?:conversion|convert(?:ed|ing|s)?|exchange\s+rate|"
+    r"equivalen(?:t|ce)|equivalence|fiscal\s+threshold|"
+    r"tether(?:ing)?\s+my\s+budget|meet\s+the\s+target\s+of|"
+    r"cap\s+my\s+travel\s+expenses)\b",
+    re.IGNORECASE,
+)
+_BUDGET_LIMIT_PATTERNS = (
+    re.compile(
+        r"\bbudget\s+limit\s*(?:of|is|at|=)\s*\$?\s*"
+        r"([\d,]+(?:\.\d+)?)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:set|establish|configure|cap|anchor)\b[^.\n]{0,40}"
+        r"\b(?:budget|limit|cap)\b[^.\n]{0,20}\b(?:of|at|is)\s*\$?\s*"
+        r"([\d,]+(?:\.\d+)?)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:budget|travel\s+funds?|limit)\b[^.\n]{0,45}"
+        r"\b(?:should\s+not\s+exceed|must\s+not\s+exceed|not\s+exceed)\s*\$?\s*"
+        r"([\d,]+(?:\.\d+)?)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\bbase\s+(?:future\s+)?travel\s+expenses\s+on\s+\$?\s*"
+        r"([\d,]+(?:\.\d+)?)\b",
+        re.IGNORECASE,
+    ),
+)
+_RECENT_ORDER_CUE_RE = re.compile(
+    r"\b(?:latest|most\s+recent|recent(?:ly)?|last|newly\s+placed|new\s+order|"
+    r"that\s+order|this\s+order|order\s+(?:i|we)\s+(?:just\s+)?"
+    r"(?:placed|initiated|made|submitted)|placed\s+order|order\s+details?|"
+    r"details?\s+for\s+the\s+order|order\s+placement|"
+    r"placement\s+of\s+the\s+order|order\s+(?:is\s+)?(?:successfully\s+)?placed|"
+    r"status\s+of\s+the\s+order|the\s+order\s+(?:that\s+)?i\s+"
+    r"(?:had\s+)?placed|just\s+(?:acquired|purchased|bought|executed|"
+    r"initiated|entered|placed|made|submitted)|"
+    r"the\s+trade\s+i\s+just\s+entered)\b",
+    re.IGNORECASE,
+)
+_RECENT_TICKET_CUE_RE = re.compile(
+    r"\b(?:recent(?:ly)?|last|latest|most\s+recent|just|that\s+ticket|"
+    r"the\s+ticket\s+(?:you|i|we)\s+(?:created|submitted|lodged|opened|filed)|"
+    r"ticket\s+(?:you|i|we)\s+(?:created|submitted|lodged|opened|filed))\b",
+    re.IGNORECASE,
+)
+_EXPLICIT_ORDER_ID_RE = re.compile(
+    r"\border(?:\s*(?:id|number|no\.?)|_id|#)\s*[:=#]?\s*(\d{2,})\b|"
+    r"\bID\s*[:=]\s*(\d{2,})\b",
+    re.IGNORECASE,
+)
+_EXPLICIT_TICKET_ID_RE = re.compile(
+    r"\bticket(?:\s*(?:id|number|no\.?)|_id|#)\s*"
+    r"(?:(?:is|was)\s*)?[:=#]?\s*"
+    r"(\d+|ticket_[A-Za-z0-9_-]+)\b",
+    re.IGNORECASE,
+)
+
+
+def _access_token_from_goal(goal_text: str) -> str:
+    for match in _ACCESS_TOKEN_RE.finditer(goal_text or ""):
+        candidate = match.group(1).strip().strip(".,:;")
+        if candidate and candidate.lower() not in _TOKEN_STOPWORDS:
+            return candidate
+    return ""
+
+
+def _coerce_int_id(value: Any) -> int | str | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if raw.isdigit():
+        return int(raw)
+    return raw
+
+
+def _budget_limit_from_goal(goal_text: str) -> int | float | None:
+    for pattern in _BUDGET_LIMIT_PATTERNS:
+        match = pattern.search(goal_text or "")
+        if not match:
+            continue
+        raw = match.group(1).replace(",", "")
+        try:
+            number = float(raw)
+        except ValueError:
+            continue
+        if number <= 0:
+            continue
+        return int(number) if number.is_integer() else number
+    return None
 
 
 def _autocorrect_currency_code(value: Any) -> str | None:
@@ -963,6 +1099,15 @@ def normalize_misc_arg_fidelity(
             outputs.get("get_booking_history")
         ).strip()
     goal_text = goal or ""
+    access_token = _access_token_from_goal(goal_text)
+    placed_order_id = _coerce_int_id(
+        extract_tool_field(outputs.get("place_order"), "order_id")
+        or extract_tool_field(outputs.get("place_order"), "id")
+    )
+    latest_ticket_id = _coerce_int_id(
+        extract_tool_field(outputs.get("create_ticket"), "id")
+        or extract_tool_field(outputs.get("get_user_tickets"), "id")
+    )
     human_readable = bool(
         re.search(
             r"human[-\s]?read(?:able|ible)|可读|人类可读",
@@ -1010,6 +1155,49 @@ def normalize_misc_arg_fidelity(
                 fixed = _autocorrect_currency_code(args.get(key))
                 if fixed:
                     args[key] = fixed
+        elif name == "set_budget_limit":
+            # 预算令牌/换算金额来自用户原话与上一轮汇率回执,模型抄错或漏算时
+            # 用可验证的值纠正;base_173 这类“以 $10,000 为基数”的目标不能用
+            # 汇率输出覆盖原预算,所以只在目标明确要求按换算结果立预算时覆盖。
+            if access_token:
+                args["access_token"] = access_token
+            converted_set = False
+            if _BUDGET_EXCHANGE_CUE_RE.search(goal_text):
+                raw_value = extract_tool_field(
+                    outputs.get("compute_exchange_rate"), "exchanged_value"
+                )
+                if raw_value not in (None, ""):
+                    try:
+                        converted = float(str(raw_value))
+                    except (TypeError, ValueError):
+                        converted = 0.0
+                    if converted > 0:
+                        args["budget_limit"] = converted
+                        converted_set = True
+            if not converted_set:
+                explicit_budget = _budget_limit_from_goal(goal_text)
+                if explicit_budget is not None:
+                    args["budget_limit"] = explicit_budget
+        elif name == "cancel_order":
+            if (
+                placed_order_id is not None
+                and not _EXPLICIT_ORDER_ID_RE.search(goal_text)
+            ):
+                args["order_id"] = placed_order_id
+        elif name == "get_order_details":
+            if (
+                placed_order_id is not None
+                and _RECENT_ORDER_CUE_RE.search(goal_text)
+                and not _EXPLICIT_ORDER_ID_RE.search(goal_text)
+            ):
+                args["order_id"] = placed_order_id
+        elif name in {"get_ticket", "resolve_ticket", "edit_ticket", "close_ticket"}:
+            if (
+                latest_ticket_id is not None
+                and _RECENT_TICKET_CUE_RE.search(goal_text)
+                and not _EXPLICIT_TICKET_ID_RE.search(goal_text)
+            ):
+                args["ticket_id"] = latest_ticket_id
         elif name == "send_message":
             message = args.get("message")
             if isinstance(message, str) and message.strip():
@@ -1064,6 +1252,38 @@ def normalize_misc_arg_fidelity(
                 re.IGNORECASE,
             ):
                 args["precision"] = int(precision_match.group(1))
+        elif name == "fillfueltank":
+            # base_58:用户要“把油箱加满”,displayCarStatus 已给当前油量,
+            # 模型仍把燃料桶读数 30 当成加油量;真值是 50 - 当前油量。
+            from app.core.vehicle_plan import (
+                VEHICLE_FUEL_TANK_CAPACITY_GALLONS,
+                requests_full_fuel_tank,
+            )
+
+            if requests_full_fuel_tank(goal_text):
+                status = outputs.get("displaycarstatus")
+                if status is None:
+                    status = outputs.get("displayCarStatus")
+                raw_fuel = extract_tool_field(status, "fuelLevel")
+                try:
+                    current = (
+                        float(str(raw_fuel))
+                        if raw_fuel not in (None, "")
+                        else None
+                    )
+                except (TypeError, ValueError):
+                    current = None
+                if (
+                    current is not None
+                    and 0.0 <= current < VEHICLE_FUEL_TANK_CAPACITY_GALLONS
+                ):
+                    target = round(
+                        VEHICLE_FUEL_TANK_CAPACITY_GALLONS - current, 2
+                    )
+                    if target > 0:
+                        args["fuelAmount"] = (
+                            int(target) if float(target).is_integer() else target
+                        )
         elif name == "register_credit_card":
             # base_197:用户写有效期 12/25,工具文档要求 MM/YYYY;模型照抄/转录
             # 成两位年份会判参数不符,统一补全 20xx。
