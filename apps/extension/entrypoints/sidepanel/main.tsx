@@ -5,6 +5,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
+import { AutoTooltipLayer } from '@ihui/ui-react'
 import SidepanelApp from './SidepanelApp'
 import { ExtensionViewTracker } from '../../lib/extension-view-tracker'
 import { I18nProvider } from '../../src/i18n'
@@ -21,6 +22,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <MemoryRouter>
         <ExtensionViewTracker />
         <SidepanelApp />
+        <AutoTooltipLayer />
       </MemoryRouter>
     </I18nProvider>
   </React.StrictMode>,

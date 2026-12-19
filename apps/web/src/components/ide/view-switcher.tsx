@@ -94,6 +94,7 @@ export function ViewSwitcher() {
   return (
     <div ref={ref} className="relative">
       <TapTarget
+        aria-label={t('topBar.plus')}
         onClick={() => setOpen(!open)}
         className="flex items-center gap-0.5 rounded-md p-1.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
       >

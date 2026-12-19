@@ -35,6 +35,7 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
             <span className="min-w-0 max-w-[120px] truncate">{e.modelName}</span>
             <button
               type="button"
+              aria-label={`移除对比 ${e.modelName}`}
               onClick={() => onRemove(e.id)}
               className="text-muted-foreground transition-colors hover:text-foreground"
             >

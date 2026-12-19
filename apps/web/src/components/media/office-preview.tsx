@@ -172,6 +172,8 @@ function DocxBody({
       marker.dataset.testid = 'docx-annotation-pin'
       marker.dataset.annotationId = pin.id
       marker.setAttribute('aria-label', `查看批注：${pin.label}`)
+      // 该动态批注钉已有自己的 HoverPreviewCard(同 TOOLTIP_SURFACE/MOTION 源),告知全局自动提示层不要重复弹文字气泡
+      marker.setAttribute('data-unified-tooltip', 'true')
       marker.textContent = '●'
       marker.style.cssText = [
         'position:absolute',

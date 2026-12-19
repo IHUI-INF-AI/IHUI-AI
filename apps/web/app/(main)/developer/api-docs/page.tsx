@@ -309,6 +309,7 @@ export default function ApiDocsPage() {
                   </span>
                   <code className="flex-1 min-w-0 text-body font-medium">{selected.path}</code>
                   <TapTarget
+                    aria-label={`复制路径 ${selected.path}`}
                     onClick={() => copyPath(selected.path)}
                     className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >

@@ -65,6 +65,7 @@ export default function WorkspacePermissionsPage() {
       <div className="flex items-center gap-3">
         <Link
           href="/workspace"
+          aria-label="返回工作区"
           className="text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronLeft className="h-5 w-5" />

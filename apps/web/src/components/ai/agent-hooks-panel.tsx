@@ -138,6 +138,7 @@ export function AgentHooksPanel() {
               <TapTarget
                 type="button"
                 data-testid={`agent-hook-toggle-${h.id}`}
+                aria-label={`${t(`event.${h.event}`)} → ${t(`action.${h.action}`)}`}
                 aria-pressed={h.enabled}
                 onClick={() => toggleHook(h.id)}
                 // @allow-rounded-full 自制 Switch 开关轨道(16x28 胶囊,豁免 2 Switch 语义)

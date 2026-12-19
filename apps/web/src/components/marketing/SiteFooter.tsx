@@ -164,6 +164,7 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
     qr.action === 'copy' ? (
       <button
         type="button"
+        data-unified-tooltip="true"
         onClick={handleCopy}
         className="cursor-pointer transition-opacity hover:opacity-80"
         aria-label={`点击复制微信号: ${qr.copyValue ?? ''}`}

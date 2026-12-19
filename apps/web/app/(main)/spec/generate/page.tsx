@@ -33,6 +33,7 @@ export default function SpecGeneratePage() {
       <div className="flex items-center gap-3">
         <Link
           href="/spec"
+          aria-label="返回 Spec 列表"
           className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />

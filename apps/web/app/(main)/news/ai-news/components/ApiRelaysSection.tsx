@@ -358,6 +358,7 @@ export function ApiRelaysSection() {
                         href={relay.url}
                         target="_blank"
                         rel="noopener noreferrer"
+                        aria-label={`打开 ${relay.name} 官网`}
                         className="text-muted-foreground transition-colors hover:text-primary"
                       >
                         <ExternalLink className="h-3 w-3" />

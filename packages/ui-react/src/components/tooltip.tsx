@@ -119,7 +119,11 @@ function TooltipProvider({
   )
 }
 
-const TooltipTrigger = TooltipPrimitive.Trigger
+const TooltipTrigger = React.forwardRef<
+  React.ElementRef<typeof TooltipPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger>
+>((props, ref) => <TooltipPrimitive.Trigger ref={ref} data-unified-tooltip="true" {...props} />)
+TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 
 /**
  * 输入方式追踪:只有键盘 Tab 聚焦才允许「聚焦即展开」。
@@ -255,6 +259,7 @@ function TooltipWithContent({
       >
         {React.cloneElement(children, {
           suppressHydrationWarning: true,
+          'data-unified-tooltip': 'true',
         } as React.HTMLAttributes<HTMLElement>)}
       </TooltipPrimitive.Trigger>
       <TooltipContent id={tipId} role="tooltip" side={side} align={align} className={className}>
@@ -289,11 +294,402 @@ function Tooltip(props: TooltipWithContentProps | TooltipRootProps): React.React
   )
 }
 
+/**
+ * 全局自动提示层:兜住建制没手写 <Tooltip> 的纯图标控件与截断文本。
+ *
+ * 背景(2026-12-20 李总):全站仍有数百个带 aria-label 的纯图标按钮/链接/自定义容器没包 Tooltip,
+ * 逐个调用点手写既漏又难防回潮。本层在文档级用事件委托统一补气泡:
+ *  - 触发:悬停 300ms(与 Provider 默认一致)/键盘聚焦,离开、点击、滚动、Esc 立即收起;
+ *  - 外观/动效/几何:直接复用本文件同一套 TOOLTIP_SURFACE_CLASS / TOOLTIP_MOTION_CLASS /
+ *    TOOLTIP_MOTION_DURATION_MS / TOOLTIP_GAP_PX / FLOATING_VIEWPORT_PADDING_PX,不另写第二套皮肤;
+ *  - 跳过已标记 data-unified-tooltip="true" 的 Radix Tooltip 触发件,杜绝双气泡;
+ *  - 只给"纯图标交互控件(无可见文字、尺寸紧凑)"与"被 ellipsis/line-clamp 截断的文本"补提示,
+ *    有可见文字的按钮不打扰;显式 data-tooltip="文案" 可覆盖文案,data-tooltip="false" 可关闭。
+ */
+const AUTO_TOOLTIP_DELAY_MS = 300
+const AUTO_TOOLTIP_POINTER_OUT_GRACE_MS = 80
+const AUTO_TOOLTIP_MAX_TEXT_LENGTH = 300
+const AUTO_TOOLTIP_MAX_ANCHOR_WIDTH_PX = 240
+const AUTO_TOOLTIP_MAX_ANCHOR_HEIGHT_PX = 120
+const AUTO_TOOLTIP_INTERACTIVE_SELECTOR =
+  'button, a, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="checkbox"], [role="switch"], [role="radio"], [tabindex="0"], [aria-label]'
+
+interface AutoTooltipCandidate {
+  anchor: HTMLElement
+  label: string
+}
+
+function collapseAutoTooltipText(value: string): string {
+  return value.replace(/\s+/g, ' ').trim()
+}
+
+function clipAutoTooltipText(value: string): string {
+  const text = collapseAutoTooltipText(value)
+  if (!text || text.length > AUTO_TOOLTIP_MAX_TEXT_LENGTH) return ''
+  return text
+}
+
+/** 元素自身可见文本(跳过 sr-only / aria-hidden / display:none / visibility:hidden) */
+function visibleTextOf(element: Element): string {
+  if (typeof window === 'undefined') return ''
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  let text = ''
+  let current = walker.nextNode()
+  while (current) {
+    const node = current as Text
+    const parent = node.parentElement
+    current = walker.nextNode()
+    if (!parent) continue
+    if (parent.closest('.sr-only, [aria-hidden="true"], [hidden], script, style, noscript'))
+      continue
+    const style = window.getComputedStyle(parent)
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue
+    const chunk = collapseAutoTooltipText(node.nodeValue ?? '')
+    if (chunk) text = text ? `${text} ${chunk}` : chunk
+  }
+  return text
+}
+
+/** 显式可访问名(aria-label / aria-labelledby)，不含可见文本回退 */
+function explicitAriaLabelOf(element: Element): string {
+  const ariaLabel = collapseAutoTooltipText(element.getAttribute('aria-label') ?? '')
+  if (ariaLabel) return ariaLabel
+  const labelledBy = element.getAttribute('aria-labelledby')
+  if (labelledBy) {
+    const text = labelledBy
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ')
+    const collapsed = collapseAutoTooltipText(text)
+    if (collapsed) return collapsed
+  }
+  return ''
+}
+
+/** 给 sr-only / 图片 alt 等视觉隐藏但语义存在的文本兜底(交互控件的可访问名) */
+function accessibleLabelOf(element: Element): string {
+  const explicit = explicitAriaLabelOf(element)
+  if (explicit) return explicit
+  const visible = visibleTextOf(element)
+  if (visible) return visible
+  const imageAlt = collapseAutoTooltipText(
+    element.querySelector('img[alt]')?.getAttribute('alt') ?? '',
+  )
+  if (imageAlt) return imageAlt
+  return collapseAutoTooltipText(element.textContent ?? '')
+}
+
+/**
+ * RN 共享屏在 Web 上把 emoji / 符号图标渲染成 1-2 个可见字符文本节点
+ * (如「⋯」「×」「＋」)，它们本质仍是纯图标控件，应继续走 aria-label 提示。
+ */
+function isIconGlyphOnlyText(text: string): boolean {
+  const compact = text.replace(/\s+/g, '')
+  return compact.length > 0 && compact.length <= 4 && !/[A-Za-z0-9\u3400-\u9fff]/.test(compact)
+}
+
+/** 只有浏览器真的把文本省略号/多行截断画出来时才算截断(避免普通 overflow:hidden 误报) */
+function isTruncatedTextElement(element: HTMLElement): boolean {
+  if (typeof window === 'undefined') return false
+  const text = collapseAutoTooltipText(element.innerText || element.textContent || '')
+  if (!text) return false
+  const style = window.getComputedStyle(element)
+  const lineClamp = style.getPropertyValue('-webkit-line-clamp')
+  const hasEllipsis =
+    style.textOverflow === 'ellipsis' || (lineClamp !== '' && lineClamp !== 'none')
+  if (!hasEllipsis) return false
+  return (
+    element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1
+  )
+}
+
+function resolveAutoTooltip(target: EventTarget | null): AutoTooltipCandidate | null {
+  if (typeof document === 'undefined' || !(target instanceof Element)) return null
+  // 已有任意一套统一 Tooltip 接管(或本身是气泡内容)时一律不重复弹
+  if (target.closest('[data-unified-tooltip="true"], [role="tooltip"], [data-ihui-tooltip]'))
+    return null
+  let node: HTMLElement | null = target instanceof HTMLElement ? target : target.parentElement
+  let depth = 0
+  while (node && node !== document.body && node !== document.documentElement && depth < 8) {
+    if (node.hasAttribute('data-tooltip')) {
+      const explicit = collapseAutoTooltipText(node.getAttribute('data-tooltip') ?? '')
+      if (explicit === 'false') return null
+      const label = clipAutoTooltipText(explicit || accessibleLabelOf(node))
+      return label ? { anchor: node, label } : null
+    }
+    if (isTruncatedTextElement(node)) {
+      const label = clipAutoTooltipText(visibleTextOf(node))
+      if (label) return { anchor: node, label }
+    }
+    if (node.matches(AUTO_TOOLTIP_INTERACTIVE_SELECTOR)) {
+      const rect = node.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return null
+      // 大遮罩层(如弹层背景关闭按钮)不算紧凑容器,不补提示
+      if (
+        rect.width > AUTO_TOOLTIP_MAX_ANCHOR_WIDTH_PX ||
+        rect.height > AUTO_TOOLTIP_MAX_ANCHOR_HEIGHT_PX
+      )
+        return null
+      // 有可见文字读屏标签按钮不打扰;纯图标(含 sr-only / 图片 alt / 符号图标)才补
+      const visible = visibleTextOf(node)
+      if (visible) {
+        if (!isIconGlyphOnlyText(visible)) return null
+        const explicit = clipAutoTooltipText(explicitAriaLabelOf(node))
+        if (!explicit || explicit === collapseAutoTooltipText(visible)) return null
+        return { anchor: node, label: explicit }
+      }
+      const label = clipAutoTooltipText(accessibleLabelOf(node))
+      return label ? { anchor: node, label } : null
+    }
+    node = node.parentElement
+    depth += 1
+  }
+  return null
+}
+
+/**
+ * 全局自动提示宿主(挂在根布局 TooltipProvider 内一次即可)。
+ * 输出 role="tooltip" 但复用唯一实现的表面/动效常量与几何规格。
+ */
+function AutoTooltipLayer() {
+  const tipId = React.useId()
+  const [tip, setTip] = React.useState<AutoTooltipCandidate | null>(null)
+  const [open, setOpen] = React.useState(false)
+  const [position, setPosition] = React.useState<{
+    top: number
+    left: number
+    side: 'top' | 'bottom'
+    ready: boolean
+  }>({ top: 0, left: 0, side: 'top', ready: false })
+  const layerRef = React.useRef<HTMLDivElement | null>(null)
+  const openRef = React.useRef(false)
+  const tipRef = React.useRef<AutoTooltipCandidate | null>(null)
+  const pendingRef = React.useRef<AutoTooltipCandidate | null>(null)
+  const showTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const hideTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const unmountTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const describedRef = React.useRef<{ el: HTMLElement; previous: string | null } | null>(null)
+
+  const restoreDescribedBy = React.useCallback(() => {
+    const previous = describedRef.current
+    if (!previous) return
+    if (previous.previous === null) previous.el.removeAttribute('aria-describedby')
+    else previous.el.setAttribute('aria-describedby', previous.previous)
+    describedRef.current = null
+  }, [])
+
+  const applyTip = React.useCallback(
+    (next: AutoTooltipCandidate | null) => {
+      restoreDescribedBy()
+      if (!next) {
+        tipRef.current = null
+        openRef.current = false
+        setOpen(false)
+        setTip(null)
+        return
+      }
+      const previous = next.anchor.getAttribute('aria-describedby')
+      next.anchor.setAttribute('aria-describedby', previous ? `${previous} ${tipId}` : tipId)
+      describedRef.current = { el: next.anchor, previous }
+      tipRef.current = next
+      openRef.current = true
+      setPosition({ top: 0, left: 0, side: 'top', ready: false })
+      setTip(next)
+      setOpen(true)
+    },
+    [restoreDescribedBy, tipId],
+  )
+
+  const hideTip = React.useCallback(
+    (immediate = false) => {
+      if (showTimerRef.current) {
+        clearTimeout(showTimerRef.current)
+        showTimerRef.current = null
+      }
+      pendingRef.current = null
+      if (!tipRef.current) return
+      openRef.current = false
+      setOpen(false)
+      if (unmountTimerRef.current) clearTimeout(unmountTimerRef.current)
+      if (immediate) {
+        applyTip(null)
+        return
+      }
+      unmountTimerRef.current = setTimeout(() => {
+        if (!openRef.current) applyTip(null)
+      }, TOOLTIP_MOTION_DURATION_MS + 30)
+    },
+    [applyTip],
+  )
+
+  React.useEffect(() => {
+    const clearHideTimer = () => {
+      if (hideTimerRef.current) {
+        clearTimeout(hideTimerRef.current)
+        hideTimerRef.current = null
+      }
+    }
+    const scheduleHide = () => {
+      clearHideTimer()
+      hideTimerRef.current = setTimeout(() => {
+        hideTimerRef.current = null
+        hideTip(false)
+      }, AUTO_TOOLTIP_POINTER_OUT_GRACE_MS)
+    }
+    const onPointerOver = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return
+      clearHideTimer()
+      const candidate = resolveAutoTooltip(event.target)
+      if (!candidate) {
+        if (pendingRef.current || tipRef.current) scheduleHide()
+        return
+      }
+      if (tipRef.current?.anchor === candidate.anchor) {
+        if (tipRef.current.label !== candidate.label) {
+          tipRef.current = { anchor: candidate.anchor, label: candidate.label }
+          setTip(tipRef.current)
+        }
+        return
+      }
+      if (pendingRef.current?.anchor === candidate.anchor) return
+      if (showTimerRef.current) {
+        clearTimeout(showTimerRef.current)
+        showTimerRef.current = null
+      }
+      if (tipRef.current) hideTip(true)
+      pendingRef.current = candidate
+      showTimerRef.current = setTimeout(() => {
+        showTimerRef.current = null
+        const pending = pendingRef.current
+        pendingRef.current = null
+        if (!pending || !pending.anchor.isConnected) return
+        applyTip(pending)
+      }, AUTO_TOOLTIP_DELAY_MS)
+    }
+    const onPointerDown = () => hideTip(true)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') hideTip(true)
+    }
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      try {
+        if (!target.matches(':focus-visible')) return
+      } catch {
+        return
+      }
+      const candidate = resolveAutoTooltip(target)
+      if (!candidate) return
+      clearHideTimer()
+      if (showTimerRef.current) {
+        clearTimeout(showTimerRef.current)
+        showTimerRef.current = null
+      }
+      pendingRef.current = null
+      if (tipRef.current?.anchor !== candidate.anchor) applyTip(candidate)
+    }
+    const onFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget
+      if (next instanceof Element && tipRef.current?.anchor.contains(next)) return
+      hideTip(false)
+    }
+    const onScrollOrResize = () => hideTip(true)
+    document.addEventListener('pointerover', onPointerOver, true)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown, true)
+    document.addEventListener('focusin', onFocusIn, true)
+    document.addEventListener('focusout', onFocusOut, true)
+    window.addEventListener('scroll', onScrollOrResize, true)
+    window.addEventListener('resize', onScrollOrResize)
+    window.addEventListener('blur', onScrollOrResize)
+    return () => {
+      clearHideTimer()
+      if (showTimerRef.current) clearTimeout(showTimerRef.current)
+      if (unmountTimerRef.current) clearTimeout(unmountTimerRef.current)
+      document.removeEventListener('pointerover', onPointerOver, true)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown, true)
+      document.removeEventListener('focusin', onFocusIn, true)
+      document.removeEventListener('focusout', onFocusOut, true)
+      window.removeEventListener('scroll', onScrollOrResize, true)
+      window.removeEventListener('resize', onScrollOrResize)
+      window.removeEventListener('blur', onScrollOrResize)
+      restoreDescribedBy()
+    }
+  }, [applyTip, hideTip, restoreDescribedBy])
+
+  React.useLayoutEffect(() => {
+    if (!tip || !open) return
+    const element = layerRef.current
+    if (!element) return
+    const anchorRect = tip.anchor.getBoundingClientRect()
+    const bubbleRect = element.getBoundingClientRect()
+    const viewportWidth = window.innerWidth || document.documentElement.clientWidth
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight
+    const padding = FLOATING_VIEWPORT_PADDING_PX
+    const gap = TOOLTIP_GAP_PX
+    let side: 'top' | 'bottom' = 'top'
+    let top = anchorRect.top - bubbleRect.height - gap
+    if (top < padding) {
+      side = 'bottom'
+      top = anchorRect.bottom + gap
+    }
+    if (side === 'bottom' && top + bubbleRect.height > viewportHeight - padding) {
+      top = Math.max(padding, viewportHeight - padding - bubbleRect.height)
+    }
+    const maxLeft = Math.max(padding, viewportWidth - padding - bubbleRect.width)
+    const left = Math.min(
+      Math.max(anchorRect.left + anchorRect.width / 2 - bubbleRect.width / 2, padding),
+      maxLeft,
+    )
+    setPosition({ top, left, side, ready: true })
+  }, [tip, open])
+
+  if (!tip) return null
+  return (
+    <div
+      ref={layerRef}
+      id={tipId}
+      role="tooltip"
+      data-ihui-auto-tooltip=""
+      data-state={open ? 'open' : 'closed'}
+      data-side={position.side}
+      className={cn(
+        'pointer-events-none fixed z-popover max-w-[min(24rem,calc(100vw-2rem))] break-words',
+        TOOLTIP_SURFACE_CLASS,
+        TOOLTIP_MOTION_CLASS,
+        'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+        MOTION_TRAVEL_CLASS[TOOLTIP_MOTION_TRAVEL_PX],
+      )}
+      style={{
+        top: position.top,
+        left: position.left,
+        visibility: position.ready ? 'visible' : 'hidden',
+      }}
+    >
+      {tip.label}
+      <svg
+        aria-hidden="true"
+        width="10"
+        height="5"
+        viewBox="0 0 10 5"
+        className={cn(
+          'absolute left-1/2 -translate-x-1/2 fill-popover',
+          position.side === 'top' ? 'top-full' : 'bottom-full rotate-180',
+        )}
+      >
+        <path d="M0 0 L10 0 L5 5 Z" />
+      </svg>
+    </div>
+  )
+}
+
 export {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
   TooltipProvider,
+  AutoTooltipLayer,
   TOOLTIP_SURFACE_CLASS,
   TOOLTIP_SURFACE_CHROME_CLASS,
   TOOLTIP_MOTION_CLASS,

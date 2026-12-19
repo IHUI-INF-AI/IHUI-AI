@@ -435,6 +435,7 @@ export default function MealPage() {
           </div>
           <TapTarget
             type="button"
+            aria-label={`${mtLabelKey ? t(mtLabelKey) : mealType} 添加餐食`}
             className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent"
             onClick={() => handleAddMeal(date, mealType)}
           >
@@ -692,6 +693,7 @@ export default function MealPage() {
                               <div className="flex items-center justify-end">
                                 <TapTarget
                                   type="button"
+                                  aria-label={`${dateStr} 添加餐食`}
                                   className="rounded-md p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100 group-focus-within:opacity-100 hover:opacity-100"
                                   onClick={() => handleAddMeal(dateStr, mt.value)}
                                 >

@@ -5,6 +5,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import { AutoTooltipLayer } from '@ihui/ui-react'
 import { reportExtensionView } from '../../lib/visit-tracker'
 import { I18nProvider } from '../../src/i18n'
 import '../sidepanel/globals.css'
@@ -17,6 +18,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <I18nProvider>
       <App />
+      <AutoTooltipLayer />
     </I18nProvider>
   </React.StrictMode>,
 )

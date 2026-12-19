@@ -786,6 +786,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     {item.role !== 'owner' && (
                       <button
                         type="button"
+                        aria-label={`移除协作者 ${item.userId}`}
                         onClick={() =>
                           void run(`permission-del-${item.userId}`, async () => {
                             await removePermission(app.id, item.userId)

@@ -288,6 +288,7 @@ export function ByokWizard() {
                         endAdornment={
                           <TapTarget
                             type="button"
+                            aria-label={t('pasteFromClipboard')}
                             onClick={async () => {
                               const text = await readTextFromClipboard()
                               if (text === null) {

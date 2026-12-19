@@ -89,6 +89,7 @@ export { Tabs, TabsList, TabsTrigger, TabsContent } from './components/tabs'
 export { Checkbox } from './components/checkbox'
 export { Switch } from './components/switch'
 export {
+  AutoTooltipLayer,
   Tooltip,
   TooltipTrigger,
   TooltipContent,

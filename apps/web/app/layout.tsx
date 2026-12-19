@@ -45,7 +45,7 @@ import { LoginDialogHost } from '@/components/login/login-dialog-host'
 import { LoginRedirectListener } from '@/components/login/LoginRedirectListener'
 import { GlobalShell } from '@/components/layout/GlobalShell'
 import { MobileLoginGate } from '@/components/layout/MobileLoginGate'
-import { TooltipProvider } from '@/components/feedback/Tooltip'
+import { AutoTooltipLayer, TooltipProvider } from '@/components/feedback/Tooltip'
 import { ConfirmServiceHost } from '@/components/feedback/confirm-service'
 import { DOC_BG, DOC_BG_DARK, rnGeometry } from '@ihui/design-tokens'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
@@ -714,6 +714,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     </Suspense>
                     <LoginDialogHost />
                     <ConfirmServiceHost />
+                    <AutoTooltipLayer />
                   </GlobalHooksProvider>
                 </TooltipProvider>
               </QueryProvider>
