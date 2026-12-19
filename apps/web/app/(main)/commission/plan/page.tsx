@@ -10,40 +10,17 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Gift, Users, TrendingUp, Clock, Copy, Check, Crown } from 'lucide-react'
 
-import {
-  getOverview,
-  getInviteInfo,
-  getCommissionRates,
-  type CommissionOverview,
-  type InviteInfo,
-  type CommissionRatesResult,
-} from '@ihui/api-client'
+import { getOverview, getInviteInfo, getCommissionRates } from '@ihui/api-client'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatCnyCents } from '@/lib/display-currency'
 import { SITE_ORIGIN } from '@/lib/site-origin'
+import { copyTextToClipboard } from '@/lib/clipboard'
+import { unwrapApiResult } from '@/lib/api'
 
 const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
-
-async function apiOverview(): Promise<CommissionOverview> {
-  const r = await getOverview()
-  if (!r.success) throw new Error(r.error)
-  return r.data
-}
-
-async function apiInviteInfo(): Promise<InviteInfo> {
-  const r = await getInviteInfo()
-  if (!r.success) throw new Error(r.error)
-  return r.data
-}
-
-async function apiCommissionRates(): Promise<CommissionRatesResult> {
-  const r = await getCommissionRates()
-  if (!r.success) throw new Error(r.error)
-  return r.data
-}
 
 const RULES = [
   { key: 'rule1', titleKey: 'rule1Title' },
@@ -56,24 +33,23 @@ export default function CommissionPlanPage() {
   // 分佣比例真值的空态/标题取自跨端共享词条(shared 词包,web 端由 i18n-provider 深合并)
   const te = useTranslations('earnCommission')
   const [copied, setCopied] = React.useState(false)
-
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
   const overviewQ = useQuery({
     queryKey: ['commission', 'plan', 'overview'],
-    queryFn: apiOverview,
+    queryFn: () => unwrapApiResult(getOverview()),
     enabled: allow,
   })
   const inviteQ = useQuery({
     queryKey: ['commission', 'plan', 'invite-info'],
-    queryFn: apiInviteInfo,
+    queryFn: () => unwrapApiResult(getInviteInfo()),
     enabled: allow,
   })
   // GET /distribution/commission-rates 同挂 distributionRoutes 的 authenticate preHandler ⇒ 挡门后
   const ratesQ = useQuery({
     queryKey: ['commission', 'plan', 'rates'],
-    queryFn: apiCommissionRates,
+    queryFn: () => unwrapApiResult(getCommissionRates()),
     enabled: allow,
   })
 
@@ -109,13 +85,10 @@ export default function CommissionPlanPage() {
 
   const handleCopy = async () => {
     if (!inviteUrl) return
-    try {
-      await navigator.clipboard.writeText(inviteUrl)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // ignore
-    }
+    const ok = await copyTextToClipboard(inviteUrl)
+    if (!ok) return
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
   }
 
   return (
