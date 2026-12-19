@@ -62,7 +62,7 @@ const signalTone = (signal: string) => {
 }
 
 const runKind = (run: PaperRun) =>
-  run.auto ? '自动运行' : (run.reason || '').startsWith('回放｜') ? '历史回放' : '手动运行'
+  run.auto ? '自动托管' : (run.reason || '').startsWith('回放｜') ? '历史回放' : '手动运行'
 
 function Panel({
   title,
@@ -107,7 +107,7 @@ function KpiCard({
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      <div className={`mt-2 text-2xl font-semibold tabular-nums ${valueClass}`}>{value}</div>
+      <div className={`mt-2 text-display font-semibold tabular-nums ${valueClass}`}>{value}</div>
       <div className="mt-1.5 text-label text-slate-400">{detail}</div>
     </div>
   )
@@ -135,8 +135,12 @@ function fallbackMetrics(account: PaperAccount, orders: PaperOrder[]): PaperPerf
   const sells = orders.filter((order) => order.side === 'sell')
   const winningTrades = sells.filter((order) => order.pnlCents > 0).length
   const losingTrades = sells.filter((order) => order.pnlCents < 0).length
-  const grossProfit = sells.filter((order) => order.pnlCents > 0).reduce((sum, o) => sum + o.pnlCents, 0)
-  const grossLoss = sells.filter((order) => order.pnlCents < 0).reduce((sum, o) => sum - o.pnlCents, 0)
+  const grossProfit = sells
+    .filter((order) => order.pnlCents > 0)
+    .reduce((sum, o) => sum + o.pnlCents, 0)
+  const grossLoss = sells
+    .filter((order) => order.pnlCents < 0)
+    .reduce((sum, o) => sum - o.pnlCents, 0)
   return {
     finalEquityCents: account.equityCents,
     totalReturnPct: account.returnPct,
@@ -164,7 +168,9 @@ export function QuantBigScreen({
   onToggleExpanded,
 }: QuantBigScreenProps) {
   const metrics = analytics?.metrics ?? fallbackMetrics(account, orders)
-  const curve = analytics?.equityCurve?.length ? analytics.equityCurve : buildFallbackCurve(account, runs)
+  const curve = analytics?.equityCurve?.length
+    ? analytics.equityCurve
+    : buildFallbackCurve(account, runs)
   const benchmarks = analytics?.benchmarks ?? []
   const strategy = analytics?.strategy
   const buyHoldPct = analytics?.period.buyHoldReturnPct ?? 0
@@ -174,7 +180,8 @@ export function QuantBigScreen({
   const cashRatio = account.equityCents > 0 ? (account.cashCents / account.equityCents) * 100 : 100
   const signalLabel = SIGNAL_LABELS[account.lastSignal || 'hold'] || '观望'
   const bestReturnKey = benchmarks.reduce(
-    (best, item) => (item.totalReturnPct > (best?.totalReturnPct ?? Number.NEGATIVE_INFINITY) ? item : best),
+    (best, item) =>
+      item.totalReturnPct > (best?.totalReturnPct ?? Number.NEGATIVE_INFINITY) ? item : best,
     null as PaperBenchmarkResult | null,
   )?.key
   const buyCount = orders.filter((order) => order.side === 'buy').length
@@ -190,9 +197,11 @@ export function QuantBigScreen({
     {
       role: '风险评估员',
       icon: ShieldCheck,
-      status: (account.lastSignalReason || '').includes('止损') || (account.lastSignalReason || '').includes('移动止盈')
-        ? '触发风控'
-        : '风控正常',
+      status:
+        (account.lastSignalReason || '').includes('止损') ||
+        (account.lastSignalReason || '').includes('移动止盈')
+          ? '触发风控'
+          : '风控正常',
       detail: `波动率动态止损 2.5 倍 / 止盈 4 倍 / 移动止盈 1.5 倍 · 当前仓位 ${positionRatio.toFixed(1)}%`,
     },
     {
@@ -238,14 +247,30 @@ export function QuantBigScreen({
               </span>
               <span
                 className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-label ${
-                  sourceLive ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'
+                  sourceLive
+                    ? 'bg-emerald-400/10 text-emerald-300'
+                    : 'bg-amber-400/10 text-amber-300'
                 }`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                 {sourceLabel}
               </span>
+              <span
+                className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-label ${
+                  account.autoEnabled
+                    ? 'bg-emerald-400/10 text-emerald-300'
+                    : 'bg-amber-400/10 text-amber-300'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full bg-current ${
+                    account.autoEnabled ? 'animate-pulse' : ''
+                  }`}
+                />
+                {account.autoEnabled ? '自动托管运行中' : '托管已停止'}
+              </span>
             </div>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-50">
+            <h2 className="mt-2 text-display font-semibold tracking-tight text-slate-50">
               {strategy?.name ?? '双均线趋势动量'} · AI 自动化炒币模拟盘
             </h2>
             <p className="mt-1 max-w-3xl text-label text-slate-400">
@@ -253,7 +278,8 @@ export function QuantBigScreen({
                 '用真实公共行情回放开源经典趋势策略，展示收益、回撤、胜率和同场基准对比。'}
             </p>
             <p className="mt-1 text-label text-slate-500">
-              回测区间：{fmtDateRange(analytics?.period.startAt ?? null, analytics?.period.endAt ?? null)}
+              回测区间：
+              {fmtDateRange(analytics?.period.startAt ?? null, analytics?.period.endAt ?? null)}
             </p>
           </div>
           {expanded ? (
@@ -304,8 +330,8 @@ export function QuantBigScreen({
             valueClass="text-rose-300"
             detail={
               <>
-                夏普比率 <span className="text-slate-200">{metrics.sharpe.toFixed(2)}</span> · 持仓时间{' '}
-                <span className="text-slate-200">{metrics.exposurePct.toFixed(1)}%</span>
+                夏普比率 <span className="text-slate-200">{metrics.sharpe.toFixed(2)}</span> ·
+                持仓时间 <span className="text-slate-200">{metrics.exposurePct.toFixed(1)}%</span>
               </>
             }
           />
@@ -327,20 +353,31 @@ export function QuantBigScreen({
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[0.045] px-4 py-3">
           <div className="flex flex-wrap items-center gap-2 text-label">
-            <span className={`rounded-md px-2 py-0.5 font-medium ${signalTone(account.lastSignal || 'hold')}`}>
+            <span
+              className={`rounded-md px-2 py-0.5 font-medium ${signalTone(account.lastSignal || 'hold')}`}
+            >
               最新判断：{signalLabel}
             </span>
-            <span className="text-slate-300">{cleanReason(account.lastSignalReason) || '等待运行记录'}</span>
+            <span className="text-slate-300">
+              {cleanReason(account.lastSignalReason) || '等待运行记录'}
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-slate-400">
             <span>
-              BTC 最新模拟价 <span className="tabular-nums text-slate-100">{fmtPrice(account.lastPriceCents)}</span>
+              BTC 最新模拟价{' '}
+              <span className="tabular-nums text-slate-100">
+                {fmtPrice(account.lastPriceCents)}
+              </span>
             </span>
             <span>
-              当前仓位 <span className="tabular-nums text-slate-100">{positionRatio.toFixed(1)}%</span>
+              当前仓位{' '}
+              <span className="tabular-nums text-slate-100">{positionRatio.toFixed(1)}%</span>
             </span>
             <span>
               最近运行 <span className="text-slate-300">{fmtTime(account.lastRunAt)}</span>
+            </span>
+            <span>
+              {account.autoEnabled ? '后台自动托管 · 每分钟自动判断' : '自动托管已由用户停止'}
             </span>
           </div>
         </div>
@@ -369,8 +406,7 @@ export function QuantBigScreen({
           >
             <div className="mb-2 flex flex-wrap items-center gap-4 text-label text-slate-400">
               <span className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-                1 小时收盘价
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />1 小时收盘价
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -421,8 +457,12 @@ export function QuantBigScreen({
                         <div className="font-medium text-slate-100">{item.name}</div>
                         <div className="text-slate-400">{item.tag}</div>
                       </td>
-                      <td className="max-w-[280px] px-3 py-2.5 text-slate-400">{item.description}</td>
-                      <td className={`px-3 py-2.5 text-right font-medium tabular-nums ${toneOf(item.totalReturnPct)}`}>
+                      <td className="max-w-[280px] px-3 py-2.5 text-slate-400">
+                        {item.description}
+                      </td>
+                      <td
+                        className={`px-3 py-2.5 text-right font-medium tabular-nums ${toneOf(item.totalReturnPct)}`}
+                      >
                         {fmtPct(item.totalReturnPct)}
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums text-rose-300">
@@ -446,7 +486,9 @@ export function QuantBigScreen({
                             当前主策略
                           </span>
                         ) : item.key === bestReturnKey ? (
-                          <span className="rounded-md bg-cyan-400/10 px-2 py-0.5 text-cyan-300">基准最优</span>
+                          <span className="rounded-md bg-cyan-400/10 px-2 py-0.5 text-cyan-300">
+                            基准最优
+                          </span>
                         ) : (
                           <span className="text-slate-500">对比参照</span>
                         )}
@@ -464,7 +506,10 @@ export function QuantBigScreen({
         </Panel>
 
         <div className="grid gap-4 xl:grid-cols-3">
-          <Panel title="当前模拟持仓" subtitle={account.positionQtySats > 0 ? '持有多头' : '当前空仓'}>
+          <Panel
+            title="当前模拟持仓"
+            subtitle={account.positionQtySats > 0 ? '持有多头' : '当前空仓'}
+          >
             {account.positionQtySats > 0 ? (
               <div className="space-y-2.5 text-label">
                 <div className="flex justify-between gap-2">
@@ -494,7 +539,8 @@ export function QuantBigScreen({
               </div>
             ) : (
               <p className="rounded-lg bg-white/[0.03] p-3 text-label leading-relaxed text-slate-400">
-                当前空仓，等待快慢趋势线金叉与强弱指标配合。可用模拟资金 {fmtMoney(account.cashCents)}。
+                当前空仓，等待快慢趋势线金叉与强弱指标配合。可用模拟资金{' '}
+                {fmtMoney(account.cashCents)}。
               </p>
             )}
             <div className="mt-4 space-y-1.5">
@@ -513,7 +559,9 @@ export function QuantBigScreen({
             <div className="mt-3 grid grid-cols-2 gap-2 text-label">
               <div className="rounded-md bg-white/[0.03] px-2.5 py-2">
                 <div className="text-slate-400">可用模拟资金</div>
-                <div className="mt-0.5 tabular-nums text-slate-100">{fmtMoney(account.cashCents)}</div>
+                <div className="mt-0.5 tabular-nums text-slate-100">
+                  {fmtMoney(account.cashCents)}
+                </div>
               </div>
               <div className="rounded-md bg-white/[0.03] px-2.5 py-2">
                 <div className="text-slate-400">已实现盈亏</div>
@@ -557,7 +605,9 @@ export function QuantBigScreen({
               </div>
               <div className="text-right">
                 <div className="text-label text-slate-400">累计手续费</div>
-                <div className="mt-0.5 tabular-nums text-slate-200">{fmtMoney(metrics.feesCents)}</div>
+                <div className="mt-0.5 tabular-nums text-slate-200">
+                  {fmtMoney(metrics.feesCents)}
+                </div>
               </div>
             </div>
             <DrawdownChart points={curve} />
@@ -586,7 +636,9 @@ export function QuantBigScreen({
                       {agent.status}
                     </span>
                   </div>
-                  <p className="mt-2 text-label leading-relaxed text-slate-400 break-words">{agent.detail}</p>
+                  <p className="mt-2 text-label leading-relaxed text-slate-400 break-words">
+                    {agent.detail}
+                  </p>
                 </div>
               )
             })}
@@ -594,9 +646,14 @@ export function QuantBigScreen({
         </Panel>
 
         <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-          <Panel title="模拟成交记录" subtitle={`展示最近 ${Math.min(orders.length, 12)} / ${orders.length} 笔`}>
+          <Panel
+            title="模拟成交记录"
+            subtitle={`展示最近 ${Math.min(orders.length, 12)} / ${orders.length} 笔`}
+          >
             {orders.length === 0 ? (
-              <p className="text-label text-slate-400">还没有模拟成交，点击上方「让 AI 运行一轮」开始。</p>
+              <p className="text-label text-slate-400">
+                还没有模拟成交，点击上方「让 AI 运行一轮」开始。
+              </p>
             ) : (
               <div className="space-y-2">
                 {orders.slice(0, 12).map((order) => (
@@ -636,7 +693,10 @@ export function QuantBigScreen({
             )}
           </Panel>
 
-          <Panel title="AI 运行记录" subtitle={`最近 ${Math.min(runs.length, 10)} / ${runs.length} 轮`}>
+          <Panel
+            title="AI 运行记录"
+            subtitle={`最近 ${Math.min(runs.length, 10)} / ${runs.length} 轮`}
+          >
             {runs.length === 0 ? (
               <p className="text-label text-slate-400">暂无运行记录。</p>
             ) : (
@@ -647,7 +707,8 @@ export function QuantBigScreen({
                     className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-white/[0.03] px-3 py-2 text-label"
                   >
                     <span className="min-w-0 break-words text-slate-300">
-                      <span className="text-slate-500">{fmtTime(run.createdAt)}</span> · {runKind(run)} ·{' '}
+                      <span className="text-slate-500">{fmtTime(run.createdAt)}</span> ·{' '}
+                      {runKind(run)} ·{' '}
                       <span className={signalTone(run.signal)}>
                         {SIGNAL_LABELS[run.signal] || run.signal}
                       </span>{' '}
@@ -677,3 +738,4 @@ export function QuantBigScreen({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

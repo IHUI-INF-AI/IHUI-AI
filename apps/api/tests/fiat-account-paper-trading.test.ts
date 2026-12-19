@@ -143,6 +143,25 @@ describe('真钱账户与 AI 模拟盘 · 结构守护', () => {
     expect(market).toContain('api.gateio.ws')
     expect(market).toContain('interval=1h')
   })
+
+  it('模拟盘默认自动托管并后台持续运行，只有用户手动停止才会停', () => {
+    const service = read('apps/api/src/services/paper-trading-service.ts')
+    expect(service).toContain('autoEnabled: true')
+    expect(service).toContain('直到用户手动停止')
+    const routes = read('apps/api/src/routes/paper-trading.ts')
+    expect(routes).toContain('自动托管：后台每 60 秒扫描')
+    expect(routes).toContain('只有用户手动关闭才停止')
+    expect(routes).toContain('void tick()')
+    expect(routes).toContain('if (ticking) return')
+    const view = read('apps/web/src/features/assets/views/paper-trading/index.tsx')
+    expect(view).toContain('开启自动托管')
+    expect(view).toContain('自动托管中（点击停止）')
+    expect(view).toContain('window.setInterval(refresh, 15_000)')
+    expect(view).toContain('关闭页面、重启服务或重新部署都不会停')
+    const screen = read('apps/web/src/features/assets/views/paper-trading/big-screen.tsx')
+    expect(screen).toContain('自动托管运行中')
+    expect(screen).toContain('后台自动托管 · 每分钟自动判断')
+  })
 })
 
 describe('量化模拟盘策略纯函数', () => {
@@ -196,7 +215,13 @@ describe('量化模拟盘策略纯函数', () => {
   it('持续上涨但未出现新金叉时不追高', () => {
     const candles = flatCandles(30).map((candle, i) => {
       const closeCents = 10_000 + i * 150
-      return { ...candle, openCents: closeCents, closeCents, highCents: closeCents + 50, lowCents: closeCents - 50 }
+      return {
+        ...candle,
+        openCents: closeCents,
+        closeCents,
+        highCents: closeCents + 50,
+        lowCents: closeCents - 50,
+      }
     })
     const decision = decidePaperTrade({
       candles,

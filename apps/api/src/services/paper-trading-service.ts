@@ -136,6 +136,7 @@ async function lockOrCreatePaperAccount(tx: DbTx, userId: string): Promise<Paper
       userId,
       initialCapitalCents: PAPER_INITIAL_CAPITAL_CENTS,
       cashCents: PAPER_INITIAL_CAPITAL_CENTS,
+      autoEnabled: true,
     })
     .onConflictDoNothing({ target: paperTradingAccounts.userId })
   const [row] = await tx
@@ -545,8 +546,8 @@ export async function runPaperTradingCycle(
   })
 }
 
-/** 自动运行调度一轮：仅处理开启自动运行且距上次运行超过 55 秒的账户。 */
-export async function runDuePaperAccounts(limit = 20): Promise<number> {
+/** 自动托管调度一轮：持续处理开启自动托管且到点的账户，直到用户手动停止。 */
+export async function runDuePaperAccounts(limit = 50): Promise<number> {
   const threshold = new Date(Date.now() - 55_000)
   const due = await db
     .select({ userId: paperTradingAccounts.userId })

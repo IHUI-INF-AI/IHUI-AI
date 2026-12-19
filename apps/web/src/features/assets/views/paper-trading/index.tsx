@@ -5,23 +5,12 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Loader2,
-  Maximize2,
-  Minimize2,
-  Play,
-  RefreshCw,
-  RotateCcw,
-} from 'lucide-react'
+import { Loader2, Maximize2, Minimize2, Play, RefreshCw, RotateCcw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { QuantBigScreen } from './big-screen'
-import {
-  SOURCE_LABELS,
-  type PaperAccount,
-  type PaperState,
-} from './types'
+import { SOURCE_LABELS, type PaperAccount, type PaperState } from './types'
 
 export default function PaperTradingView() {
   const toast = useToast()
@@ -42,6 +31,23 @@ export default function PaperTradingView() {
       .catch((e) => toast.error(e instanceof Error ? e.message : '加载模拟盘失败'))
       .finally(() => setLoading(false))
   }, [load])
+
+  const opened = Boolean(state?.opened)
+  React.useEffect(() => {
+    if (!opened) return
+    const refresh = () => {
+      load().catch(() => {})
+    }
+    const timer = window.setInterval(refresh, 15_000)
+    const onVisibilityChange = () => {
+      if (!document.hidden) refresh()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [opened, load])
 
   React.useEffect(() => {
     if (!expanded) return
@@ -75,7 +81,7 @@ export default function PaperTradingView() {
       const r = await fetchApi<PaperAccount>('/api/paper-trading/open', { method: 'POST' })
       if (!r.success) throw new Error(r.error || '开通模拟盘失败')
       const source = SOURCE_LABELS[r.data?.priceSource || 'simulated'] || SOURCE_LABELS.simulated
-      toast.success(`模拟盘已开通，已发放 100,000.00 模拟 USDT；${source} 回放已就绪`)
+      toast.success(`模拟盘已开通并开启自动托管，已发放 100,000.00 模拟 USDT；${source} 回放已就绪`)
     })
 
   const runOnce = () =>
@@ -99,7 +105,7 @@ export default function PaperTradingView() {
         })
         if (!r.success) throw new Error(r.error || '保存自动运行设置失败')
       },
-      next ? '已开启自动运行：每分钟按最新行情检查一次模拟信号' : '已关闭自动运行',
+      next ? '已开启自动托管：后台会持续自动运行，只有你点击停止才会停' : '已停止自动托管',
     )
   }
 
@@ -134,8 +140,9 @@ export default function PaperTradingView() {
         <CardContent className="space-y-4 p-6 text-center">
           <h2 className="text-heading font-semibold">量化交易大屏 · AI 自动化炒币模拟盘</h2>
           <p className="text-body text-muted-foreground mx-auto max-w-2xl">
-            开通后系统发放 100,000.00 虚拟演示资金，并自动用最近约 41 天（1000 根 1 小时）的真实
-            BTC/USDT 公共行情回放开源经典「双均线趋势动量」策略：快慢趋势线金叉入场，强弱指标过滤追高，
+            开通后系统发放 100,000.00 虚拟演示资金，并立即开启后台自动托管；同时自动用最近约 41
+            天（1000 根 1 小时）的真实 BTC/USDT
+            公共行情回放开源经典「双均线趋势动量」策略：快慢趋势线金叉入场，强弱指标过滤追高，
             波动率动态止损、止盈和移动止盈；并在同一段行情里对比买入持有、超级趋势和布林带均值回归。
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 text-label text-muted-foreground">
@@ -144,7 +151,7 @@ export default function PaperTradingView() {
             <span className="rounded-md bg-muted px-2 py-1">模拟盘与真钱完全隔离</span>
           </div>
           <Button disabled={busy === 'open'} onClick={() => void openAccount()}>
-            {busy === 'open' ? '正在开通并回放行情…' : '开通模拟盘'}
+            {busy === 'open' ? '正在开通并回放行情…' : '开通并开启自动托管'}
           </Button>
         </CardContent>
       </Card>
@@ -207,7 +214,7 @@ export default function PaperTradingView() {
             disabled={busy === 'auto'}
             onClick={() => void toggleAuto()}
           >
-            {acc.autoEnabled ? '自动运行中（点击关闭）' : '开启自动运行'}
+            {acc.autoEnabled ? '自动托管中（点击停止）' : '开启自动托管'}
           </Button>
           <Button size="sm" disabled={busy === 'run'} onClick={() => void runOnce()}>
             {busy === 'run' ? (
@@ -218,6 +225,18 @@ export default function PaperTradingView() {
             让 AI 运行一轮
           </Button>
         </div>
+      </div>
+
+      <div
+        className={`rounded-lg px-3 py-2 text-label ${
+          acc.autoEnabled
+            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+            : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+        }`}
+      >
+        {acc.autoEnabled
+          ? '自动托管运行中：后台每分钟持续自动判断，关闭页面、重启服务或重新部署都不会停；只有你点击「停止」才会停。'
+          : '自动托管已停止：点击「开启自动托管」后，后台会持续自动运行，直到你手动停止。'}
       </div>
 
       <QuantBigScreen
