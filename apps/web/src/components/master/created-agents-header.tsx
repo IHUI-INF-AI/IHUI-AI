@@ -16,6 +16,7 @@ import { MasterInlineNotice } from './master-inline-notice'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { MasterDispatchButton } from './master-dispatch-composer'
+import { CreatedAgentsTransfer } from './CreatedAgentsTransfer'
 import { useTranslations } from 'next-intl'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -23,7 +24,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgents')
   // 批量动作名来自数据层的中文枚举，这里只做展示映射，不改数据口径。
   const bulkLabel = (action: string) =>
-    action === 'restore' ? t('bulkRestore') : action === 'disable' ? t('bulkDisable') : action === 'enable' ? t('bulkEnable') : action
+    action === 'restore'
+      ? t('bulkRestore')
+      : action === 'disable'
+        ? t('bulkDisable')
+        : action === 'enable'
+          ? t('bulkEnable')
+          : action
   // 批量条按勾选条目的当前状态分开展示（2026-12-18）：只勾了已停用的智能体时
   // 不能再只摆一个「停用所选」，要给出「启用所选」；混合勾选时两组按钮都在，
   // 各自动自己那一拨，不把不需要改状态的条目也送去接口。
@@ -96,7 +103,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               ? t('hintDeleted')
               : ctx.view === 'all'
                 ? t('hintAll')
-                 : t('hintActive')}
+                : t('hintActive')}
           </p>
           {/* 总账读数常驻（2026-12-16）：原来这行只长在「全部（三套）」页签里，
               人在「在用的 / 回收站」就不知道三套体系一共多少只手。数据仍只取 /unified 一份。 */}
@@ -127,7 +134,8 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             </Link>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {ctx.view !== 'deleted' && <CreatedAgentsTransfer ctx={ctx} />}
           {ctx.view !== 'deleted' && (
             <MasterButton
               tone="inkSolid"
@@ -228,9 +236,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 </TapTarget>
               </>
             )}
-            <span className="text-size-caption text-master-ink-faint">
-              {t('bulkNote')}
-            </span>
+            <span className="text-size-caption text-master-ink-faint">{t('bulkNote')}</span>
           </div>
         </div>
       )}
@@ -243,8 +249,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           >
             <div className="flex items-start gap-2">
               <p className="min-w-0 flex-1">
-                {t('receiptTitle', { label: bulkLabel(ctx.bulkReceipt.action), succeeded: ctx.bulkReceipt.succeeded })}
-                {ctx.bulkReceipt.failed > 0 ? t('receiptFailed', { failed: ctx.bulkReceipt.failed }) : t('receiptAllDone')}
+                {t('receiptTitle', {
+                  label: bulkLabel(ctx.bulkReceipt.action),
+                  succeeded: ctx.bulkReceipt.succeeded,
+                })}
+                {ctx.bulkReceipt.failed > 0
+                  ? t('receiptFailed', { failed: ctx.bulkReceipt.failed })
+                  : t('receiptAllDone')}
                 {t('receiptTotal', { total: ctx.bulkReceipt.total })}
               </p>
               <TapTarget
@@ -284,9 +295,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 >
                   {t('retryFailed', { count: ctx.bulkReceipt.failed })}
                 </MasterButton>
-                <p className="text-size-caption text-master-ink-faint">
-                  {t('retryHint')}
-                </p>
+                <p className="text-size-caption text-master-ink-faint">{t('retryHint')}</p>
               </div>
             ) : ctx.bulkReceipt.action !== 'restore' && ctx.bulkReceipt.undoable !== false ? (
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -296,11 +305,12 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   disabled={ctx.bulkBusy}
                   onClick={() => void ctx.undoLastBulk()}
                 >
-                  {t('undo', { label: bulkLabel(ctx.bulkReceipt.action), count: ctx.bulkReceipt.succeeded })}
+                  {t('undo', {
+                    label: bulkLabel(ctx.bulkReceipt.action),
+                    count: ctx.bulkReceipt.succeeded,
+                  })}
                 </MasterButton>
-                <p className="text-size-caption text-master-ink-faint">
-                  {t('undoHint')}
-                </p>
+                <p className="text-size-caption text-master-ink-faint">{t('undoHint')}</p>
               </div>
             ) : null}
           </div>

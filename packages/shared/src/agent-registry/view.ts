@@ -309,6 +309,27 @@ export function masterStatusTone(status?: string | null): MasterStatusTone {
 /** 该状态是否可直接「暂停/继续」：blocked 是等人工确认，对它显暂停按钮只会误导。 */
 export const PAUSABLE_RUN_STATUSES: readonly RunStatus[] = ['queued', 'running', 'paused']
 
+/**
+ * 哪些编排模式支持暂停/续跑（与 ai-service `ops._PAUSABLE_RUN_MODES` 同一份白名单，
+ * 后端测试 `test_master_multimode_resume.py` 钉住 Python 侧；这里供 UI 提前收起注定报错的「暂停」按钮）。
+ * team / recursive 扇出没有可序列化的参与者边界，只能停止或补一句话。
+ */
+export const PAUSABLE_RUN_MODES: readonly string[] = [
+  'single',
+  'parallel',
+  'pipeline',
+  'debate',
+  'vote',
+  'critique',
+  'decomposed',
+  'hierarchical',
+]
+
+/** 这条运行的模式是否可暂停/续跑；未知模式按「不可暂停」处理，按钮不冒充能暂停。 */
+export function isPausableRunMode(mode?: string | null): boolean {
+  return !!mode && PAUSABLE_RUN_MODES.includes(mode)
+}
+
 /** 运行状态是否参与「活跃」计数（与 contracts 的 ACTIVE_RUN_STATUSES 同一套值，仅供 UI 判断）。 */
 export function isMasterRunActive(status?: string | null): boolean {
   return status === 'queued' || status === 'running' || status === 'paused' || status === 'blocked'

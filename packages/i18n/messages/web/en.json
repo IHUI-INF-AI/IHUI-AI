@@ -21124,6 +21124,7 @@
     "earnings": "Earnings",
     "wallet": "Wallet",
     "playground": "Playground",
+    "developerRelaySubscriptions": "Relay subscriptions",
     "dashboard": "Dashboard",
     "users": "Users",
     "projects": "Projects",
@@ -34263,6 +34264,13 @@
     "outcomeNeedsConfirmation": "The last round had side effects; confirmation is needed before resuming.",
     "outcomeResumeFailed": "Resume failed. Try again later.",
     "outcomeDefault": "The action has taken effect.",
+    "errorPauseUnsupported": "Team and recursive tasks have no safe point to pause at. Send it a quick note to steer it, or stop it and dispatch again.",
+    "errorAlreadyTerminal": "This task has already finished, so there is nothing left to control.",
+    "errorNotPaused": "It is not paused right now, so it cannot be resumed.",
+    "errorNotFound": "Could not find that task. Double-check the task ID.",
+    "errorSessionMissing": "This task is not linked to a live session; it may have already ended.",
+    "errorIdRequired": "Enter a task ID first.",
+    "errorMessageRequired": "Write a message before sending.",
     "defaultMasterName": "Supervisor"
   },
   "masterOrg": {
@@ -34444,7 +34452,17 @@
     "blockedHint": "Awaiting your confirmation; handle it in the main window",
     "loading": "Loading…",
     "noDetails": "No execution details yet",
-    "stepFallback": "Executor"
+    "stepFallback": "Executor",
+
+    "talk": "Add a note",
+
+    "talkPlaceholder": "Add a quick note, e.g. skip the styling for now and wire up the API",
+
+    "talkSend": "Send",
+
+    "noticeTalk": "Message delivered; it will see it in the next round",
+
+    "pauseUnsupportedHint": "This kind of task cannot pause; send a note to steer it"
   },
   "masterComposerExtra": {
     "filesMore": " and {count} files in total",
@@ -34964,5 +34982,25 @@
     "aiFindLabel": "Let AI find it for me",
     "libraryFooterNote": "This is an index, not another set of pages: click “Open main page” for the main capability entrance, or “N more pages” to expand retained pages. Shared entrances across departments are shown once with their shared departments marked. All site pages keep their original entrances; if you can’t find one, continue in the full feature index.",
     "goAllIndex": "Continue in the full feature index"
+  },
+  "createdAgentsTransfer": {
+    "exportAll": "Export",
+    "exportSelected": "Export selected ({count})",
+    "exportHint": "Downloads a JSON file you can import back on another device or account",
+    "exportDisabledHint": "No custom agents to export",
+    "exported": "Exported {count} agents",
+    "exportFailed": "Export failed",
+    "exportEmpty": "No agent configuration could be exported",
+    "import": "Import",
+    "importing": "Importing…",
+    "importHint": "Choose an agent JSON pack to create each agent under this account",
+    "importedAll": "Imported {count} agents",
+    "importedPartial": "Imported {succeeded}, failed {failed}",
+    "importFailed": "Import failed",
+    "itemFailed": "Import failed",
+    "errFormat": "This file is not a valid agent pack",
+    "errVersion": "Unsupported agent pack version",
+    "errEmpty": "The agent pack contains no agents",
+    "errAgent": "An entry in the agent pack has invalid fields"
   }
 }

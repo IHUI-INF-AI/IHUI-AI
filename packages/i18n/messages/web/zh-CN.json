@@ -21139,6 +21139,7 @@
     "earnings": "收益",
     "wallet": "钱包",
     "playground": "在线测试",
+    "developerRelaySubscriptions": "中继订阅",
     "dashboard": "仪表盘",
     "users": "用户",
     "projects": "项目",
@@ -34429,6 +34430,13 @@
     "outcomeNeedsConfirmation": "上一轮有副作用，需要确认后才能继续。",
     "outcomeResumeFailed": "继续失败了，稍后再试。",
     "outcomeDefault": "操作已经生效。",
+    "errorPauseUnsupported": "团队协作、分段递归这类任务没有可暂停的中间点，可以给它补一句话调方向，或者停止后重新派。",
+    "errorAlreadyTerminal": "这条任务已经结束了，不用再控制它。",
+    "errorNotPaused": "它现在不是暂停状态，所以没法继续。",
+    "errorNotFound": "没找到这条任务，检查一下任务编号对不对。",
+    "errorSessionMissing": "这条任务没有关联到正在跑的会话，可能已经结束了。",
+    "errorIdRequired": "先填上任务编号。",
+    "errorMessageRequired": "先写一句话再发出去。",
     "defaultMasterName": "总管"
   },
   "masterOrg": {
@@ -34610,7 +34618,17 @@
     "blockedHint": "等你确认，去主窗口处理",
     "loading": "读取中…",
     "noDetails": "还没有执行明细",
-    "stepFallback": "执行"
+    "stepFallback": "执行",
+
+    "talk": "补一句话",
+
+    "talkPlaceholder": "补一句话，比如：先别改样式，把接口接上",
+
+    "talkSend": "发出去",
+
+    "noticeTalk": "话已经带到了，下一轮它会看到",
+
+    "pauseUnsupportedHint": "这类任务不能暂停，可补一句话调方向"
   },
   "masterComposerExtra": {
     "filesMore": " 等 {count} 个文件",
@@ -37271,5 +37289,25 @@
     "contentHash": "内容哈希 {hash}… · {bytes} B",
     "noMatchingAudit": "没有匹配的审计事件。",
     "noServerEvents": "还没有服务端事件；下一次发布/回滚会写入。"
+  },
+  "createdAgentsTransfer": {
+    "exportAll": "导出",
+    "exportSelected": "导出所选（{count}）",
+    "exportHint": "导出为 JSON 文件，可在别的设备或账号导回",
+    "exportDisabledHint": "没有可导出的自建智能体",
+    "exported": "已导出 {count} 个智能体",
+    "exportFailed": "导出失败",
+    "exportEmpty": "没有取到可导出的智能体配置",
+    "import": "导入",
+    "importing": "导入中…",
+    "importHint": "选择一份智能体 JSON 包，逐条新建到当前账号名下",
+    "importedAll": "已导入 {count} 个智能体",
+    "importedPartial": "已导入 {succeeded} 个，{failed} 个失败",
+    "importFailed": "导入失败",
+    "itemFailed": "导入失败",
+    "errFormat": "文件不是有效的智能体包",
+    "errVersion": "智能体包版本不受支持",
+    "errEmpty": "智能体包里没有智能体",
+    "errAgent": "智能体包里有条目的字段不合法"
   }
 }

@@ -124,15 +124,34 @@ export function useSessionTasks(sessionId?: string) {
   async function control(runId: string, action: 'pause' | 'resume') {
     setBusy(`${runId}:${action}`)
     try {
-      await api(
-        `/api/master/runs/${encodeURIComponent(runId)}/${action}`,
-        { method: 'POST' },
-        t,
-      )
+      await api(`/api/master/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST' }, t)
       setNotice(action === 'pause' ? t('noticePause') : t('noticeResume'))
       await load()
     } catch (error) {
       setNotice(describeMasterError(error, t('actionFailed')))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  /** 2026-12-19：给在跑的任务补一句话（与动态栏/我的任务同一条 `/talk` 控制面）。 */
+  async function talk(runId: string, message: string): Promise<boolean> {
+    setBusy(`${runId}:talk`)
+    try {
+      await api(
+        `/api/master/runs/${encodeURIComponent(runId)}/talk`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ message }),
+        },
+        t,
+      )
+      setNotice(t('noticeTalk'))
+      await load()
+      return true
+    } catch (error) {
+      setNotice(describeMasterError(error, t('actionFailed')))
+      return false
     } finally {
       setBusy(null)
     }
@@ -166,6 +185,7 @@ export function useSessionTasks(sessionId?: string) {
     openLogsFor,
     runs,
     setExpanded,
+    talk,
     toggleLogs,
   }
 }

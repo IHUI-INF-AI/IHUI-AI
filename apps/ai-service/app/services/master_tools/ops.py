@@ -126,6 +126,8 @@ ACTION_VALUES = [
     "run_get",
     "run_logs",
     "run_history",
+    "chat_list",
+    "chat_history",
     "run_artifacts",
     "run_stats",
     "run_summary",
@@ -145,6 +147,8 @@ _IMPLEMENTED = frozenset(
         "run_get",
         "run_logs",
         "run_history",
+        "chat_list",
+        "chat_history",
         "run_artifacts",
         "run_stats",
         "run_summary",
@@ -163,7 +167,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:dispatch/run_list/run_get/run_logs/run_history/run_artifacts/run_stats/run_summary/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel/health'},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:dispatch/run_list/run_get/run_logs/run_history/chat_list/chat_history/run_artifacts/run_stats/run_summary/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel/health'},
         "definitionId": {
             "type": "string",
             "format": "uuid",
@@ -286,6 +290,19 @@ INPUT_SCHEMA: dict[str, Any] = {
             },
         },
         "runId": {"type": "string", "format": "uuid", "description": "运行 id（run_get/run_logs/run_history/run_artifacts/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel 必填）"},
+        "sessionId": {
+            "type": "string",
+            "maxLength": 200,
+            "description": (
+                "单聊会话 id（chat_history 必填，形如 agent-<definitionId>-<时间戳>，"
+                "先用 chat_list 原样查回再传）；其它 action 不需要这个字段。"
+            ),
+        },
+        "query": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "只对 chat_list 生效：按会话标题或消息内容收窄搜索（可选）。",
+        },
         "days": {
             "type": "integer",
             "minimum": 1,
@@ -343,6 +360,8 @@ DESCRIPTION = (
     "run_summary 汇总最近 N 天（days 默认 7、最多 90，可按 definitionId/sessionId 收口）的"
     "成功率、平均与第 90 百分位耗时、token/积分总量与按模式的分布，用于回答「最近干得怎么样」；"
     "run_history 调阅某个 run 的完整对话历史（user/assistant 原话），用于接手子智能体上下文前先看清它聊过什么；"
+    "chat_list 列当前用户与某些智能体的单聊会话（可按 definitionId/name 收窄、query 搜内容），"
+    "chat_history 按 sessionId 调阅那次单聊的 user/assistant 原话——接续「上次跟某某聊的那件事」先用这两个；"
     "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；run_pause/run_resume 只在有安全边界的模式上可用"
     "（single/parallel/pipeline/debate/vote/critique/decomposed/hierarchical）；team/recursive 没有可暂停的中间边界，"
     "要改方向用 run_talk 注入要求、要收工用 run_stop 优雅停止；"
@@ -396,6 +415,8 @@ _ACTION_ARGS: dict[str, frozenset[str]] = {
     "run_get": frozenset({"runId"}),
     "run_logs": frozenset({"runId", "afterSeq", "limit"}),
     "run_history": frozenset({"runId", "limit"}),
+    "chat_list": frozenset({"definitionId", "name", "query", "limit"}),
+    "chat_history": frozenset({"sessionId", "limit"}),
     "run_artifacts": frozenset({"runId"}),
     "run_stats": frozenset({"runId"}),
     "run_summary": frozenset({"days", "definitionId"}),
@@ -411,6 +432,8 @@ _LOCAL_ACTIONS = frozenset(
     {
         "dispatch",
         "run_history",
+        "chat_list",
+        "chat_history",
         "run_pause",
         "run_resume",
         "run_talk",
@@ -1069,6 +1092,146 @@ class AgentOpsTool:
             "messages": messages,
         }
 
+    @staticmethod
+    def _chat_stamp(value: Any) -> str | None:
+        """单聊记录时间戳与 master_chat._history_timestamp 同口径：naive UTC 补 Z。"""
+        text = str(value or "").strip()
+        if not text:
+            return None
+        if not text.endswith("Z") and "+" not in text:
+            return f"{text}Z"
+        return text
+
+    async def _chat_list(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+        """2026-12-19 立：列「我和某些智能体的单聊会话」，让总管能接续单聊上下文。
+
+        数据与 `/api/v1/ai/agents/{id}/chat/sessions` 同源（memory_store 里
+        `agent-<definitionId>-` 前缀的会话），不另建索引表；必须带 user_id 收口，
+        不能跨用户列会话。可按 definitionId/name 收窄，query 搜标题或消息内容。
+        """
+        from ..memory import memory_store
+
+        definition_id = str(payload.get("definitionId") or "").strip()
+        name = str(payload.get("name") or "").strip()
+        if not definition_id and name:
+            from ..agent_definition_provider import AgentDefinitionProvider
+            from ..agent_registry_client import AgentRegistryClient
+
+            client = AgentRegistryClient(
+                user_id=user_id, base_url=self._base_url, transport=self._transport
+            )
+            provider = AgentDefinitionProvider(client, user_id=user_id)
+            await provider.prepare()
+            try:
+                definition = provider.resolve(name)
+            except Exception as error:  # noqa: BLE001 - 解析失败统一收成工具错误
+                raise OpsToolError(
+                    "AGENT_NOT_FOUND",
+                    f"没找到智能体: {name}",
+                    details={"name": name},
+                    suggestion="先用 agent_registry.list 确认智能体名字或 definitionId",
+                ) from error
+            definition_id = definition.id
+
+        prefix = f"agent-{definition_id}-" if definition_id else "agent-"
+        query = str(payload.get("query") or "").strip().lower()
+        limit = max(1, min(int(payload.get("limit") or 20), 50))
+        try:
+            session_ids = await memory_store.list_sessions(user_id=user_id or None)
+        except Exception as error:  # noqa: BLE001 - 读失败给可重试错误，不吐内部栈
+            raise OpsToolError(
+                "STORAGE_UNAVAILABLE", f"单聊会话列表读取失败: {error}", retryable=True
+            ) from error
+
+        sessions: list[dict[str, Any]] = []
+        for sid in sorted(sid for sid in session_ids if isinstance(sid, str) and sid.startswith(prefix)):
+            try:
+                rows = await memory_store.get(sid, limit=100, user_id=user_id or None)
+            except Exception as error:  # noqa: BLE001 - 单条读坏不拖垮整张列表
+                logger.warning("chat_list: 读取 %s 失败: %s", sid, error)
+                continue
+            title = ""
+            custom_title = ""
+            last_message = ""
+            updated_at: str | None = None
+            search_parts: list[str] = []
+            for row in rows:
+                role = str(row.get("role") or "")
+                text = " ".join(str(row.get("content") or "").split())
+                if role == "session_title":
+                    if text:
+                        custom_title = text[:60]
+                    continue
+                if role not in ("user", "assistant") or not text:
+                    continue
+                if role == "user" and not title:
+                    title = text[:40]
+                last_message = text[:60]
+                search_parts.append(text)
+                stamp = self._chat_stamp(row.get("timestamp"))
+                if stamp:
+                    updated_at = stamp
+            if not title and not last_message:
+                continue
+            haystack = f"{custom_title or title} {last_message} {' '.join(search_parts)}".lower()
+            if query and query not in haystack:
+                continue
+            # sessionId 形如 agent-<definitionId>-<时间戳>；definitionId 是 UUID 时按段还原。
+            body = sid[len("agent-") :]
+            derived = definition_id or (
+                body[:36] if len(body) >= 36 and body[8] == "-" and body[13] == "-" else ""
+            )
+            sessions.append(
+                {
+                    "sessionId": sid,
+                    "definitionId": derived,
+                    "title": custom_title or title or "未命名对话",
+                    "lastMessage": last_message,
+                    "updatedAt": updated_at,
+                }
+            )
+        sessions.sort(key=lambda item: str(item.get("updatedAt") or ""), reverse=True)
+        return {"count": len(sessions[:limit]), "total": len(sessions), "sessions": sessions[:limit]}
+
+    async def _chat_history(
+        self, payload: dict[str, Any], *, user_id: str
+    ) -> dict[str, Any]:
+        """2026-12-19 立：按 sessionId 调阅某只智能体的单聊原话（只取 user/assistant）。"""
+        from ..memory import memory_store
+
+        session_id = str(payload.get("sessionId") or "").strip()
+        if not session_id:
+            raise OpsToolError(
+                "AGENT_CHAT_SESSION_REQUIRED",
+                "chat_history 需要 sessionId",
+                suggestion="先用 chat_list 查到要接续的那次单聊的 sessionId",
+            )
+        if not session_id.startswith("agent-"):
+            raise OpsToolError(
+                "AGENT_CHAT_SESSION_INVALID",
+                "只能调阅某只智能体的单聊会话（sessionId 以 agent- 开头）",
+                details={"sessionId": session_id},
+            )
+        limit = max(1, min(int(payload.get("limit") or 50), 200))
+        try:
+            rows = await memory_store.get(session_id, limit=limit, user_id=user_id or None)
+        except Exception as error:  # noqa: BLE001
+            raise OpsToolError(
+                "STORAGE_UNAVAILABLE", f"单聊历史读取失败: {error}", retryable=True
+            ) from error
+        messages: list[dict[str, Any]] = []
+        for row in rows:
+            role = str(row.get("role") or "")
+            if role not in ("user", "assistant"):
+                continue
+            content = str(row.get("content") or "")
+            if not content:
+                continue
+            messages.append(
+                {"role": role, "content": content, "timestamp": row.get("timestamp")}
+            )
+        return {"sessionId": session_id, "count": len(messages), "messages": messages}
+
     async def _local_action(
         self,
         payload: dict[str, Any],
@@ -1085,6 +1248,10 @@ class AgentOpsTool:
                 user_role=user_role,
                 master_session_id=master_session_id,
             )
+        if payload["action"] == "chat_list":
+            return await self._chat_list(payload, user_id=user_id)
+        if payload["action"] == "chat_history":
+            return await self._chat_history(payload, user_id=user_id)
 
         run_id = str(payload.get("runId") or "").strip()
         if not run_id:

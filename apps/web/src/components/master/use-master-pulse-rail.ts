@@ -20,9 +20,9 @@ import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run
 import { useMasterHealth } from '@/hooks/use-master-health'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
-import { describeMasterError } from './master-error-text'
 import {
   controlMasterRun,
+  describeRunControlError,
   describeRunControlResult,
   isPositiveRunOutcome,
 } from './master-run-control'
@@ -57,6 +57,9 @@ export interface MasterPulseRailProps {
 
 export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
   const t = useTranslations('masterPulse')
+  // 运行控制的结果码/失败码文案在 masterRunControl 命名空间里（2026-12-19 修：
+  // 此前拿 masterPulse 的 t 去查 outcomePaused 等键，键不在这个命名空间，查不到）。
+  const tRun = useTranslations('masterRunControl')
   const pending = useMasterPendingCount()
   const pulse = useMasterRunPulse()
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
@@ -100,18 +103,19 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
       if (controllingRunId) return
       setControllingRunId(runId)
       try {
-        const result = await controlMasterRun(runId, action, undefined, t)
-        const text = describeRunControlResult(result, t)
+        const result = await controlMasterRun(runId, action, undefined, tRun)
+        const text = describeRunControlResult(result, tRun)
         if (isPositiveRunOutcome(result)) toast.success(text)
         else toast.error(text)
         refreshMasterRunPulse()
       } catch (err) {
-        toast.error(t('controlFailedTitle'), { description: describeMasterError(err, t('retryLater')) })
+        const { text } = describeRunControlError(err, tRun)
+        toast.error(t('controlFailedTitle'), { description: text })
       } finally {
         setControllingRunId('')
       }
     },
-    [controllingRunId, t],
+    [controllingRunId, t, tRun],
   )
   /**
    * 在跑条目就地「补一句话」（2026-12-16）：run_talk 不再只藏在「任务运行」面板里
@@ -126,8 +130,8 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
       if (!message || controllingRunId) return
       setControllingRunId(runId)
       try {
-        const result = await controlMasterRun(runId, 'talk', { message }, t)
-        const text = describeRunControlResult(result, t)
+        const result = await controlMasterRun(runId, 'talk', { message }, tRun)
+        const text = describeRunControlResult(result, tRun)
         if (isPositiveRunOutcome(result)) {
           toast.success(text)
           setTalkRunId('')
@@ -137,12 +141,13 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
         }
         refreshMasterRunPulse()
       } catch (err) {
-        toast.error(t('talkFailedTitle'), { description: describeMasterError(err, t('retryLater')) })
+        const { text } = describeRunControlError(err, tRun)
+        toast.error(t('talkFailedTitle'), { description: text })
       } finally {
         setControllingRunId('')
       }
     },
-    [controllingRunId, talkText, t],
+    [controllingRunId, talkText, t, tRun],
   )
   const toggleTalk = React.useCallback(
     (runId: string) => {

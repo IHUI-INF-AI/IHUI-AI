@@ -20936,6 +20936,7 @@
     "earnings": "収益",
     "wallet": "ウォレット",
     "playground": "プレイグラウンド",
+    "developerRelaySubscriptions": "リレー購読",
     "dashboard": "ダッシュボード",
     "users": "ユーザー",
     "projects": "プロジェクト",
@@ -34267,6 +34268,13 @@
     "outcomeNeedsConfirmation": "前ラウンドに副作用があるため確認後に再開が必要です。",
     "outcomeResumeFailed": "再開に失敗しました。後でもう一度お試しください。",
     "outcomeDefault": "操作は反映されました。",
+    "errorPauseUnsupported": "チーム協作や再帰分割のタスクには一時停止できる区切りがありません。ひとこと補足して方向を調整するか、停止してから再実行してください。",
+    "errorAlreadyTerminal": "このタスクはすでに終了しているため、操作できません。",
+    "errorNotPaused": "今は一時停止状態ではないため、再開できません。",
+    "errorNotFound": "そのタスクが見つかりません。タスク番号を確認してください。",
+    "errorSessionMissing": "このタスクは実行中のセッションに関連付いていません。すでに終了した可能性があります。",
+    "errorIdRequired": "先にタスク番号を入力してください。",
+    "errorMessageRequired": "送信する前にひとこと入力してください。",
     "defaultMasterName": "スーパーバイザー"
   },
   "masterOrg": {
@@ -34448,7 +34456,17 @@
     "blockedHint": "確認待ちです。メインウィンドウで処理してください",
     "loading": "読み込み中…",
     "noDetails": "実行明細はまだありません",
-    "stepFallback": "実行"
+    "stepFallback": "実行",
+
+    "talk": "ひとこと補足",
+
+    "talkPlaceholder": "ひとこと補足（例：まずスタイルは触らず、API を繋いで）",
+
+    "talkSend": "送信",
+
+    "noticeTalk": "伝えました。次のラウンドで反映されます",
+
+    "pauseUnsupportedHint": "このタスクは一時停止できません。ひとこと補足して方向を調整できます"
   },
   "masterComposerExtra": {
     "filesMore": " ほか計 {count} ファイル",
@@ -34968,5 +34986,25 @@
     "aiFindLabel": "AI に探してもらう",
     "libraryFooterNote": "ここは索引であり、別のページ群ではありません。「メインページへ」で能力のメイン入口へ、「他に N ページ」で残りのページを展開できます。部門横断で共用される入口は一度だけ表示し、共用部門を明記します。全サイトのページは元の入口を保持します。見つからない場合は全社機能索引へ。",
     "goAllIndex": "全社機能インデックスで探し続ける"
+  },
+  "createdAgentsTransfer": {
+    "exportAll": "エクスポート",
+    "exportSelected": "選択をエクスポート（{count}）",
+    "exportHint": "JSON ファイルとして書き出し、別の端末やアカウントで読み込めます",
+    "exportDisabledHint": "エクスポートできる自作エージェントがありません",
+    "exported": "{count} 件のエージェントをエクスポートしました",
+    "exportFailed": "エクスポートに失敗しました",
+    "exportEmpty": "エクスポートできるエージェント設定を取得できませんでした",
+    "import": "インポート",
+    "importing": "インポート中…",
+    "importHint": "エージェントの JSON パックを選び、このアカウント名義で 1 件ずつ作成します",
+    "importedAll": "{count} 件のエージェントをインポートしました",
+    "importedPartial": "{succeeded} 件インポート、{failed} 件失敗",
+    "importFailed": "インポートに失敗しました",
+    "itemFailed": "インポートに失敗しました",
+    "errFormat": "有効なエージェントパックではありません",
+    "errVersion": "対応していないエージェントパックのバージョンです",
+    "errEmpty": "エージェントパックにエージェントがありません",
+    "errAgent": "エージェントパックの項目に無効なフィールドがあります"
   }
 }
