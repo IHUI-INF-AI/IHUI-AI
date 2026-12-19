@@ -621,11 +621,7 @@ export function ProfileScreen() {
   return (
     <View style={styles.profileRoot}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <BarHaloBlurTarget
-        targetRef={blurRef}
-        onReady={onBlurReady}
-        style={StyleSheet.absoluteFill}
-      >
+      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={StyleSheet.absoluteFill}>
         <ScrollView
           ref={profileScrollRef}
           style={styles.screenScroll}
@@ -724,7 +720,7 @@ export function ProfileScreen() {
                         {quickActions.map((action) => (
                           <PressScale
                             key={action.key}
-                            containerStyle={[styles.quickItem, largeText && styles.quickItemLarge]}
+                            style={[styles.quickItem, largeText && styles.quickItemLarge]}
                             haptic="light"
                             onPress={action.onPress}
                             accessibilityRole="button"
@@ -743,8 +739,7 @@ export function ProfileScreen() {
                           </PressScale>
                         ))}
                         <PressScale
-                          containerStyle={styles.quickAllRow}
-                          style={styles.quickAllInner}
+                          style={[styles.quickAllRow, styles.quickAllInner]}
                           haptic="light"
                           onPress={() => rootNav?.navigate('ProfileAllFunctions')}
                           accessibilityRole="button"
@@ -2341,6 +2336,8 @@ const styles = StyleSheet.create({
   quickItem: {
     // 2026-12-12 模拟器实拍修正:百分比 width 在 flexWrap 容器里会被内容宽度挤压,
     // 8 个入口原样挤成一行、每个文字只剩一个字宽。改用 flexBasis 固定四等分并禁止伸缩。
+    // 2026-12-19:单节点 PressScale 上布局与外观共用唯一 style,alignItems/gap 在此直接生效;
+    // 图标盒(64)与 4 字标签(约 100)都在同一居中容器内,不再出现图标贴左偏斜。
     flexBasis: '25%',
     flexGrow: 0,
     flexShrink: 0,
@@ -2349,7 +2346,8 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
   },
   quickItemLarge: {
-    width: '50%',
+    // 主轴尺寸由 flexBasis 决定;原来写 width:'50%' 会被 quickItem 的 flexBasis:'25%' 压住
+    flexBasis: '50%',
   },
   quickIcon: {
     width: rpx(64),
@@ -2377,10 +2375,8 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     backgroundColor: 'transparent',
   },
-  // 2026-12-12 修:「全部功能」的三枚子元素(宫格图标 / 文字 / 箭头)原先是竖排三层 ——
-  // quickAllRow 的 flexDirection:'row' 通过 containerStyle 落在了 PressScale 的外层
-  // Animated.View(那里只有一个子元素,row 不起作用),内层 Pressable 仍是默认 column。
-  // 横排与对齐必须落在 style(内层 Pressable)上才生效;容器侧只保留尺寸/背景/圆角/内边距。
+  // 2026-12-19:PressScale 收为单节点单 style 后,「全部功能」整行的尺寸/背景/圆角/内边距
+  // 与横排对齐都在同一个节点上生效,故与 quickAllRow 一并合入唯一的 style。
   quickAllInner: {
     flexDirection: 'row',
     alignItems: 'center',
