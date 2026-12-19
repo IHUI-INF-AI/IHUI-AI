@@ -35,7 +35,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, buttonForeground, cardSurface, Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, Input, Loading, Tappable } from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -236,13 +236,11 @@ export function AgentTeamsScreen({
                 onPress={() => setAddOpen((open) => !open)}
                 style={styles.ghostBtn}
               >
-                <Text style={styles.ghostBtnText}>
-                  {addOpen ? t('common.cancel') : t('agentTeamBoard.addMember')}
-                </Text>
+                {addOpen ? t('common.cancel') : t('agentTeamBoard.addMember')}
               </Button>
               <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
                 <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
+                {t('agentTeamBoard.refresh')}
               </Button>
             </View>
           </View>
@@ -308,16 +306,14 @@ export function AgentTeamsScreen({
                   onPress={onMarkAllRead}
                   style={[styles.ghostBtn, readingAll && styles.btnDisabled]}
                 >
-                  <Text style={styles.ghostBtnText}>
-                    {readingAll
-                      ? t('agentTeamBoard.markingAll')
-                      : `${t('agentTeamBoard.markAllRead')} (${unreadOwnCount})`}
-                  </Text>
+                  {readingAll
+                    ? t('agentTeamBoard.markingAll')
+                    : `${t('agentTeamBoard.markAllRead')} (${unreadOwnCount})`}
                 </Button>
               ) : null}
               <Button variant="outline" size="sm" onPress={onRefreshInbox} style={styles.ghostBtn}>
                 <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
+                {t('agentTeamBoard.refresh')}
               </Button>
             </View>
           </View>
@@ -392,17 +388,14 @@ export function AgentTeamsScreen({
                     disabled={dispatching || discussing || !dispatchText.trim()}
                     onPress={submitDispatch}
                     style={[
-                      styles.primaryBtn,
                       styles.actionBtn,
                       (dispatching || discussing || !dispatchText.trim()) && styles.btnDisabled,
                     ]}
                   >
                     <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
-                    <Text style={styles.primaryBtnText}>
-                      {dispatching
-                        ? t('agentTeamBoard.dispatching')
-                        : t('agentTeamBoard.dispatchAction')}
-                    </Text>
+                    {dispatching
+                      ? t('agentTeamBoard.dispatching')
+                      : t('agentTeamBoard.dispatchAction')}
                   </Button>
                   {dispatchTargets.length >= 2 ? (
                     <Button
@@ -415,11 +408,9 @@ export function AgentTeamsScreen({
                       ]}
                     >
                       <Users size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
-                      <Text style={styles.ghostBtnText}>
-                        {discussing
-                          ? t('agentTeamBoard.discussing')
-                          : t('agentTeamBoard.discussAction')}
-                      </Text>
+                      {discussing
+                        ? t('agentTeamBoard.discussing')
+                        : t('agentTeamBoard.discussAction')}
                     </Button>
                   ) : null}
                 </View>
@@ -431,14 +422,12 @@ export function AgentTeamsScreen({
           </View>
 
           <Button
-            variant="outline"
+            variant="destructive-outline"
             disabled={dissolving}
             onPress={onDissolve}
             style={[styles.dangerBtn, dissolving && styles.btnDisabled]}
           >
-            <Text style={styles.dangerBtnText}>
-              {dissolving ? t('agentTeamBoard.dissolving') : t('agentTeamBoard.dissolve')}
-            </Text>
+            {dissolving ? t('agentTeamBoard.dissolving') : t('agentTeamBoard.dissolve')}
           </Button>
         </ScrollView>
       ) : (
@@ -463,11 +452,9 @@ export function AgentTeamsScreen({
               variant="default"
               disabled={creating || !createName.trim()}
               onPress={submitCreate}
-              style={[styles.primaryBtn, (creating || !createName.trim()) && styles.btnDisabled]}
+              style={[(creating || !createName.trim()) && styles.btnDisabled]}
             >
-              <Text style={styles.primaryBtnText}>
-                {creating ? t('agentTeamBoard.creating') : t('agentTeamBoard.create')}
-              </Text>
+              {creating ? t('agentTeamBoard.creating') : t('agentTeamBoard.create')}
             </Button>
           </View>
 
@@ -492,11 +479,11 @@ export function AgentTeamsScreen({
                   variant="default"
                   size="sm"
                   onPress={onCoordinateMaster}
-                  style={[styles.primaryBtn, styles.coordinateBtn]}
+                  style={styles.coordinateBtn}
                   testID="agent-teams-coordinate"
                 >
                   <Sparkles size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
-                  <Text style={styles.primaryBtnText}>{t('agentTeamBoard.coordinateMaster')}</Text>
+                  {t('agentTeamBoard.coordinateMaster')}
                 </Button>
               ) : null}
             </View>
@@ -539,7 +526,7 @@ export function AgentTeamsScreen({
 
           <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
             <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-            <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
+            {t('agentTeamBoard.refresh')}
           </Button>
         </ScrollView>
       )}
@@ -611,15 +598,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-    },
-    ghostBtnText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.medium,
     },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chip: {
@@ -703,22 +681,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: { flex: 1 },
-    primaryBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.md,
-      // 共享屏在 Web 上经 react-native-web 承载时，Tailwind 类名不落到 DOM，
-      // 主按钮底色必须显式给 token，否则白字落在白卡上会“消失”（2026-12-19 实测）。
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    primaryBtnText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: buttonForeground(tk, 'primary'),
-    },
     btnDisabled: { opacity: 0.5 },
     overviewCard: {
       ...cardSurface(tk),
@@ -782,15 +744,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-    },
-    dangerBtnText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
   })
 }

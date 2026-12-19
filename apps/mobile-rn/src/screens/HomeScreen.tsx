@@ -602,10 +602,10 @@ function NavShareImageButton({ onPress, a11yLabel }: { onPress: () => void; a11y
     return () => loop.stop()
   }, [bob])
   return (
-    <Tappable
+    <Button
+      variant="ghost"
       onPress={onPress}
       hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-      accessibilityRole="button"
       accessibilityLabel={a11yLabel}
       style={navShareStyles.btn}
     >
@@ -618,7 +618,7 @@ function NavShareImageButton({ onPress, a11yLabel }: { onPress: () => void; a11y
         }}
         resizeMode="contain"
       />
-    </Tappable>
+    </Button>
   )
 }
 
@@ -1657,8 +1657,8 @@ export function HomeScreen() {
           contentContainerStyle={[
             shellStyles.scrollContent,
             // 顶栏改为 overlay 壳:共享 HomeScreen 首块已消费 pagePadTop,这里只让出顶栏壳高,
- // 标题栏下沿到首块容器统一为 rnSpacingFor.pagePadTop
- { paddingTop: NAV_CHROME_BAR_HEIGHT },
+            // 标题栏下沿到首块容器统一为 rnSpacingFor.pagePadTop
+            { paddingTop: NAV_CHROME_BAR_HEIGHT },
             // 底部停靠区让位:内容可滚到输入区/胶囊底下若隐若现(2026-10-16)
             { paddingBottom: dockHeight + rnSpacing.lg },
           ]}

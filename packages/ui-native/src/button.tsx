@@ -15,14 +15,20 @@ import {
   cn,
   rnControlHeight,
   rnCssLight,
+  rnDarkTokens,
+  rnLightTokens,
+  rnRadius,
+  rnSpacing,
   rnTokens,
   SHARED_BUTTON_BASE_CLASS,
   SHARED_BUTTON_SIZE_CLASSES,
   SHARED_BUTTON_VARIANT_CLASSES,
   type ButtonBaseProps,
+  type RnThemeTokens,
 } from '@ihui/design-tokens'
 
 import { registerUiField, type UiFieldHandle } from './field-host'
+import { useAppColorScheme } from './color-scheme'
 
 // 共享 variant/size 档位唯一源:@ihui/design-tokens 的 button-variants.ts(ui-react 同源)。
 // 2026-10-10 机主拍板「统一网页端和手机端按钮样式」:底与字色此前是"RN 显式写、web 靠继承",
@@ -207,6 +213,129 @@ const BUTTON_VARIANT_LABEL_STYLE: Partial<Record<string, TextStyle>> = {
   'overlay-soft': { color: rnCssLight.white98 },
 }
 
+type ButtonThemeVariantStyle = { container?: ViewStyle; label?: TextStyle }
+
+/**
+ * 共享 Button 核心档的内联主题样式兜底。
+ *
+ * Web 端经 react-native-web 承载共享屏时，NativeWind 工具类不会落到 DOM，
+ * 仅靠 className 的底色/字色会丢失（2026-12-19 实测主按钮白字落白卡「消失」）。
+ * 这里按与 SHARED_BUTTON_VARIANT_CLASSES/BUTTON_LABEL_TONE 同一档位给内联 token，
+ * RN 端 NativeWind 仍以同名原子类为准（值与基座一致），不再由各页面手写 Button 视觉覆盖。
+ */
+function themeButtonVariantStyle(variant: string, tk: RnThemeTokens): ButtonThemeVariantStyle {
+  switch (variant) {
+    case 'default':
+      return {
+        container: { backgroundColor: tk.brand.cta },
+        label: { color: tk.brand.ctaForeground },
+      }
+    case 'destructive':
+      return {
+        container: { backgroundColor: tk.danger.DEFAULT },
+        label: { color: tk.surface.light },
+      }
+    case 'secondary':
+      return {
+        container: {
+          backgroundColor: tk.surface.card,
+          borderWidth: STROKE_WIDTH.base,
+          borderColor: tk.line.container,
+        },
+        label: { color: tk.text.primary },
+      }
+    case 'tertiary':
+      return {
+        container: { backgroundColor: tk.surface.muted },
+        label: { color: tk.text.primary },
+      }
+    case 'outline':
+      return {
+        container: {
+          backgroundColor: tk.surface.bg,
+          borderWidth: STROKE_WIDTH.base,
+          borderColor: tk.line.container,
+        },
+        label: { color: tk.text.primary },
+      }
+    case 'ghost':
+      return {
+        container: { backgroundColor: 'transparent' },
+        label: { color: tk.text.primary },
+      }
+    case 'destructive-outline':
+      return {
+        container: {
+          backgroundColor: 'transparent',
+          borderWidth: STROKE_WIDTH.base,
+          borderColor: tk.line.danger,
+        },
+        label: { color: tk.danger.DEFAULT },
+      }
+    case 'destructive-soft':
+      return {
+        container: {
+          backgroundColor: tk.danger.light,
+          borderWidth: STROKE_WIDTH.base,
+          borderColor: tk.line.danger,
+        },
+        label: { color: tk.danger.DEFAULT },
+      }
+    case 'brand-outline':
+      return {
+        container: {
+          backgroundColor: tk.surface.card,
+          borderWidth: STROKE_WIDTH.base,
+          borderColor: tk.line.selected,
+        },
+        label: { color: tk.text.primary },
+      }
+    case 'success':
+      return {
+        container: { backgroundColor: tk.success.DEFAULT },
+        label: { color: tk.surface.light },
+      }
+    case 'success-soft':
+      return {
+        container: { backgroundColor: tk.success.light },
+        label: { color: tk.success.deepText },
+      }
+    case 'success-outline':
+      return {
+        container: { backgroundColor: 'transparent' },
+        label: { color: tk.success.DEFAULT },
+      }
+    case 'warning':
+      return {
+        container: { backgroundColor: tk.warning.DEFAULT },
+        label: { color: tk.warning.onAmber },
+      }
+    case 'warning-soft':
+      return {
+        container: { backgroundColor: tk.warning.light },
+        label: { color: tk.warning.amberText },
+      }
+    case 'inverse':
+      return {
+        container: { backgroundColor: tk.brand.ctaForeground },
+        label: { color: tk.brand.cta },
+      }
+    case 'icon-muted':
+      return { container: { backgroundColor: 'transparent' } }
+    default:
+      return {}
+  }
+}
+
+const BUTTON_PADDING_X: Record<string, number> = {
+  mini: rnSpacing.sm,
+  sm: rnSpacing.md,
+  regular: rnSpacing.lg,
+  lg: rnSpacing['3xl'],
+  md: rnSpacing.lg,
+  touch: rnSpacing.lg,
+}
+
 /** 尺寸档到控件高度真相源 rnControlHeight 的映射；minHeight 兜底 h-auto/自定义高度覆盖时仍守住统一档位。 */
 const BUTTON_MIN_HEIGHT: Record<string, number> = {
   mini: rnControlHeight.mini,
@@ -264,13 +393,17 @@ function flattenButtonStyle(style: unknown): Record<string, unknown> {
   return typeof style === 'object' ? (style as Record<string, unknown>) : {}
 }
 
-function renderButtonLabel(children: ReactNode, variant: string): ReactNode {
+function renderButtonLabel(
+  children: ReactNode,
+  variant: string,
+  labelStyle?: TextStyle,
+): ReactNode {
   const tone = BUTTON_LABEL_TONE[variant] ?? BUTTON_LABEL_TONE.outline
   const labelClass = cn('text-sm font-medium leading-none', tone)
-  const labelStyle = BUTTON_VARIANT_LABEL_STYLE[variant]
+  const resolvedLabelStyle = labelStyle ?? BUTTON_VARIANT_LABEL_STYLE[variant]
   if (labelIsRawText(children)) {
     return (
-      <Text className={labelClass} style={labelStyle}>
+      <Text className={labelClass} style={resolvedLabelStyle}>
         {children}
       </Text>
     )
@@ -278,7 +411,7 @@ function renderButtonLabel(children: ReactNode, variant: string): ReactNode {
   return Children.map(children, (child) => {
     if (isRawText(child)) {
       return (
-        <Text className={labelClass} style={labelStyle}>
+        <Text className={labelClass} style={resolvedLabelStyle}>
           {child}
         </Text>
       )
@@ -338,9 +471,30 @@ export function Button({
   const flatStyle = flattenButtonStyle(style)
   const ownHeight = 'height' in flatStyle || 'minHeight' in flatStyle
   const minHeight = BUTTON_MIN_HEIGHT[size ?? 'md']
+  const paddingHorizontal = BUTTON_PADDING_X[size ?? 'md']
   // 图标档的高度由 h-*/w-* 尺寸类直接给,不落 minHeight(免与固定方形盒互相撑高)。
-  const baseStyle = ownHeight || minHeight == null ? {} : { minHeight }
-  const variantStyle = BUTTON_VARIANT_STYLE[variant ?? 'default']
+  const baseStyle: ViewStyle = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rnRadius.md,
+    ...(paddingHorizontal == null ? {} : { paddingHorizontal }),
+    ...(ownHeight || minHeight == null ? {} : { minHeight }),
+  }
+  const scheme = useAppColorScheme()
+  const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
+  const variantKey = variant ?? 'default'
+  const themedStyle = themeButtonVariantStyle(variantKey, tk)
+  const fixedVariantStyle = BUTTON_VARIANT_STYLE[variantKey]
+  const variantStyle =
+    themedStyle.container || fixedVariantStyle
+      ? { ...themedStyle.container, ...fixedVariantStyle }
+      : undefined
+  const staticLabelStyle = BUTTON_VARIANT_LABEL_STYLE[variantKey]
+  const labelStyle =
+    themedStyle.label || staticLabelStyle
+      ? { ...themedStyle.label, ...staticLabelStyle }
+      : undefined
   const resolvedStyle =
     typeof style === 'function'
       ? (state: PressableStateCallbackType) => [baseStyle, variantStyle, style(state)]
@@ -375,7 +529,7 @@ export function Button({
       {loading ? (
         <Loading size={ICON_SIZES.xl} />
       ) : (
-        renderButtonLabel(children, variant ?? 'default')
+        renderButtonLabel(children, variantKey, labelStyle)
       )}
     </Pressable>
   )
