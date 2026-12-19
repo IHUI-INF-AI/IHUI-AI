@@ -24,6 +24,7 @@ import {
   rnRadius,
 } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -173,11 +174,7 @@ export function TokenValueScreen({
                 style={styles.tabRow}
               />
             </View>
-            {error ? (
-              <View style={{ paddingBottom: rnSpacing.xs }}>
-                <Text style={styles.errorText}>{error}</Text>
-              </View>
-            ) : null}
+            <ErrorToast message={error} />
           </View>
         }
         contentContainerStyle={{
@@ -338,7 +335,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.md,
     },
-    errorText: { color: tk.brandAccent.deep, fontSize: rnType.body.size },
     footerText: {
       paddingVertical: rnSpacing.md,
       textAlign: 'center',

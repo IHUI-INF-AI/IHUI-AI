@@ -23,6 +23,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { cardSurface, Button, buttonForeground, Loading, Refreshable } from '@ihui/ui-native'
@@ -133,7 +134,7 @@ export function TeamsScreen({
       {createOpen ? (
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>{t('teamsPage.createTeamDesc')}</Text>
-          {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
+          <FieldError message={formError ?? ''} colorScheme={colorScheme} />
           <Text style={styles.fieldLabel}>{t('teamsPage.name')}</Text>
           <TextField
             colorScheme={colorScheme}
@@ -334,11 +335,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     btnDisabled: { opacity: 0.6 },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     center: {
       alignItems: 'center',
       paddingVertical: rnSpacing['3xl'],

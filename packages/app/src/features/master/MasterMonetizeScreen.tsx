@@ -11,7 +11,6 @@
  * 对外动作不代按：上架、发送、收款都由用户自己在页面确认。
  * 所有纯逻辑（话术/折算/检查清单/预填映射）都在 `@ihui/shared/master`，Web 与 RN 共用一份。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import {
@@ -47,7 +46,9 @@ import {
   type MasterLedger,
 } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
+import { ErrorToast } from '../../components/ErrorToast'
 import { BrandHero } from '../../components/BrandHero'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
@@ -281,15 +282,12 @@ export function MasterMonetizeScreen({
       onBack={onBack}
       actions={
         onRefresh ? (
-          <Button
-            variant="icon-muted"
-            size="icon-lg"
+          <HeaderIconButton
+            icon={RefreshCw}
             onPress={handleRefresh}
             accessibilityLabel="重新读产物与上架记录"
-            hitSlop={8}
-          >
-            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
-          </Button>
+            colorScheme={colorScheme}
+          />
         ) : undefined
       }
     >
@@ -442,7 +440,7 @@ export function MasterMonetizeScreen({
                 <Text style={styles.subNote}>这次没生成出草案，稍后再试一次。</Text>
               ) : null}
               {draftState.status === 'error' ? (
-                <Text style={styles.errorText}>生成上架草案没成功，稍后再试一次。</Text>
+                <ErrorToast message="生成上架草案没成功，稍后再试一次。" />
               ) : null}
               {draftState.status === 'ok' ? (
                 <View style={styles.section}>
@@ -636,9 +634,7 @@ export function MasterMonetizeScreen({
             </View>
             {metricMsg ? <Text style={styles.subNote}>{metricMsg}</Text> : null}
             {metrics.status === 'error' ? (
-              <Text style={styles.errorText}>
-                上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。
-              </Text>
+              <ErrorToast message="上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。" />
             ) : null}
             {metrics.status === 'ok' ? (
               <View style={styles.mutedBox}>

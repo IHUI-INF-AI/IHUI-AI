@@ -204,7 +204,7 @@ export function LiveHostScreen({
           {productsLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : null}
-          {productsError ? <Text style={styles.productError}>{productsError}</Text> : null}
+          <ErrorToast message={productsError} />
           {products.length === 0 ? (
             <Text style={styles.productHint} numberOfLines={2}>
               {t('liveHost.productEmpty')}
@@ -336,12 +336,6 @@ function createStyles(tk: AppThemeTokens) {
     productHint: {
       fontSize: rnType.body.size,
       color: tk.text.medium,
-      paddingVertical: rnSpacing.sm,
-      textAlign: 'center',
-    },
-    productError: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
       paddingVertical: rnSpacing.sm,
       textAlign: 'center',
     },

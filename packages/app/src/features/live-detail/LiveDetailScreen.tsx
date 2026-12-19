@@ -7,6 +7,7 @@ import { FlatList, StyleSheet, Text, View, Platform } from 'react-native'
 import { TextField } from '../../components/TextField'
 import { Play, Check } from 'lucide-react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   LiveDetailChatStatus,
@@ -240,7 +241,7 @@ export function LiveDetailScreen({
             )}
           />
         </View>
-        {chatError ? <Text style={styles.chatErrorText}>{chatError}</Text> : null}
+        <ErrorToast message={chatError} />
       </View>
 
       <View style={hideChat ? styles.hidden : styles.inputRow}>
@@ -404,11 +405,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-    },
-    chatErrorText: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.badge.size,
-      color: tk.danger.deepText,
     },
     inputRow: {
       flexDirection: 'row',

@@ -12,7 +12,6 @@
  * 口径同 Web：读不到就报读不到，不拿空列表冒充「一条都没有」；
  * 写操作失败原样显示上游给的原因，不把「配额满」翻译成同一句「失败了」。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
@@ -21,9 +20,12 @@ import { Button, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
 import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { getTokens } from '../../theme/tokens'
 import { createScheduleStyles } from './master-schedule-styles'
 import {
@@ -108,6 +110,7 @@ export function MasterScheduleScreen({
   const [focusedField, setFocusedField] = useState('')
   const [busy, setBusy] = useState('')
   const [formError, setFormError] = useState('')
+  const [formToastError, setFormToastError] = useState('')
   const [notice, setNotice] = useState('')
   const [runningId, setRunningId] = useState('')
   const [togglingId, setTogglingId] = useState('')
@@ -142,6 +145,7 @@ export function MasterScheduleScreen({
     setDraft(emptyScheduleDraft())
     setEditing(null)
     setFormError('')
+    setFormToastError('')
     setNotice('')
     setComposing(true)
   }
@@ -150,6 +154,7 @@ export function MasterScheduleScreen({
     setDraft(scheduleDraftOf(item))
     setEditing(item)
     setFormError('')
+    setFormToastError('')
     setNotice('')
     setComposing(true)
   }
@@ -159,10 +164,12 @@ export function MasterScheduleScreen({
     setComposing(false)
     setEditing(null)
     setFormError('')
+    setFormToastError('')
   }
 
   const submitForm = async () => {
     if (busy) return
+    setFormToastError('')
     const built = buildSchedulePayload(draft, editing)
     if (!built.ok) {
       setFormError(built.error)
@@ -174,15 +181,16 @@ export function MasterScheduleScreen({
         : null
       : onCreate
     if (!handler) {
-      setFormError('这个入口还没接上保存能力')
+      setFormToastError('这个入口还没接上保存能力')
       return
     }
     setBusy('form')
     setFormError('')
+    setFormToastError('')
     try {
       const res = await handler(built.payload)
       if (!res.ok) {
-        setFormError(res.error || '没存成，稍后再试')
+        setFormToastError(res.error || '没存成，稍后再试')
         return
       }
       const targetAgent = draft.agent.trim()
@@ -198,7 +206,7 @@ export function MasterScheduleScreen({
       setComposing(false)
       setEditing(null)
     } catch {
-      setFormError('网络断了，稍后再试')
+      setFormToastError('网络断了，稍后再试')
     } finally {
       setBusy('')
     }
@@ -457,12 +465,8 @@ export function MasterScheduleScreen({
           这条是多智能体工作流：这里只改文案与时间，执行编排保持原样。
         </Text>
       ) : null}
-      {formError ? (
-        /* error-presentation-exempt: 任务排期表单字段校验错误，按三分类约定留在提交按钮上方 */
-        <Text style={styles.errorText} accessibilityRole="alert">
-          {formError}
-        </Text>
-      ) : null}
+      {formError ? <FieldError message={formError} colorScheme={colorScheme} /> : null}
+      <ErrorToast message={formToastError} />
       <View style={styles.formActions}>
         <Button
           variant="secondary"
@@ -508,15 +512,12 @@ export function MasterScheduleScreen({
             testID="master-schedule-filter"
           />
           {onRefresh ? (
-            <Button
-              variant="icon-muted"
-              size="icon-lg"
+            <HeaderIconButton
+              icon={RefreshCw}
               onPress={() => void onRefresh()}
               accessibilityLabel="刷新定时任务"
-              hitSlop={8}
-            >
-              <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
-            </Button>
+              colorScheme={colorScheme}
+            />
           ) : null}
         </View>
       }
@@ -598,7 +599,7 @@ export function MasterScheduleScreen({
                   ) : null}
                 </View>
                 {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
-                {error && items.length > 0 ? <Text style={styles.errorText}>{error}</Text> : null}
+                {error && items.length > 0 ? <ErrorToast message={error} /> : null}
                 {visible.length === 0 ? (
                   <Text style={styles.meta}>这个筛选下暂时没有任务。</Text>
                 ) : (
@@ -644,6 +645,7 @@ export function MasterScheduleScreen({
                           </Text>
                         ) : null}
                         {item.lastError ? (
+                          /* error-presentation-exempt: 定时任务上一次运行失败的上游原因，属于任务业务状态明细，不是页面错误条 */
                           <Text style={styles.errorText}>{item.lastError}</Text>
                         ) : null}
                         {item.lastResult || item.lastError ? (

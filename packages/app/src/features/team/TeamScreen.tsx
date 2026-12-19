@@ -303,6 +303,7 @@ export function TeamScreen({
               t={t}
               styles={styles}
               iconColor={tk.text.secondary}
+              colorScheme={colorScheme}
               tree={tree}
               treeLoading={treeLoading}
               treeFailed={treeFailed}
@@ -448,6 +449,7 @@ interface TeamTreeSectionProps {
   styles: TeamScreenStyles
   /** 展开箭头图标颜色(取主题 token,禁止用 ▾/▸ 字符图标) */
   iconColor: string
+  colorScheme: 'light' | 'dark'
   tree?: TeamTreeNode[]
   treeLoading?: boolean
   treeFailed?: boolean
@@ -461,6 +463,7 @@ function TeamTreeSection({
   t,
   styles,
   iconColor,
+  colorScheme,
   tree,
   treeLoading,
   treeFailed,
@@ -492,14 +495,13 @@ function TeamTreeSection({
       {treeLoading ? (
         <Loading size={ICON_SIZES.xl} color={styles.treeMeta.color} />
       ) : treeFailed ? (
-        <View style={styles.treeStateRow}>
-          <Text style={styles.treeError}>{t('distribution.treeLoadFailed')}</Text>
-          {onRetryTree ? (
-            <Button variant="success-soft" size="sm" onPress={onRetryTree}>
-              <Text style={styles.treeRetryText}>{t('distribution.treeRetry')}</Text>
-            </Button>
-          ) : null}
-        </View>
+        <ErrorState
+          message={t('distribution.treeLoadFailed')}
+          onRetry={onRetryTree}
+          retryLabel={t('distribution.treeRetry')}
+          colorScheme={colorScheme}
+          dense
+        />
       ) : nodes.length === 0 ? (
         <Text style={styles.treeEmpty}>{t('distributionTeamDetailPage.noSubordinates')}</Text>
       ) : (
@@ -816,22 +818,10 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    treeStateRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     treeEmpty: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
-    },
-    treeError: {
-      flex: 1,
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.deepText,
-    },
-    treeRetryText: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.success.deepText,
     },
     treeRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.xs },
     treeArrow: { width: 20, alignItems: 'center' },

@@ -38,6 +38,7 @@ import {
   ShieldCheck,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { ErrorState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
@@ -207,14 +208,8 @@ export function ModelRecordScreen({
       header={
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <View style={styles.headerText}>
-            <Text style={styles.title} numberOfLines={1}>
-              {title ?? t('modelRecord.title')}
-            </Text>
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {subtitle ?? t('modelRecord.desc')}
-            </Text>
-          </View>
+          <Text numberOfLines={1}>{title ?? t('modelRecord.title')}</Text>
+          <Text numberOfLines={1}>{subtitle ?? t('modelRecord.desc')}</Text>
         </PageShell.Header>
       }
     >
@@ -299,9 +294,7 @@ export function ModelRecordScreen({
             <Text style={styles.stateText}>{t('modelRecord.loading')}</Text>
           </View>
         ) : error ? (
-          <View style={styles.stateBox}>
-            <Text style={styles.stateError}>{error}</Text>
-          </View>
+          <ErrorState message={error} colorScheme={colorScheme} dense />
         ) : result.items.length === 0 ? (
           <View style={styles.stateBox}>
             <Text style={styles.stateText}>{t('modelRecord.empty')}</Text>
@@ -647,12 +640,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
-    },
-    stateError: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      textAlign: 'center',
     },
     listBody: { gap: rnSpacing.md },
     // 记录卡片

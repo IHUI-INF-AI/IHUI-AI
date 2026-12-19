@@ -19,7 +19,6 @@
  *
  * 响应式:用 `useWindowDimensions` 决定卡片列数(≥1024 两列),不写平台分支。
  */
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { ProviderHealthStatus } from '@ihui/types'
 import { toProviderHealthStatus } from '@ihui/api-client/endpoints/llm-settings-types-v2'
@@ -53,6 +52,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import {
@@ -315,18 +315,12 @@ export function LlmSettingsScreen({
               />
             ) : null}
             {wizardProviders.length > 0 ? (
-              // 2026-12-17 顶栏按钮统一纯图标(李总真机定规):去 byok 文字,改由 accessibilityLabel 朗读
-              <Button
-                variant="default"
-                size="regular"
+              <HeaderIconButton
+                icon={MagicIcon}
                 onPress={onWizardOpen}
-                style={styles.fab}
-                pressedStyle={styles.btnPressed}
-                accessibilityRole="button"
                 accessibilityLabel={t('byok.fab')}
-              >
-                <MagicIcon size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} />
-              </Button>
+                colorScheme={colorScheme}
+              />
             ) : null}
           </View>
         </PageShell.Header>
@@ -459,6 +453,7 @@ export function LlmSettingsScreen({
                     ) : null}
 
                     {p.lastTestStatus === 'failed' && p.lastTestError ? (
+                      /* error-presentation-exempt: 模型供应商上次连通性测试失败的上游原始报错，属于配置项业务状态明细 */
                       <Text style={styles.errLine} numberOfLines={3}>
                         {p.lastTestError}
                       </Text>
@@ -898,14 +893,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     title: { ...rnType.heading, color: tk.text.primary, flex: 1 },
-    // 2026-12-17 顶栏纯图标按钮:36×36 方形盒(regular 高度)+ 24dp 图标
-    fab: {
-      width: rnControlHeight.regular,
-      height: rnControlHeight.regular,
-      paddingHorizontal: 0,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -916,7 +903,7 @@ function createStyles(tk: AppThemeTokens) {
     emptyWrap: { gap: rnSpacing.md },
     emptyExtra: { gap: rnSpacing.sm },
 
-    headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -988,6 +975,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaOk: { color: tk.success.deepText },
     metaBad: { color: tk.danger.deepText },
+    /* error-presentation-exempt: 模型供应商连通性测试失败明细样式，不是页面错误提示条 */
     errLine: {
       fontSize: rnType.label.size,
       color: tk.danger.deepText,

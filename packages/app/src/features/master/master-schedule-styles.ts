@@ -139,6 +139,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
+    /* error-presentation-exempt: 定时任务运行失败业务状态明细专用文字样式，不是全局错误提示条 */
     errorText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,

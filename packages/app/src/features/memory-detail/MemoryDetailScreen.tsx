@@ -20,6 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { TextField } from '../../components/TextField'
 
 import { badgeBox, cardSurface, Button, badgeTextStyle } from '@ihui/ui-native'
@@ -203,7 +204,7 @@ export function MemoryDetailScreen({
             </Text>
           </View>
 
-          {actionErr ? <Text style={styles.errorText}>{actionErr}</Text> : null}
+          <ErrorToast message={actionErr} />
 
           <View style={styles.actionRow}>
             {editing ? (
@@ -329,11 +330,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
-    },
-    errorText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.deepText,
     },
     actionRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     primaryBtn: {

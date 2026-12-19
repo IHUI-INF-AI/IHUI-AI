@@ -9,6 +9,7 @@ import { createTeam, getTeams } from '@ihui/api-client'
 import { formatDateOnly } from '@ihui/shared/utils/date-utils'
 import {
   TeamsScreen as SharedTeamsScreen,
+  ErrorToast,
   type TeamCardItem,
   type TeamCreateForm,
 } from '@ihui/rn-app'
@@ -42,6 +43,7 @@ export function TeamsScreen() {
   const [createOpen, setCreateOpen] = useState(false)
   const [form, setForm] = useState<TeamCreateForm>(EMPTY_FORM)
   const [formError, setFormError] = useState<string | null>(null)
+  const [formToastError, setFormToastError] = useState('')
   const [creating, setCreating] = useState(false)
 
   const load = useCallback(
@@ -81,6 +83,7 @@ export function TeamsScreen() {
 
   const handleCreate = useCallback(async () => {
     setFormError(null)
+    setFormToastError('')
     if (!form.name.trim()) {
       setFormError(t('teamsPage.nameRequired'))
       return
@@ -97,38 +100,41 @@ export function TeamsScreen() {
         description: form.description.trim() || undefined,
       })
       if (!res.success) {
-        setFormError(res.error || t('teamsPage.createFailed'))
+        setFormToastError(res.error || t('teamsPage.createFailed'))
         return
       }
       setCreateOpen(false)
       setForm(EMPTY_FORM)
       void load()
     } catch {
-      setFormError(t('teamsPage.createFailed'))
+      setFormToastError(t('teamsPage.createFailed'))
     } finally {
       setCreating(false)
     }
   }, [form, load, t])
 
   return (
-    <SharedTeamsScreen
-      t={t}
-      colorScheme={resolvedTheme}
-      onBack={() => navigation.goBack()}
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
-      teams={teams}
-      onRefresh={() => void load(true)}
-      onEnterTeam={(teamId) => navigation.navigate('TeamWorkspace', { teamId })}
-      createOpen={createOpen}
-      onCreateOpenChange={setCreateOpen}
-      form={form}
-      onFormChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
-      formError={formError}
-      creating={creating}
-      onCreate={() => void handleCreate()}
-    />
+    <>
+      <ErrorToast message={formToastError} />
+      <SharedTeamsScreen
+        t={t}
+        colorScheme={resolvedTheme}
+        onBack={() => navigation.goBack()}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        teams={teams}
+        onRefresh={() => void load(true)}
+        onEnterTeam={(teamId) => navigation.navigate('TeamWorkspace', { teamId })}
+        createOpen={createOpen}
+        onCreateOpenChange={setCreateOpen}
+        form={form}
+        onFormChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+        formError={formError}
+        creating={creating}
+        onCreate={() => void handleCreate()}
+      />
+    </>
   )
 }
 
