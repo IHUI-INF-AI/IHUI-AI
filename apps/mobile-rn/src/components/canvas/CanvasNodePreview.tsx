@@ -50,7 +50,7 @@ export function CanvasNodePreview({
     type.startsWith('ai-panel:') ? type.slice('ai-panel:'.length) : '',
   )
   return (
-    <View style={[styles.box, { backgroundColor: tk.surface.muted }]}>
+    <View style={[styles.previewStage, { backgroundColor: tk.surface.muted }]}>
       {kind === 'chat' ? (
         <View style={[styles.chatPanel, { backgroundColor: tk.surface.card }]}>
           <View style={styles.chatRow}>
@@ -266,10 +266,10 @@ export function CanvasNodePreview({
             <PreviewRow tk={tk} toneHex={toneHex} checked={false} />
           </View>
           <View style={styles.stepsProgress}>
-            <View style={[styles.stepsBar, { backgroundColor: tk.surface.muted }]}>
+            <View style={[styles.stepsBar, { backgroundColor: tk.surface.card }]}>
               <View style={[styles.stepsBarFill, { width: '64%', backgroundColor: toneHex }]} />
             </View>
-            <View style={[styles.stepsBarTail, { backgroundColor: tk.surface.muted }]} />
+            <View style={[styles.stepsBarTail, { backgroundColor: tk.surface.card }]} />
           </View>
         </View>
       ) : (
@@ -284,7 +284,7 @@ export function CanvasNodePreview({
 }
 
 const styles = StyleSheet.create({
-  box: {
+  previewStage: {
     flex: 1,
     minHeight: 72,
     borderRadius: rnRadiusFor.control,
