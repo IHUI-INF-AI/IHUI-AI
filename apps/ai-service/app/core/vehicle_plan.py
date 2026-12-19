@@ -380,8 +380,12 @@ _TIRE_CONTEXT_RE: Final = re.compile(r"\b(?:tire|tyre)s?\b|轮胎|胎压", re.IG
 # “guide me to the closest tire shop” 只是请指路,真值并不写导航状态
 # (BFCL base_64 实测被旧关键词 "guide me" 误补成 set_navigation 判状态不符)。
 _TIRE_NAV_INTENT_RE: Final = re.compile(
-    r"\b(?:set\s+(?:the\s+)?navigation|start\s+navigation|navigate\b|navigation\b|"
-    r"direct\s+me\s+to|detour\s+to|gps\b)\b",
+    r"\b(?:set\s+(?:up\s+)?(?:(?:the|our|my|your)\s+)?(?:navigation|gps)\b|"
+    r"start\s+navigation\b|navigate\b|navigation\b|"
+    r"chart\s+a\s+course\b|provide\s+me\s+with\s+directions\b|"
+    r"direct\s+me\s+to|detour\s+to|gps\b|"
+    r"(?:proceed|head|go|drive)\b[^.\n]{0,20}\bto\s+"
+    r"(?:the\s+)?(?:closest|nearest)\b)",
     re.IGNORECASE,
 )
 
