@@ -5,12 +5,13 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ScrollText } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { useEffect, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
+import { MasterOperationLogDialog } from '@/components/master/MasterOperationLogDialog'
 import {
   MASTER_MORE_GROUPS,
   MASTER_PINNED_KEYS,
@@ -62,6 +63,7 @@ export default function MobileMasterPage() {
   const sickCount = health.unavailable ? null : health.counts.critical
   const sickBadge = sickCount !== null && sickCount > 0 ? sickCount : null
   const [moreOpen, setMoreOpen] = useState(false)
+  const [auditOpen, setAuditOpen] = useState(false)
   const moreRef = useRef<HTMLDivElement | null>(null)
   const moreMenuRef = useRef<HTMLDivElement | null>(null)
   const moreButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -226,6 +228,22 @@ export default function MobileMasterPage() {
                     })}
                   </div>
                 ))}
+                <div role="group" aria-label="总控" className="pt-1">
+                  <p className="px-2 pb-1 pt-1.5 text-size-badge text-master-ink-faint">总控</p>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="mobile-master-audit"
+                    onClick={() => {
+                      setMoreOpen(false)
+                      setAuditOpen(true)
+                    }}
+                    className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+                  >
+                    <ScrollText className="h-3.5 w-3.5" aria-hidden />
+                    操作记录
+                  </button>
+                </div>
               </div>
             </div>
           ) : null}
@@ -266,6 +284,11 @@ export default function MobileMasterPage() {
           />
         ) : null}
       </main>
+      <MasterOperationLogDialog
+        open={auditOpen}
+        onClose={() => setAuditOpen(false)}
+        guest={health.guest === true}
+      />
     </div>
   )
 }

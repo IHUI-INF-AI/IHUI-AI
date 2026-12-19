@@ -51,6 +51,17 @@ vi.mock('@/components/master/MasterChatPanel', () => ({
   ),
 }))
 
+vi.mock('@/components/master/MasterOperationLogDialog', () => ({
+  MasterOperationLogDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+    open ? (
+      <div role="dialog" aria-label="操作记录" data-testid="mobile-operation-log">
+        <button type="button" onClick={onClose}>
+          关闭操作记录
+        </button>
+      </div>
+    ) : null,
+}))
+
 import { useAiPanelStore } from '@/stores/ai-panel'
 import MobileMasterPage from '../page'
 
@@ -130,6 +141,16 @@ describe('手机端总管页', () => {
     expect(document.activeElement).toBe(items[items.length - 2])
     fireEvent.keyDown(document, { key: 'Home' })
     expect(document.activeElement).toBe(items[0])
+  })
+
+  it('更多菜单里的操作记录打开服务端操作记录弹层，收起菜单后弹层再关', async () => {
+    render(<MobileMasterPage />)
+    await screen.findByTestId('chat-panel')
+    fireEvent.click(screen.getByTestId('mobile-master-more'))
+    fireEvent.click(screen.getByTestId('mobile-master-audit'))
+    expect(screen.getByTestId('mobile-operation-log')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '关闭操作记录' }))
+    expect(screen.queryByTestId('mobile-operation-log')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
