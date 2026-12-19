@@ -49,6 +49,7 @@ interface QuantBigScreenProps {
   sourceLabel: string
   sourceLive: boolean
   expanded: boolean
+  syncedAt?: string
   onToggleExpanded: () => void
 }
 
@@ -165,6 +166,7 @@ export function QuantBigScreen({
   sourceLabel,
   sourceLive,
   expanded,
+  syncedAt,
   onToggleExpanded,
 }: QuantBigScreenProps) {
   const metrics = analytics?.metrics ?? fallbackMetrics(account, orders)
@@ -231,7 +233,7 @@ export function QuantBigScreen({
     <div
       className={
         expanded
-          ? 'fixed inset-0 z-50 overflow-y-auto bg-[#040a14] p-4 text-slate-100 lg:p-6'
+          ? 'fixed inset-0 z-[999] overflow-y-auto bg-[#040a14] p-4 text-slate-100 lg:p-6'
           : 'rounded-xl bg-[#07111f] p-4 text-slate-100 lg:p-5'
       }
     >
@@ -378,6 +380,7 @@ export function QuantBigScreen({
             </span>
             <span>
               {account.autoEnabled ? '后台自动托管 · 每分钟自动判断' : '自动托管已由用户停止'}
+              {syncedAt ? ` · 大屏 ${syncedAt} 已同步` : ''}
             </span>
           </div>
         </div>
