@@ -73,6 +73,8 @@ fn main() {
             "embedded_browser_dock_page_source",
             "embedded_browser_dock_save_page",
             "embedded_browser_dock_reader_mode",
+            "embedded_browser_dock_page_context",
+            "embedded_browser_dock_screenshot",
             "embedded_browser_dock_tab_action",
             "embedded_browser_dock_permissions",
             "embedded_browser_dock_permission_set",

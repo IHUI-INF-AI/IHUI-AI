@@ -1400,6 +1400,54 @@ export async function getDockedBrowserPageSource(): Promise<string | null> {
   }
 }
 
+/** 当前页上下文（“发送到对话”用）：标题、网址、简介、选区与正文摘录。 */
+export interface DockedBrowserPageContext {
+  title?: string
+  url?: string
+  description?: string
+  selection?: string
+  text?: string
+  reader?: boolean
+}
+
+/** 读取当前页上下文；失败返回错误文案。 */
+export async function getDockedBrowserPageContext(): Promise<{
+  ok: boolean
+  context?: DockedBrowserPageContext
+  error?: string
+}> {
+  if (!isTauri()) return { ok: false, error: '仅桌面端支持发送页面内容' }
+  try {
+    const context = await invokeDockIpc<DockedBrowserPageContext>(
+      'embedded_browser_dock_page_context',
+    )
+    return { ok: true, context: context ?? {} }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { ok: false, error: err.message }
+  }
+}
+
+/** 抓取当前停靠页截图（页面工具用，与 AI 控制权状态无关）。 */
+export async function captureDockedBrowserScreenshot(): Promise<{
+  ok: boolean
+  screenshot?: string
+  error?: string
+}> {
+  if (!isTauri()) return { ok: false, error: '仅桌面端支持页面截图' }
+  try {
+    const res = await invokeDockIpc<{ screenshot?: string }>(
+      'embedded_browser_dock_screenshot',
+    )
+    const screenshot = typeof res?.screenshot === 'string' ? res.screenshot : ''
+    if (!screenshot) return { ok: false, error: '截图为空' }
+    return { ok: true, screenshot }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { ok: false, error: err.message }
+  }
+}
+
 /** 把当前页 HTML 保存到指定路径。 */
 export function saveDockedBrowserPage(path: string): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_save_page', { path })
@@ -1538,7 +1586,10 @@ export async function embeddedBrowserAgent(
   params: Record<string, unknown> = {},
 ): Promise<Record<string, unknown>> {
   if (!isTauri()) throw new Error('内置浏览器 AI 控制仅在桌面端可用')
-  return await invokeIpc<Record<string, unknown>>('embedded_browser_agent', { action, params })
+  // 停靠浏览器/内置浏览器命令按阶段迁到独立直连通道：`embedded_browser_agent` 不在
+  // 桌面壳 31 条桥接清单里，走通用 `invokeIpc` 会被误判“当前桌面端版本不支持”，
+  // 导致页内截图/静音/工具条动作整族失效；这里与同族 dock 命令一样直连并由 ACL 兜底。
+  return await invokeDockIpc<Record<string, unknown>>('embedded_browser_agent', { action, params })
 }
 
 /** 在内嵌浏览器里新建标签页(不传 url 则去主页;窗口不在则直接开窗)。 */

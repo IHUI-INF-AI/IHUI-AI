@@ -38,6 +38,8 @@ import {
   Settings,
   BookOpen,
   Camera,
+  ImagePlus,
+  MessageSquareText,
   Save,
   Volume2,
   VolumeX,
@@ -57,7 +59,6 @@ import {
   SEARCH_ENGINE_OPTIONS,
   searchEngineUrl,
 } from '@/stores/work-panel'
-import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMounted } from '@/hooks/use-mounted'
 import { Empty } from '@/components/common/Empty'
 import { useWebViewFrameLabels } from '@/hooks/use-web-view-frame-labels'
@@ -115,10 +116,11 @@ import {
   DEFAULT_BROWSER_SETTINGS,
   saveDockedBrowserBase64,
   getDockedBrowserPageSource,
+  getDockedBrowserPageContext,
+  captureDockedBrowserScreenshot,
   saveDockedBrowserPage,
   dockedBrowserReaderMode,
   dockedBrowserTabAction,
-  embeddedBrowserAgent,
   pickSavePath,
   pickDirectory,
   isTauri,
@@ -135,7 +137,11 @@ import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
 import { DockSettingsModal } from './dock-settings-modal'
 import { DockLibraryModal } from './dock-library-modal'
 import { formatBytes, formatDurationShort as formatDuration } from '@/lib/format'
-import { ADD_TEXT_REFERENCE_EVENT } from '@/components/chat/annotation-anchor'
+import {
+  buildDockedPageReference,
+  deliverDockedReferenceToChat,
+  deliverDockedScreenshotToChat,
+} from './dock-chat-bridge'
 import { parseEmbedMessage } from '@/lib/embed-message-trust'
 import { Tooltip } from '@/components/feedback'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
@@ -1536,9 +1542,9 @@ export function WebWorkPanel() {
       return
     }
     try {
-      const res = await embeddedBrowserAgent('screenshot')
-      const b64 = typeof res.screenshot === 'string' ? res.screenshot : ''
-      if (!b64) throw new Error('empty screenshot')
+      const res = await captureDockedBrowserScreenshot()
+      const b64 = res.ok && res.screenshot ? res.screenshot : ''
+      if (!b64) throw new Error(res.error || 'empty screenshot')
       const err = await saveDockedBrowserBase64(path, b64)
       if (err) throw new Error(err)
       toast.success(twRef.current('pageScreenshotSaved', { path }))
@@ -1550,6 +1556,58 @@ export function WebWorkPanel() {
       )
     }
   }, [])
+
+  const handleSendScreenshotToChat = React.useCallback(async () => {
+    if (!isDockedMode) return
+    setPageToolsMenu(null)
+    try {
+      const res = await captureDockedBrowserScreenshot()
+      const b64 = res.ok && res.screenshot ? res.screenshot : ''
+      if (!b64) throw new Error(res.error || 'empty screenshot')
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+      const safeTitle = (title || '页面')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 40)
+      const delivered = await deliverDockedScreenshotToChat(
+        b64,
+        `网页截图-${safeTitle || '页面'}-${stamp}.png`,
+      )
+      if (!delivered) {
+        toast.error(twRef.current('chatUnavailable'))
+        return
+      }
+      toast.success(twRef.current('sendScreenshotDone'))
+    } catch (e) {
+      toast.error(
+        twRef.current('sendScreenshotFailed', {
+          error: e instanceof Error ? e.message : String(e),
+        }),
+      )
+    }
+  }, [isDockedMode, title])
+
+  const handleSendPageToChat = React.useCallback(async () => {
+    if (!isDockedMode) return
+    setPageToolsMenu(null)
+    const res = await getDockedBrowserPageContext()
+    if (!res.ok) {
+      toast.error(twRef.current('sendPageFailed', { error: res.error ?? '' }))
+      return
+    }
+    const text = buildDockedPageReference(res.context, { title, url })
+    if (!text) {
+      toast.info(twRef.current('sendPageEmpty'))
+      return
+    }
+    const delivered = await deliverDockedReferenceToChat(text)
+    if (!delivered) {
+      toast.error(twRef.current('chatUnavailable'))
+      return
+    }
+    toast.success(twRef.current('sendPageDone'))
+  }, [isDockedMode, title, url])
 
   const handleSavePage = React.useCallback(async () => {
     if (!isDockedMode) return
@@ -2555,29 +2613,11 @@ export function WebWorkPanel() {
           )
         }
         const text = lines.join('\n')
-        const ai = useAiPanelStore.getState()
-        if (ai.workAreaFullscreen) ai.setWorkAreaFullscreen(false)
-        const wasOpen = ai.open
-        if (!wasOpen) ai.openPanel()
-        const composerReady = () =>
-          Boolean(
-            document.querySelector('[data-testid="ai-input-toolbar"], [data-testid="send-button"]'),
-          )
-        let tries = 0
-        const deliver = () => {
-          if (!composerReady()) {
-            if (tries < 20) {
-              tries += 1
-              window.setTimeout(deliver, 50)
-              return
-            }
+        void deliverDockedReferenceToChat(text).then((delivered) => {
+          if (!delivered) {
             toast.error('已选中页面元素，但对话框未打开，请打开 AI 对话后重试')
-            return
           }
-          window.dispatchEvent(new CustomEvent(ADD_TEXT_REFERENCE_EVENT, { detail: { text } }))
-        }
-        if (wasOpen || composerReady()) deliver()
-        else window.setTimeout(deliver, 0)
+        })
       } catch {
         /* 负载非 JSON:忽略 */
       }
@@ -3321,6 +3361,16 @@ export function WebWorkPanel() {
                 setPageToolsMenu(null)
                 void handleScreenshot()
               }}
+            />
+            <DockMenuItem
+              icon={<ImagePlus className="h-3.5 w-3.5" />}
+              label={tr('pageToolsSendScreenshot')}
+              onClick={() => void handleSendScreenshotToChat()}
+            />
+            <DockMenuItem
+              icon={<MessageSquareText className="h-3.5 w-3.5" />}
+              label={tr('pageToolsSendPage')}
+              onClick={() => void handleSendPageToChat()}
             />
             <DockMenuItem
               icon={<Save className="h-3.5 w-3.5" />}

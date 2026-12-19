@@ -557,7 +557,15 @@
     "ctxCloseRight": "關閉右側分頁",
     "ctxCopied": "已複製網址",
     "reopenNone": "沒有可恢復的分頁",
-    "tabActionFailed": "操作失敗：{error}"
+    "tabActionFailed": "操作失敗：{error}",
+    "pageToolsSendScreenshot": "頁面截圖並傳送到對話",
+    "pageToolsSendPage": "將目前頁面傳送到對話",
+    "sendScreenshotDone": "已將頁面截圖加入對話",
+    "sendScreenshotFailed": "截圖傳送到對話失敗：{error}",
+    "sendPageDone": "已將目前頁面內容加入對話",
+    "sendPageFailed": "傳送目前頁面到對話失敗：{error}",
+    "sendPageEmpty": "目前頁面沒有可傳送的內容",
+    "chatUnavailable": "對話框未開啟，請開啟 AI 對話後重試"
   },
   "a11y": {
     "previewLoadFailed": "預覽載入失敗。",

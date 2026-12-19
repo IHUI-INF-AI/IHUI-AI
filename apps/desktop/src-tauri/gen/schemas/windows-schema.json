@@ -2673,6 +2673,12 @@
           "markdownDescription": "Enables the embedded_browser_dock_open_download command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_page_context command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-page-context",
+          "markdownDescription": "Enables the embedded_browser_dock_page_context command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_page_source command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-page-source",
@@ -2773,6 +2779,12 @@
           "type": "string",
           "const": "allow-embedded-browser-dock-save-page",
           "markdownDescription": "Enables the embedded_browser_dock_save_page command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_screenshot command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-screenshot",
+          "markdownDescription": "Enables the embedded_browser_dock_screenshot command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_dock_stop command without any pre-configured scope.",
@@ -3843,6 +3855,12 @@
           "markdownDescription": "Denies the embedded_browser_dock_open_download command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_page_context command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-page-context",
+          "markdownDescription": "Denies the embedded_browser_dock_page_context command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_page_source command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-page-source",
@@ -3943,6 +3961,12 @@
           "type": "string",
           "const": "deny-embedded-browser-dock-save-page",
           "markdownDescription": "Denies the embedded_browser_dock_save_page command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_screenshot command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-screenshot",
+          "markdownDescription": "Denies the embedded_browser_dock_screenshot command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_dock_stop command without any pre-configured scope.",

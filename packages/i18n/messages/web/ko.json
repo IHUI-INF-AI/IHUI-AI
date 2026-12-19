@@ -557,7 +557,15 @@
     "ctxCloseRight": "오른쪽 탭 닫기",
     "ctxCopied": "URL을 복사했습니다",
     "reopenNone": "다시 열 탭이 없습니다",
-    "tabActionFailed": "작업 실패: {error}"
+    "tabActionFailed": "작업 실패: {error}",
+    "pageToolsSendScreenshot": "스크린샷을 찍어 대화로 보내기",
+    "pageToolsSendPage": "현재 페이지를 대화로 보내기",
+    "sendScreenshotDone": "페이지 스크린샷을 대화에 추가했습니다",
+    "sendScreenshotFailed": "스크린샷을 대화로 보내지 못했습니다: {error}",
+    "sendPageDone": "현재 페이지를 대화에 추가했습니다",
+    "sendPageFailed": "현재 페이지를 대화로 보내지 못했습니다: {error}",
+    "sendPageEmpty": "이 페이지에는 보낼 내용이 없습니다",
+    "chatUnavailable": "대화 입력창이 열려 있지 않습니다. AI 대화를 연 뒤 다시 시도하세요."
   },
   "a11y": {
     "download": "다운로드",

@@ -2877,6 +2877,53 @@ pub async fn embedded_browser_dock_reader_mode(app: AppHandle) -> Result<bool, S
     Ok(value.get("on").and_then(Value::as_bool).unwrap_or(false))
 }
 
+/// 提取当前页上下文（标题 / 网址 / 简介 / 选区 / 正文摘录），供“发送到对话”。
+/// 有选区时前端优先发送选区；无选区时发送正文摘录，长度由脚本与前端二次裁剪。
+const PAGE_CONTEXT_SCRIPT: &str = r##"(function(){
+  try {
+    var sel = '';
+    try { sel = String(window.getSelection ? window.getSelection().toString() : '').trim(); } catch (e) {}
+    var desc = '';
+    var meta = document.querySelector('meta[name="description"],meta[property="og:description"]');
+    if (meta) desc = String(meta.getAttribute('content') || '').trim();
+    var root = document.getElementById('__ihui_reader_root');
+    var article = root ? root.querySelector('.rd-wrap') : (document.querySelector('article') || document.querySelector('main'));
+    var bodyText = '';
+    if (article) bodyText = String(article.innerText || '').trim();
+    if (!bodyText && document.body) bodyText = String(document.body.innerText || '').trim();
+    bodyText = bodyText.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return JSON.stringify({
+      title: String(document.title || ''),
+      url: String(location.href || ''),
+      description: desc.slice(0, 1000),
+      selection: sel.slice(0, 6000),
+      text: bodyText.slice(0, 12000),
+      reader: !!root
+    });
+  } catch (e) {
+    return JSON.stringify({ error: String((e && e.message) || e) });
+  }
+})()"##;
+
+/// 读取当前页上下文（给“将当前页发送到对话”用）。
+#[tauri::command]
+pub async fn embedded_browser_dock_page_context(app: AppHandle) -> Result<Value, String> {
+    let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let value = crate::embedded_browser_agent::eval_json_on(&wv, PAGE_CONTEXT_SCRIPT, Duration::from_secs(5)).await?;
+    if let Some(err) = value.get("error").and_then(Value::as_str) {
+        if !err.is_empty() {
+            return Err(format!("提取页面内容失败: {err}"));
+        }
+    }
+    Ok(value)
+}
+
+/// 抓取当前活动停靠页截图（页面工具“截图/截图发送到对话”用，用户主动触发）。
+#[tauri::command]
+pub async fn embedded_browser_dock_screenshot(app: AppHandle) -> Result<Value, String> {
+    crate::embedded_browser_agent::capture_dock_for_user(&app).await
+}
+
 /// 调整单个标签的状态：静音 / 固定。
 #[tauri::command]
 pub fn embedded_browser_dock_tab_action(
@@ -5137,6 +5184,15 @@ mod tests {
         assert!(js.contains("addEventListener('scroll', onScroll, true)"));
         assert!(js.contains("elementFromPoint(lastX, lastY)"));
         assert!(js.contains("addEventListener('mousemove', onMove, true)"));
+    }
+
+    #[test]
+    fn page_context_script_reads_selection_and_reader_content() {
+        assert!(PAGE_CONTEXT_SCRIPT.contains("getSelection"));
+        assert!(PAGE_CONTEXT_SCRIPT.contains("__ihui_reader_root"));
+        assert!(PAGE_CONTEXT_SCRIPT.contains("slice(0, 6000)"));
+        assert!(PAGE_CONTEXT_SCRIPT.contains("slice(0, 12000)"));
+        assert!(PAGE_CONTEXT_SCRIPT.contains("meta[name=\"description\"]"));
     }
 
     #[test]
