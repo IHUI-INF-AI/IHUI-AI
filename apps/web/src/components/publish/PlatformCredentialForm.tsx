@@ -29,6 +29,7 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { readTextFromClipboard } from '@/lib/clipboard'
 import { PasswordInput } from '@/components/ui/password-input'
 import { getPlatformSchema, type PlatformCredentialField } from '@/lib/publish/platform-schemas'
 import { BrowserAuthHelper } from './BrowserAuthHelper'
@@ -66,12 +67,8 @@ export function PlatformCredentialForm({
   }
 
   async function pasteField(name: string): Promise<void> {
-    try {
-      const text = await navigator.clipboard.readText()
-      setField(name, text.trim())
-    } catch {
-      // 剪贴板权限被拒(如非 HTTPS / iframe 沙箱),忽略静默
-    }
+    const text = await readTextFromClipboard()
+    if (text !== null) setField(name, text.trim())
   }
 
   function clearField(name: string): void {

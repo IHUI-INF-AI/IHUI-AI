@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { EmptyState } from '@/components/chat/message-list/EmptyState'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   WORLD_MAX_WIDTH,
   WORLD_MIN_WIDTH,
@@ -476,16 +477,12 @@ export function ChatFlowCanvas({
 
   const handleCopy = React.useCallback((node: FlowNode) => {
     if (!node.text) return
-    const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined
-    if (!clipboard) return
-    void clipboard
-      .writeText(node.text)
-      .then(() => {
-        setCopiedId(node.id)
-        if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
-        copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 1600)
-      })
-      .catch(() => undefined)
+    void copyTextToClipboard(node.text).then((ok) => {
+      if (!ok) return
+      setCopiedId(node.id)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 1600)
+    })
   }, [])
 
   React.useEffect(

@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 
 import { Button, Textarea } from '@ihui/ui-react'
 import { buildAiStyleDirective } from '@/lib/ai-style-directive'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { useAppearanceStore } from '@/stores/appearance-settings'
 
 import { OptionGrid, SectionCard, ToggleField } from './controls'
@@ -240,10 +241,10 @@ export function AiStyleCard() {
             size="sm"
             disabled={!directive}
             onClick={() => {
-              void navigator.clipboard
-                .writeText(directive)
-                .then(() => toast.success(t('copyDirectiveSuccess')))
-                .catch(() => toast.error(t('copyDirectiveFailed')))
+              void copyTextToClipboard(directive).then((ok) => {
+                if (ok) toast.success(t('copyDirectiveSuccess'))
+                else toast.error(t('copyDirectiveFailed'))
+              })
             }}
             data-testid="appearance-copy-directive"
           >
