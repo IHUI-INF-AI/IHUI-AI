@@ -27,7 +27,7 @@ export interface TransferProgress {
   note: string
 }
 
-interface RemoteSessionPanelProps {
+export interface RemoteSessionPanelProps {
   menu: SessionMenu
   quality: QualityKey
   latency: number | null

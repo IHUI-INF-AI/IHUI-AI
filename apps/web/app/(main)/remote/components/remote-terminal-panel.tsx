@@ -14,7 +14,7 @@ export interface RemoteTerminalLine {
   text: string
 }
 
-interface RemoteTerminalPanelProps {
+export interface RemoteTerminalPanelProps {
   lines: RemoteTerminalLine[]
   input: string
   onInputChange: (value: string) => void

@@ -35,7 +35,7 @@ export interface FabDragState {
   moved: number
 }
 
-interface RemoteFloatingPanelProps {
+export interface RemoteFloatingPanelProps {
   visible: boolean
   panelOpen: boolean
   onPanelOpenChange: (open: boolean) => void
