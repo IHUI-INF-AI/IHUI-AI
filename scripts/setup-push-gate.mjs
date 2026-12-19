@@ -49,8 +49,9 @@ function gateDirOf(remoteName) {
   return path.join(GATE_ROOT, remoteName === 'origin' ? 'gitee.git' : `${remoteName}.git`);
 }
 
-function hookBody(url) {
-  return `#!/bin/sh\n# IHUI 主干推送中继门（由 scripts/setup-push-gate.mjs 生成，勿手改）\nexport IHUI_PUSH_GATE_FORWARD_URL=${JSON.stringify(url)}\nexec ${JSON.stringify(msys(NODE_EXE))} ${JSON.stringify(posix(HOOK_ENTRY))}\n`;
+function hookBody(url, peerUrl) {
+  const peerLine = peerUrl ? `export IHUI_PUSH_GATE_PEER_URL=${JSON.stringify(peerUrl)}\n` : '';
+  return `#!/bin/sh\n# IHUI 主干推送中继门（由 scripts/setup-push-gate.mjs 生成，勿手改）\nexport IHUI_PUSH_GATE_FORWARD_URL=${JSON.stringify(url)}\n${peerLine}exec ${JSON.stringify(msys(NODE_EXE))} ${JSON.stringify(posix(HOOK_ENTRY))}\n`;
 }
 
 function listConfig(key, scope = '--local') {
@@ -113,9 +114,13 @@ function install() {
     git(['config', '--unset', 'receive.denyNonFastForwards'], { cwd: dir, allowFail: true });
     git(['config', '--unset', 'receive.denyDeletes'], { cwd: dir, allowFail: true });
     git(['config', 'ihui.forwardUrl', t.url], { cwd: dir });
+    const peer = targets.find((x) => x.name !== t.name);
+    const peerUrl = peer ? peer.url : '';
+    if (peerUrl) git(['config', 'ihui.peerForwardUrl', peerUrl], { cwd: dir });
+    else git(['config', '--unset', 'ihui.peerForwardUrl'], { cwd: dir, allowFail: true });
     const hookFile = path.join(dir, 'hooks', 'pre-receive');
     fs.mkdirSync(path.dirname(hookFile), { recursive: true });
-    fs.writeFileSync(hookFile, hookBody(t.url), 'utf8');
+    fs.writeFileSync(hookFile, hookBody(t.url, peerUrl), 'utf8');
     // 补齐/快进中继 ref 基线：避免把历史上已上线的提交当成本次变更重查，也避免中继长期落后。
     const sync = syncRelayBaseline(dir, t.name);
     console.log(`[gate] 中继仓已就绪: ${dir} -> ${t.url}（${sync.note}）`);

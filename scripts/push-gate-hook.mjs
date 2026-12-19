@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * push-gate-hook — 本地 bare 中继仓的 pre-receive 入口。
  * 1) 对 main 做不可跳过的语法/导入导出解析门；2) 通过后把本次更新转发到真实远端。
@@ -31,19 +35,13 @@ function gitCwd(args) {
   return r.status === 0 ? (r.stdout || '').trim() : '';
 }
 
-function forward(update) {
-  if (process.env.IHUI_PUSH_GATE_FORWARDED === '1') {
-    return { ok: false, error: '转发保护触发：门禁转发不允许再次进入门禁' };
-  }
-  const url = process.env.IHUI_PUSH_GATE_FORWARD_URL || gitCwd(['config', '--get', 'ihui.forwardUrl']);
-  if (!url) return { ok: false, error: '中继仓缺少 ihui.forwardUrl，拒绝放行（无法确认代码真的到达远端）' };
-  const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
+function pushTo(url, refspec, extraArgs = []) {
   try {
     fs.mkdirSync(path.dirname(EMPTY_GITCONFIG), { recursive: true });
     if (!fs.existsSync(EMPTY_GITCONFIG)) fs.writeFileSync(EMPTY_GITCONFIG, '', 'utf8');
   } catch {}
   const started = Date.now();
-  const r = spawnSync('git', ['-c', 'credential.helper=store', '-c', 'credential.interactive=never', 'push', '--no-verify', '-q', url, refspec], {
+  const r = spawnSync('git', ['-c', 'credential.helper=store', '-c', 'credential.interactive=never', 'push', '--no-verify', '-q', ...extraArgs, url, refspec], {
     cwd: process.cwd(),
     env: {
       ...process.env,
@@ -56,16 +54,53 @@ function forward(update) {
     maxBuffer: 16 * 1024 * 1024,
   });
   const ms = Date.now() - started;
-  if (r.status === 0) {
-    log(`FWD-OK ${update.ref} ${update.oldrev.slice(0, 10)}->${update.newrev.slice(0, 10)} ${ms}ms`);
-    return { ok: true };
-  }
   const detail = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).filter(Boolean).slice(-12).join('\n');
-  log(`FWD-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${ms}ms :: ${detail.replace(/\n/g, ' | ').slice(0, 600)}`);
-  return {
-    ok: false,
-    error: `已通过本地检查，但转发到真实远端失败（exit=${r.status}）。这通常意味着远端刚被别的会话推进，或凭据失效；请 fetch 后重新基于最新 main 提交再推：\n${detail}`,
-  };
+  return { ok: r.status === 0, status: r.status, detail, ms };
+}
+
+function forward(update) {
+  if (process.env.IHUI_PUSH_GATE_FORWARDED === '1') {
+    return { ok: false, error: '转发保护触发：门禁转发不允许再次进入门禁' };
+  }
+  const url = process.env.IHUI_PUSH_GATE_FORWARD_URL || gitCwd(['config', '--get', 'ihui.forwardUrl']);
+  if (!url) return { ok: false, error: '中继仓缺少 ihui.forwardUrl，拒绝放行（无法确认代码真的到达远端）' };
+  const peerUrl = process.env.IHUI_PUSH_GATE_PEER_URL || gitCwd(['config', '--get', 'ihui.peerForwardUrl']);
+  const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
+  const isMain = update.ref === 'refs/heads/main';
+  // 双远端同源：主远端转发前先确认对端也能快进接收，避免 Gitee/GitHub 各自接受并发提交后分叉。
+  if (isMain && peerUrl && !/^0+$/.test(update.newrev)) {
+    const pre = pushTo(peerUrl, refspec, ['--dry-run']);
+    if (!pre.ok) {
+      log(`PEER-PRECHECK-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${pre.ms}ms :: ${(pre.detail || '').replace(/\n/g, ' | ').slice(0, 600)}`);
+      return {
+        ok: false,
+        error: `对端远端(${peerUrl})不能快进接收本次提交，为避免双远端分叉已拦截。请先 git fetch 合并最新 main 后再推：\n${pre.detail}`,
+      };
+    }
+  }
+  const r = pushTo(url, refspec);
+  if (r.ok) {
+    log(`FWD-OK ${update.ref} ${update.oldrev.slice(0, 10)}->${update.newrev.slice(0, 10)} ${r.ms}ms`);
+  } else {
+    log(`FWD-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${r.ms}ms :: ${r.detail.replace(/\n/g, ' | ').slice(0, 600)}`);
+    return {
+      ok: false,
+      error: `已通过本地检查，但转发到真实远端失败（exit=${r.status}）。这通常意味着远端刚被别的会话推进，或凭据失效；请 fetch 后重新基于最新 main 提交再推：\n${r.detail}`,
+    };
+  }
+  if (isMain && peerUrl) {
+    const peer = pushTo(peerUrl, refspec);
+    if (peer.ok) {
+      log(`PEER-OK ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms -> ${peerUrl}`);
+    } else {
+      log(`PEER-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms :: ${peer.detail.replace(/\n/g, ' | ').slice(0, 600)}`);
+      return {
+        ok: false,
+        error: `已转发到 ${url}，但对端远端同步失败(${peerUrl})，双远端可能暂时不一致；请 fetch 后基于最新 main 重新推送以补齐：\n${peer.detail}`,
+      };
+    }
+  }
+  return { ok: true };
 }
 
 const input = readStdin();
@@ -89,3 +124,4 @@ if (!result.ok) {
 const ups = (result.updates || []).map((u) => `${u.ref} ${u.oldrev.slice(0, 10)}->${u.newrev.slice(0, 10)}`).join('; ');
 log(`ACCEPT (${ms}ms) ${ups}${result.stats ? ` changed=${result.stats.changed ?? 0} code=${result.stats.code ?? 0}` : ''}`);
 process.exit(0);
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
