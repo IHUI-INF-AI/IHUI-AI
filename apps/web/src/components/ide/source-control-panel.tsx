@@ -18,6 +18,7 @@ import {
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useWorkspaceWatcher } from '@/hooks/use-workspace-watcher'
 import { cn } from '@/lib/utils'
+import { errorMessage as errMsg } from '@ihui/shared/utils/error-messages'
 // 2026-09-15 治理:浮层定位/portal/关闭逻辑统一收敛到 PortalPanel
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { getFileIcon, getFileColor } from './file-icons'
@@ -37,11 +38,6 @@ import {
   Loader2,
 } from 'lucide-react'
 import { TapTarget, Button, Textarea } from '@ihui/ui-react'
-
-/** unknown 错误归一化为字符串 */
-function errMsg(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export function SourceControlPanel() {
   const t = useTranslations('ide')

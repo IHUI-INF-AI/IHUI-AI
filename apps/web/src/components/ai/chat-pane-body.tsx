@@ -26,7 +26,7 @@ import dynamic from 'next/dynamic'
 import { getConversation, getConversationHistory, getMessages } from '@ihui/api-client'
 import { toast } from '@/components/common'
 import { ImportProvenanceSlot } from '@/components/ai/import-source-banner'
-import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
+import { ConversationStreamHost } from '@/components/ai/chat-stream-host'
 // 2026-11-08 立:提问改为消息流内联卡(非模态、不遮挡对话、键盘可达),原 QuestionDialog 弹窗退场
 import { InlineQuestionCard } from '@/components/ai/inline-question-card'
 import { useChat } from '@/hooks/use-chat'
@@ -102,23 +102,6 @@ export function shouldPrefillRecentMessages(
     state.recentMessages.conversationId === conversationId &&
     Array.isArray(state.recentMessages.messages)
   )
-}
-
-/**
- * 窗格对话流宿主(性能 2026-12-17 对标 Chrome):
- * 单独订阅 messages / isStreaming,流式每来一个 token 只重渲染这一层与消息列表,
- * 不再把 580 行 ChatPaneBody(历史/缓存/续接/投影等 effect)拖着逐 token 重跑。
- */
-type ChatPaneBodyStreamProps = Omit<
-  React.ComponentProps<typeof ChatStreamPanel>,
-  'messages' | 'isStreaming'
->
-
-function ChatPaneBodyStream(props: ChatPaneBodyStreamProps) {
-  const chatStore = usePaneChatStore()
-  const messages = chatStore((s) => s.messages)
-  const isStreaming = chatStore((s) => s.isStreaming)
-  return <ChatStreamPanel {...props} messages={messages} isStreaming={isStreaming} />
 }
 
 export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
@@ -532,7 +515,7 @@ export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
      「插话优先 / 排队优先」按钮上:CI e2e 实测点击被 <div data-testid="pip-empty-state">
      拦截(真用户同样点不到)。消息列只允许在自己的框内滚动,不许越界绘制。 */
   return (
-    <ChatPaneBodyStream
+    <ConversationStreamHost
       data-chat-pane-body={paneId}
       className="overflow-hidden"
       contentClassName="relative overflow-hidden"

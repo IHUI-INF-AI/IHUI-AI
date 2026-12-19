@@ -25,6 +25,7 @@ import {
 
 import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { asTrimmedString as asText } from '@ihui/shared/utils/trim-string'
 import { fetchAiWorldNews, fetchAiWorldNewsBrief, fetchAiWorldNewsFacets } from './helpers'
 import type { AiWorldItem, AiWorldNewsBrief, AiWorldNewsFacets } from './types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -63,10 +64,6 @@ const CATEGORY_TONE: Record<string, string> = {
   paper: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   tip: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
   opinion: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
-}
-
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
 }
 
 // 与 next-intl Translator 的 values 签名对齐（string | number | Date）：

@@ -22,7 +22,7 @@ import '@xyflow/react/dist/style.css'
 import { StepNode } from './nodes'
 import { NodePalette } from './NodePalette'
 import { PropertiesPanel } from './PropertiesPanel'
-import { stepsToNodesAndEdges, nodesAndEdgesToSteps, createDefaultStep } from './helpers'
+import { stepsToNodesAndEdges, nodesAndEdgesToSteps, createDefaultStep, getColorForStep as getColor } from './helpers'
 import type { StepNodeData, StepType, WorkflowStep } from './types'
 
 // 注册自定义节点类型
@@ -202,28 +202,5 @@ export function WorkflowEditor({ steps, onChange }: Props) {
   )
 }
 
-function getColor(type: StepType): StepNodeData['color'] {
-  switch (type) {
-    case 'trigger':
-      return 'blue'
-    case 'echo':
-      return 'slate'
-    case 'skill':
-      return 'violet'
-    case 'llm':
-      return 'emerald'
-    case 'condition':
-      return 'amber'
-    case 'delay':
-      return 'slate'
-    case 'loop':
-      return 'blue'
-    case 'parallel':
-      return 'violet'
-    case 'tool':
-      return 'amber'
-    default:
-      return 'slate'
-  }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -12,26 +12,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getHubInbox, markHubItemRead, sendHubTurn, syncHubInbox } from '@ihui/api-client'
 import type { HubTurnInput, HubTurnResult } from '@ihui/api-client'
+import { classifyReadFailure, type ReadFailure } from '@/lib/read-failure'
 
 export const HUB_INBOX_POLL_MS = 20_000
 
-export type HubReadFailure =
-  | { kind: 'auth'; status: 401 | 403; message: string }
-  | { kind: 'read'; status?: number; message: string }
+export { httpStatusOf as hubHttpStatus } from '@/lib/read-failure'
 
-/** 只按 HTTP status 分支,不按 message 文本(文案会改,status 不会)。 */
-export function hubHttpStatus(error: unknown): number | undefined {
-  if (typeof error !== 'object' || error === null || !('status' in error)) return undefined
-  const status = (error as { status?: unknown }).status
-  return typeof status === 'number' ? status : undefined
-}
-
-function classifyReadFailure(error: unknown): HubReadFailure {
-  const status = hubHttpStatus(error)
-  const message = error instanceof Error ? error.message : String(error)
-  if (status === 401 || status === 403) return { kind: 'auth', status, message }
-  return { kind: 'read', ...(status !== undefined ? { status } : {}), message }
-}
+export type HubReadFailure = ReadFailure
 
 export function useHubInbox() {
   const query = useQuery({

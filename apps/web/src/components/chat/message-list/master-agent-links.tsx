@@ -20,6 +20,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { MessageCircle } from 'lucide-react'
 import { asRecord } from '@ihui/shared/utils/record-guard'
+import { asTrimmedString as textOf } from '@ihui/shared/utils/trim-string'
 
 /** 只取本组件用得到的字段，避免把整份 store 类型拖进消息列表。 */
 export interface AgentLinkToolCall {
@@ -42,10 +43,6 @@ function parseResult(result: unknown): Record<string, unknown> | null {
     }
   }
   return asRecord(result)
-}
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
 }
 
 /**

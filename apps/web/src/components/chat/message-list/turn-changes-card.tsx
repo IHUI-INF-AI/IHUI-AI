@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '@ihui/
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
 import type { ChatMessage, ToolCall } from '@/stores/chat'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
+import { normalizePath } from '@/lib/normalize-path'
 import { listCheckpoints, restoreCheckpoint, type CheckpointMeta } from '@/api/checkpoint-api'
 import { pickRevertCheckpoint, countAffectedTurns } from '@/components/ai/checkpoint-impact'
 import {
@@ -32,10 +33,6 @@ import {
 } from '@/components/chat/stream/stream-ui'
 
 /** 路径比较统一成正斜杠(与 describeToolCall 的 subject 归一化口径一致) */
-function normalizePath(p: string): string {
-  return p.replace(/\\/g, '/').trim()
-}
-
 /** 本轮变更卡的文件动作(键在 chat.turnChanges.* 下) */
 type TurnFileAction = 'changedFile' | 'createdFile' | 'deletedFile'
 

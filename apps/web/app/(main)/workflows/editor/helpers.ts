@@ -113,7 +113,7 @@ export function createDefaultStep(type: StepType): WorkflowStep {
   }
 }
 
-function getColorForStep(type: StepType): StepNodeData['color'] {
+export function getColorForStep(type: StepType): StepNodeData['color'] {
   switch (type) {
     case 'trigger':
       return 'blue'
