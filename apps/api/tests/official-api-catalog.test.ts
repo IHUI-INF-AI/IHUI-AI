@@ -15,6 +15,7 @@ import {
   normalizeOfficialApiUrl,
   readOfficialApiCatalog,
   recordOfficialApiObservation,
+  startOfficialApiCapture,
   summarizeRequestPostData,
   summarizeResponseBody,
 } from '../src/services/official-channel/official-api-catalog.js'
@@ -125,6 +126,59 @@ describe('官方数据接口自动发现', () => {
     expect(persisted).toHaveLength(1)
     expect(persisted[0]?.path).toBe('/hsa-pss-pw/web/pw/terms/queryPsnClctDetl')
     expect(persisted[0]?.responseKeys).toContain('data.list')
+  })
+
+  it('订阅页面网络事件后自动落盘接口地址与字段名，不保存返回值', async () => {
+    const handlers = new Map<string, Array<(params: unknown) => void>>()
+    const fakeSession = {
+      onEvent: (method: string, handler: (params: unknown) => void) => {
+        const list = handlers.get(method) ?? []
+        list.push(handler)
+        handlers.set(method, list)
+        return () => undefined
+      },
+      send: async (method: string) => {
+        if (method === 'Network.getResponseBody') {
+          return {
+            body: JSON.stringify({
+              code: 200,
+              data: { list: [{ jfny: '2026-11', jfje: 435.43 }] },
+            }),
+          }
+        }
+        return {}
+      },
+    }
+    const emit = (method: string, params: unknown) => {
+      for (const handler of handlers.get(method) ?? []) handler(params)
+    }
+    const capture = await startOfficialApiCapture(
+      fakeSession as unknown as Parameters<typeof startOfficialApiCapture>[0],
+      'medical',
+    )
+    emit('Network.requestWillBeSent', {
+      requestId: 'req-1',
+      type: 'XHR',
+      request: {
+        url: 'https://wt.hs.ybj.jl.gov.cn:18443/hsa-pss-pw/web/pw/terms/queryPsnClctDetl?t=99',
+        method: 'POST',
+        postData: JSON.stringify({ pageNum: 1, pageSize: 50 }),
+      },
+    })
+    emit('Network.responseReceived', {
+      requestId: 'req-1',
+      response: { status: 200, mimeType: 'application/json' },
+    })
+    emit('Network.loadingFinished', { requestId: 'req-1', encodedDataLength: 1024 })
+    await capture.stop()
+
+    const entries = await readOfficialApiCatalog()
+    expect(entries).toHaveLength(1)
+    expect(entries[0]?.path).toBe('/hsa-pss-pw/web/pw/terms/queryPsnClctDetl')
+    expect(entries[0]?.requestBodyKeys).toEqual(['pageNum', 'pageSize'])
+    expect(entries[0]?.responseKeys).toEqual(['code', 'data', 'data.list'])
+    expect(entries[0]?.responseArrayPaths).toEqual(['data.list'])
+    expect(JSON.stringify(entries[0])).not.toContain('435.43')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
