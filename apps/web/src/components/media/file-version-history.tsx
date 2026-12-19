@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Download, Loader2 } from 'lucide-react'
 import { fetchApi, fetchRaw } from '@/lib/api'
+import { downloadBlob } from '@/lib/download'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { formatFileSize } from '@ihui/shared/utils/format'
 
@@ -64,14 +65,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
       const blob = await fetchRaw(
         `/api/workspace/files/${encodeURIComponent(fileId)}/versions/${row.version}/content`,
       )
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = name ? `${name}-v${row.version}` : `v${row.version}`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
+      downloadBlob(blob, name ? `${name}-v${row.version}` : `v${row.version}`)
     } catch {
       // 下载失败不弹窗打断阅读:按钮回弹即可,用户可重试
     } finally {

@@ -21,6 +21,7 @@ import {
 import { withAudit, withAuditBoth } from '../utils/audit.js'
 import { toSafeCount } from '../utils/safe-count.js'
 import type { DbTx } from './payment-queries.js'
+import { creditFiatProfit } from '../services/fiat-account-service.js'
 
 /**
  * F-458:金额/数量聚合一律在 SQL 侧强转 `bigint`。
@@ -474,6 +475,15 @@ export async function createCommissionFlow(
         balanceAfterCents: margin?.balanceCents ?? input.token,
         description: `佣金入账${input.orderId ? `:${input.orderId}` : ''}`,
         relatedOrderNo: input.orderId ?? null,
+      })
+    }
+    if (flow && input.amount > 0) {
+      await creditFiatProfit({
+        userId: input.beneficiaryId,
+        amountCents: input.amount,
+        referenceId: `commission:${flow.id}`,
+        description: `佣金收益入账${input.remark ? `：${input.remark}` : ''}`,
+        outerTx: tx,
       })
     }
     return flow!

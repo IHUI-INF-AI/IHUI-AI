@@ -11,6 +11,7 @@ import { Loader2, RefreshCw, Wallet } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { downloadBlob } from '@/lib/download'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
 
@@ -46,6 +47,7 @@ interface RechargeOrder {
   orderNo: string
   amountCents: number
   refundableCents: number
+  exchangedPrincipalCents?: number
   paymentMethodLabel: string
   paidAt: string | null
 }
@@ -58,6 +60,9 @@ interface FiatWithdrawal {
   source: 'principal' | 'profit'
   status: string
   payoutAccount: string | null
+  rejectReason?: string | null
+  receiptNo?: string | null
+  receiptVoucherUrl?: string | null
   createdAt: string
 }
 
@@ -124,6 +129,10 @@ export default function FiatAccountView() {
   const toast = useToast()
   const [summary, setSummary] = React.useState<FiatSummary | null>(null)
   const [txs, setTxs] = React.useState<FiatTx[]>([])
+  const [txTotal, setTxTotal] = React.useState(0)
+  const [txPage, setTxPage] = React.useState(1)
+  const [txType, setTxType] = React.useState('')
+  const [exportBusy, setExportBusy] = React.useState(false)
   const [orders, setOrders] = React.useState<RechargeOrder[]>([])
   const [withdrawals, setWithdrawals] = React.useState<FiatWithdrawal[]>([])
   const [cards, setCards] = React.useState<BankCard[]>([])
@@ -140,9 +149,13 @@ export default function FiatAccountView() {
   const [bankCardId, setBankCardId] = React.useState('')
 
   const load = React.useCallback(async () => {
+    const txQs = new URLSearchParams({ page: String(txPage), pageSize: '20' })
+    if (txType) txQs.set('source', txType)
     const [sumRes, txRes, orderRes, wdRes, cardRes] = await Promise.all([
       fetchApi<FiatSummary>('/api/fiat-account/summary'),
-      fetchApi<{ items: FiatTx[] }>('/api/fiat-account/transactions?page=1&pageSize=10'),
+      fetchApi<{ items: FiatTx[]; total: number }>(
+        `/api/fiat-account/transactions?${txQs.toString()}`,
+      ),
       fetchApi<RechargeOrder[]>('/api/fiat-account/recharge-orders'),
       fetchApi<FiatWithdrawal[]>('/api/fiat-account/withdrawals'),
       fetchApi<BankCard[] | { items?: BankCard[] }>('/api/zhihui-value/bank-cards'),
@@ -150,6 +163,7 @@ export default function FiatAccountView() {
     if (!sumRes.success) throw new Error(errorText(sumRes, '加载真钱账户失败'))
     setSummary(sumRes.data)
     setTxs(txRes.success ? txRes.data.items : [])
+    setTxTotal(txRes.success ? txRes.data.total : 0)
     const nextOrders = orderRes.success ? orderRes.data : []
     setOrders(nextOrders)
     setRechargeOrderNo(
@@ -162,7 +176,7 @@ export default function FiatAccountView() {
     setBankCardId(
       (prev) => prev || nextCards.find((c) => c.isDefault)?.id || nextCards[0]?.id || '',
     )
-  }, [])
+  }, [txPage, txType])
 
   React.useEffect(() => {
     setLoading(true)
@@ -176,6 +190,45 @@ export default function FiatAccountView() {
       await load()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '刷新失败')
+    }
+  }
+
+  const onExport = async () => {
+    setExportBusy(true)
+    try {
+      const qs = new URLSearchParams()
+      if (txType) qs.set('source', txType)
+      const r = await fetchApi<{ list: FiatTx[] }>(
+        `/api/fiat-account/transactions/export${qs.toString() ? `?${qs.toString()}` : ''}`,
+      )
+      if (!r.success) {
+        toast.error(errorText(r, '导出账单失败'))
+        return
+      }
+      const header = ['时间', '类型', '来源', '金额(元)', '变动后余额(元)', '说明']
+      const esc = (v: string) => `"${v.replace(/"/g, '""')}"`
+      const lines = r.data.list.map((tx) =>
+        [
+          tx.createdAt.slice(0, 19).replace('T', ' '),
+          tx.type,
+          SOURCE_LABELS[tx.source] || tx.source,
+          (tx.amountCents / 100).toFixed(2),
+          (tx.balanceAfterCents / 100).toFixed(2),
+          tx.description || '',
+        ]
+          .map((v) => esc(String(v)))
+          .join(','),
+      )
+      const csv = `\uFEFF${header.map(esc).join(',')}\n${lines.join('\n')}`
+      downloadBlob(
+        new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+        `真钱账户流水-${new Date().toISOString().slice(0, 10)}.csv`,
+      )
+      toast.success(`已导出 ${r.data.list.length} 条流水`)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : '导出账单失败')
+    } finally {
+      setExportBusy(false)
     }
   }
 
@@ -578,13 +631,17 @@ export default function FiatAccountView() {
                   {availableOrders.map((o) => (
                     <option key={o.orderNo} value={o.orderNo}>
                       {o.orderNo} · {o.paymentMethodLabel} · 可退 {fmt(o.refundableCents)}
+                      {o.exchangedPrincipalCents
+                        ? ` · 已兑换本金 ${fmt(o.exchangedPrincipalCents)}`
+                        : ''}
                     </option>
                   ))}
                 </select>
               )}
               {selectedOrder ? (
                 <p className="text-label text-muted-foreground">
-                  本金余额 {fmt(acc.principalCents)}；该笔订单最多可退{' '}
+                  本金余额 {fmt(acc.principalCents)}；该笔充值 {fmt(selectedOrder.amountCents)}
+                  ，已兑换本金 {fmt(selectedOrder.exchangedPrincipalCents ?? 0)}，最多可退{' '}
                   {fmt(selectedOrder.refundableCents)}。
                 </p>
               ) : null}
@@ -632,15 +689,35 @@ export default function FiatAccountView() {
           </p>
           {withdrawals.length > 0 ? (
             <div className="space-y-1.5 pt-1">
-              {withdrawals.slice(0, 8).map((w) => (
+              {withdrawals.slice(0, 20).map((w) => (
                 <div
                   key={w.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-label"
                 >
-                  <span>
-                    {w.withdrawalNo} · {w.source === 'principal' ? '本金原路退回' : '收益提现'} ·{' '}
-                    {fmt(w.amountCents)}
-                  </span>
+                  <div>
+                    <div>
+                      {w.withdrawalNo} · {w.source === 'principal' ? '本金原路退回' : '收益提现'} ·{' '}
+                      {fmt(w.amountCents)}
+                    </div>
+                    {w.rejectReason ? (
+                      <div className="text-muted-foreground">驳回原因：{w.rejectReason}</div>
+                    ) : null}
+                    {w.receiptNo ? (
+                      <div className="text-muted-foreground">
+                        回单号：{w.receiptNo}
+                        {w.receiptVoucherUrl ? (
+                          <a
+                            href={w.receiptVoucherUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="ml-2 text-primary hover:underline"
+                          >
+                            查看凭证
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
                   <span className="text-muted-foreground">
                     {STATUS_LABELS[w.status] || w.status}
                   </span>
@@ -652,8 +729,45 @@ export default function FiatAccountView() {
       </Card>
 
       <Card>
-        <CardContent className="space-y-2 p-4">
-          <div className="font-semibold">最近真钱流水</div>
+        <CardContent className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="font-semibold">真钱流水（共 {txTotal} 条）</div>
+              <div className="text-label text-muted-foreground">支持按类型筛选与导出完整账单</div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={exportBusy}
+              onClick={() => void onExport()}
+            >
+              {exportBusy ? '正在导出…' : '导出账单'}
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              ['', '全部'],
+              ['recharge', '充值'],
+              ['exchange_zhihui', '兑换'],
+              ['withdrawal_principal', '本金退回'],
+              ['withdrawal_profit', '收益提现'],
+              ['commission', '收益入账'],
+              ['gift', '赠金'],
+              ['admin_adjust', '后台调整'],
+            ].map(([value, label]) => (
+              <Button
+                key={value}
+                size="xs"
+                variant={txType === value ? 'default' : 'outline'}
+                onClick={() => {
+                  setTxType(value ?? '')
+                  setTxPage(1)
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
           {txs.length === 0 ? (
             <p className="text-label text-muted-foreground">暂无流水。</p>
           ) : (
@@ -677,6 +791,29 @@ export default function FiatAccountView() {
               </div>
             ))
           )}
+          {txTotal > 20 ? (
+            <div className="flex items-center justify-between gap-2 pt-1 text-label">
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={txPage <= 1}
+                onClick={() => setTxPage((p) => Math.max(1, p - 1))}
+              >
+                上一页
+              </Button>
+              <span className="text-muted-foreground">
+                第 {txPage} / {Math.max(1, Math.ceil(txTotal / 20))} 页
+              </span>
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={txPage >= Math.ceil(txTotal / 20)}
+                onClick={() => setTxPage((p) => p + 1)}
+              >
+                下一页
+              </Button>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </div>

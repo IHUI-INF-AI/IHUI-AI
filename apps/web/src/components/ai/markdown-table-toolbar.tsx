@@ -15,6 +15,7 @@ import { Tooltip } from '@/components/feedback'
 // 另写一份前缀中和 —— 那正是 G-823 判定"第四份转义实现"的形态。
 import { neutralizeFormulaCell } from '@/lib/export-utils'
 import { canWriteTextToClipboard, copyTextToClipboard } from '@/lib/clipboard'
+import { downloadBlob } from '@/lib/download'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { OverflowShadow } from './overflow-shadow'
 
@@ -214,14 +215,7 @@ export function MarkdownTableToolbar({ tableRef }: MarkdownTableToolbarProps) {
       return
     }
     try {
-      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = 'table.csv'
-      document.body.appendChild(anchor)
-      anchor.click()
-      document.body.removeChild(anchor)
-      URL.revokeObjectURL(url)
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'table.csv')
     } catch {
       flashNotice('markdownTable.csvFailed')
     }

@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl'
 import { Copy, Download, Play, Square, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common'
 import { copyTextToClipboard } from '@/lib/clipboard'
+import { downloadBlob } from '@/lib/download'
 import {
   clearStreamFrames,
   countStreamFrames,
@@ -89,13 +90,10 @@ export function StreamInspector() {
       toast.info(t('empty'))
       return
     }
-    const blob = new Blob([text], { type: 'application/x-ndjson' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `sse-frames-${new Date().toISOString().replace(/[:.]/g, '-')}.jsonl`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(
+      new Blob([text], { type: 'application/x-ndjson' }),
+      `sse-frames-${new Date().toISOString().replace(/[:.]/g, '-')}.jsonl`,
+    )
   }
 
   return (

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
+import * as React from 'react'
 import { ShoppingBag, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -10,6 +11,7 @@ import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/commo
 import { DataTable, type Column } from '@/components/data'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 import type { PointsProduct, PointsProductStatus } from './types'
+import { MallOrdersPanel } from './OrdersPanel'
 
 const BADGE: Record<PointsProductStatus, string> = {
   on: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -52,7 +54,7 @@ const FORM_FIELDS: CrudField[] = [
       { value: 'soldout', label: '售罄' },
     ],
   },
-  { key: 'pointsCost', label: '兑换积分', type: 'number' },
+  { key: 'pointsCost', label: '所需智汇值', type: 'number' },
   { key: 'stock', label: '库存', type: 'number' },
   { key: 'limitPerUser', label: '限购/人(0 不限)', type: 'number' },
   { key: 'startTime', label: '上架时间', type: 'datetime' },
@@ -60,6 +62,7 @@ const FORM_FIELDS: CrudField[] = [
 ]
 
 export default function AdminPointsMallPage() {
+  const [view, setView] = React.useState<'products' | 'orders'>('products')
   const crud = useCrudResource<PointsProduct>({
     basePath: '/api/admin/points/mall',
     queryKey: ['admin', 'points-mall'],
@@ -78,7 +81,7 @@ export default function AdminPointsMallPage() {
     },
     {
       key: 'pointsCost',
-      title: '积分',
+      title: '智汇值',
       render: (row) => <span className="tabular-nums">{row.pointsCost}</span>,
     },
     {
@@ -139,9 +142,22 @@ export default function AdminPointsMallPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AdminPageTitle className="flex min-w-0 items-center gap-2">
           <ShoppingBag className="h-6 w-6 shrink-0 text-primary" />
-          <span className="truncate">积分商城商品</span>
+          <span className="truncate">智汇值商城</span>
         </AdminPageTitle>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+          <Button size="sm" variant={view === 'products' ? 'default' : 'outline'} onClick={() => setView('products')}>
+            商品管理
+          </Button>
+          <Button size="sm" variant={view === 'orders' ? 'default' : 'outline'} onClick={() => setView('orders')}>
+            兑换订单
+          </Button>
+        </div>
+      </div>
+      {view === 'orders' ? (
+        <MallOrdersPanel />
+      ) : (
+        <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
           <SearchInput
             value={crud.search}
             onChange={(e) => crud.setSearch(e.target.value)}
@@ -154,7 +170,6 @@ export default function AdminPointsMallPage() {
             <span>新增</span>
           </Button>
         </div>
-      </div>
       <DataTable
         columns={columns}
         data={list}
@@ -174,7 +189,7 @@ export default function AdminPointsMallPage() {
       <CrudFormDialog
         open={!!crud.dialog}
         mode={crud.dialog?.mode ?? 'create'}
-        title={crud.dialog?.mode === 'edit' ? `编辑积分商城商品` : `新增积分商城商品`}
+        title={crud.dialog?.mode === 'edit' ? `编辑智汇值商城商品` : `新增智汇值商城商品`}
         fields={FORM_FIELDS}
         initial={crud.dialog?.row ?? null}
         pending={crud.saving}
@@ -182,6 +197,8 @@ export default function AdminPointsMallPage() {
         onSubmit={crud.save}
         onClose={crud.closeDialog}
       />
+        </>
+      )}
     </AdminPageContainer>
   )
 }

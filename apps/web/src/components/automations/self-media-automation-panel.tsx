@@ -26,6 +26,7 @@ import {
 
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { fetchApi } from '@/lib/api'
+import { formatDurationMinute } from '@/lib/format'
 import {
   Card,
   CardHeader,
@@ -320,12 +321,6 @@ export default function SelfMediaAutomationPanel() {
     }
   }
 
-  const formatDuration = (ms: number) => {
-    if (ms < 1000) return `${ms}ms`
-    if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`
-    return `${(ms / 60000).toFixed(1)}min`
-  }
-
   if (!allow) {
     return <AuthGatePrompt message={tGate('loginRequired')} />
   }
@@ -480,7 +475,7 @@ export default function SelfMediaAutomationPanel() {
                           )}
                           <span>
                             {formatTime(task.lastRun.triggered_at)} ·{' '}
-                            {formatDuration(task.lastRun.duration_ms)}
+                            {formatDurationMinute(task.lastRun.duration_ms)}
                           </span>
                         </span>
                       </div>
@@ -672,7 +667,7 @@ export default function SelfMediaAutomationPanel() {
                       <div className="flex shrink-0 items-center gap-2 text-muted-foreground">
                         <span>{formatDate(h.triggered_at)}</span>
                         <span>·</span>
-                        <span>{formatDuration(h.duration_ms)}</span>
+                        <span>{formatDurationMinute(h.duration_ms)}</span>
                       </div>
                     </div>
                     {h.error && (

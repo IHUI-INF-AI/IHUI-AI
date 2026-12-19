@@ -10,7 +10,7 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { and, asc, eq, gt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, sql } from 'drizzle-orm'
 import { success, error } from '../utils/response.js'
 import { db, dbRead } from '../db/index.js'
 import { pointsMallOrders, pointsMallProducts } from '@ihui/database'
@@ -86,6 +86,33 @@ export const pointsMallUserRoutes: FastifyPluginAsync = async (server) => {
       }
     }
     return reply.send(success({ list, ...(balance !== undefined ? { balance } : {}) }))
+  })
+
+  // GET /points/mall/redeem/orders — 我的兑换记录（含履约状态）
+  server.get('/mall/redeem/orders', async (request, reply) => {
+    try {
+      await authenticate(request)
+    } catch (e) {
+      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
+      return reply.status(statusCode).send(error(statusCode, (e as Error).message || '请先登录'))
+    }
+    const rows = await dbRead
+      .select({
+        id: pointsMallOrders.id,
+        productName: pointsMallProducts.name,
+        cover: pointsMallProducts.cover,
+        pointsCost: pointsMallOrders.pointsCost,
+        status: pointsMallOrders.status,
+        fulfillmentNote: pointsMallOrders.fulfillmentNote,
+        fulfilledAt: pointsMallOrders.fulfilledAt,
+        createdAt: pointsMallOrders.createdAt,
+      })
+      .from(pointsMallOrders)
+      .leftJoin(pointsMallProducts, eq(pointsMallProducts.id, pointsMallOrders.productId))
+      .where(eq(pointsMallOrders.userId, request.userId!))
+      .orderBy(desc(pointsMallOrders.createdAt))
+      .limit(100)
+    return reply.send(success({ list: rows }))
   })
 
   // POST /points/mall/redeem/:id — 积分兑换商城商品(落单+扣积分+stock-1/sold+1)

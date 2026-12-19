@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import { Card, CardContent, Button, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { formatDurationMinute } from '@/lib/format'
 import { splitDisplayNameParts } from '@/lib/publish/display-name'
 import type { ContentPerformance } from '@/lib/publish/top-content'
 
@@ -103,12 +104,6 @@ const RISK_BADGE: Record<AccountHealth['riskStatus'], { labelKey: string; class:
   },
 }
 
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
-  return `${(ms / 60_000).toFixed(1)}min`
-}
-
 export function AnalyticsDashboard({
   period,
   onPeriodChange,
@@ -157,7 +152,7 @@ export function AnalyticsDashboard({
         />
         <StatCard
           label={t('analytics.avgDuration')}
-          value={overview ? formatDuration(overview.avgDurationMs) : '-'}
+          value={overview ? formatDurationMinute(overview.avgDurationMs) : '-'}
         />
         <StatCard
           label={t('analytics.activeAccounts')}
@@ -178,23 +173,38 @@ export function AnalyticsDashboard({
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
-              <StatCard label={t('analytics.metricsViews')} value={String(overview.metrics.totals.views)} />
-              <StatCard label={t('analytics.metricsLikes')} value={String(overview.metrics.totals.likes)} />
-              <StatCard label={t('analytics.metricsComments')} value={String(overview.metrics.totals.comments)} />
-              <StatCard label={t('analytics.metricsShares')} value={String(overview.metrics.totals.shares)} />
+              <StatCard
+                label={t('analytics.metricsViews')}
+                value={String(overview.metrics.totals.views)}
+              />
+              <StatCard
+                label={t('analytics.metricsLikes')}
+                value={String(overview.metrics.totals.likes)}
+              />
+              <StatCard
+                label={t('analytics.metricsComments')}
+                value={String(overview.metrics.totals.comments)}
+              />
+              <StatCard
+                label={t('analytics.metricsShares')}
+                value={String(overview.metrics.totals.shares)}
+              />
             </div>
             {overview.metrics.platforms.length > 0 ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {overview.metrics.platforms.map((p) => (
                   <Badge key={p.platform} variant="secondary" className="text-label">
-                    {t('analytics.platformLine', { platform: platformDisplayName(p.platform, tp), views: p.views, likes: p.likes, comments: p.comments })}
+                    {t('analytics.platformLine', {
+                      platform: platformDisplayName(p.platform, tp),
+                      views: p.views,
+                      likes: p.likes,
+                      comments: p.comments,
+                    })}
                   </Badge>
                 ))}
               </div>
             ) : (
-              <p className="mt-3 text-label text-muted-foreground">
-                {t('analytics.noMetrics')}
-              </p>
+              <p className="mt-3 text-label text-muted-foreground">{t('analytics.noMetrics')}</p>
             )}
           </CardContent>
         </Card>
@@ -208,7 +218,9 @@ export function AnalyticsDashboard({
               <h3 className="text-label font-medium text-muted-foreground">
                 {t('analytics.topTitle')}
               </h3>
-              <span className="text-label text-muted-foreground">{t('analytics.topCount', { count: topContent.length })}</span>
+              <span className="text-label text-muted-foreground">
+                {t('analytics.topCount', { count: topContent.length })}
+              </span>
             </div>
             <div className="space-y-1.5">
               {topContent.map((item, index) => (
@@ -259,8 +271,10 @@ export function AnalyticsDashboard({
                       </span>
                     </div>
                     <div className="text-badge text-muted-foreground">
-                      {t('analytics.countComments', { count: item.comments.toLocaleString(locale) })} ·{' '}
-                      {t('analytics.countShares', { count: item.shares.toLocaleString(locale) })}
+                      {t('analytics.countComments', {
+                        count: item.comments.toLocaleString(locale),
+                      })}{' '}
+                      · {t('analytics.countShares', { count: item.shares.toLocaleString(locale) })}
                     </div>
                   </div>
                   {item.publishedUrl ? (
@@ -277,9 +291,7 @@ export function AnalyticsDashboard({
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-label text-muted-foreground">
-              {t('analytics.topHint')}
-            </p>
+            <p className="mt-2 text-label text-muted-foreground">{t('analytics.topHint')}</p>
           </CardContent>
         </Card>
       ) : null}

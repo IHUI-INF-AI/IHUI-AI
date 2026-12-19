@@ -318,17 +318,11 @@ export default function SkillEarningsPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Link
-                href="/assets/withdraw"
+                href="/assets?tab=fiat"
                 className="inline-flex items-center gap-1 rounded-md bg-cta px-4 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90"
               >
                 {tWallet('withdrawBtn')}
                 <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                href="/assets/withdraw/records"
-                className="inline-flex items-center gap-1 rounded-md border border-line-container px-4 py-2 text-label font-medium hover:bg-muted/40"
-              >
-                {tWallet('withdrawRecords')}
               </Link>
             </div>
           </div>

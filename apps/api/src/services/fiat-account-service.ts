@@ -2,13 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm'
 import {
   fiatAccounts,
+  fiatOrderPrincipalUsages,
   fiatTransactions,
   fiatWithdrawals,
   orders,
   usdtPayments,
+  users,
   zhihuiValueAccounts,
   zhihuiValueTransactions,
   type FiatAccount,
@@ -17,6 +19,8 @@ import {
 import { db } from '../db/index.js'
 import { generateOrderNumber } from '../utils/crypto-random.js'
 import { listStoredBankCards } from './bank-card-store.js'
+import { computeRechargeRefundable, planPrincipalAllocation } from './fiat-account-math.js'
+export { computeRechargeRefundable, planPrincipalAllocation } from './fiat-account-math.js'
 
 type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -26,6 +30,29 @@ export const FIAT_RECHARGE_ORDER_TYPE = 11
 export const FIAT_EXCHANGE_MIN_CENTS = 100
 export const FIAT_WITHDRAW_MIN_CENTS = 100
 export const FIAT_WITHDRAW_FEE_RATE = 0
+
+/** 可选风控限额（环境变量，0=不限制；不设默认门槛，避免误伤正常用户）。 */
+export function getFiatRiskLimits() {
+  const read = (name: string) => {
+    const value = Number(process.env[name])
+    return Number.isInteger(value) && value > 0 ? value : 0
+  }
+  return {
+    singleRechargeMaxCents: read('FIAT_RECHARGE_MAX_CENTS'),
+    singleWithdrawMaxCents: read('FIAT_WITHDRAW_MAX_CENTS'),
+    dailyWithdrawLimitCents: read('FIAT_DAILY_WITHDRAW_LIMIT_CENTS'),
+  }
+}
+
+function toNumber(value: unknown): number {
+  if (typeof value === 'bigint') return Number(value)
+  const n = Number(value)
+  return Number.isFinite(n) ? n : 0
+}
+
+function userLabelOf(row: { email?: string | null; phone?: string | null; nickname?: string | null }) {
+  return row.nickname || row.email || row.phone || '未命名用户'
+}
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   alipay: '支付宝',
@@ -128,6 +155,10 @@ export async function createFiatUsdtRecharge(
 ) {
   if (!Number.isInteger(amountCents) || amountCents < 100) {
     throw new FiatAccountError('充值金额至少 1 元')
+  }
+  const limits = getFiatRiskLimits()
+  if (limits.singleRechargeMaxCents > 0 && amountCents > limits.singleRechargeMaxCents) {
+    throw new FiatAccountError(`单笔充值不能超过 ${limits.singleRechargeMaxCents / 100} 元`)
   }
   const { createUsdtPayment } = await import('./payment-usdt-service.js')
   const result = await createUsdtPayment(userId, amountCents, network)
@@ -239,26 +270,64 @@ export async function getFiatAccountSummary(userId: string) {
     exchangeRate: 1,
     minExchangeCents: FIAT_EXCHANGE_MIN_CENTS,
     minWithdrawCents: FIAT_WITHDRAW_MIN_CENTS,
+    limits: getFiatRiskLimits(),
     channels: await getFiatRechargeChannels(),
   }
 }
 
-export async function listFiatTransactions(userId: string, page = 1, pageSize = 20) {
+export async function listFiatTransactions(
+  userId: string,
+  page = 1,
+  pageSize = 20,
+  filters?: {
+    type?: string
+    source?: string
+    keyword?: string
+    startDate?: Date
+    endDate?: Date
+  },
+) {
   const offset = (page - 1) * pageSize
+  const conds = [eq(fiatTransactions.userId, userId)]
+  if (filters?.type) conds.push(eq(fiatTransactions.type, filters.type))
+  if (filters?.source) conds.push(eq(fiatTransactions.source, filters.source))
+  if (filters?.keyword) conds.push(ilike(fiatTransactions.description, `%${filters.keyword}%`))
+  if (filters?.startDate) conds.push(gte(fiatTransactions.createdAt, filters.startDate))
+  if (filters?.endDate) conds.push(lte(fiatTransactions.createdAt, filters.endDate))
+  const where = and(...conds)
   const [rows, totalRow] = await Promise.all([
     db
       .select()
       .from(fiatTransactions)
-      .where(eq(fiatTransactions.userId, userId))
+      .where(where)
       .orderBy(desc(fiatTransactions.createdAt))
       .limit(pageSize)
       .offset(offset),
     db
       .select({ total: sql<number>`count(*)::int` })
       .from(fiatTransactions)
-      .where(eq(fiatTransactions.userId, userId)),
+      .where(where),
   ])
   return { items: rows, total: Number(totalRow[0]?.total ?? 0), page, pageSize }
+}
+
+/** 导出账单：最多 5000 条，按筛选条件。 */
+export async function listFiatTransactionsForExport(
+  userId: string,
+  filters?: { type?: string; source?: string; keyword?: string; startDate?: Date; endDate?: Date },
+) {
+  const conds = [eq(fiatTransactions.userId, userId)]
+  if (filters?.type) conds.push(eq(fiatTransactions.type, filters.type))
+  if (filters?.source) conds.push(eq(fiatTransactions.source, filters.source))
+  if (filters?.keyword) conds.push(ilike(fiatTransactions.description, `%${filters.keyword}%`))
+  if (filters?.startDate) conds.push(gte(fiatTransactions.createdAt, filters.startDate))
+  if (filters?.endDate) conds.push(lte(fiatTransactions.createdAt, filters.endDate))
+  return db
+    .select()
+    .from(fiatTransactions)
+    .where(and(...conds))
+    .orderBy(desc(fiatTransactions.createdAt))
+    .limit(5000)
 }
 
 /**
@@ -400,6 +469,197 @@ export async function reverseFiatRecharge(orderNo: string, reason: string): Prom
   }
 }
 
+export type FiatBucket = 'principal' | 'profit' | 'gift'
+
+type CreditFiatBalanceInput = {
+  userId: string
+  amountCents: number
+  bucket: FiatBucket
+  type: string
+  source: string
+  referenceId: string
+  description: string
+  operatorId?: string | null
+  outerTx?: DbTx
+}
+
+/**
+ * 真钱账户分桶入账统一入口（收益/赠金/后台调整）。
+ * 幂等键 = (userId, source, referenceId)，与 fiat_transactions 唯一索引对齐。
+ */
+async function creditFiatBalance(
+  input: CreditFiatBalanceInput,
+): Promise<{ credited: boolean; account: FiatAccount }> {
+  const { userId, amountCents, bucket, type, source, referenceId, description, operatorId } = input
+  if (!Number.isInteger(amountCents) || amountCents <= 0) {
+    throw new FiatAccountError('入账金额必须大于 0')
+  }
+  const run = async (tx: DbTx) => {
+    const locked = await lockFiatAccount(tx, userId)
+    const [existing] = await tx
+      .select({ id: fiatTransactions.id })
+      .from(fiatTransactions)
+      .where(
+        and(
+          eq(fiatTransactions.userId, userId),
+          eq(fiatTransactions.source, source),
+          eq(fiatTransactions.referenceId, referenceId),
+        ),
+      )
+      .limit(1)
+    if (existing) return { credited: false, account: locked }
+
+    const bucketPatch =
+      bucket === 'principal'
+        ? { principalCents: sql`${fiatAccounts.principalCents} + ${amountCents}` }
+        : bucket === 'profit'
+          ? { profitCents: sql`${fiatAccounts.profitCents} + ${amountCents}` }
+          : { giftCents: sql`${fiatAccounts.giftCents} + ${amountCents}` }
+    const [updated] = await tx
+      .update(fiatAccounts)
+      .set({
+        availableCents: sql`${fiatAccounts.availableCents} + ${amountCents}`,
+        ...bucketPatch,
+        updatedAt: new Date(),
+      })
+      .where(eq(fiatAccounts.userId, userId))
+      .returning()
+    if (!updated) throw new FiatAccountError('真钱账户入账失败', 500)
+
+    await tx.insert(fiatTransactions).values({
+      userId,
+      type,
+      source,
+      amountCents,
+      principalDeltaCents: bucket === 'principal' ? amountCents : 0,
+      profitDeltaCents: bucket === 'profit' ? amountCents : 0,
+      giftDeltaCents: bucket === 'gift' ? amountCents : 0,
+      balanceAfterCents: updated.availableCents,
+      frozenAfterCents: updated.frozenCents,
+      description: description.slice(0, 255),
+      referenceId: referenceId.slice(0, 160),
+      operatorId: operatorId ?? null,
+    })
+    return { credited: true, account: updated }
+  }
+  if (input.outerTx) return run(input.outerTx)
+  try {
+    return await db.transaction(run)
+  } catch (e) {
+    if (isUniqueViolation(e)) {
+      const [account] = await db.select().from(fiatAccounts).where(eq(fiatAccounts.userId, userId)).limit(1)
+      if (account) return { credited: false, account }
+    }
+    throw e
+  }
+}
+
+/** 佣金/经营收益入账到真钱账户「收益」桶（可提现）。 */
+export async function creditFiatProfit(input: {
+  userId: string
+  amountCents: number
+  referenceId: string
+  description?: string
+  outerTx?: DbTx
+}) {
+  return creditFiatBalance({
+    userId: input.userId,
+    amountCents: input.amountCents,
+    bucket: 'profit',
+    type: 'income',
+    source: 'commission',
+    referenceId: input.referenceId,
+    description: input.description ?? '佣金/经营收益入账',
+    outerTx: input.outerTx,
+  })
+}
+
+/** 活动赠金入账到真钱账户「赠金」桶（不可提现，只能消费或兑换）。 */
+export async function creditFiatGift(input: {
+  userId: string
+  amountCents: number
+  referenceId: string
+  description?: string
+  operatorId?: string | null
+  outerTx?: DbTx
+}) {
+  return creditFiatBalance({
+    userId: input.userId,
+    amountCents: input.amountCents,
+    bucket: 'gift',
+    type: 'gift',
+    source: 'gift',
+    referenceId: input.referenceId,
+    description: input.description ?? '活动赠金入账',
+    operatorId: input.operatorId ?? null,
+    outerTx: input.outerTx,
+  })
+}
+
+/** 后台人工调整真钱账户分桶：正数入账、负数扣减；扣减不得把对应桶或可用余额扣成负数。 */
+export async function adminAdjustFiatAccount(input: {
+  userId: string
+  bucket: FiatBucket
+  amountCents: number
+  reason: string
+  operatorId: string
+}): Promise<{ account: FiatAccount; transactionId: string }> {
+  const { userId, bucket, amountCents, reason, operatorId } = input
+  if (!Number.isInteger(amountCents) || amountCents === 0) {
+    throw new FiatAccountError('调整金额必须为非零整数（单位：分）')
+  }
+  const cleanReason = reason.trim()
+  if (cleanReason.length < 2) throw new FiatAccountError('请填写至少 2 个字的调整原因')
+  const referenceId = generateOrderNumber('ADJ')
+  return db.transaction(async (tx) => {
+    const locked = await lockFiatAccount(tx, userId)
+    const current =
+      bucket === 'principal' ? locked.principalCents : bucket === 'profit' ? locked.profitCents : locked.giftCents
+    if (amountCents < 0) {
+      const deduct = -amountCents
+      if (current < deduct || locked.availableCents < deduct) {
+        throw new FiatAccountError('该分桶可用余额不足，无法扣减')
+      }
+    }
+    const bucketPatch =
+      bucket === 'principal'
+        ? { principalCents: locked.principalCents + amountCents }
+        : bucket === 'profit'
+          ? { profitCents: locked.profitCents + amountCents }
+          : { giftCents: locked.giftCents + amountCents }
+    const [updated] = await tx
+      .update(fiatAccounts)
+      .set({
+        availableCents: locked.availableCents + amountCents,
+        ...bucketPatch,
+        updatedAt: new Date(),
+      })
+      .where(eq(fiatAccounts.userId, userId))
+      .returning()
+    if (!updated) throw new FiatAccountError('真钱账户调整失败', 500)
+    const bucketLabel = bucket === 'principal' ? '本金' : bucket === 'profit' ? '收益' : '赠金'
+    const [txRow] = await tx
+      .insert(fiatTransactions)
+      .values({
+        userId,
+        type: 'admin_adjust',
+        source: 'admin_adjust',
+        amountCents,
+        principalDeltaCents: bucket === 'principal' ? amountCents : 0,
+        profitDeltaCents: bucket === 'profit' ? amountCents : 0,
+        giftDeltaCents: bucket === 'gift' ? amountCents : 0,
+        balanceAfterCents: updated.availableCents,
+        frozenAfterCents: updated.frozenCents,
+        description: `后台调整${bucketLabel}：${cleanReason}`.slice(0, 255),
+        referenceId,
+        operatorId,
+      })
+      .returning({ id: fiatTransactions.id })
+    if (!txRow) throw new FiatAccountError('真钱账户调整流水写入失败', 500)
+    return { account: updated, transactionId: txRow.id }
+  })
+}
+
 export type FiatExchangeResult = {
   exchangeNo: string
   amountCents: number
@@ -414,6 +674,77 @@ export type FiatExchangeResult = {
  * 用户主动把真钱账户余额按 1:1 手动兑换成智汇值。
  * 按「赠金 → 收益 → 本金」顺序扣减；兑换不可撤回，两边各留一条流水。
  */
+/**
+ * 兑换本金按「最早已支付充值单优先」分摊占用，保证每笔充值单的可退金额有据可查。
+ * 调用方已持有该用户 fiat_accounts 行锁，同一用户兑换/提现串行执行。
+ */
+async function allocateExchangePrincipal(
+  tx: DbTx,
+  userId: string,
+  exchangeNo: string,
+  principalUsedCents: number,
+): Promise<void> {
+  if (principalUsedCents <= 0) return
+  const paidOrders = await tx
+    .select({ orderNo: orders.orderNo, amount: orders.amount })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.userId, userId),
+        eq(orders.orderType, FIAT_RECHARGE_ORDER_TYPE),
+        eq(orders.status, 'paid'),
+      ),
+    )
+    .orderBy(asc(orders.paidAt), asc(orders.createdAt))
+  if (paidOrders.length === 0) return
+  const orderNos = paidOrders.map((o) => o.orderNo)
+  const [withdrawnRows, usageRows] = await Promise.all([
+    tx
+      .select({
+        orderNo: fiatWithdrawals.rechargeOrderNo,
+        used: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint`,
+      })
+      .from(fiatWithdrawals)
+      .where(
+        and(
+          eq(fiatWithdrawals.userId, userId),
+          inArray(fiatWithdrawals.rechargeOrderNo, orderNos),
+          inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
+        ),
+      )
+      .groupBy(fiatWithdrawals.rechargeOrderNo),
+    tx
+      .select({
+        orderNo: fiatOrderPrincipalUsages.orderNo,
+        used: sql<number>`coalesce(sum(${fiatOrderPrincipalUsages.amountCents}), 0)::bigint`,
+      })
+      .from(fiatOrderPrincipalUsages)
+      .where(
+        and(
+          eq(fiatOrderPrincipalUsages.userId, userId),
+          eq(fiatOrderPrincipalUsages.source, 'exchange'),
+          inArray(fiatOrderPrincipalUsages.orderNo, orderNos),
+        ),
+      )
+      .groupBy(fiatOrderPrincipalUsages.orderNo),
+  ])
+  const withdrawnMap = new Map(withdrawnRows.map((r) => [r.orderNo ?? '', toNumber(r.used)]))
+  const usageMap = new Map(usageRows.map((r) => [r.orderNo, toNumber(r.used)]))
+  const rows = planPrincipalAllocation(
+    paidOrders.map((o) => ({ orderNo: o.orderNo, amountCents: o.amount })),
+    withdrawnMap,
+    usageMap,
+    principalUsedCents,
+  ).map((row) => ({
+    userId,
+    orderNo: row.orderNo,
+    source: 'exchange',
+    amountCents: row.amountCents,
+    referenceId: exchangeNo,
+  }))
+  if (rows.length > 0) await tx.insert(fiatOrderPrincipalUsages).values(rows)
+}
+
 export async function exchangeFiatToZhihui(
   userId: string,
   amountCents: number,
@@ -471,6 +802,10 @@ export async function exchangeFiatToZhihui(
       .where(eq(zhihuiValueAccounts.userId, userId))
       .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
     if (!zhihuiUpdated) throw new FiatAccountError('智汇值入账失败', 500)
+
+    if (principalUsedCents > 0) {
+      await allocateExchangePrincipal(tx, userId, exchangeNo, principalUsedCents)
+    }
 
     const description =
       `真钱账户兑换智汇值 1:1（赠金 ${giftUsedCents / 100} 元 / 收益 ${profitUsedCents / 100} 元 / 本金 ${principalUsedCents / 100} 元）`.slice(
@@ -535,31 +870,53 @@ export async function listFiatRechargeOrders(userId: string) {
     .limit(50)
   if (paid.length === 0) return []
   const orderNos = paid.map((o) => o.orderNo)
-  const usedRows = await db
-    .select({
-      rechargeOrderNo: fiatWithdrawals.rechargeOrderNo,
-      used: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint`,
-    })
-    .from(fiatWithdrawals)
-    .where(
-      and(
-        eq(fiatWithdrawals.userId, userId),
-        inArray(fiatWithdrawals.rechargeOrderNo, orderNos),
-        inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
-      ),
-    )
-    .groupBy(fiatWithdrawals.rechargeOrderNo)
-  const usedMap = new Map(usedRows.map((r) => [r.rechargeOrderNo ?? '', Number(r.used ?? 0)]))
-  return paid.map((o) => ({
-    orderNo: o.orderNo,
-    amountCents: o.amount,
-    refundedCents: usedMap.get(o.orderNo) ?? 0,
-    refundableCents: Math.max(0, o.amount - (usedMap.get(o.orderNo) ?? 0)),
-    paymentMethod: o.paymentMethod,
-    paymentMethodLabel: PAYMENT_METHOD_LABELS[o.paymentMethod ?? ''] ?? o.paymentMethod ?? '原支付渠道',
-    paidAt: o.paidAt,
-    createdAt: o.createdAt,
-  }))
+  const [usedRows, exchangeUsageRows] = await Promise.all([
+    db
+      .select({
+        rechargeOrderNo: fiatWithdrawals.rechargeOrderNo,
+        used: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint`,
+      })
+      .from(fiatWithdrawals)
+      .where(
+        and(
+          eq(fiatWithdrawals.userId, userId),
+          inArray(fiatWithdrawals.rechargeOrderNo, orderNos),
+          inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
+        ),
+      )
+      .groupBy(fiatWithdrawals.rechargeOrderNo),
+    db
+      .select({
+        orderNo: fiatOrderPrincipalUsages.orderNo,
+        used: sql<number>`coalesce(sum(${fiatOrderPrincipalUsages.amountCents}), 0)::bigint`,
+      })
+      .from(fiatOrderPrincipalUsages)
+      .where(
+        and(
+          eq(fiatOrderPrincipalUsages.userId, userId),
+          eq(fiatOrderPrincipalUsages.source, 'exchange'),
+          inArray(fiatOrderPrincipalUsages.orderNo, orderNos),
+        ),
+      )
+      .groupBy(fiatOrderPrincipalUsages.orderNo),
+  ])
+  const usedMap = new Map(usedRows.map((r) => [r.rechargeOrderNo ?? '', toNumber(r.used)]))
+  const exchangeMap = new Map(exchangeUsageRows.map((r) => [r.orderNo, toNumber(r.used)]))
+  return paid.map((o) => {
+    const withdrawn = usedMap.get(o.orderNo) ?? 0
+    const exchanged = exchangeMap.get(o.orderNo) ?? 0
+    return {
+      orderNo: o.orderNo,
+      amountCents: o.amount,
+      refundedCents: withdrawn,
+      exchangedPrincipalCents: exchanged,
+      refundableCents: computeRechargeRefundable(o.amount, withdrawn, exchanged),
+      paymentMethod: o.paymentMethod,
+      paymentMethodLabel: PAYMENT_METHOD_LABELS[o.paymentMethod ?? ''] ?? o.paymentMethod ?? '原支付渠道',
+      paidAt: o.paidAt,
+      createdAt: o.createdAt,
+    }
+  })
 }
 
 export async function createFiatWithdrawal(input: {
@@ -619,16 +976,39 @@ export async function createFiatWithdrawal(input: {
     throw new FiatAccountError('不支持的提现来源')
   }
 
+  const limits = getFiatRiskLimits()
+  if (limits.singleWithdrawMaxCents > 0 && amountCents > limits.singleWithdrawMaxCents) {
+    throw new FiatAccountError(`单笔提现不能超过 ${limits.singleWithdrawMaxCents / 100} 元`)
+  }
+
   return db.transaction(async (tx) => {
     const locked = await lockFiatAccount(tx, userId)
     if (locked.availableCents < amountCents) {
       throw new FiatAccountError('真钱账户可用余额不足', 400, 'insufficient_fiat_balance')
     }
+    if (limits.dailyWithdrawLimitCents > 0) {
+      const [todayRow] = await tx
+        .select({ total: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint` })
+        .from(fiatWithdrawals)
+        .where(
+          and(
+            eq(fiatWithdrawals.userId, userId),
+            inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
+            gte(
+              fiatWithdrawals.createdAt,
+              sql`date_trunc('day', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'`,
+            ),
+          ),
+        )
+      if (toNumber(todayRow?.total) + amountCents > limits.dailyWithdrawLimitCents) {
+        throw new FiatAccountError('超过今日提现限额，请明天再试或联系管理员')
+      }
+    }
     if (source === 'principal') {
       if (locked.principalCents < amountCents) {
         throw new FiatAccountError('可原路退回的本金不足')
       }
-      // 账户行锁内复核该笔充值订单的剩余可退金额，避免并发申请同一笔订单超额退回。
+      // 账户行锁内复核该笔充值订单的剩余可退金额（扣已申请/已退 + 已兑换占用），避免并发超额。
       const [usedRow] = await tx
         .select({ used: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint` })
         .from(fiatWithdrawals)
@@ -639,9 +1019,19 @@ export async function createFiatWithdrawal(input: {
             inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
           ),
         )
-      const used = Number(usedRow?.used ?? 0)
+      const [exchangeUsedRow] = await tx
+        .select({ used: sql<number>`coalesce(sum(${fiatOrderPrincipalUsages.amountCents}), 0)::bigint` })
+        .from(fiatOrderPrincipalUsages)
+        .where(
+          and(
+            eq(fiatOrderPrincipalUsages.userId, userId),
+            eq(fiatOrderPrincipalUsages.orderNo, rechargeOrderNo as string),
+            eq(fiatOrderPrincipalUsages.source, 'exchange'),
+          ),
+        )
+      const used = toNumber(usedRow?.used) + toNumber(exchangeUsedRow?.used)
       if (amountCents > Math.max(0, orderAmountCents - used)) {
-        throw new FiatAccountError('超过该笔充值可原路退回的剩余金额')
+        throw new FiatAccountError('超过该笔充值扣除已兑换本金后的可原路退回金额')
       }
     }
     if (source === 'profit' && locked.profitCents < amountCents) {
@@ -713,24 +1103,332 @@ export async function listFiatWithdrawals(userId: string) {
 
 export async function listAdminFiatWithdrawals(input: {
   status?: string
+  userId?: string
+  keyword?: string
   page?: number
   pageSize?: number
 }) {
   const page = Math.max(1, input.page ?? 1)
   const pageSize = Math.min(100, Math.max(1, input.pageSize ?? 20))
-  const where =
-    input.status && input.status !== 'all' ? eq(fiatWithdrawals.status, input.status) : undefined
-  const [items, totalRow] = await Promise.all([
+  const conds = []
+  if (input.status && input.status !== 'all') conds.push(eq(fiatWithdrawals.status, input.status))
+  if (input.userId) conds.push(eq(fiatWithdrawals.userId, input.userId))
+  const kw = (input.keyword ?? '').trim()
+  if (kw) {
+    conds.push(
+      or(
+        ilike(fiatWithdrawals.withdrawalNo, `%${kw}%`),
+        ilike(fiatWithdrawals.payoutAccount, `%${kw}%`),
+        ilike(fiatWithdrawals.rechargeOrderNo, `%${kw}%`),
+        ilike(fiatWithdrawals.receiptNo, `%${kw}%`),
+        ilike(users.email, `%${kw}%`),
+        ilike(users.nickname, `%${kw}%`),
+        ilike(users.phone, `%${kw}%`),
+      ),
+    )
+  }
+  const where = conds.length > 0 ? and(...conds) : undefined
+  const baseSelect = {
+    withdrawal: fiatWithdrawals,
+    userEmail: users.email,
+    userPhone: users.phone,
+    userNickname: users.nickname,
+  }
+  const [rows, totalRow] = await Promise.all([
     db
-      .select()
+      .select(baseSelect)
       .from(fiatWithdrawals)
+      .leftJoin(users, eq(users.id, fiatWithdrawals.userId))
       .where(where)
       .orderBy(desc(fiatWithdrawals.createdAt))
       .limit(pageSize)
       .offset((page - 1) * pageSize),
-    db.select({ total: sql<number>`count(*)::int` }).from(fiatWithdrawals).where(where),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(fiatWithdrawals)
+      .leftJoin(users, eq(users.id, fiatWithdrawals.userId))
+      .where(where),
   ])
-  return { items, total: Number(totalRow[0]?.total ?? 0), page, pageSize }
+  const items = rows.map((r) => ({
+    ...r.withdrawal,
+    userLabel: userLabelOf({ email: r.userEmail, phone: r.userPhone, nickname: r.userNickname }),
+    userEmail: r.userEmail,
+    userPhone: r.userPhone,
+  }))
+  return { items, total: toNumber(totalRow[0]?.total), page, pageSize }
+}
+
+export async function getAdminFiatOverview() {
+  const [[accountAgg], [pendingWd], [rechargeAgg], [todayRecharge], [todayWithdraw], [usdtPending]] =
+    await Promise.all([
+      db
+        .select({
+          accountCount: sql<number>`count(*)::int`,
+          availableCents: sql<number>`coalesce(sum(${fiatAccounts.availableCents}), 0)::bigint`,
+          frozenCents: sql<number>`coalesce(sum(${fiatAccounts.frozenCents}), 0)::bigint`,
+          principalCents: sql<number>`coalesce(sum(${fiatAccounts.principalCents}), 0)::bigint`,
+          profitCents: sql<number>`coalesce(sum(${fiatAccounts.profitCents}), 0)::bigint`,
+          giftCents: sql<number>`coalesce(sum(${fiatAccounts.giftCents}), 0)::bigint`,
+          totalRechargedCents: sql<number>`coalesce(sum(${fiatAccounts.totalRechargedCents}), 0)::bigint`,
+          totalWithdrawnCents: sql<number>`coalesce(sum(${fiatAccounts.totalWithdrawnCents}), 0)::bigint`,
+          totalExchangedCents: sql<number>`coalesce(sum(${fiatAccounts.totalExchangedCents}), 0)::bigint`,
+        })
+        .from(fiatAccounts),
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          amountCents: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint`,
+        })
+        .from(fiatWithdrawals)
+        .where(eq(fiatWithdrawals.status, 'pending')),
+      db
+        .select({
+          paidCount: sql<number>`count(*)::int`,
+          paidTotalCents: sql<number>`coalesce(sum(${orders.amount}), 0)::bigint`,
+        })
+        .from(orders)
+        .where(and(eq(orders.orderType, FIAT_RECHARGE_ORDER_TYPE), eq(orders.status, 'paid'))),
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          amountCents: sql<number>`coalesce(sum(${orders.amount}), 0)::bigint`,
+        })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.orderType, FIAT_RECHARGE_ORDER_TYPE),
+            eq(orders.status, 'paid'),
+            gte(
+              orders.paidAt,
+              sql`date_trunc('day', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'`,
+            ),
+          ),
+        ),
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          amountCents: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint`,
+        })
+        .from(fiatWithdrawals)
+        .where(
+          and(
+            inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
+            gte(
+              fiatWithdrawals.createdAt,
+              sql`date_trunc('day', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'`,
+            ),
+          ),
+        ),
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          amountCents: sql<number>`coalesce(sum(${usdtPayments.amount} * 100), 0)::bigint`,
+        })
+        .from(usdtPayments)
+        .where(inArray(usdtPayments.status, ['pending', 'expired'])),
+    ])
+  return {
+    accounts: {
+      count: toNumber(accountAgg?.accountCount),
+      availableCents: toNumber(accountAgg?.availableCents),
+      frozenCents: toNumber(accountAgg?.frozenCents),
+      principalCents: toNumber(accountAgg?.principalCents),
+      profitCents: toNumber(accountAgg?.profitCents),
+      giftCents: toNumber(accountAgg?.giftCents),
+      totalRechargedCents: toNumber(accountAgg?.totalRechargedCents),
+      totalWithdrawnCents: toNumber(accountAgg?.totalWithdrawnCents),
+      totalExchangedCents: toNumber(accountAgg?.totalExchangedCents),
+    },
+    pendingWithdrawals: {
+      count: toNumber(pendingWd?.count),
+      amountCents: toNumber(pendingWd?.amountCents),
+    },
+    rechargeTotal: {
+      paidCount: toNumber(rechargeAgg?.paidCount),
+      paidTotalCents: toNumber(rechargeAgg?.paidTotalCents),
+    },
+    today: {
+      rechargeCount: toNumber(todayRecharge?.count),
+      rechargeCents: toNumber(todayRecharge?.amountCents),
+      withdrawCount: toNumber(todayWithdraw?.count),
+      withdrawCents: toNumber(todayWithdraw?.amountCents),
+    },
+    usdtPending: {
+      count: toNumber(usdtPending?.count),
+      amountCents: toNumber(usdtPending?.amountCents),
+    },
+    generatedAt: new Date().toISOString(),
+  }
+}
+
+export async function listAdminFiatAccounts(input: {
+  keyword?: string
+  page?: number
+  pageSize?: number
+}) {
+  const page = Math.max(1, input.page ?? 1)
+  const pageSize = Math.min(100, Math.max(1, input.pageSize ?? 20))
+  const kw = (input.keyword ?? '').trim()
+  const where = kw
+    ? or(
+        ilike(users.email, `%${kw}%`),
+        ilike(users.phone, `%${kw}%`),
+        ilike(users.nickname, `%${kw}%`),
+        ilike(users.username, `%${kw}%`),
+        sql`${fiatAccounts.userId}::text ilike ${`%${kw}%`}`,
+      )
+    : undefined
+  const [rows, totalRow] = await Promise.all([
+    db
+      .select({
+        account: fiatAccounts,
+        email: users.email,
+        phone: users.phone,
+        nickname: users.nickname,
+        username: users.username,
+      })
+      .from(fiatAccounts)
+      .leftJoin(users, eq(users.id, fiatAccounts.userId))
+      .where(where)
+      .orderBy(desc(fiatAccounts.updatedAt))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(fiatAccounts)
+      .leftJoin(users, eq(users.id, fiatAccounts.userId))
+      .where(where),
+  ])
+  const items = rows.map((r) => ({
+    ...r.account,
+    userLabel: userLabelOf({ email: r.email, phone: r.phone, nickname: r.nickname }),
+    userEmail: r.email,
+    userPhone: r.phone,
+    username: r.username,
+  }))
+  return { items, total: toNumber(totalRow[0]?.total), page, pageSize }
+}
+
+export async function listAdminFiatTransactions(input: {
+  userId?: string
+  keyword?: string
+  type?: string
+  source?: string
+  page?: number
+  pageSize?: number
+}) {
+  const page = Math.max(1, input.page ?? 1)
+  const pageSize = Math.min(100, Math.max(1, input.pageSize ?? 20))
+  const conds = []
+  if (input.userId) conds.push(eq(fiatTransactions.userId, input.userId))
+  if (input.type) conds.push(eq(fiatTransactions.type, input.type))
+  if (input.source) conds.push(eq(fiatTransactions.source, input.source))
+  const kw = (input.keyword ?? '').trim()
+  if (kw) {
+    conds.push(
+      or(
+        ilike(fiatTransactions.description, `%${kw}%`),
+        ilike(fiatTransactions.referenceId, `%${kw}%`),
+        ilike(users.email, `%${kw}%`),
+        ilike(users.nickname, `%${kw}%`),
+        ilike(users.phone, `%${kw}%`),
+      ),
+    )
+  }
+  const where = conds.length > 0 ? and(...conds) : undefined
+  const [rows, totalRow] = await Promise.all([
+    db
+      .select({
+        transaction: fiatTransactions,
+        email: users.email,
+        phone: users.phone,
+        nickname: users.nickname,
+      })
+      .from(fiatTransactions)
+      .leftJoin(users, eq(users.id, fiatTransactions.userId))
+      .where(where)
+      .orderBy(desc(fiatTransactions.createdAt))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(fiatTransactions)
+      .leftJoin(users, eq(users.id, fiatTransactions.userId))
+      .where(where),
+  ])
+  const items = rows.map((r) => ({
+    ...r.transaction,
+    userLabel: userLabelOf({ email: r.email, phone: r.phone, nickname: r.nickname }),
+    userEmail: r.email,
+    userPhone: r.phone,
+  }))
+  return { items, total: toNumber(totalRow[0]?.total), page, pageSize }
+}
+
+export async function listAdminFiatRechargeOrders(input: {
+  status?: string
+  keyword?: string
+  userId?: string
+  page?: number
+  pageSize?: number
+}) {
+  const page = Math.max(1, input.page ?? 1)
+  const pageSize = Math.min(100, Math.max(1, input.pageSize ?? 20))
+  const conds = [eq(orders.orderType, FIAT_RECHARGE_ORDER_TYPE)]
+  if (input.status && input.status !== 'all') conds.push(eq(orders.status, input.status))
+  if (input.userId) conds.push(eq(orders.userId, input.userId))
+  const kw = (input.keyword ?? '').trim()
+  if (kw) {
+    conds.push(
+      or(
+        ilike(orders.orderNo, `%${kw}%`),
+        ilike(users.email, `%${kw}%`),
+        ilike(users.nickname, `%${kw}%`),
+        ilike(users.phone, `%${kw}%`),
+      )!,
+    )
+  }
+  const where = and(...conds)
+  const [rows, totalRow] = await Promise.all([
+    db
+      .select({
+        orderNo: orders.orderNo,
+        userId: orders.userId,
+        amountCents: orders.amount,
+        status: orders.status,
+        paymentMethod: orders.paymentMethod,
+        targetTitle: orders.targetTitle,
+        paidAt: orders.paidAt,
+        createdAt: orders.createdAt,
+        email: users.email,
+        phone: users.phone,
+        nickname: users.nickname,
+      })
+      .from(orders)
+      .leftJoin(users, eq(users.id, orders.userId))
+      .where(where)
+      .orderBy(desc(orders.createdAt))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(orders)
+      .leftJoin(users, eq(users.id, orders.userId))
+      .where(where),
+  ])
+  const items = rows.map((r) => ({
+    orderNo: r.orderNo,
+    userId: r.userId,
+    userLabel: userLabelOf({ email: r.email, phone: r.phone, nickname: r.nickname }),
+    userEmail: r.email,
+    amountCents: r.amountCents,
+    status: r.status,
+    paymentMethod: r.paymentMethod,
+    targetTitle: r.targetTitle,
+    paidAt: r.paidAt,
+    createdAt: r.createdAt,
+  }))
+  return { items, total: toNumber(totalRow[0]?.total), page, pageSize }
 }
 
 export async function reviewFiatWithdrawal(input: {
@@ -739,6 +1437,7 @@ export async function reviewFiatWithdrawal(input: {
   operatorId: string
   rejectReason?: string
   receiptNo?: string
+  receiptVoucherUrl?: string
 }): Promise<FiatWithdrawal> {
   const { id, action, operatorId } = input
   return db.transaction(async (tx) => {
@@ -813,6 +1512,11 @@ export async function reviewFiatWithdrawal(input: {
     if (row.status !== 'approved') throw new FiatAccountError('只有已审核通过的申请可以登记完成', 409)
     const receiptNo = (input.receiptNo ?? '').trim()
     if (!receiptNo) throw new FiatAccountError('请填写打款或退款回单号')
+    const voucherRaw = (input.receiptVoucherUrl ?? '').trim()
+    if (voucherRaw && !/^(https?:\/\/|\/)/i.test(voucherRaw)) {
+      throw new FiatAccountError('回单凭证地址必须是 http(s) 链接或站内绝对路径')
+    }
+    if (voucherRaw.length > 512) throw new FiatAccountError('回单凭证地址过长')
     const locked = await lockFiatAccount(tx, row.userId)
     const [updatedAccount] = await tx
       .update(fiatAccounts)
@@ -829,6 +1533,8 @@ export async function reviewFiatWithdrawal(input: {
       .set({
         status: 'completed',
         receiptNo: receiptNo.slice(0, 128),
+        receiptVoucherUrl: voucherRaw || null,
+        completedBy: operatorId,
         completedAt: now,
         updatedAt: now,
       })

@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { EmptyState } from '@/components/chat/message-list/EmptyState'
 import { cn } from '@/lib/utils'
-import { copyTextToClipboard } from '@/lib/clipboard'
+import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
 import {
   WORLD_MAX_WIDTH,
   WORLD_MIN_WIDTH,
@@ -88,8 +88,7 @@ export function ChatFlowCanvas({
   transformRef.current = transform
   const [follow, setFollow] = React.useState(true)
   const followRef = React.useRef(true)
-  const [copiedId, setCopiedId] = React.useState<string | null>(null)
-  const copyTimerRef = React.useRef<number | null>(null)
+  const { copiedKey: copiedId, copy: copyKey } = useKeyedCopyFeedback<string>(1600)
   const [outlineOpen, setOutlineOpen] = React.useState(false)
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
   const highlightTimerRef = React.useRef<number | null>(null)
@@ -475,19 +474,16 @@ export function ChatFlowCanvas({
     }
   }, [])
 
-  const handleCopy = React.useCallback((node: FlowNode) => {
-    if (!node.text) return
-    void copyTextToClipboard(node.text).then((ok) => {
-      if (!ok) return
-      setCopiedId(node.id)
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
-      copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 1600)
-    })
-  }, [])
+  const handleCopy = React.useCallback(
+    (node: FlowNode) => {
+      if (!node.text) return
+      void copyKey(node.id, node.text)
+    },
+    [copyKey],
+  )
 
   React.useEffect(
     () => () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
       if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current)
     },
     [],

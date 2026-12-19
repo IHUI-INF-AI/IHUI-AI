@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { sql } from 'drizzle-orm'
 import {
   pgTable,
@@ -108,8 +112,11 @@ export const fiatWithdrawals = pgTable(
     status: varchar('status', { length: 16 }).default('pending').notNull(),
     rejectReason: varchar('reject_reason', { length: 255 }),
     receiptNo: varchar('receipt_no', { length: 128 }),
+    /** 打款/退款凭证：上传后的图片或文件地址（可选，仅后台与本人可见）。 */
+    receiptVoucherUrl: varchar('receipt_voucher_url', { length: 512 }),
     reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    completedBy: uuid('completed_by').references(() => users.id, { onDelete: 'set null' }),
     completedAt: timestamp('completed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -121,9 +128,40 @@ export const fiatWithdrawals = pgTable(
   }),
 )
 
+/**
+ * 真钱充值单级本金占用明细（2026-12-19 补）。
+ * 只记「本金被什么业务占用」：兑换智汇值按最早充值单 FIFO 分摊；
+ * 本金原路退回仍以 fiat_withdrawals 为准。口径：
+ * 可原路退回 = 充值单金额 - 已申请/已退本金 - 兑换占用本金。
+ */
+export const fiatOrderPrincipalUsages = pgTable(
+  'fiat_order_principal_usages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    orderNo: varchar('order_no', { length: 64 }).notNull(),
+    source: varchar('source', { length: 16 }).notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    referenceId: varchar('reference_id', { length: 64 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    userOrderIdx: index('ix_fiat_order_principal_usages_user_order').on(t.userId, t.orderNo),
+    refOrderSourceUq: uniqueIndex('ux_fiat_order_principal_usages_ref_order_source').on(
+      t.referenceId,
+      t.orderNo,
+      t.source,
+    ),
+  }),
+)
+
 export type FiatAccount = typeof fiatAccounts.$inferSelect
 export type NewFiatAccount = typeof fiatAccounts.$inferInsert
 export type FiatTransaction = typeof fiatTransactions.$inferSelect
 export type NewFiatTransaction = typeof fiatTransactions.$inferInsert
 export type FiatWithdrawal = typeof fiatWithdrawals.$inferSelect
 export type NewFiatWithdrawal = typeof fiatWithdrawals.$inferInsert
+export type FiatOrderPrincipalUsage = typeof fiatOrderPrincipalUsages.$inferSelect
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

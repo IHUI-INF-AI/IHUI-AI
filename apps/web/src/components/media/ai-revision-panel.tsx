@@ -22,6 +22,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
+import { downloadBlob } from '@/lib/download'
 import { reviseOfficeDocument } from '@ihui/api-client'
 import { toast } from '@/components/common'
 import {
@@ -113,17 +114,6 @@ async function requestRevision(options: {
     throw new Error(payload?.message || payload?.error || `REVISE_HTTP_${res.status}`)
   }
   return payload.data
-}
-
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
 /** 把 hunk 条挂在它最后一行之后,避免把操作条插进未改动的段落中间。 */
@@ -349,7 +339,7 @@ export function AiRevisionPanel({
     try {
       const exported = await buildExport()
       if (!exported) return
-      downloadBlob(exported.blob, exported.filename)
+      downloadBlob(exported.blob, exported.filename, { revokeDelayMs: 0 })
       toast.success(t('reviseExportDone', { name: exported.filename }))
       if (exported.mode === 'markdown' && exported.fallbackReason) {
         toast.warning(t('reviseExportFallback'))

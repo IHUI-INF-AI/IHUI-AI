@@ -7,17 +7,8 @@
 import * as React from 'react'
 import { copyTextToClipboard } from '@/lib/clipboard'
 
-/**
- * 复制文本并短暂展示「已复制」反馈。
- *
- * 统一走共享的 copyTextToClipboard（现代剪贴板接口 + 旧浏览器降级），
- * 并把回退定时器的清理收进本 Hook，避免各组件重复写一份状态与定时器。
- */
-export function useCopyFeedback(
-  resetMs = 1500,
-  writeText: (text: string) => Promise<boolean> | boolean = copyTextToClipboard,
-) {
-  const [copied, setCopied] = React.useState(false)
+function useTimedFlash<T>(resetMs: number) {
+  const [value, setValue] = React.useState<T | null>(null)
   const timerRef = React.useRef<number | null>(null)
 
   const reset = React.useCallback(() => {
@@ -25,7 +16,7 @@ export function useCopyFeedback(
       window.clearTimeout(timerRef.current)
       timerRef.current = null
     }
-    setCopied(false)
+    setValue(null)
   }, [])
 
   React.useEffect(() => {
@@ -37,16 +28,36 @@ export function useCopyFeedback(
     }
   }, [])
 
-  const markCopied = React.useCallback(() => {
-    setCopied(true)
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current)
-    }
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null
-      setCopied(false)
-    }, resetMs)
-  }, [resetMs])
+  const flash = React.useCallback(
+    (next: T) => {
+      setValue(next)
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current)
+      }
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null
+        setValue(null)
+      }, resetMs)
+    },
+    [resetMs],
+  )
+
+  return { value, flash, reset }
+}
+
+/**
+ * 复制文本并短暂展示「已复制」反馈。
+ *
+ * 统一走共享的 copyTextToClipboard（现代剪贴板接口 + 旧浏览器降级），
+ * 并把回退定时器的清理收进本 Hook，避免各组件重复写一份状态与定时器。
+ */
+export function useCopyFeedback(
+  resetMs = 1500,
+  writeText: (text: string) => Promise<boolean> | boolean = copyTextToClipboard,
+) {
+  const { value, flash, reset } = useTimedFlash<true>(resetMs)
+  const copied = value === true
+  const markCopied = React.useCallback(() => flash(true), [flash])
 
   const copy = React.useCallback(
     async (text: string): Promise<boolean> => {
@@ -59,4 +70,27 @@ export function useCopyFeedback(
   )
 
   return { copied, copy, reset, markCopied }
+}
+
+/**
+ * 按条目标识展示复制反馈（同一列表里多条内容各自有独立「已复制」状态）。
+ */
+export function useKeyedCopyFeedback<K extends string | number = string>(
+  resetMs = 1500,
+  writeText: (text: string) => Promise<boolean> | boolean = copyTextToClipboard,
+) {
+  const { value: copiedKey, flash, reset } = useTimedFlash<K>(resetMs)
+  const markCopied = React.useCallback((key: K) => flash(key), [flash])
+
+  const copy = React.useCallback(
+    async (key: K, text: string): Promise<boolean> => {
+      const ok = await writeText(text)
+      if (!ok) return false
+      markCopied(key)
+      return true
+    },
+    [markCopied, writeText],
+  )
+
+  return { copiedKey, copy, reset, markCopied }
 }
