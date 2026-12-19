@@ -13,6 +13,7 @@
  * 为什么单独一层：两者都是"点一下弹、点遮罩/Esc 关"的同款模态，样式也同源；
  * 留在驾驶舱里会把三栏骨架挤到 250 行之外，且这两个弹层跟栏位布局毫无关系。
  */
+import { useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { LogIn, X } from 'lucide-react'
 
@@ -20,6 +21,7 @@ import { Button } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterMemoryPanel } from './MasterMemoryPanel'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 const SHELL = 'fixed inset-0 z-modal flex items-center justify-center bg-black/25 p-4'
 const PANEL = 'w-full rounded-xl bg-master-canvas p-3 shadow-elevation-lg'
@@ -35,11 +37,18 @@ export interface MasterMemoryDialogProps {
 
 /** 总管记忆：记了什么、什么时候记的，允许在这条弹层里直接改。 */
 export function MasterMemoryDialog({ open, onClose }: MasterMemoryDialogProps) {
-  const t = useTranslations('masterCockpit')
   if (!open) return null
+  return <MasterMemoryDialogBody onClose={onClose} />
+}
+
+function MasterMemoryDialogBody({ onClose }: { onClose: () => void }) {
+  const t = useTranslations('masterCockpit')
+  const panelRef = useRef<HTMLDivElement>(null)
+  // 打开时焦点进入弹层、Tab 不逃出、Esc 只退本层，关闭后焦点还给触发按钮。
+  useMasterOverlayTrap('master-memory-dialog', panelRef, onClose)
   return (
     <div className={SHELL} role="dialog" aria-modal="true" aria-label={t('memoryTitle')}>
-      <div className={`${PANEL} max-w-[460px]`}>
+      <div ref={panelRef} className={`${PANEL} max-w-[460px]`}>
         <div className={HEAD}>
           <span className={TITLE}>{t('memoryTitle')}</span>
           <button
@@ -73,8 +82,22 @@ export function MasterPersonaDialog({
   onSave,
   guest = false,
 }: MasterPersonaDialogProps) {
-  const t = useTranslations('masterCockpit')
   if (!open) return null
+  return (
+    <MasterPersonaDialogBody onClose={onClose} persona={persona} onSave={onSave} guest={guest} />
+  )
+}
+
+function MasterPersonaDialogBody({
+  onClose,
+  persona,
+  onSave,
+  guest,
+}: Omit<MasterPersonaDialogProps, 'open'>) {
+  const t = useTranslations('masterCockpit')
+  const panelRef = useRef<HTMLDivElement>(null)
+  // 打开时焦点进入弹层、Tab 不逃出、Esc 只退本层，关闭后焦点还给触发按钮。
+  useMasterOverlayTrap('master-persona-dialog', panelRef, onClose)
   return (
     <div
       className={SHELL}
@@ -83,7 +106,11 @@ export function MasterPersonaDialog({
       aria-label={t('personaDialogAria')}
       onClick={onClose}
     >
-      <div className={`${PANEL} max-w-[420px]`} onClick={(event) => event.stopPropagation()}>
+      <div
+        ref={panelRef}
+        className={`${PANEL} max-w-[420px]`}
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className={HEAD}>
           <span className={TITLE}>{t('personaTitle')}</span>
           <button

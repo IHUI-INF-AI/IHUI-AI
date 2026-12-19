@@ -78,9 +78,7 @@ describe('MasterRoleEditDialog', () => {
     fireEvent.change(nameInput, { target: { value: '代码审查员' } })
     fireEvent.click(screen.getByRole('button', { name: '保存修改' }))
 
-    await waitFor(() =>
-      expect(onSaved).toHaveBeenCalledWith(expect.stringContaining('代码审查员')),
-    )
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.stringContaining('代码审查员')))
     const [url, init] = spies.masterApi.mock.calls[1] as [string, RequestInit]
     expect(url).toBe('/api/subagents/roles/custom/role-1')
     expect(init.method).toBe('PUT')
@@ -90,5 +88,17 @@ describe('MasterRoleEditDialog', () => {
       skills: ['查代码', '写测试'],
       recommendedTasks: ['审查 PR', '补单测'],
     })
+  })
+
+  it('打开后焦点进入弹层，按 Esc 走共享焦点陷阱收起', async () => {
+    spies.masterApi.mockResolvedValueOnce({ role: DETAIL })
+    const onClose = vi.fn()
+    render(<MasterRoleEditDialog target={target} onClose={onClose} onSaved={vi.fn()} />)
+
+    await screen.findByLabelText('角色显示名称')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '取消' }))
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

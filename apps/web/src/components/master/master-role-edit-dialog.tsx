@@ -10,7 +10,7 @@
  */
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Loader2, Pencil } from 'lucide-react'
 
 import { Textarea, Input } from '@ihui/ui-react'
@@ -20,7 +20,7 @@ import { MasterInlineNotice } from './master-inline-notice'
 import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
 import type { UnifiedAgentItem } from './master-types'
-import { useMasterLayerEscape } from './use-master-layer-escape'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 const ROLE_EDIT_OVERLAY_ID = 'master-role-edit-dialog'
 
@@ -68,6 +68,7 @@ export function MasterRoleEditDialog({
   const [reloadKey, setReloadKey] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const panelRef = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -104,8 +105,11 @@ export function MasterRoleEditDialog({
     }
   }, [target.id, reloadKey])
 
-  // Esc 由共享捕获钩子接管：只退本弹层，不再连带关掉底层 AI 面板；保存中按 Esc 不打断。
-  useMasterLayerEscape(true, ROLE_EDIT_OVERLAY_ID, () => onClose(), !saving)
+  // Esc 由共享焦点陷阱接管：只退本弹层，不再连带关掉底层 AI 面板；保存中按 Esc 不打断。
+  // Tab 圈在表单内循环，关闭后焦点归还触发按钮。
+  useMasterOverlayTrap(ROLE_EDIT_OVERLAY_ID, panelRef, () => {
+    if (!saving) onClose()
+  })
 
   const canSave =
     loaded &&
@@ -153,6 +157,7 @@ export function MasterRoleEditDialog({
         }}
       />
       <form
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-role-title"

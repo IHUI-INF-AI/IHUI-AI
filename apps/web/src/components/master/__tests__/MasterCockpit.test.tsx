@@ -347,15 +347,19 @@ describe('MasterCockpit', () => {
     expect(screen.queryByTestId('master-persona-form')).toBeNull()
   })
 
-  it('Esc 也能收起沟通偏好弹层', () => {
+  it('Esc 收起沟通偏好弹层，打开时焦点进入弹层，关闭后归还「更多操作」', async () => {
     render(<MasterCockpit />)
+    const trigger = screen.getByRole('button', { name: '更多操作' })
 
     openMoreMenu()
     fireEvent.click(screen.getByRole('menuitem', { name: /偏好/ }))
     expect(screen.getByRole('dialog', { name: '沟通偏好设置' })).toBeTruthy()
+    const close = screen.getByRole('button', { name: '关闭沟通偏好' })
+    await waitFor(() => expect(document.activeElement).toBe(close))
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('master-persona-form')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
   })
 
   /**

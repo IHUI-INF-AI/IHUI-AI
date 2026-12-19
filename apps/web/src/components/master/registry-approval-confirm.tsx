@@ -8,29 +8,17 @@
  */
 'use client'
 
+import { useCallback, useRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { useMasterLayerEscape } from './use-master-layer-escape'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { stripInternalIds } from './master-utils'
 import { formatMoment, impactDetails, impactSummary } from './registry-console-meta'
 import { REGISTRY_DELETE_OVERLAY_ID, type ApprovalView } from './registry-console-types'
 import { Button } from '@ihui/ui-react'
 
-/**
- * 删除确认统一走屏幕居中的 Modal，不再用右侧抽屉。
- * 这里刻意复用 feedback/Modal 的视觉参数（遮罩、居中、圆角、危险按钮），
- * 但不经由 feedback 的聚合入口，避免总管页拖着整套组件图一起编译。
- */
-export function ApprovalConfirmDialog({
-  open,
-  name,
-  approval,
-  deciding,
-  onCancel,
-  onConfirm,
-  onReject,
-}: {
+interface ApprovalConfirmDialogProps {
   open: boolean
   name: string
   approval: ApprovalView | null
@@ -38,13 +26,36 @@ export function ApprovalConfirmDialog({
   onCancel: () => void
   onConfirm: () => void
   onReject: () => void
-}) {
+}
+
+/**
+ * 删除确认统一走屏幕居中的 Modal，不再用右侧抽屉。
+ * 这里刻意复用 feedback/Modal 的视觉参数（遮罩、居中、圆角、危险按钮），
+ * 但不经由 feedback 的聚合入口，避免总管页拖着整套组件图一起编译。
+ */
+export function ApprovalConfirmDialog(props: ApprovalConfirmDialogProps) {
+  if (!props.open) return null
+  return <ApprovalConfirmDialogBody {...props} />
+}
+
+function ApprovalConfirmDialogBody({
+  name,
+  approval,
+  deciding,
+  onCancel,
+  onConfirm,
+  onReject,
+}: Omit<ApprovalConfirmDialogProps, 'open'>) {
   const t = useTranslations('registryConsole')
   const busy = deciding !== null
-  // 捕获阶段截断（2026-12-18）：关这个确认框不再连带把底层 AI 面板一起收掉；处理中按 Esc 不打断。
-  useMasterLayerEscape(open, REGISTRY_DELETE_OVERLAY_ID, onCancel, !busy)
+  const panelRef = useRef<HTMLDivElement>(null)
+  // 浮层层栈 + 焦点圈定：Tab 留在确认框内，关闭后焦点归还触发按钮；
+  // 处理中按 Esc 消费掉但不打断，避免重复提交删除/驳回。
+  const handleEscape = useCallback(() => {
+    if (!busy) onCancel()
+  }, [busy, onCancel])
+  useMasterOverlayTrap(REGISTRY_DELETE_OVERLAY_ID, panelRef, handleEscape)
 
-  if (!open) return null
   const details = impactDetails(approval?.impactSnapshot, t)
   const reason = stripInternalIds(approval?.reason?.trim() ?? '')
 
@@ -55,7 +66,10 @@ export function ApprovalConfirmDialog({
       aria-modal="true"
       aria-labelledby="approval-delete-title"
     >
-      <div className="w-full max-w-md rounded-lg bg-master-canvas p-5 shadow-elevation-lg">
+      <div
+        ref={panelRef}
+        className="w-full max-w-md rounded-lg bg-master-canvas p-5 shadow-elevation-lg"
+      >
         <div className="flex items-start gap-2 pr-2">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">

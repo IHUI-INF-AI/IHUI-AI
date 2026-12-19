@@ -40,7 +40,6 @@ import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
-import { useMasterLayerEscape } from './use-master-layer-escape'
 
 /** 进 /master 自动铺开对话面板的最小视口：停靠档起点 1280（2026-12-15 起）。 */
 const AUTO_OPEN_PANEL_MIN_WIDTH = 1280
@@ -59,9 +58,6 @@ type CockpitOverlay = ConsoleView | 'schedule'
 
 /** 深链可带的 view：除抽屉/待办外，`project` 直接弹「项目档案」（2026-12-19 补）。 */
 export type MasterCockpitInitialView = CockpitOverlay | 'project'
-
-/** 页头「偏好 / 记忆」两颗弹层同占一格：它们互斥，一次只开一个。 */
-const PERSONA_OVERLAY_ID = 'master-cockpit-persona'
 
 export function MasterCockpit({
   initialView,
@@ -153,17 +149,9 @@ export function MasterCockpit({
     clearViewQuery()
   }, [clearViewQuery])
 
-  // 工作区抽屉与待办弹层各自用 useMasterOverlayTrap 进栈：一次 Esc 只退最上面这层，
-  // 且开关抽屉不会牵动偏好/记忆弹层的进栈状态。
-
-  // Esc 先收偏好/记忆弹层，没有弹层时工作区抽屉自己的焦点陷阱接管：
-  // 键盘用户不该只能靠点遮罩或右上角 X 才出得去。
-  // 2026-12-18：两层都改走共享捕获钩子 —— 一次 Esc 只退最上面这层，
-  // 且不再穿到底层 AI 面板把整个侧栏一起关掉。
-  useMasterLayerEscape(personaOpen || memoryOpen, PERSONA_OVERLAY_ID, () => {
-    setPersonaOpen(false)
-    setMemoryOpen(false)
-  })
+  // 驾驶舱的浮层（工作区抽屉、待办弹层、项目档案、记忆、沟通偏好）各自用
+  // useMasterOverlayTrap / useMasterLayerEscape 进栈：一次 Esc 只退最上面这层，
+  // 不再穿到底层 AI 面板把整个侧栏一起关掉。
 
   const openMasterChat = React.useCallback(() => {
     useAiPanelStore.getState().openMaster()
