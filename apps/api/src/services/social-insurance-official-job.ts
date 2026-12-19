@@ -17,7 +17,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, notInArray } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { privateUploadsDir } from '../utils/upload-paths.js'
@@ -30,10 +30,13 @@ import {
   type OfficialChannel,
 } from './official-channel/official-domains.js'
 import {
+  checkProfileStopEligibility,
   defaultScriptFor,
   isStopJobType,
   JOB_TYPE_LABELS,
   officialJobChannel,
+  PROFILE_STOP_JOB_TYPES,
+  stopSubjectKind,
 } from './official-channel/social-insurance-scripts.js'
 import {
   decodeDataUrl,
@@ -45,6 +48,7 @@ import {
   socialInsuranceEmployee,
   socialInsuranceOfficialJob,
   socialInsuranceOfficialScript,
+  socialInsuranceProfile,
   socialInsuranceUnitReceipt,
 } from './social-insurance-tables.js'
 
@@ -54,6 +58,9 @@ export const OFFICIAL_JOB_TYPES = [
   'personnel_change',
   'personnel_stop',
   'medical_stop',
+  'flexible_hrss_stop',
+  'flexible_medical_stop',
+  'resident_medical_stop',
   'declaration',
   'assessment',
   'payment',
@@ -72,6 +79,9 @@ export type OfficialJobType = (typeof OFFICIAL_JOB_TYPES)[number]
 const STOP_INSURANCE_TYPES: Record<string, readonly string[]> = {
   personnel_stop: ['pension', 'unemployment', 'injury'],
   medical_stop: ['medical', 'maternity'],
+  flexible_hrss_stop: ['pension'],
+  flexible_medical_stop: ['medical'],
+  resident_medical_stop: ['medical'],
 }
 
 /** 停保任务缺少/不合法的职工档案等输入错误,路由层按业务错误 400 返回 */
@@ -108,9 +118,11 @@ export interface OfficialJobRow {
   evidenceSha256: string | null
   evidenceSourceUrl: string | null
   employeeId: string | null
+  profileId: string | null
   subjectName: string | null
   subjectIdCard: string | null
   stopReason: string | null
+  stopDate: string | null
   message: string | null
   logLines: string[]
   attempts: number
@@ -134,9 +146,12 @@ function toPublicJob(row: OfficialJobRow) {
     evidenceSha256: row.evidenceSha256,
     evidenceSourceUrl: row.evidenceSourceUrl,
     employeeId: row.employeeId ?? null,
+    profileId: row.profileId ?? null,
+    subjectKind: stopSubjectKind(row.jobType),
     subjectName: row.subjectName ?? null,
     subjectIdCard: row.subjectIdCard ?? null,
     stopReason: row.stopReason ?? null,
+    stopDate: row.stopDate ?? null,
     message: row.message,
     logLines: row.logLines ?? [],
     attempts: row.attempts,
@@ -146,11 +161,23 @@ function toPublicJob(row: OfficialJobRow) {
   }
 }
 
-export async function listOfficialJobs(period: string) {
+export async function listOfficialJobs(
+  period: string,
+  options?: { scope?: 'unit' | 'personal'; profileId?: string | null },
+) {
+  const conditions = [eq(socialInsuranceOfficialJob.periodMonth, period)]
+  if (options?.scope === 'unit') {
+    conditions.push(notInArray(socialInsuranceOfficialJob.jobType, [...PROFILE_STOP_JOB_TYPES]))
+  } else if (options?.scope === 'personal') {
+    conditions.push(inArray(socialInsuranceOfficialJob.jobType, [...PROFILE_STOP_JOB_TYPES]))
+    if (options.profileId) {
+      conditions.push(eq(socialInsuranceOfficialJob.profileId, options.profileId))
+    }
+  }
   const rows = await db
     .select()
     .from(socialInsuranceOfficialJob)
-    .where(eq(socialInsuranceOfficialJob.periodMonth, period))
+    .where(and(...conditions))
     .orderBy(desc(socialInsuranceOfficialJob.createdAt))
     .limit(50)
   return rows.map((row) => toPublicJob(row as unknown as OfficialJobRow))
@@ -158,7 +185,9 @@ export async function listOfficialJobs(period: string) {
 
 export interface OfficialJobSubjectInput {
   employeeId?: string | null
+  profileId?: string | null
   stopReason?: string | null
+  stopDate?: string | null
 }
 
 export async function ensureOfficialJob(
@@ -167,10 +196,14 @@ export async function ensureOfficialJob(
   operatorId: string | null,
   subject?: OfficialJobSubjectInput,
 ) {
-  const employeeId = subject?.employeeId ?? null
+  const subjectKind = stopSubjectKind(jobType)
+  const employeeId = subjectKind === 'employee' ? subject?.employeeId ?? null : null
+  const profileId = subjectKind === 'profile' ? subject?.profileId ?? null : null
   let employee: typeof socialInsuranceEmployee.$inferSelect | null = null
+  let profile: typeof socialInsuranceProfile.$inferSelect | null = null
+  let stopDate: string | null = null
 
-  if (isStopJobType(jobType)) {
+  if (subjectKind === 'employee') {
     if (!employeeId) {
       throw jobInputError('停保事项需要先选择职工档案', 'EMPLOYEE_REQUIRED')
     }
@@ -187,12 +220,52 @@ export async function ensureOfficialJob(
     if (employee.status === 'stopped') {
       throw jobInputError('该职工档案已是停缴状态，无需重复办理', 'EMPLOYEE_ALREADY_STOPPED')
     }
+  } else if (subjectKind === 'profile') {
+    if (!profileId) {
+      throw jobInputError('个人停保事项需要先保存个人参保档案', 'PROFILE_REQUIRED')
+    }
+    if (!operatorId) {
+      throw jobInputError('未登录，无法办理个人参保停保', 'PROFILE_FORBIDDEN')
+    }
+    const rows = await db
+      .select()
+      .from(socialInsuranceProfile)
+      .where(eq(socialInsuranceProfile.id, profileId))
+      .limit(1)
+    profile = rows[0] ?? null
+    if (!profile) throw jobInputError('个人参保档案不存在', 'PROFILE_NOT_FOUND')
+    if (profile.userId !== operatorId) {
+      throw jobInputError('只能办理当前登录人自己的个人参保停保', 'PROFILE_FORBIDDEN')
+    }
+    if (!profile.insuredIdCard?.trim()) {
+      throw jobInputError('个人参保档案缺少身份证号，无法在官方页面定位人员', 'PROFILE_ID_CARD_MISSING')
+    }
+    const eligibility = checkProfileStopEligibility(jobType, profile)
+    if (!eligibility.ok) throw jobInputError(eligibility.message, eligibility.code)
+    if (!subject?.stopReason?.trim()) {
+      throw jobInputError('请填写停保原因', 'STOP_REASON_REQUIRED')
+    }
+    const fallbackDate = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    stopDate = subject?.stopDate?.trim() || fallbackDate
+    const parsedStopDate = new Date(`${stopDate}T00:00:00Z`)
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(stopDate) ||
+      Number.isNaN(parsedStopDate.getTime()) ||
+      parsedStopDate.toISOString().slice(0, 10) !== stopDate
+    ) {
+      throw jobInputError('停保日期不正确，应为有效日期（YYYY-MM-DD）', 'STOP_DATE_INVALID')
+    }
   }
 
   const scopeFilter =
-    isStopJobType(jobType) && employeeId
+    subjectKind === 'employee' && employeeId
       ? eq(socialInsuranceOfficialJob.employeeId, employeeId)
-      : isNull(socialInsuranceOfficialJob.employeeId)
+      : subjectKind === 'profile' && profileId
+        ? eq(socialInsuranceOfficialJob.profileId, profileId)
+        : and(
+            isNull(socialInsuranceOfficialJob.employeeId),
+            isNull(socialInsuranceOfficialJob.profileId),
+          )
 
   const existing = await db
     .select()
@@ -215,10 +288,12 @@ export async function ensureOfficialJob(
         jobType,
         operatorId,
         status: 'pending',
-        employeeId: isStopJobType(jobType) ? employeeId : null,
-        subjectName: employee?.name ?? null,
-        subjectIdCard: employee?.idCard?.trim() || null,
-        stopReason: isStopJobType(jobType) ? subject?.stopReason?.trim() || null : null,
+        employeeId: subjectKind === 'employee' ? employeeId : null,
+        profileId: subjectKind === 'profile' ? profileId : null,
+        subjectName: employee?.name ?? profile?.insuredName ?? null,
+        subjectIdCard: employee?.idCard?.trim() || profile?.insuredIdCard?.trim() || null,
+        stopReason: subjectKind ? subject?.stopReason?.trim() || null : null,
+        stopDate: subjectKind === 'profile' ? stopDate : null,
       })
       .returning()
     return toPublicJob(created as unknown as OfficialJobRow)
@@ -315,9 +390,9 @@ export async function saveOfficialScript(input: {
 /** 各渠道没检测到已登录页面时的引导话术(面向业务中文) */
 const CHANNEL_SESSION_HINTS: Record<OfficialChannel, string> = {
   tax: '内置浏览器里还没有已登录的电子税务局页面。先在右侧工作区打开电子税务局并完成登录，再回来执行代办。',
-  hrss: '内置浏览器里还没有已登录的吉林省社会保险公共服务平台页面。先在右侧工作区打开平台并用“吉事办”扫码登录，再回来执行停保。',
+  hrss: '内置浏览器里还没有已登录的吉林省社会保险公共服务平台页面。先在右侧工作区打开平台，用“吉事办”扫码登录（单位职工或灵活就业个人身份），再回来执行停保。',
   medical:
-    '内置浏览器里还没有已登录的吉林省医疗保障信息平台网上服务大厅页面。先在右侧工作区打开网上服务大厅并用单位经办人账号登录，再回来执行停保。',
+    '内置浏览器里还没有已登录的吉林省医疗保障信息平台网上服务大厅页面。先在右侧工作区打开网上服务大厅，用单位经办人账号或“国家医保服务平台”APP 个人扫码登录，再回来执行停保。',
 }
 
 export interface OfficialChannelSession {
@@ -432,16 +507,40 @@ function parseAmount(raw: string | undefined): number | null {
 }
 
 /**
- * 停保在官方办成后把结果写回本地职工台账:
- *   · 社保停保 → 从险种里去掉 养老/失业/工伤;
- *   · 医保停保 → 去掉 医疗/生育;
- *   · 险种全部停完 → 档案置为“已停缴”,停缴月份记为本期。
+ * 停保在官方办成后把结果写回本地台账:
+ *   · 单位职工社保停保 → 从险种里去掉 养老/失业/工伤;医保停保 → 去掉 医疗/生育;
+ *     险种全部停完 → 档案置为“已停缴”,停缴月份记为本期。
+ *   · 灵活就业社保停保 → 个人台账养老状态置为“暂停”;
+ *     灵活就业医保停保 → 个人台账医疗状态置为“暂停”;
+ *     城乡居民医保停保 → 个人台账医疗状态置为“暂停”。
  */
 async function applyStopResultToLedger(job: {
   jobType: string
   employeeId: string | null
+  profileId: string | null
   periodMonth: string
 }) {
+  if (job.profileId) {
+    if (!STOP_INSURANCE_TYPES[job.jobType]) return
+    const rows = await db
+      .select()
+      .from(socialInsuranceProfile)
+      .where(eq(socialInsuranceProfile.id, job.profileId))
+      .limit(1)
+    const profile = rows[0]
+    if (!profile) return
+    const patch: Record<string, unknown> = { updatedAt: new Date() }
+    if (job.jobType === 'flexible_hrss_stop') patch.pensionStatus = 'suspended'
+    if (job.jobType === 'flexible_medical_stop' || job.jobType === 'resident_medical_stop') {
+      patch.medicalStatus = 'suspended'
+    }
+    if (Object.keys(patch).length === 1) return
+    await db
+      .update(socialInsuranceProfile)
+      .set(patch)
+      .where(eq(socialInsuranceProfile.id, job.profileId))
+    return
+  }
   if (!job.employeeId) return
   const drop = STOP_INSURANCE_TYPES[job.jobType]
   if (!drop) return
@@ -473,6 +572,18 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
   if (rows.length === 0) throw new Error('代办任务不存在')
   const job = rows[0]
   if (!job) throw new Error('代办任务不存在')
+  if (job.profileId) {
+    const [profileOwner] = await db
+      .select({ userId: socialInsuranceProfile.userId })
+      .from(socialInsuranceProfile)
+      .where(eq(socialInsuranceProfile.id, job.profileId))
+      .limit(1)
+    if (!profileOwner || !operatorId || profileOwner.userId !== operatorId) {
+      const err = new Error('只能办理当前登录人自己的个人参保停保') as Error & { code?: string }
+      err.code = 'PROFILE_FORBIDDEN'
+      throw err
+    }
+  }
 
   if (job.status === 'running') throw new Error('该代办任务正在执行，请稍后再试')
 
@@ -495,10 +606,24 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     return { status: 'needs_calibration' as const, message, officialRef: null, hasEvidence: false }
   }
 
-  if (isStopJobType(job.jobType) && (!job.employeeId || !job.subjectName || !job.subjectIdCard)) {
+  const stopKind = stopSubjectKind(job.jobType)
+  if (stopKind === 'employee' && (!job.employeeId || !job.subjectName || !job.subjectIdCard)) {
     const message = '停保任务缺少职工档案或身份证号，已拦截。请先在职工参保档案里补全后再建任务。'
     await writeJobLog(jobId, { status: 'failed', message, finishedAt: new Date() })
     return { status: 'failed' as const, message, officialRef: null, hasEvidence: false }
+  }
+  if (stopKind === 'profile') {
+    if (!job.profileId || !job.subjectName || !job.subjectIdCard) {
+      const message =
+        '停保任务缺少个人参保档案或身份证号，已拦截。请先在「个人台账」的参保档案里补全姓名和身份证号后再建任务。'
+      await writeJobLog(jobId, { status: 'failed', message, finishedAt: new Date() })
+      return { status: 'failed' as const, message, officialRef: null, hasEvidence: false }
+    }
+    if (!job.stopReason || !job.stopDate) {
+      const message = '停保任务缺少停保原因或停保日期，已拦截。请重新发起停保并填写原因与日期。'
+      await writeJobLog(jobId, { status: 'failed', message, finishedAt: new Date() })
+      return { status: 'failed' as const, message, officialRef: null, hasEvidence: false }
+    }
   }
 
   const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
@@ -517,6 +642,7 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
       subjectName: job.subjectName ?? '',
       subjectIdCard: job.subjectIdCard ?? '',
       stopReason: job.stopReason ?? '',
+      stopDate: job.stopDate ?? '',
     }
     const result = await runSteps(session, script.steps, vars)
 
