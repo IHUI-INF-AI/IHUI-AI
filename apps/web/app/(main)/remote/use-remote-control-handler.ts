@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { base64ToBytes, type MonitorInfo, type Phase } from './remote-shared'
 
 export type SetStateLike<T> = (value: T | ((prev: T) => T)) => void
@@ -196,8 +197,8 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
       if (kind === 'clipboard') {
         const text = String(msg.text ?? '')
         if (text) {
-          void navigator.clipboard?.writeText(text).catch(() => {
-            setMessage(tr('clipboardWriteBlocked'))
+          void copyTextToClipboard(text).then((ok) => {
+            if (!ok) setMessage(tr('clipboardWriteBlocked'))
           })
         }
         return

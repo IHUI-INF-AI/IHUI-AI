@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { ListPager, AdminPageContainer } from '@/components/common'
@@ -806,11 +807,10 @@ export default function AdminRelayAccountPoolPage() {
     return () => clearTimeout(timer)
   }, [relogin, endReloginDock])
 
-  const copyUid = (uid: string) => {
-    navigator.clipboard?.writeText(uid).then(
-      () => toast.success('已复制 uid'),
-      () => toast.error('复制失败'),
-    )
+  const copyUid = async (uid: string) => {
+    const ok = await copyTextToClipboard(uid)
+    if (ok) toast.success('已复制 uid')
+    else toast.error('复制失败')
   }
 
   const accountColumns = buildAccountColumns({

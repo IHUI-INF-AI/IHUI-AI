@@ -40,6 +40,7 @@ import {
   Switch,
   TapTarget,
 } from '@ihui/ui-react'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
 import {
@@ -258,14 +259,14 @@ export default function LoginSecurityPage() {
   }, [])
 
   const copyText = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      sonnerToast.success(s('success'))
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
+    const ok = await copyTextToClipboard(text)
+    if (!ok) {
       sonnerToast.error(s('error'))
+      return
     }
+    setCopied(true)
+    sonnerToast.success(s('success'))
+    setTimeout(() => setCopied(false), 2000)
   }
 
   /* ============ MFA 操作 ============ */
@@ -329,12 +330,9 @@ export default function LoginSecurityPage() {
   }
 
   const copyRecoveryCode = async (code: string) => {
-    try {
-      await navigator.clipboard.writeText(code)
-      sonnerToast.success(s('success'))
-    } catch {
-      sonnerToast.error(s('error'))
-    }
+    const ok = await copyTextToClipboard(code)
+    if (ok) sonnerToast.success(s('success'))
+    else sonnerToast.error(s('error'))
   }
 
   /* ============ Passkey 操作 ============ */

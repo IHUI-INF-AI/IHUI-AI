@@ -1116,7 +1116,7 @@
     "failed": "註銷失敗,請重試",
     "warning": "註銷帳號後，您的所有資料將被永久刪除且無法復原。",
     "consequence1": "帳號資料、頭像與暱稱將被永久刪除",
-    "consequence2": "訂單、積分、餘額與會員權益將清零且無法恢復",
+    "consequence2": "訂單、智匯值、餘額與會員權益將清零且無法恢復",
     "consequence3": "已發佈的動態、評論、收藏與聊天記錄將被清除",
     "consequence4": "已綁定的手機號與信箱將被解綁，無法再用該帳號登入",
     "consequence5": "正在生效的會員、課程等權益將立即終止且不退費",
@@ -1346,7 +1346,7 @@
     "navFailed": "頁面未設定"
   },
   "about": {
-    "ctaDesc": "注冊即得 1000 積分,全模型免費試用,無需信用卡。",
+    "ctaDesc": "注冊即得 1000 智匯值,全模型免費試用,無需信用卡。",
     "ctaPrimary": "免費注冊",
     "ctaSecondary": "查看文檔",
     "ctaTitle": "30 分鐘開始你的 AI 之旅",
@@ -1356,7 +1356,7 @@
     "numbersTitle": "數字見證",
     "platformAgentsDesc": "可視化拖拽搭建 AI Agent,200+ 模板,插件/MCP 工具,一鍵發布到任意端。",
     "platformAgentsTitle": "Agent 市場與編排",
-    "platformCollabDesc": "多租戶工作區,角色權限,積分共享,審計日誌,SSO/OAuth。",
+    "platformCollabDesc": "多租戶工作區,角色權限,智匯值共享,審計日誌,SSO/OAuth。",
     "platformCollabTitle": "團隊協作",
     "platformMcpDesc": "原生 Model Context Protocol 支持,接入任意 MCP Server,工具市場 100+ 預置。",
     "platformMcpTitle": "MCP 工具協議",
@@ -1383,7 +1383,7 @@
     "valueCrossTitle": "六端同源",
     "valueEnterpriseDesc": "SSO/OAuth、審計日誌、角色權限、私有化部署,服務多家上市公司。",
     "valueEnterpriseTitle": "企業級安全",
-    "valueFreeDesc": "每月 1000 積分,全模型可用,六端同發。Pro 版 ¥49/月起,企業版支持私有化。",
+    "valueFreeDesc": "每月 1000 智匯值,全模型可用,六端同發。Pro 版 ¥49/月起,企業版支持私有化。",
     "valueFreeTitle": "個人版永久免費",
     "valueOpenDesc": "Apache 2.0 協議,核心代碼公開,商業可用,Self-host 零成本。",
     "valueOpenTitle": "完全開源",
@@ -2930,7 +2930,7 @@
   "rankingDetail": {
     "d1": "測試中",
     "d2": "已下線",
-    "points": "積分",
+    "points": "智匯值",
     "rank": "排名",
     "studyHours": "學習時長",
     "levelDesc": "等級"
@@ -3284,7 +3284,7 @@
     "saveFailed": "儲存失敗",
     "orderUpdates": "訂單動態",
     "promotions": "促銷活動",
-    "points": "積分變動",
+    "points": "智匯值變動",
     "newsletter": "資訊訂閱",
     "showProfile": "公開我的資料",
     "showActivity": "公開我的動態",
@@ -3293,7 +3293,7 @@
   "memberDashboard": {
     "title": "會員概覽",
     "level": "會員等級",
-    "points": "我的積分",
+    "points": "我的智匯值",
     "coupons": "優惠券",
     "orders": "我的訂單",
     "expireAt": "會員有效期至 {date}",
@@ -4295,8 +4295,8 @@
     "payNow": "去支付"
   },
   "pointRule": {
-    "empty": "暫無積分規則",
-    "title": "積分規則"
+    "empty": "暫無智匯值規則",
+    "title": "智匯值規則"
   },
   "pointsMall": {
     "balance": "目前積分",
@@ -4318,12 +4318,12 @@
     "balanceAfter": "變動後餘額"
   },
   "points": {
-    "title": "積分中心",
-    "subtitle": "查看積分、等級與簽到",
-    "current": "目前積分",
+    "title": "智匯值中心",
+    "subtitle": "查看智匯值、等級與簽到",
+    "current": "目前智匯值",
     "totalEarned": "累計獲得",
     "totalSpent": "累計消費",
-    "nextLevel": "距離 {name} 尚需 {points} 積分",
+    "nextLevel": "距離 {name} 尚需 {points} 智匯值",
     "maxLevel": "已達最高等級",
     "experience": "經驗值",
     "signIn": {
@@ -4334,10 +4334,10 @@
       "signInBtn": "立即簽到",
       "signing": "簽到中..."
     },
-    "ruleLink": "積分規則",
-    "txTitle": "積分流水",
-    "empty": "尚無積分紀錄",
-    "loadFailed": "積分載入失敗",
+    "ruleLink": "智匯值規則",
+    "txTitle": "智匯值流水",
+    "empty": "尚無智匯值紀錄",
+    "loadFailed": "智匯值載入失敗",
     "balance": "餘額",
     "loadMore": "載入更多"
   },
@@ -4693,7 +4693,7 @@
     "modelTitle": "按模型用量",
     "noData": "尚無資料",
     "retry": "重試",
-    "creditsHeatmapTitle": "積分消耗熱力圖",
+    "creditsHeatmapTitle": "智匯值消耗熱力圖",
     "creditsHeatmapTabHeatmap": "熱力",
     "creditsHeatmapTabSessions": "會話",
     "creditsHeatmapLegendLabel": "圖例",
@@ -5711,7 +5711,7 @@
     "version": "版本",
     "accountDeletionConsequenceTitle": "註銷後果",
     "accountDeletionConsequence1": "帳號資料、頭像與暱稱將被永久刪除",
-    "accountDeletionConsequence2": "訂單、積分、餘額與會員權益將清零且無法恢復",
+    "accountDeletionConsequence2": "訂單、智匯值、餘額與會員權益將清零且無法恢復",
     "accountDeletionConsequence3": "已發佈的動態、評論、收藏與聊天記錄將被清除",
     "accountDeletionConsequence4": "已綁定的手機號與信箱將被解綁，無法再用該帳號登入",
     "accountDeletionConsequence5": "正在生效的會員、課程等權益將立即終止且不退費",

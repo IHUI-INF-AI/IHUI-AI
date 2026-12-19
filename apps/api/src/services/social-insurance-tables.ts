@@ -128,6 +128,30 @@ export const socialInsuranceProfile = pgTable(
   }),
 )
 
+export const socialInsurancePayment = pgTable(
+  'social_insurance_payment',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    profileId: uuid('profile_id').notNull(),
+    periodMonth: varchar('period_month', { length: 7 }).notNull(),
+    pensionAmount: numeric('pension_amount', { precision: 12, scale: 2 }).default('0').notNull(),
+    medicalAmount: numeric('medical_amount', { precision: 12, scale: 2 }).default('0').notNull(),
+    totalAmount: numeric('total_amount', { precision: 12, scale: 2 }).notNull(),
+    status: varchar('status', { length: 20 }).default('paid').notNull(),
+    paidAt: date('paid_at'),
+    voucherNo: varchar('voucher_no', { length: 100 }),
+    source: varchar('source', { length: 20 }).default('manual').notNull(),
+    note: varchar('note', { length: 500 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    profileMonthUq: uniqueIndex('uq_social_ins_pay_profile_month').on(t.profileId, t.periodMonth),
+    periodIdx: index('ix_social_ins_pay_period').on(t.periodMonth),
+    statusIdx: index('ix_social_ins_pay_status').on(t.status),
+  }),
+)
+
 export const socialInsuranceOfficialScript = pgTable(
   'social_insurance_official_script',
   {

@@ -175,13 +175,15 @@ const SOURCE_LABELS: Record<string, string> = {
   invite_reward: '邀请奖励',
   mall_redeem: '智汇值商城兑换',
   'mall-refund': '智汇值商城退回',
+  'mall-redeem': '智汇值商城兑换',
   fiat_exchange: '真钱账户兑换',
   signin: '每日签到',
   task: '任务奖励',
   invitation_reward: '邀请奖励',
   order_purchase: '订单消费奖励',
   vip_grant: '会员赠送',
-  credit_purchase: '点数购买到账',
+  credit_purchase: '智汇值购买到账',
+  credit_purchase_revoke: '智汇值退款扣回',
   ai_chat: 'AI 对话',
   ai_media: 'AI 媒体生成',
   skill_purchase: '技能购买',
@@ -189,11 +191,19 @@ const SOURCE_LABELS: Record<string, string> = {
   skill_author_share: '技能分成',
   skill_refund_clawback: '技能退款扣回',
   live_gift: '直播礼物',
+  llm_chat: 'AI 对话',
+  pool_chat: 'AI 对话',
+  agent_workflow_chat: '智能体工作流',
+  workspace_agent: '编程助手',
+  crew_llm: '智能体团队',
+  stock_analysis: '股票分析',
+  ai_career_advice: 'AI 职业建议',
+  order_compensate: '订单补偿扣回',
   api_call: 'API 调用',
   api_key_topup: 'API Key 充值',
   wallet_exchange_out: '转入 API Key',
 }
 
 export function zhihuiValueSourceLabel(source: string): string {
-  return SOURCE_LABELS[source] ?? source
+  return SOURCE_LABELS[source] ?? '智汇值变动'
 }

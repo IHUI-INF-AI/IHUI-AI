@@ -167,7 +167,7 @@ export function PersonalOfficialPanel({
   profile: PersonalProfile | null
   period: string
   onChanged?: () => Promise<void>
-  onOfficialSessionLoggedIn?: () => void
+  onOfficialSessionLoggedIn?: () => void | Promise<void>
 }) {
   const [jobs, setJobs] = React.useState<JobRow[]>([])
   const [session, setSession] = React.useState<SessionState | null>(null)
@@ -188,6 +188,7 @@ export function PersonalOfficialPanel({
   const [confirmed, setConfirmed] = React.useState(false)
   const [preflightLines, setPreflightLines] = React.useState<string[]>([])
   const requestId = React.useRef(0)
+  const jobsRef = React.useRef<JobRow[]>([])
 
   const load = React.useCallback(async () => {
     if (!period) return
@@ -203,6 +204,7 @@ export function PersonalOfficialPanel({
         api<{ items: StopMetaItem[] }>(`${OFFICIAL}/stop-options`),
       ])
       if (id !== requestId.current) return
+      jobsRef.current = jobRes.jobs
       setJobs(jobRes.jobs)
       setSession(sessionRes)
       setMeta(metaRes.items)
@@ -302,12 +304,6 @@ export function PersonalOfficialPanel({
       profile.insuredType === 'resident' ? ['medical'] : ['hrss', 'medical']
     return keys.filter((key) => session?.channels?.[key]?.loggedIn === true).join('+')
   }, [profile, session])
-
-  React.useEffect(() => {
-    if (!officialLoginSignature || officialLoginSignature === lastSyncedSignatureRef.current) return
-    lastSyncedSignatureRef.current = officialLoginSignature
-    onOfficialSessionLoggedIn?.()
-  }, [officialLoginSignature, onOfficialSessionLoggedIn])
 
   const openPortal = async (portal: (typeof PORTALS)['hrss']) => {
     const err = await openEmbeddedBrowser(portal.url, portal.label)
@@ -649,6 +645,60 @@ export function PersonalOfficialPanel({
     }
   }
 
+  const refreshJobResult = async (job: JobRow, silent = false) => {
+    if (busyKey) return
+    setBusyKey(`refresh:${job.id}`)
+    try {
+      const res = await api<{
+        state: 'approved' | 'pending' | 'rejected' | 'unknown'
+        statusText: string | null
+        reason: string | null
+        message: string | null
+        evidenceUpdated: boolean
+        job: JobRow
+      }>(`${OFFICIAL}/jobs/${job.id}/refresh`, { method: 'POST' })
+      if (res.state === 'approved') {
+        toast.success(
+          `「${job.jobLabel}」官方审核已通过${res.evidenceUpdated ? '，已保存结果页留痕' : ''}`,
+        )
+      } else if (res.state === 'rejected') {
+        toast.error(
+          `「${job.jobLabel}」被官方退回：${res.reason ?? res.statusText ?? '请查看官方结果'}`,
+        )
+      } else if (res.state === 'pending') {
+        if (!silent) toast.info(`「${job.jobLabel}」官方还在办理中：${res.statusText ?? '审核中'}`)
+      } else if (!silent) {
+        toast.info(res.message || '官方网厅暂未查到该办件的审核结果')
+      }
+      await load()
+      await onChanged?.()
+    } catch (err) {
+      if (!silent) toast.error(err instanceof Error ? err.message : '回查办理结果失败')
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  // 登录官方网厅后自动串行执行:同步参保信息/缴费欠费 → 逐个回查已提交办件的审核结果。
+  React.useEffect(() => {
+    if (!officialLoginSignature || officialLoginSignature === lastSyncedSignatureRef.current) return
+    lastSyncedSignatureRef.current = officialLoginSignature
+    void (async () => {
+      try {
+        await onOfficialSessionLoggedIn?.()
+      } catch {
+        // 参保信息同步失败不影响后续独立回查
+      }
+      const candidates = jobsRef.current.filter(
+        (job) => job.status === 'succeeded' || job.status === 'failed',
+      )
+      for (const job of candidates) {
+        await refreshJobResult(job, true)
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [officialLoginSignature, onOfficialSessionLoggedIn])
+
   const downloadEvidence = async (job: JobRow) => {
     try {
       const blob = await fetchRaw(`${OFFICIAL}/jobs/${job.id}/evidence`)
@@ -784,6 +834,16 @@ export function PersonalOfficialPanel({
           >
             {busyKey === row.id ? '执行中…' : row.status === 'succeeded' ? '已办成' : '执行'}
           </Button>
+          {row.status === 'succeeded' || row.status === 'failed' ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busyKey !== null}
+              onClick={() => void refreshJobResult(row)}
+            >
+              {busyKey === `refresh:${row.id}` ? '回查中…' : '回查结果'}
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="ghost"
@@ -813,7 +873,7 @@ export function PersonalOfficialPanel({
     >
       <div className="space-y-3">
         <p className="text-label text-muted-foreground">
-          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。页面会自动打开对应官方个人网厅并每 8 秒检测登录状态，扫码登录后自动读取官方参保信息并更新档案；未登录或登录失效时点办理会自动打开网厅，扫码登录成功后自动继续办理。登录后在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
+          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。页面会自动打开对应官方个人网厅并每 8 秒检测登录状态，扫码登录后自动读取官方参保信息、缴费与欠费记录并更新档案和月度台账；已提交的停保办件会自动回查官方审核结果，审核通过补抓结果页留痕、被退回写明原因并恢复台账在缴状态。未登录或登录失效时点办理会自动打开网厅，扫码登录成功后自动继续办理。登录后在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
         </p>
 
         {error ? (

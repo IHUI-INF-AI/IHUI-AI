@@ -25,8 +25,6 @@ import { z } from 'zod'
 import { and, desc, eq, gte, lte } from 'drizzle-orm'
 import {
   boolean,
-  date,
-  index,
   integer,
   numeric,
   pgTable,
@@ -50,7 +48,14 @@ import {
   buildReceiptProgress,
   summarizeReceipts,
 } from '../services/social-insurance-receipts.js'
-import { socialInsuranceUnitReceipt } from '../services/social-insurance-tables.js'
+import {
+  socialInsurancePayment,
+  socialInsuranceUnitReceipt,
+} from '../services/social-insurance-tables.js'
+import {
+  listOfficialArrearsForProfile,
+  syncOfficialPaymentLedger,
+} from '../services/social-insurance-portal-sync.js'
 import {
   addOfficialJobMaterial,
   EVIDENCE_NOT_FOUND_CODE,
@@ -63,6 +68,7 @@ import {
   preflightOfficialJob,
   probeOfficialSession,
   readOfficialProfileHints,
+  refreshOfficialJobResult,
   readOfficialEvidence,
   runOfficialJob,
   runOfficialStopBatch,
@@ -143,30 +149,7 @@ const socialInsuranceProfile = pgTable(
   }),
 )
 
-const socialInsurancePayment = pgTable(
-  'social_insurance_payment',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    profileId: uuid('profile_id').notNull(),
-    periodMonth: varchar('period_month', { length: 7 }).notNull(),
-    pensionAmount: numeric('pension_amount', { precision: 12, scale: 2 }).default('0').notNull(),
-    medicalAmount: numeric('medical_amount', { precision: 12, scale: 2 }).default('0').notNull(),
-    totalAmount: numeric('total_amount', { precision: 12, scale: 2 }).notNull(),
-    status: varchar('status', { length: 20 }).default('paid').notNull(),
-    paidAt: date('paid_at'),
-    voucherNo: varchar('voucher_no', { length: 100 }),
-    source: varchar('source', { length: 20 }).default('manual').notNull(),
-    note: varchar('note', { length: 500 }),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => ({
-    profileMonthUq: uniqueIndex('uq_social_ins_pay_profile_month').on(t.profileId, t.periodMonth),
-    periodIdx: index('ix_social_ins_pay_period').on(t.periodMonth),
-    statusIdx: index('ix_social_ins_pay_status').on(t.status),
-  }),
-)
-
+// 缴费记录表定义已收敛到 services/social-insurance-tables.ts(与正式 schema 同构)。
 // 回执表定义见 services/social-insurance-tables.ts(与 packages/database schema 同构)。
 // 迁移仍走仓库正式 SQL:20261214120000_social_insurance_unit_receipt.sql。
 
@@ -695,6 +678,42 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
             code === 'JOB_ALREADY_SUCCEEDED' ||
             code.startsWith('STOP_') ||
             code.startsWith('INVALID_'))
+        ) {
+          reply.status(409).send(error(409, (err as Error).message, code))
+          return
+        }
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  // 提交后回查官方办理结果:审核通过/审核中/退回原因并回写个人台账、补抓结果页留痕
+  server.post(
+    '/unit/official/jobs/:id/refresh',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '回查官方办件审核结果' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ id: z.string().uuid() }).safeParse(request.params)
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '代办任务编号不正确', 'INVALID_JOB_ID'))
+        return
+      }
+      try {
+        reply.send(success(await refreshOfficialJobResult(parsed.data.id, userIdOf(request))))
+      } catch (err) {
+        const code = (err as { code?: string } | null)?.code
+        if (code === 'PROFILE_FORBIDDEN') {
+          reply.status(403).send(error(403, (err as Error).message, code))
+          return
+        }
+        if (
+          code &&
+          (code === 'OFFICIAL_NOT_LOGGED_IN' ||
+            code === 'JOB_RUNNING' ||
+            code === 'JOB_NOT_SUBMITTED' ||
+            code === 'SESSION_MISSING')
         ) {
           reply.status(409).send(error(409, (err as Error).message, code))
           return
@@ -1405,6 +1424,46 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  // B1. 自动从已登录的官方个人网厅读取缴费记录与欠费信息并回写月度台账(只读页面,不申报不代缴)
+  server.post(
+    '/payments/sync-official',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '从官方个人网厅自动同步缴费与欠费记录' }),
+    },
+    async (request, reply) => {
+      const userId = userIdOf(request)
+      if (!userId) {
+        reply.status(401).send(error(401, '未登录', 'UNAUTHORIZED'))
+        return
+      }
+      const [profile] = await db
+        .select()
+        .from(socialInsuranceProfile)
+        .where(eq(socialInsuranceProfile.userId, userId))
+        .limit(1)
+      if (!profile) {
+        reply.status(400).send(error(400, '还没有参保档案，请先自动获取实名认证信息', 'PROFILE_MISSING'))
+        return
+      }
+      try {
+        const result = await syncOfficialPaymentLedger(userId, profile.id)
+        if (!result.loggedIn) {
+          reply.status(400).send(error(400, result.message, 'OFFICIAL_NOT_LOGGED_IN'))
+          return
+        }
+        reply.send(success(result))
+      } catch (err) {
+        const code = (err as { code?: string } | null)?.code
+        if (code === 'PROFILE_NOT_FOUND') {
+          reply.status(404).send(error(404, (err as Error).message, code))
+          return
+        }
+        sendErr(err, reply)
+      }
+    },
+  )
+
   server.delete(
     '/payments/:id',
     {
@@ -1481,6 +1540,10 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         payments.filter((p) => p.status === 'paid').map((p) => p.periodMonth),
       )
       const missingMonths = expectedMonths.filter((m) => !paidMonths.has(m))
+      const arrears = profile ? await listOfficialArrearsForProfile(profile.id) : []
+      const hasMedicalArrears = arrears.some(
+        (item) => item.insurance === 'medical' || item.insurance === 'both',
+      )
 
       let unitRate: {
         regionName: string
@@ -1537,6 +1600,9 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           yearPaid: yearPaid.toFixed(2),
           expectedMonths,
           missingMonths,
+          arrears,
+          hasArrears: arrears.length > 0,
+          hasMedicalArrears,
           payments,
           unitRate,
         }),

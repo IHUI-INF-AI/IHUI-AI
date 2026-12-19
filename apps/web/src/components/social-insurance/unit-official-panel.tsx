@@ -388,6 +388,36 @@ export function UnitOfficialPanel({
     }
   }
 
+  const refreshJobResult = async (job: JobRow) => {
+    if (busyKey) return
+    setBusyKey(`refresh:${job.id}`)
+    try {
+      const res = await api<{
+        state: 'approved' | 'pending' | 'rejected' | 'unknown'
+        statusText: string | null
+        reason: string | null
+        message: string | null
+        evidenceUpdated: boolean
+      }>(`${OFFICIAL}/jobs/${job.id}/refresh`, { method: 'POST' })
+      if (res.state === 'approved') {
+        toast.success(
+          `「${job.jobLabel}」官方审核已通过${res.evidenceUpdated ? '，已保存结果页留痕' : ''}`,
+        )
+      } else if (res.state === 'rejected') {
+        toast.error(`「${job.jobLabel}」被官方退回：${res.reason ?? res.statusText ?? '请查看官方结果'}`)
+      } else if (res.state === 'pending') {
+        toast.info(`「${job.jobLabel}」官方还在办理中：${res.statusText ?? '审核中'}`)
+      } else {
+        toast.info(res.message || '官方网厅暂未查到该办件的审核结果')
+      }
+      await load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '回查办理结果失败')
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
   const columns: Column<JobRow>[] = [
     { key: 'jobLabel', title: '事项', render: (row) => row.jobLabel },
     { key: 'subjectName', title: '对象', render: (row) => row.subjectName ?? '—' },
@@ -416,6 +446,16 @@ export function UnitOfficialPanel({
           >
             {busyKey === row.id ? '执行中…' : row.status === 'succeeded' ? '已办成' : '执行'}
           </Button>
+          {row.status === 'succeeded' || row.status === 'failed' ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busyKey !== null}
+              onClick={() => void refreshJobResult(row)}
+            >
+              {busyKey === `refresh:${row.id}` ? '回查中…' : '回查结果'}
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="ghost"

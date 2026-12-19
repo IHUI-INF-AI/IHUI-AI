@@ -29,6 +29,11 @@ import {
   type OfficialProfileHints,
 } from './official-channel/profile-hints.js'
 import { inspectOfficialEvidence } from './official-channel/evidence-guard.js'
+import { parseOfficialJobResult, type OfficialJobResultState } from './official-channel/official-portal-ledger.js'
+import {
+  JOB_RESULT_QUERY_MENUS,
+  readOfficialQueryPages,
+} from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
 import {
   generateStopApplicationMaterial,
@@ -1506,6 +1511,225 @@ export async function addOfficialJobMaterial(
     .set({ materials, updatedAt: new Date() })
     .where(eq(socialInsuranceOfficialJob.id, jobId))
   return { name: file.filename.slice(0, 120), mime, size: file.buffer.length, sha256 }
+}
+
+export interface OfficialJobRefreshResult {
+  job: ReturnType<typeof toPublicJob>
+  state: OfficialJobResultState
+  statusText: string | null
+  officialRef: string | null
+  reason: string | null
+  message: string | null
+  resultSummary: string | null
+  evidenceUpdated: boolean
+}
+
+/** 官方退回后把提交时改过的本地参保状态改回在缴(只恢复仍为暂停的险种) */
+async function revertStopResultToLedger(job: {
+  jobType: string
+  employeeId: string | null
+  profileId: string | null
+}) {
+  if (job.profileId) {
+    if (!STOP_INSURANCE_TYPES[job.jobType]) return
+    const rows = await db
+      .select()
+      .from(socialInsuranceProfile)
+      .where(eq(socialInsuranceProfile.id, job.profileId))
+      .limit(1)
+    const profile = rows[0]
+    if (!profile) return
+    const patch: Record<string, unknown> = { updatedAt: new Date() }
+    if (job.jobType === 'flexible_hrss_stop' && profile.pensionStatus === 'suspended') {
+      patch.pensionStatus = 'active'
+    }
+    if (
+      (job.jobType === 'flexible_medical_stop' || job.jobType === 'resident_medical_stop') &&
+      profile.medicalStatus === 'suspended'
+    ) {
+      patch.medicalStatus = 'active'
+    }
+    if (Object.keys(patch).length === 1) return
+    await db
+      .update(socialInsuranceProfile)
+      .set(patch)
+      .where(eq(socialInsuranceProfile.id, job.profileId))
+    return
+  }
+  if (!job.employeeId) return
+  const drop = STOP_INSURANCE_TYPES[job.jobType]
+  if (!drop) return
+  const rows = await db
+    .select()
+    .from(socialInsuranceEmployee)
+    .where(eq(socialInsuranceEmployee.id, job.employeeId))
+    .limit(1)
+  const employee = rows[0]
+  if (!employee) return
+  const current = employee.insuranceTypes ?? []
+  const restored = [...current, ...drop.filter((item) => !current.includes(item))]
+  await db
+    .update(socialInsuranceEmployee)
+    .set({
+      insuranceTypes: restored,
+      status: 'active',
+      leftMonth: employee.status === 'stopped' ? null : employee.leftMonth,
+      updatedAt: new Date(),
+    })
+    .where(eq(socialInsuranceEmployee.id, job.employeeId))
+}
+
+/**
+ * 提交后自动回查官方办理结果:
+ *   · 在已登录的人社/医保网厅打开“我的办件/办理进度/审核结果”等只读页面;
+ *   · 审核通过 → 保持已办成并补抓结果页截图留痕;
+ *   · 审核中 → 保留已提交状态,把官方当前进度写回结果摘要;
+ *   · 被退回 → 标记失败、写明退回原因,并把本地参保状态恢复为在缴;
+ *   · 查不到 → 返回 unknown,不改任务状态,不编造结论。
+ */
+export async function refreshOfficialJobResult(
+  jobId: string,
+  operatorId: string | null,
+): Promise<OfficialJobRefreshResult> {
+  const job = await loadJobForOperator(jobId, operatorId)
+  if (job.status === 'running') throw jobInputError('该代办任务正在执行，稍后再回查', 'JOB_RUNNING')
+  if (job.status === 'pending' || job.status === 'needs_calibration' || job.status === 'session_missing') {
+    throw jobInputError('该事项还没有向官方提交，暂不能回查办理结果', 'JOB_NOT_SUBMITTED')
+  }
+  if (!job.attempts || !job.startedAt) {
+    throw jobInputError('该事项还没有向官方提交，暂不能回查办理结果', 'JOB_NOT_SUBMITTED')
+  }
+  const query = {
+    jobLabel: JOB_TYPE_LABELS[job.jobType] ?? job.jobType,
+    officialRef: job.officialRef,
+    subjectName: job.subjectName,
+    periodMonth: job.periodMonth,
+    jobType: job.jobType,
+  }
+  const reader = await readOfficialQueryPages({
+    queries: JOB_RESULT_QUERY_MENUS,
+    captureWhenText: (text) => parseOfficialJobResult(text, query).state !== 'unknown',
+  })
+  if (!reader.loggedIn) {
+    const err = new Error(reader.message) as Error & { code?: string }
+    err.code = 'OFFICIAL_NOT_LOGGED_IN'
+    throw err
+  }
+  const evaluated = reader.pages
+    .map((page) => ({ page, result: parseOfficialJobResult(page.text, query) }))
+    .filter((item) => item.result.state !== 'unknown')
+  const rank: Record<OfficialJobResultState, number> = {
+    unknown: 0,
+    pending: 1,
+    approved: 2,
+    rejected: 3,
+  }
+  const best = evaluated.sort((a, b) => rank[b.result.state] - rank[a.result.state])[0] ?? null
+  if (!best) {
+    const [fresh] = await db
+      .select()
+      .from(socialInsuranceOfficialJob)
+      .where(eq(socialInsuranceOfficialJob.id, jobId))
+      .limit(1)
+    return {
+      job: toPublicJob((fresh ?? job) as unknown as OfficialJobRow),
+      state: 'unknown',
+      statusText: null,
+      officialRef: job.officialRef,
+      reason: null,
+      message: '官方网厅暂未查到该办件的审核结果，请确认已登录并进入“我的办件/办理进度”后重试',
+      resultSummary: job.resultSummary,
+      evidenceUpdated: false,
+    }
+  }
+  const info = best.result
+  let evidence: { path: string; sha256: string; sourceUrl: string } | null = null
+  if (reader.screenshot) {
+    try {
+      const dir = join(privateUploadsDir(), 'social-insurance-evidence', job.periodMonth)
+      await mkdir(dir, { recursive: true })
+      const path = join(dir, `${jobId}-result.png`)
+      await writeFile(path, reader.screenshot.buffer)
+      evidence = {
+        path,
+        sha256: createHash('sha256').update(reader.screenshot.buffer).digest('hex'),
+        sourceUrl: reader.screenshot.sourceUrl || best.page.url,
+      }
+    } catch {
+      evidence = null
+    }
+  }
+  const now = new Date()
+  const logLines = [...(job.logLines ?? [])]
+  const evidenceLog = evidence ? '，已保存官方办理结果页截图' : ''
+  if (info.state === 'rejected') {
+    const reason = info.reason ?? info.statusText ?? '官方未说明原因'
+    logLines.push(`官方办理结果回查：被退回（${reason}）${evidenceLog}`)
+    await revertStopResultToLedger(job)
+    await writeJobLog(jobId, {
+      status: 'failed',
+      message: `官方退回：${reason}`.slice(0, 500),
+      resultSummary: info.summary ? info.summary.slice(0, 500) : job.resultSummary,
+      officialRef: info.officialRef ?? job.officialRef,
+      ...(evidence
+        ? {
+            evidencePath: evidence.path,
+            evidenceSha256: evidence.sha256,
+            evidenceSourceUrl: evidence.sourceUrl,
+          }
+        : {}),
+      logLines,
+      finishedAt: now,
+    })
+  } else if (info.state === 'approved') {
+    logLines.push(`官方办理结果回查：已通过（${info.statusText ?? '审核通过'}）${evidenceLog}`)
+    if (isStopJobType(job.jobType)) await applyStopResultToLedger(job)
+    await writeJobLog(jobId, {
+      status: 'succeeded',
+      message: null,
+      resultSummary: (info.summary ?? info.statusText ?? job.resultSummary ?? '').slice(0, 500) || null,
+      officialRef: info.officialRef ?? job.officialRef,
+      ...(evidence
+        ? {
+            evidencePath: evidence.path,
+            evidenceSha256: evidence.sha256,
+            evidenceSourceUrl: evidence.sourceUrl,
+          }
+        : {}),
+      logLines,
+    })
+  } else {
+    logLines.push(`官方办理结果回查：办理中（${info.statusText ?? '审核中'}）${evidenceLog}`)
+    await writeJobLog(jobId, {
+      message: `官方办理中：${info.statusText ?? '审核中'}`.slice(0, 500),
+      resultSummary: info.summary ? info.summary.slice(0, 500) : job.resultSummary,
+      officialRef: info.officialRef ?? job.officialRef,
+      ...(evidence
+        ? {
+            evidencePath: evidence.path,
+            evidenceSha256: evidence.sha256,
+            evidenceSourceUrl: evidence.sourceUrl,
+          }
+        : {}),
+      logLines,
+    })
+  }
+  const [fresh] = await db
+    .select()
+    .from(socialInsuranceOfficialJob)
+    .where(eq(socialInsuranceOfficialJob.id, jobId))
+    .limit(1)
+  const updated = (fresh ?? job) as unknown as OfficialJobRow
+  return {
+    job: toPublicJob(updated),
+    state: info.state,
+    statusText: info.statusText,
+    officialRef: info.officialRef ?? job.officialRef,
+    reason: info.reason,
+    message: updated.message,
+    resultSummary: updated.resultSummary,
+    evidenceUpdated: Boolean(evidence),
+  }
 }
 
 /**

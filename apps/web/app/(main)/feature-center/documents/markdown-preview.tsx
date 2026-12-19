@@ -8,6 +8,7 @@
 import * as React from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 export interface TocItem {
   level: number
@@ -74,17 +75,12 @@ export function CodeBlock({ children, ...props }: React.ComponentProps<'pre'>) {
   const lang = match?.[1] ?? ''
   const rawText = extractText(codeEl.props.children)
 
-  function handleCopy() {
+  async function handleCopy() {
     if (!rawText) return
-    navigator.clipboard
-      .writeText(rawText)
-      .then(() => {
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1500)
-      })
-      .catch(() => {
-        // 忽略复制失败(无 clipboard 权限或非 https)
-      })
+    const ok = await copyTextToClipboard(rawText)
+    if (!ok) return
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   return (

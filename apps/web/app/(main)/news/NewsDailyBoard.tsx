@@ -14,6 +14,7 @@ import {
   type NewsReportItem,
   type NormalizedNewsReport,
 } from '@ihui/shared/news'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 
 function formatDateTime(iso: string | null | undefined): string {
@@ -101,13 +102,13 @@ export function NewsDailyBoard() {
 
   const handleCopy = async () => {
     if (!report) return
-    try {
-      await navigator.clipboard.writeText(reportToMarkdown(report))
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
-    } catch {
+    const ok = await copyTextToClipboard(reportToMarkdown(report))
+    if (!ok) {
       setCopied(false)
+      return
     }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1600)
   }
 
   return (
