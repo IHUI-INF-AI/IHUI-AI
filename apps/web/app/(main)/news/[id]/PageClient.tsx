@@ -24,6 +24,7 @@ import { normalizeNewsArticleDetail, normalizeNewsStoryContext } from '@ihui/sha
 import { ArticleInsightPanel } from './ArticleInsightPanel'
 import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import { NEWS_WEB_STORAGE } from '../news-storage'
+import { useAuthStore } from '@/stores/auth'
 import { StoryTracePanel } from './StoryTracePanel'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
@@ -34,11 +35,11 @@ import { HotNews } from '@/components/operation/HotNews'
 import { NewsInteraction } from '@/components/news/NewsInteraction'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { NewsComments } from '@/components/news/NewsComments'
+import { RelatedNewsPanel } from './RelatedNewsPanel'
 import { formatDateOnly } from '@/lib/date-utils'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { unwrapNewsResult } from '../helpers'
-import { useAuthStore } from '@/stores/auth'
 
 export default function NewsDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -140,7 +141,9 @@ export default function NewsDetailPage() {
                     <span className="font-medium text-foreground">{article.authorName}</span>
                   )}
                   <span>
-                    {t('publishedAt', { date: fmtDate(article.originalPublishedAt ?? article.publishedAt) })}
+                    {t('publishedAt', {
+                      date: fmtDate(article.originalPublishedAt ?? article.publishedAt),
+                    })}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Eye className="h-3.5 w-3.5" />
@@ -223,6 +226,7 @@ export default function NewsDetailPage() {
 
         <aside className="min-[1024px]:col-span-1">
           <div className="sticky top-4 z-10 space-y-4">
+            <RelatedNewsPanel articleId={article.id} categoryId={article.categoryId} />
             <HotNews limit={5} />
           </div>
         </aside>

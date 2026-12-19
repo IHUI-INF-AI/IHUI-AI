@@ -29,11 +29,15 @@ import {
   findArticlesByIds,
   findHotTopicsWithArticles,
   findLatestNewsReport,
+  findNewsReportByPeriod,
   findNewsReports,
+  findNewsStoryPayload,
+  findPublishedArticlesByStoryId,
   findStoryRelatedArticles,
   findNewsDeskStats,
 } from '../db/news-queries.js'
-import { getAihotBrief } from '../jobs/aihot-news.js'
+import { fetchAihotStory, getAihotBrief } from '../jobs/aihot-news.js'
+import { syncStoryToDb } from '../jobs/aihot-intelligence-sync.js'
 import { findNewsTopic } from '@ihui/shared/news'
 import {
   createNewsTop,
@@ -135,7 +139,11 @@ async function fallbackHotTopics() {
 }
 
 async function loadPublicArticlePage(
-  server: { cacheResilience: { getOrLoad: <T>(key: string, ttl: number, loader: () => Promise<T>) => Promise<T> } },
+  server: {
+    cacheResilience: {
+      getOrLoad: <T>(key: string, ttl: number, loader: () => Promise<T>) => Promise<T>
+    }
+  },
   d: z.infer<typeof articlesQuerySchema>,
 ) {
   const topic = d.topic ? findNewsTopic(d.topic) : undefined
@@ -282,52 +290,209 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
   // GET /news/hot-topics - 多源热点事件榜（站内快照优先，空库时回退实时拉取）
   server.get('/news/hot-topics', async (_request, reply) => {
     const load = async () => {
-      const rows = await findHotTopicsWithArticles(10)
+      const rows = await findHotTopicsWithArticles(20)
       const list = rows.length > 0 ? rows : await fallbackHotTopics()
       return { list, updatedAt: new Date().toISOString() }
     }
-    const payload = await server.cacheResilience.getOrLoad('news:hot-topics:v1', 60, load)
+    const payload = await server.cacheResilience.getOrLoad('news:hot-topics:v2', 60, load)
     return reply
       .header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60')
       .send(success(payload))
   })
 
-  // GET /news/reports?kind=daily|weekly|monthly - AI 日报/周报/月报最新一期 + 往期目录
+  // GET /news/stories/:id - 独立事件页面：完整报道时间线 + 站内覆盖 + 相关热点
+  server.get('/news/stories/:id', async (request, reply) => {
+    const parsed = z
+      .object({
+        id: z
+          .string()
+          .min(1)
+          .max(64)
+          .regex(/^[A-Za-z0-9_-]+$/),
+      })
+      .safeParse(request.params)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, '无效的事件 ID'))
+    }
+    const storyId = parsed.data.id
+    const topicsPromise = findHotTopicsWithArticles(20)
+    let raw = await findNewsStoryPayload(storyId)
+    if (!raw) {
+      const live = await fetchAihotStory(storyId)
+      if (live) {
+        raw = live as unknown as Record<string, unknown>
+        try {
+          await syncStoryToDb(live)
+        } catch (err) {
+          logger.warn({ err, storyId }, 'stories: 现场回写事件快照失败')
+        }
+      }
+    }
+    const [topics, coverage] = await Promise.all([
+      topicsPromise,
+      findPublishedArticlesByStoryId(storyId, 20),
+    ])
+    const topic = topics.find((t) => t.storyPublicId === storyId) ?? null
+    if (!raw && !topic) {
+      return reply.status(404).send(error(404, '事件不存在或已下线'))
+    }
+    const reportRows = Array.isArray(raw?.reports)
+      ? (raw.reports as Array<Record<string, unknown>>)
+      : []
+    const articleByExternalId = new Map<string, string>()
+    for (const a of coverage) {
+      if (a.externalId) articleByExternalId.set(a.externalId, a.id)
+    }
+    const reports = reportRows
+      .map((r) => {
+        const id = typeof r.id === 'string' ? r.id : ''
+        if (!id) return null
+        const source = (r.source ?? {}) as Record<string, unknown>
+        const attribution = (r.attribution ?? {}) as Record<string, unknown>
+        const links = (r.links ?? {}) as Record<string, unknown>
+        const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+        const title = str(r.title)
+        if (!title) return null
+        return {
+          id,
+          title,
+          summary: str(r.summary) || str(r.text) || str(r.quote),
+          sourceName: str(source.name) || str(attribution.name) || '公开信源',
+          publishedAt: str(r.publishedAt) || str(r.createdAt) || null,
+          originalUrl: str(links.original),
+          aihotUrl: str(links.aihot) || str(attribution.url),
+          articleId: articleByExternalId.get(id) ?? null,
+        }
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
+      .slice(0, 80)
+    const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+    const sourceNames = Array.isArray(raw?.sourceNames)
+      ? (raw.sourceNames as unknown[]).filter(
+          (n): n is string => typeof n === 'string' && !!n.trim(),
+        )
+      : Array.from(new Set(reports.map((r) => r.sourceName).filter((n) => n && n !== '公开信源')))
+    const topicSourceNames = Array.isArray(topic?.sourceNames)
+      ? (topic.sourceNames as string[])
+      : []
+    const data = {
+      publicId: storyId,
+      title: str(raw?.title) || topic?.title || reports[0]?.title || '热点事件',
+      status: str(raw?.status) || null,
+      digest: str(raw?.digest) || topic?.summary || '',
+      latest: str(raw?.latest) || topic?.articleSummary || reports[0]?.summary || '',
+      sourceCount: Number(raw?.sourceCount ?? topic?.sourceCount ?? sourceNames.length) || 0,
+      reportCount: Math.max(
+        Number(raw?.reportCount ?? 0) || 0,
+        reports.length,
+        Number(raw?.sourceCount ?? 0) || 0,
+      ),
+      firstReportAt: str(raw?.firstReportAt) || null,
+      latestAt: str(raw?.latestAt) || topic?.latestAt?.toISOString?.() || null,
+      sourceNames: sourceNames.length > 0 ? sourceNames : topicSourceNames,
+      reports,
+      topic: topic
+        ? {
+            id: topic.id,
+            storyPublicId: topic.storyPublicId,
+            externalItemId: topic.externalItemId,
+            rank: topic.rank,
+            title: topic.title,
+            summary: topic.summary,
+            sourceName: topic.sourceName,
+            originalUrl: topic.originalUrl,
+            sourceCount: topic.sourceCount,
+            signalCount: topic.signalCount,
+            participantCount: topic.participantCount,
+            sourceNames: topic.sourceNames,
+            latestAt: topic.latestAt?.toISOString?.() ?? null,
+            articleId: topic.articleId,
+            articleSummary: topic.articleSummary,
+          }
+        : null,
+      coverage: coverage.map((a) => ({
+        id: a.id,
+        title: a.title,
+        sourceName: a.authorName,
+        sourceUrl: a.sourceUrl,
+        aiScore: a.aiScore,
+        publishedAt: (a.originalPublishedAt ?? a.publishedAt)?.toISOString() ?? null,
+      })),
+      related: topics
+        .filter((t) => t.storyPublicId !== storyId)
+        .slice(0, 6)
+        .map((t) => ({
+          id: t.id,
+          storyPublicId: t.storyPublicId,
+          externalItemId: t.externalItemId,
+          rank: t.rank,
+          title: t.title,
+          summary: t.summary,
+          sourceName: t.sourceName,
+          originalUrl: t.originalUrl,
+          sourceCount: t.sourceCount,
+          signalCount: t.signalCount,
+          participantCount: t.participantCount,
+          sourceNames: t.sourceNames,
+          latestAt: t.latestAt?.toISOString?.() ?? null,
+          articleId: t.articleId,
+          articleSummary: t.articleSummary,
+        })),
+    }
+    return reply
+      .header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120')
+      .send(success(data))
+  })
+
+  // GET /news/reports?kind=daily|weekly|monthly&period=YYYY-MM-DD - 指定期/最新一期 + 往期目录
   server.get('/news/reports', async (request, reply) => {
     const parsed = z
-      .object({ kind: reportKindSchema.default('daily') })
+      .object({
+        kind: reportKindSchema.default('daily'),
+        period: z
+          .string()
+          .max(32)
+          .regex(/^[A-Za-z0-9._-]+$/)
+          .optional(),
+      })
       .safeParse(request.query)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const kind = parsed.data.kind
-    const payload = await server.cacheResilience.getOrLoad(`news:report:${kind}:v1`, 120, async () => {
-      const [report, archive] = await Promise.all([
-        findLatestNewsReport(kind),
-        findNewsReports(kind, 30),
-      ])
-      return {
-        kind,
-        report: report
-          ? {
-              reportKey: report.reportKey,
-              kind: report.kind,
-              period: report.period,
-              title: report.title,
-              summary: report.summary,
-              payload: report.payload,
-              generatedAt: report.generatedAt?.toISOString() ?? null,
-              fetchedAt: report.fetchedAt?.toISOString() ?? null,
-            }
-          : null,
-        archive: archive.map((a) => ({
-          reportKey: a.reportKey,
-          period: a.period,
-          title: a.title,
-          generatedAt: a.generatedAt?.toISOString() ?? null,
-        })),
-      }
-    })
+    const period = parsed.data.period?.trim() || ''
+    const payload = await server.cacheResilience.getOrLoad(
+      `news:report:${kind}:${period || 'latest'}:v2`,
+      120,
+      async () => {
+        const [report, archive] = await Promise.all([
+          period ? findNewsReportByPeriod(kind, period) : findLatestNewsReport(kind),
+          findNewsReports(kind, 30),
+        ])
+        return {
+          kind,
+          report: report
+            ? {
+                reportKey: report.reportKey,
+                kind: report.kind,
+                period: report.period,
+                title: report.title,
+                summary: report.summary,
+                payload: report.payload,
+                generatedAt: report.generatedAt?.toISOString() ?? null,
+                fetchedAt: report.fetchedAt?.toISOString() ?? null,
+              }
+            : null,
+          archive: archive.map((a) => ({
+            reportKey: a.reportKey,
+            period: a.period,
+            title: a.title,
+            generatedAt: a.generatedAt?.toISOString() ?? null,
+          })),
+        }
+      },
+    )
     return reply
       .header('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=60')
       .send(success(payload))
@@ -649,8 +814,7 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
       findStoryRelatedArticles(article, 6),
       article.storyPublicId ? findHotTopicsWithArticles(20) : Promise.resolve([]),
     ])
-    const hot =
-      hotTopics.find((t) => t.storyPublicId === article.storyPublicId) ?? null
+    const hot = hotTopics.find((t) => t.storyPublicId === article.storyPublicId) ?? null
     const story = article.storyPublicId
       ? {
           publicId: article.storyPublicId,

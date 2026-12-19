@@ -2008,7 +2008,7 @@ iframe::-webkit-scrollbar {
 .group:hover > .ai-panel-handle-tooltip,
 .group:focus-within > .ai-panel-handle-tooltip {
   opacity: 1;
-  transform: translate(0, -50%);
+  transform: translate(0, -50%) scale(1);
 }
 /* 平板/移动端(<1024px):sidebar 抽屉化,关闭态手柄可能被遮盖或与抽屉式 sidebar 冲突,
    隐藏提示避免遮挡,手柄自身仍保留拖拽打开能力。 */
@@ -2047,32 +2047,26 @@ iframe::-webkit-scrollbar {
     min-width: var(--sidebar-collapsed-width);
     max-width: var(--sidebar-collapsed-width);
   }
-  /* 2026-09-09 修复(收回态按钮重叠/闪烁):
-     SSR 输出展开态 HTML(footer 横排 + 展开 header),hydration 后 React 才切折叠态。
-     hydration 前的间隙里展开 header 的 80px 长 logo 与折叠按钮重叠。以下规则在 paint 前由
-     CSS 兜底,与 hydration 后 React 折叠态视觉衔接,消除可见闪烁:
-     2026-09-21 更新:原第 1 条 footer 工具栏(.sidebar-actions)竖排规则已随该组件
-     迁入用户行下拉菜单而删除,footer 只剩用户行(60px 条下仅头像,无横排挤压问题)。
-     1. 展开态长 logo([data-sidebar-logo])隐藏,header([data-sidebar-header-expanded])居中 */
-  aside[data-viewport-collapsed='true'] [data-sidebar-logo] {
+  /* 2026-12-19 李总「要彻底根治这种问题」：收回态(60px 图标条)的水合前 CSS 兜底不再逐个点名
+     隐藏 span / kbd / 角标 —— 那种写法每新增一种元素就漏一次网（Ctrl+U 的 kbd 就是这么把图标
+     挤出居中位的）。改为两条结构契约：
+     ① [data-sidebar-expanded-only]：任何展开态专属区域/文字/角标/快捷键整块隐藏；
+     ② nav 内的链接与按钮默认只允许「第一个直系子元素是 svg 图标」显示，其余直系子元素一律隐藏。
+     以后新增任何文字、kbd、角标或尾部图标都不需要再补选择器，也不会再撑歪图标。 */
+  aside[data-viewport-collapsed='true'] [data-sidebar-expanded-only] {
     display: none;
   }
+  aside[data-viewport-collapsed='true'] nav a > :not(svg),
+  aside[data-viewport-collapsed='true'] nav button > :not(svg),
+  aside[data-viewport-collapsed='true'] nav a > svg:not(:first-child),
+  aside[data-viewport-collapsed='true'] nav button > svg:not(:first-child) {
+    display: none;
+  }
+  /* 展开态 header 居中（长 logo 已由 data-sidebar-expanded-only 整块隐藏） */
   aside[data-viewport-collapsed='true'] [data-sidebar-header-expanded] {
     justify-content: center;
   }
 
-  /* 隐藏导航项文字 span(只显示图标),覆盖 collapsed=false 时的展开态文字 */
-  aside[data-viewport-collapsed='true'] nav a > span:not([class*='sr-only']),
-  aside[data-viewport-collapsed='true'] nav button > span:not([class*='sr-only']) {
-    display: none;
-  }
-  /* 2026-12-03 补漏(用户反馈"图标态还显示被裁切的字"):上一条只管 nav 内部,
-     而 footer 的侧栏登录按钮在 nav 之外,首帧(isNarrowViewport 尚未水合)渲染出
-     「登录」两字后被 60px 宽裁成半截。凡打了 data-sidebar-collapsed-hide 的文字
-     一律在折叠档隐藏 —— 新增 footer/header 里的文字也自动纳入,不再按容器逐个补选择器。 */
-  aside[data-viewport-collapsed='true'] [data-sidebar-collapsed-hide] {
-    display: none;
-  }
   /* 折叠态导航项强制居中 + 正方形(覆盖展开态的 w-full + flex-row) */
   aside[data-viewport-collapsed='true'] nav a,
   aside[data-viewport-collapsed='true'] nav button {
@@ -2080,6 +2074,16 @@ iframe::-webkit-scrollbar {
     width: 2.25rem; /* 36px = w-9,与 NAV_ITEM_COLLAPSED_CLASS 一致 */
     margin-left: auto;
     margin-right: auto;
+  }
+  /* 侧栏底部（nav 之外）的登录/用户行触发器：水合前输出的是展开态 SSR（w-full + 左对齐 +
+     px-2.5），这里与 React 折叠分支的 mx-auto w-9 justify-center px-0 逐项对齐，避免图标贴左。 */
+  aside[data-viewport-collapsed='true'] [data-sidebar-rail-trigger] {
+    width: 2.25rem; /* 36px = w-9 */
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 0;
+    padding-right: 0;
+    justify-content: center;
   }
 }
 
@@ -2132,7 +2136,7 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
 .group:hover > .ai-panel-resize-tooltip,
 .group:focus-within > .ai-panel-resize-tooltip {
   opacity: 1;
-  transform: translate(0, -50%);
+  transform: translate(0, -50%) scale(1);
 }
 @media (max-width: 1023px) {
   .ai-panel-resize-tooltip {
@@ -2523,6 +2527,47 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
 @container (min-width: 1000px) {
   .pn-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* 资讯子产品容器档(2026-12-20):工作区右侧面板/分屏会把内容区压到 ~620px,
+ * 而视口仍是 1280px;Tailwind v4 的 container variant 在本项目不生成规则,
+ * 故与 .pn-grid 同族用原生 CSS @container,按资讯区自身宽度切换列数。 */
+.news-desk {
+  container-type: inline-size;
+  container-name: news-desk;
+}
+.news-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.news-split-story {
+  gap: 20px;
+}
+.news-feed-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.news-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@container news-desk (min-width: 760px) {
+  .news-split {
+    grid-template-columns: minmax(0, 1fr) var(--news-aside-w, 280px);
+  }
+  .news-split-daily {
+    --news-aside-w: 248px;
+  }
+  .news-feed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .news-hero-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   }
 }
 

@@ -15,6 +15,10 @@ import { generateArticleSchema, type ArticleSchema } from '@/lib/seo/schema-arti
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { readPreferredLocale } from '@/lib/localized-meta'
 import { PageShell } from '@/components/common'
+import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsHotDesk } from '../desks/NewsHotDesk'
+import { NewsDailyDesk } from '../desks/NewsDailyDesk'
+import { StoryClient } from '../StoryClient'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('aiNews')
@@ -50,7 +54,19 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export default async function AiNewsPage() {
+export default async function AiNewsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[] }>
+}) {
+  const sp = await searchParams
+  const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
+  const storyId = Array.isArray(sp.storyId) ? sp.storyId[0] : sp.storyId
+  // /news/hot、/news/daily、/news/story/:id 由 next.config rewrites 复用本页承载，
+  // 不额外新增 Web 页与 RN 屏(维持单一真相源与同屏契约)。
+  if (desk === 'hot') return <NewsHotDesk />
+  if (desk === 'daily') return <NewsDailyDesk />
+  if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')
   // allSettled 降级:任一 fetch 失败不阻塞整页,用空数组/默认值降级
   const [channels, leaderboard, funding] = await Promise.allSettled([
@@ -95,13 +111,26 @@ export default async function AiNewsPage() {
           }}
         />
       ) : null}
-      <PageShell backFallbackHref="/news" className="mx-auto w-full max-w-[1240px] space-y-4">
+      <PageShell
+        back={false}
+        padded={false}
+        className="mx-auto w-full max-w-[1180px] space-y-4 px-4 py-4 sm:px-6"
+      >
         <h1 className="sr-only">{t('title')}</h1>
+        <NewsDeskNav />
         <NewsFeed />
-        <Leaderboard entries={leaderboardData} />
-        <ApiRelaysSection />
-        <LiveChannelsBlock channels={channelsData} />
-        <FundingSection items={fundingData} />
+        <section id="leaderboard" className="scroll-mt-4">
+          <Leaderboard entries={leaderboardData} />
+        </section>
+        <section id="api-relays" className="scroll-mt-4">
+          <ApiRelaysSection />
+        </section>
+        <section id="live" className="scroll-mt-4">
+          <LiveChannelsBlock channels={channelsData} />
+        </section>
+        <section id="funding" className="scroll-mt-4">
+          <FundingSection items={fundingData} />
+        </section>
         <CtaSection />
       </PageShell>
     </>

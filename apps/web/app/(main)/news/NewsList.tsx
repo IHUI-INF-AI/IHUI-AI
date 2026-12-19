@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -12,8 +13,8 @@ import type { NewsListArticle } from '@ihui/shared/news'
 import { NEWS_PAGE_SIZE, newsTopicLabel } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { ListPager, Empty } from '@/components/common'
-import { ErrorState } from '@/components/common/ErrorState'
 import { Tooltip } from '@/components/feedback'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   items: NewsListArticle[]
@@ -118,14 +119,14 @@ export function NewsList({
         <div className="space-y-4" role="status" aria-label={t('loading')}>
           <div className="h-4 w-28 rounded-md bg-muted" />
           {[0, 1, 2].map((i) => (
-            <div key={i} className="rounded-2xl bg-card p-4 shadow-sm @[560px]:flex @[560px]:gap-4">
-              <div className="animate-pulse space-y-2.5 @[560px]:flex-1">
+            <div key={i} className="rounded-2xl bg-card p-4 shadow-sm sm:flex sm:gap-4">
+              <div className="animate-pulse space-y-2.5 sm:flex-1">
                 <div className="h-3 w-32 rounded-md bg-muted" />
                 <div className="h-4 w-4/5 rounded-md bg-muted" />
                 <div className="h-3.5 w-full rounded-md bg-muted/80" />
                 <div className="h-3.5 w-2/3 rounded-md bg-muted/80" />
               </div>
-              <div className="mt-3 h-28 w-full animate-pulse rounded-xl bg-muted @[560px]:mt-0 @[560px]:w-[188px]" />
+              <div className="mt-3 h-28 w-full animate-pulse rounded-xl bg-muted sm:mt-0 sm:w-[188px]" />
             </div>
           ))}
         </div>
@@ -174,7 +175,7 @@ export function NewsList({
                       <Link
                         href={`/news/${item.id}`}
                         className={cn(
-                          'group flex flex-col gap-3.5 p-4 transition-colors hover:bg-accent/30 @[560px]:flex-row @[560px]:items-start @[640px]:p-5',
+                          'group flex flex-col gap-3.5 p-4 transition-colors hover:bg-accent/30 sm:flex-row sm:items-start lg:p-5',
                           read && 'opacity-60',
                         )}
                         onClick={() => onItemOpen?.(item.id)}
@@ -262,7 +263,7 @@ export function NewsList({
                           </div>
                         </div>
                         {item.coverImage && (
-                          <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl bg-muted @[560px]:aspect-[16/10] @[560px]:w-[188px] @[700px]:w-[208px]">
+                          <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl bg-muted sm:aspect-[16/10] sm:w-[188px] lg:w-[208px]">
                             <NewsCoverImage
                               fill
                               src={item.coverImage}
@@ -276,7 +277,7 @@ export function NewsList({
                         )}
                       </Link>
                       {(item.authorName || item.sourceUrl) && (
-                        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 pb-3 text-caption text-muted-foreground @[640px]:px-5">
+                        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 pb-3 text-caption text-muted-foreground lg:px-5">
                           {item.authorName && (
                             <span className="truncate text-foreground/60">
                               来源：{item.authorName}

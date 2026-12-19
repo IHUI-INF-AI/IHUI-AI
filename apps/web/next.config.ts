@@ -139,11 +139,19 @@ let knownLucideBarrelLostNames: Set<string> | null | undefined
 function readKnownLucideBarrelLostNames(): Set<string> | null {
   if (knownLucideBarrelLostNames !== undefined) return knownLucideBarrelLostNames
   try {
-    const baselinePath = join(__dirname, '..', '..', 'scripts', 'data', 'lucide-safe-icons-baseline.json')
+    const baselinePath = join(
+      __dirname,
+      '..',
+      '..',
+      'scripts',
+      'data',
+      'lucide-safe-icons-baseline.json',
+    )
     const parsed = JSON.parse(readFileSync(baselinePath, 'utf8')) as { dangerousIcons?: unknown }
     const dangerous = parsed?.dangerousIcons
     knownLucideBarrelLostNames =
-      Array.isArray(dangerous) && dangerous.every((name): name is string => typeof name === 'string')
+      Array.isArray(dangerous) &&
+      dangerous.every((name): name is string => typeof name === 'string')
         ? new Set<string>(dangerous)
         : null
   } catch {
@@ -160,7 +168,9 @@ const webLucideReactTurbopackPath = './node_modules/lucide-react'
 // <净面根>\node_modules\.pnpm,比 apps/web 更高;Turbopack 默认解析根=apps/web 会报
 // "Symlink ... points out of the filesystem root"。Windows 默认抬到盘根(与 dev-stack
 // 注入的 IHUI_TURBOPACK_ROOT 同义),仍允许环境变量显式覆盖;非 Windows 保持原样。
-const turbopackRoot = process.env.IHUI_TURBOPACK_ROOT || (process.platform === 'win32' ? parsePath(process.cwd()).root : '')
+const turbopackRoot =
+  process.env.IHUI_TURBOPACK_ROOT ||
+  (process.platform === 'win32' ? parsePath(process.cwd()).root : '')
 
 const nextConfig: NextConfig = {
   // [临时] 2026-12-02: 用于恢复 8801 生产构建的临时开关 —— 主树当前工作分支存在 ui-native 类型错误,
@@ -438,7 +448,9 @@ const nextConfig: NextConfig = {
           for (const sample of rawSamples) {
             console.log(`[LucideBarrelGuard] 原始告警：${sample}`)
           }
-          throw new Error(`${lucideBarrelGuardErrorMessage(unknown)} || RAW: ${rawSamples.join(' ## ')}`)
+          throw new Error(
+            `${lucideBarrelGuardErrorMessage(unknown)} || RAW: ${rawSamples.join(' ## ')}`,
+          )
         })
       },
     })
@@ -1125,6 +1137,14 @@ const nextConfig: NextConfig = {
           destination: `${IHUI_API_PROXY_TARGET}/ws/:path*`,
         },
       ],
+      // 2026-12-20 资讯子视图复用 /news/ai-news 页承载:URL 保持独立可分享,
+      // 但不再新增 page.tsx 路由(不新增 Web 页 ⇒ 不增加 RN 同屏契约缺口,巡检/台账单一口径)。
+      afterFiles: [
+        { source: '/news/hot', destination: '/news/ai-news?desk=hot' },
+        { source: '/news/daily', destination: '/news/ai-news?desk=daily' },
+        { source: '/news/leaderboard', destination: '/news/ai-news' },
+        { source: '/news/story/:id', destination: '/news/ai-news?desk=story&storyId=:id' },
+      ],
     }
   },
   // 2026-07-24 安全加固:HTTP 安全响应头(CSP/HSTS/X-Frame-Options 等)
@@ -1241,9 +1261,7 @@ const nextConfig: NextConfig = {
         //   价值在语义显式化 + 将来回源切到国内通道（中转机 / nginx）后由该层直接生效。
         //   若要让 EO 按语种分别缓存，需在 EO 控制台配「缓存键 → 包含 Cookie: locale」。
         source: '/',
-        headers: [
-          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
-        ],
+        headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
       },
       {
         // 2026-10-21 同上批：英文首页与公开内容页（关于/定价/文档）同属无服务端用户态的
@@ -1255,27 +1273,19 @@ const nextConfig: NextConfig = {
         //   曾因 headers source 是非法 path-to-regexp 模式导致 next build 连续失败、
         //   生产被冻结一个多小时（见下方静态资产规则注释）。精确匹配零解析风险。
         source: '/en',
-        headers: [
-          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
-        ],
+        headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
       },
       {
         source: '/about',
-        headers: [
-          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
-        ],
+        headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
       },
       {
         source: '/pricing',
-        headers: [
-          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
-        ],
+        headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
       },
       {
         source: '/docs',
-        headers: [
-          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
-        ],
+        headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
       },
       ...publicHtmlCache.map(({ source, value }) => ({
         source,

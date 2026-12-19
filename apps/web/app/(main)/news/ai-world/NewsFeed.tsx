@@ -2,374 +2,216 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// AI 资讯情报台:AIHOT 日报/热点 + 精选/24h/全网三层信息流。
+// AI 资讯情报台：对标 AIHOT 的高密度时间线 + 评分/推荐理由/来源头像/原图直连 + 热点榜/日报入口。
 
 'use client'
 
 import * as React from 'react'
 import Link from 'next/link'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
 import {
   Radar,
-  Flame,
-  Clock3,
-  ExternalLink,
-  Sparkles,
   RefreshCw,
   Newspaper,
-  ChevronRight,
+  Sparkles,
   TrendingUp,
   CircleAlert,
+  ChevronRight,
+  CheckCircle2,
 } from 'lucide-react'
-
-import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Flame } from '@/components/icons/lucide-safe'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { asTrimmedString as asText } from '@ihui/shared/utils/trim-string'
-import { fetchAiWorldNews, fetchAiWorldNewsBrief, fetchAiWorldNewsFacets } from './helpers'
-import type { AiWorldItem, AiWorldNewsBrief, AiWorldNewsFacets } from './types'
+import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
+import { useNewsFavorites } from '@ihui/shared/hooks/use-news-favorites'
+import type { NewsHotTopic } from '@ihui/shared/news'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { fetchAiWorldNews, fetchAiWorldNewsBrief, fetchAiWorldNewsFacets } from './helpers'
+import type { AiWorldItem, AiWorldNewsBrief } from './types'
+import { AiNewsCard } from './AiNewsCard'
+import { HotTopicsList } from '../HotTopicsList'
+import { NEWS_WEB_STORAGE } from '../news-storage'
+import { cn } from '@/lib/utils'
 
 type ScopeKey = 'selected' | 'latest' | 'all'
 
-const SCOPES: Array<{ key: ScopeKey; labelKey: string; hintKey: string }> = [
-  { key: 'selected', labelKey: 'scopeSelected', hintKey: 'scopeSelectedHint' },
-  { key: 'latest', labelKey: 'scopeLatest', hintKey: 'scopeLatestHint' },
-  { key: 'all', labelKey: 'scopeAll', hintKey: 'scopeAllHint' },
+const SCOPES: Array<{ key: ScopeKey; label: string }> = [
+  { key: 'selected', label: '精选' },
+  { key: 'latest', label: '24 小时' },
+  { key: 'all', label: '全网' },
 ]
 
-const CATEGORY_OPTIONS: Array<{ key: string; labelKey: string; dot: string }> = [
-  { key: '', labelKey: 'catAll', dot: 'bg-slate-400' },
-  { key: 'model', labelKey: 'catModel', dot: 'bg-violet-500' },
-  { key: 'product', labelKey: 'catProduct', dot: 'bg-sky-500' },
-  { key: 'industry', labelKey: 'catIndustry', dot: 'bg-amber-500' },
-  { key: 'paper', labelKey: 'catPaper', dot: 'bg-emerald-500' },
-  { key: 'tip', labelKey: 'catTip', dot: 'bg-rose-500' },
-  { key: 'opinion', labelKey: 'catOpinion', dot: 'bg-indigo-500' },
+const CATEGORY_OPTIONS: Array<{ key: string; label: string; dot: string }> = [
+  { key: '', label: '全部', dot: 'bg-slate-400' },
+  { key: 'model', label: '模型', dot: 'bg-violet-500' },
+  { key: 'product', label: '产品', dot: 'bg-sky-500' },
+  { key: 'industry', label: '行业', dot: 'bg-amber-500' },
+  { key: 'paper', label: '论文', dot: 'bg-emerald-500' },
+  { key: 'tip', label: '技巧', dot: 'bg-rose-500' },
+  { key: 'opinion', label: '观点', dot: 'bg-indigo-500' },
 ]
 
-const CATEGORY_KEY: Record<string, string> = {
-  model: 'catModel',
-  product: 'catProduct',
-  industry: 'catIndustry',
-  paper: 'catPaper',
-  tip: 'catTip',
-  opinion: 'catOpinion',
+function storyIdFromUrl(url: string): string {
+  const match = /\/story\/([A-Za-z0-9_-]+)/.exec(url || '')
+  return match?.[1] ?? ''
 }
 
-const CATEGORY_TONE: Record<string, string> = {
-  model: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
-  product: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
-  industry: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  paper: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  tip: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
-  opinion: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+function dayKeyOf(iso: string | null | undefined): string {
+  if (!iso) return 'unknown'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return 'unknown'
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
 }
 
-// 与 next-intl Translator 的 values 签名对齐（string | number | Date）：
-// 早先写 Record<string, unknown> 比它宽，strictFunctionTypes 下反而不兼容。
-type TFn = (key: string, values?: Record<string, string | number | Date>) => string
-
-function timeAgo(value: string | null, t: TFn, locale: string): string {
-  if (!value) return ''
-  const time = new Date(value).getTime()
-  if (!Number.isFinite(time)) return ''
-  const diff = Math.max(0, Date.now() - time)
-  const minute = 60_000
-  if (diff < minute) return t('timeJustNow')
-  if (diff < 60 * minute) return t('timeMinutesAgo', { n: Math.floor(diff / minute) })
-  if (diff < 24 * 60 * minute) return t('timeHoursAgo', { n: Math.floor(diff / (60 * minute)) })
-  if (diff < 7 * 24 * 60 * minute)
-    return t('timeDaysAgo', { n: Math.floor(diff / (24 * 60 * minute)) })
-  return new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }).format(
-    new Date(time),
-  )
+function dayHeadingOf(iso: string | null | undefined): string {
+  if (!iso) return '最新情报'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '最新情报'
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  const diffDays = Math.round((today - target) / 86_400_000)
+  let label = ''
+  try {
+    label = new Intl.DateTimeFormat('zh-CN', {
+      month: 'long',
+      day: 'numeric',
+      weekday: 'short',
+    }).format(date)
+  } catch {
+    label = `${date.getMonth() + 1}月${date.getDate()}日`
+  }
+  if (diffDays === 0) return `今天 · ${label}`
+  if (diffDays === 1) return `昨天 · ${label}`
+  return label
 }
 
-function NewsCard({ item }: { item: AiWorldItem }) {
-  const t = useTranslations('aiNewsFeed')
-  const locale = useLocale()
-  const metadata = item.metadata ?? {}
-  const category = asText(metadata.newsCategory)
-  const categoryLabel = asText(metadata.newsCategoryLabel) || t(CATEGORY_KEY[category] ?? 'catNews')
-  const sourceName = asText(metadata.sourceName) || item.source || 'AIHOT'
-  const selected = metadata.selected === true || metadata.selected === 'true'
-  const provider = asText(metadata.provider)
-  const originalUrl = asText(metadata.originalUrl) || item.url || ''
-  const aihotUrl = asText(metadata.aihotUrl) || ''
-  const isAihot = provider === 'AIHOT'
+function groupByDay(items: AiWorldItem[]): Array<{ key: string; items: AiWorldItem[] }> {
+  const groups: Array<{ key: string; items: AiWorldItem[] }> = []
+  for (const item of items) {
+    const key = dayKeyOf(item.publishedAt ?? item.fetchedAt)
+    const last = groups.at(-1)
+    if (last && last.key === key) last.items.push(item)
+    else groups.push({ key, items: [item] })
+  }
+  return groups
+}
 
+function HotTopicListFromBrief({ brief }: { brief: AiWorldNewsBrief | undefined }) {
+  const topics: NewsHotTopic[] = (brief?.hotTopics ?? []).slice(0, 4).map((topic, index) => {
+    const storyId = storyIdFromUrl(topic.storyUrl) || `aihot-${topic.id || index}`
+    return {
+      id: String(topic.id ?? index),
+      storyPublicId: storyId,
+      externalItemId: String(topic.id ?? ''),
+      rank: topic.rank || index + 1,
+      title: topic.title,
+      summary: null,
+      sourceName: topic.sourceName || null,
+      originalUrl: topic.originalUrl || null,
+      sourceCount: topic.sourceCount ?? 0,
+      signalCount: topic.signalCount ?? 0,
+      participantCount: topic.participantCount ?? 0,
+      sourceNames: topic.sourceNames ?? [],
+      latestAt: topic.latestAt ?? null,
+      articleId: null,
+      articleSummary: null,
+    }
+  })
+  return <HotTopicsList topics={topics} limit={4} compact />
+}
+
+function DailyBriefPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
+  const daily = brief?.daily
   return (
-    <article className="group rounded-lg border bg-card p-4 transition-colors hover:border-line-container-strong hover:bg-accent/30">
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/40">
-          {selected ? (
-            <Sparkles className="h-4 w-4 text-amber-500" />
-          ) : (
-            <Newspaper className="h-4 w-4 text-muted-foreground" />
+    <div className="flex h-full flex-col rounded-2xl bg-card p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-body-sm font-semibold">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300">
+            <Radar className="h-3.5 w-3.5" aria-hidden />
+          </span>
+          AI 日报
+          {daily?.date && (
+            <span className="text-caption font-normal text-muted-foreground">{daily.date}</span>
           )}
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-            {isAihot ? (
-              <span className="rounded-md bg-foreground px-1.5 py-0.5 text-badge font-semibold tracking-wide text-background">
-                AIHOT
-              </span>
-            ) : (
-              <span className="rounded-md bg-muted px-1.5 py-0.5 text-badge font-medium text-muted-foreground">
-                {t('badgeAllSources')}
-              </span>
-            )}
-            {category && (
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-badge font-medium ${CATEGORY_TONE[category] ?? 'bg-muted text-muted-foreground'}`}
-              >
-                {categoryLabel}
-              </span>
-            )}
-            {selected && (
-              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
-                {t('badgeSelected')}
-              </span>
-            )}
-          </div>
+        <Link
+          href="/news/daily"
+          className="inline-flex items-center gap-0.5 text-caption font-medium text-muted-foreground transition-colors hover:text-primary"
+        >
+          完整日报
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+        </Link>
+      </div>
 
-          <Link
-            href={`/news/ai-world/${item.id}`}
-            className="block text-strong font-semibold leading-snug text-foreground transition-colors group-hover:text-cta"
-          >
-            {item.title}
-          </Link>
-
-          {item.summary && (
-            <p className="mt-1 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
-              {item.summary}
+      {!daily ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-5 text-center text-label text-muted-foreground">
+          <span>日报尚未生成，稍后自动更新</span>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.brief_empty' }} />
+        </div>
+      ) : (
+        <>
+          <h3 className="mt-3 text-title font-semibold leading-snug tracking-tight">
+            <Link href="/news/daily" className="transition-colors hover:text-primary">
+              {daily.lead.title}
+            </Link>
+          </h3>
+          {daily.lead.summary && (
+            <p className="mt-1.5 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
+              {daily.lead.summary}
             </p>
           )}
-
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Clock3 className="h-3 w-3" />
-              {timeAgo(item.publishedAt ?? item.fetchedAt, t, locale)}
-            </span>
-            <span className="max-w-[260px] truncate">@{sourceName}</span>
-            {originalUrl && (
-              <a
-                href={originalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-foreground/70 hover:text-cta"
-              >
-                {t('original')}
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
-            {aihotUrl && isAihot && (
-              <a
-                href={aihotUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-foreground/70 hover:text-cta"
-              >
-                {t('aihotPage')}
-                <ChevronRight className="h-3 w-3" />
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
-    </article>
-  )
-}
-
-function DailyBrief({
-  brief,
-  facets,
-}: {
-  brief: AiWorldNewsBrief | undefined
-  facets: AiWorldNewsFacets | undefined
-}) {
-  const t = useTranslations('aiNewsFeed')
-  const daily = brief?.daily
-  const hotTopics = brief?.hotTopics ?? []
-
-  if (!daily && hotTopics.length === 0) {
-    return (
-      <Card className="border-dashed">
-        <CardContent className="flex items-center gap-3 p-4 text-body text-muted-foreground">
-          <CircleAlert className="h-4 w-4 text-amber-500" />
-          {t('briefUnavailable')}
-        </CardContent>
-      </Card>
-    )
-  }
-
-  return (
-    <div className="grid items-start gap-3 min-[1024px]:grid-cols-[1.45fr_0.55fr]">
-      {daily ? (
-        <Card className="overflow-hidden border-0 bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950 text-slate-100">
-          <CardContent className="space-y-4 p-5 min-[640px]:p-5">
-            <div className="flex flex-wrap items-center gap-2 text-caption text-slate-400">
-              <span className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 font-medium text-slate-200">
-                <Radar className="h-3 w-3" />
-                {t('briefTitle')}
-              </span>
-              <span>{daily.date}</span>
-              <span>·</span>
-              <span>{t('briefSubtitle')}</span>
-            </div>
-
-            <div>
-              <h3 className="text-heading-sm font-semibold leading-snug text-white">
-                {daily.lead.title}
-              </h3>
-              {daily.lead.summary && (
-                <p className="mt-2 line-clamp-3 text-body-sm leading-relaxed text-slate-300">
-                  {daily.lead.summary}
-                </p>
-              )}
-            </div>
-
-            {daily.highlights.length === 0 && (
-              <div className="rounded-lg border border-line-inverse dark:border-line-container bg-white/[0.04] p-3 text-label leading-relaxed text-slate-300">
-                {t('briefEmpty')}
-              </div>
-            )}
-
-            {daily.highlights.length > 0 && (
-              <div className="grid gap-2 min-[640px]:grid-cols-3">
-                {daily.highlights.slice(0, 3).map((highlight, index) => (
-                  <a
-                    key={highlight.id}
-                    href={highlight.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group/h rounded-lg border border-line-inverse dark:border-line-container bg-white/[0.04] p-3 transition-colors hover:bg-white/[0.09]"
-                  >
-                    <div className="mb-1 flex items-center gap-1.5 text-badge text-slate-400">
-                      <span className="flex h-4 w-4 items-center justify-center rounded bg-white/10 font-semibold text-slate-200">
-                        {index + 1}
-                      </span>
-                      <span className="truncate">{highlight.sourceName}</span>
-                    </div>
-                    <div className="line-clamp-3 text-label font-medium leading-snug text-slate-200 group-hover/h:text-white">
-                      {highlight.title}
-                    </div>
-                  </a>
-                ))}
-              </div>
-            )}
-
-            <a
-              href={daily.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-label font-medium text-sky-300 hover:text-sky-200"
-            >
-              {t('briefViewFull')}
-              <ChevronRight className="h-3 w-3" />
-            </a>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="border-dashed">
-          <CardContent className="flex h-full items-center justify-center p-5 text-body text-muted-foreground min-[640px]:p-5">
-            {t('briefNotReady')}
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-label font-semibold">
-              <Flame className="h-4 w-4 text-orange-500" />
-              {t('hotTitle')}
-            </div>
-            <span className="text-badge text-muted-foreground">
-              {t('hotSources', { n: facets?.sources ?? 0 })}
-            </span>
-          </div>
-
-          {hotTopics.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-6 text-center text-label text-muted-foreground">
-              <span>{t('hotEmpty')}</span>
-              <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.hotspots_empty' }} />
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {hotTopics.slice(0, 5).map((topic) => (
-                <a
-                  key={topic.id}
-                  href={topic.storyUrl || topic.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-start gap-2.5 rounded-lg px-1 py-1 transition-colors hover:bg-accent/50"
-                >
-                  <span
-                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-badge font-bold ${
-                      topic.rank <= 3
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    {topic.rank}
+          {daily.highlights.length > 0 && (
+            <ul className="mt-3 space-y-1.5">
+              {daily.highlights.slice(0, 3).map((highlight, index) => (
+                <li key={highlight.id || index} className="flex items-start gap-2 text-caption">
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-muted text-badge font-semibold text-muted-foreground">
+                    {index + 1}
                   </span>
-                  <div className="min-w-0">
-                    <div className="line-clamp-2 text-label font-medium leading-snug">
-                      {topic.title}
-                    </div>
-                    <div className="mt-0.5 text-badge text-muted-foreground">
-                      {topic.sourceCount > 0
-                        ? t('hotSourceCount', { n: topic.sourceCount })
-                        : topic.sourceName}
-                    </div>
-                  </div>
-                </a>
+                  <span className="line-clamp-1 text-foreground/80">{highlight.title}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </CardContent>
-      </Card>
+        </>
+      )}
     </div>
   )
 }
 
-function Stats({ facets }: { facets: AiWorldNewsFacets | undefined }) {
-  const t = useTranslations('aiNewsFeed')
-  const locale = useLocale()
-  const items = [
-    { label: t('statSelected'), value: facets?.selected ?? 0, icon: Sparkles },
-    { label: t('stat24h'), value: facets?.aihot24h ?? 0, icon: TrendingUp },
-    { label: t('statTotal'), value: facets?.total ?? 0, icon: Newspaper },
-  ]
+function HotPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
   return (
-    <div className="grid grid-cols-3 gap-2">
-      {items.map((item) => {
-        const Icon = item.icon
-        return (
-          <div key={item.label} className="rounded-lg bg-card px-3 py-2">
-            <div className="flex items-center gap-1 text-badge text-muted-foreground">
-              <Icon className="h-3 w-3" />
-              {item.label}
-            </div>
-            <div className="mt-1 text-heading font-semibold leading-none tabular-nums">
-              {item.value.toLocaleString(locale)}
-            </div>
-          </div>
-        )
-      })}
+    <div className="rounded-2xl bg-card p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-body-sm font-semibold">
+          <Flame className="h-4 w-4 text-orange-500" aria-hidden />
+          今日热点
+        </div>
+        <Link
+          href="/news/hot"
+          className="inline-flex items-center gap-0.5 text-caption font-medium text-muted-foreground transition-colors hover:text-primary"
+        >
+          完整榜单
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+        </Link>
+      </div>
+      {(brief?.hotTopics.length ?? 0) > 0 ? (
+        <HotTopicListFromBrief brief={brief} />
+      ) : (
+        <div className="py-5 text-center text-label text-muted-foreground">暂无热点事件</div>
+      )}
     </div>
   )
 }
 
 export function NewsFeed() {
-  const t = useTranslations('aiNewsFeed')
-  const locale = useLocale()
   const [scope, setScope] = React.useState<ScopeKey>('selected')
   const [category, setCategory] = React.useState('')
   const [search, setSearch] = React.useState('')
+  const [onlyUnread, setOnlyUnread] = React.useState(false)
   const pageSize = 18
+  const { readIds, markRead } = useNewsReadIds(NEWS_WEB_STORAGE)
+  const favorites = useNewsFavorites(NEWS_WEB_STORAGE)
 
   const { data: brief, isLoading: briefLoading } = useQuery({
     queryKey: ['ai-world-news-brief'],
@@ -425,157 +267,240 @@ export function NewsFeed() {
     staleTime: 30_000,
   })
 
-  const items = data?.pages.flatMap((page) => page.items) ?? []
+  const rawItems = React.useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data])
+  const items = React.useMemo(
+    () => (onlyUnread ? rawItems.filter((item) => !readIds.includes(item.id)) : rawItems),
+    [rawItems, onlyUnread, readIds],
+  )
   const total = data?.pages[0]?.total ?? 0
   const hasMore = Boolean(hasNextPage)
-
-  const categoryCounts = React.useMemo(() => {
-    const map = new Map<string, number>()
-    for (const row of facets?.categories ?? []) map.set(row.key, row.count)
-    return map
-  }, [facets])
-
-  const latestSync = facets?.lastSyncedAt
-    ? timeAgo(facets.lastSyncedAt, t, locale)
-    : brief?.updatedAt
-      ? timeAgo(brief.updatedAt, t, locale)
-      : ''
+  const groups = React.useMemo(() => groupByDay(items), [items])
+  const unreadCount = rawItems.filter((item) => !readIds.includes(item.id)).length
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-1.5 text-label font-medium text-muted-foreground">
-            <Radar className="h-4 w-4 text-cta" />
-            {t('feedTitle')}
-          </div>
-          <h2 className="mt-1 text-title font-semibold tracking-tight">{t('feedHeading')}</h2>
-          <p className="mt-1 text-label text-muted-foreground">
-            {t('feedDesc')}
-            {latestSync && t('feedSyncedAt', { time: latestSync })}
-          </p>
-        </div>
+    <div className="news-desk space-y-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex items-center gap-2">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cta text-cta-foreground">
+            <Radar className="h-4 w-4" aria-hidden />
+          </span>
+          <h2 className="text-title font-semibold tracking-tight">AI 情报台</h2>
+          <span className="hidden text-caption text-muted-foreground sm:inline">
+            7×24 多源聚合 · AI 评分精选
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
+            <Sparkles className="h-3 w-3 text-amber-500" aria-hidden />
+            <strong className="font-semibold text-foreground">
+              {(facets?.selected ?? 0).toLocaleString('zh-CN')}
+            </strong>
+            精选
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
+            <TrendingUp className="h-3 w-3 text-emerald-500" aria-hidden />
+            <strong className="font-semibold text-foreground">
+              {(facets?.aihot24h ?? 0).toLocaleString('zh-CN')}
+            </strong>
+            24h
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
+            <Newspaper className="h-3 w-3" aria-hidden />
+            <strong className="font-semibold text-foreground">
+              {(facets?.total ?? 0).toLocaleString('zh-CN')}
+            </strong>
+            全网
+          </span>
+          <span className="hidden items-center gap-1 rounded-lg bg-muted/70 px-2 py-1 sm:inline-flex">
+            {facets?.sources ?? 0} 信源
+          </span>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
           {isFetching && <RefreshCw className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-          <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
-            <RefreshCw className="h-3.5 w-3.5" />
-            {t('refresh')}
+          <Button variant="ghost" size="sm" onClick={() => void refetch()} className="gap-1.5">
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+            刷新
           </Button>
         </div>
       </div>
 
-      <Stats facets={facets} />
-
       {briefLoading ? (
-        <div className="grid items-start gap-3 min-[1024px]:grid-cols-[1.45fr_0.55fr]">
-          <div className="h-56 animate-pulse rounded-xl bg-muted" />
-          <div className="h-56 animate-pulse rounded-xl bg-muted" />
+        <div className="news-feed-grid">
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
         </div>
       ) : (
-        <DailyBrief brief={brief} facets={facets} />
+        <div className="news-feed-grid items-stretch">
+          <DailyBriefPanel brief={brief} />
+          <HotPanel brief={brief} />
+        </div>
       )}
 
-      <div className="space-y-3 rounded-xl bg-card p-3">
-        <div className="flex flex-wrap items-center gap-1">
-          {SCOPES.map((item) => (
-            <TapTarget
-              key={item.key}
-              type="button"
-              onClick={() => {
-                setScope(item.key)
-                setCategory('')
-              }}
-              className={`rounded-md px-3 py-1.5 text-left transition-colors ${
-                scope === item.key
-                  ? 'bg-foreground text-background'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-              }`}
-            >
-              <span className="block text-label font-semibold">{t(item.labelKey)}</span>
-              <span
-                className={`block text-badge ${scope === item.key ? 'text-background/70' : 'text-muted-foreground/70'}`}
-              >
-                {t(item.hintKey)}
-              </span>
-            </TapTarget>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 pt-3">
+      <div className="space-y-3 rounded-2xl bg-card p-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="资讯范围"
+            className="flex items-center gap-0.5 rounded-xl bg-muted/60 p-0.5"
+          >
+            {SCOPES.map((item) => {
+              const active = scope === item.key
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setScope(item.key)
+                    setCategory('')
+                  }}
+                  className={cn(
+                    'rounded-lg px-3 py-1.5 text-caption font-medium transition-colors',
+                    active
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
           <SearchInput
-            size="lg"
-            wrapperClassName="min-w-[180px] min-[640px]:min-w-[260px] flex-1"
+            size="md"
+            wrapperClassName="min-w-[160px] flex-1"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('searchPlaceholder')}
+            placeholder="搜索主题、公司、模型或事件"
           />
-          {scope !== 'all' && (
-            <div className="flex flex-wrap items-center gap-1">
-              {CATEGORY_OPTIONS.map((option) => {
-                const count =
-                  option.key === '' ? (facets?.aihot ?? 0) : (categoryCounts.get(option.key) ?? 0)
-                return (
-                  <Button
-                    key={option.key || 'all'}
-                    variant={category === option.key ? 'secondary' : 'ghost'}
-                    size="xs"
-                    className="gap-1 px-2 text-caption"
-                    onClick={() => setCategory(option.key)}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${option.dot}`} />
-                    {t(option.labelKey)}
-                    {count > 0 && <span className="text-muted-foreground">{count}</span>}
-                  </Button>
-                )
-              })}
-            </div>
-          )}
+          <button
+            type="button"
+            aria-pressed={onlyUnread}
+            onClick={() => setOnlyUnread((v) => !v)}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-caption font-medium transition-colors',
+              onlyUnread
+                ? 'bg-foreground text-background'
+                : 'bg-muted/60 text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+            只看未读{unreadCount > 0 ? ` ${unreadCount}` : ''}
+          </button>
         </div>
+
+        {scope !== 'all' && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {CATEGORY_OPTIONS.map((option) => {
+              const active = category === option.key
+              return (
+                <button
+                  key={option.key || 'all'}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCategory(option.key)}
+                  className={cn(
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-caption transition-colors',
+                    active
+                      ? 'bg-foreground font-medium text-background'
+                      : 'bg-muted/50 text-muted-foreground hover:bg-accent hover:text-foreground',
+                  )}
+                >
+                  <span className={cn('h-1.5 w-1.5 rounded-full', option.dot)} aria-hidden />
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       {error ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <CircleAlert className="h-5 w-5 text-destructive" />
-            <div className="text-body font-medium">{t('loadFailed')}</div>
-            <div className="text-label text-muted-foreground">{t('loadFailedHint')}</div>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              {t('retry')}
+            <CircleAlert className="h-5 w-5 text-destructive" aria-hidden />
+            <div className="text-body font-medium">资讯加载失败</div>
+            <div className="text-label text-muted-foreground">请检查网络后重试</div>
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+              重新加载
             </Button>
           </CardContent>
         </Card>
       ) : isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="h-[104px] animate-pulse rounded-xl bg-muted" />
+        <div className="space-y-3">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={index} className="h-[138px] animate-pulse rounded-2xl bg-muted" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="py-12 text-center text-body text-muted-foreground">
-            {search ? t('emptySearch') : scope === 'selected' ? t('emptySelected') : t('emptyAll')}
+        <Card>
+          <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
+            <CircleAlert className="h-5 w-5 text-muted-foreground" aria-hidden />
+            <div className="text-body text-muted-foreground">
+              {onlyUnread
+                ? '没有未读情报了，关闭「只看未读」查看全部'
+                : search
+                  ? '没有匹配的资讯，换个关键词试试'
+                  : scope === 'selected'
+                    ? '精选池暂时没有新内容'
+                    : '暂无资讯'}
+            </div>
+            {onlyUnread ? (
+              <Button variant="secondary" size="sm" onClick={() => setOnlyUnread(false)}>
+                查看全部
+              </Button>
+            ) : (
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.news_empty' }} />
+            )}
           </CardContent>
         </Card>
       ) : (
         <>
-          <div className="space-y-2">
-            {items.map((item) => (
-              <NewsCard key={item.id} item={item} />
+          <div className="space-y-5">
+            {groups.map((group, groupIndex) => (
+              <section key={group.key} className="space-y-2.5">
+                <div className="flex items-center gap-3 px-1">
+                  <h3
+                    className="shrink-0 text-body-sm font-semibold text-foreground/85"
+                    suppressHydrationWarning
+                  >
+                    {dayHeadingOf(group.items[0]?.publishedAt ?? group.items[0]?.fetchedAt)}
+                  </h3>
+                  <span className="text-caption text-muted-foreground">
+                    {group.items.length} 条
+                  </span>
+                  <span aria-hidden className="h-px flex-1 bg-line-divider" />
+                </div>
+                <div className="space-y-2.5">
+                  {group.items.map((item, index) => (
+                    <AiNewsCard
+                      key={item.id}
+                      item={item}
+                      isRead={readIds.includes(item.id)}
+                      favorited={favorites.favoriteIds.includes(item.id)}
+                      onToggleFavorite={favorites.toggleFavorite}
+                      onOpen={markRead}
+                      priority={groupIndex === 0 && index === 0}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
 
           <div className="flex items-center justify-between gap-3 pt-1">
-            <div className="text-label text-muted-foreground">
-              {t('shownCount', { n: items.length, total: total.toLocaleString(locale) })}
+            <div className="text-caption text-muted-foreground">
+              已展示 {items.length} / {total.toLocaleString('zh-CN')} 条
             </div>
             {hasMore && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={isFetchingNextPage}
                 onClick={() => void fetchNextPage()}
               >
-                {isFetchingNextPage ? t('loadingMore') : t('loadMore')}
+                {isFetchingNextPage ? '加载中…' : '加载更多'}
               </Button>
             )}
           </div>

@@ -1,13 +1,15 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]: news-hero-intelligence-20261219
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Flame, Gauge, Radio, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
+import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import type { NewsIntelligencePayload } from '@ihui/shared/news'
+import { formatNewsHeat, newsHotTopicHeat, newsHotTopicHeatTier } from '@ihui/shared/news'
 
 function formatMastheadDate(): string {
   try {
@@ -78,7 +80,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
     return (
       <section className="space-y-3" role="status" aria-label={feedT('loadingMore')}>
         <div className="h-6 w-64 rounded-md bg-muted" />
-        <div className="grid grid-cols-1 gap-3 @[620px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+        <div className="news-hero-grid">
           <div className="h-[240px] rounded-2xl bg-muted" />
           <div className="h-[240px] rounded-2xl bg-muted" />
         </div>
@@ -87,42 +89,40 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
   }
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3 px-0.5">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              </span>
-              {t('eyebrow')}
+    <section className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden />
+            今日速览
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
             </span>
-            <span suppressHydrationWarning>{formatMastheadDate()}</span>
-            {syncedClock && (
-              <span className="text-muted-foreground/80" suppressHydrationWarning>
-                {t('updatedAt', { time: syncedClock })}
-              </span>
-            )}
-          </div>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground @[680px]:text-2xl">
-            {t('heading')}
-          </h2>
-          <p className="mt-1 text-body-sm text-muted-foreground">{t('desc')}</p>
+            {t('eyebrow')}
+          </span>
+          <span suppressHydrationWarning>{formatMastheadDate()}</span>
+          {syncedClock && (
+            <span className="text-muted-foreground/80" suppressHydrationWarning>
+              {t('updatedAt', { time: syncedClock })}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <StatChip label={t('statsArticles')} value={stats.totalArticles} />
           <StatChip label={t('statsSources')} value={stats.totalSources} />
           <StatChip label={t('statsSelected')} value={stats.selectedCount} />
           <StatChip label={t('statsHot')} value={stats.hotTopics} />
-          {stats.maxAiScore != null && (
+          {stats.maxAiScore !== null && stats.maxAiScore !== undefined && (
             <StatChip label={t('statsMaxScore')} value={stats.maxAiScore} />
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 @[620px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <article className="relative flex min-h-[238px] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-5 text-slate-100 shadow-sm">
+      <div className="news-hero-grid">
+        <article className="relative flex min-h-[188px] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-4 text-slate-100 shadow-sm lg:p-5">
           <div
             aria-hidden
             className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-indigo-500/20 blur-2xl"
@@ -132,13 +132,11 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
               {t('viewDaily')}
             </span>
-            <span>
-              {daily ? formatPeriod(daily.period) : feedT('briefNotReady')}
-            </span>
+            <span>{daily ? formatPeriod(daily.period) : feedT('briefNotReady')}</span>
           </div>
           {daily ? (
             <>
-              <h3 className="relative mt-3 line-clamp-2 text-lg font-semibold leading-snug text-white @[700px]:text-xl">
+              <h3 className="relative mt-3 line-clamp-2 text-lg font-semibold leading-snug text-white lg:text-xl">
                 {daily.title || feedT('briefTitle')}
               </h3>
               {daily.summary && (
@@ -177,7 +175,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
           )}
         </article>
 
-        <article className="flex min-h-[238px] flex-col rounded-2xl bg-card p-5 shadow-sm">
+        <article className="flex min-h-[188px] flex-col rounded-2xl bg-card p-4 shadow-sm lg:p-5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="inline-flex items-center gap-1.5 text-body font-semibold text-foreground">
               <Flame className="h-4 w-4 text-orange-500" />
@@ -193,85 +191,62 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
             </button>
           </div>
           {hotTopics.length > 0 ? (
-            <ol className="mt-3 flex-1 space-y-2.5">
-              {hotTopics.slice(0, 5).map((topic) => {
-                const content = (
-                  <>
-                    <span
-                      className={
-                        'w-4 shrink-0 pt-0.5 text-center text-body-sm font-semibold tabular-nums ' +
-                        (topic.rank === 1
-                          ? 'text-rose-500'
-                          : topic.rank === 2
-                            ? 'text-amber-500'
-                            : topic.rank === 3
-                              ? 'text-sky-500'
-                              : 'text-muted-foreground')
-                      }
-                    >
-                      {topic.rank}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-body-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
-                        {topic.title}
-                      </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
-                        <span className="truncate">{topic.sourceName || t('publicSource')}</span>
-                        {topic.sourceCount > 1 && (
-                          <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] leading-none">
-                            {t('sources', { n: topic.sourceCount })}
-                          </span>
-                        )}
-                        {topic.participantCount > 0 && (
-                          <span className="hidden @[380px]:inline">
-                            {t('participants', { n: topic.participantCount })}
-                          </span>
-                        )}
-                      </span>
-                    </span>
-                    <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
-                  </>
-                )
+            <ol className="mt-2.5 flex-1 space-y-1.5">
+              {hotTopics.slice(0, 4).map((topic) => {
+                const heat = newsHotTopicHeat(topic)
+                const tier = newsHotTopicHeatTier(heat)
                 return (
                   <li key={topic.storyPublicId}>
-                    {topic.articleId ? (
-                      <Link href={`/news/${topic.articleId}`} className="group flex items-start gap-2.5">
-                        {content}
-                      </Link>
-                    ) : (
-                      <a
-                        href={topic.originalUrl || '#'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group flex items-start gap-2.5"
+                    <Link
+                      href={`/news/story/${encodeURIComponent(topic.storyPublicId)}`}
+                      className="group flex items-start gap-2.5 rounded-lg px-1 py-0.5 transition-colors hover:bg-accent/60"
+                    >
+                      <span
+                        className={
+                          'w-4 shrink-0 pt-0.5 text-center text-body-sm font-semibold tabular-nums ' +
+                          (topic.rank === 1
+                            ? 'text-rose-500'
+                            : topic.rank === 2
+                              ? 'text-amber-500'
+                              : topic.rank === 3
+                                ? 'text-sky-500'
+                                : 'text-muted-foreground')
+                        }
                       >
-                        {content}
-                      </a>
-                    )}
+                        {topic.rank}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-1 text-body-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
+                          {topic.title}
+                        </span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
+                          <span className="rounded bg-orange-500/10 px-1 text-badge font-medium text-orange-600 dark:text-orange-400">
+                            {tier}
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
+                            <Flame className="h-3 w-3" aria-hidden />
+                            {formatNewsHeat(heat)}
+                          </span>
+                          {topic.sourceCount > 1 && (
+                            <span>{t('sources', { n: topic.sourceCount })}</span>
+                          )}
+                          {topic.sourceName && (
+                            <span className="truncate hidden sm:inline">{topic.sourceName}</span>
+                          )}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </Link>
                   </li>
                 )
               })}
             </ol>
           ) : (
-            <p className="mt-6 flex-1 text-body-sm text-muted-foreground">
-              {feedT('hotEmpty')}
-            </p>
+            <p className="mt-4 flex-1 text-body-sm text-muted-foreground">{feedT('hotEmpty')}</p>
           )}
         </article>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-caption text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <Radio className="h-3.5 w-3.5 text-emerald-500" />
-          {t('sourceHint')}
-        </span>
-        {stats.selectedCount > 0 && (
-          <span className="inline-flex items-center gap-1">
-            <Gauge className="h-3.5 w-3.5" />
-            {t('scoreHint')}
-          </span>
-        )}
       </div>
     </section>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

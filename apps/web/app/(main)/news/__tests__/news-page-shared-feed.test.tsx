@@ -75,6 +75,22 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/news',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}))
+vi.mock('next/link', () => ({
+  default: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) =>
+    React.createElement('a', { href, ...rest }, children),
+}))
+vi.mock('@/components/common', () => ({
+  PageShell: ({ children }: { children: React.ReactNode }) =>
+    React.createElement('div', { 'data-testid': 'shell' }, children),
+}))
+vi.mock('../NewsDeskNav', () => ({
+  NewsDeskNav: () => React.createElement('div', { 'data-testid': 'news-desk-nav' }),
+}))
 vi.mock('@/components/layout', () => ({
   FeaturePageShell: ({ children }: { children: React.ReactNode }) =>
     React.createElement('div', { 'data-testid': 'shell' }, children),
@@ -105,7 +121,7 @@ vi.mock('../NewsSidebar', () => ({
   },
 }))
 vi.mock('@ihui/api-client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@ihui/api-client')>()
+  const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
     getNews: (...args: unknown[]) => mocks.getNews(...args),
@@ -334,15 +350,16 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
     expect(mocks.getNewsFavorites).toHaveBeenCalledWith(['a1', 'p1'])
 
     mocks.capture.list = null
-    const listAfterSwitch = (): ListProps | null => mocks.capture.list
     fireEvent.click(screen.getByRole('tab', { name: 'viewFavorites' }))
-    await waitFor(() => expect(listAfterSwitch()?.items.map((item) => item.id)).toEqual(['a1', 'p1']))
+    await waitFor(() =>
+      expect(mocks.capture.list?.items.map((item) => item.id)).toEqual(['a1', 'p1']),
+    )
 
-    act(() => listAfterSwitch()?.onToggleFavorite?.('a1'))
+    act(() => mocks.capture.list?.onToggleFavorite?.('a1'))
     await waitFor(() =>
       expect(JSON.parse(window.localStorage.getItem('news_favorite_ids') ?? '[]')).toEqual(['p1']),
     )
-    expect(listAfterSwitch()?.favoriteIds).toEqual(['p1'])
+    expect(mocks.capture.list?.favoriteIds).toEqual(['p1'])
   })
 })
 

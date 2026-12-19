@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]: news-intelligence-models-20261219
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 资讯情报台共享模型（Web / RN 唯一消费口径）。
@@ -105,13 +105,15 @@ export interface NewsReportArchiveEntry {
 
 export interface NewsReportResponse {
   kind: NewsReportKind
-  report: (Omit<NormalizedNewsReport, 'period'> & {
-    period: string
-    reportKey: string
-    summary: string | null
-    fetchedAt: string | null
-    raw: Record<string, unknown>
-  }) | null
+  report:
+    | (Omit<NormalizedNewsReport, 'period'> & {
+        period: string
+        reportKey: string
+        summary: string | null
+        fetchedAt: string | null
+        raw: Record<string, unknown>
+      })
+    | null
   archive: NewsReportArchiveEntry[]
 }
 
@@ -135,6 +137,128 @@ export interface NewsStoryContext {
     latestAt: string | null
   } | null
   coverage: NewsStoryCoverageItem[]
+}
+
+export interface NewsStoryReportItem {
+  id: string
+  title: string
+  summary: string
+  sourceName: string
+  publishedAt: string | null
+  originalUrl: string
+  aihotUrl: string
+  articleId: string | null
+}
+
+export interface NewsStoryDetail {
+  publicId: string
+  title: string
+  status: string | null
+  digest: string
+  latest: string
+  sourceCount: number
+  reportCount: number
+  firstReportAt: string | null
+  latestAt: string | null
+  sourceNames: string[]
+  reports: NewsStoryReportItem[]
+  topic: NewsHotTopic | null
+  coverage: NewsStoryCoverageItem[]
+  related: NewsHotTopic[]
+}
+
+/**
+ * 统一热度算法（Web 热点榜、事件页、移动端共用）。
+ * 多源覆盖权重最高、信号次之、参与人数再次，另给榜单头部少量加权，方便横向对比。
+ */
+export function newsHotTopicHeat(
+  topic: Pick<NewsHotTopic, 'rank' | 'sourceCount' | 'signalCount' | 'participantCount'>,
+): number {
+  const base =
+    Math.max(0, topic.sourceCount) * 520 +
+    Math.max(0, topic.signalCount) * 260 +
+    Math.max(0, topic.participantCount) * 180
+  const rankBoost = Math.max(0, 12 - Math.max(1, topic.rank)) * 120
+  return Math.round(base + rankBoost)
+}
+
+export function newsHotTopicHeatTier(heat: number): '爆' | '热' | '升' | '新' {
+  if (heat >= 20000) return '爆'
+  if (heat >= 10000) return '热'
+  if (heat >= 4000) return '升'
+  return '新'
+}
+
+export function formatNewsHeat(heat: number): string {
+  if (!Number.isFinite(heat) || heat <= 0) return '0'
+  if (heat >= 10000) return `${(heat / 10000).toFixed(1)} 万`
+  return Math.round(heat).toLocaleString('zh-CN')
+}
+
+function storyReportOf(raw: unknown): NewsStoryReportItem | null {
+  const row = asRecord(raw)
+  if (!row) return null
+  const id = text(row.id)
+  const title = text(row.title)
+  if (!id || !title) return null
+  const source = asRecord(row.source)
+  const attribution = asRecord(row.attribution)
+  const links = asRecord(row.links)
+  const summary = text(row.summary) || text(row.text) || text(row.description) || text(row.quote)
+  return {
+    id,
+    title,
+    summary,
+    sourceName: text(source?.name) || text(attribution?.name) || '公开信源',
+    publishedAt: text(row.publishedAt) || text(row.createdAt) || null,
+    originalUrl: text(links?.original) || text(row.originalUrl) || text(row.url),
+    aihotUrl: text(links?.aihot) || text(attribution?.url),
+    articleId: text(row.articleId) || null,
+  }
+}
+
+export function normalizeNewsStoryDetail(raw: unknown): NewsStoryDetail | null {
+  const row = asRecord(raw)
+  if (!row || !text(row.publicId)) return null
+  const reports = Array.isArray(row.reports)
+    ? row.reports.map(storyReportOf).filter((x): x is NewsStoryReportItem => Boolean(x))
+    : []
+  const coverage = Array.isArray(row.coverage)
+    ? row.coverage
+        .map((entry) => {
+          const e = asRecord(entry)
+          if (!e || !text(e.id) || !text(e.title)) return null
+          const s = e.aiScore
+          return {
+            id: text(e.id),
+            title: text(e.title),
+            sourceName: text(e.sourceName) || null,
+            sourceUrl: text(e.sourceUrl) || null,
+            aiScore:
+              s === null || s === undefined || !Number.isFinite(Number(s)) ? null : Number(s),
+            publishedAt: text(e.publishedAt) || null,
+          } satisfies NewsStoryCoverageItem
+        })
+        .filter((x): x is NewsStoryCoverageItem => Boolean(x))
+    : []
+  const topicList = normalizeNewsHotTopics(row.related)
+  const topicRow = asRecord(row.topic)
+  return {
+    publicId: text(row.publicId),
+    title: text(row.title) || '热点事件',
+    status: text(row.status) || null,
+    digest: text(row.digest),
+    latest: text(row.latest),
+    sourceCount: num(row.sourceCount),
+    reportCount: Math.max(num(row.reportCount), reports.length),
+    firstReportAt: text(row.firstReportAt) || null,
+    latestAt: text(row.latestAt) || null,
+    sourceNames: strList(row.sourceNames),
+    reports,
+    topic: topicRow ? (normalizeNewsHotTopics([topicRow])[0] ?? null) : null,
+    coverage,
+    related: topicList,
+  }
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -168,7 +292,7 @@ export function normalizeNewsHotTopics(raw: unknown): NewsHotTopic[] {
     if (!title) continue
     const storyPublicId = text(row.storyPublicId) || `rank:${num(row.rank)}`
     out.push({
-      id: row.id == null ? '' : String(row.id),
+      id: row.id === null || row.id === undefined ? '' : String(row.id),
       storyPublicId,
       externalItemId: text(row.externalItemId) || null,
       rank: num(row.rank),
@@ -205,7 +329,9 @@ export function normalizeNewsIntelligence(raw: unknown): NewsIntelligencePayload
   }
   const rawScore = statsRow.maxAiScore
   const maxAiScore =
-    rawScore == null || !Number.isFinite(Number(rawScore)) ? null : Number(rawScore)
+    rawScore === null || rawScore === undefined || !Number.isFinite(Number(rawScore))
+      ? null
+      : Number(rawScore)
   return {
     stats: {
       totalArticles: num(statsRow.totalArticles),
@@ -235,7 +361,7 @@ function reportItemOf(raw: unknown): NewsReportItem | null {
   const links = asRecord(row.links)
   const attribution = asRecord(row.attribution)
   return {
-    id: row.id == null ? '' : String(row.id),
+    id: row.id === null || row.id === undefined ? '' : String(row.id),
     title,
     summary: text(row.summary) || text(row.text) || '',
     sourceName: text(source?.name) || text(attribution?.name) || '公开信源',
@@ -302,8 +428,7 @@ export function normalizeNewsReportPayload(
 
 export function normalizeNewsReportResponse(raw: unknown): NewsReportResponse {
   const row = asRecord(raw) ?? {}
-  const kind: NewsReportKind =
-    row.kind === 'weekly' || row.kind === 'monthly' ? row.kind : 'daily'
+  const kind: NewsReportKind = row.kind === 'weekly' || row.kind === 'monthly' ? row.kind : 'daily'
   const reportRow = asRecord(row.report)
   let report: NewsReportResponse['report'] = null
   if (reportRow && text(reportRow.period)) {
@@ -349,7 +474,9 @@ export function normalizeNewsStoryContext(raw: unknown): NewsStoryContext | null
             sourceName: text(e.sourceName) || null,
             sourceUrl: text(e.sourceUrl) || null,
             aiScore:
-              rawScore == null || !Number.isFinite(Number(rawScore)) ? null : Number(rawScore),
+              rawScore === null || rawScore === undefined || !Number.isFinite(Number(rawScore))
+                ? null
+                : Number(rawScore),
             publishedAt: text(e.publishedAt) || null,
           } satisfies NewsStoryCoverageItem
         })
@@ -397,3 +524,4 @@ interface NewsListArticleLike {
   recommendReason?: string | null
   sourceUrl?: string | null
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

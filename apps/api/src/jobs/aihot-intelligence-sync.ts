@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]: aihot-intelligence-sync-20261219
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 把上游热点事件与 AI 日报/周报/月报落到站内表（news_hot_topics / news_reports）。
@@ -15,6 +15,19 @@ import { db } from '../db/index.js'
 import { newsArticles, newsHotTopics, newsReports } from '@ihui/database'
 import type { AihotHotTopic } from './aihot-news.js'
 
+export interface AihotStoryReport {
+  id?: string | null
+  title?: string | null
+  summary?: string | null
+  text?: string | null
+  quote?: string | null
+  source?: { name?: string | null; url?: string | null } | null
+  attribution?: { name?: string | null; url?: string | null } | null
+  links?: { original?: string | null; aihot?: string | null } | null
+  publishedAt?: string | null
+  createdAt?: string | null
+}
+
 export interface AihotStoryPayload {
   publicId: string
   title?: string | null
@@ -25,7 +38,8 @@ export interface AihotStoryPayload {
   latestAt?: string | null
   latest?: string | null
   digest?: string | null
-  reports?: Array<{ id?: string | null }> | null
+  sourceNames?: string[] | null
+  reports?: Array<AihotStoryReport> | null
 }
 
 export type NewsReportKind = 'daily' | 'weekly' | 'monthly'
@@ -82,10 +96,9 @@ export async function syncHotTopicsToDb(topics: AihotHotTopic[]): Promise<number
       title: clean(topic.title, 300) || '未命名热点',
       summary: null as string | null,
       sourceName: clean(topic.source?.name, 120) || null,
-      originalUrl: (topic.links?.original?.trim() || topic.links?.aihot?.trim() || null)?.slice(
-        0,
-        1024,
-      ) ?? null,
+      originalUrl:
+        (topic.links?.original?.trim() || topic.links?.aihot?.trim() || null)?.slice(0, 1024) ??
+        null,
       sourceCount: Math.max(0, Number(topic.sourceCount ?? 0) || 0),
       signalCount: Math.max(0, Number(topic.signalCount ?? 0) || 0),
       participantCount: Math.max(0, Number(topic.participantCount ?? 0) || 0),
@@ -144,15 +157,46 @@ export async function syncStoryToDb(story: AihotStoryPayload): Promise<void> {
       updatedAt: now,
     })
     .where(eq(newsHotTopics.storyPublicId, storyId))
-  const reportIds = (story.reports ?? [])
-    .map((r) => clean(r.id, 64))
-    .filter((id) => id.length > 0)
+  const reportIds = (story.reports ?? []).map((r) => clean(r.id, 64)).filter((id) => id.length > 0)
   if (reportIds.length > 0) {
     await db
       .update(newsArticles)
       .set({ storyPublicId: storyId, updatedAt: now })
       .where(inArray(newsArticles.externalId, reportIds))
   }
+  // 事件完整报道时间线存入 news_reports(kind='story')，供独立事件详情页离线渲染；
+  // 沿用现有表结构，避免新增数据库列与迁移成本。
+  const reportKey = `story:${storyId}`.slice(0, 64)
+  const payload: Record<string, unknown> = {
+    ...(story as unknown as Record<string, unknown>),
+    publicId: storyId,
+    reportCount: Math.max(0, Number(story.reportCount ?? 0) || 0, reportIds.length),
+  }
+  const row = {
+    reportKey,
+    kind: 'story',
+    period: storyId.slice(0, 32),
+    title: clean(story.title, 300) || '热点事件',
+    summary: digest ? digest.slice(0, 4000) : null,
+    payload,
+    generatedAt: parseDate(story.latestAt),
+    fetchedAt: now,
+    updatedAt: now,
+  }
+  await db
+    .insert(newsReports)
+    .values(row)
+    .onConflictDoUpdate({
+      target: newsReports.reportKey,
+      set: {
+        title: row.title,
+        summary: row.summary,
+        payload: row.payload,
+        generatedAt: row.generatedAt,
+        fetchedAt: now,
+        updatedAt: now,
+      },
+    })
 }
 
 export async function syncReportToDb(
@@ -197,3 +241,4 @@ export async function syncReportToDb(
     })
   return true
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

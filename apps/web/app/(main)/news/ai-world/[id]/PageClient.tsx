@@ -148,9 +148,33 @@ export default function AiWorldDetailPage() {
   }, [world, metadata, catQ.data])
 
   const related = (relatedQ.data?.items ?? []).filter((r) => r.id !== id).slice(0, 4)
+  const score = isNews ? asNum(metadata.score) : null
+  const reason = isNews ? asText(metadata.reason) : ''
+  const storyPublicId = isNews ? asText(metadata.storyPublicId) : ''
 
   const footer = (
     <div className="space-y-4">
+      {isNews && (score !== null || reason) && (
+        <div className="space-y-2 rounded-lg border border-line-divider bg-card p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="section-title-sm">AI 速评</h2>
+            {score !== null && (
+              <span className="text-caption font-semibold text-primary">
+                AI {Math.round(score)}
+              </span>
+            )}
+            {storyPublicId && (
+              <Link
+                href={`/news/story/${storyPublicId}`}
+                className="text-caption text-primary hover:underline"
+              >
+                查看事件脉络
+              </Link>
+            )}
+          </div>
+          {reason && <p className="text-body-sm leading-relaxed text-foreground/90">{reason}</p>}
+        </div>
+      )}
       {!world?.content && (
         <AiAssistButton ctx={{ channel: 'generic', errorCode: 'ai_world.detail_empty' }} />
       )}

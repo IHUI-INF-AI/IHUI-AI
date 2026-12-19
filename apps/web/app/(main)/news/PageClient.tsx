@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useRouter } from 'next/navigation'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getNews, getNewsCategories, getPinnedNewsArticles } from '@ihui/api-client'
@@ -23,16 +24,15 @@ import { NewsHero } from './NewsHero'
 import { NewsList } from './NewsList'
 import { NewsCategoryBar, NewsSidebar } from './NewsSidebar'
 import { NewsFeedToolbar, type NewsDeskView } from './NewsFeedToolbar'
-import { NewsHotBoard } from './NewsHotBoard'
-import { NewsDailyBoard } from './NewsDailyBoard'
-import { FeaturePageShell } from '@/components/layout'
+import { NewsDeskNav } from './NewsDeskNav'
+import { PageShell } from '@/components/common'
 import { useAuthStore } from '@/stores/auth'
 import { useTranslations } from 'next-intl'
-import { Newspaper } from 'lucide-react'
 import { unwrapNewsResult } from './helpers'
 import { NEWS_WEB_STORAGE } from './news-storage'
 
 export default function NewsPageClient() {
+  const router = useRouter()
   const t = useTranslations('news')
   const queryClient = useQueryClient()
   // 搜索输入 / 300ms 防抖 / 回车立即生效 / 分类筛选 / 请求参数构造全部来自跨端共享 hook,
@@ -42,7 +42,7 @@ export default function NewsPageClient() {
   const desk = useNewsIntelligence()
   const [deskView, setDeskView] = React.useState<NewsDeskView>('feed')
   // 已读/收藏状态与 RN NewsScreen 共用同一套共享 hook(localStorage / AsyncStorage 只换适配器);
-  // 收藏额外接入账号云端同步,未登录时显式传 null 保持纯本地收藏。
+  // 收藏接入账号云端同步,未登录显式传 null 保持纯本地收藏。
   const authUserId = useAuthStore((s) => s.user?.id ?? null)
   const { readIds, markRead } = useNewsReadIds(NEWS_WEB_STORAGE)
   const favorites = useNewsFavorites(NEWS_WEB_STORAGE, { accountId: authUserId })
@@ -100,10 +100,20 @@ export default function NewsPageClient() {
   }, [refetch, queryClient, desk])
 
   return (
-    // 统一子功能页外壳;主体改为单栏编辑流(首屏 AIHOT 日报/热点 + 分类胶囊 + 时间轴列表),
-    // 不再用 252px 右侧栏挤压正文宽度,适配左侧导航 + AI 任务面板后的中等容器。
-    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Newspaper} domain={null}>
-      <div className="@container space-y-4">
+    // 统一资讯子产品壳：顶部轻量标题 + 五入口导航，主体为单栏高密度编辑流。
+    <PageShell
+      back={false}
+      padded={false}
+      className="mx-auto w-full max-w-[1180px] space-y-4 px-4 py-4 sm:px-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-title font-semibold tracking-tight text-foreground">{t('title')}</h1>
+          <p className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">{t('subtitle')}</p>
+        </div>
+        <NewsDeskNav />
+      </div>
+      <div className="@container news-desk space-y-4">
         <NewsHeader
           search={feed.searchText}
           onSearchChange={feed.setSearchText}
@@ -117,8 +127,8 @@ export default function NewsPageClient() {
         <NewsHero
           intelligence={desk.data}
           isLoading={desk.isLoading}
-          onOpenHot={() => setDeskView('hot')}
-          onOpenDaily={() => setDeskView('daily')}
+          onOpenHot={() => router.push('/news/hot')}
+          onOpenDaily={() => router.push('/news/daily')}
         />
         <NewsFeedToolbar
           view={deskView}
@@ -160,15 +170,6 @@ export default function NewsPageClient() {
             />
           </div>
         )}
-        {deskView === 'hot' && (
-          <NewsHotBoard
-            topics={desk.data.hotTopics}
-            isLoading={desk.isLoading}
-            error={desk.error}
-            onRetry={desk.refresh}
-          />
-        )}
-        {deskView === 'daily' && <NewsDailyBoard />}
         {deskView === 'favorites' && (
           <NewsList
             items={favoritesFeed.items}
@@ -188,6 +189,6 @@ export default function NewsPageClient() {
           />
         )}
       </div>
-    </FeaturePageShell>
+    </PageShell>
   )
 }

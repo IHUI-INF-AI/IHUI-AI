@@ -129,11 +129,7 @@ export async function findPublishedArticles(opts: {
           desc(newsArticles.publishedAt),
           desc(newsArticles.createdAt),
         ]
-      : [
-          desc(newsArticles.isPinned),
-          desc(newsArticles.publishedAt),
-          desc(newsArticles.createdAt),
-        ]
+      : [desc(newsArticles.isPinned), desc(newsArticles.publishedAt), desc(newsArticles.createdAt)]
   const [rows, totalRows] = await Promise.all([
     db
       .select({ article: newsArticles, categoryName: newsCategories.name })
@@ -156,7 +152,9 @@ export async function findPublishedArticles(opts: {
 }
 
 /** 按 id 批量取回已发布资讯(用于本地收藏列表;按发布时间倒序,最多 100 条) */
-export async function findPublishedArticlesByIds(ids: readonly string[]): Promise<ArticleWithCategory[]> {
+export async function findPublishedArticlesByIds(
+  ids: readonly string[],
+): Promise<ArticleWithCategory[]> {
   const unique = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean))).slice(0, 100)
   if (unique.length === 0) return []
   const rows = await db
@@ -189,9 +187,7 @@ export async function findHotTopicsWithArticles(limit = 10): Promise<HotTopicWit
     .limit(Math.max(1, Math.min(limit, 20)))
   if (topics.length === 0) return []
   const storyIds = topics.map((t) => t.storyPublicId).filter(Boolean)
-  const itemIds = topics
-    .map((t) => t.externalItemId)
-    .filter((id): id is string => Boolean(id))
+  const itemIds = topics.map((t) => t.externalItemId).filter((id): id is string => Boolean(id))
   const related = await db
     .select({
       id: newsArticles.id,
@@ -229,12 +225,64 @@ export async function findHotTopicsWithArticles(limit = 10): Promise<HotTopicWit
   })
 }
 
-export async function findLatestNewsReport(kind: 'daily' | 'weekly' | 'monthly'): Promise<NewsReport | undefined> {
+export function newsStoryReportKey(storyId: string): string {
+  return `story:${storyId}`.slice(0, 64)
+}
+
+/** 读取事件完整报道快照（由 aihot-intelligence-sync 写入 news_reports kind='story'）。 */
+export async function findNewsStoryPayload(
+  storyId: string,
+): Promise<Record<string, unknown> | null> {
+  const rows = await db
+    .select({ payload: newsReports.payload })
+    .from(newsReports)
+    .where(eq(newsReports.reportKey, newsStoryReportKey(storyId)))
+    .limit(1)
+  return (rows[0]?.payload as Record<string, unknown> | undefined) ?? null
+}
+
+/** 同一事件下已入库的站内文章（按原文发布时间倒序）。 */
+export async function findPublishedArticlesByStoryId(
+  storyId: string,
+  limit = 20,
+): Promise<ArticleWithCategory[]> {
+  if (!storyId) return []
+  const rows = await db
+    .select({ article: newsArticles, categoryName: newsCategories.name })
+    .from(newsArticles)
+    .leftJoin(newsCategories, eq(newsArticles.categoryId, newsCategories.id))
+    .where(
+      and(
+        eq(newsArticles.storyPublicId, storyId),
+        eq(newsArticles.isPublished, true),
+        eq(newsArticles.status, 1),
+      ),
+    )
+    .orderBy(desc(newsArticles.originalPublishedAt), desc(newsArticles.publishedAt))
+    .limit(Math.max(1, Math.min(limit, 50)))
+  return rows.map((r) => ({ ...r.article, categoryName: r.categoryName }))
+}
+
+export async function findLatestNewsReport(
+  kind: 'daily' | 'weekly' | 'monthly',
+): Promise<NewsReport | undefined> {
   const rows = await db
     .select()
     .from(newsReports)
     .where(eq(newsReports.kind, kind))
     .orderBy(desc(newsReports.period))
+    .limit(1)
+  return rows[0]
+}
+
+export async function findNewsReportByPeriod(
+  kind: 'daily' | 'weekly' | 'monthly',
+  period: string,
+): Promise<NewsReport | undefined> {
+  const rows = await db
+    .select()
+    .from(newsReports)
+    .where(and(eq(newsReports.kind, kind), eq(newsReports.period, period)))
     .limit(1)
   return rows[0]
 }
@@ -297,9 +345,7 @@ export async function findNewsDeskStats(): Promise<NewsDeskStats> {
     })
     .from(newsArticles)
     .where(and(eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)))
-  const [topicStats] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(newsHotTopics)
+  const [topicStats] = await db.select({ count: sql<number>`count(*)::int` }).from(newsHotTopics)
   const latest = await findLatestNewsReport('daily')
   return {
     totalArticles: articleStats?.totalArticles ?? 0,

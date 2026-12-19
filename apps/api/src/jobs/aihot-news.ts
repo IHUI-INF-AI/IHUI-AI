@@ -179,9 +179,7 @@ const REPORT_PATH: Record<NewsReportKind, string> = {
   monthly: '/monthlies/latest',
 }
 
-export async function fetchAihotReport(
-  kind: NewsReportKind,
-): Promise<AihotReportPayload | null> {
+export async function fetchAihotReport(kind: NewsReportKind): Promise<AihotReportPayload | null> {
   try {
     const data = await aihotGet<{ report?: AihotReportPayload | null }>(REPORT_PATH[kind])
     return data.report ?? null
@@ -413,6 +411,10 @@ function toRow(
       sourceName,
       sourceId: item.source?.id ?? null,
       attribution: item.attribution ?? { name: 'AIHOT', url: aihotUrl },
+      storyUrl: item.links?.story ?? null,
+      storyPublicId: item.links?.story
+        ? item.links.story.replace(/\/+$/, '').split('/').pop() || null
+        : null,
       language: 'zh',
     },
     trendingScore: Number.isFinite(Number(item.score)) ? clampPercent(Number(item.score)) : null,
@@ -492,7 +494,7 @@ export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<Ai
   })
 
   // 只为最近 64 条抓远程 og:image(并发 8, 单站 3.5s 超时),与主资讯流按时间倒序的首屏一致;
-// 其余用分类默认封面,避免每十分钟一轮同步被慢站点拖住;封面始终存远程直链,不占本地磁盘。
+  // 其余用分类默认封面,避免每十分钟一轮同步被慢站点拖住;封面始终存远程直链,不占本地磁盘。
   const coverTargets = [...itemList]
     .sort(
       (a, b) =>

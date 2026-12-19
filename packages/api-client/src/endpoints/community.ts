@@ -330,9 +330,7 @@ export async function getNews(query: NewsListQuery = {}): Promise<ApiResult<Page
 }
 
 /** 批量取回收藏的资讯(公开端点;ids 去重由服务端负责,最多 100 条) */
-export async function getNewsFavorites(
-  ids: readonly string[],
-): Promise<ApiResult<PageData<News>>> {
+export async function getNewsFavorites(ids: readonly string[]): Promise<ApiResult<PageData<News>>> {
   return fetchApi<PageData<News>>(`/news/articles/favorites${buildQs({ ids: ids.join(',') })}`)
 }
 
@@ -360,9 +358,17 @@ export async function getNewsHotTopics(): Promise<ApiResult<unknown>> {
   return fetchApi<unknown>('/news/hot-topics')
 }
 
-/** AI 日报/周报/月报最新一期 + 往期目录（消费方用 normalizeNewsReportResponse 归一） */
-export async function getNewsReport(kind: 'daily' | 'weekly' | 'monthly'): Promise<ApiResult<unknown>> {
-  return fetchApi<unknown>(`/news/reports${buildQs({ kind })}`)
+/** AI 日报/周报/月报指定或最新一期 + 往期目录（消费方用 normalizeNewsReportResponse 归一） */
+export async function getNewsReport(
+  kind: 'daily' | 'weekly' | 'monthly',
+  period?: string,
+): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>(`/news/reports${buildQs({ kind, period })}`)
+}
+
+/** 热点事件完整脉络详情（AI 综述 + 多源报道时间线 + 相关文章） */
+export async function getNewsStory(id: string): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>(`/news/stories/${encodeURIComponent(id)}`)
 }
 
 /** 批量查询资源点赞数 */

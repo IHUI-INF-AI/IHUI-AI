@@ -1,14 +1,15 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]: news-feed-toolbar-20261219
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { NativeSelect } from '@ihui/ui-react'
 import { findNewsTopic, NEWS_TOPIC_GROUPS } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 
-export type NewsDeskView = 'feed' | 'hot' | 'daily' | 'favorites'
+export type NewsDeskView = 'feed' | 'favorites'
 
 interface Props {
   view: NewsDeskView
@@ -38,8 +39,6 @@ export function NewsFeedToolbar({
   const t = useTranslations('newsDesk')
   const views: Array<{ id: NewsDeskView; label: string }> = [
     { id: 'feed', label: t('viewFeed') },
-    { id: 'hot', label: t('viewHot') },
-    { id: 'daily', label: t('viewDaily') },
     { id: 'favorites', label: t('viewFavorites') },
   ]
   const activeTopic = findNewsTopic(topic)
@@ -139,11 +138,11 @@ export function NewsFeedToolbar({
 
           <label className="inline-flex items-center gap-1.5 text-caption text-muted-foreground">
             <span>{t('topics')}</span>
-            <select
+            <NativeSelect
               aria-label={t('topics')}
               value={topic}
               onChange={(event) => onTopicChange(event.target.value || null)}
-              className="h-7 rounded-lg bg-card px-2 text-caption text-foreground outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
+              className="h-7 w-auto rounded-lg bg-card px-2 text-caption text-foreground"
             >
               <option value="">{t('allTopics')}</option>
               {NEWS_TOPIC_GROUPS.map((group) => (
@@ -155,7 +154,7 @@ export function NewsFeedToolbar({
                   ))}
                 </optgroup>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           {activeTopic && (
             <button
