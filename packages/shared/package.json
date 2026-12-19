@@ -514,8 +514,7 @@
       "types": "./src/master/*.ts",
       "import": "./src/master/*.ts",
       "default": "./src/master/*.ts"
-    },
-    "./data/ecosystem": "./src/data/ecosystem/index.ts"
+    }
   },
   "scripts": {
     "build": "node ../../scripts/lib/atomic-build.mjs -p tsconfig.build.json",

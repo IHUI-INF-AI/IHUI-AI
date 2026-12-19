@@ -69,6 +69,14 @@ const C = {
  */
 export const WHITELIST_ENTRIES = new Map(
   Object.entries({
+    'AgentCanvasRedirectScreen.tsx': {
+      why: 'RN 独占路由兼容壳:旧 AgentCanvas 链接只做 navigation.replace 到 Chat 并带 openCanvas,无独立页面 UI,画布已收进共享 Chat 屏内;共享层拿不到 RN 导航实例',
+      expires: '2027-06-30',
+    },
+    'useFavoriteScreenModel.ts': {
+      why: '非 screen 组件:RN 收藏页取数模型 hook,负责 react-navigation 跳转、useRefreshOnFocus、BottomPops 提示与端内 api 适配,渲染委托共享 FavoriteScreen 受控视图',
+      expires: '2027-06-30',
+    },
     'NotificationDiagnosticsScreen.tsx': {
       why: 'RN 独占屏:依赖 expo-notifications 的原生权限/通道诊断,共享层无对应平台 API,抬进 packages/app 会把端内原生调用下沉',
       expires: '2027-06-30',
