@@ -4843,7 +4843,8 @@ Log "取源仓库 = $Root"
 $lsRemoteFastTip = ''
 $lsProbeGot = $false
 try {
-    $lsp = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main')) -TimeoutSec 2
+    # 2026-12-19 实测直连 Gitee ls-remote 约 2-3 秒,旧 2 秒墙钟必超时并落到陈旧离线源;放宽到 20 秒。
+    $lsp = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main')) -TimeoutSec 20
     if ($lsp.ExitCode -eq 0 -and -not $lsp.TimedOut -and $lsp.Output -match '(?m)^([0-9a-f]{40})\s+refs/heads/main\s*$') {
         $lsProbeGot = $true
         $lsSha = $Matches[1]
@@ -4918,7 +4919,7 @@ if (-not $fetchSource) {
             Log "跳过本机取源 $local(没有可用的 $pushedRef ⇒ 无法确证哪一枚是已推送基线,不取未推送的本机 main)"
             continue
         }
-        $lr = Invoke-GitWithTimeout -GitArgs @('-C', $Root, 'fetch', '--no-tags', $local, 'main') -TimeoutSec 120
+        $lr = Invoke-GitWithTimeout -GitArgs @('-c','maintenance.auto=0','-c','gc.auto=0','-C', $Root, 'fetch', '--no-tags', $local, 'refs/heads/main') -TimeoutSec 120
         $lr.Output.Trim() | Write-Host
         if ($lr.ExitCode -eq 0 -and -not $lr.TimedOut -and -not ($lr.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
             $localMainTip = (& git -C $local rev-parse --verify --quiet 'refs/heads/main' 2>&1 | Out-String).Trim()
