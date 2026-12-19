@@ -1,7 +1,3 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import {
   fiatAccounts,
@@ -254,12 +250,19 @@ export async function reverseFiatRecharge(orderNo: string, reason: string): Prom
       if (existing) return false
       const locked = await lockFiatAccount(tx, origin.userId)
       const amount = origin.amountCents
+      if (locked.principalCents < amount || locked.availableCents < amount) {
+        throw new FiatAccountError(
+          '真钱本金已使用，无法自动撤销本次充值，请人工核对处理',
+          409,
+          'fiat_reversal_unavailable',
+        )
+      }
       const [updated] = await tx
         .update(fiatAccounts)
         .set({
-          availableCents: sql`greatest(${fiatAccounts.availableCents} - ${amount}, 0)`,
-          principalCents: sql`greatest(${fiatAccounts.principalCents} - ${amount}, 0)`,
-          totalRechargedCents: sql`greatest(${fiatAccounts.totalRechargedCents} - ${amount}, 0)`,
+          availableCents: sql`${fiatAccounts.availableCents} - ${amount}`,
+          principalCents: sql`${fiatAccounts.principalCents} - ${amount}`,
+          totalRechargedCents: sql`${fiatAccounts.totalRechargedCents} - ${amount}`,
           updatedAt: new Date(),
         })
         .where(eq(fiatAccounts.userId, origin.userId))
@@ -466,6 +469,7 @@ export async function createFiatWithdrawal(input: {
   let rechargeOrderNo: string | null = null
   let bankCardId: string | null = null
   let channel: 'original' | 'bank_card'
+  let orderAmountCents = 0
 
   if (source === 'principal') {
     channel = 'original'
@@ -489,20 +493,7 @@ export async function createFiatWithdrawal(input: {
       throw new FiatAccountError('该充值订单的支付渠道不支持原路退回')
     }
     paymentMethod = order.paymentMethod
-    const [usedRow] = await db
-      .select({ used: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint` })
-      .from(fiatWithdrawals)
-      .where(
-        and(
-          eq(fiatWithdrawals.userId, userId),
-          eq(fiatWithdrawals.rechargeOrderNo, rechargeOrderNo),
-          inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
-        ),
-      )
-    const used = Number(usedRow?.used ?? 0)
-    if (amountCents > Math.max(0, order.amount - used)) {
-      throw new FiatAccountError('超过该笔充值可原路退回的剩余金额')
-    }
+    orderAmountCents = order.amount
     payoutAccount = `原路退回（${PAYMENT_METHOD_LABELS[paymentMethod]}）`
   } else if (source === 'profit') {
     channel = 'bank_card'
@@ -522,8 +513,25 @@ export async function createFiatWithdrawal(input: {
     if (locked.availableCents < amountCents) {
       throw new FiatAccountError('真钱账户可用余额不足', 400, 'insufficient_fiat_balance')
     }
-    if (source === 'principal' && locked.principalCents < amountCents) {
-      throw new FiatAccountError('可原路退回的本金不足')
+    if (source === 'principal') {
+      if (locked.principalCents < amountCents) {
+        throw new FiatAccountError('可原路退回的本金不足')
+      }
+      // 账户行锁内复核该笔充值订单的剩余可退金额，避免并发申请同一笔订单超额退回。
+      const [usedRow] = await tx
+        .select({ used: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint` })
+        .from(fiatWithdrawals)
+        .where(
+          and(
+            eq(fiatWithdrawals.userId, userId),
+            eq(fiatWithdrawals.rechargeOrderNo, rechargeOrderNo as string),
+            inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
+          ),
+        )
+      const used = Number(usedRow?.used ?? 0)
+      if (amountCents > Math.max(0, orderAmountCents - used)) {
+        throw new FiatAccountError('超过该笔充值可原路退回的剩余金额')
+      }
     }
     if (source === 'profit' && locked.profitCents < amountCents) {
       throw new FiatAccountError('可提现收益不足')
@@ -730,4 +738,3 @@ export async function reviewFiatWithdrawal(input: {
     return updated
   })
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
