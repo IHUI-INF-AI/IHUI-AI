@@ -13887,6 +13887,39 @@
           "earnings",
           "master"
         ]
+      },
+      "masterHealth": {
+        "label": "Agent health check",
+        "description": "See how every agent is doing: who is failing, who is idle, who needs a prompt fix",
+        "keywords": [
+          "health",
+          "checkup",
+          "error",
+          "idle",
+          "master"
+        ]
+      },
+      "masterArtifacts": {
+        "label": "Artifact library",
+        "description": "Browse every artifact and file delivered by the Master and its agents, grouped by task",
+        "keywords": [
+          "artifacts",
+          "files",
+          "deliverables",
+          "output",
+          "master"
+        ]
+      },
+      "masterTeams": {
+        "label": "Collaboration teams",
+        "description": "Manage multi-agent teams: inbox, group discussion, and task handoffs",
+        "keywords": [
+          "teams",
+          "collab",
+          "handoff",
+          "group",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ Navigate · Enter Execute",
@@ -13895,7 +13928,9 @@
     "searchPlaceholder": "Search commands...",
     "recentGroup": "Recent",
     "agentsGroup": "Agents",
-    "agentsActionHint": "Open chat"
+    "agentsActionHint": "Open chat",
+    "askMaster": "Ask Master: {query}",
+    "askMasterHint": "Send this straight to the Master with the current page context attached"
   },
   "comments": {
     "adminReply": "Admin Reply",
@@ -34597,7 +34632,8 @@
   "masterPaneHandle": {
     "left": "Resize chat pane",
     "right": "Resize activity pane",
-    "aria": "{label} (drag, arrow keys, or double-click to reset)"
+    "aria": "{label} (drag, arrow keys, or double-click to reset)",
+    "hint": "Drag to resize · double-click to reset"
   },
   "agentStatus": {
     "active": "Active",

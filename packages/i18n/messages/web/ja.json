@@ -13920,6 +13920,39 @@
           "sell",
           "master"
         ]
+      },
+      "masterHealth": {
+        "label": "全員ヘルスチェック",
+        "description": "各エージェントの健康状態を確認：エラー中の子、待機中の子、プロンプト修正が必要な子",
+        "keywords": [
+          "ヘルス",
+          "健康",
+          "エラー",
+          "点検",
+          "master"
+        ]
+      },
+      "masterArtifacts": {
+        "label": "成果物ライブラリ",
+        "description": "総管とエージェントが納品した成果物・ファイルをタスク別に閲覧",
+        "keywords": [
+          "成果物",
+          "ファイル",
+          "納品",
+          "artifacts",
+          "master"
+        ]
+      },
+      "masterTeams": {
+        "label": "協働チーム",
+        "description": "マルチエージェントの協働チームを管理：受信箱、グループ討論、タスク引き継ぎ",
+        "keywords": [
+          "チーム",
+          "協働",
+          "引き継ぎ",
+          "collab",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 選択 · Enter 実行",
@@ -13929,7 +13962,9 @@
     "recentGroup": "最近使用",
     "agentsGroup": "エージェント",
     "agentsActionHint": "チャットを開く",
-    "searchAll": "検索ページで「{query}」を検索"
+    "searchAll": "検索ページで「{query}」を検索",
+    "askMaster": "総管に聞く：{query}",
+    "askMasterHint": "この内容をそのまま総管に送信し、現在のページの文脈も自動で添えます"
   },
   "comments": {
     "adminReply": "管理者返信",
@@ -34601,7 +34636,8 @@
   "masterPaneHandle": {
     "left": "会話エリアの幅を調整",
     "right": "アクティビティエリアの幅を調整",
-    "aria": "{label}（ドラッグ、方向キー、ダブルクリックでリセット）"
+    "aria": "{label}（ドラッグ、方向キー、ダブルクリックでリセット）",
+    "hint": "ドラッグで幅調整 · ダブルクリックでリセット"
   },
   "agentStatus": {
     "active": "使用中",

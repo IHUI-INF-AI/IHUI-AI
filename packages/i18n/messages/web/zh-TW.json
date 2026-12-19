@@ -13897,6 +13897,43 @@
           "sell",
           "master"
         ]
+      },
+      "masterHealth": {
+        "label": "全員體檢",
+        "description": "看每隻智慧體的健康度：誰在報錯、誰在閒置、誰該調提示詞",
+        "keywords": [
+          "體檢",
+          "健康",
+          "報錯",
+          "爆紅",
+          "health",
+          "master"
+        ]
+      },
+      "masterArtifacts": {
+        "label": "產物庫",
+        "description": "查看總管和智慧體交付的全部產物與檔案，按任務歸檔",
+        "keywords": [
+          "產物",
+          "檔案",
+          "交付物",
+          "artifacts",
+          "output",
+          "master"
+        ]
+      },
+      "masterTeams": {
+        "label": "協作團隊",
+        "description": "管理多智慧體協作團隊：收件箱、群聊討論與任務交接",
+        "keywords": [
+          "協作",
+          "團隊",
+          "交接",
+          "群聊",
+          "teams",
+          "collab",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 選擇 · Enter 執行",
@@ -13905,7 +13942,9 @@
     "searchPlaceholder": "搜索命令...",
     "recentGroup": "最近使用",
     "agentsGroup": "智慧體",
-    "agentsActionHint": "開啟對話"
+    "agentsActionHint": "開啟對話",
+    "askMaster": "問總管：{query}",
+    "askMasterHint": "直接發給總管，目前頁面上下文自動帶上"
   },
   "comments": {
     "adminReply": "管理員回復",
@@ -34763,7 +34802,8 @@
   "masterPaneHandle": {
     "left": "調整對話區寬度",
     "right": "調整動態區寬度",
-    "aria": "{label}（拖動，或方向鍵，雙擊復位）"
+    "aria": "{label}（拖動，或方向鍵，雙擊復位）",
+    "hint": "拖動調寬 · 雙擊復位"
   },
   "agentStatus": {
     "active": "在用",

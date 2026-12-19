@@ -7,8 +7,9 @@
 /**
  * 总管驾驶舱的页头（2026-12-10 O76 第三十六刀），从 MasterCockpit 原样抽出。
  *
- * 一条横栏里塞了两套导航：工作面页签（智能体/动态）与四个动作
- * （记忆/偏好/工作区/总管对话）。对话不在这一页渲染（2026-12-11 起全局面板是唯一入口），
+ * 一条横栏里塞了两套导航：工作面页签（智能体/动态）与动作
+ * （2026-12-19 起：页头只留「运营」「更多 ▾（记忆 / 偏好 / 工作台）」与唯一实底主钮「总管对话」）。
+ * 对话不在这一页渲染（2026-12-11 起全局面板是唯一入口），
  * 所以「对话」是一个动作按钮，不是页签。
  *
  * 2026-12-15：1280–1535 停靠对话时，工作面收成「库/动态二选一」，
@@ -20,17 +21,21 @@
  * 各档显隐阈值按实测宽度重排（动作文字 @[600px]、副标题 @[840px]），
  * 避免 1280 停靠档或窄桌面下顶栏被 overflow-hidden 裁掉。
  */
+import * as React from 'react'
 import {
   Bot,
   Brain,
   LayoutDashboard,
   LayoutGrid,
   MessageSquare,
+  MoreHorizontal,
   PanelRightOpen,
   SlidersHorizontal,
 } from 'lucide-react'
 
+import { PortalPanel } from '@/components/feedback/portal-panel'
 import { MasterStatusBar } from './MasterStatusBar'
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
@@ -89,6 +94,55 @@ export function MasterCockpitHeader({
   onOpenOps,
   onOpenChat,
 }: MasterCockpitHeaderProps) {
+  // 2026-12-19：顶栏减负 —— 记忆 / 偏好 / 工作台三枚收进「更多」菜单，
+  // 横栏只留「运营」这一枚直达 + 「更多」+ 唯一实底主钮「总管对话」。
+  // 弹出层用全项目统一的 PortalPanel（脱离 header 的 overflow-hidden 裁剪，
+  // 自带外点 / Esc 关闭与层栈互斥）。
+  const [moreOpen, setMoreOpen] = React.useState(false)
+  const moreAnchorRef = React.useRef<HTMLSpanElement | null>(null)
+  const moreMenuRef = React.useRef<HTMLDivElement | null>(null)
+  // Esc / 点外面收起菜单时把焦点还给触发器；键盘用户不会一脚踏空回到页面顶部。
+  const closeMore = React.useCallback(() => {
+    setMoreOpen(false)
+    moreAnchorRef.current?.querySelector('button')?.focus()
+  }, [])
+  const runMoreAction = (action: () => void) => () => {
+    setMoreOpen(false)
+    action()
+  }
+  // 打开后把焦点送进菜单第一项；方向键 / Home / End 在菜单项间移动。
+  React.useEffect(() => {
+    if (!moreOpen) return
+    const timer = window.setTimeout(() => {
+      moreMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [moreOpen])
+  const onMenuItemKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (
+      event.key !== 'ArrowDown' &&
+      event.key !== 'ArrowUp' &&
+      event.key !== 'Home' &&
+      event.key !== 'End'
+    ) {
+      return
+    }
+    const items = Array.from(
+      moreMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
+    )
+    if (items.length === 0) return
+    event.preventDefault()
+    const index = Math.max(0, items.indexOf(event.currentTarget))
+    const next =
+      event.key === 'ArrowDown'
+        ? (index + 1) % items.length
+        : event.key === 'ArrowUp'
+          ? (index - 1 + items.length) % items.length
+          : event.key === 'Home'
+            ? 0
+            : items.length - 1
+    items[next]?.focus()
+  }
   return (
     <header
       className={cn(
@@ -152,34 +206,72 @@ export function MasterCockpitHeader({
         <MasterStatusBar />
       </div>
 
-      {/* 四枚次级动作收成一组无框文字按钮：组内 2–4px 紧贴，把「总管对话」这个唯一实底主钮衬出来。 */}
+      {/* 2026-12-19 顶栏减负：三枚次级动作（记忆 / 偏好 / 工作台）收进「更多」，
+          横栏只留「运营」这一枚直达与「更多」菜单；「总管对话」仍是唯一实底主钮。 */}
       <div className="flex shrink-0 items-center gap-0.5 @[520px]:gap-1">
-        <Button variant="bare" onClick={onOpenMemory} aria-label="记忆" className={ACTION_SHAPE}>
-          <Brain className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden @[600px]:inline">记忆</span>
-        </Button>
-
-        <Button variant="bare" onClick={onOpenPersona} aria-label="偏好" className={ACTION_SHAPE}>
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden @[600px]:inline">偏好</span>
-        </Button>
-
-        <Button
-          variant="bare"
-          onClick={onOpenWorkspace}
-          aria-label="工作台"
-          className={ACTION_SHAPE}
-        >
-          <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden @[600px]:inline">工作台</span>
-        </Button>
-
         {/* 2026-12-17：运营四屏（体检 / 经营账本 / 扩编 / 变现）此前只能从动态栏或深链进，
             页头这一棵直达入口打开同一个抽屉（抽屉内页签原地切换），入口不再藏在二级。 */}
         <Button variant="bare" onClick={onOpenOps} aria-label="运营" className={ACTION_SHAPE}>
           <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
           <span className="hidden @[600px]:inline">运营</span>
         </Button>
+
+        <span ref={moreAnchorRef} className="relative flex shrink-0">
+          <Button
+            variant="bare"
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-label="更多操作"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            className={ACTION_SHAPE}
+          >
+            <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+            <span className="hidden @[600px]:inline">更多</span>
+          </Button>
+          <PortalPanel
+            open={moreOpen}
+            anchorRef={moreAnchorRef}
+            side="bottom"
+            align="end"
+            onClose={closeMore}
+            role="menu"
+            overlayId="master-cockpit-more"
+            testId="master-cockpit-more-menu"
+            panelRef={moreMenuRef}
+            className="w-[168px] rounded-xl border border-line-container bg-master-surface p-1.5 shadow-elevation-xl"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={runMoreAction(onOpenMemory)}
+              onKeyDown={onMenuItemKeyDown}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+            >
+              <Brain className="h-3.5 w-3.5" aria-hidden />
+              记忆
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={runMoreAction(onOpenPersona)}
+              onKeyDown={onMenuItemKeyDown}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+              偏好
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={runMoreAction(onOpenWorkspace)}
+              onKeyDown={onMenuItemKeyDown}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
+              工作台
+            </button>
+          </PortalPanel>
+        </span>
       </div>
 
       <MasterButton

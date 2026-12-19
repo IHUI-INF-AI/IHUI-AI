@@ -13907,6 +13907,43 @@
           "sell",
           "master"
         ]
+      },
+      "masterHealth": {
+        "label": "全员体检",
+        "description": "看每只智能体的健康度：谁在报错、谁在闲置、谁该调提示词",
+        "keywords": [
+          "体检",
+          "健康",
+          "报错",
+          "爆红",
+          "health",
+          "master"
+        ]
+      },
+      "masterArtifacts": {
+        "label": "产物库",
+        "description": "查看总管和智能体交付的全部产物与文件，按任务归档",
+        "keywords": [
+          "产物",
+          "文件",
+          "交付物",
+          "artifacts",
+          "output",
+          "master"
+        ]
+      },
+      "masterTeams": {
+        "label": "协作团队",
+        "description": "管理多智能体协作团队：收件箱、群聊讨论与任务交接",
+        "keywords": [
+          "协作",
+          "团队",
+          "交接",
+          "群聊",
+          "teams",
+          "collab",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 选择 · Enter 执行",
@@ -13915,7 +13952,9 @@
     "searchPlaceholder": "搜索命令...",
     "recentGroup": "最近使用",
     "agentsGroup": "智能体",
-    "agentsActionHint": "打开对话"
+    "agentsActionHint": "打开对话",
+    "askMaster": "问总管：{query}",
+    "askMasterHint": "直接发给总管，当前页上下文自动带上"
   },
   "comments": {
     "adminReply": "管理员回复",
@@ -34763,7 +34802,8 @@
   "masterPaneHandle": {
     "left": "调整对话区宽度",
     "right": "调整动态区宽度",
-    "aria": "{label}（拖动，或方向键，双击复位）"
+    "aria": "{label}（拖动，或方向键，双击复位）",
+    "hint": "拖动调宽 · 双击复位"
   },
   "agentStatus": {
     "active": "在用",

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { History, Bot, Search } from 'lucide-react'
+import { History, Bot, Search, Sparkles } from 'lucide-react'
 import { Dialog, DialogContent, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@ihui/api-client'
@@ -19,6 +19,7 @@ import {
   unifiedStatusText,
 } from '@/components/master/created-agents-unified-label'
 import type { UnifiedAgentPayload } from '@/components/master/master-types'
+import { askMaster } from '@/components/master/MasterQuickAsk'
 import {
   BUILTIN_COMMANDS,
   COMMAND_GROUP_LABEL_KEY,
@@ -165,6 +166,7 @@ export function CommandPalette({
   // 一维化(键盘导航索引与渲染对齐)：查询非空时智能体直达排最前，命令组接在后面。
   type PaletteRow =
     | { kind: 'agent'; key: string; agent: PaletteAgent }
+    | { kind: 'ask'; key: string }
     | { kind: 'cmd'; key: string; cmd: CommandDef }
     | { kind: 'search'; key: string }
   const trimmedQuery = query.trim()
@@ -175,6 +177,9 @@ export function CommandPalette({
         key: `agent:${agent.id}`,
         agent,
       })),
+      // 2026-12-19 问总管直达：搜不到现成命令时也不用退出去找入口，
+      // 这一行把当前输入原样放进总管发送队列并打开总管对话面板。
+      ...(trimmedQuery ? [{ kind: 'ask' as const, key: 'ask:master' }] : []),
       ...sections.flatMap((s) =>
         s.items.map((cmd) => ({ kind: 'cmd' as const, key: `cmd:${cmd.id}`, cmd })),
       ),
@@ -223,6 +228,14 @@ export function CommandPalette({
     [navigate, onOpenChange],
   )
 
+  /** 问总管直达：当前输入直接发给总管（打开总管对话面板，带上当前页上下文）。 */
+  const executeAskMaster = React.useCallback(() => {
+    const q = query.trim()
+    if (!q) return
+    onOpenChange(false)
+    askMaster(q)
+  }, [onOpenChange, query])
+
   /** 两套搜索打通:带着当前关键词落到全站搜索页(/search?q=...)。 */
   const executeSearch = React.useCallback(() => {
     const q = query.trim()
@@ -243,6 +256,7 @@ export function CommandPalette({
       const row = flatRows[activeIndex]
       if (!row) return
       if (row.kind === 'agent') executeAgent(row.agent)
+      else if (row.kind === 'ask') executeAskMaster()
       else if (row.kind === 'search') executeSearch()
       else execute(row.cmd)
     }
@@ -254,8 +268,12 @@ export function CommandPalette({
     activeEl?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex])
 
-  // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 全部命令行)。
-  const searchRowIdx = matchedAgents.length + sections.reduce((acc, s) => acc + s.items.length, 0)
+  // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 问总管行 + 全部命令行)。
+  const askRowIdx = matchedAgents.length
+  const searchRowIdx =
+    matchedAgents.length +
+    (trimmedQuery ? 1 : 0) +
+    sections.reduce((acc, s) => acc + s.items.length, 0)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -312,10 +330,32 @@ export function CommandPalette({
                   ))}
                 </div>
               )}
+              {trimmedQuery && (
+                <TapTarget
+                  type="button"
+                  data-idx={askRowIdx}
+                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                    activeIndex === askRowIdx ? 'bg-accent' : 'hover:bg-accent/50'
+                  }`}
+                  onMouseEnter={() => setActiveIndex(askRowIdx)}
+                  onClick={executeAskMaster}
+                >
+                  <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-body font-medium">
+                      {t('askMaster', { query: trimmedQuery })}
+                    </div>
+                    <div className="truncate text-label text-muted-foreground">
+                      {t('askMasterHint')}
+                    </div>
+                  </div>
+                </TapTarget>
+              )}
               {sections.map((section, sIdx) => {
-                // 计算该 section 在 flatRows 中的起始偏移（前面是智能体直达）
+                // 计算该 section 在 flatRows 中的起始偏移（前面是智能体直达 + 问总管行）
                 const offset =
                   matchedAgents.length +
+                  (trimmedQuery ? 1 : 0) +
                   sections.slice(0, sIdx).reduce((acc, s) => acc + s.items.length, 0)
                 return (
                   <div key={section.group ?? 'recent'}>

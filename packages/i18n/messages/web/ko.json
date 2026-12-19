@@ -13920,6 +13920,40 @@
           "sell",
           "master"
         ]
+      },
+      "masterHealth": {
+        "label": "전체 점검",
+        "description": "모든 에이전트의 건강 상태 확인: 누가 오류 중이고, 누가 유휴이며, 누가 프롬프트 수정이 필요한지",
+        "keywords": [
+          "점검",
+          "건강",
+          "오류",
+          "헬스",
+          "master"
+        ]
+      },
+      "masterArtifacts": {
+        "label": "산출물 보관함",
+        "description": "총관과 에이전트가 납품한 모든 산출물과 파일을 작업별로 확인",
+        "keywords": [
+          "산출물",
+          "파일",
+          "납품",
+          "artifacts",
+          "master"
+        ]
+      },
+      "masterTeams": {
+        "label": "협업 팀",
+        "description": "멀티 에이전트 협업 팀 관리: 수신함, 그룹 토론, 작업 인계",
+        "keywords": [
+          "협업",
+          "팀",
+          "인계",
+          "그룹",
+          "collab",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ 선택 · Enter 실행",
@@ -13928,7 +13962,9 @@
     "searchPlaceholder": "명령 검색...",
     "recentGroup": "최근 사용",
     "agentsGroup": "에이전트",
-    "agentsActionHint": "대화 열기"
+    "agentsActionHint": "대화 열기",
+    "askMaster": "총관에게 묻기: {query}",
+    "askMasterHint": "이 문장을 총관에게 바로 보내고 현재 페이지 맥락도 자동으로 첨부합니다"
   },
   "comments": {
     "adminReply": "관리자 답변",
@@ -34600,7 +34636,8 @@
   "masterPaneHandle": {
     "left": "대화 영역 너비 조절",
     "right": "활동 영역 너비 조절",
-    "aria": "{label}(드래그, 방향키, 더블클릭으로 초기화)"
+    "aria": "{label}(드래그, 방향키, 더블클릭으로 초기화)",
+    "hint": "드래그하여 너비 조절 · 더블클릭으로 초기화"
   },
   "agentStatus": {
     "active": "사용 중",

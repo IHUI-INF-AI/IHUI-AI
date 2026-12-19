@@ -34,6 +34,9 @@ import {
   ShieldCheck,
   UserPlus,
   Coins,
+  HeartPulse,
+  FolderOpen,
+  Users,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { IDETabType } from '@ihui/types'
@@ -152,6 +155,26 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     group: 'navigate',
     icon: Coins,
     action: { type: 'navigate', href: '/master?view=monetize' },
+  },
+  // 2026-12-19 补齐总管深链三屏：体检 / 产物 / 协作团队此前只能从动态栏进，
+  // 命令面板搜「体检 / 爆红 / 产物 / 协作 / 团队」搜不到，补上与上面同档的直达命令。
+  {
+    id: 'masterHealth',
+    group: 'navigate',
+    icon: HeartPulse,
+    action: { type: 'navigate', href: '/master?view=health' },
+  },
+  {
+    id: 'masterArtifacts',
+    group: 'navigate',
+    icon: FolderOpen,
+    action: { type: 'navigate', href: '/master?view=artifacts' },
+  },
+  {
+    id: 'masterTeams',
+    group: 'navigate',
+    icon: Users,
+    action: { type: 'navigate', href: '/master?view=collab' },
   },
   {
     id: 'search',

@@ -130,6 +130,11 @@ function setViewportWidth(width: number) {
   Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
 }
 
+/** 2026-12-19 顶栏减负后：记忆 / 偏好 / 工作台收进「更多」菜单，先点开再选。 */
+function openMoreMenu() {
+  fireEvent.click(screen.getByRole('button', { name: '更多操作' }))
+}
+
 beforeEach(() => {
   // 每个用例从「面板不在总管形态」起步：进页 effect 会把它切过去，断言才说明问题。
   useAiPanelStore.setState({ masterMode: false, open: false, floatMode: false })
@@ -248,18 +253,51 @@ describe('MasterCockpit', () => {
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
   })
 
-  it('页头「工作台」跳 /workspace（工作区抽屉已收敛为独立页）', () => {
+  it('页头「更多」里的工作台跳 /workspace（工作区抽屉已收敛为独立页）', () => {
     routerPushMock.mockClear()
     render(<MasterCockpit />)
 
-    fireEvent.click(screen.getByRole('button', { name: /工作台/ }))
+    openMoreMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: /工作台/ }))
     expect(routerPushMock).toHaveBeenCalledWith('/workspace')
   })
 
-  it('偏好按钮打开沟通偏好弹层，关闭即收起', () => {
+  it('「更多」菜单收纳记忆 / 偏好 / 工作台三项，键盘可进出，Esc 收起且不误关别层', async () => {
     render(<MasterCockpit />)
 
-    fireEvent.click(screen.getByRole('button', { name: /偏好/ }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    const trigger = screen.getByRole('button', { name: '更多操作' })
+    openMoreMenu()
+    expect(screen.getByRole('menu')).toBeTruthy()
+    const memory = screen.getByRole('menuitem', { name: /记忆/ })
+    const persona = screen.getByRole('menuitem', { name: /偏好/ })
+    const workspace = screen.getByRole('menuitem', { name: /工作台/ })
+    expect(memory).toBeTruthy()
+    expect(persona).toBeTruthy()
+    expect(workspace).toBeTruthy()
+
+    // 打开即把焦点交给第一项，方向键 / End / Home 在菜单项间移动。
+    await waitFor(() => expect(document.activeElement).toBe(memory))
+    fireEvent.keyDown(memory, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(persona)
+    fireEvent.keyDown(persona, { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(memory)
+    fireEvent.keyDown(memory, { key: 'End' })
+    expect(document.activeElement).toBe(workspace)
+    fireEvent.keyDown(workspace, { key: 'Home' })
+    expect(document.activeElement).toBe(memory)
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+    // 收起后焦点回到「更多操作」触发器，键盘用户不丢位置。
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('「更多」里的偏好打开沟通偏好弹层，关闭即收起', () => {
+    render(<MasterCockpit />)
+
+    openMoreMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: /偏好/ }))
     expect(screen.getByRole('dialog', { name: '沟通偏好设置' })).toBeTruthy()
     expect(screen.getByTestId('master-persona-form')).toBeTruthy()
 
@@ -270,7 +308,8 @@ describe('MasterCockpit', () => {
   it('Esc 也能收起沟通偏好弹层', () => {
     render(<MasterCockpit />)
 
-    fireEvent.click(screen.getByRole('button', { name: /偏好/ }))
+    openMoreMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: /偏好/ }))
     expect(screen.getByRole('dialog', { name: '沟通偏好设置' })).toBeTruthy()
 
     fireEvent.keyDown(window, { key: 'Escape' })
@@ -337,13 +376,14 @@ describe('MasterCockpit', () => {
     expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 
-  it('游客点页头「工作台」先唤起登录，不把游客带进空白工作台', () => {
+  it('游客点页头「更多」里的工作台先唤起登录，不把游客带进空白工作台', () => {
     personaGuestState.guest = true
     routerPushMock.mockClear()
     openLoginMock.mockClear()
     render(<MasterCockpit />)
 
-    fireEvent.click(screen.getByRole('button', { name: /工作台/ }))
+    openMoreMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: /工作台/ }))
     expect(routerPushMock).not.toHaveBeenCalled()
     expect(openLoginMock).toHaveBeenCalledWith('/workspace')
     personaGuestState.guest = false

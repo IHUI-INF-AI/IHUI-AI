@@ -30,6 +30,7 @@ import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole
 import { isMasterOpsView, type MasterOpsView } from './registry-console-shared'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
 import { MasterFirstRunGuide } from './MasterFirstRunGuide'
+import { MasterQuickAsk } from './MasterQuickAsk'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
 import { MasterPaneHandle } from './master-pane-handle'
 import { usePaneResize } from './use-pane-resize'
@@ -181,6 +182,15 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
       />
 
       <MasterFirstRunGuide guest={personaGuest} />
+
+      {/* 2026-12-19：常驻「问总管」入口。对话仍在右侧全局面板，但这一页任何时候都能直接开口：
+          回车即把这句话放进总管发送队列并打开面板，不用先找顶栏按钮再切面板。 */}
+      <MasterQuickAsk guest={personaGuest} />
+
+      {/* 待确认条数变化用读屏播报（视觉上不占位）；数字仍由状态条与动态栏负责展示。 */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {(pendingCount ?? 0) > 0 ? `有 ${pendingCount} 条待你确认` : ''}
+      </p>
 
       <div
         ref={panesRef}

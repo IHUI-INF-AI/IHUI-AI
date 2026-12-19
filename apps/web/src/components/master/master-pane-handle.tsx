@@ -40,6 +40,19 @@ export function MasterPaneHandle({
   const limit = PANE_LIMITS[side]
   const t = useTranslations('masterPaneHandle')
   const label = side === 'left' ? t('left') : t('right')
+  // 2026-12-19：给手柄补可见提示 + 拖拽时实时宽度读数。
+  // 线本身只在悬停/聚焦时出现，第一次用的人不知道中间这条窄缝能拖；
+  // 拖的时候把当前 px 亮出来，松手即写回本地，不用猜拖了多少。
+  const [dragging, setDragging] = React.useState(false)
+  const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    setDragging(true)
+    onPointerDown(event)
+  }
+  const handlePointerUp = () => {
+    setDragging(false)
+    onPointerUp()
+  }
+  const hintText = dragging ? `${value}px` : t('hint')
 
   return (
     <div
@@ -47,13 +60,14 @@ export function MasterPaneHandle({
       aria-orientation="vertical"
       aria-label={t('aria', { label })}
       aria-valuenow={value}
+      aria-valuetext={`${value}px`}
       aria-valuemin={limit.min}
       aria-valuemax={limit.max}
       tabIndex={0}
-      onPointerDown={onPointerDown}
+      onPointerDown={handlePointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
       onDoubleClick={onReset}
       onKeyDown={(event) => {
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -76,8 +90,25 @@ export function MasterPaneHandle({
         aria-hidden
         // 触屏(iPad 等)没有 hover:线常显的规则写在 globals.css 的 @media (hover: none) 里,
         // Tailwind 的 arbitrary variant 在这个组合下没生成出来。
-        className="resize-handle-line absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2"
+        className={cn(
+          'resize-handle-line absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2',
+          dragging && 'is-resizing',
+        )}
       />
+      {/* 悬停 / 聚焦 / 拖拽时出现的提示胶囊：拖拽中显示实时宽度，平时说明能拖与复位。
+          用 group-hover / group-focus-visible 与线同步显隐；不接手势（pointer-events-none）。 */}
+      <span
+        aria-hidden
+        data-testid="master-pane-hint"
+        className={cn(
+          'pointer-events-none absolute right-full top-1/2 z-30 mr-0.5 hidden -translate-y-1/2 whitespace-nowrap rounded-md border border-line-container bg-master-surface px-2 py-1 text-size-badge text-master-ink-muted shadow-elevation-sm transition-opacity lg:block',
+          dragging
+            ? 'opacity-100'
+            : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+        )}
+      >
+        {hintText}
+      </span>
     </div>
   )
 }
