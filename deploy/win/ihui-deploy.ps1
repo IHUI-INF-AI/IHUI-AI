@@ -3255,7 +3255,32 @@ function Build-Web {
                 $boostCount = 0
                 $lastBoostAt = [DateTime]::MinValue
                 $bldDeadline = [DateTime]::UtcNow.AddMinutes(90)
+                $tscEarlyFail = $false
+                $tscEarlySkipped = $false
                 while ($true) {
+                    # 2026-12-20 fail-fast(实测 01:30/02:16/02:26/03:02/03:52/04:12 六轮 tscExit=2,
+                    # 每轮都把 7~9 分钟的 next build 空等到编译/静态生成全部跑完才报类型错)。
+                    # 独立 tsc 与构建并行:它一旦非 0 退出就是**确定的类型错误**(或 TS6053 缓存陈旧),
+                    # 再让构建继续跑完不会改变结论 ⇒ 立即 taskkill 构建树、当轮直接抛类型检查失败。
+                    # 唯一例外 TS6053(增量缓存引用已删文件):清 buildinfo 重跑可自愈,照旧等构建结束后复检。
+                    if ($tscProc -and -not $tscEarlyFail -and -not $tscEarlySkipped -and $tscProc.HasExited) {
+                        $tscEarlyExit = 0
+                        try { $tscEarlyExit = $tscProc.ExitCode } catch { $tscEarlyExit = 1 }
+                        if ($tscEarlyExit -ne 0) {
+                            $tscEarlyText = (@(Get-Content $tscOut, $tscErr -ErrorAction SilentlyContinue) -join "`n")
+                            if ($tscEarlyText -match 'TS6053') {
+                                $tscEarlySkipped = $true
+                            } else {
+                                $tscEarlyFail = $true
+                                $tscExit = $tscEarlyExit
+                                $tscMs = $buildSw.ElapsedMilliseconds
+                                Log "[TYPE-EARLY] tsc 在 next build 期间提前失败(exit=$tscEarlyExit,耗时 $([math]::Round($tscMs/1000,1))s)⇒ 立即终止构建树,不再空等 next build 跑完"
+                                & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
+                                $exitCode = 2
+                                break
+                            }
+                        }
+                    }
                     # 2026-12-19 根治构建等待挂死:进程已退出时不要再用阻塞式 WaitForExit(250)
                     # (实测曾在 next build 子进程消失后卡死 17 分钟且锁心跳停更);改无阻塞轮询 HasExited,
                     # 并在等待循环里持续续部署锁心跳,避免长构建被误判陈旧。
@@ -3352,9 +3377,10 @@ function Build-Web {
                     $tscMs += $rSw.ElapsedMilliseconds
                 }
             }
-            Log "[BUILD-TIME] next build=$([math]::Round($buildMs / 1000, 1))s typecheck=$([math]::Round($tscMs / 1000, 1))s tscExit=$tscExit$(if ($tscTimedOut) { ' (timeout)' } else { '' })"
+            Log "[BUILD-TIME] next build=$([math]::Round($buildMs / 1000, 1))s typecheck=$([math]::Round($tscMs / 1000, 1))s tscExit=$tscExit$(if ($tscTimedOut) { ' (timeout)' } else { '' })$(if ($tscEarlyFail) { ' early-abort' } else { '' })"
+            $tscFailGate = $tscEarlyFail -or ($exitCode -eq 0 -and ($tscTimedOut -or $tscExit -ne 0))
             $tscErrLines = @()
-            if ($exitCode -eq 0 -and ($tscTimedOut -or $tscExit -ne 0)) {
+            if ($tscFailGate) {
                 $tscErrLines = @(Get-Content $tscOut, $tscErr -ErrorAction SilentlyContinue | Select-String -Pattern 'error TS' | Select-Object -First 8 | ForEach-Object { "$($_.Line)" })
                 if ($tscErrLines.Count -eq 0) { $tscErrLines = @(Get-Content $tscErr -Tail 8 -ErrorAction SilentlyContinue) }
             }
@@ -3393,14 +3419,31 @@ function Build-Web {
             # 所以每次构建 try 都在 **C 盘系统临时目录**留 2 个文件且此前无人清:2026-09-24 实测
             # 攒到 528 项 / 6.9MB,且当天还在 +5(部署环每 30 分钟一轮)。内容已 Tail 进
             # deploy-loop.log,留着没有取证价值。删除失败不得影响构建判定 ⇒ 整段吞异常。
+            $bldAllText = ''
+            if ($exitCode -ne 0) {
+                try { $bldAllText = (@(Get-Content $bldOut, $bldErr -ErrorAction SilentlyContinue) -join "`n") } catch {}
+            }
             try {
                 Remove-Item -LiteralPath $bldOut, $bldErr, $tscOut, $tscErr -Force -ErrorAction SilentlyContinue
             } catch {}
-            if ($exitCode -eq 0 -and ($tscTimedOut -or $tscExit -ne 0)) {
+            if ($tscFailGate) {
                 foreach ($l in $tscErrLines) { Log "[typecheck-err] $l" }
                 # 类型错误不是缓存/偶发能自愈的,直接失败让下一轮在源码修复后重来,
                 # 不再把 4 次重试 × 整轮构建浪费在同一个错误上。
                 throw "web TypeScript 类型检查失败(tsc exit=$tscExit$(if ($tscTimedOut) { ', timeout' } else { '' })),本轮不交换构建"
+            }
+            if ($exitCode -ne 0) {
+                # 2026-12-20 确定性失败不重试:4 次 try 原本只兜 lightningcss 偶发解析假失败
+                # (Parsing CSS failed / Unexpected token Delim)。编译错、页面收集错(如 Failed to collect
+                # configuration for /robots.txt)、模块缺失、prebuild 失败这类确定性错误,同一份源码重试
+                # 必然同样失败 —— 旧行为每试再烧 7~8 分钟(04:23 轮白烧到 4/4)。首败即抛,尽快记冷却/告警,
+                # 修复提交落地后下一轮直接构建新 sha。
+                $isTransientCssErr = ($bldAllText -match 'Parsing CSS failed|Unexpected token Delim')
+                if (-not $isTransientCssErr) {
+                    $failDetail = if ($lastErrFp) { "next build 失败(确定性错误,不重试;末次报错: $lastErrFp)" } else { "next build 失败(确定性错误,不重试;exit=$exitCode)" }
+                    throw $failDetail
+                }
+                Log "[BUILD-RETRY] 命中已知偶发 CSS 解析失败特征 ⇒ 保留重试"
             }
             $ok = ($exitCode -eq 0) -and (Test-Path "$bwd\.next-$DistDir\BUILD_ID")
             Update-DeployLockHeartbeat      # try 结束再续一次:上一行之后还要跑 Tail 读日志与判定
