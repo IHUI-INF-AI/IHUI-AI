@@ -20,6 +20,7 @@ import { Tooltip } from '@/components/feedback'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { PageShell } from '@/components/common'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 /** 成熟度 → 标签 + 颜色(@/components/data Badge 的 variant:default|primary|success|warning|danger) */
 const MATURITY_META: Record<
@@ -80,7 +81,7 @@ export default function ReaCapabilitiesPageClient() {
   }, [q, category, source])
 
   const copyTarget = (target: string) => {
-    void navigator.clipboard.writeText(target)
+    void copyTextToClipboard(target)
   }
 
   return (
