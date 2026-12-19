@@ -88,6 +88,9 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-19**
+- 🚀 新功能/改进:真钱账户分账与 1:1 手动兑换智汇值 + AI 自动化模拟盘 (fa26f23fa3)
+- ⚡ 性能:单包与词库裁剪扩充至 17 条高频登录后工作页（共 30 条应用路由） (086504839e)
+- ⚡ 性能:登录后应用页首帧词库按命名空间白名单裁剪（/chat 等 13 条，HTML Brotli 约 253KB→160KB） (c0b2cbbe8f)
 - 🐞 修复:品牌封面折行按整词断行，避免英文词/型号被拆开 (fc62f54772)
 - 🔧 工程/其他:治理: 拆分教育历史/API密钥/模型定价/Gen-UI 超大页面，共享类型与小组件独立成文件 (93cf15ef69)
 - 🐞 修复:资讯改为真实 AI 信源采集并自动补齐封面 (1d8c4733d5)
