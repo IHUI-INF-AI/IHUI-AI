@@ -22,6 +22,12 @@ import {
   type ScriptState,
   type SessionState,
 } from './unit-official-panel'
+import {
+  arePortalChannelsLoggedIn,
+  isPreCommitLoginFailure,
+  neededPortalChannels,
+  type OfficialPortalKey,
+} from './official-login-resume'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 
@@ -219,6 +225,21 @@ export function PersonalOfficialPanel({
   const sessionPollingRef = React.useRef(false)
   const openedPortalsRef = React.useRef<Record<string, boolean>>({})
   const lastSyncedSignatureRef = React.useRef('')
+  const pendingResumeRef = React.useRef<{
+    channels: OfficialPortalKey[]
+    action: () => Promise<void>
+  } | null>(null)
+  const resumeRunningRef = React.useRef(false)
+
+  const refreshSession = React.useCallback(async () => {
+    try {
+      const res = await api<SessionState>(`${OFFICIAL}/session`)
+      setSession(res)
+      return res
+    } catch {
+      return null
+    }
+  }, [])
 
   // 登录状态自动轮询：登录成功后无需手动刷新，页面自行感知并同步参保信息。
   React.useEffect(() => {
@@ -226,15 +247,25 @@ export function PersonalOfficialPanel({
       if (document.visibilityState !== 'visible' || sessionPollingRef.current) return
       if (session?.channels?.hrss?.loggedIn && session?.channels?.medical?.loggedIn) return
       sessionPollingRef.current = true
-      void api<SessionState>(`${OFFICIAL}/session`)
-        .then((res) => setSession(res))
-        .catch(() => undefined)
-        .finally(() => {
-          sessionPollingRef.current = false
-        })
+      void refreshSession().finally(() => {
+        sessionPollingRef.current = false
+      })
     }, 8000)
     return () => window.clearInterval(timer)
-  }, [session?.channels?.hrss?.loggedIn, session?.channels?.medical?.loggedIn])
+  }, [refreshSession, session?.channels?.hrss?.loggedIn, session?.channels?.medical?.loggedIn])
+
+  // 等待扫码续办时加快检测频率，登录成功后立刻自动继续原办理动作。
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (!pendingResumeRef.current) return
+      if (document.visibilityState !== 'visible' || sessionPollingRef.current) return
+      sessionPollingRef.current = true
+      void refreshSession().finally(() => {
+        sessionPollingRef.current = false
+      })
+    }, 2500)
+    return () => window.clearInterval(timer)
+  }, [refreshSession])
 
   // 首次进入且还没有官方网厅页面时，自动打开对应个人网厅，用户只需扫码登录。
   React.useEffect(() => {
@@ -272,6 +303,60 @@ export function PersonalOfficialPanel({
     const err = await openEmbeddedBrowser(portal.url, portal.label)
     if (err) toast.error(`打开内置浏览器失败：${err}`)
   }
+
+  // 登录失效时自动打开网厅并等待扫码；登录成功后只自动继续一次，不循环重试。
+  const queueLoginResume = React.useCallback(
+    async (channels: readonly string[], action: () => Promise<void>) => {
+      const needed = neededPortalChannels(channels)
+      if (needed.length === 0) return false
+      pendingResumeRef.current = { channels: needed, action }
+      let openFailed = false
+      for (const key of needed) {
+        try {
+          const err = await openEmbeddedBrowser(PORTALS[key].url, PORTALS[key].label)
+          if (err) openFailed = true
+        } catch {
+          openFailed = true
+        }
+      }
+      if (openFailed) {
+        toast.error('自动打开官方网厅失败，请手动点“打开网厅”并登录，登录成功后会自动继续办理')
+      } else {
+        toast.info('已自动打开官方网厅，请在右侧扫码登录，登录成功后会自动继续办理')
+      }
+      return true
+    },
+    [],
+  )
+
+  const ensurePortalLogin = React.useCallback(
+    async (channels: readonly string[], action: () => Promise<void>) => {
+      const needed = neededPortalChannels(channels)
+      if (needed.length === 0) return true
+      const fresh = await refreshSession()
+      if (!fresh) {
+        toast.error('读取官方网厅登录状态失败，请稍后重试')
+        return false
+      }
+      if (arePortalChannelsLoggedIn(fresh, needed)) return true
+      return queueLoginResume(needed, action)
+    },
+    [queueLoginResume, refreshSession],
+  )
+
+  React.useEffect(() => {
+    const pending = pendingResumeRef.current
+    if (!pending || resumeRunningRef.current || busyKey) return
+    if (!arePortalChannelsLoggedIn(session, pending.channels)) return
+    pendingResumeRef.current = null
+    resumeRunningRef.current = true
+    void pending
+      .action()
+      .catch(() => undefined)
+      .finally(() => {
+        resumeRunningRef.current = false
+      })
+  }, [session, busyKey])
 
   const stopItems = React.useMemo(() => itemsForProfile(profile), [profile])
   const metaByType = React.useMemo(
@@ -337,7 +422,7 @@ export function PersonalOfficialPanel({
     toast.success(`「${label}」步骤已自动预检校准，正在正式办理`)
   }
 
-  const createAndRunStop = async (jobType: string) => {
+  const createAndRunStop = async (jobType: string, options: { autoResumed?: boolean } = {}) => {
     if (busyKey) return
     if (!profile) {
       toast.error('请先在上方保存参保档案')
@@ -352,6 +437,17 @@ export function PersonalOfficialPanel({
       return
     }
     const item = stopItems.find((entry) => entry.jobType === jobType)
+    if (!item) {
+      toast.error('未找到对应的停保事项，请刷新页面后重试')
+      return
+    }
+    const channel = item.channel
+    if (!options.autoResumed) {
+      const ready = await ensurePortalLogin([channel], () =>
+        createAndRunStop(jobType, { autoResumed: true }),
+      )
+      if (!ready) return
+    }
     const fileList = [...materials]
     setBusyKey(`${jobType}:${profile.id}`)
     try {
@@ -360,14 +456,24 @@ export function PersonalOfficialPanel({
         setMaterials([])
         setFileInputKey((key) => key + 1)
       }
-      await ensureCalibrated(jobType, item?.label ?? '停保', job.id)
+      await ensureCalibrated(jobType, item.label ?? '停保', job.id)
       const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
-        `「${item?.label ?? '停保'}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
+        `「${item.label ?? '停保'}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
       )
       await load()
       await onChanged?.()
     } catch (err) {
+      if (!options.autoResumed && isPreCommitLoginFailure(err)) {
+        const queued = await queueLoginResume([channel], () =>
+          createAndRunStop(jobType, { autoResumed: true }),
+        )
+        if (queued) {
+          await load()
+          await onChanged?.()
+          return
+        }
+      }
       toast.error(err instanceof Error ? err.message : '停保没有完成')
       await load()
       await onChanged?.()
@@ -376,7 +482,7 @@ export function PersonalOfficialPanel({
     }
   }
 
-  const runAllStops = async () => {
+  const runAllStops = async (options: { autoResumed?: boolean } = {}) => {
     if (busyKey || !profile) return
     if (!profile.insuredIdCard?.trim()) {
       toast.error('参保档案缺少身份证号，请先在上方补全并保存')
@@ -397,6 +503,11 @@ export function PersonalOfficialPanel({
         toast.error(`请选择「${itemMeta.label}」的停保原因`)
         return
       }
+    }
+    const channels = neededPortalChannels(activeStopItems.map((item) => item.channel))
+    if (!options.autoResumed && channels.length > 0) {
+      const ready = await ensurePortalLogin(channels, () => runAllStops({ autoResumed: true }))
+      if (!ready) return
     }
     const items = activeStopItems.map((item) => ({
       jobType: item.jobType,
@@ -441,11 +552,36 @@ export function PersonalOfficialPanel({
           return `${entry.jobLabel}：${copy.label}${entry.message ? `（${entry.message}）` : ''}`
         })
         .join('；')
+      const failed = res.results.filter((entry) => entry.status !== 'succeeded')
+      if (
+        !options.autoResumed &&
+        res.succeededCount === 0 &&
+        failed.length > 0 &&
+        failed.every(
+          (entry) =>
+            entry.status === 'session_missing' || isPreCommitLoginFailure(entry.message),
+        )
+      ) {
+        const queued = await queueLoginResume(channels, () => runAllStops({ autoResumed: true }))
+        if (queued) {
+          await load()
+          await onChanged?.()
+          return
+        }
+      }
       if (res.status === 'succeeded') toast.success(`全部停保已完成：${lines}`)
       else toast.error(`停保结果：${lines}`)
       await load()
       await onChanged?.()
     } catch (err) {
+      if (!options.autoResumed && channels.length > 0 && isPreCommitLoginFailure(err)) {
+        const queued = await queueLoginResume(channels, () => runAllStops({ autoResumed: true }))
+        if (queued) {
+          await load()
+          await onChanged?.()
+          return
+        }
+      }
       toast.error(err instanceof Error ? err.message : '一键停保没有完成')
       await load()
       await onChanged?.()
@@ -454,13 +590,23 @@ export function PersonalOfficialPanel({
     }
   }
 
-  const runExisting = async (job: JobRow) => {
+  const runExisting = async (
+    job: JobRow,
+    options: { autoResumed?: boolean; materialsReady?: boolean } = {},
+  ) => {
     if (busyKey) return
+    const channels = neededPortalChannels([job.channel])
+    if (!options.autoResumed && channels.length > 0) {
+      const ready = await ensurePortalLogin(channels, () => runExisting(job, { autoResumed: true }))
+      if (!ready) return
+    }
     setBusyKey(job.id)
+    let uploadedHere = false
     try {
       const fileList = [...materials]
-      if (fileList.length > 0 && !(job.materials?.length ?? 0)) {
+      if (!options.materialsReady && fileList.length > 0 && !(job.materials?.length ?? 0)) {
         await uploadMaterials(job.id, fileList)
+        uploadedHere = true
         setMaterials([])
         setFileInputKey((key) => key + 1)
       }
@@ -472,6 +618,19 @@ export function PersonalOfficialPanel({
       await load()
       await onChanged?.()
     } catch (err) {
+      if (!options.autoResumed && channels.length > 0 && isPreCommitLoginFailure(err)) {
+        const queued = await queueLoginResume(channels, () =>
+          runExisting(job, {
+            autoResumed: true,
+            materialsReady: uploadedHere || (job.materials?.length ?? 0) > 0,
+          }),
+        )
+        if (queued) {
+          await load()
+          await onChanged?.()
+          return
+        }
+      }
       toast.error(err instanceof Error ? err.message : '代办没有完成')
       await load()
       await onChanged?.()
@@ -651,7 +810,7 @@ export function PersonalOfficialPanel({
     >
       <div className="space-y-3">
         <p className="text-label text-muted-foreground">
-          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。页面会自动打开对应官方个人网厅并每 8 秒检测登录状态，扫码登录后自动读取官方参保信息并更新档案；登录后在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
+          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。页面会自动打开对应官方个人网厅并每 8 秒检测登录状态，扫码登录后自动读取官方参保信息并更新档案；未登录或登录失效时点办理会自动打开网厅，扫码登录成功后自动继续办理。登录后在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
         </p>
 
         {error ? (
