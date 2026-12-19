@@ -33759,7 +33759,9 @@
     "retryLater": "Try again later",
     "undoing": "Undoing…",
     "undo": "Undo",
-    "collapseAria": "Collapse memory notice"
+    "collapseAria": "Collapse memory notice",
+    "guestDesc": "Sign in to see the Master's memory: which preferences, facts and past session snippets it remembers, with per-item forget and cleanup.",
+    "guestAction": "Sign in to view memory"
   },
   "conversationArtifacts": {
     "kindHtmlReport": "Web report",

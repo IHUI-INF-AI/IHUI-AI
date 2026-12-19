@@ -33763,7 +33763,9 @@
     "retryLater": "後でもう一度お試しください",
     "undoing": "戻しています…",
     "undo": "元に戻す",
-    "collapseAria": "記憶の通知を閉じる"
+    "collapseAria": "記憶の通知を閉じる",
+    "guestDesc": "ログインすると総管の記憶を確認できます。会話から覚えた好み・事実・過去セッションの抜粋を一覧でき、項目ごとに忘れる・不要な記憶を整理できます。",
+    "guestAction": "ログインして記憶を見る"
   },
   "conversationArtifacts": {
     "kindHtmlReport": "Webレポート",

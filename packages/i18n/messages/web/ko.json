@@ -33762,7 +33762,9 @@
     "retryLater": "나중에 다시 시도하세요",
     "undoing": "되돌리는 중…",
     "undo": "되돌리기",
-    "collapseAria": "기억 알림 접기"
+    "collapseAria": "기억 알림 접기",
+    "guestDesc": "로그인하면 총관의 기억을 확인할 수 있습니다. 대화에서 기억한 선호·사실·과거 세션 요약을 살펴보고 항목별로 잊기나 정리를 할 수 있습니다.",
+    "guestAction": "로그인 후 기억 보기"
   },
   "conversationArtifacts": {
     "kindHtmlReport": "웹 보고서",

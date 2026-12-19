@@ -33925,7 +33925,9 @@
     "retryLater": "稍後再試",
     "undoing": "撤銷中…",
     "undo": "撤銷",
-    "collapseAria": "收起記憶提示"
+    "collapseAria": "收起記憶提示",
+    "guestDesc": "登入後查看總管記憶：它在對話裡記住了你的哪些偏好、事實與過去會話片段，還能逐條忘記或清理空話。",
+    "guestAction": "登入查看記憶"
   },
   "conversationArtifacts": {
     "kindHtmlReport": "網頁報告",
