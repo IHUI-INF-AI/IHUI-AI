@@ -415,4 +415,41 @@ export function formatDurationShort(seconds: number): string {
   const hours = Math.floor(minutes / 60)
   return `${hours}h ${minutes % 60}m`
 }
+
+/**
+ * 中文日期时间(年/月/日 时:分)；空值或非法值回退为空或调用方给定占位。
+ */
+export function formatZhDateTime(value: unknown, options: { empty?: string } = {}): string {
+  return formatDateTimeFields(
+    value,
+    { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+    { locale: 'zh-CN', empty: options.empty ?? '' },
+  )
+}
+
+/** 中文日期时间；空值或非法值原样返回输入(无输入回空串)。 */
+export function formatZhDateTimeOrRaw(value: unknown): string {
+  const fallback = typeof value === 'string' ? value : ''
+  return formatZhDateTime(value, { empty: fallback })
+}
+
+/** 中文月日时分(月/日不补零，24 小时制)；空值或非法值回 empty(默认空串)。 */
+export function formatZhMonthDayTime(value: unknown, options: { empty?: string } = {}): string {
+  return formatDateTimeFields(
+    value,
+    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    { locale: 'zh-CN', hour12: false, empty: options.empty ?? '' },
+  )
+}
+
+/** 运行环境默认语言的两位年月日时分；空值或非法值原样返回输入(无输入回空串)。 */
+export function formatShortLocaleDateTimeOrRaw(value: unknown): string {
+  const fallback = typeof value === 'string' ? value : ''
+  return formatDateTimeFields(
+    value,
+    { year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+    { locale: null, empty: fallback },
+  )
+}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

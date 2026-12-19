@@ -7,23 +7,7 @@
 import Link from 'next/link'
 import { ArrowUpRight, Flame, Radio, Users } from 'lucide-react'
 import type { NewsStoryContext } from '@ihui/shared/news'
-
-function formatTime(iso: string | null): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return iso
-  }
-}
+import { formatZhMonthDayTime as formatTime } from '@/lib/format'
 
 /** 事件脉络：同一事件被多家媒体报道时，给出聚合热度、来源与各家报道入口。 */
 export function StoryTracePanel({ story }: { story: NewsStoryContext }) {

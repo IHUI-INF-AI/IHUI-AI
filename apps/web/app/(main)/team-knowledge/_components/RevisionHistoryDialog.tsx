@@ -13,25 +13,12 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { formatShortLocaleDateTimeOrRaw as formatDate } from '@/lib/format'
 import {
   listKnowledgeItemRevisions,
   type KnowledgeItemDTO,
   type KnowledgeRevisionDTO,
 } from '@ihui/api-client'
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      year: '2-digit',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
-}
 
 export function RevisionHistoryDialog({
   item,

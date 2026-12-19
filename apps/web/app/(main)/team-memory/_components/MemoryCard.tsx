@@ -13,21 +13,8 @@ import { useTranslations } from 'next-intl'
 import { Pencil, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import type { TeamMemoryDTO } from '@ihui/api-client'
+import { formatShortLocaleDateTimeOrRaw as formatDate } from '@/lib/format'
 import { KIND_BADGE } from './MemoryEditPanel'
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      year: '2-digit',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
-}
 
 interface MemoryCardProps {
   row: TeamMemoryDTO
