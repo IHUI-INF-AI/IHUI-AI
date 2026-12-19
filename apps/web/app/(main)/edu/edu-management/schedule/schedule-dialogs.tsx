@@ -74,26 +74,12 @@ export const COLOR_OPTIONS = [
 
 /* ─── Helpers ─── */
 
-export function getMonday(d: Date): Date {
-  const date = new Date(d)
-  const day = date.getDay()
-  const diff = day === 0 ? -6 : 1 - day
-  date.setDate(date.getDate() + diff)
-  date.setHours(0, 0, 0, 0)
-  return date
-}
-
-export function formatDate(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-export function getDaysInMonth(year: number, month: number): number {
-  return new Date(year, month + 1, 0).getDate()
-}
-
-export function getMonthFirstWeekday(year: number, month: number): number {
-  return new Date(year, month, 1).getDay()
-}
+export {
+  formatDateKey as formatDate,
+  getDaysInMonth,
+  getMonday,
+  getMonthFirstWeekday,
+} from '../calendar-date'
 
 /* ─── Schedule Edit Dialog ─── */
 

@@ -18,6 +18,16 @@ export const RECRUIT_PERM = 'hr:recruit:manage'
 
 export { api }
 
+/** 列表接口兼容「数组 / { rows } / { list }」三种返回形态的统一取值。 */
+export function rowsOf(v: unknown): Record<string, unknown>[] {
+  if (Array.isArray(v)) return v as Record<string, unknown>[]
+  const o = v as {
+    rows?: Record<string, unknown>[]
+    list?: Record<string, unknown>[]
+  }
+  return o?.rows ?? o?.list ?? []
+}
+
 /** 合同状态机:草稿 → 生效 →(到期/解除/续签) */
 export const CONTRACT_STATUS = ['draft', 'signed', 'expired', 'terminated', 'renewed'] as const
 /** 离职状态机 */

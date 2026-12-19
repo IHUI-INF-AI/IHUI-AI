@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
-import { api } from './types'
+import { api, rowsOf, todayStr } from './types'
 import { Card, Empty, Badge, field } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
@@ -21,12 +21,6 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 type Row = Record<string, unknown>
 const SHIFT = '/api/hr-shift'
 const COMP = '/api/hr-comp'
-
-function rowsOf(v: unknown): Row[] {
-  if (Array.isArray(v)) return v as Row[]
-  const o = v as { rows?: Row[]; list?: Row[] }
-  return o?.rows ?? o?.list ?? []
-}
 
 function Money({ v }: { v: unknown }) {
   return <b>{v === null || v === undefined || v === '' ? '-' : String(v)}</b>
@@ -56,7 +50,7 @@ export function CompTab() {
   const [employeeId, setEmployeeId] = React.useState('')
   const [month, setMonth] = React.useState(new Date().toISOString().slice(0, 7))
   const [shiftId, setShiftId] = React.useState('')
-  const [workDate, setWorkDate] = React.useState(new Date().toISOString().slice(0, 10))
+  const [workDate, setWorkDate] = React.useState(todayStr())
   const [bonus, setBonus] = React.useState('')
   const [lastBonus, setLastBonus] = React.useState<Row | null>(null)
   const [hireDate, setHireDate] = React.useState('')

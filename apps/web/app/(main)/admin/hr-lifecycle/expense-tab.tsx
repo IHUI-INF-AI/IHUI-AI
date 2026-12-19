@@ -17,19 +17,13 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, Check, X, Banknote, Link2, CircleSlash, ClipboardList } from 'lucide-react'
 
-import { api } from './types'
+import { api, rowsOf } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 const EXP = '/api/hr-expense'
 
 type Row = Record<string, unknown>
-function rowsOf(v: unknown): Row[] {
-  if (Array.isArray(v)) return v as Row[]
-  const o = v as { rows?: Row[]; list?: Row[] }
-  return o?.rows ?? o?.list ?? []
-}
-
 export function ExpenseTab() {
   const t = useTranslations('hrGap')
   const tHr = useTranslations('hrLifecycle')

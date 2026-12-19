@@ -14,19 +14,13 @@ import { toast } from 'sonner'
 import { RefreshCw, Share2 } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
-import { api } from './types'
+import { api, rowsOf, todayStr } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 const GRADE = '/api/hr-grade'
 
 type Row = Record<string, unknown>
-function rowsOf(v: unknown): Row[] {
-  if (Array.isArray(v)) return v as Row[]
-  const o = v as { rows?: Row[]; list?: Row[] }
-  return o?.rows ?? o?.list ?? []
-}
-
 export function GradeTab() {
   const t = useTranslations('hrGap')
   const qc = useQueryClient()
@@ -35,7 +29,7 @@ export function GradeTab() {
   const [level, setLevel] = React.useState('1')
   const [employeeId, setEmployeeId] = React.useState('')
   const [gradeId, setGradeId] = React.useState('')
-  const [effectiveFrom, setEffectiveFrom] = React.useState(new Date().toISOString().slice(0, 10))
+  const [effectiveFrom, setEffectiveFrom] = React.useState(todayStr())
   const [reason, setReason] = React.useState('promotion')
 
   const gradesQ = useQuery({

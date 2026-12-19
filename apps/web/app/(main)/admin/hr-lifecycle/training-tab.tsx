@@ -14,19 +14,13 @@ import { toast } from 'sonner'
 import { RefreshCw, BookOpen, CalendarPlus, Trophy, UserMinus, RotateCcw } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
-import { api } from './types'
+import { api, rowsOf, todayStr } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 const TR = '/api/hr-training'
 
 type Row = Record<string, unknown>
-function rowsOf(v: unknown): Row[] {
-  if (Array.isArray(v)) return v as Row[]
-  const o = v as { rows?: Row[]; list?: Row[] }
-  return o?.rows ?? o?.list ?? []
-}
-
 export function TrainingTab() {
   const t = useTranslations('hrGap')
   const qc = useQueryClient()
@@ -34,7 +28,7 @@ export function TrainingTab() {
   const [courseName, setCourseName] = React.useState('')
   const [hours, setHours] = React.useState('1')
   const [planName, setPlanName] = React.useState('')
-  const [planStart, setPlanStart] = React.useState(new Date().toISOString().slice(0, 10))
+  const [planStart, setPlanStart] = React.useState(todayStr())
   const [planEnd, setPlanEnd] = React.useState('')
   const [selectedPlan, setSelectedPlan] = React.useState('')
   const [empId, setEmpId] = React.useState('')
