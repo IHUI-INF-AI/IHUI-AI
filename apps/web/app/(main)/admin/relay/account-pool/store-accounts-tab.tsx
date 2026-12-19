@@ -18,8 +18,8 @@ export interface StoreAccountsTabProps {
   storeSessionQuery: { refetch: () => unknown }
   storeAddOpen: boolean
   onStoreAddOpenChange: (open: boolean) => void
-  storeProbe: StoreProbeReport | null
-  onStoreProbeChange: (probe: StoreProbeReport | null) => void
+  storeProbe: { title: string; report: StoreProbeReport } | null
+  onStoreProbeChange: (probe: { title: string; report: StoreProbeReport } | null) => void
   seedPending: boolean
   onSeed: () => void
 }

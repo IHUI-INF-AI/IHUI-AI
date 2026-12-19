@@ -20,10 +20,11 @@ import {
 
 export interface RemoteHostContext {
   tr: (key: string, values?: Record<string, string | number>) => string
+  setMessage: (value: string) => void
 }
 
 export function useRemoteHostDevices(ctx: RemoteHostContext) {
-  const { tr } = ctx
+  const { tr, setMessage } = ctx
   const [hostState, setHostState] = React.useState<'off' | 'connecting' | 'online'>('off')
   const [hostInfo, setHostInfo] = React.useState<HostStatus | null>(null)
 
