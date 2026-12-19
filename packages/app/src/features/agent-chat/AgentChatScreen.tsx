@@ -19,7 +19,8 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -76,7 +77,7 @@ export function AgentChatScreen({
   if (error && messages.length === 0) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
+        <ErrorState dense message={error} colorScheme={colorScheme} />
         <Button
           variant="default"
           size="regular"
@@ -105,6 +106,7 @@ export function AgentChatScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="agent-chat-hero"
       />
+      <ErrorToast message={sendError} />
       <FlatList
         ref={(r) => {
           listRef.current = r
@@ -134,7 +136,6 @@ export function AgentChatScreen({
           )
         }}
       />
-      {sendError ? <Text style={styles.sendError}>{sendError}</Text> : null}
       {/* 2026-12-05:宿主可注入自绘输入卡(移动三端统一成首页那张 InputArea)。
           undefined = 沿用本层自绘行(向后兼容);null = 宿主在别处渲染,本层不占位。 */}
       {inputSlot !== undefined ? (
@@ -231,24 +232,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    sendError: {
-      fontSize: rnType.caption.size,
-      color: tk.error.onBg,
-      marginBottom: rnSpacing.xs,
-    },
     center: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.bg,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
-      textAlign: 'center',
-      marginBottom: rnSpacing.sm,
     },
   })
 }

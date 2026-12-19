@@ -24,7 +24,8 @@ import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 
 import {
   Avatar,
@@ -219,10 +220,13 @@ export function TeamWorkspaceScreen({
           testID="teams-hero"
         />
         <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button variant="default" style={styles.retryBtn} onPress={onRefresh}>
-            <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
-          </Button>
+          <ErrorState
+            dense
+            message={error}
+            onRetry={onRefresh}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
         </View>
       </PageShell>
     )
@@ -335,7 +339,7 @@ export function TeamWorkspaceScreen({
           <View style={styles.tabBody}>
             <View style={styles.inviteCard}>
               <Text style={styles.formTitle}>{t('teamsPage.inviteMemberDesc')}</Text>
-              {inviteError ? <Text style={styles.errorText}>{inviteError}</Text> : null}
+              {inviteError ? <FieldError message={inviteError} colorScheme={colorScheme} /> : null}
               <View style={styles.inviteRow}>
                 <TextField
                   colorScheme={colorScheme}
@@ -417,7 +421,9 @@ export function TeamWorkspaceScreen({
           <View style={styles.tabBody}>
             <View style={styles.infoCard}>
               <Text style={styles.formTitle}>{t('teamsPage.editTeamDesc')}</Text>
-              {settingsError ? <Text style={styles.errorText}>{settingsError}</Text> : null}
+              {settingsError ? (
+                <FieldError message={settingsError} colorScheme={colorScheme} />
+              ) : null}
               <Text style={styles.fieldLabel}>{t('teamsPage.name')}</Text>
               <TextField
                 colorScheme={colorScheme}
@@ -617,21 +623,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     deleteBtn: { alignSelf: 'flex-start' },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
-    },
     // emptyText 保留给"加载中"文案(loading 与空态是两种语义,只有空态进 EmptyState)
     emptyText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
     },
-    retryBtn: {
-      marginTop: rnSpacing.md,
-    },
-    retryBtnText: { color: buttonForeground(tk, 'primary'), fontSize: rnType.body.size },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

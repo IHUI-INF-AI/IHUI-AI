@@ -47,6 +47,8 @@ import {
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -194,7 +196,6 @@ export function TeamKnowledgeScreen({
   const itemList = items ?? []
   const canEdit = Boolean(selected && selected.myRole !== 'viewer')
   const canOperate = Boolean(teamId.trim()) && !loading
-  const shownError = error ?? actionError
   const kindItems = KINDS.map((value) => ({
     id: value || 'all',
     label: value ? kindLabel(t, value) : t('teamKnowledge.kindAll'),
@@ -232,6 +233,7 @@ export function TeamKnowledgeScreen({
     }
     setSavingSpace(true)
     setSpaceError(null)
+    setActionError(null)
     try {
       await onCreateSpace({
         name: spaceName.trim(),
@@ -241,7 +243,7 @@ export function TeamKnowledgeScreen({
       setSpaceName('')
       setRestricted(false)
     } catch (e) {
-      setSpaceError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
+      setActionError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
     } finally {
       setSavingSpace(false)
     }
@@ -255,13 +257,14 @@ export function TeamKnowledgeScreen({
     }
     setSavingItem(true)
     setItemError(null)
+    setActionError(null)
     try {
       await onCreateItem({ title: itemTitle.trim(), text: itemText })
       setItemForm(false)
       setItemTitle('')
       setItemText('')
     } catch (e) {
-      setItemError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
+      setActionError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
     } finally {
       setSavingItem(false)
     }
@@ -348,7 +351,7 @@ export function TeamKnowledgeScreen({
           <Text style={styles.outlineBtnText}>{t('teamKnowledge.newSpaceBtn')}</Text>
         </Button>
 
-        {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
+        <ErrorToast message={error ?? actionError} />
         {!teamId.trim() ? <Text style={styles.muted}>{t('teamKnowledge.needTeam')}</Text> : null}
 
         {spaceForm ? (
@@ -379,7 +382,7 @@ export function TeamKnowledgeScreen({
                 textStyle={styles.toggleText}
               />
             </View>
-            {spaceError ? <Text style={styles.error}>{spaceError}</Text> : null}
+            {spaceError ? <FieldError message={spaceError} colorScheme={mode} /> : null}
             <View style={styles.actions}>
               <Button
                 variant="default"
@@ -529,7 +532,7 @@ export function TeamKnowledgeScreen({
                       multiline
                       textAlignVertical="top"
                     />
-                    {itemError ? <Text style={styles.error}>{itemError}</Text> : null}
+                    {itemError ? <FieldError message={itemError} colorScheme={mode} /> : null}
                     <View style={styles.actions}>
                       <Button
                         variant="default"
@@ -663,11 +666,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
-    },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
