@@ -45,14 +45,19 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   return ok
 }
 
+/** 当前浏览器环境是否支持把二进制内容（图片等）写入剪贴板。 */
+export function canCopyBlobToClipboard(): boolean {
+  return (
+    typeof ClipboardItem !== 'undefined' &&
+    typeof navigator !== 'undefined' &&
+    !!navigator.clipboard &&
+    typeof navigator.clipboard.write === 'function'
+  )
+}
+
 /** 把二进制内容（例如图片）写入系统剪贴板；环境不支持或写入被拒时返回 false。 */
 export async function copyBlobToClipboard(blob: Blob): Promise<boolean> {
-  if (
-    typeof ClipboardItem === 'undefined' ||
-    typeof navigator === 'undefined' ||
-    !navigator.clipboard ||
-    typeof navigator.clipboard.write !== 'function'
-  ) {
+  if (!canCopyBlobToClipboard()) {
     return false
   }
   try {

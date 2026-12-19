@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils'
 import { ICON_BUTTON_BASE_CLASS, ICON_BUTTON_SIZES } from '@ihui/design-tokens' // 24px 图标按钮单一真相源
 // D198:渲染成功图表一键「复制为图片」(SVG→PNG→剪贴板),落盘实现见 lib/copy-as-image.ts
 import { svgElementToPngBlob } from '@/lib/copy-as-image'
-import { copyBlobToClipboard } from '@/lib/clipboard'
+import { copyBlobToClipboard, canCopyBlobToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 // G-854:倍率域 / 适应视口 / 定点缩放的算式改走共享层唯一出口,组件内不得再留第二份
 // (改造前这里是 `MermaidDiagram.tsx` 里的私有 `clampZoom` + 三个常量,逐字搬走了)
 import { ZOOM_STEP, clampZoom, fitZoom } from '@ihui/shared/utils/diagram-viewport'
@@ -241,20 +242,11 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
   // 入口做在本组件身上,是因为本组件已是 web 端唯一的 mermaid 渲染点(见文件头),
   // 在 markdown 侧另接一条只会造出第二个入口 —— 而那个文件此刻由他人持有。
   const [previewOpen, setPreviewOpen] = React.useState(false)
-  const [imageCopied, setImageCopied] = React.useState(false)
+  // 「图片已复制」回退 timer 统一由共享复制反馈 Hook 管理（卸载自动清理）
+  const { copied: imageCopied, markCopied: markImageCopied } = useCopyFeedback(1500)
   // 滚动视口(适应屏幕的视口测量基准)与被 transform 的内容(量取真实内容尺寸)
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const zoomedRef = React.useRef<HTMLDivElement>(null)
-  // 「图片已复制」回退 timer 收进 ref,卸载时清理(与 markdown-stream useCopy 同纪律)
-  const imageTimerRef = React.useRef<number | null>(null)
-  React.useEffect(() => {
-    return () => {
-      if (imageTimerRef.current !== null) {
-        window.clearTimeout(imageTimerRef.current)
-        imageTimerRef.current = null
-      }
-    }
-  }, [])
 
   const handleZoomIn = (): void => setZoom((z) => clampZoom(z * ZOOM_STEP))
   const handleZoomOut = (): void => setZoom((z) => clampZoom(z / ZOOM_STEP))
@@ -282,16 +274,13 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
 
   /** D198:把渲染出的 SVG 绘成 PNG 写入剪贴板;环境不支持(无 ClipboardItem)时静默保持原状 */
   const handleCopyImage = (): void => {
-    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return
+    if (!canCopyBlobToClipboard()) return
     const svgEl = zoomedRef.current?.querySelector('svg')
     if (!svgEl) return
     const background = resolvedTheme === 'dark' ? '#09090b' : '#ffffff'
     svgElementToPngBlob(svgEl, { background })
       .then(async (blob) => {
-        if (!(await copyBlobToClipboard(blob))) return
-        setImageCopied(true)
-        if (imageTimerRef.current !== null) window.clearTimeout(imageTimerRef.current)
-        imageTimerRef.current = window.setTimeout(() => setImageCopied(false), 1500)
+        if (await copyBlobToClipboard(blob)) markImageCopied()
       })
       .catch(() => {})
   }
