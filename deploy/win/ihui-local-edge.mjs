@@ -427,6 +427,29 @@ function dynamicBundleRoutePath(req) {
 
 function serveDynamicBundleHtml(req, res, started, routePath) {
   const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
+  // 第十轮：路由 JS/CSS 与字体子集在回源 HTML 到达前就能确定，先发 103 Early Hints 让浏览器
+  // 立刻开始拉 head/extra/tail 合并包与 PublicFull 字体，无需等上游 SSR + 边缘压缩完成。
+  try {
+    const route = jsBundleManifest && jsBundleManifest.routes && jsBundleManifest.routes[routePath]
+    if (route && route.head && route.tail && typeof res.writeEarlyHints === 'function' && !res.headersSent) {
+      const links = []
+      for (const name of [route.head, route.extra, route.tail].filter(Boolean)) {
+        links.push(`<${JS_BUNDLE_PREFIX}${name}>; rel=preload; as=script`)
+      }
+      if (publicFontManifest && publicFontManifest.faces) {
+        for (const weight of PUBLIC_FONT_WEIGHTS) {
+          const face = publicFontManifest.faces[weight]
+          if (face && face.url) {
+            links.push(`<${face.url}>; rel=preload; as="font"; crossorigin="anonymous"; type="font/woff2"`)
+          }
+        }
+      }
+      if (links.length) {
+        res._ihuiEarlyHintsSent = true
+        res.writeEarlyHints({ link: links })
+      }
+    }
+  } catch {}
   const upstream = http.request(
     { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: req.url, headers, timeout: 120000 },
     (up) => {
@@ -456,22 +479,23 @@ function serveDynamicBundleHtml(req, res, started, routePath) {
           body = shrinkAppPageMessagesHtml(body, routePath)
           const next = rewriteBundleScriptsHtml(body, routePath)
           if (next !== body) { body = next; rewrote = true }
-          const fonted = rewritePublicFontsHtml(Buffer.from(body, 'utf8'), routePath, '')
-          const fontedHtml = fonted.toString('utf8')
-          if (fontedHtml !== body) body = fontedHtml
-          if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, routePath, body, '')
+          const fonted = rewritePublicFontsHtml(body, routePath, '')
+          if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
+          if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, routePath, body.toString('utf8'), '')
+          appendBundleLinkHeader(outHeaders, routePath, body.toString('utf8'))
         }
         delete outHeaders.etag
         delete outHeaders['content-length']
         const finish = (finalBody, enc) => {
           if (res.headersSent || res.writableEnded || res.destroyed) return
+          const outBuf = Buffer.isBuffer(finalBody) ? finalBody : Buffer.from(String(finalBody), 'utf8')
           if (enc) Object.assign(outHeaders, compressionHeaders(outHeaders, enc))
           if (rewrote) outHeaders['x-ihui-edge-jsbundle'] = '1'
-          outHeaders['content-length'] = String(finalBody.length)
+          outHeaders['content-length'] = String(outBuf.length)
           res.writeHead(status, outHeaders)
-          res.end(req.method === 'HEAD' ? undefined : finalBody)
+          res.end(req.method === 'HEAD' ? undefined : outBuf)
           if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-            console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${status} ${Date.now() - started}ms dynamic-html${rewrote ? ' bundle' : ''}${enc ? ' ' + enc : ''} ${finalBody.length}`)
+            console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${status} ${Date.now() - started}ms dynamic-html${rewrote ? ' bundle' : ''}${enc ? ' ' + enc : ''} ${outBuf.length}`)
           }
         }
         const enc = compressible ? pickEncoding(req.headers['accept-encoding']) : null

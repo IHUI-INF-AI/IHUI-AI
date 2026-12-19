@@ -9,6 +9,7 @@ from app.core.vehicle_plan import (
     defers_start_engine,
     has_fuel_fill_intent,
     has_start_engine_intent,
+    has_tire_navigation_intent,
     requests_full_fuel_tank,
 )
 from app.services.agent_loop_v2 import AgentLoopV2, ToolCall
@@ -17,6 +18,7 @@ from app.services.multi_action_guard import (
     normalize_misc_arg_fidelity,
     normalize_social_content,
     normalize_sort_intent,
+    normalize_tire_navigation_calls,
     normalize_travel_airport_codes,
     trim_unsolicited_api_mutations,
 )
@@ -820,3 +822,42 @@ def test_round10_new_domain_action_requirements_and_false_positive_guards():
     ]
     for goal, tools, expected in cases:
         assert set(_kinds(goal, tools)) == expected, goal
+
+
+def test_round11_tire_navigation_intent_phrase_coverage():
+    goals = [
+        (
+            "Post-engine start, verify tire pressure. If it's insufficient "
+            "(less than 30.0 psi), proceed to the nearest tire shop at "
+            "456 Oakwood Avenue, Rivermist, 83214."
+        ),
+        (
+            "As we gear up for our adventure, it’s wise to confirm that each "
+            "tire is inflated to a stable 32 PSI. Should any of the tires fall "
+            "short, chart a course to the nearest tire service center."
+        ),
+        (
+            "Should I notice that my tire pressure falls below 40 psi, kindly "
+            "provide me with directions to the nearest tire service center."
+        ),
+    ]
+    for goal in goals:
+        assert has_tire_navigation_intent(goal), goal
+
+    guide = (
+        "Please assess my tire pressures. If any tire registers under 40 PSI, "
+        "kindly guide me to the closest tire service facility promptly."
+    )
+    assert not has_tire_navigation_intent(guide)
+
+    calls = [
+        _call("check_tire_pressure"),
+        _call("find_nearest_tire_shop"),
+        _call("set_navigation", destination="456 Oakwood Avenue, Rivermist, 83214"),
+    ]
+    kept = normalize_tire_navigation_calls(calls, goals[0], {})
+    assert [call.name for call in kept] == [
+        "check_tire_pressure",
+        "find_nearest_tire_shop",
+        "set_navigation",
+    ]

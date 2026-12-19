@@ -17,9 +17,10 @@ import { useTranslations } from 'next-intl'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import {
   controlMasterRun,
+  describeRunControlError,
   describeRunControlResult,
   type RunControlAction,
   type RunControlResult,
@@ -34,10 +35,8 @@ const ACTION_LABEL_KEYS: Record<Action, string> = {
 }
 
 const ACTION_STYLES: Record<Action, string> = {
-  pause:
-    'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
-  resume:
-    'bg-master-green-soft text-master-green hover:bg-master-green-soft',
+  pause: 'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
+  resume: 'bg-master-green-soft text-master-green hover:bg-master-green-soft',
   stop: 'bg-master-red-soft text-master-red hover:bg-master-red-soft',
 }
 
@@ -78,8 +77,9 @@ export function MasterRunControlPanel({
       const data = await controlMasterRun(id, action, body, t)
       setResult(data)
     } catch (err) {
-      // 这是运维面板：排查要看得见错误码，不做「人话化」（用户面才翻成人话）。
-      setError(err instanceof Error ? err.message : t('requestFailed'))
+      // 先把结论码翻成一句人话；运维排查要看的原始码附在括号里，两不耽误。
+      const { code, text } = describeRunControlError(err, t)
+      setError(code ? `${text}（${code}）` : text || t('requestFailed'))
     } finally {
       setBusy(null)
     }
@@ -138,13 +138,13 @@ export function MasterRunControlPanel({
             {t('runIdLabel')}
           </label>
           <div className="flex flex-wrap gap-2">
-            <input
+            <Input
               value={runId}
               onChange={(event) => setRunId(event.target.value)}
               placeholder={t('runIdPlaceholder')}
               id="master-run-id"
               aria-label={t('runIdAria')}
-              className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+              className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
             />
             {(Object.keys(ACTION_LABEL_KEYS) as Action[]).map((action) => (
               <Button
@@ -168,14 +168,14 @@ export function MasterRunControlPanel({
               {t('talkLabel')}
             </label>
             <div className="flex flex-wrap gap-2">
-              <input
+              <Input
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 placeholder={t('talkPlaceholder')}
                 id="master-run-talk"
                 aria-label={t('talkAria')}
                 maxLength={8000}
-                className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+                className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
               />
               <MasterButton
                 size="label"

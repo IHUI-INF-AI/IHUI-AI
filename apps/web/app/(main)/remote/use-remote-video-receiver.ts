@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import type { RemoteP2PState } from './use-remote-control-handler'
-import type { RemoteQualityPreset } from './use-remote-p2p-signaling'
+import { useRemoteP2PSignaling, type RemoteQualityPreset } from './use-remote-p2p-signaling'
 
 export interface RemoteVideoReceiverContext {
   bytesRef: { current: number }
@@ -146,5 +146,5 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
     setLinkState,
   })
 
-  return { handleVideoBinary, onDcUnit }
+  return { handleVideoBinary, startP2P, sendStart }
 }

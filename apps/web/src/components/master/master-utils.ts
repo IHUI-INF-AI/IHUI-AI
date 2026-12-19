@@ -27,6 +27,8 @@ export {
   MASTER_LAST_RUN_LABELS,
   masterLastRunLabel,
   masterAgentSlug,
+  PAUSABLE_RUN_MODES,
+  isPausableRunMode,
 } from '@ihui/shared'
 
 /**

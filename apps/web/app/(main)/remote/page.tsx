@@ -18,23 +18,14 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Textarea, Input } from '@ihui/ui-react'
 import { Loader2, MonitorSmartphone, Power } from 'lucide-react'
-import { invoke } from '@tauri-apps/api/core'
 
 import { fetchApi } from '@/lib/api'
-import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import { isTauri } from '@/lib/tauri-bridge'
 import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import {
   GAME_KEY_MAP,
   QUALITY_PRESETS,
-  WOL_CACHE_KEY,
   base64ToBytes,
-  bytesToBase64,
-  deviceIdentity,
-  friendlyError,
-  wsBaseUrl,
-  type HostStatus,
-  type KnownDevice,
   type MonitorInfo,
   type OnlineDevice,
   type Phase,
@@ -51,7 +42,6 @@ import { useRemoteHostDevices } from './use-remote-host-devices'
 import { useRemoteConnection } from './use-remote-connection'
 import { useRemoteGamepad } from './use-remote-gamepad'
 import { useRemoteMseDecoder } from './use-remote-mse-decoder'
-import { useRemoteP2PSignaling } from './use-remote-p2p-signaling'
 import { useRemoteActions } from './use-remote-actions'
 import { useRemoteVideoReceiver } from './use-remote-video-receiver'
 import { RemoteSessionPanel, type SessionMenu } from './components/remote-session-panel'
@@ -498,7 +488,7 @@ export default function RemotePage() {
     tr,
   })
 
-  const { handleVideoBinary, onDcUnit } = useRemoteVideoReceiver({
+  const { handleVideoBinary, startP2P, sendStart } = useRemoteVideoReceiver({
     bytesRef,
     decoderRef,
     framesRef,
@@ -702,6 +692,9 @@ export default function RemotePage() {
   const lastMouseRef = React.useRef<{ x: number; y: number } | null>(null)
   const [zoom, setZoom] = React.useState(1)
   const zoomRef = React.useRef(1)
+  React.useEffect(() => {
+    zoomRef.current = zoom
+  }, [zoom])
   const [pan, setPan] = React.useState({ x: 0, y: 0 })
   const [keyboardOpen, setKeyboardOpen] = React.useState(false)
   const [compose, setCompose] = React.useState('')
@@ -806,7 +799,7 @@ export default function RemotePage() {
     wakeDevice,
     wakeMsg,
     wakingId,
-  } = useRemoteHostDevices({ tr })
+  } = useRemoteHostDevices({ tr, setMessage })
   const autoDeviceRef = React.useRef('')
   React.useEffect(() => {
     if (autoDeviceRef.current || typeof window === 'undefined') return
@@ -862,6 +855,11 @@ export default function RemotePage() {
       window.removeEventListener('orientationchange', syncOrientation)
     }
   }, [phase])
+
+  const busy = phase === 'connecting' || phase === 'waiting'
+  const showDevicePicker = (phase === 'idle' || phase === 'error') && devices.length > 0
+  const immersive = phase === 'streaming' || phase === 'waiting'
+  const isPhoneUi = useIsCoarsePointer()
 
   return (
     // 层级取 1005：高于浮层档（--z-overlay:1000，AI 面板用的 z-sticky 是 990），

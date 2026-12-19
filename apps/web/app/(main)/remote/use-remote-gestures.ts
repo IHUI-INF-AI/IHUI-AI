@@ -43,10 +43,6 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
   } = ctx
 
   React.useEffect(() => {
-    zoomRef.current = zoom
-  }, [zoom])
-
-  React.useEffect(() => {
     const surface = surfaceRef.current
     if (!surface) return
     // 触控板模式的虚拟光标：跨手势保持位置，手感像笔记本触控板

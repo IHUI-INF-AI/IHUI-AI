@@ -163,7 +163,7 @@ import {
   type VideoContent,
 } from './profileContentTypes'
 import { rpx } from '../utils/rpx'
-import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
+import { NavChrome, NAV_CHROME_BAR_HEIGHT } from '../components/NavChrome'
 import {
   Button,
   cardSurface,
@@ -628,7 +628,7 @@ export function ProfileScreen() {
           contentContainerStyle={[
             styles.screenScrollContent,
             {
-              paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+              paddingTop: NAV_CHROME_BAR_HEIGHT,
               paddingBottom: tabBarScrollReserve(insets.bottom),
             },
           ]}

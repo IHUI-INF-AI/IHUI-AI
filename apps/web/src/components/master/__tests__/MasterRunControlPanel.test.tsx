@@ -109,7 +109,7 @@ describe('MasterRunControlPanel', () => {
     expect(calls[0]?.credentials).toBe('include')
   })
 
-  it('终态暂停失败时显示后端错误码，不伪造成功', async () => {
+  it('终态暂停失败时显示人话原因并附后端错误码，不伪造成功', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() =>
@@ -127,7 +127,33 @@ describe('MasterRunControlPanel', () => {
     fireEvent.change(screen.getByLabelText('任务编号'), { target: { value: 'run-3' } })
     fireEvent.click(screen.getByRole('button', { name: '暂停' }))
 
-    await screen.findByText(/AGENT_RUN_ALREADY_TERMINAL: run 已终态/)
+    await screen.findByText(/这条任务已经结束了.*AGENT_RUN_ALREADY_TERMINAL/)
+  })
+
+  it('团队协作类任务暂停被拒时，翻成人话说明「只能补话调方向或停止」', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          envelopeResponse({
+            ok: false,
+            status: 409,
+            payload: {
+              detail: {
+                code: 'AGENT_RUN_PAUSE_UNSUPPORTED',
+                message: '团队协作（team）与分段递归（recursive）没有可暂停的安全边界',
+              },
+            },
+          }),
+        ),
+      ),
+    )
+
+    render(<MasterRunControlPanel />)
+    fireEvent.change(screen.getByLabelText('任务编号'), { target: { value: 'run-4' } })
+    fireEvent.click(screen.getByRole('button', { name: '暂停' }))
+
+    await screen.findByText(/没有可暂停的中间点.*AGENT_RUN_PAUSE_UNSUPPORTED/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

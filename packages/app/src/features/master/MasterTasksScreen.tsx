@@ -182,6 +182,8 @@ export function MasterTasksScreen({
   const empty = sorted.length === 0 && !statusGroup
   /** 有任务、但被状态组筛到 0 条（含一条都没有的情况）：不能画成「还没有任务」，那是另一回事。 */
   const groupEmpty = !empty && !trimmedQuery && visible.length === 0
+  /** 页头之下首块是搜索/统计则包进 topArea 统一给 pagePadTop,否则由 ScrollView 列表顶部承担 */
+  const hasTopMeta = !empty && (searchable || showStats)
 
   // 首屏取数：列表还是空的，先给骨架（别让"总管还没回来"读成"没有任务"）。
   if (loading && runs.length === 0) {
@@ -218,18 +220,21 @@ export function MasterTasksScreen({
         onBack={onBack}
         onRefresh={onRefresh}
       />
-      {searchable && !empty ? (
-        <View style={styles.searchGrow}>
-          <SearchInput
-            colorScheme={colorScheme}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('masterTasks.searchPlaceholder')}
-          />
+      {hasTopMeta ? (
+        <View style={styles.topArea}>
+          {searchable ? (
+            <View style={styles.searchGrow}>
+              <SearchInput
+                colorScheme={colorScheme}
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t('masterTasks.searchPlaceholder')}
+              />
+            </View>
+          ) : null}
+          {showStats ? <MasterTasksStats t={t} styles={styles} stats={stats} /> : null}
         </View>
       ) : null}
-
-      {showStats && !empty ? <MasterTasksStats t={t} styles={styles} stats={stats} /> : null}
 
       {empty ? (
         <EmptyState
@@ -244,7 +249,7 @@ export function MasterTasksScreen({
         />
       ) : (
         <ScrollView
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={hasTopMeta ? styles.listContent : [styles.listContent, styles.listContentTop]}
           style={styles.list}
           refreshControl={
             onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined

@@ -69,7 +69,7 @@ import {
   rnCssLight,
   rnSpacing,
 } from '@ihui/design-tokens'
-import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
+import { NavChrome, NAV_CHROME_BAR_HEIGHT } from '../components/NavChrome'
 import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
@@ -366,7 +366,8 @@ export function PlazaScreen() {
           onPressItem={showDetail}
           onPublish={onPublish}
           contentBottomPadding={tabBarScrollReserve(insets.bottom)}
-          contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
+          // 共享 PlazaScreen 首块 heroWrap 已消费 pagePadTop,这里只让出顶栏壳高,标题栏下沿到首块统一 pagePadTop
+          contentTopPadding={NAV_CHROME_BAR_HEIGHT}
           trackFilter={{
             visible: categoryVisible,
             items: trackCategoryItems,

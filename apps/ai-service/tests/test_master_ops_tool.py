@@ -1797,6 +1797,97 @@ async def test_run_history_requires_session() -> None:
     assert envelope["error"]["code"] == "AGENT_RUN_SESSION_MISSING"
 
 
+@pytest.mark.asyncio
+async def test_chat_list_lists_own_agent_sessions(monkeypatch: pytest.MonkeyPatch) -> None:
+    """2026-12-19：总管列单聊会话——只认 agent- 前缀、按更新时间倒序、可按 query 过滤。"""
+    from app.services import memory as memory_module
+
+    sessions = {
+        "agent-11111111-1111-1111-1111-111111111111-1700000000000": [
+            {"role": "session_title", "content": "接口方案", "timestamp": "2026-12-18T09:00:00"},
+            {"role": "user", "content": "帮我设计登录接口", "timestamp": "2026-12-18T08:00:00"},
+            {"role": "assistant", "content": "先定鉴权方式", "timestamp": "2026-12-18T08:00:05"},
+        ],
+        "agent-11111111-1111-1111-1111-111111111111-1700000001000": [
+            {"role": "user", "content": "写个周报", "timestamp": "2026-12-17T08:00:00"},
+            {"role": "assistant", "content": "好的", "timestamp": "2026-12-17T08:00:05"},
+        ],
+        "master-abc": [{"role": "user", "content": "总管会话", "timestamp": "2026-12-18T10:00:00"}],
+    }
+    list_users: list[str | None] = []
+
+    async def fake_list(user_id: str | None = None) -> list[str]:
+        list_users.append(user_id)
+        return list(sessions)
+
+    async def fake_get(session_id: str, limit: int = 100, *, user_id: str | None = None):
+        return sessions[session_id]
+
+    monkeypatch.setattr(memory_module.memory_store, "list_sessions", fake_list)
+    monkeypatch.setattr(memory_module.memory_store, "get", fake_get)
+
+    handler = lambda _request: httpx.Response(200, json={"code": 0})  # noqa: E731
+    envelope = await _tool(handler).handle({"action": "chat_list", "limit": 10}, user_id="user-1")
+
+    assert envelope["ok"] is True, envelope
+    data = envelope["data"]
+    assert data["total"] == 2
+    assert list_users == ["user-1"]
+    first = data["sessions"][0]
+    assert first["sessionId"].endswith("-1700000000000")
+    assert first["title"] == "接口方案"
+    assert first["lastMessage"] == "先定鉴权方式"
+    assert first["definitionId"] == "11111111-1111-1111-1111-111111111111"
+    assert first["updatedAt"] == "2026-12-18T08:00:05Z"
+
+    filtered = await _tool(handler).handle(
+        {"action": "chat_list", "query": "周报"}, user_id="user-1"
+    )
+    assert filtered["ok"] is True
+    assert filtered["data"]["total"] == 1
+    assert filtered["data"]["sessions"][0]["title"] == "写个周报"
+
+
+@pytest.mark.asyncio
+async def test_chat_history_reads_agent_single_chat(monkeypatch: pytest.MonkeyPatch) -> None:
+    """2026-12-19：总管按 sessionId 调阅单聊原话；非 agent- 前缀或缺 id 都明确拒绝。"""
+    from app.services import memory as memory_module
+
+    captured: dict[str, Any] = {}
+
+    async def fake_get(session_id: str, limit: int = 100, *, user_id: str | None = None):
+        captured.update(session_id=session_id, limit=limit, user_id=user_id)
+        return [
+            {"role": "session_title", "content": "改名标题", "timestamp": "t0"},
+            {"role": "user", "content": "上次说的方案继续", "timestamp": "t1"},
+            {"role": "tool", "content": "检索", "timestamp": "t2"},
+            {"role": "assistant", "content": "好，接着改鉴权", "timestamp": "t3"},
+        ]
+
+    monkeypatch.setattr(memory_module.memory_store, "get", fake_get)
+
+    handler = lambda _request: httpx.Response(200, json={"code": 0})  # noqa: E731
+    envelope = await _tool(handler).handle(
+        {"action": "chat_history", "sessionId": "agent-abc-1", "limit": 20}, user_id="user-1"
+    )
+    assert envelope["ok"] is True, envelope
+    assert envelope["data"]["count"] == 2
+    assert [m["role"] for m in envelope["data"]["messages"]] == ["user", "assistant"]
+    assert captured["session_id"] == "agent-abc-1"
+    assert captured["limit"] == 20
+    assert captured["user_id"] == "user-1"
+
+    bad = await _tool(handler).handle(
+        {"action": "chat_history", "sessionId": "master-1"}, user_id="user-1"
+    )
+    assert bad["ok"] is False
+    assert bad["error"]["code"] == "AGENT_CHAT_SESSION_INVALID"
+
+    missing = await _tool(handler).handle({"action": "chat_history"}, user_id="user-1")
+    assert missing["ok"] is False
+    assert missing["error"]["code"] == "AGENT_CHAT_SESSION_REQUIRED"
+
+
 def test_effective_max_turns_prefers_budget_then_falls_back() -> None:
     """O73 预算维:budget.maxTurns 真覆盖轮次上限;缺省/bool/越界/非整数一律回落默认。"""
     from app.services.master_tools.ops import _effective_max_turns

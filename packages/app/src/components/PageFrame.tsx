@@ -183,13 +183,12 @@ export function PageFrame({
     setHeaderHeight((prev) => (prev === next ? prev : next))
   }, [])
 
-  // 页头与正文之间的呼吸:让位 = 实测页头高度 + 至少 headerGap(2026-12-15 李总实测
+  // 页头与正文之间的呼吸:让位 = 实测页头高度 + 唯一角色 headerGap(2026-12-15 李总实测
   // 「余额卡贴上标题栏」、同日第二次实测「设置页页头底到首卡只剩 2dp」)。
   //
-  // 口径(2026-12-16 第三版):顶部呼吸不再硬编码档位,改由唯一角色
-  // `rnSpacingFor.pagePadTop` 提供 —— 改 spacing.ts 一处,所有页面顶部呼吸同步。
-  // 让位仍取 max(baseTop, headerGap):屏内写了更大的 paddingTop 时保留(那是屏内
-  // 额外上边距),没写的屏统一不低于角色值。
+  // 口径(2026-12-19 李总「这个数值必须所有页都统一」):有页头时所有页统一锁死为
+  // `effectiveHeaderHeight + rnSpacingFor.pagePadTop`,屏内 contentContainerStyle 里
+  // 写更大的 baseTop 也不再覆写 —— 改 spacing.ts 一处,所有页面顶部呼吸同步。
   // 回归锁:packages/app/tests/page-frame-spacing-roles.test.tsx。
   const headerGap = rnSpacingFor.pagePadTop
   const items = Children.toArray(children)
@@ -210,10 +209,12 @@ export function PageFrame({
     // 否则正文会多空出一条页头高度。
     // 无页头时也不补呼吸:header=null / hideHeader 的屏正文必须贴到 0
     // (page-frame-before 与 page-shell-render 各有专门用例钉这一条)。
-    const extraTop =
+    // 有页头且无固定顶部区时一律锁死为「页头高 + pagePadTop」,屏内 baseTop 不再放大
+    // 顶部呼吸(2026-12-19 全页统一唯一数值)。
+    const lockedTop =
       index === scrollIndex && before.length === 0 && hasHeader
-        ? effectiveHeaderHeight + Math.max(0, headerGap - baseTop)
-        : 0
+        ? effectiveHeaderHeight + headerGap
+        : baseTop
     return cloneElement(child, {
       style: [child.props.style, styles.scroll],
       contentContainerStyle: [
@@ -221,7 +222,7 @@ export function PageFrame({
         // paddingHorizontal 放在最后:水平留白由骨架统一,页面旧值不再生效(过渡期兜底),
         // 避免「骨架 16 + 页面 10」叠成 26 这类二次错位。
         {
-          paddingTop: baseTop + extraTop,
+          paddingTop: lockedTop,
           paddingHorizontal: gut,
           paddingBottom: Math.max(baseBottom, rnSpacingFor.pageBottom),
         },

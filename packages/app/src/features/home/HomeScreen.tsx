@@ -350,7 +350,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: HOME_PAGE_GUTTER_X_PX,
-      paddingTop: rnSpacing.lg,
+      paddingTop: rnSpacingFor.pagePadTop,
     },
     headerLeft: { flex: 1 },
     headerRight: { flexDirection: 'row', alignItems: 'center' },

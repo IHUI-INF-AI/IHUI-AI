@@ -6,7 +6,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { SegmentedTabs } from '@ihui/rn-app'
-import { rnSpacingFor } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import * as DocumentPicker from '@/platform/document-picker'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -393,7 +393,13 @@ export function ConversationImportScreen() {
           onBack={() => navigation.goBack()}
         />
       </NavChrome>
-      <View className="pb-3 pt-3" style={{ paddingHorizontal: rnSpacingFor.pagePadX }}>
+      <View
+        style={{
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacing.md,
+          paddingHorizontal: rnSpacingFor.pagePadX,
+        }}
+      >
         <SegmentedTabs
           items={[
             { id: 'cli', label: t('cliImport.title') },

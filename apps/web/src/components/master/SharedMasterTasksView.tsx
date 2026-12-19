@@ -22,7 +22,11 @@ import { ChevronDown } from '@/components/icons/lucide-safe'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterTasksScreen, type MasterTaskStatusGroup } from '@ihui/rn-app'
+import { type RunFollowupKind } from '@ihui/shared'
 
+import { toast } from '@/components/common/Toaster'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { buildRunFollowupText, useMasterFollowupStore } from '@/stores/master-followup'
 import { MasterDispatchInspector } from './MasterDispatchInspector'
 import { MasterRunControlPanel } from './MasterRunControlPanel'
 import { masterApi as api } from './master-api'
@@ -60,6 +64,8 @@ export function SharedMasterTasksView({
   onClearStatusGroup,
 }: SharedMasterTasksViewProps) {
   const t = useTranslations('sharedMasterTasks')
+  // 失败三选一交付给总管后的提示文案（与 RN / 会话任务坞同一套键）。
+  const followupT = useTranslations('masterSessionTasks')
   const locale = useLocale()
   const screenT = useMemo(() => createMasterTasksT(locale), [locale])
   const masterLabel = masterName ?? t('defaultMasterName')
@@ -170,15 +176,38 @@ export function SharedMasterTasksView({
             await api(`/api/master/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST' })
             await load(true)
           }}
+          onTalkRun={async (runId, message) => {
+            // 2026-12-19：与 RN 同一条 `/talk` 控制面，行内给在跑任务补一句话，不再绕「按编号控制」。
+            await api(`/api/master/runs/${encodeURIComponent(runId)}/talk`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ message }),
+            })
+            await load(true)
+          }}
+          onFollowupRun={(run, kind: RunFollowupKind) => {
+            // 2026-12-19：失败任务三条恢复路与 RN / 会话任务坞同口径——
+            // 把一句人话放进总管队列，打开面板由总管按工具链真去办。
+            const text = buildRunFollowupText(kind, {
+              runId: run.id,
+              definitionName: run.definitionName,
+              goal: run.goal ?? '',
+              errorMessage: run.errorMessage,
+            })
+            useAiPanelStore.getState().openMaster()
+            useMasterFollowupStore.getState().enqueue(text)
+            toast.success(followupT('handedTitle'), {
+              description: followupT(
+                kind === 'takeover' ? 'handedTakeoverDesc' : 'handedFollowupDesc',
+              ),
+            })
+          }}
           testID="shared-master-tasks"
         />
       </div>
 
       {!onlyHierarchy && (
-        <details
-          ref={controlRef}
-          className="group mx-5 mb-5 shrink-0 rounded-xl bg-master-canvas"
-        >
+        <details ref={controlRef} className="group mx-5 mb-5 shrink-0 rounded-xl bg-master-canvas">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-size-caption text-master-ink-muted [&::-webkit-details-marker]:hidden">
             <span className="inline-flex items-center gap-2">
               <Activity className="h-3.5 w-3.5 text-master-gold" />

@@ -1517,45 +1517,127 @@ fn refresh_title(app: &AppHandle, id: u64) {
 }
 
 fn pick_script(token: &str) -> String {
-    let token = serde_json::to_string(token).unwrap_or_else(|_| "\"\"".to_string());
-    format!(
-        r#"(() => {{
+    let token_lit = serde_json::to_string(token).unwrap_or_else(|_| "\"\"".to_string());
+    r#"(() => {
   if (window.__IHUI_DOCK_PICK_READY) return;
   window.__IHUI_DOCK_PICK_READY = true;
-  var token = {token};
+  var token = __IHUI_DOCK_PICK_TOKEN__;
   var started = false;
-  function payload(el) {{
-    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : {{left:0,top:0,width:0,height:0}};
-    return {{
+  var hl = null;
+  var prevCursor = null;
+  function selectorOf(el) {
+    if (!el || el.nodeType !== 1) return '';
+    if (el.id) return '#' + el.id;
+    var path = [];
+    var node = el;
+    while (node && node.nodeType === 1 && node !== document.body && node !== document.documentElement && path.length < 6) {
+      var tag = node.tagName.toLowerCase();
+      var idx = 1;
+      var sib = node;
+      while ((sib = sib.previousElementSibling)) { if (sib.tagName === node.tagName) idx++; }
+      path.unshift(tag + ':nth-of-type(' + idx + ')');
+      node = node.parentElement;
+    }
+    return path.join(' > ') || el.tagName.toLowerCase();
+  }
+  var lastX = -1;
+  var lastY = -1;
+  function paint(rect, visible) {
+    if (!hl) return;
+    if (!visible) { hl.style.display = 'none'; return; }
+    hl.style.display = 'block';
+    hl.style.left = rect.left + 'px';
+    hl.style.top = rect.top + 'px';
+    hl.style.width = rect.width + 'px';
+    hl.style.height = rect.height + 'px';
+  }
+  function refresh() {
+    if (!started || !hl) return;
+    if (lastX < 0 || lastY < 0) { paint(null, false); return; }
+    var el = document.elementFromPoint(lastX, lastY);
+    if (!el || el === hl || el === document.body || el === document.documentElement || !el.getBoundingClientRect) { paint(null, false); return; }
+    paint(el.getBoundingClientRect(), true);
+  }
+  function onMove(ev) {
+    if (!started || !hl) return;
+    lastX = ev.clientX;
+    lastY = ev.clientY;
+    refresh();
+  }
+  function onScroll() { refresh(); }
+  function stop() {
+    if (!started) return;
+    started = false;
+    document.removeEventListener('mousemove', onMove, true);
+    document.removeEventListener('click', onClick, true);
+    window.removeEventListener('scroll', onScroll, true);
+    window.removeEventListener('resize', onScroll);
+    if (hl && hl.parentNode) hl.parentNode.removeChild(hl);
+    hl = null;
+    if (prevCursor !== null) {
+      document.documentElement.style.cursor = prevCursor;
+      prevCursor = null;
+    }
+  }
+  function payload(el) {
+    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+    return {
+      selector: selectorOf(el),
       tag: String(el.tagName || '').toLowerCase(),
       id: String(el.id || ''),
       cls: String((el.className && typeof el.className === 'string') ? el.className.slice(0, 160) : ''),
-      text: String((el.innerText || el.textContent || '').trim().slice(0, 180)),
+      text: String((el.innerText || el.textContent || '').trim()).replace(/\s+/g, ' ').slice(0, 200),
+      rect: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
       x: Math.round(r.left), y: Math.round(r.top),
       w: Math.round(r.width), h: Math.round(r.height),
-      url: location.href
-    }};
-  }}
-  function onClick(ev) {{
+      url: location.href,
+      title: document.title
+    };
+  }
+  function onClick(ev) {
     if (!started) return;
+    if (!ev.isTrusted) return;
     var el = ev.target;
-    if (!el || !el.tagName) return;
+    if (!el || !el.tagName || el === hl || el === document.body || el === document.documentElement) return;
     ev.preventDefault();
     ev.stopPropagation();
+    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
     var data = payload(el);
-    location.href = 'https://{SENTINEL_HOST}/picked?d=' + encodeURIComponent(JSON.stringify(data)) + '&t=' + encodeURIComponent(token);
-  }}
-  window.__ihuiDockPickStart = function() {{
+    stop();
+    location.href = 'https://browser.ihui.invalid/picked?d=' + encodeURIComponent(JSON.stringify(data)) + '&t=' + encodeURIComponent(token);
+  }
+  function start() {
     if (started) return;
     started = true;
+    lastX = -1;
+    lastY = -1;
+    hl = document.createElement('div');
+    hl.setAttribute('data-ihui-dock-pick', '1');
+    var s = hl.style;
+    s.position = 'fixed';
+    s.left = '0px';
+    s.top = '0px';
+    s.width = '0px';
+    s.height = '0px';
+    s.zIndex = '2147483646';
+    s.pointerEvents = 'none';
+    s.boxSizing = 'border-box';
+    s.border = '2px solid #6366f1';
+    s.background = 'rgba(99,102,241,0.12)';
+    s.borderRadius = '2px';
+    s.display = 'none';
+    (document.documentElement || document.body).appendChild(hl);
+    prevCursor = document.documentElement.style.cursor;
+    document.documentElement.style.cursor = 'crosshair';
+    document.addEventListener('mousemove', onMove, true);
     document.addEventListener('click', onClick, true);
-  }};
-  window.__ihuiDockPickStop = function() {{
-    started = false;
-    document.removeEventListener('click', onClick, true);
-  }};
-}})();"#
-    )
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onScroll);
+  }
+  window.__ihuiDockPickStart = start;
+  window.__ihuiDockPickStop = stop;
+})();"#
+    .replace("__IHUI_DOCK_PICK_TOKEN__", &token_lit)
 }
 
 fn is_pick_navigation(url: &Url, token: &str) -> Option<String> {
@@ -1720,7 +1802,7 @@ pub(crate) async fn seed_tax_session(app: &AppHandle, wv: &Webview, current_url:
 /// 停靠浏览器下载记录（进程内，最近 50 条）。真实浏览器的下载必须先接管
 /// DownloadStarting，否则 WebView2 会弹自己的下载窗，用户在工作区里看不到进度，
 /// 下载完也不知道文件落在哪。
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DockDownload {
     pub id: String,
@@ -1731,26 +1813,111 @@ pub struct DockDownload {
     pub total: i64,
     pub received: i64,
     pub state: String,
+    #[serde(default)]
+    pub paused: bool,
 }
 
-static DOCK_DOWNLOADS: Mutex<Vec<DockDownload>> = Mutex::new(Vec::new());
+static DOCK_DOWNLOADS: OnceLock<Mutex<Vec<DockDownload>>> = OnceLock::new();
+static DOCK_DOWNLOADS_FILE: OnceLock<PathBuf> = OnceLock::new();
 static DOCK_DOWNLOAD_SEQ: AtomicU64 = AtomicU64::new(0);
+/// 正在进行的下载对应的 WebView2 操作句柄，供暂停/继续/取消命令调用。
+/// COM 接口由 WebView2 运行时持有，命令在 Tauri 主线程同步执行，按 id 取用。
+#[cfg(target_os = "windows")]
+struct SendDownloadOp(webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2DownloadOperation);
+#[cfg(target_os = "windows")]
+unsafe impl Send for SendDownloadOp {}
+#[cfg(target_os = "windows")]
+impl Clone for SendDownloadOp {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+#[cfg(target_os = "windows")]
+static DOCK_DOWNLOAD_OPS: OnceLock<Mutex<HashMap<String, SendDownloadOp>>> = OnceLock::new();
+
+const DOCK_PERMISSION_KINDS: [&str; 7] = [
+    "camera",
+    "microphone",
+    "geolocation",
+    "notifications",
+    "clipboard",
+    "files",
+    "other",
+];
 /// 站点权限记忆：key = `origin|kind`，value = 是否允许。默认拒绝，
 /// 用户在权限面板里明确打开后才会放行，避免网页静默拿到摄像头/麦克风。
-static DOCK_PERMISSIONS: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
+/// 首次访问时从应用数据目录的 `dock-permissions.json` 恢复，改动即时落盘。
+static DOCK_PERMISSIONS: OnceLock<Mutex<HashMap<String, bool>>> = OnceLock::new();
+static DOCK_PERMISSIONS_FILE: OnceLock<PathBuf> = OnceLock::new();
 
-fn downloads_snapshot() -> Vec<DockDownload> {
-    DOCK_DOWNLOADS
+fn dock_data_file(
+    app: &AppHandle,
+    slot: &'static OnceLock<PathBuf>,
+    name: &str,
+) -> &'static PathBuf {
+    slot.get_or_init(|| {
+        let dir = app
+            .path()
+            .app_data_dir()
+            .unwrap_or_else(|_| std::env::temp_dir());
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join(name)
+    })
+}
+
+fn write_json_atomic(path: &std::path::Path, text: &str) {
+    let tmp = path.with_extension("json.tmp");
+    if std::fs::write(&tmp, text).is_ok() {
+        let _ = std::fs::rename(&tmp, path);
+    }
+}
+
+fn downloads_store(app: &AppHandle) -> &'static Mutex<Vec<DockDownload>> {
+    DOCK_DOWNLOADS.get_or_init(|| {
+        let loaded = std::fs::read_to_string(dock_data_file(app, &DOCK_DOWNLOADS_FILE, "dock-downloads.json"))
+            .ok()
+            .and_then(|raw| serde_json::from_str::<Vec<DockDownload>>(&raw).ok())
+            .unwrap_or_default();
+        // 上次进程退出时还在写的任务已无 WebView2 句柄可续传，统一标记为中断。
+        let restored: Vec<DockDownload> = loaded
+            .into_iter()
+            .map(|mut d| {
+                if d.state == "progress" {
+                    d.state = "interrupted".to_string();
+                }
+                d.paused = false;
+                d
+            })
+            .take(50)
+            .collect();
+        Mutex::new(restored)
+    })
+}
+
+fn save_downloads(app: &AppHandle) {
+    let snapshot = downloads_snapshot(app);
+    if let Ok(text) = serde_json::to_string(&snapshot) {
+        write_json_atomic(
+            dock_data_file(app, &DOCK_DOWNLOADS_FILE, "dock-downloads.json"),
+            &text,
+        );
+    }
+}
+
+fn downloads_snapshot(app: &AppHandle) -> Vec<DockDownload> {
+    downloads_store(app)
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone()
 }
 
 fn emit_downloads(app: &AppHandle) {
+    let snapshot = downloads_snapshot(app);
+    save_downloads(app);
     let _ = app.emit_to(
         "main",
         "embedded-browser://dock-downloads",
-        json!({ "downloads": downloads_snapshot() }),
+        json!({ "downloads": snapshot }),
     );
 }
 
@@ -1871,13 +2038,71 @@ fn permission_kind_name(kind: webview2_com::Microsoft::Web::WebView2::Win32::COR
     }
 }
 
-fn permission_allowed(origin: &str, kind: &str) -> bool {
-    DOCK_PERMISSIONS
+fn permissions_store(app: &AppHandle) -> &'static Mutex<HashMap<String, bool>> {
+    DOCK_PERMISSIONS.get_or_init(|| {
+        let loaded = std::fs::read_to_string(dock_data_file(
+            app,
+            &DOCK_PERMISSIONS_FILE,
+            "dock-permissions.json",
+        ))
+        .ok()
+        .and_then(|raw| serde_json::from_str::<HashMap<String, bool>>(&raw).ok())
+        .unwrap_or_default();
+        Mutex::new(loaded)
+    })
+}
+
+fn save_permissions(app: &AppHandle) {
+    let snapshot = permissions_store(app)
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .and_then(|m| m.get(&permission_key(origin, kind)).copied())
+        .clone();
+    if let Ok(text) = serde_json::to_string(&snapshot) {
+        write_json_atomic(
+            dock_data_file(app, &DOCK_PERMISSIONS_FILE, "dock-permissions.json"),
+            &text,
+        );
+    }
+}
+
+fn permission_allowed(app: &AppHandle, origin: &str, kind: &str) -> bool {
+    permissions_store(app)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&permission_key(origin, kind))
+        .copied()
         .unwrap_or(false)
+}
+
+fn permission_map_for(origin: &str, map: &HashMap<String, bool>) -> serde_json::Map<String, Value> {
+    let mut out = serde_json::Map::new();
+    for kind in DOCK_PERMISSION_KINDS {
+        out.insert(
+            kind.to_string(),
+            Value::Bool(map.get(&permission_key(origin, kind)).copied().unwrap_or(false)),
+        );
+    }
+    out
+}
+
+fn permission_sites_snapshot(app: &AppHandle) -> Vec<Value> {
+    let map = permissions_store(app)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    let mut origins: Vec<String> = map
+        .keys()
+        .filter_map(|key| key.rsplit_once('|').map(|(origin, _)| origin.to_string()))
+        .collect();
+    origins.sort();
+    origins.dedup();
+    origins
+        .into_iter()
+        .map(|origin| {
+            let perms = permission_map_for(&origin, &map);
+            json!({ "origin": origin, "permissions": perms })
+        })
+        .collect()
 }
 
 /// 接管下载：统一存到 `Downloads\IHUI`，记录进度并推送前端；不再弹 WebView2
@@ -1929,11 +2154,27 @@ fn install_dock_downloads(
         let _ = unsafe { args.SetResultFilePath(PCWSTR(hpath.as_ptr())) };
         let _ = unsafe { args.SetHandled(true) };
 
-        let id = format!("{tab_id}-{}", DOCK_DOWNLOAD_SEQ.fetch_add(1, Ordering::Relaxed) + 1);
+        let id = format!(
+            "{tab_id}-{}-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_millis())
+                .unwrap_or(0),
+            DOCK_DOWNLOAD_SEQ.fetch_add(1, Ordering::Relaxed) + 1
+        );
         let mut total = 0i64;
         let _ = unsafe { op.TotalBytesToReceive(&mut total) };
         {
-            let mut list = DOCK_DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner());
+            DOCK_DOWNLOAD_OPS
+                .get_or_init(|| Mutex::new(HashMap::new()))
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(id.clone(), SendDownloadOp(op.clone()));
+        }
+        {
+            let mut list = downloads_store(&app_start)
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
             list.insert(
                 0,
                 DockDownload {
@@ -1945,6 +2186,7 @@ fn install_dock_downloads(
                     total,
                     received: 0,
                     state: "progress".to_string(),
+                    paused: false,
                 },
             );
             list.truncate(50);
@@ -1969,11 +2211,29 @@ fn install_dock_downloads(
                 "progress"
             };
             {
-                let mut list = DOCK_DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner());
+                let mut list = downloads_store(&app_state)
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
                 if let Some(item) = list.iter_mut().find(|d| d.id == id_state) {
                     item.received = received;
                     item.total = total;
-                    item.state = label.to_string();
+                    if label != "progress" {
+                        item.paused = false;
+                    }
+                    // 暂停中的任务即使收到瞬时状态事件也保持“进行中”展示，用户点继续后才恢复。
+                    if !(item.paused && label == "interrupted") {
+                        item.state = label.to_string();
+                    }
+                }
+            }
+            let paused_kept = downloads_store(&app_state)
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .iter()
+                .any(|d| d.id == id_state && d.paused && d.state == "progress");
+            if label != "progress" && !paused_kept {
+                if let Some(ops) = DOCK_DOWNLOAD_OPS.get() {
+                    ops.lock().unwrap_or_else(|e| e.into_inner()).remove(&id_state);
                 }
             }
             emit_downloads(&app_state);
@@ -2015,7 +2275,7 @@ fn install_dock_permissions(
         let mut kind = webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION;
         let _ = unsafe { args.PermissionKind(&mut kind) };
         let name = permission_kind_name(kind);
-        let allowed = permission_allowed(&origin, name);
+        let allowed = permission_allowed(&app_perm, &origin, name);
         let state = if allowed {
             COREWEBVIEW2_PERMISSION_STATE_ALLOW
         } else {
@@ -2035,10 +2295,77 @@ fn install_dock_permissions(
     let _ = unsafe { core.add_PermissionRequested(&handler, &mut token) };
 }
 
-/// 读取右侧浏览器的下载列表。
+/// 读取右侧浏览器的下载列表（含上次运行保留下来的已完成/中断记录）。
 #[tauri::command]
-pub fn embedded_browser_dock_downloads() -> Value {
-    json!({ "downloads": downloads_snapshot() })
+pub fn embedded_browser_dock_downloads(app: AppHandle) -> Value {
+    json!({ "downloads": downloads_snapshot(&app) })
+}
+
+/// 清空下载记录；仍在进行的任务保留在列表里继续显示进度。
+#[tauri::command]
+pub fn embedded_browser_dock_downloads_clear(app: AppHandle) -> Value {
+    {
+        let mut list = downloads_store(&app)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        list.retain(|d| d.state == "progress");
+    }
+    emit_downloads(&app);
+    json!({ "downloads": downloads_snapshot(&app) })
+}
+
+/// 控制下载任务：pause / resume / cancel。
+#[tauri::command]
+pub fn embedded_browser_dock_download_action(
+    app: AppHandle,
+    id: String,
+    action: String,
+) -> Result<Value, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let op = DOCK_DOWNLOAD_OPS
+            .get_or_init(|| Mutex::new(HashMap::new()))
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&id)
+            .cloned()
+            .ok_or_else(|| "下载任务已结束或无法控制".to_string())?;
+        match action.as_str() {
+            "pause" => unsafe { op.0.Pause().map_err(|e| format!("暂停下载失败: {e}"))? },
+            "resume" => unsafe { op.0.Resume().map_err(|e| format!("继续下载失败: {e}"))? },
+            "cancel" => unsafe { op.0.Cancel().map_err(|e| format!("取消下载失败: {e}"))? },
+            _ => return Err(format!("不支持的下载操作: {action}")),
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (&app, &id, &action);
+        return Err("当前平台不支持下载控制".to_string());
+    }
+    {
+        let mut list = downloads_store(&app)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some(item) = list.iter_mut().find(|d| d.id == id) {
+            match action.as_str() {
+                "pause" => item.paused = true,
+                "resume" => item.paused = false,
+                "cancel" => {
+                    item.paused = false;
+                    item.state = "interrupted".to_string();
+                }
+                _ => {}
+            }
+        }
+    }
+    #[cfg(target_os = "windows")]
+    if action == "cancel" {
+        if let Some(ops) = DOCK_DOWNLOAD_OPS.get() {
+            ops.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
+        }
+    }
+    emit_downloads(&app);
+    Ok(json!({ "downloads": downloads_snapshot(&app) }))
 }
 
 /// 打开指定的下载文件。
@@ -2061,7 +2388,7 @@ pub fn embedded_browser_dock_reveal_download(path: String) -> Result<(), String>
     Ok(())
 }
 
-/// 读取各站点的权限记录（摄像头、麦克风、通知等）。
+/// 读取各站点的权限记录（7 类权限 + 已记住的全部站点）。
 #[tauri::command]
 pub fn embedded_browser_dock_permissions(app: AppHandle) -> Value {
     let origin = active_webview(&app)
@@ -2075,32 +2402,52 @@ pub fn embedded_browser_dock_permissions(app: AppHandle) -> Value {
         })
         .map(|url| permission_origin(&url))
         .unwrap_or_default();
-    let map = DOCK_PERMISSIONS
+    let map = permissions_store(&app)
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .clone()
-        .unwrap_or_default();
-    let mut permissions = serde_json::Map::new();
-    for kind in ["camera", "microphone", "geolocation", "notifications", "clipboard"] {
-        permissions.insert(
-            kind.to_string(),
-            json!(map.get(&permission_key(&origin, kind)).copied().unwrap_or(false)),
-        );
-    }
-    json!({ "origin": origin, "permissions": permissions })
+        .clone();
+    let permissions = permission_map_for(&origin, &map);
+    let sites = permission_sites_snapshot(&app);
+    json!({ "origin": origin, "permissions": permissions, "sites": sites })
 }
 
-/// 设置某个站点的权限（允许或拒绝）。
+/// 设置某个站点的权限（允许或拒绝），即时写入磁盘。
 #[tauri::command]
 pub fn embedded_browser_dock_permission_set(
+    app: AppHandle,
     origin: String,
     kind: String,
     allowed: bool,
 ) -> Result<(), String> {
-    let mut guard = DOCK_PERMISSIONS.lock().unwrap_or_else(|e| e.into_inner());
-    guard
-        .get_or_insert_with(HashMap::new)
-        .insert(permission_key(&origin, &kind), allowed);
+    {
+        let mut map = permissions_store(&app)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        map.insert(permission_key(&origin, &kind), allowed);
+    }
+    save_permissions(&app);
+    Ok(())
+}
+
+/// 清除某个站点或全部站点的权限记忆（origin 为空表示全部清除）。
+#[tauri::command]
+pub fn embedded_browser_dock_permission_clear(
+    app: AppHandle,
+    origin: Option<String>,
+) -> Result<(), String> {
+    {
+        let mut map = permissions_store(&app)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        match origin.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            Some(target) => {
+                let prefix = format!("{target}|");
+                map.retain(|key, _| !key.starts_with(&prefix));
+            }
+            None => map.clear(),
+        }
+    }
+    save_permissions(&app);
     Ok(())
 }
 
@@ -2520,7 +2867,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
         COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN,
     };
     use windows::core::PWSTR;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_SHIFT};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT};
 
     let app = app.clone();
     let _ = wv.with_webview(move |pw| {
@@ -2538,21 +2885,33 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
                 return Ok(());
             }
             let ctrl = unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0;
-            if !ctrl {
-                return Ok(());
-            }
+            let alt = unsafe { GetKeyState(VK_MENU.0 as i32) } < 0;
             let shift = unsafe { GetKeyState(VK_SHIFT.0 as i32) } < 0;
             let mut vk = 0u32;
             unsafe { args.VirtualKey(&mut vk)? };
-            let action = match vk {
-                0x46 => Some("find"),                 // F
-                0xBB | 0x6B => Some("zoom-in"),       // OEM + / 小键盘 +
-                0xBD | 0x6D => Some("zoom-out"),      // OEM - / 小键盘 -
-                0x30 | 0x60 => Some("zoom-reset"),    // 0 / 小键盘 0
-                0x54 => Some(if shift { "reopen-tab" } else { "new-tab" }), // T
-                0x57 => Some("close-tab"),            // W
-                0x09 => Some(if shift { "prev-tab" } else { "next-tab" }), // Tab
-                _ => None,
+            let action = if ctrl {
+                match vk {
+                    0x46 => Some("find"),                 // F
+                    0x4C => Some("focus-address"),        // L
+                    0x52 => Some("reload"),               // R
+                    0xBB | 0x6B => Some("zoom-in"),       // OEM + / 小键盘 +
+                    0xBD | 0x6D => Some("zoom-out"),      // OEM - / 小键盘 -
+                    0x30 | 0x60 => Some("zoom-reset"),    // 0 / 小键盘 0
+                    0x54 => Some(if shift { "reopen-tab" } else { "new-tab" }), // T
+                    0x57 => Some("close-tab"),            // W
+                    0x09 => Some(if shift { "prev-tab" } else { "next-tab" }), // Tab
+                    _ => None,
+                }
+            } else if alt && vk == 0x25 {
+                Some("back")
+            } else if alt && vk == 0x27 {
+                Some("forward")
+            } else if vk == 0x74 {
+                Some("reload")
+            } else if vk == 0x7B {
+                Some("devtools")
+            } else {
+                None
             };
             if let Some(action) = action {
                 let _ = app_handler.emit_to(
@@ -2681,6 +3040,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         .initialization_script(PAGE_WINDOW_SHIM_JS)
         .on_navigation(move |u| {
             if let Some(data) = is_pick_navigation(u, &token_nav) {
+                state(&app_nav).picked = false;
                 let _ = app_nav.emit_to(
                     "main",
                     "embedded-browser://element-picked",
@@ -3980,7 +4340,7 @@ pub fn embedded_browser_dock_zoom(app: AppHandle, action: String) -> Result<f64,
 const FIND_SCRIPT: &str = r#"
 (function(){
   try{
-    var needle=__NEEDLE__, forward=__FORWARD__;
+    var needle=__NEEDLE__, forward=__FORWARD__, matchCase=__MATCH_CASE__;
     var KEY='ihui-find', ACTIVE='ihui-find-active';
     var style=document.getElementById('ihui-find-style');
     if(!style){
@@ -3994,62 +4354,92 @@ const FIND_SCRIPT: &str = r#"
       return JSON.stringify({count:0,index:-1});
     }
     if(!(window.CSS&&CSS.highlights&&window.Highlight)){
-      var found=window.find(needle,false,!forward,true,false,false,false);
+      var found=window.find(needle,matchCase,!forward,true,false,false,false);
       return JSON.stringify({count:found?1:0,index:found?1:0,fallback:true});
     }
-    var st=window.__ihuiFind;
-    if(!st||st.needle!==needle){
-      var ranges=[];
-      var walker=document.createTreeWalker(document.body||document.documentElement,NodeFilter.SHOW_TEXT,{
-        acceptNode:function(n){
-          var p=n.parentElement;
-          if(!p) return NodeFilter.FILTER_REJECT;
-          var tag=p.tagName;
-          if(tag==='SCRIPT'||tag==='STYLE'||tag==='NOSCRIPT'||tag==='TEXTAREA') return NodeFilter.FILTER_REJECT;
-          return n.nodeValue&&n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
-        }
-      });
-      var lower=needle.toLowerCase();
-      var node;
-      while((node=walker.nextNode())&&ranges.length<2000){
-        var text=node.nodeValue, hay=text.toLowerCase(), from=0, at;
-        while((at=hay.indexOf(lower,from))!==-1){
-          var r=document.createRange();
-          r.setStart(node,at); r.setEnd(node,at+needle.length);
-          ranges.push(r); from=at+needle.length;
-          if(ranges.length>=2000) break;
-        }
+    var BLOCK={P:1,DIV:1,LI:1,TD:1,TH:1,TR:1,H1:1,H2:1,H3:1,H4:1,H5:1,H6:1,SECTION:1,ARTICLE:1,HEADER:1,FOOTER:1,PRE:1,BLOCKQUOTE:1,TABLE:1,UL:1,OL:1,DL:1,DT:1,DD:1,NAV:1,ASIDE:1,MAIN:1,FORM:1};
+    var walker=document.createTreeWalker(document.body||document.documentElement,NodeFilter.SHOW_TEXT,{
+      acceptNode:function(n){
+        var p=n.parentElement;
+        if(!p) return NodeFilter.FILTER_REJECT;
+        var tag=p.tagName;
+        if(tag==='SCRIPT'||tag==='STYLE'||tag==='NOSCRIPT'||tag==='TEXTAREA') return NodeFilter.FILTER_REJECT;
+        return n.nodeValue?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
       }
-      st={needle:needle,index:-1,ranges:ranges};
-      window.__ihuiFind=st;
+    });
+    var entries=[], joined='', lastParent=null, node;
+    while((node=walker.nextNode())){
+      var p=node.parentElement;
+      if(lastParent&&p!==lastParent&&!lastParent.contains(p)&&!p.contains(lastParent)&&(BLOCK[p.tagName]||BLOCK[lastParent.tagName])){
+        joined+='\n';
+      }
+      var start=joined.length;
+      joined+=node.nodeValue;
+      entries.push({node:node,start:start,end:joined.length});
+      lastParent=p;
     }
-    if(!st.ranges.length){
+    var hay=matchCase?joined:joined.toLowerCase();
+    var find=matchCase?needle:needle.toLowerCase();
+    var starts=[], from=0, at;
+    while((at=hay.indexOf(find,from))!==-1){
+      starts.push(at);
+      from=at+Math.max(1,find.length);
+      if(starts.length>=2000) break;
+    }
+    var groups=[], flat=[], allHl=new Highlight();
+    for(var i=0;i<starts.length;i++){
+      var a=starts[i], b=a+find.length, grp=[];
+      for(var j=0;j<entries.length;j++){
+        var e=entries[j];
+        if(e.end<=a) continue;
+        if(e.start>=b) break;
+        var s=Math.max(a,e.start)-e.start;
+        var t=Math.min(b,e.end)-e.start;
+        if(t<=s) continue;
+        var r=document.createRange();
+        r.setStart(e.node,s); r.setEnd(e.node,t);
+        grp.push(r); flat.push(r); allHl.add(r);
+      }
+      if(grp.length) groups.push(grp);
+    }
+    var count=groups.length;
+    if(!count){
       if(window.CSS&&CSS.highlights){CSS.highlights.delete(KEY);CSS.highlights.delete(ACTIVE);}
-      return JSON.stringify({count:0,index:-1});
+      window.__ihuiFind={key:needle+'\u0000'+(matchCase?'1':'0'),index:-1};
+      return JSON.stringify({count:0,index:0});
     }
-    st.index=(st.index+(forward?1:-1)+st.ranges.length)%st.ranges.length;
-    CSS.highlights.set(KEY,new Highlight(...st.ranges));
-    CSS.highlights.set(ACTIVE,new Highlight(st.ranges[st.index]));
-    var el=st.ranges[st.index].startContainer.parentElement;
-    if(el&&el.scrollIntoView){el.scrollIntoView({block:'center',behavior:'smooth'});}
-    return JSON.stringify({count:st.ranges.length,index:st.index+1});
+    var key=needle+'\u0000'+(matchCase?'1':'0');
+    var prev=window.__ihuiFind;
+    var oldIndex=(prev&&prev.key===key)?prev.index:-1;
+    var next=oldIndex<0?(forward?0:count-1):(oldIndex+(forward?1:-1)+count)%count;
+    CSS.highlights.set(KEY,allHl);
+    var activeHl=new Highlight();
+    for(var k=0;k<groups[next].length;k++) activeHl.add(groups[next][k]);
+    CSS.highlights.set(ACTIVE,activeHl);
+    var activeRange=groups[next][0];
+    var el=activeRange&&(activeRange.startContainer.parentElement||activeRange.startContainer.parentNode);
+    if(el&&el.scrollIntoView){el.scrollIntoView({block:'center'});}
+    window.__ihuiFind={key:key,index:next};
+    return JSON.stringify({count:count,index:next+1});
   }catch(e){return JSON.stringify({count:0,index:-1,error:String(e)});}
 })()
 "#;
 
 /// 页内查找：空文本表示清除高亮。返回 `{count,index}`，前端显示“当前/总数”。
+/// 支持跨文本节点匹配、大小写开关与最多 2000 处命中。
 #[tauri::command]
 pub async fn embedded_browser_dock_find(
     app: AppHandle,
     text: String,
     forward: Option<bool>,
-    _match_case: Option<bool>,
+    match_case: Option<bool>,
 ) -> Result<Value, String> {
     let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
     let needle = serde_json::to_string(&text).map_err(|e| format!("查找文本编码失败: {e}"))?;
     let js = FIND_SCRIPT
         .replace("__NEEDLE__", &needle)
-        .replace("__FORWARD__", if forward.unwrap_or(true) { "true" } else { "false" });
+        .replace("__FORWARD__", if forward.unwrap_or(true) { "true" } else { "false" })
+        .replace("__MATCH_CASE__", if match_case.unwrap_or(false) { "true" } else { "false" });
     crate::embedded_browser_agent::eval_json_on(&wv, &js, Duration::from_secs(5)).await
 }
 
@@ -4064,6 +4454,34 @@ mod tests {
             .unwrap();
         assert!(is_pick_navigation(&u, "wrong").is_none());
         assert_eq!(is_pick_navigation(&u, "abc").as_deref(), Some("{}"));
+    }
+
+    #[test]
+    fn pick_script_has_selector_highlight_and_self_stop() {
+        let js = pick_script("tok");
+        assert!(js.contains("selector: selectorOf(el)"));
+        assert!(js.contains("ev.isTrusted"));
+        assert!(js.contains("crosshair"));
+        assert!(js.contains("removeEventListener('click', onClick, true)"));
+        assert!(js.contains("\"tok\""));
+        assert!(!js.contains("__IHUI_DOCK_PICK_TOKEN__"));
+        // 滚动/尺寸变化时按上次指针位置重新计算高亮，且不再使用会漏掉移动的 mouseover。
+        assert!(js.contains("addEventListener('scroll', onScroll, true)"));
+        assert!(js.contains("elementFromPoint(lastX, lastY)"));
+        assert!(js.contains("addEventListener('mousemove', onMove, true)"));
+    }
+
+    #[test]
+    fn find_script_supports_match_case_and_cross_node_ranges() {
+        let js = FIND_SCRIPT
+            .replace("__NEEDLE__", "\"Needle\"")
+            .replace("__FORWARD__", "true")
+            .replace("__MATCH_CASE__", "true");
+        assert!(!js.contains("__MATCH_CASE__"));
+        assert!(js.contains("window.find(needle,matchCase,!forward"));
+        assert!(js.contains("var entries=[]"));
+        assert!(js.contains("groups.push(grp)"));
+        assert!(js.contains("starts.length>=2000"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -10,12 +10,9 @@ import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
-import { Button, CalendarCheck, Copy, FileText, Loader2, LogIn, MonitorDown, PartyPopper, Pencil, Power, RefreshCw, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, ShieldAlert, ShieldCheck, Switch, Plus, Tabs, TabsContent, TabsList, TabsTrigger, Trash2, TriangleAlert, Users, Wallet, Cpu } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
-import { Globe } from 'lucide-react'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { DataTable, type Column } from '@/components/data/DataTable'
-import { Tooltip } from '@/components/feedback'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { DataTable } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -35,7 +32,6 @@ import { ImportAccountDialog } from './components/import-account-dialog'
 import { DoubaoLoginDialog } from './components/doubao-login-dialog'
 import { UsageDetailSheet } from './components/usage-detail-sheet'
 import { EditAccountDialog } from './components/edit-account-dialog'
-import { StoreAddDialog, StoreProbeDialog } from './components/store-account-dialogs'
 import {
   ClaimDialog,
   CompletePhoneDialog,
@@ -55,30 +51,17 @@ import {
   storeProfileKey,
   storePlatformLogin,
   PAGE_SIZE,
-  selectClass,
-  MASKED_PHONE_NAME,
-  PROVIDER_OPTIONS,
   type ProviderCode,
   LOCAL_LOGIN_LABEL,
-  LOCAL_LOGIN_UNSUPPORTED,
-  LOCAL_LOGIN_RESTARTS_CLIENT,
   type AccountRow,
   type ListData,
   type CheckinStatusItem,
   type PoolTab,
   type RenewalCapabilityItem,
   type RenewalCapabilityData,
-  RenewalNote,
-  HEALTH_CLASS,
-  HEALTH_LABEL,
-  VERDICT_LABEL,
-  VERDICT_CLASS,
-  VERDICT_HINT,
-  fmtNum,
   type QuotaResult,
   formatQuotaLine,
   type ModelsResult,
-  failRatePct,
 } from './account-pool-shared'
 
 export default function AdminRelayAccountPoolPage() {
@@ -175,14 +158,6 @@ export default function AdminRelayAccountPoolPage() {
   })
   const storeList = storeQuery.data?.list ?? []
 
-  const storeColumns = buildStoreColumns({
-    sessionStates: storeSessionQuery.data,
-    locale,
-    openStoreLogin,
-    detectStoreSession,
-    analyzeStoreAccount,
-    removeStoreAccount,
-  })
   const seedStoreMut = useMutation({
     mutationFn: async () => {
       const r = await fetchApi<{ inserted: number; existing: number; total: number }>(
@@ -767,6 +742,15 @@ export default function AdminRelayAccountPoolPage() {
       report,
     })
   }
+
+  const storeColumns = buildStoreColumns({
+    sessionStates: storeSessionQuery.data,
+    locale,
+    openStoreLogin,
+    detectStoreSession,
+    analyzeStoreAccount,
+    removeStoreAccount,
+  })
 
   // 轮询探测(2.5s):ok ⇒ 关登录 Tab + 走导入通道覆盖凭证(preserveMissingRefresh 保住
   // 库内旧 refreshToken —— 重登只换得到 access,不保留就把能自续的号抹成待重登死号);

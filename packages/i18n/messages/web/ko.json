@@ -434,7 +434,19 @@
     "permissionAllow": "허용",
     "permissionBlock": "차단",
     "permissionsLoading": "사이트 권한을 불러오는 중…",
-    "permissionsTip": "카메라, 마이크, 위치, 알림, 클립보드 읽기는 기본적으로 차단됩니다. 허용 후 페이지가 다시 요청하면 적용되며 현재 사이트에만 적용됩니다."
+    "permissionsTip": "카메라, 마이크, 위치, 알림, 클립보드, 파일 접근 및 기타 권한은 기본적으로 차단됩니다. 허용 후 페이지가 다시 요청하면 적용되며 설정은 사이트별로 저장됩니다.",
+        "findMatchCase": "대/소문자 구분",
+        "downloadPaused": "일시중지됨",
+        "downloadPause": "다운로드 일시중지",
+        "downloadResume": "다운로드 재개",
+        "downloadCancel": "다운로드 취소",
+        "clearDownloads": "기록 지우기",
+        "rememberedSites": "저장된 사이트",
+        "permissionsNoSites": "저장된 사이트 권한이 없습니다",
+        "clearSitePermissions": "이 사이트 초기화",
+        "clearAllPermissions": "모두 초기화",
+        "permissionCleared": "사이트 권한이 초기화되었습니다",
+        "allSites": "모든 사이트"
   },
   "a11y": {
     "download": "다운로드",
@@ -20935,6 +20947,7 @@
     "earnings": "수익",
     "wallet": "지갑",
     "playground": "플레이그라운드",
+    "developerRelaySubscriptions": "릴레이 구독",
     "dashboard": "대시보드",
     "users": "사용자",
     "projects": "프로젝트",
@@ -34266,6 +34279,13 @@
     "outcomeNeedsConfirmation": "이전 라운드에 부작용이 있어 확인 후 재개할 수 있습니다.",
     "outcomeResumeFailed": "재개에 실패했습니다. 나중에 다시 시도하세요.",
     "outcomeDefault": "조치가 반영되었습니다.",
+    "errorPauseUnsupported": "팀 협업·재귀 분할 작업에는 일시정지할 수 있는 경계가 없습니다. 한마디 덧붙여 방향을 조정하거나 중지한 뒤 다시 배정하세요.",
+    "errorAlreadyTerminal": "이 작업은 이미 끝나서 더 제어할 수 없습니다.",
+    "errorNotPaused": "지금은 일시정지 상태가 아니라 이어서 실행할 수 없습니다.",
+    "errorNotFound": "해당 작업을 찾지 못했습니다. 작업 번호를 확인하세요.",
+    "errorSessionMissing": "이 작업은 실행 중인 세션과 연결되어 있지 않습니다. 이미 끝났을 수 있습니다.",
+    "errorIdRequired": "먼저 작업 번호를 입력하세요.",
+    "errorMessageRequired": "보내기 전에 한마디 입력하세요.",
     "defaultMasterName": "슈퍼바이저"
   },
   "masterOrg": {
@@ -34447,7 +34467,17 @@
     "blockedHint": "확인 대기 중입니다. 메인 창에서 처리하세요",
     "loading": "읽는 중…",
     "noDetails": "아직 실행 상세가 없습니다",
-    "stepFallback": "실행"
+    "stepFallback": "실행",
+
+    "talk": "한마디 덧붙이기",
+
+    "talkPlaceholder": "한마디 덧붙이기 (예: 스타일은 건드리지 말고 API부터 연결)",
+
+    "talkSend": "보내기",
+
+    "noticeTalk": "전달했습니다. 다음 라운드에서 확인합니다",
+
+    "pauseUnsupportedHint": "이런 작업은 일시정지할 수 없으며, 한마디 덧붙여 방향을 조정할 수 있습니다"
   },
   "masterComposerExtra": {
     "filesMore": " 등 총 {count}개 파일",
@@ -34967,5 +34997,25 @@
     "aiFindLabel": "AI에게 찾아 달라고 하기",
     "libraryFooterNote": "여기는 색인이지 또 다른 페이지 모음이 아닙니다. “메인 페이지로 이동”을 누르면 역량의 메인 입구로, “추가 페이지 N개”를 펼치면 유지된 페이지를 볼 수 있습니다. 부서 간 공용 입구는 한 번만 표시하고 공용 부서를 표시합니다. 전 사이트 페이지는 원래 입구를 유지합니다. 찾을 수 없으면 전사 기능 색인에서 계속 찾아보세요.",
     "goAllIndex": "전사 기능 색인에서 계속 찾기"
+  },
+  "createdAgentsTransfer": {
+    "exportAll": "내보내기",
+    "exportSelected": "선택 항목 내보내기({count})",
+    "exportHint": "JSON 파일로 내보내며 다른 기기나 계정에서 다시 가져올 수 있습니다",
+    "exportDisabledHint": "내보낼 사용자 정의 에이전트가 없습니다",
+    "exported": "에이전트 {count}개를 내보냈습니다",
+    "exportFailed": "내보내기 실패",
+    "exportEmpty": "내보낼 에이전트 설정을 가져오지 못했습니다",
+    "import": "가져오기",
+    "importing": "가져오는 중…",
+    "importHint": "에이전트 JSON 팩을 선택하면 이 계정 명의로 하나씩 생성합니다",
+    "importedAll": "에이전트 {count}개를 가져왔습니다",
+    "importedPartial": "{succeeded}개 가져옴, {failed}개 실패",
+    "importFailed": "가져오기 실패",
+    "itemFailed": "가져오기 실패",
+    "errFormat": "유효한 에이전트 팩이 아닙니다",
+    "errVersion": "지원하지 않는 에이전트 팩 버전입니다",
+    "errEmpty": "에이전트 팩에 에이전트가 없습니다",
+    "errAgent": "에이전트 팩 항목에 잘못된 필드가 있습니다"
   }
 }

@@ -526,6 +526,209 @@ function scanPageLevelPadding(source, propRe, allowMatch) {
 /** 旧名保留:第二轮判据名,外部若仍 import 走同一实现(单一真相源)。 */
 export const pageLevel3xlViolations = pageLevelSpacingViolations
 
+/* ===== R16-R20(2026-12-19 李总「顶部标题栏到底部第一个容器间距必须所有页都统一 做好守门」) ===== */
+
+/** R16 PageFrame 顶部呼吸锁死:有页头时必须等于 effectiveHeaderHeight + rnSpacingFor.pagePadTop,
+ *  不得再用 max(baseTop, headerGap) 让屏内 paddingTop 放大顶部间距。 */
+export function pageHeaderGapLockViolations(source) {
+  const out = []
+  if (!/rnSpacingFor\.pagePadTop/.test(source)) {
+    out.push('PageFrame 未消费 rnSpacingFor.pagePadTop(顶部呼吸必须走唯一角色)')
+  }
+  if (
+    /Math\.max\(0,\s*headerGap\s*-\s*baseTop\)/.test(source) ||
+    /Math\.max\(\s*baseTop/.test(source) ||
+    /baseTop\s*\+\s*extraTop/.test(source)
+  ) {
+    out.push('PageFrame 顶部呼吸仍允许屏内 baseTop 覆写(必须锁死页头高 + pagePadTop)')
+  }
+  if (!/effectiveHeaderHeight\s*\+\s*headerGap/.test(source)) {
+    out.push('PageFrame 未按 effectiveHeaderHeight + headerGap 计算页头下沿统一呼吸')
+  }
+  return out
+}
+
+/** R17 悬浮顶栏让位常量契约:NAV_CHROME_BAR_HEIGHT = 顶栏壳高;
+ *  NAV_CHROME_OVERLAY_HEIGHT = 顶栏壳高 + rnSpacingFor.pagePadTop;禁再用 TAB_BAR_GAP_TOP_PX 参与让位。 */
+export function navChromeOverlayContractViolations(source) {
+  const out = []
+  if (!/NAV_CHROME_BAR_HEIGHT\s*=\s*HEADER_HEIGHT_PX\b/.test(source)) {
+    out.push('NavChrome 未定义 NAV_CHROME_BAR_HEIGHT = HEADER_HEIGHT_PX(共享屏自消费 pagePadTop 的宿主只让出壳高)')
+  }
+  if (
+    !/NAV_CHROME_OVERLAY_HEIGHT\s*=\s*HEADER_HEIGHT_PX\s*\+\s*rnSpacingFor\.pagePadTop\b/.test(
+      source,
+    )
+  ) {
+    out.push('NavChrome 的 NAV_CHROME_OVERLAY_HEIGHT 必须 = HEADER_HEIGHT_PX + rnSpacingFor.pagePadTop')
+  }
+  if (/TAB_BAR_GAP_TOP_PX/.test(source)) {
+    out.push('NavChrome 仍引用 TAB_BAR_GAP_TOP_PX 旧顶隙常量(会让顶部呼吸变成 6 而非统一 pagePadTop)')
+  }
+  return out
+}
+
+/** R17 悬浮顶栏屏:必须使用 NAV_CHROME_OVERLAY_HEIGHT / NAV_CHROME_BAR_HEIGHT 统一让位;
+ *  使用 BAR_HEIGHT 的宿主所渲染共享屏必须自带 rnSpacingFor.pagePadTop(否则顶部间距会变 0)。 */
+export function overlayScreenTopGapViolations(source, { sharedHasPagePadTop = false } = {}) {
+  const out = []
+  const hasFull = /NAV_CHROME_OVERLAY_HEIGHT/.test(source)
+  const hasBar = /NAV_CHROME_BAR_HEIGHT/.test(source)
+  if (!hasFull && !hasBar) {
+    out.push('悬浮顶栏屏未使用 NAV_CHROME_OVERLAY_HEIGHT / NAV_CHROME_BAR_HEIGHT 统一顶部让位')
+  }
+  if (hasBar && !sharedHasPagePadTop) {
+    out.push('使用 NAV_CHROME_BAR_HEIGHT 但渲染的共享屏首块未消费 rnSpacingFor.pagePadTop(顶部呼吸会变 0)')
+  }
+  if (/TAB_BAR_GAP_TOP_PX/.test(source)) {
+    out.push('悬浮顶栏屏仍引用 TAB_BAR_GAP_TOP_PX 旧让位常量')
+  }
+  return out
+}
+
+/** R18 进流 NavChrome 屏:自身或所渲染共享屏必须消费 rnSpacingFor.pagePadTop;
+ *  </NavChrome> 后首个 JSX 容器不得用 className 的 pt-N 硬编码顶部间距。 */
+export function navFlowScreenTopGapViolations(source, { sharedHasPagePadTop = false } = {}) {
+  const out = []
+  if (!/rnSpacingFor\.pagePadTop/.test(source) && !sharedHasPagePadTop) {
+    out.push('进流 NavChrome 屏标题栏下沿到首块未消费 rnSpacingFor.pagePadTop(自身与共享屏源文件都未命中)')
+  }
+  const closeAt = source.indexOf('</NavChrome>')
+  if (closeAt >= 0) {
+    const after = source.slice(closeAt + '</NavChrome>'.length, closeAt + 1500)
+    const firstTag = after.match(/<[A-Za-z][\w.]*[^>]*>/)
+    if (firstTag) {
+      const pt = firstTag[0].match(/\bpt-(?:[1-9]\d*|\[[^\]]+\])/)
+      if (pt) {
+        out.push(`</NavChrome> 后首个容器用 className 硬编码顶部间距 ${pt[0]}(应使用 rnSpacingFor.pagePadTop)`)
+      }
+    }
+  }
+  return out
+}
+
+/** R19 嵌入式 PageShell/PageFrame:宿主只让出页头高度,内层共享屏/子组件必须消费 pagePadTop。 */
+export function embeddedPageShellTopGapViolations(source, { childHasPagePadTop = false } = {}) {
+  const hasEmbedded = /<(?:PageShell|PageFrame)\b[^>]*\bembedded\b/.test(source)
+  if (!hasEmbedded) return []
+  if (/rnSpacingFor\.pagePadTop/.test(source) || childHasPagePadTop) return []
+  return ['嵌入式 PageShell/PageFrame 屏未消费 rnSpacingFor.pagePadTop(渲染的子组件源文件也未命中,顶部呼吸会变 0)']
+}
+
+/** R20 自带页头的共享独立屏(未走 PageShell/NavChrome):文件或其独立样式模块必须消费 pagePadTop。 */
+export function customHeaderScreenTopGapViolations(source, { sideSources = [] } = {}) {
+  const looksCustomHeader =
+    !/<(?:PageShell|PageFrame|NavChrome)\b/.test(source) &&
+    (/BackChevron/.test(source) || /<MasterTasksHeader\b/.test(source))
+  if (!looksCustomHeader) return []
+  if (/rnSpacingFor\.pagePadTop/.test(source) || sideSources.some((s) => /rnSpacingFor\.pagePadTop/.test(s))) {
+    return []
+  }
+  return ['自带页头的共享独立屏未消费 rnSpacingFor.pagePadTop(文件与独立样式模块均未命中)']
+}
+
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function tryReadRel(relPath) {
+  if (!relPath || relPath.startsWith('..')) return null
+  return readFace(relPath)
+}
+
+function resolveModuleCandidates(baseRel) {
+  const norm = baseRel.replaceAll('\\', '/')
+  return [`${norm}.tsx`, `${norm}.ts`, `${norm}/index.tsx`, `${norm}/index.ts`]
+}
+
+let rnAppIndexCache = null
+function rnAppExportMap() {
+  if (rnAppIndexCache) return rnAppIndexCache
+  const map = new Map()
+  const idx = readFace('packages/app/src/index.ts') || ''
+  for (const m of idx.matchAll(/export\s*\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"]/g)) {
+    const mod = m[2]
+    for (const raw of m[1].split(',')) {
+      const entry = raw.replace(/\/\*[\s\S]*?\*\//g, '').trim()
+      if (!entry || /^type\b/.test(entry)) continue
+      const parts = entry.split(/\s+as\s+/)
+      const exported = (parts[1] || parts[0]).trim()
+      if (exported) map.set(exported, mod)
+    }
+  }
+  rnAppIndexCache = map
+  return map
+}
+
+function resolveImportFile(fromRel, spec, importedName) {
+  if (spec.startsWith('@ihui/rn-app/')) {
+    const sub = spec.slice('@ihui/rn-app/'.length)
+    return resolveModuleCandidates(`packages/app/src/${sub}`).find((p) => tryReadRel(p))
+  }
+  if (spec === '@ihui/rn-app') {
+    const mod = rnAppExportMap().get(importedName)
+    if (!mod) return null
+    const base = mod.startsWith('@ihui/rn-app/')
+      ? `packages/app/src/${mod.slice('@ihui/rn-app/'.length)}`
+      : `packages/app/src/${mod.replace(/^\.\//, '')}`
+    return resolveModuleCandidates(base).find((p) => tryReadRel(p))
+  }
+  if (spec.startsWith('.')) {
+    const base = join(dirname(fromRel), spec).replaceAll('\\', '/')
+    return resolveModuleCandidates(base).find((p) => tryReadRel(p))
+  }
+  return null
+}
+
+/** 解析文件 import 中真正以 JSX 形式渲染的组件,找出其中是否有源文件(或独立样式模块)消费 pagePadTop。 */
+function resolveRenderedComponentHasPagePad(fromRel, source) {
+  const importRe = /import\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g
+  for (const m of source.matchAll(importRe)) {
+    const clause = m[1].trim()
+    const spec = m[2]
+    if (/^type\b/.test(clause)) continue
+    const bindings = []
+    const named = clause.match(/\{([\s\S]*?)\}/)
+    if (named) {
+      for (const raw of named[1].split(',')) {
+        const entry = raw.replace(/\/\*[\s\S]*?\*\//g, '').trim()
+        if (!entry || /^type\b/.test(entry)) continue
+        const parts = entry.split(/\s+as\s+/)
+        const imported = parts[0].trim()
+        const local = (parts[1] || parts[0]).trim()
+        if (imported && local) bindings.push({ imported, local })
+      }
+    }
+    const defaultBind = clause.match(/^([A-Za-z_$][\w$]*)\s*(?:,|$)/)
+    if (defaultBind) bindings.push({ imported: 'default', local: defaultBind[1] })
+    for (const b of bindings) {
+      if (!new RegExp(`<\\s*${escapeRegex(b.local)}\\b`).test(source)) continue
+      const resolved = resolveImportFile(fromRel, spec, b.imported)
+      if (!resolved) continue
+      const compSrc = tryReadRel(resolved)
+      if (!compSrc) continue
+      if (/rnSpacingFor\.pagePadTop/.test(compSrc)) return true
+      // 独立样式模块
+      for (const s of compSrc.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
+        if (!/style/i.test(s[1])) continue
+        const ss = resolveLocalStyleModule(resolved, s[1])
+        if (ss && /rnSpacingFor\.pagePadTop/.test(ss)) return true
+      }
+    }
+  }
+  return false
+}
+
+function localStyleSources(rel, source) {
+  const out = []
+  for (const m of source.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
+    if (!/style/i.test(m[1])) continue
+    const mod = resolveLocalStyleModule(rel, m[1])
+    if (mod) out.push(mod)
+  }
+  return out
+}
+
 function runSelfTest() {
   const badTop = '  body: { paddingTop: rnSpacing.xl },\n'
   const badBottom = "  scroll: {\n    paddingBottom: rnSpacing['2xl'],\n  },\n"
@@ -1091,6 +1294,95 @@ const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderIt
         'x.tsx',
       ).length === 0,
     ],
+    // R16-R20(2026-12-19):顶部标题栏下沿到首块容器统一 pagePadTop
+    [
+      'R16 PageFrame 锁死页头高 + pagePadTop 放行',
+      pageHeaderGapLockViolations(
+        'const headerGap = rnSpacingFor.pagePadTop; const lockedTop = effectiveHeaderHeight + headerGap',
+      ).length === 0,
+    ],
+    [
+      'R16 PageFrame 仍用 max(baseTop, headerGap) 判红',
+      pageHeaderGapLockViolations(
+        'const headerGap = rnSpacingFor.pagePadTop; const extraTop = effectiveHeaderHeight + Math.max(0, headerGap - baseTop)',
+      ).length > 0,
+    ],
+    [
+      'R17 NavChrome 统一让位常量契约放行',
+      navChromeOverlayContractViolations(
+        'export const NAV_CHROME_BAR_HEIGHT = HEADER_HEIGHT_PX\nexport const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + rnSpacingFor.pagePadTop',
+      ).length === 0,
+    ],
+    [
+      'R17 NavChrome 回潮 TAB_BAR_GAP_TOP_PX 判红',
+      navChromeOverlayContractViolations(
+        'export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX',
+      ).length > 0,
+    ],
+    [
+      'R17 悬浮屏使用 OVERLAY_HEIGHT 放行',
+      overlayScreenTopGapViolations('paddingTop: NAV_CHROME_OVERLAY_HEIGHT').length === 0,
+    ],
+    [
+      'R17 悬浮屏用 BAR_HEIGHT 且共享屏自消费 pagePadTop 放行',
+      overlayScreenTopGapViolations('paddingTop: NAV_CHROME_BAR_HEIGHT', {
+        sharedHasPagePadTop: true,
+      }).length === 0,
+    ],
+    [
+      'R17 悬浮屏用 BAR_HEIGHT 但共享屏未消费 pagePadTop 判红',
+      overlayScreenTopGapViolations('paddingTop: NAV_CHROME_BAR_HEIGHT', {
+        sharedHasPagePadTop: false,
+      }).length > 0,
+    ],
+    [
+      'R17 悬浮屏不用统一常量判红',
+      overlayScreenTopGapViolations('paddingTop: 62').length > 0,
+    ],
+    [
+      'R18 进流屏自身消费 pagePadTop 放行',
+      navFlowScreenTopGapViolations('paddingTop: rnSpacingFor.pagePadTop').length === 0,
+    ],
+    [
+      'R18 进流屏壳子依赖共享屏 pagePadTop 放行',
+      navFlowScreenTopGapViolations('</NavChrome><ScrollView />', {
+        sharedHasPagePadTop: true,
+      }).length === 0,
+    ],
+    [
+      'R18 进流屏无人消费 pagePadTop 判红',
+      navFlowScreenTopGapViolations('</NavChrome><ScrollView />', {
+        sharedHasPagePadTop: false,
+      }).length > 0,
+    ],
+    [
+      'R18 NavChrome 后首容器 className pt-3 硬编码判红',
+      navFlowScreenTopGapViolations(
+        'paddingTop: rnSpacingFor.pagePadTop\n</NavChrome>\n<View className="pb-3 pt-3">',
+      ).length > 0,
+    ],
+    [
+      'R19 嵌入式 PageShell 有子组件消费 pagePadTop 放行',
+      embeddedPageShellTopGapViolations('<PageShell embedded><View /></PageShell>', {
+        childHasPagePadTop: true,
+      }).length === 0,
+    ],
+    [
+      'R19 嵌入式 PageShell 无人消费 pagePadTop 判红',
+      embeddedPageShellTopGapViolations('<PageShell embedded><View /></PageShell>', {
+        childHasPagePadTop: false,
+      }).length > 0,
+    ],
+    [
+      'R20 自带页头共享屏独立样式含 pagePadTop 放行',
+      customHeaderScreenTopGapViolations('<BackChevron />', {
+        sideSources: ['listContent: { paddingTop: rnSpacingFor.pagePadTop }'],
+      }).length === 0,
+    ],
+    [
+      'R20 自带页头共享屏及样式都未消费 pagePadTop 判红',
+      customHeaderScreenTopGapViolations('<BackChevron />', { sideSources: [] }).length > 0,
+    ],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(
@@ -1121,6 +1413,17 @@ if (!/rnSpacingFor\.pagePadX/.test(frame)) {
 if (/const\s+headerGap\s*=\s*rnSpacing\./.test(frame)) {
   errors.push('R1 PageFrame 的 headerGap 回潮成硬编码档位(必须 rnSpacingFor.pagePadTop)')
 }
+
+/* R16 PageFrame 页头下沿统一呼吸锁死 */
+for (const msg of pageHeaderGapLockViolations(frame)) errors.push(`R16 ${msg}`)
+
+/* R17 NavChrome 悬浮顶栏让位常量契约 */
+const navChromeSrc = readFace('apps/mobile-rn/src/components/NavChrome.tsx')
+if (navChromeSrc === null) {
+  console.error('⚠️  未判定:读不到 apps/mobile-rn/src/components/NavChrome.tsx')
+  process.exit(2)
+}
+for (const msg of navChromeOverlayContractViolations(navChromeSrc)) errors.push(`R17 ${msg}`)
 
 /* R2 三个页面级角色必须有消费(索引面走 git grep --cached 一次调用;工作树面走 walk) */
 function countRoleConsumers(role) {
@@ -1309,6 +1612,75 @@ if (r8Count > R3_LIMIT) errors.push(`R8 共 ${r8Count} 处违规(仅列前 ${R3_
 if (r9Count > R3_LIMIT) errors.push(`R9 共 ${r9Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r10Count > R3_LIMIT) errors.push(`R10 共 ${r10Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r11Count > R3_LIMIT) errors.push(`R11 共 ${r11Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+
+/* R17-R20(2026-12-19):顶部标题栏下沿到首块容器间距全页统一 pagePadTop */
+let r17Count = 0
+let r18Count = 0
+let r19Count = 0
+let r20Count = 0
+let rTopUnread = 0
+const mobileScreenFiles = listFace(
+  ['apps/mobile-rn/src/screens'],
+  (p) => /Screen\.tsx$/.test(p) && !/\.test\./.test(p),
+)
+const featureScreenFiles = listFace(
+  ['packages/app/src/features'],
+  (p) => /Screen\.tsx$/.test(p) && !/\.test\./.test(p),
+)
+if (STAGED) ensureStaged([...mobileScreenFiles, ...featureScreenFiles])
+for (const rel of mobileScreenFiles) {
+  const src = readFace(rel)
+  if (!src) {
+    rTopUnread++
+    continue
+  }
+  const sharedHas = resolveRenderedComponentHasPagePad(rel, src)
+  if (/<NavChrome\b[^>]*\boverlay\b/.test(src)) {
+    for (const msg of overlayScreenTopGapViolations(src, { sharedHasPagePadTop: sharedHas })) {
+      r17Count++
+      if (r17Count <= R3_LIMIT) errors.push(`R17 ${rel} ${msg}`)
+    }
+  } else if (/<NavChrome\b/.test(src)) {
+    for (const msg of navFlowScreenTopGapViolations(src, { sharedHasPagePadTop: sharedHas })) {
+      r18Count++
+      if (r18Count <= R3_LIMIT) errors.push(`R18 ${rel} ${msg}`)
+    }
+  }
+  if (/<(?:PageShell|PageFrame)\b[^>]*\bembedded\b/.test(src)) {
+    const childHas = /rnSpacingFor\.pagePadTop/.test(src) || sharedHas
+    for (const msg of embeddedPageShellTopGapViolations(src, { childHasPagePadTop: childHas })) {
+      r19Count++
+      if (r19Count <= R3_LIMIT) errors.push(`R19 ${rel} ${msg}`)
+    }
+  }
+}
+for (const rel of featureScreenFiles) {
+  const src = readFace(rel)
+  if (!src) {
+    rTopUnread++
+    continue
+  }
+  if (/<(?:PageShell|PageFrame)\b[^>]*\bembedded\b/.test(src)) {
+    const childHas = /rnSpacingFor\.pagePadTop/.test(src) || resolveRenderedComponentHasPagePad(rel, src)
+    for (const msg of embeddedPageShellTopGapViolations(src, { childHasPagePadTop: childHas })) {
+      r19Count++
+      if (r19Count <= R3_LIMIT) errors.push(`R19 ${rel} ${msg}`)
+    }
+  }
+  const sideSources = localStyleSources(rel, src)
+  for (const msg of customHeaderScreenTopGapViolations(src, { sideSources })) {
+    r20Count++
+    if (r20Count <= R3_LIMIT) errors.push(`R20 ${rel} ${msg}`)
+  }
+}
+if (r17Count > R3_LIMIT) errors.push(`R17 共 ${r17Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r18Count > R3_LIMIT) errors.push(`R18 共 ${r18Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r19Count > R3_LIMIT) errors.push(`R19 共 ${r19Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r20Count > R3_LIMIT) errors.push(`R20 共 ${r20Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (rTopUnread > 0) {
+  console.error(`⚠️  未判定:R17-R20 有 ${rTopUnread} 个 Screen 文件读不到正文(禁止按 0 违规记绿)`)
+  process.exit(2)
+}
 
 /* R12/R14/R15(第十四、十五轮):RN 三包全量间距属性/局部常量/className 任意值 token 判据 + 列表分隔器/卡片间距角色判据 */
 const rnFaceFiles = listRnFaceFiles()

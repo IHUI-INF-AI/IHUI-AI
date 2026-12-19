@@ -305,6 +305,7 @@ import {
   ICON_SIZES,
   rnGeometry,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -4052,6 +4053,9 @@ export function ChatScreen() {
           }
         />
       </NavChrome>
+
+      {/* 标题栏下沿到首块容器统一 pagePadTop(2026-12-19 全页统一顶部呼吸) */}
+      <View style={{ height: rnSpacingFor.pagePadTop }} />
 
       {/* 上下文占用归因面板(共享引擎,G-403/G-225 最后一格):此前本屏只有 onUsage 帧里的
           totalTokens 落进消息 meta,缓存两维接了却无人渲染 —— web 有 ring、小程序有归因条,

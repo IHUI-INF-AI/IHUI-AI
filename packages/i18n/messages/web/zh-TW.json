@@ -434,7 +434,19 @@
     "permissionAllow": "允許",
     "permissionBlock": "阻止",
     "permissionsLoading": "正在讀取網站權限…",
-    "permissionsTip": "預設阻止攝影機、麥克風、位置、通知與剪貼簿讀取。允許後頁面重新要求即可生效；只對目前網站生效。"
+    "permissionsTip": "預設阻止相機、麥克風、位置、通知、剪貼簿、檔案讀寫及其他權限。允許後頁面重新要求即可生效；設定依網站記住，重新啟動後仍保留。",
+        "findMatchCase": "區分大小寫",
+        "downloadPaused": "已暫停",
+        "downloadPause": "暫停下載",
+        "downloadResume": "繼續下載",
+        "downloadCancel": "取消下載",
+        "clearDownloads": "清空紀錄",
+        "rememberedSites": "已記住的網站",
+        "permissionsNoSites": "還沒有記住任何網站權限",
+        "clearSitePermissions": "重設此網站",
+        "clearAllPermissions": "全部重設",
+        "permissionCleared": "已重設網站權限",
+        "allSites": "全部網站"
   },
   "a11y": {
     "previewLoadFailed": "預覽載入失敗。",
@@ -21130,6 +21142,7 @@
     "earnings": "收益",
     "wallet": "錢包",
     "playground": "線上測試",
+    "developerRelaySubscriptions": "中繼訂閱",
     "dashboard": "儀表盤",
     "users": "使用者",
     "projects": "專案",
@@ -34429,6 +34442,13 @@
     "outcomeNeedsConfirmation": "上一輪有副作用，需要確認後才能繼續。",
     "outcomeResumeFailed": "繼續失敗了，稍後再試。",
     "outcomeDefault": "操作已經生效。",
+    "errorPauseUnsupported": "團隊協作、分段遞迴這類任務沒有可暫停的中間點，可以給它補一句話調方向，或者停止後重新派。",
+    "errorAlreadyTerminal": "這條任務已經結束了，不用再控制它。",
+    "errorNotPaused": "它現在不是暫停狀態，所以沒法繼續。",
+    "errorNotFound": "找不到這條任務，檢查一下任務編號對不對。",
+    "errorSessionMissing": "這條任務沒有關聯到正在跑的會話，可能已經結束了。",
+    "errorIdRequired": "先填上任務編號。",
+    "errorMessageRequired": "先寫一句話再發出去。",
     "defaultMasterName": "總管"
   },
   "masterOrg": {
@@ -34610,7 +34630,17 @@
     "blockedHint": "等你確認，去主視窗處理",
     "loading": "讀取中…",
     "noDetails": "還沒有執行明細",
-    "stepFallback": "執行"
+    "stepFallback": "執行",
+
+    "talk": "補一句話",
+
+    "talkPlaceholder": "補一句話，比如：先別改樣式，把接口接上",
+
+    "talkSend": "發出去",
+
+    "noticeTalk": "話已經帶到了，下一輪它會看到",
+
+    "pauseUnsupportedHint": "這類任務不能暫停，可補一句話調方向"
   },
   "masterComposerExtra": {
     "filesMore": " 等 {count} 個檔案",
@@ -37271,5 +37301,25 @@
     "contentHash": "內容雜湊 {hash}… · {bytes} B",
     "noMatchingAudit": "沒有符合的稽核事件。",
     "noServerEvents": "還沒有伺服器端事件；下一次發布／回滾會寫入。"
+  },
+  "createdAgentsTransfer": {
+    "exportAll": "匯出",
+    "exportSelected": "匯出所選（{count}）",
+    "exportHint": "匯出為 JSON 檔案，可在其他裝置或帳號匯入",
+    "exportDisabledHint": "沒有可匯出的自建智慧體",
+    "exported": "已匯出 {count} 個智慧體",
+    "exportFailed": "匯出失敗",
+    "exportEmpty": "沒有取得可匯出的智慧體設定",
+    "import": "匯入",
+    "importing": "匯入中…",
+    "importHint": "選擇一份智慧體 JSON 包，逐條新建到目前帳號名下",
+    "importedAll": "已匯入 {count} 個智慧體",
+    "importedPartial": "已匯入 {succeeded} 個，{failed} 個失敗",
+    "importFailed": "匯入失敗",
+    "itemFailed": "匯入失敗",
+    "errFormat": "檔案不是有效的智慧體包",
+    "errVersion": "智慧體包版本不受支援",
+    "errEmpty": "智慧體包裡沒有智慧體",
+    "errAgent": "智慧體包裡有條目的欄位不合法"
   }
 }

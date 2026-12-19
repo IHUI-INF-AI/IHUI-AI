@@ -35,7 +35,7 @@ export const PALETTE_TOKEN_MAP = Object.freeze({
   muted: '--color-text-tertiary',
   primary: '--color-primary',
   primaryInk: '--color-primary-foreground',
-  btnStroke: '--color-border-medium',
+  btnStroke: '--color-line-container',
   accent: '--color-brand-accent',
   accentInk: '--color-brand-accent-foreground',
   gradFrom: '--color-brand-accent-grad-from',

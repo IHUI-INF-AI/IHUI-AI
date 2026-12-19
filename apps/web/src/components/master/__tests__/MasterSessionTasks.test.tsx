@@ -14,8 +14,20 @@ vi.mock('next-intl', async () => {
     }
     return typeof node === 'string' ? node : key
   }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  // 真实的 next-intl 对同一命名空间返回稳定引用的翻译函数；mock 若每次渲染都新建函数，
+  // 会把 useSessionTasks 里依赖 [sessionId, load] 的轮询 effect 每渲染重跑一次 → 取数→setState→
+  // 再渲染→再取数…死循环，vitest worker 几分钟内把堆撑爆（2026-12-19 实测 OOM 的真凶）。
+  const cache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  const withNs = (ns: string) => {
+    const hit = cache.get(ns)
+    if (hit) return hit
+    const translate = (key: string, values?: Record<string, unknown>) =>
+      lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) =>
+        values && k in values ? String(values[k]) : m,
+      )
+    cache.set(ns, translate)
+    return translate
+  }
   return {
     useTranslations: (ns = '') => withNs(ns),
     useLocale: () => 'zh-CN',
@@ -116,6 +128,51 @@ describe('MasterSessionTasks', () => {
 
     await waitFor(() => expect(screen.getByText(/已发出暂停请求/)).toBeTruthy())
     expect(posts[0]).toBe('/api/master/runs/run-1/pause')
+  })
+
+  it('成功的条目可以在会话任务坞里直接补一句话（2026-12-19）', async () => {
+    const posts: Array<{ url: string; body?: string }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          posts.push({ url, body: init.body as string })
+          return Promise.resolve(jsonResponse({ outcome: 'steered' }))
+        }
+        return Promise.resolve(jsonResponse({ items: [run({ status: 'running' })] }))
+      }),
+    )
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(screen.getByText('1 个任务')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    fireEvent.click(screen.getByRole('button', { name: '补一句话' }))
+    fireEvent.change(screen.getByLabelText('补一句话，比如：先别改样式，把接口接上'), {
+      target: { value: '先别动样式，把接口接上' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '发出去' }))
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0]?.url).toBe('/api/master/runs/run-1/talk')
+    expect(JSON.parse(posts[0]?.body ?? '{}')).toEqual({ message: '先别动样式，把接口接上' })
+    await waitFor(() => expect(screen.getByText(/话已经带到了/)).toBeTruthy())
+  })
+
+  it('团队协作类任务没有暂停键，只留补一句话并说明原因（2026-12-19）', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(jsonResponse({ items: [run({ status: 'running', mode: 'team' })] })),
+      ),
+    )
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(screen.getByText('1 个任务')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+
+    expect(screen.queryByRole('button', { name: '暂停' })).toBeNull()
+    expect(screen.getByText('这类任务不能暂停，可补一句话调方向')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '补一句话' })).toBeTruthy()
   })
 
   it('取不到任务时不渲染，不拿空数组冒充「没有任务」', async () => {

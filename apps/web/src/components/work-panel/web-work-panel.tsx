@@ -24,10 +24,14 @@ import {
   FolderOpen,
   FileText,
   ExternalLink,
+  Pause,
+  Play,
+  Trash2,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
 import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMounted } from '@/hooks/use-mounted'
 import { Empty } from '@/components/common/Empty'
 import { useWebViewFrameLabels } from '@/hooks/use-web-view-frame-labels'
@@ -62,6 +66,8 @@ import {
   onDockedBrowserPoppedOut,
   onDockedBrowserTabs,
   getDockedBrowserDownloads,
+  clearDockedBrowserDownloads,
+  controlDockedBrowserDownload,
   onDockedBrowserDownloads,
   onDockedBrowserPermission,
   openDockedBrowserDownload,
@@ -69,6 +75,7 @@ import {
   dockedBrowserPrint,
   getDockedBrowserPermissions,
   setDockedBrowserPermission,
+  clearDockedBrowserPermissions,
   dockedBrowserReorderTabs,
   setDockedBrowserPageVisible,
   isTauri,
@@ -133,6 +140,15 @@ function dockTabLabel(t: { title?: string; url: string }): string {
 }
 
 const DOCK_SESSION_KEY = 'ihui.dock.session.v1'
+const PERMISSION_KINDS = [
+  'camera',
+  'microphone',
+  'geolocation',
+  'notifications',
+  'clipboard',
+  'files',
+  'other',
+] as const
 const PERMISSION_LABELS: Record<string, string> = {
   camera: '摄像头',
   microphone: '麦克风',
@@ -193,22 +209,23 @@ const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
   }, [isDockedMode, isReadOnlyPip, runDockAction])
   return (
     <form
-      className="flex flex-1 items-center"
+      className="flex min-w-0 flex-1 items-center"
       onSubmit={(e) => {
         e.preventDefault()
         handleSubmit()
       }}
     >
-      <div className="flex w-full items-center gap-1.5 rounded-md bg-background px-2 py-1">
+      <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
         {isSecure === false ? null : isSecure ? (
           <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
         ) : null}
         <Input
+          data-ihui-address-input=""
           type="text"
           value={addressInput}
           onChange={onChange}
           placeholder={placeholder}
-          className="font-[weight:inherit] h-5 border-0 bg-transparent px-0 text-label shadow-none outline-none"
+          className="font-[weight:inherit] h-5 min-w-0 flex-1 border-0 bg-transparent px-0 text-label shadow-none outline-none"
         />
         {isLoading && <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />}
       </div>
@@ -219,6 +236,29 @@ const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
 export function WebWorkPanel() {
   const mounted = useMounted()
   const tw = useTranslations('workPanel')
+  const twRef = React.useRef(tw)
+  twRef.current = tw
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  const permissionLabel = React.useCallback((kind: string) => {
+    switch (kind) {
+      case 'camera':
+        return twRef.current('permissionName.camera')
+      case 'microphone':
+        return twRef.current('permissionName.microphone')
+      case 'geolocation':
+        return twRef.current('permissionName.geolocation')
+      case 'notifications':
+        return twRef.current('permissionName.notifications')
+      case 'clipboard':
+        return twRef.current('permissionName.clipboard')
+      case 'files':
+        return twRef.current('permissionName.files')
+      case 'other':
+        return twRef.current('permissionName.other')
+      default:
+        return PERMISSION_LABELS[kind] || kind
+    }
+  }, [])
   // 桌面端判据(IPC 异步注入 ⇒ 必须用就绪钩子,否则首帧误判成 web 端)
   const desktop = useTauriIpcReady()
   // 不注入 labels 时 @ihui/ui-react 回退 DEFAULT_LABELS(简体)⇒ 英/日/韩界面整条内置浏览器
@@ -250,6 +290,7 @@ export function WebWorkPanel() {
       picking: tw('picking'),
       devtools: tw('devtools'),
       popout: tw('popout'),
+      findInPage: tw('findAria'),
     }),
     [tw],
   )
@@ -446,6 +487,12 @@ export function WebWorkPanel() {
     else reload()
   }, [isDockedMode, isReadOnlyPip, reload, runDockAction])
 
+  const focusAddressBar = React.useCallback(() => {
+    const input = panelRef.current?.querySelector<HTMLInputElement>('[data-ihui-address-input]')
+    input?.focus()
+    input?.select()
+  }, [])
+
   // 元素点选(2026-10-24):独立窗口有的能力,停靠档不能少 —— 复用同一份 PICK_JS,
   // Rust 端把它 eval 进停靠 webview,点选结果仍走 embedded-browser://element-picked
   // (下面已有的监听会汇入文本引用)。点完自动退出点选态。
@@ -454,8 +501,12 @@ export function WebWorkPanel() {
     if (!isDockedMode) return
     const next = !picking
     setPicking(next)
-    void runDockAction(() => dockedBrowserPick(next))
-  }, [isDockedMode, picking, runDockAction])
+    void dockedBrowserPick(next).then((err) => {
+      if (!err) return
+      setPicking(!next)
+      toast.error(`元素选择启动失败：${err}`)
+    })
+  }, [isDockedMode, picking])
   // 换页/切 Tab 后点选态要归零(原生脚本在页面导航后本就失效)
   // 2026-12-17 对标 Chrome：依赖从 addressInput 换成 url —— 地址栏敲字不再触发本 effect，
   // 页面真的换地址/切 Tab 时才收起点选。
@@ -578,18 +629,13 @@ export function WebWorkPanel() {
   const handleDockTabNew = React.useCallback(() => {
     void runDockAction(() => dockedBrowserNewTab())
   }, [runDockAction])
-  const handleDockTabNewWithUrl = React.useCallback(
-    (url: string) => {
-      void runDockAction(() => dockedBrowserNewTab(url))
-    },
-    [runDockAction],
-  )
 
   // 真实浏览器能力（2026-12-11）：页内查找、用户缩放、标签快捷键。
   // 停靠页是 OS 级子 webview，父文档拿不到它的 DOM，查找/缩放必须走原生命令；
   // 普通 iframe 档只提示，不假装能查（跨源沙箱内本来就无法访问）。
   const [findOpen, setFindOpen] = React.useState(false)
   const [findText, setFindText] = React.useState('')
+  const [findMatchCase, setFindMatchCase] = React.useState(false)
   const [findResult, setFindResult] = React.useState<{ count: number; index: number }>({
     count: 0,
     index: 0,
@@ -598,7 +644,7 @@ export function WebWorkPanel() {
   const findInputRef = React.useRef<HTMLInputElement>(null)
   const openFind = React.useCallback(() => {
     if (!isDockedMode) {
-      toast.info('页内查找仅支持桌面端停靠浏览器')
+      toast.info(twRef.current('findDockedOnly'))
       return
     }
     setFindOpen(true)
@@ -608,29 +654,39 @@ export function WebWorkPanel() {
     })
   }, [isDockedMode])
   const runFind = React.useCallback(
-    (backwards = false) => {
+    (backwards = false, matchCase = findMatchCase) => {
       if (!isDockedMode) return
       const needle = findText.trim()
       if (!needle) {
         setFindResult({ count: 0, index: 0 })
         return
       }
-      void dockedBrowserFind(needle, !backwards, false).then((r) => {
+      void dockedBrowserFind(needle, !backwards, matchCase).then((r) => {
         if (r) setFindResult({ count: r.count || 0, index: r.index || 0 })
       })
     },
-    [findText, isDockedMode],
+    [findMatchCase, findText, isDockedMode],
   )
+  const toggleFindMatchCase = React.useCallback(() => {
+    const next = !findMatchCase
+    setFindMatchCase(next)
+    if (findText.trim()) {
+      void dockedBrowserFind(findText.trim(), true, next).then((r) => {
+        if (r) setFindResult({ count: r.count || 0, index: r.index || 0 })
+      })
+    }
+  }, [findMatchCase, findText])
   const closeFind = React.useCallback(() => {
     setFindOpen(false)
     setFindResult({ count: 0, index: 0 })
-    if (isDockedMode) void dockedBrowserFind('', true, false)
-  }, [isDockedMode])
+    if (isDockedMode) void dockedBrowserFind('', true, findMatchCase)
+  }, [findMatchCase, isDockedMode])
   const applyZoom = React.useCallback(async (action: 'in' | 'out' | 'reset') => {
     const factor = await dockedBrowserZoom(action)
     if (factor !== null && factor !== undefined) {
-      setZoomPct(Math.round(factor * 100))
-      toast.success(`页面缩放 ${Math.round(factor * 100)}%`)
+      const percent = Math.round(factor * 100)
+      setZoomPct(percent)
+      toast.success(twRef.current('zoomed', { percent }))
     }
   }, [])
   React.useEffect(() => {
@@ -718,9 +774,13 @@ export function WebWorkPanel() {
       const key = `${p.origin}|${p.kind}`
       if (lastPermissionHintRef.current === key) return
       lastPermissionHintRef.current = key
-      const label = PERMISSION_LABELS[p.kind] || p.kind
-      setPermissionHint(`${p.origin} 请求${label}，已按默认策略阻止`)
-      toast.warning(`${p.origin} 请求${label}，已阻止；可在地址栏盾牌里放行`)
+      const label = permissionLabel(p.kind)
+      setPermissionHint(
+        twRef.current('permissionDefaultBlocked', { origin: p.origin, permission: label }),
+      )
+      toast.warning(
+        twRef.current('permissionBlockedToast', { origin: p.origin, permission: label }),
+      )
     }).then((un) => {
       if (alive) off = un
       else un()
@@ -729,7 +789,7 @@ export function WebWorkPanel() {
       alive = false
       off?.()
     }
-  }, [isDockedMode])
+  }, [isDockedMode, permissionLabel])
 
   React.useEffect(() => {
     if (!isDockedMode) return
@@ -753,6 +813,79 @@ export function WebWorkPanel() {
     })
   }, [])
   const downloadingCount = downloads.filter((d) => d.state === 'progress').length
+
+  const downloadCountLabel = tw('downloadsInProgressShort', { count: downloadingCount })
+  const hasFinishedDownloads = downloads.some((d) => d.state !== 'progress')
+
+  const controlDownload = React.useCallback(
+    async (id: string, action: 'pause' | 'resume' | 'cancel') => {
+      const err = await controlDockedBrowserDownload(id, action)
+      if (err) {
+        toast.error(err)
+        return
+      }
+      const list = await getDockedBrowserDownloads()
+      setDownloads(list)
+    },
+    [],
+  )
+  const handleClearDownloads = React.useCallback(async () => {
+    const err = await clearDockedBrowserDownloads()
+    if (err) {
+      toast.error(err)
+      return
+    }
+    const list = await getDockedBrowserDownloads()
+    setDownloads(list)
+  }, [])
+  const handleSetPermission = React.useCallback(
+    async (origin: string, kind: string, allowed: boolean) => {
+      const err = await setDockedBrowserPermission(origin, kind, allowed)
+      if (err) {
+        toast.error(err)
+        return
+      }
+      const data = await getDockedBrowserPermissions()
+      if (data) setPermissionData(data)
+    },
+    [],
+  )
+  const handleClearPermissions = React.useCallback(async (origin?: string) => {
+    const err = await clearDockedBrowserPermissions(origin)
+    if (err) {
+      toast.error(err)
+      return
+    }
+    const data = await getDockedBrowserPermissions()
+    if (data) setPermissionData(data)
+    toast.success(twRef.current('permissionCleared'))
+  }, [])
+
+  const renderPermissionRows = (origin: string, perms: Record<string, boolean>) => (
+    <div className="space-y-1">
+      {PERMISSION_KINDS.map((kind) => {
+        const allowed = !!perms[kind]
+        return (
+          <div
+            key={kind}
+            className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-muted/50"
+          >
+            <span className="text-label text-foreground">{permissionLabel(kind)}</span>
+            <Button
+              type="button"
+              size="2xs"
+              variant={allowed ? 'default' : 'tertiary'}
+              aria-pressed={allowed}
+              onClick={() => void handleSetPermission(origin, kind, !allowed)}
+              className="min-w-16"
+            >
+              {allowed ? tw('permissionAllow') : tw('permissionBlock')}
+            </Button>
+          </div>
+        )
+      })}
+    </div>
+  )
 
   const cycleDockTab = React.useCallback(
     (direction: 1 | -1) => {
@@ -806,6 +939,21 @@ export function WebWorkPanel() {
             case 'find':
               openFind()
               break
+            case 'focus-address':
+              focusAddressBar()
+              break
+            case 'reload':
+              handleReload()
+              break
+            case 'back':
+              handleBack()
+              break
+            case 'forward':
+              handleForward()
+              break
+            case 'devtools':
+              if (isDockedMode) void runDockAction(dockedBrowserDevtools)
+              break
             case 'zoom-in':
               void applyZoom('in')
               break
@@ -850,35 +998,20 @@ export function WebWorkPanel() {
     applyZoom,
     cycleDockTab,
     desktop,
+    focusAddressBar,
+    handleBack,
     handleCloseTabShortcut,
+    handleForward,
     handleNewTabShortcut,
     handleReopenTabShortcut,
+    handleReload,
+    isDockedMode,
     openFind,
+    runDockAction,
   ])
 
-  // 页面里的 target=_blank / window.open：Rust 拦截后发到这里，开成内部标签，
-  // 不再弹出一个不可控的独立 WebView 窗（这可是登录/OAuth 跳转最常见的入口）。
-  React.useEffect(() => {
-    if (!desktop) return
-    let alive = true
-    let off: (() => void) | undefined
-    void import('@tauri-apps/api/event')
-      .then(({ listen }) =>
-        listen<{ url?: string }>('embedded-browser://dock-new-window', (event) => {
-          const target = event.payload?.url
-          if (alive && target) handleDockTabNewWithUrl(target)
-        }),
-      )
-      .then((unlisten) => {
-        if (alive) off = unlisten
-        else unlisten()
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-      off?.()
-    }
-  }, [desktop, handleDockTabNewWithUrl])
+  // 页面里的 target=_blank / window.open 已由 Rust 侧 on_navigation / NewWindowRequested
+  // 直接开成内部标签并绑定 opener，不再经过前端事件（旧的 dock-new-window 监听已清理）。
   // 2026-12-17 规则:独立窗只能由用户主动点「弹出窗口」打开;
   // 程序自动打开(打开方式/账号后台/SSO/签到)一律走工作区标签。
   const handlePopout = React.useCallback(() => {
@@ -894,9 +1027,9 @@ export function WebWorkPanel() {
     if (panelLayout === 'full') return 'fixed inset-0 z-[1000] rounded-none bg-shell-panel'
     if (panelLayout === 'float')
       return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72vw)] rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg'
-    // 2026-12-12 立：停靠页四周统一留 8px 呼吸位（与窗口/AI 面板同一条 0.5rem 间距）。
-    // 外层用浅灰承托色，白色页面与白色 App 背景之间才有可见边界；页面仍铺满内层卡片。
-    return 'absolute inset-0 z-[1000] rounded-xl bg-neutral-200/60 p-2'
+    // 停靠档与全屏/悬浮统一用主题实底,不再套一层半透明灰承托容器
+    // (旧写法 bg-neutral-200/60 p-2 会让整个面板透出底层内容并蒙灰)。
+    return 'absolute inset-0 z-[1000] rounded-xl bg-shell-panel'
   }, [panelLayout])
 
   // 2026-08-01 架构改动:删除 maxAvailableWidth / effectiveWidth / handleResize / 空间不足自动关闭逻辑
@@ -1164,90 +1297,97 @@ export function WebWorkPanel() {
   // 停靠档的原生标签条(单独一排,经 WorkPanel 的 topSlot 渲染在工具条之上):
   // 内置 tab 行此时置空(tabs 传 []),所以整个面板只有这一排标签 —— 2026-12-03 用户「不能两排」。
   const dockTabStrip = isDockedMode ? (
-    <div
-      data-ihui-dock-strip
-      className="flex shrink-0 items-center gap-1 overflow-x-auto bg-muted/30 px-1.5 py-1"
-    >
-      {dockTabs.map((t) => (
-        <div
-          key={t.id}
-          draggable
-          onDragStart={(e) => {
-            setDragTabId(t.id)
-            e.dataTransfer.effectAllowed = 'move'
-            e.dataTransfer.setData('text/plain', String(t.id))
-          }}
-          onDragOver={(e) => {
-            if (dragTabId !== null && dragTabId !== undefined && dragTabId !== t.id) {
+    <div data-ihui-dock-strip className="flex shrink-0 items-center gap-2 bg-muted/30 px-2 py-1">
+      <div className="hover-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+        {dockTabs.map((t) => (
+          <div
+            key={t.id}
+            draggable
+            onDragStart={(e) => {
+              setDragTabId(t.id)
+              e.dataTransfer.effectAllowed = 'move'
+              e.dataTransfer.setData('text/plain', String(t.id))
+            }}
+            onDragOver={(e) => {
+              if (dragTabId !== null && dragTabId !== undefined && dragTabId !== t.id) {
+                e.preventDefault()
+                e.dataTransfer.dropEffect = 'move'
+              }
+            }}
+            onDrop={(e) => {
               e.preventDefault()
-              e.dataTransfer.dropEffect = 'move'
-            }
-          }}
-          onDrop={(e) => {
-            e.preventDefault()
-            const from = dragTabId ?? Number(e.dataTransfer.getData('text/plain'))
-            setDragTabId(null)
-            if (!from || from === t.id) return
-            const ids = dockTabs.map((x) => x.id).filter((id) => id !== from)
-            const at = ids.indexOf(t.id)
-            if (at < 0) return
-            ids.splice(at, 0, from)
-            const byId = new Map(dockTabs.map((x) => [x.id, x]))
-            setDockTabs(ids.map((id) => byId.get(id)).filter(Boolean) as DockedBrowserTab[])
-            void runDockAction(() => dockedBrowserReorderTabs(ids))
-          }}
-          onDragEnd={() => setDragTabId(null)}
-          onAuxClick={(e) => {
-            // 中键关闭标签：真实浏览器的基础操作，避免只能精准点小叉。
-            if (e.button !== 1) return
-            e.preventDefault()
-            e.stopPropagation()
-            handleDockTabClose(t.id)
-          }}
-          className={
-            t.active
-              ? 'font-[weight:inherit] flex min-w-0 max-w-[180px] cursor-grab items-center gap-1 rounded-md bg-background px-2 py-1 text-label text-foreground shadow-elevation-sm active:cursor-grabbing'
-              : 'font-[weight:inherit] flex min-w-0 max-w-[180px] cursor-grab items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-background/60 active:cursor-grabbing'
-          }
-        >
-          <Tooltip content={t.title || t.url}>
+              const from = dragTabId ?? Number(e.dataTransfer.getData('text/plain'))
+              setDragTabId(null)
+              if (!from || from === t.id) return
+              const ids = dockTabs.map((x) => x.id).filter((id) => id !== from)
+              const at = ids.indexOf(t.id)
+              if (at < 0) return
+              ids.splice(at, 0, from)
+              const byId = new Map(dockTabs.map((x) => [x.id, x]))
+              setDockTabs(ids.map((id) => byId.get(id)).filter(Boolean) as DockedBrowserTab[])
+              void runDockAction(() => dockedBrowserReorderTabs(ids))
+            }}
+            onDragEnd={() => setDragTabId(null)}
+            onAuxClick={(e) => {
+              // 中键关闭标签：真实浏览器的基础操作，避免只能精准点小叉。
+              if (e.button !== 1) return
+              e.preventDefault()
+              e.stopPropagation()
+              handleDockTabClose(t.id)
+            }}
+            className={cn(
+              'group font-[weight:inherit] flex h-7 min-w-0 max-w-[200px] cursor-grab items-center gap-1 rounded-md pl-2.5 pr-1 text-label active:cursor-grabbing',
+              t.active
+                ? 'bg-background text-foreground shadow-elevation-sm'
+                : 'text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground',
+            )}
+          >
+            <Tooltip content={t.title || t.url}>
+              <TapTarget
+                type="button"
+                onClick={() => handleDockTabSelect(t.id)}
+                className="min-w-0 flex-1 truncate text-left"
+              >
+                {dockTabLabel(t)}
+              </TapTarget>
+            </Tooltip>
             <TapTarget
               type="button"
-              onClick={() => handleDockTabSelect(t.id)}
-              className="min-w-0 flex-1 truncate text-left"
+              aria-label={workPanelLabels.closeTab}
+              onClick={() => handleDockTabClose(t.id)}
+              className={cn(
+                'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded hover:bg-muted',
+                !t.active && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+              )}
             >
-              {dockTabLabel(t)}
+              <X className="h-3 w-3" />
             </TapTarget>
-          </Tooltip>
-          <TapTarget
-            type="button"
-            aria-label={workPanelLabels.closeTab}
-            onClick={() => handleDockTabClose(t.id)}
-            className="shrink-0 rounded p-0.5 hover:bg-muted"
-          >
-            <X className="h-3 w-3" />
-          </TapTarget>
-        </div>
-      ))}
-      <TapTarget
-        type="button"
-        aria-label={workPanelLabels.newTab}
-        onClick={handleDockTabNew}
-        className="shrink-0 rounded p-1 text-muted-foreground hover:bg-background/60"
-      >
-        <Plus className="h-3.5 w-3.5" />
-      </TapTarget>
-      <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
-        <Tooltip content="站点权限">
+          </div>
+        ))}
+        <Tooltip content={workPanelLabels.newTab}>
           <Button
-            size="icon-3xs"
-            aria-label="站点权限"
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={workPanelLabels.newTab}
+            onClick={handleDockTabNew}
+          >
+            <Plus />
+          </Button>
+        </Tooltip>
+      </div>
+      <div className="flex shrink-0 items-center gap-0.5 pl-1">
+        <Tooltip content={tw('sitePermissions')}>
+          <Button
+            type="button"
+            size="icon-2xs"
+            aria-label={tw('sitePermissions')}
             onClick={openPermissions}
-            className={
-              permissionHint
-                ? 'relative bg-amber-500/15 text-amber-600 hover:bg-amber-500/25'
-                : 'text-muted-foreground hover:bg-background/60'
-            }
+            className={cn(
+              'relative',
+              permissionHint &&
+                'bg-amber-500/15 text-amber-600 hover:bg-amber-500/25 hover:text-amber-600',
+            )}
             variant="icon-muted"
           >
             <ShieldCheck />
@@ -1256,100 +1396,113 @@ export function WebWorkPanel() {
             ) : null}
           </Button>
         </Tooltip>
-        <Tooltip content={downloadingCount ? `${downloadingCount} 个下载进行中` : '下载'}>
-          <TapTarget
+        <Tooltip
+          content={
+            downloadingCount
+              ? tw('downloadsInProgress', { count: downloadingCount })
+              : tw('download')
+          }
+        >
+          <Button
             type="button"
-            aria-label="下载"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={tw('download')}
             onClick={openDownloads}
-            className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
+            className="relative"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download />
             {downloadingCount ? (
-              <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-md bg-brand px-0.5 text-[8px] leading-none text-white">
+              <span className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-md bg-brand px-0.5 text-[9px] leading-none text-white">
                 {downloadingCount > 9 ? '9+' : downloadingCount}
               </span>
             ) : null}
-          </TapTarget>
+          </Button>
         </Tooltip>
-        <Tooltip content="打印 / 另存为 PDF">
-          <TapTarget
+        <Tooltip content={tw('printSavePdf')}>
+          <Button
             type="button"
-            aria-label="打印或另存为 PDF"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={tw('printOrSavePdfAria')}
             onClick={() => void dockedBrowserPrint().then((err) => err && toast.error(err))}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
           >
-            <Printer className="h-3.5 w-3.5" />
-          </TapTarget>
+            <Printer />
+          </Button>
         </Tooltip>
-        <Tooltip content="缩小页面（Ctrl+-）">
-          <TapTarget
+        <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line-divider" />
+        <Tooltip content={tw('zoomOutTip')}>
+          <Button
             type="button"
-            aria-label="缩小页面"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={tw('zoomOutAria')}
             onClick={() => void applyZoom('out')}
-            className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
           >
             −
-          </TapTarget>
+          </Button>
         </Tooltip>
-        <Tooltip content="重置为 100%（Ctrl+0）">
+        <Tooltip content={tw('zoomResetTip')}>
           <Button
-            variant="bare"
             type="button"
-            aria-label={`当前页面缩放 ${zoomPct}%，点击重置`}
+            size="xs"
+            variant="icon-muted"
+            aria-label={tw('zoomResetAria', { percent: zoomPct })}
             onClick={() => void applyZoom('reset')}
-            className="h-auto inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1 text-[10px] tabular-nums text-muted-foreground hover:bg-background/60"
+            className="min-w-12 px-2 text-label tabular-nums"
           >
             {zoomPct}%
           </Button>
         </Tooltip>
-        <Tooltip content="放大页面（Ctrl++）">
-          <TapTarget
+        <Tooltip content={tw('zoomInTip')}>
+          <Button
             type="button"
-            aria-label="放大页面"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={tw('zoomInAria')}
             onClick={() => void applyZoom('in')}
-            className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
           >
             +
-          </TapTarget>
+          </Button>
         </Tooltip>
-        <Tooltip content="弹出为独立窗口（用户主动）">
-          <TapTarget
-            type="button"
-            aria-label="弹出为独立窗口"
-            onClick={handlePopout}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-          </TapTarget>
-        </Tooltip>
-        <Tooltip content={panelLayout === 'float' ? '退出悬浮' : '悬浮'}>
+        <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line-divider" />
+        <Tooltip content={tw('popoutTip')}>
           <Button
-            size="icon-3xs"
-            aria-label={panelLayout === 'float' ? '退出悬浮' : '悬浮'}
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={tw('popoutAria')}
+            onClick={handlePopout}
+          >
+            <ExternalLink />
+          </Button>
+        </Tooltip>
+        <Tooltip content={panelLayout === 'float' ? tw('unfloat') : tw('float')}>
+          <Button
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={panelLayout === 'float' ? tw('unfloat') : tw('float')}
             aria-pressed={panelLayout === 'float'}
             onClick={() => setPanelLayout(panelLayout === 'float' ? 'dock' : 'float')}
             className={
-              panelLayout === 'float'
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:bg-background/60'
+              panelLayout === 'float' ? 'bg-accent text-foreground hover:bg-accent' : undefined
             }
-            variant="icon-muted"
           >
             <PictureInPicture2 />
           </Button>
         </Tooltip>
-        <Tooltip content={panelLayout === 'full' ? '退出全屏' : '全屏'}>
+        <Tooltip content={panelLayout === 'full' ? tw('exitFullscreen') : tw('fullscreen')}>
           <Button
-            size="icon-3xs"
-            aria-label={panelLayout === 'full' ? '退出全屏' : '全屏'}
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={panelLayout === 'full' ? tw('exitFullscreen') : tw('fullscreen')}
             aria-pressed={panelLayout === 'full'}
             onClick={() => setPanelLayout(panelLayout === 'full' ? 'dock' : 'full')}
             className={
-              panelLayout === 'full'
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:bg-background/60'
+              panelLayout === 'full' ? 'bg-accent text-foreground hover:bg-accent' : undefined
             }
-            variant="icon-muted"
           >
             {panelLayout === 'full' ? <Minimize2 /> : <Maximize2 />}
           </Button>
@@ -1368,22 +1521,66 @@ export function WebWorkPanel() {
 
   // 内嵌浏览器「元素点选」→ 汇入既有文本引用通道(D22 `ihui:add-text-reference`)。
   // 点选发生在内嵌窗(第三方站点无 IPC),Rust 侧经哨兵导航收到后 emit 到 main;
-  // 这里把它转成与 CDP 标注/文档批注同一条文本引用事件,由 message-input 消费。
+  // 这里把元素信息(选择器 / 文本 / 页面地址等)整理成引用文本交给对话框,
+  // 并确保 AI 面板已打开、输入框已挂载后再派发,避免面板收起时事件落空。
   React.useEffect(() => {
     let disposed = false
     let unlisten: (() => void) | undefined
     void onEmbeddedBrowserElementPicked((payload) => {
       try {
-        setPicking(false) // 点完即退出点选态(脚本自己也已 off)
+        setPicking(false) // 点完即退出点选态(原生脚本已自停并移除高亮框)
         const info = JSON.parse(payload) as {
           selector?: string
-          text?: string
           tag?: string
+          id?: string
+          cls?: string
+          text?: string
           url?: string
+          title?: string
+          rect?: { x?: number; y?: number; w?: number; h?: number }
         }
-        const label = info.selector || info.tag || '元素'
-        const text = `[浏览器元素] ${label}${info.text ? ` — ${info.text}` : ''}`
-        window.dispatchEvent(new CustomEvent(ADD_TEXT_REFERENCE_EVENT, { detail: { text } }))
+        const clean = (value?: string) => (value || '').replace(/\s+/g, ' ').trim()
+        const selector =
+          clean(info.selector) || (info.id ? `#${clean(info.id)}` : '') || clean(info.tag) || '元素'
+        const lines = ['[浏览器元素]', `元素：${selector}`]
+        if (info.tag) lines.push(`标签：<${clean(info.tag)}>`)
+        const pickedText = clean(info.text).slice(0, 200)
+        if (pickedText) lines.push(`文本：${pickedText}`)
+        const cls = clean(info.cls).slice(0, 120)
+        if (cls) lines.push(`类名：${cls}`)
+        if (info.url) {
+          const page = [clean(info.title), clean(info.url)].filter(Boolean).join(' · ')
+          if (page) lines.push(`页面：${page}`)
+        }
+        if (info.rect) {
+          lines.push(
+            `位置：x=${info.rect.x ?? 0}, y=${info.rect.y ?? 0}, ${info.rect.w ?? 0}×${info.rect.h ?? 0}`,
+          )
+        }
+        const text = lines.join('\n')
+        const ai = useAiPanelStore.getState()
+        if (ai.workAreaFullscreen) ai.setWorkAreaFullscreen(false)
+        const wasOpen = ai.open
+        if (!wasOpen) ai.openPanel()
+        const composerReady = () =>
+          Boolean(
+            document.querySelector('[data-testid="ai-input-toolbar"], [data-testid="send-button"]'),
+          )
+        let tries = 0
+        const deliver = () => {
+          if (!composerReady()) {
+            if (tries < 20) {
+              tries += 1
+              window.setTimeout(deliver, 50)
+              return
+            }
+            toast.error('已选中页面元素，但对话框未打开，请打开 AI 对话后重试')
+            return
+          }
+          window.dispatchEvent(new CustomEvent(ADD_TEXT_REFERENCE_EVENT, { detail: { text } }))
+        }
+        if (wasOpen || composerReady()) deliver()
+        else window.setTimeout(deliver, 0)
       } catch {
         /* 负载非 JSON:忽略 */
       }
@@ -1488,7 +1685,6 @@ export function WebWorkPanel() {
   // 仅在焦点位于面板 chrome(工具栏/地址栏)时生效——代理 iframe 为跨源 sandbox(opaque origin),
   // 其键盘事件被隔离不会冒泡到父文档,这是沙箱固有限制(与 主流 AI IDE 一致)。
   // 组合:Alt+←/→ 后退/前进、Ctrl/Cmd+R 或 F5 重载、Ctrl/Cmd+L 聚焦地址栏。
-  const panelRef = React.useRef<HTMLDivElement>(null)
   const handlePanelKeyDown = React.useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       const mod = e.ctrlKey || e.metaKey
@@ -1577,11 +1773,8 @@ export function WebWorkPanel() {
       }
       if (mod && (e.key === 'l' || e.key === 'L')) {
         e.preventDefault()
-        const input = panelRef.current?.querySelector(
-          'input[type="text"]',
-        ) as HTMLInputElement | null
-        input?.focus()
-        input?.select()
+        e.stopPropagation()
+        focusAddressBar()
       }
     },
     [
@@ -1589,6 +1782,7 @@ export function WebWorkPanel() {
       closeFind,
       cycleDockTab,
       findOpen,
+      focusAddressBar,
       handleBack,
       handleCloseTabShortcut,
       handleForward,
@@ -1644,37 +1838,59 @@ export function WebWorkPanel() {
               setFindText(e.target.value)
               setFindResult({ count: 0, index: 0 })
             }}
-            placeholder="在页面中查找"
-            aria-label="在页面中查找"
+            placeholder={tw('findPlaceholder')}
+            aria-label={tw('findAria')}
             wrapperClassName="w-44 shrink-0"
           />
+          <Tooltip content={tw('findMatchCase')}>
+            <Button
+              type="button"
+              size="2xs"
+              variant={findMatchCase ? 'secondary' : 'ghost'}
+              aria-label={tw('findMatchCase')}
+              aria-pressed={findMatchCase}
+              onClick={toggleFindMatchCase}
+              className="px-1.5 text-[10px] font-semibold"
+            >
+              Aa
+            </Button>
+          </Tooltip>
           <span className="min-w-10 shrink-0 text-center text-[10px] tabular-nums text-muted-foreground">
             {findText.trim() ? `${findResult.index}/${findResult.count}` : ''}
           </span>
-          <TapTarget
-            type="button"
-            aria-label="上一个"
-            onClick={() => runFind(true)}
-            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <ChevronUp className="h-3.5 w-3.5" />
-          </TapTarget>
-          <TapTarget
-            type="button"
-            aria-label="下一个"
-            onClick={() => runFind(false)}
-            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <ChevronDown className="h-3.5 w-3.5" />
-          </TapTarget>
-          <TapTarget
-            type="button"
-            aria-label="关闭查找"
-            onClick={closeFind}
-            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </TapTarget>
+          <Tooltip content={tw('findPrevious')}>
+            <Button
+              type="button"
+              size="icon-2xs"
+              variant="icon-muted"
+              aria-label={tw('findPrevious')}
+              onClick={() => runFind(true)}
+            >
+              <ChevronUp />
+            </Button>
+          </Tooltip>
+          <Tooltip content={tw('findNext')}>
+            <Button
+              type="button"
+              size="icon-2xs"
+              variant="icon-muted"
+              aria-label={tw('findNext')}
+              onClick={() => runFind(false)}
+            >
+              <ChevronDown />
+            </Button>
+          </Tooltip>
+          <Tooltip content={tw('findClose')}>
+            <Button
+              type="button"
+              size="icon-2xs"
+              variant="icon-muted"
+              aria-label={tw('findClose')}
+              onClick={closeFind}
+            >
+              <X />
+            </Button>
+          </Tooltip>
         </div>
       ) : null}
       {downloadsOpen ? (
@@ -1686,31 +1902,51 @@ export function WebWorkPanel() {
           }}
         >
           <div className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg">
-            <div className="flex items-center justify-between border-b border-line-container px-4 py-3">
-              <div className="flex items-center gap-2 text-label font-medium text-foreground">
-                <Download className="h-4 w-4" />
-                下载
+            <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+              <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
+                <Download className="h-4 w-4 shrink-0" />
+                <span className="truncate">{tw('downloadsTitle')}</span>
                 {downloadingCount ? (
-                  <span className="rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] text-brand">
-                    {downloadingCount} 个进行中
+                  <span className="shrink-0 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] text-brand">
+                    {downloadCountLabel}
                   </span>
                 ) : null}
               </div>
-              <TapTarget
-                type="button"
-                aria-label="关闭下载面板"
-                onClick={() => setDownloadsOpen(false)}
-                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </TapTarget>
+              <div className="flex shrink-0 items-center gap-1">
+                {hasFinishedDownloads ? (
+                  <Tooltip content={tw('clearDownloads')}>
+                    <Button
+                      type="button"
+                      size="2xs"
+                      variant="ghost"
+                      aria-label={tw('clearDownloads')}
+                      onClick={() => void handleClearDownloads()}
+                      className="gap-1"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {tw('clearDownloads')}
+                    </Button>
+                  </Tooltip>
+                ) : null}
+                <Tooltip content={tw('downloadsClose')}>
+                  <Button
+                    type="button"
+                    size="icon-2xs"
+                    variant="icon-muted"
+                    aria-label={tw('downloadsClose')}
+                    onClick={() => setDownloadsOpen(false)}
+                  >
+                    <X />
+                  </Button>
+                </Tooltip>
+              </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {downloads.length === 0 ? (
                 <Empty
                   variant="dense"
                   icon={Download}
-                  title="还没有下载记录"
+                  title={tw('downloadsEmpty')}
                   className="px-4 py-6"
                 />
               ) : (
@@ -1742,20 +1978,27 @@ export function WebWorkPanel() {
                           {d.path}
                         </div>
                         {d.state === 'progress' ? (
-                          <div className="mt-1.5 flex items-center gap-2">
-                            <div className="h-1 flex-1 overflow-hidden rounded-xs bg-muted">
-                              <div
-                                className="h-full rounded-xs bg-brand transition-all"
-                                style={{ width: `${percent}%` }}
-                              />
-                            </div>
-                            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
-                              {percent}%
-                            </span>
-                            {size ? (
+                          <div className="mt-1.5 space-y-1">
+                            <div className="flex items-center gap-2">
+                              <div className="h-1 flex-1 overflow-hidden rounded-xs bg-muted">
+                                <div
+                                  className="h-full rounded-xs bg-brand transition-all"
+                                  style={{ width: `${percent}%` }}
+                                />
+                              </div>
                               <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
-                                {size}
+                                {percent}%
                               </span>
+                              {size ? (
+                                <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                                  {size}
+                                </span>
+                              ) : null}
+                            </div>
+                            {d.paused ? (
+                              <div className="text-[10px] text-amber-600">
+                                {tw('downloadPaused')}
+                              </div>
                             ) : null}
                           </div>
                         ) : (
@@ -1766,40 +2009,83 @@ export function WebWorkPanel() {
                                 : 'mt-1 text-[10px] text-red-500'
                             }
                           >
-                            {d.state === 'completed' ? '已完成' : '下载中断'}
+                            {d.state === 'completed'
+                              ? tw('downloadCompleted')
+                              : tw('downloadInterrupted')}
                           </div>
                         )}
                       </div>
                       <div className="flex shrink-0 items-center gap-0.5">
-                        {d.state === 'completed' ? (
+                        {d.state === 'progress' ? (
                           <>
-                            <Tooltip content="打开文件">
-                              <TapTarget
+                            {d.paused ? (
+                              <Tooltip content={tw('downloadResume')}>
+                                <Button
+                                  type="button"
+                                  size="icon-2xs"
+                                  variant="icon-muted"
+                                  aria-label={tw('downloadResume')}
+                                  onClick={() => void controlDownload(d.id, 'resume')}
+                                >
+                                  <Play className="h-3.5 w-3.5" />
+                                </Button>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip content={tw('downloadPause')}>
+                                <Button
+                                  type="button"
+                                  size="icon-2xs"
+                                  variant="icon-muted"
+                                  aria-label={tw('downloadPause')}
+                                  onClick={() => void controlDownload(d.id, 'pause')}
+                                >
+                                  <Pause className="h-3.5 w-3.5" />
+                                </Button>
+                              </Tooltip>
+                            )}
+                            <Tooltip content={tw('downloadCancel')}>
+                              <Button
                                 type="button"
-                                aria-label="打开下载文件"
+                                size="icon-2xs"
+                                variant="icon-muted"
+                                aria-label={tw('downloadCancel')}
+                                onClick={() => void controlDownload(d.id, 'cancel')}
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </Button>
+                            </Tooltip>
+                          </>
+                        ) : d.state === 'completed' ? (
+                          <>
+                            <Tooltip content={tw('openFile')}>
+                              <Button
+                                type="button"
+                                size="icon-2xs"
+                                variant="icon-muted"
+                                aria-label={tw('openDownloadedFileAria')}
                                 onClick={() =>
                                   void openDockedBrowserDownload(d.path).then(
                                     (err) => err && toast.error(err),
                                   )
                                 }
-                                className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground"
                               >
                                 <FileText className="h-3.5 w-3.5" />
-                              </TapTarget>
+                              </Button>
                             </Tooltip>
-                            <Tooltip content="打开所在文件夹">
-                              <TapTarget
+                            <Tooltip content={tw('openFolder')}>
+                              <Button
                                 type="button"
-                                aria-label="打开下载所在文件夹"
+                                size="icon-2xs"
+                                variant="icon-muted"
+                                aria-label={tw('openDownloadedFolderAria')}
                                 onClick={() =>
                                   void revealDockedBrowserDownload(d.path).then(
                                     (err) => err && toast.error(err),
                                   )
                                 }
-                                className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground"
                               >
                                 <FolderOpen className="h-3.5 w-3.5" />
-                              </TapTarget>
+                              </Button>
                             </Tooltip>
                           </>
                         ) : null}
@@ -1821,81 +2107,118 @@ export function WebWorkPanel() {
           }}
         >
           <div className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg">
-            <div className="flex items-center justify-between border-b border-line-container px-4 py-3">
+            <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">
                 <ShieldCheck className="h-4 w-4" />
-                站点权限
+                {tw('sitePermissions')}
               </div>
-              <TapTarget
-                type="button"
-                aria-label="关闭权限面板"
-                onClick={() => setPermissionsOpen(false)}
-                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </TapTarget>
+              <Tooltip content={tw('permissionsClose')}>
+                <Button
+                  type="button"
+                  size="icon-2xs"
+                  variant="icon-muted"
+                  aria-label={tw('permissionsClose')}
+                  onClick={() => setPermissionsOpen(false)}
+                >
+                  <X />
+                </Button>
+              </Tooltip>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              <div
-                className="mb-3 truncate text-label text-muted-foreground"
-                title={permissionData?.origin}
-              >
-                {permissionData?.origin || '当前页面'}
-              </div>
               {permissionData ? (
-                <div className="space-y-1">
-                  {['camera', 'microphone', 'geolocation', 'notifications', 'clipboard'].map(
-                    (kind) => {
-                      const allowed = !!permissionData.permissions[kind]
-                      return (
-                        <div
-                          key={kind}
-                          className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-muted/50"
-                        >
-                          <span className="text-label text-foreground">
-                            {PERMISSION_LABELS[kind] || kind}
-                          </span>
-                          <Button
-                            variant="bare"
-                            type="button"
-                            aria-pressed={allowed}
-                            onClick={() => {
-                              void setDockedBrowserPermission(
-                                permissionData.origin,
-                                kind,
-                                !allowed,
-                              ).then((err) => {
-                                if (err) {
-                                  toast.error(err)
-                                  return
-                                }
-                                setPermissionData({
-                                  ...permissionData,
-                                  permissions: { ...permissionData.permissions, [kind]: !allowed },
-                                })
-                              })
-                            }}
-                            className={cn(
-                              'h-auto',
-                              allowed
-                                ? 'rounded-md bg-brand px-2.5 py-1 text-[10px] text-white'
-                                : 'rounded-md bg-muted px-2.5 py-1 text-[10px] text-muted-foreground',
-                            )}
-                          >
-                            {allowed ? '允许' : '阻止'}
-                          </Button>
-                        </div>
-                      )
-                    },
+                <>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[10px] text-muted-foreground">{tw('currentPage')}</div>
+                      <div
+                        className="truncate text-label text-foreground"
+                        title={permissionData.origin}
+                      >
+                        {permissionData.origin || tw('currentPage')}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="2xs"
+                      variant="tertiary"
+                      disabled={!permissionData.origin}
+                      onClick={() => void handleClearPermissions(permissionData.origin)}
+                    >
+                      {tw('clearSitePermissions')}
+                    </Button>
+                  </div>
+                  {permissionData.origin ? (
+                    renderPermissionRows(permissionData.origin, permissionData.permissions)
+                  ) : (
+                    <div className="py-4 text-center text-label text-muted-foreground">
+                      {tw('permissionsNoSites')}
+                    </div>
                   )}
-                </div>
+                  <div className="mt-5 border-t border-line-divider pt-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="text-label font-medium text-foreground">
+                        {tw('rememberedSites')}
+                      </span>
+                      <Button
+                        type="button"
+                        size="2xs"
+                        variant="ghost"
+                        disabled={!permissionData.sites?.length}
+                        onClick={() => void handleClearPermissions()}
+                      >
+                        {tw('clearAllPermissions')}
+                      </Button>
+                    </div>
+                    {permissionData.sites?.length ? (
+                      <div className="space-y-1">
+                        {permissionData.sites.map((site) => {
+                          const allowedCount = PERMISSION_KINDS.filter(
+                            (kind) => site.permissions[kind],
+                          ).length
+                          return (
+                            <details
+                              key={site.origin}
+                              className="rounded-lg bg-muted/30 px-2 py-1.5"
+                            >
+                              <summary className="flex cursor-pointer items-center justify-between gap-2 text-label text-foreground">
+                                <span className="min-w-0 truncate" title={site.origin}>
+                                  {site.origin}
+                                </span>
+                                <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                                  {allowedCount}/{PERMISSION_KINDS.length}
+                                </span>
+                              </summary>
+                              <div className="mt-2">
+                                {renderPermissionRows(site.origin, site.permissions)}
+                                <div className="mt-2 flex justify-end">
+                                  <Button
+                                    type="button"
+                                    size="2xs"
+                                    variant="tertiary"
+                                    onClick={() => void handleClearPermissions(site.origin)}
+                                  >
+                                    {tw('clearSitePermissions')}
+                                  </Button>
+                                </div>
+                              </div>
+                            </details>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <div className="py-4 text-center text-label text-muted-foreground">
+                        {tw('permissionsNoSites')}
+                      </div>
+                    )}
+                  </div>
+                </>
               ) : (
                 <div className="py-8 text-center text-label text-muted-foreground">
-                  正在读取站点权限…
+                  {tw('permissionsLoading')}
                 </div>
               )}
               <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
-                默认阻止摄像头、麦克风、位置、通知和剪贴板读取。放行后页面重新请求即可生效；只对当前站点生效。
+                {tw('permissionsTip')}
               </p>
             </div>
           </div>
@@ -1922,6 +2245,7 @@ export function WebWorkPanel() {
         onHome={isDockedMode ? handleHome : undefined}
         onRepair={isDockedMode ? handleRepair : undefined}
         onPickToggle={isDockedMode ? handlePickToggle : undefined}
+        onFind={isDockedMode ? openFind : undefined}
         isPicking={picking}
         // 停靠档:开发者工具/停止按钮对齐独立窗口工具条(Web 端保持原样)
         onDevtools={isDockedMode ? () => void runDockAction(dockedBrowserDevtools) : undefined}

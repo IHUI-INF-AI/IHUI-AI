@@ -42,6 +42,9 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
+    topArea: {
+      paddingTop: rnSpacingFor.pagePadTop,
+    },
     searchGrow: {
       marginHorizontal: rnSpacingFor.pagePadX,
       marginBottom: rnSpacing.sm,
@@ -70,6 +73,10 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacing.xl,
       gap: rnSpacing.sm,
+    },
+    // 首个可见容器就是列表(无搜索/统计块)时,由列表顶部承担标题栏下沿呼吸
+    listContentTop: {
+      paddingTop: rnSpacingFor.pagePadTop,
     },
     group: { gap: rnSpacing.sm },
     groupHead: {
