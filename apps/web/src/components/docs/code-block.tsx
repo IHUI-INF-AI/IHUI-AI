@@ -10,51 +10,14 @@ import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
+import { useDocumentColorScheme } from '@/hooks/use-document-color-scheme'
+import { ONE_DARK, ONE_LIGHT, PLAIN_TEXT_LANGS } from '@/lib/code-highlight-style'
 import type { Prism as PrismType } from 'react-syntax-highlighter'
-// 语法高亮主题(对象常量,体积小,可静态导入;dark/light 两份同批导入,运行时按档切换)
-// 形态照 src/components/ai/markdown-stream.tsx:74
-import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism'
 
 export interface CodeBlockProps {
   code: string
   language?: string
 }
-
-/**
- * 移除主题里的 background / backgroundColor,避免高亮块自带底色与卡片底色打架。
- * 出处:src/components/ai/markdown-stream.tsx:77-95(该实现是模块私有、未 export,
- * 本仓又禁高亮器自己注入卡片背景)⇒ 这是**第二份**,长期应提到 shared 层单一真相源
- * (AGENTS.md §0.6),交主席裁决;此处逐字同语义,不分叉行为。
- */
-function stripBackground(
-  style: Record<string, React.CSSProperties>,
-): Record<string, React.CSSProperties> {
-  const next: Record<string, React.CSSProperties> = {}
-  for (const key of Object.keys(style)) {
-    const value = style[key]
-    if (value && typeof value === 'object') {
-      const {
-        background: _background,
-        backgroundColor: _backgroundColor,
-        ...rest
-      } = value as React.CSSProperties
-      next[key] = { ...rest, background: 'transparent', backgroundColor: 'transparent' }
-      continue
-    }
-    next[key] = value as unknown as React.CSSProperties
-  }
-  return next
-}
-
-const ONE_DARK = stripBackground(oneDark)
-const ONE_LIGHT = stripBackground(oneLight)
-
-/**
- * 这些语言用纯文本渲染,不走 SyntaxHighlighter(避免无谓的 tokenize 开销)。
- * 出处:src/components/ai/markdown-stream.tsx:177 `PLAIN_TEXT_LANGS`(模块私有、未 export)
- * ⇒ 这是**第二份**,语义逐字一致;长期应与 `stripBackground` 一并提到 shared 层,交主席裁决。
- */
-const PLAIN_TEXT_LANGS = new Set(['', 'text', 'plain', 'txt'])
 
 type PrismComponent = typeof PrismType
 
@@ -72,26 +35,6 @@ function loadPrism(): Promise<PrismComponent> {
 }
 
 /**
- * 暗色档事实源 = `<html>` 的 `.dark` 类(next-themes ThemeProvider `attribute="class"` 写入,
- * 见 src/stores/theme.ts:23 注记)。取 class 而非 `resolvedTheme` 的理由与观察者写法照抄
- * src/hooks/use-desktop.ts:350-362:`resolvedTheme` 在 `theme='system'` 下首帧可能 undefined,
- * 而 class 是三条切题通路共同落到的那一个事实。服务端快照恒 light(水合后再纠偏,不闪空)。
- */
-function subscribeHtmlClass(onStoreChange: () => void): () => void {
-  const observer = new MutationObserver(onStoreChange)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  return () => {
-    observer.disconnect()
-  }
-}
-function readHtmlDark(): boolean {
-  return document.documentElement.classList.contains('dark')
-}
-function readHtmlDarkOnServer(): boolean {
-  return false
-}
-
-/**
  * 围栏代码块:语言角标 + 复制按钮 + 语法高亮(Prism,懒加载,亮/暗双档)。
  * props 签名是跨席契约(9 个 docs 页的 37 个裸 <pre> 正换成本组件),只能改内部、不可改签名。
  */
@@ -99,7 +42,7 @@ export function CodeBlock({ code, language }: CodeBlockProps): React.ReactElemen
   const tA11y = useTranslations('a11y')
   const { copied, copy } = useCopyFeedback()
   const [Prism, setPrism] = React.useState<PrismComponent | null>(null)
-  const isDark = React.useSyncExternalStore(subscribeHtmlClass, readHtmlDark, readHtmlDarkOnServer)
+  const isDark = useDocumentColorScheme() === 'dark'
 
   React.useEffect(() => {
     let alive = true

@@ -22,6 +22,7 @@ import {
 
 import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
+import { useDocumentColorScheme } from '@/hooks/use-document-color-scheme'
 import {
   clearMasterSession,
   hideTaskRuns,
@@ -42,60 +43,48 @@ export function useMasterTasksFeed() {
   const [clearBusy, setClearBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [dispatchOpen, setDispatchOpen] = useState(false)
-  const [colorScheme, setColorScheme] = useState<'light' | 'dark'>('light')
+  const colorScheme = useDocumentColorScheme()
   const hiddenRef = useRef<Set<string>>(new Set())
   const controlRef = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {
     hiddenRef.current = readHidden()
-    // 主题跟站点一致：html.dark 由主题切换器维护。
-    const sync = () =>
-      setColorScheme(
-        document.documentElement.classList.contains('dark') ||
-          document.documentElement.dataset.theme === 'dark'
-          ? 'dark'
-          : 'light',
-      )
-    sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme'],
-    })
-    return () => observer.disconnect()
   }, [])
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true)
-    try {
-      const result = await api<{ items?: unknown[] }>(
-        '/api/agent-registry/runs?limit=100&excludeHidden=1',
-      )
-      const mapped = (result.items ?? [])
-        .map((row) => toMasterRunView(row as Parameters<typeof toMasterRunView>[0]))
-        .filter((run) => !isMasterTaskNoise(run) && !hiddenRef.current.has(run.id))
-      setRuns(mapped)
-      setError(null)
-
-      const parent = latestHierarchyParent(mapped)
-      if (!parent) {
-        setHierarchy(null)
-      } else {
-        const children = hierarchyChildrenOf(mapped, parent)
-        const loaded = await Promise.all(
-          children.map(async (run) => {
-            const result2 = await loadRunSteps(run.id, t('loadStepsFailed'))
-            return { run, steps: result2.steps, stepsError: result2.error }
-          }),
+  const load = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true)
+      try {
+        const result = await api<{ items?: unknown[] }>(
+          '/api/agent-registry/runs?limit=100&excludeHidden=1',
         )
-        setHierarchy({ parent, children: loaded })
+        const mapped = (result.items ?? [])
+          .map((row) => toMasterRunView(row as Parameters<typeof toMasterRunView>[0]))
+          .filter((run) => !isMasterTaskNoise(run) && !hiddenRef.current.has(run.id))
+        setRuns(mapped)
+        setError(null)
+
+        const parent = latestHierarchyParent(mapped)
+        if (!parent) {
+          setHierarchy(null)
+        } else {
+          const children = hierarchyChildrenOf(mapped, parent)
+          const loaded = await Promise.all(
+            children.map(async (run) => {
+              const result2 = await loadRunSteps(run.id, t('loadStepsFailed'))
+              return { run, steps: result2.steps, stepsError: result2.error }
+            }),
+          )
+          setHierarchy({ parent, children: loaded })
+        }
+      } catch (err) {
+        setError(describeMasterError(err, t('loadFailed')))
+      } finally {
+        if (!silent) setLoading(false)
       }
-    } catch (err) {
-      setError(describeMasterError(err, t('loadFailed')))
-    } finally {
-      if (!silent) setLoading(false)
-    }
-  }, [t])
+    },
+    [t],
+  )
 
   useEffect(() => {
     void load(false)

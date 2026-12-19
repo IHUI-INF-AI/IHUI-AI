@@ -18,6 +18,7 @@ import { useTranslations } from 'next-intl'
 import { MasterApprovalsScreen, type MasterApprovalSummary } from '@ihui/rn-app'
 
 import { masterApi } from './master-api'
+import { useDocumentColorScheme } from '@/hooks/use-document-color-scheme'
 
 interface RawApproval {
   id: string
@@ -51,14 +52,6 @@ function toSummary(row: RawApproval): MasterApprovalSummary {
   }
 }
 
-function readColorScheme(): 'light' | 'dark' {
-  if (typeof document === 'undefined') return 'light'
-  return document.documentElement.classList.contains('dark') ||
-    document.documentElement.dataset.theme === 'dark'
-    ? 'dark'
-    : 'light'
-}
-
 export function SharedMasterApprovalsView() {
   const translate = useTranslations()
   // RN 屏按完整键名回调；缺参由 next-intl 的 getMessageFallback 兜住，不走键路径。
@@ -67,7 +60,7 @@ export function SharedMasterApprovalsView() {
   const [items, setItems] = useState<MasterApprovalSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [colorScheme, setColorScheme] = useState<'light' | 'dark'>('light')
+  const colorScheme = useDocumentColorScheme()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -88,18 +81,6 @@ export function SharedMasterApprovalsView() {
   useEffect(() => {
     void load()
   }, [load])
-
-  useEffect(() => {
-    // 主题跟站点一致：html.dark 由主题切换器维护。
-    const sync = () => setColorScheme(readColorScheme())
-    sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme'],
-    })
-    return () => observer.disconnect()
-  }, [])
 
   const decide = useCallback(
     async (id: string, path: 'approve' | 'reject', body: Record<string, unknown>) => {

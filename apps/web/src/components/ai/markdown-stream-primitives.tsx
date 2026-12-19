@@ -4,42 +4,17 @@
 
 'use client'
 
-import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { streamKindIcon } from '@/components/chat/stream/stream-ui'
 import { type Options } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { remarkTrimCjkAutolink } from '@/lib/markdown-autolink-cjk'
-import oneDark from 'react-syntax-highlighter/dist/esm/styles/prism/one-dark'
-import oneLight from 'react-syntax-highlighter/dist/esm/styles/prism/one-light'
 import type { Prism as PrismType } from 'react-syntax-highlighter'
 
 export const CodeBlockIcon = streamKindIcon('code')
 
-// 移除主题中的 background / backgroundColor,避免每行被主题样式强制染色
-export function stripBackground(
-  style: Record<string, React.CSSProperties>,
-): Record<string, React.CSSProperties> {
-  const next: Record<string, React.CSSProperties> = {}
-  for (const key of Object.keys(style)) {
-    const value = style[key]
-    if (value && typeof value === 'object') {
-      const {
-        background: _background,
-        backgroundColor: _backgroundColor,
-        ...rest
-      } = value as React.CSSProperties
-      next[key] = { ...rest, background: 'transparent', backgroundColor: 'transparent' }
-      continue
-    }
-    next[key] = value as unknown as React.CSSProperties
-  }
-  return next
-}
-
-export const ONE_DARK = stripBackground(oneDark)
-export const ONE_LIGHT = stripBackground(oneLight)
+export { ONE_DARK, ONE_LIGHT, PLAIN_TEXT_LANGS, stripBackground } from '@/lib/code-highlight-style'
 
 // 流式正文三处 ReactMarkdown 共享同一份插件引用,避免每帧新建数组触发重解析。
 export const STREAM_REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [

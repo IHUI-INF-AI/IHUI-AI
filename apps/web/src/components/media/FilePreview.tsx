@@ -34,6 +34,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { fetchGatedBlob } from '@/lib/gated-blob-fetch'
+import { copyBlobToClipboard } from '@/lib/clipboard'
 import { downloadFilenameFor } from '@/lib/file-preview-attachment'
 import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
@@ -182,11 +183,7 @@ export function FilePreview({
 
   if (detectedType === '3d') {
     // 判型已经由 previewKindOf 收口;这里只做类型收窄,不再维护第二张 3D 扩展名表。
-    const format = (normalizedExt || previewExtOf(url) || 'glb') as
-      | 'glb'
-      | 'gltf'
-      | 'obj'
-      | 'stl'
+    const format = (normalizedExt || previewExtOf(url) || 'glb') as 'glb' | 'gltf' | 'obj' | 'stl'
     return <ThreeDViewer url={url} format={format} className={className} />
   }
 
@@ -500,10 +497,9 @@ function ImagePreview({
       const res = await fetch(current.url)
       if (!res.ok) throw new Error(String(res.status))
       const blob = await res.blob()
-      if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function') {
+      if (!(await copyBlobToClipboard(blob))) {
         throw new Error('clipboard-unavailable')
       }
-      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
       setTransfer({ kind: 'copy', result: 'success' })
     } catch {
       setTransfer({ kind: 'copy', result: 'failed' })
