@@ -10,6 +10,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { Loader2, RefreshCw, Wallet } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
 
@@ -151,14 +152,16 @@ export default function FiatAccountView() {
     setTxs(txRes.success ? txRes.data.items : [])
     const nextOrders = orderRes.success ? orderRes.data : []
     setOrders(nextOrders)
-    setRechargeOrderNo((prev) =>
-      prev || nextOrders.find((item) => item.refundableCents > 0)?.orderNo || '',
+    setRechargeOrderNo(
+      (prev) => prev || nextOrders.find((item) => item.refundableCents > 0)?.orderNo || '',
     )
     setWithdrawals(wdRes.success ? wdRes.data : [])
     const rawCards = cardRes.success ? cardRes.data : []
     const nextCards = Array.isArray(rawCards) ? rawCards : rawCards.items || []
     setCards(nextCards)
-    setBankCardId((prev) => prev || nextCards.find((c) => c.isDefault)?.id || nextCards[0]?.id || '')
+    setBankCardId(
+      (prev) => prev || nextCards.find((c) => c.isDefault)?.id || nextCards[0]?.id || '',
+    )
   }, [])
 
   React.useEffect(() => {
@@ -177,10 +180,9 @@ export default function FiatAccountView() {
   }
 
   const copyText = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
+    if (await copyTextToClipboard(text)) {
       toast.success(`${label}已复制`)
-    } catch {
+    } else {
       toast.error('复制失败，请手动选择复制')
     }
   }
@@ -320,9 +322,7 @@ export default function FiatAccountView() {
           amountCents,
           source: withdrawSource,
           channel: withdrawSource === 'principal' ? 'original' : 'bank_card',
-          ...(withdrawSource === 'principal'
-            ? { rechargeOrderNo }
-            : { bankCardId }),
+          ...(withdrawSource === 'principal' ? { rechargeOrderNo } : { bankCardId }),
         }),
       })
       if (!r.success) {
@@ -380,7 +380,9 @@ export default function FiatAccountView() {
           <Card key={String(label)}>
             <CardContent className="p-4">
               <div className="text-label text-muted-foreground">{label}</div>
-              <div className="mt-1.5 text-display font-semibold tabular-nums">{fmt(Number(cents))}</div>
+              <div className="mt-1.5 text-display font-semibold tabular-nums">
+                {fmt(Number(cents))}
+              </div>
             </CardContent>
           </Card>
         ))}
@@ -419,11 +421,16 @@ export default function FiatAccountView() {
                 placeholder="100"
               />
             </div>
-            <Button className="w-full" disabled={busy === 'recharge'} onClick={() => void onRecharge()}>
+            <Button
+              className="w-full"
+              disabled={busy === 'recharge'}
+              onClick={() => void onRecharge()}
+            >
               {busy === 'recharge' ? '正在创建支付订单…' : `用${selectedMethodName}充值`}
             </Button>
             <p className="text-label text-muted-foreground">
-              支持微信、支付宝及 USDT 链上转账；银行卡、信用卡可在微信或支付宝收银台选择付款。到账后先进入真钱账户本金，再由你手动兑换智汇值。
+              支持微信、支付宝及 USDT
+              链上转账；银行卡、信用卡可在微信或支付宝收银台选择付款。到账后先进入真钱账户本金，再由你手动兑换智汇值。
             </p>
             {usdtOrder ? (
               <div className="space-y-2.5 rounded-lg border p-3">
@@ -469,7 +476,8 @@ export default function FiatAccountView() {
                   </div>
                 </div>
                 <p className="text-label text-muted-foreground">
-                  请在 30 分钟内通过 {usdtOrder.network} 网络转入；金额尾差用于自动匹配订单，切勿少付或多付。确认到账后自动记入真钱账户本金。
+                  请在 30 分钟内通过 {usdtOrder.network}{' '}
+                  网络转入；金额尾差用于自动匹配订单，切勿少付或多付。确认到账后自动记入真钱账户本金。
                 </p>
                 {usdtOrderStatus === 'expired' ? (
                   <p className="text-label text-destructive">
@@ -508,7 +516,13 @@ export default function FiatAccountView() {
             </div>
             <div className="flex gap-2">
               {[50, 100, 500].map((v) => (
-                <Button key={v} type="button" size="xs" variant="outline" onClick={() => setExchangeYuan(String(v))}>
+                <Button
+                  key={v}
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => setExchangeYuan(String(v))}
+                >
                   ¥{v}
                 </Button>
               ))}
@@ -521,7 +535,11 @@ export default function FiatAccountView() {
                 全部
               </Button>
             </div>
-            <Button className="w-full" disabled={busy === 'exchange'} onClick={() => void onExchange()}>
+            <Button
+              className="w-full"
+              disabled={busy === 'exchange'}
+              onClick={() => void onExchange()}
+            >
               {busy === 'exchange' ? '正在兑换…' : '确认兑换成智汇值'}
             </Button>
           </CardContent>
@@ -566,7 +584,8 @@ export default function FiatAccountView() {
               )}
               {selectedOrder ? (
                 <p className="text-label text-muted-foreground">
-                  本金余额 {fmt(acc.principalCents)}；该笔订单最多可退 {fmt(selectedOrder.refundableCents)}。
+                  本金余额 {fmt(acc.principalCents)}；该笔订单最多可退{' '}
+                  {fmt(selectedOrder.refundableCents)}。
                 </p>
               ) : null}
             </div>
@@ -589,7 +608,9 @@ export default function FiatAccountView() {
                   ))}
                 </select>
               )}
-              <p className="text-label text-muted-foreground">可提现收益 {fmt(acc.profitCents)}。</p>
+              <p className="text-label text-muted-foreground">
+                可提现收益 {fmt(acc.profitCents)}。
+              </p>
             </div>
           )}
           <div className="flex flex-wrap items-end gap-2">
@@ -612,11 +633,17 @@ export default function FiatAccountView() {
           {withdrawals.length > 0 ? (
             <div className="space-y-1.5 pt-1">
               {withdrawals.slice(0, 8).map((w) => (
-                <div key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-label">
+                <div
+                  key={w.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-label"
+                >
                   <span>
-                    {w.withdrawalNo} · {w.source === 'principal' ? '本金原路退回' : '收益提现'} · {fmt(w.amountCents)}
+                    {w.withdrawalNo} · {w.source === 'principal' ? '本金原路退回' : '收益提现'} ·{' '}
+                    {fmt(w.amountCents)}
                   </span>
-                  <span className="text-muted-foreground">{STATUS_LABELS[w.status] || w.status}</span>
+                  <span className="text-muted-foreground">
+                    {STATUS_LABELS[w.status] || w.status}
+                  </span>
                 </div>
               ))}
             </div>
@@ -631,13 +658,21 @@ export default function FiatAccountView() {
             <p className="text-label text-muted-foreground">暂无流水。</p>
           ) : (
             txs.map((tx) => (
-              <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider py-2 text-label last:border-b-0">
+              <div
+                key={tx.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider py-2 text-label last:border-b-0"
+              >
                 <div>
                   <div>{SOURCE_LABELS[tx.source] || tx.type}</div>
-                  <div className="text-muted-foreground">{tx.description || tx.createdAt.slice(0, 16).replace('T', ' ')}</div>
+                  <div className="text-muted-foreground">
+                    {tx.description || tx.createdAt.slice(0, 16).replace('T', ' ')}
+                  </div>
                 </div>
-                <div className={tx.amountCents >= 0 ? 'font-medium text-emerald-600' : 'font-medium'}>
-                  {tx.amountCents >= 0 ? '+' : ''}{fmt(tx.amountCents)}
+                <div
+                  className={tx.amountCents >= 0 ? 'font-medium text-emerald-600' : 'font-medium'}
+                >
+                  {tx.amountCents >= 0 ? '+' : ''}
+                  {fmt(tx.amountCents)}
                 </div>
               </div>
             ))

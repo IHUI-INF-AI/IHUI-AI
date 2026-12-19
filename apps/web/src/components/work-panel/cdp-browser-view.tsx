@@ -25,6 +25,7 @@ import * as React from 'react'
 import { Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import {
   Loader2,
   ArrowLeft,
@@ -217,7 +218,7 @@ export function CdpBrowserView({
 
   // 右键菜单状态
   const [ctxMenu, setCtxMenu] = React.useState<{ x: number; y: number } | null>(null)
-  const [copied, setCopied] = React.useState(false)
+  const { copied, copy: copyText } = useCopyFeedback()
   // 2026-08-17:交互受限提示条(扫码登录只需展示二维码,用户用手机扫;避免误以为可随意点击)
   const [hintDismissed, setHintDismissed] = React.useState(false)
   const t = useTranslations('workPanel')
@@ -663,15 +664,9 @@ export function CdpBrowserView({
   // 右键菜单:复制链接
   const handleCopyUrl = React.useCallback(async () => {
     if (!currentUrl) return
-    try {
-      await navigator.clipboard.writeText(currentUrl)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // clipboard 不可用时静默
-    }
+    await copyText(currentUrl)
     setCtxMenu(null)
-  }, [currentUrl])
+  }, [copyText, currentUrl])
 
   // 右键菜单项
   const menuItems = React.useMemo(() => {

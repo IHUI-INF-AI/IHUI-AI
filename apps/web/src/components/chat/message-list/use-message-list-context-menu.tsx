@@ -13,6 +13,7 @@ import { useContextMenu, type ContextMenuAction } from '@/hooks/use-context-menu
 import { rateChatMessage } from '@ihui/api-client'
 import { useOptionalPaneId, usePaneChatStore } from '@/stores/chat-pane-context'
 import { toast } from '@/components/common'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 export interface MessageListContextMenuOptions {
   t: (key: string) => string
@@ -103,14 +104,12 @@ export function useMessageListContextMenu({
       try {
         if (action === 'copy') {
           const text = plainTextForClipboard(msg.content)
-          if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(text)
+          if (await copyTextToClipboard(text)) {
             toast.success(t('toast.copiedText'))
           }
         } else if (action === 'copyMarkdown') {
           const md = normalizeMarkdown(msg.content)
-          if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(md)
+          if (await copyTextToClipboard(md)) {
             toast.success(t('toast.copiedMarkdown'))
           }
         } else if (action === 'regenerate') {

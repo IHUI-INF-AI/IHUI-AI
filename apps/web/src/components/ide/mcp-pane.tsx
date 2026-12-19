@@ -14,6 +14,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Tooltip } from '@/components/feedback'
 import {
   Wrench,
@@ -206,7 +207,7 @@ export function McpPane() {
   )
 
   const handleCopy = React.useCallback((text: string) => {
-    void navigator.clipboard.writeText(text)
+    void copyTextToClipboard(text)
   }, [])
 
   return (

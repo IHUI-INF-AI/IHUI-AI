@@ -36,6 +36,7 @@ import type {
 } from '@ihui/types'
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { toast } from '@/components/common'
 import { Button, Tabs, TabsList, TabsTrigger, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
@@ -117,12 +118,10 @@ async function executeAction(
     }
     case 'copy': {
       const text = interpolate(action.text, values)
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        void navigator.clipboard.writeText(text).then(
-          () => toast.success('已复制'),
-          () => toast.error('复制失败'),
-        )
-      }
+      void copyTextToClipboard(text).then((ok) => {
+        if (ok) toast.success('已复制')
+        else toast.error('复制失败')
+      })
       return
     }
     case 'agent': {

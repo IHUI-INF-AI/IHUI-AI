@@ -11,6 +11,7 @@ import '@xterm/xterm/css/xterm.css'
 import { useTerminalSession } from '@/hooks/use-terminal-session'
 import type { TerminalSplitDirection } from '@/stores/terminal'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import type { TerminalWSServerMessage } from '@ihui/types'
 import type { Terminal } from '@xterm/xterm'
 import type { FitAddon } from '@xterm/addon-fit'
@@ -254,7 +255,7 @@ export function TerminalViewport({
             if (event.type === 'keydown') {
               const sel = term.getSelection()
               if (sel) {
-                void navigator.clipboard.writeText(sel)
+                void copyTextToClipboard(sel)
               }
             }
             return false
@@ -504,7 +505,7 @@ export function TerminalViewport({
     if (!tt) return
     const sel = tt.getSelection?.() ?? ''
     if (sel) {
-      void navigator.clipboard.writeText(sel)
+      void copyTextToClipboard(sel)
     }
     setContextMenu(null)
   }, [])

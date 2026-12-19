@@ -14,6 +14,7 @@ import { runCommand } from '@ihui/api-client'
 import { getFileIcon, getFileColor } from '../file-icons'
 import { ChevronRight, Folder, FolderOpen, FileText, Pencil, Trash2, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Input } from '@ihui/ui-react'
 import { getRenamedPath, validateFileName, isPathInWorkspace } from './model'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -87,11 +88,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
   }, [renaming])
 
   const handleCopyPath = async () => {
-    try {
-      await navigator.clipboard?.writeText(node.path)
-    } catch {
-      /* ignore */
-    }
+    await copyTextToClipboard(node.path)
     setMenuPos(null)
   }
 

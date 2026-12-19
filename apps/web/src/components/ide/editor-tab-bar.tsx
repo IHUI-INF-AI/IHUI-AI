@@ -9,6 +9,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { getFileColor, getFileIcon } from './file-icons'
 import { X, Circle, Pin, Copy, XCircle, Files } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import type { EditorTab } from '@ihui/types'
 import { TapTarget } from '@ihui/ui-react'
@@ -114,11 +115,7 @@ export function EditorTabBar() {
     sortedTabs.filter((tab) => !pinnedIds.has(tab.id)).forEach((tab) => closeTab(tab.id))
   }
   const copyPath = async (tab: EditorTab) => {
-    try {
-      await navigator.clipboard.writeText(tab.path)
-    } catch {
-      /* 剪贴板不可用时静默忽略 */
-    }
+    await copyTextToClipboard(tab.path)
   }
 
   const handleDragStart = (id: string) => () => setDragId(id)

@@ -37,6 +37,7 @@ import {
 
 import type { GenAppSpec } from '@ihui/shared/gen-app'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -230,9 +231,8 @@ export function GenAppWorkspaceHost() {
   const copyShareLink = React.useCallback(async () => {
     if (!app) return
     const url = `${window.location.origin}/s/${app.shortCode}`
-    try {
-      await navigator.clipboard.writeText(url)
-    } catch {
+    const ok = await copyTextToClipboard(url)
+    if (!ok) {
       await prompt({
         title: '复制公开链接',
         description: '浏览器未能自动复制，请选中下面这段链接手动复制。',
