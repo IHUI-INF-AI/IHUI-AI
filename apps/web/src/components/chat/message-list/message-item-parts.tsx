@@ -19,7 +19,7 @@ import { StreamRow, useLiveElapsed } from '@/components/chat/stream/stream-ui'
 import { streamKindForTool } from '@/components/ai/progress-sections/tool-category'
 import { computeMessageCostCny, formatCompactTokens, useModelPriceCny } from './use-model-price'
 import { formatCny, formatUsd } from '@/lib/display-currency'
-import { formatDateTimeFields } from '@/lib/format'
+import { formatDateTimeFields, formatMonthDayDash } from '@/lib/format'
 
 /**
  * next-intl locale → 等待池 locale;未知回退 zh-CN(不抛错)。
@@ -183,9 +183,7 @@ export function formatMessageTimestamp(
     { locale: null, hour12: format === '12h', empty: '' },
   )
   if (sameDay) return timeText
-  const mo = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${mo}-${dd} ${timeText}`
+  return `${formatMonthDayDash(d)} ${timeText}`
 }
 
 /** 元数据 usage 展开面板(2026-08-02 立,原项目 toggleMetadata 展开内容)

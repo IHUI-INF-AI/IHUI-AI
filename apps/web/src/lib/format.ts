@@ -53,6 +53,10 @@ function toValidDate(value: unknown): Date | null {
   return null
 }
 
+function padTwo(part: number): string {
+  return String(part).padStart(2, '0')
+}
+
 /** 普通数字：默认最多两位小数、带千分位。 */
 export function formatNumber(
   value: unknown,
@@ -168,10 +172,35 @@ export function formatMonthDayTime(value: unknown, options: DateTimeFieldsOption
 export function formatDateTimeLocalInput(value: unknown): string {
   const date = toValidDate(value)
   if (!date) return ''
-  const pad = (part: number) => String(part).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+  return `${date.getFullYear()}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}T${padTwo(
     date.getHours(),
-  )}:${pad(date.getMinutes())}`
+  )}:${padTwo(date.getMinutes())}`
+}
+
+/** 本地短日期 `MM-DD`，空值或非法日期返回 `empty`（默认空串）。 */
+export function formatMonthDayDash(value: unknown, options: { empty?: string } = {}): string {
+  const date = toValidDate(value)
+  if (!date) return options.empty ?? ''
+  return `${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}`
+}
+
+/** 本地月日时分 `MM-DD HH:mm`（横线分隔），空值或非法日期返回 `empty`（默认空串）。 */
+export function formatMonthDayTimeDash(value: unknown, options: { empty?: string } = {}): string {
+  const date = toValidDate(value)
+  if (!date) return options.empty ?? ''
+  return `${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())} ${padTwo(
+    date.getHours(),
+  )}:${padTwo(date.getMinutes())}`
+}
+
+let clockFormatter: Intl.DateTimeFormat | null = null
+
+/** 本地时分 `HH:mm`（zh-CN，带复用格式器，供画布/消息时钟高频调用）。 */
+export function formatClockTime(value: unknown, options: { empty?: string } = {}): string {
+  const date = toValidDate(value)
+  if (!date) return options.empty ?? ''
+  clockFormatter ??= new Intl.DateTimeFormat(DEFAULT_LOCALE, { hour: '2-digit', minute: '2-digit' })
+  return clockFormatter.format(date)
 }
 
 /** 仅日期。 */

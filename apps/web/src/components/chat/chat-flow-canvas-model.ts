@@ -5,6 +5,7 @@
 import * as React from 'react'
 import { clampNumber } from '@ihui/shared/utils/clamp'
 import { truncateText } from '@ihui/shared/utils/truncate'
+import { formatClockTime } from '@/lib/format'
 import type { ChatMessage, ToolCall } from '@/stores/chat'
 import type { InlineDiffInfo } from '@/components/ai/types'
 
@@ -62,18 +63,9 @@ export function clamp(value: number, min: number, max: number): number {
   return clampNumber(value, min, max)
 }
 
-let clockFormatter: Intl.DateTimeFormat | null = null
-
 export function formatClock(createdAt: number | undefined): string {
   if (!createdAt || !Number.isFinite(createdAt)) return ''
-  try {
-    // 性能:此前每条消息每次流式增量都新建一个 Intl.DateTimeFormat(慢且分配对象),
-    // 全画布共用一个即可 —— 时分格式与入参无关。
-    clockFormatter ??= new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' })
-    return clockFormatter.format(createdAt)
-  } catch {
-    return ''
-  }
+  return formatClockTime(createdAt)
 }
 
 /**
