@@ -33179,7 +33179,9 @@
     "personaDialogAria": "Communication preferences",
     "personaTitle": "Communication preferences",
     "closePersonaAria": "Close communication preferences",
-    "personaDesc": "Only changes expression: answer length, proactivity, and how to address you. Fixed persona and approval rules stay unchanged."
+    "personaDesc": "Only changes expression: answer length, proactivity, and how to address you. Fixed persona and approval rules stay unchanged.",
+    "personaGuestDesc": "Sign in to save communication preferences: how you are addressed, proactivity, reply style and model tier follow your account.",
+    "personaGuestAction": "Sign in to set preferences"
   },
   "agentBrief": {
     "statusSucceeded": "Done",

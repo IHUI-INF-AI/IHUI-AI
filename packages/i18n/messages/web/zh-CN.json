@@ -33345,7 +33345,9 @@
     "personaDialogAria": "沟通偏好设置",
     "personaTitle": "沟通偏好",
     "closePersonaAria": "关闭沟通偏好",
-    "personaDesc": "只改表达方式：回答长短、主动程度、怎么称呼你；固定人格与审批纪律不变。"
+    "personaDesc": "只改表达方式：回答长短、主动程度、怎么称呼你；固定人格与审批纪律不变。",
+    "personaGuestDesc": "登录后才能保存沟通偏好：称呼、主动程度、回复风格与模型档位都会跟着你的账号走。",
+    "personaGuestAction": "登录设置偏好"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
