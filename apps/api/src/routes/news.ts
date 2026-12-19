@@ -406,7 +406,8 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
       .safeParse(request.query)
     const limit = limitQuery.success ? limitQuery.data.limit : 10
     // 2026-09-06 P0:公开资讯热榜接缓存(5min)
-    const result = await server.cacheResilience.getOrLoad(`news:hot:${limit}`, 120, () =>
+    // key 升 v2：旧缓存里可能留有迁移前失败的空结果，避免首屏热门榜长时间空白
+    const result = await server.cacheResilience.getOrLoad(`news:hot:v2:${limit}`, 120, () =>
       findPublishedArticles({ page: 1, pageSize: limit, sort: 'score' }),
     )
     const list = result.list.map((a) => ({
@@ -417,7 +418,8 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
       categoryName: a.categoryName,
       aiScore: a.aiScore,
       recommendReason: a.recommendReason,
-      publishedAt: a.publishedAt ? a.publishedAt.toISOString() : new Date().toISOString(),
+      // 缓存回源后时间字段可能是字符串（首次是 Date），统一走 new Date 兼容两种形态
+      publishedAt: a.publishedAt ? new Date(a.publishedAt).toISOString() : new Date().toISOString(),
     }))
     return reply
       .header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60')

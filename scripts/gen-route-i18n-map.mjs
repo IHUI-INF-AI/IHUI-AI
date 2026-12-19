@@ -16,7 +16,9 @@ const SRC_DIR = path.join(ROOT, 'apps/web/src')
 const OUT = process.argv[2] || path.join(ROOT, 'apps/web/src/i18n/route-ns-map.json')
 const SKIP_DIR = new Set(['node_modules', '__tests__', 'tests', '.next', 'dist'])
 const CODE_EXT = /\.(tsx|ts)$/
-const NS_RE = /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)['"]/g
+// 命名空间可带点路径（如 `useTranslations('operation.hotNews')`），首屏裁剪只认顶层命名空间，
+// 旧正则要求点号后立刻闭合引号，导致整批嵌套取词被漏扫、页面退化成「文案暂不可用」。
+const NS_RE = /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_.-]+)?['"]/g
 // next-intl 的 useTranslations 允许空参（= 当前 provider 的默认 ns），不拘。
 const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g
 
