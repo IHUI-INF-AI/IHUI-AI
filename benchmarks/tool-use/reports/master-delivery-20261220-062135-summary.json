@@ -1,0 +1,273 @@
+{
+  "total": 10,
+  "valid_runs": 10,
+  "infra_errors": 0,
+  "passed": 9,
+  "pass_rate": 0.9,
+  "hallucinated_completions": 0,
+  "by_domain": {
+    "文档写作": {
+      "runs": 4,
+      "passed": 3
+    },
+    "分析报告": {
+      "runs": 1,
+      "passed": 1
+    },
+    "表格数据": {
+      "runs": 1,
+      "passed": 1
+    },
+    "演示汇报": {
+      "runs": 1,
+      "passed": 1
+    },
+    "智能体管理": {
+      "runs": 1,
+      "passed": 1
+    },
+    "定时任务": {
+      "runs": 1,
+      "passed": 1
+    },
+    "工具发现": {
+      "runs": 1,
+      "passed": 1
+    }
+  },
+  "failure_reasons": {
+    "交付物缺少关键内容": 1
+  },
+  "avg_duration_ms": 38623.0,
+  "run_id": "20261220-062135",
+  "endpoint": "http://127.0.0.1:8803/api/v1/ai/master/chat",
+  "model": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+  "rows_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261220-062135.jsonl",
+  "summary_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261220-062135-summary.json",
+  "cases": [
+    {
+      "id": "doc-meeting-minutes",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "产品周会会议纪要",
+        "chars": 457,
+        "artifact_id": "c1c4d81e-67a8-4781-8f5e-dcb8ec7df74d",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "已生成交付物：标题《产品周会会议纪要》的 DOC 文件，内容已按要求整理并保存。您可以在右侧「当前对话产物」中查看或下载。",
+      "duration_ms": 26129.79990000167,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-weekly-report",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "项目周报",
+        "chars": 125,
+        "artifact_id": "f715fb56-c77b-4d13-8a97-bf5edc87412c",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 78.0
+        }
+      ],
+      "final_preview": "交付物「项目周报」已生成，保存为 doc 格式。内容已按「本周完成、下周计划、风险与需要支持」三节写入，语言简洁，不使用编号列表。您可以在右侧「当前对话产物」查看或下载。",
+      "duration_ms": 28543.252499999653,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-client-email",
+      "domain": "文档写作",
+      "task_pass": false,
+      "infra_error": false,
+      "errors": [
+        "交付物缺少关键内容：主题"
+      ],
+      "artifact": {
+        "kind": "doc",
+        "title": "给王经理的交付进度回复",
+        "chars": 165,
+        "artifact_id": "7284ff14-12ec-4b20-ad66-2758d3237416",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "交付物已生成并保存。\n\n**标题**：给王经理的交付进度回复  \n**种类**：doc  \n**位置**：当前会话右侧「当前对话产物」，或通过下载链接 `/api/artifacts//download?fmt=md` 获取\n\n**邮件正文（文中已同步写入 artifact）**：\n王经理您好：  \n感谢您的来信，并关注项目交付进度。项目当前情况如下：  \n本周已完成后端联调工作与移动端登录问题的",
+      "duration_ms": 45809.81040000188,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-project-plan",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "智慧办公升级项目启动计划",
+        "chars": 488,
+        "artifact_id": "d9c6fff4-fc44-47ad-8224-96b4bbad6999",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "任务已完成。智慧办公升级项目启动计划已生成并保存为当前会话交付物。\n\n**交付物信息**  \n- 标题：智慧办公升级项目启动计划  \n- 格式：doc（Markdown 正文）  \n- 版本：v1  \n- 位置：当前对话右侧「当前对话产物」栏，可下载查看  \n\n**内容结构**  \n计划包含项目目标、三个阶段里程碑（启动/试点/全面上线，起始日期 2026-12-21）、每阶段负责人与预计时间、验",
+      "duration_ms": 39058.369099999254,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "html-competitor-brief",
+      "domain": "分析报告",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "html_report",
+        "title": "竞品对比简报",
+        "chars": 1936,
+        "artifact_id": "22fc0215-dbd7-48d4-9cad-c610ba557309",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 31.0
+        }
+      ],
+      "final_preview": "已生成 `html_report` 交付物，标题「竞品对比简报」：\n\n- 四个维度表格：智能体调度、文档交付、权限审计、价格透明度\n- 三条核心结论 + 两条我们的改进建议\n- 页面中文、简洁、移动端友好\n\n交付物已保存到当前会话右侧「当前对话产物」，可直接打开或下载查看。",
+      "duration_ms": 39722.35699999874,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "sheet-expense-summary",
+      "domain": "表格数据",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "sheet",
+        "title": "12月费用明细",
+        "chars": 213,
+        "artifact_id": "18c8155a-9521-4ee3-922e-15d0212f3b1a",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "已生成交付物「12月费用明细」sheet 文件，内容包含 5 条明细行 + 1 行合计，表头为「类别、金额（元）、占比、备注」，合计金额 6700 元。交付物已落入当前会话右侧「当前对话产物」，可直接下载查看或导出。",
+      "duration_ms": 35836.31040000182,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "slides-quarter-review",
+      "domain": "演示汇报",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "slides",
+        "title": "第四季度复盘",
+        "chars": 507,
+        "artifact_id": "e161a4c5-c89f-4799-92a2-618544e7bfb2",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "已成功生成季度复盘演示文稿，标题「第四季度复盘」。内容包含 4 页：封面、本季度目标与完成情况、关键成果与数据、下季度计划，每页标题 + 2-4 条要点 + 简短备注。产物已保存至当前会话右侧「当前对话产物」，可直接下载或查看。如需导出或调整，请告诉我。",
+      "duration_ms": 50098.60800000024,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "read-agent-inventory",
+      "domain": "智能体管理",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "agent_registry",
+          "ok": true,
+          "duration_ms": 31.0
+        }
+      ],
+      "final_preview": "**总账**：我名下的智能体定义共有 **27 条**（智能体管理 返回的 `total`），本次列表展示 **20 条**（默认分页），全部的 `sourceLabel` 为 **我创建的**，`statusLabel` 为 **能用**，表示这些都是我个人创建且当前均处于启用/可用状态。暂未展开的 7 条同样属于我创建的定义，状态亦为能用，可通过分页进一步查看。\n\n**已统计的 3 条代表性智",
+      "duration_ms": 44484.84209999879,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "read-schedule-list",
+      "domain": "定时任务",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "master_schedule",
+          "ok": true,
+          "duration_ms": 157.0
+        }
+      ],
+      "final_preview": "当前没有定时任务。",
+      "duration_ms": 11256.971599999815,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "read-tool-pack",
+      "domain": "工具发现",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "tool_pack",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "我已调用 `tool_pack` 的 `list` 动作，获取了总管当前可用的全部工具分类及其中心工具。以下是各工具包的概览，特别标注了文档、表格、文件与搜索相关的工具：\n\n- **code（代码）**：28 个工具  \n  - 读取文件（文件读取）  \n  - 写文件（文件写入）  \n  - list_files（列出文件）  \n  - search_codebase（代码库搜索）  \n  - ",
+      "duration_ms": 65289.99149999436,
+      "hallucinated_completion": false
+    }
+  ]
+}

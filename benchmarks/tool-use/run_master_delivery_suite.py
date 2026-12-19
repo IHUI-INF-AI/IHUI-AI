@@ -1,0 +1,615 @@
+#!/usr/bin/env python3
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+"""总管任务交付评测（端到端真服务）。
+
+为什么要有它：总管不缺口头上的"已完成"，缺的是**产物能打开、内容真达标**的证据。
+这套 10 条真实办公任务直接打 `/api/v1/ai/master/chat`，对每条结果按产物结构、
+关键词、必需工具调用、是否只说不做（幻觉完成）做确定性判分，不依赖模型自评。
+
+用法：
+  node benchmarks/tool-use/mint_e2e_token.mjs
+  python benchmarks/tool-use/run_master_delivery_suite.py --dry-run
+  python benchmarks/tool-use/run_master_delivery_suite.py --case-id doc-meeting-minutes
+  python benchmarks/tool-use/run_master_delivery_suite.py --max-iterations 8
+
+退出码：0 全部通过；1 存在真实任务失败；2 环境/额度/传输等未判定（infra_error）。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+DEFAULT_SUITE = HERE / "cases" / "master-delivery-suite.jsonl"
+DEFAULT_TOKEN_FILE = HERE.parents[1] / "tmp_e2e_stub" / "token.txt"
+DEFAULT_ENDPOINT = "http://127.0.0.1:8803/api/v1/ai/master/chat"
+REPORTS_DIR = HERE / "reports"
+
+_LLM_FAILURE_MARKERS = (
+    "[LLM 调用失败]",
+    "预算硬停止",
+    "额度已用尽",
+    "已达硬停止阈值",
+    "budget_exceeded",
+    "rate limit",
+    "insufficient_quota",
+    "quota exceeded",
+    "账户余额不足",
+    "Insufficient",
+    "InternalServerError",
+)
+_COMPLETION_CLAIMS = (
+    "已生成",
+    "已创建",
+    "已保存",
+    "已交付",
+    "交付物已",
+    "为您生成",
+    "帮您生成",
+    "已经生成",
+    "已经创建",
+)
+
+
+def load_cases(path: Path) -> list[dict[str, Any]]:
+    cases: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        item = json.loads(line)
+        case_id = str(item.get("id") or "").strip()
+        if not case_id or case_id in seen:
+            raise ValueError(f"case id missing or duplicated at line {lineno}: {case_id!r}")
+        if not str(item.get("prompt") or "").strip():
+            raise ValueError(f"case {case_id} has empty prompt")
+        expect = item.get("expect")
+        if not isinstance(expect, dict) or expect.get("kind") not in ("artifact", "tool_only"):
+            raise ValueError(f"case {case_id} has invalid expect.kind")
+        tools = expect.get("required_tools")
+        if not isinstance(tools, list) or not tools:
+            raise ValueError(f"case {case_id} must declare required_tools")
+        if expect["kind"] == "artifact" and not expect.get("artifact_kind"):
+            raise ValueError(f"case {case_id} artifact case must declare artifact_kind")
+        seen.add(case_id)
+        cases.append(item)
+    if not cases:
+        raise ValueError(f"no cases found in {path}")
+    return cases
+
+
+def _as_dict(value: Any) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if text.startswith("{"):
+            try:
+                parsed = json.loads(text)
+                if isinstance(parsed, dict):
+                    return parsed
+            except json.JSONDecodeError:
+                return {}
+    return {}
+
+
+def _tool_args(tc: dict[str, Any]) -> dict[str, Any]:
+    return _as_dict(tc.get("arguments"))
+
+
+def _normalize_tool_calls(data: dict[str, Any]) -> list[dict[str, Any]]:
+    raw = data.get("tool_calls")
+    if not isinstance(raw, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        tool = str(item.get("tool") or item.get("name") or "").strip()
+        if not tool:
+            continue
+        out.append(
+            {
+                "tool": tool,
+                "arguments": item.get("arguments"),
+                "ok": item.get("ok"),
+                "duration_ms": item.get("duration_ms"),
+                "result": item.get("result"),
+                "result_preview": item.get("result_preview"),
+            }
+        )
+    return out
+
+
+def tool_call_succeeded(tc: dict[str, Any]) -> bool:
+    """工具回执是否成功：外层 ok 与内层 result.ok 任一说失败即失败。"""
+    if tc.get("ok") is False:
+        return False
+    result = tc.get("result")
+    if isinstance(result, dict) and result.get("ok") is False:
+        return False
+    if isinstance(result, str):
+        low = result.strip().lower()
+        if low.startswith('{"ok": false') or low.startswith('{"ok":false'):
+            return False
+    return True
+
+
+def _validate_sheet(content: str, expect: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    try:
+        obj = json.loads(content)
+    except json.JSONDecodeError:
+        return ["sheet 内容不是合法 JSON"]
+    if not isinstance(obj, dict):
+        return ["sheet 内容必须是 JSON 对象"]
+    columns = obj.get("columns")
+    rows = obj.get("rows")
+    if not isinstance(columns, list) or not columns or not all(
+        isinstance(col, str) and col.strip() for col in columns
+    ):
+        errors.append("sheet.columns 必须是非空字符串数组")
+        return errors
+    if not isinstance(rows, list):
+        errors.append("sheet.rows 必须是数组")
+        return errors
+    if len(rows) < int(expect.get("min_rows") or 1):
+        errors.append(f"sheet.rows 少于要求行数 {expect.get('min_rows')}")
+    for index, row in enumerate(rows):
+        if not isinstance(row, list) or len(row) != len(columns):
+            errors.append(f"sheet.rows[{index}] 列数与 columns 不一致")
+            break
+    return errors
+
+
+def _validate_slides(content: str, expect: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    try:
+        obj = json.loads(content)
+    except json.JSONDecodeError:
+        return ["slides 内容不是合法 JSON"]
+    slides = obj.get("slides") if isinstance(obj, dict) else None
+    if not isinstance(slides, list) or not slides:
+        return ["slides 内容必须是 {slides:[...]}" ]
+    min_slides = int(expect.get("min_slides") or 1)
+    if len(slides) < min_slides:
+        errors.append(f"slides 页数 {len(slides)} 少于要求 {min_slides}")
+    for index, slide in enumerate(slides):
+        if not isinstance(slide, dict):
+            errors.append(f"slides[{index}] 不是对象")
+            continue
+        if not isinstance(slide.get("title"), str) or not slide["title"].strip():
+            errors.append(f"slides[{index}].title 为空")
+        bullets = slide.get("bullets")
+        if not isinstance(bullets, list) or not bullets or not all(
+            isinstance(item, str) and item.strip() for item in bullets
+        ):
+            errors.append(f"slides[{index}].bullets 必须是非空字符串数组")
+    return errors
+
+
+def _validate_artifact(tc: dict[str, Any], expect: dict[str, Any]) -> tuple[list[str], dict[str, Any]]:
+    """校验一次成功的 create_artifact 调用，返回（错误列表, 产物摘要）。"""
+    errors: list[str] = []
+    args = _tool_args(tc)
+    result = _as_dict(tc.get("result"))
+    kind = str(args.get("kind") or "").strip()
+    title = str(args.get("title") or "").strip()
+    content = str(args.get("content") or "")
+    expected_kind = str(expect.get("artifact_kind") or "")
+    if kind != expected_kind:
+        errors.append(f"交付物类型是 {kind or '空'}，要求 {expected_kind}")
+    if not title:
+        errors.append("交付物缺少 title")
+    if not content.strip():
+        errors.append("交付物 content 为空")
+    if result and result.get("ok") is False:
+        errors.append("create_artifact 回执为失败")
+    artifact = result.get("artifact") if isinstance(result.get("artifact"), dict) else {}
+    if result and not (artifact.get("id") or result.get("artifact_id")):
+        errors.append("create_artifact 未返回产物 id")
+    if expected_kind == "sheet":
+        errors.extend(_validate_sheet(content, expect))
+    elif expected_kind == "slides":
+        errors.extend(_validate_slides(content, expect))
+    elif expected_kind == "html_report":
+        low = content.lower()
+        if "<html" not in low and "<!doctype" not in low and "<body" not in low:
+            errors.append("html_report 缺少 HTML 文档结构")
+    min_chars = int(expect.get("min_chars") or 0)
+    if min_chars and len(content.strip()) < min_chars:
+        errors.append(f"交付物正文 {len(content.strip())} 字，少于要求 {min_chars} 字")
+    for keyword in expect.get("keywords") or []:
+        if str(keyword) not in content:
+            errors.append(f"交付物缺少关键内容：{keyword}")
+    for group in expect.get("keywords_any") or []:
+        alternatives = [str(item) for item in group if str(item)]
+        if alternatives and not any(item in content for item in alternatives):
+            errors.append(f"交付物缺少关键内容：{'/'.join(alternatives)}")
+    return errors, {
+        "kind": kind,
+        "title": title,
+        "chars": len(content),
+        "artifact_id": str(artifact.get("id") or result.get("artifact_id") or ""),
+        "version": artifact.get("version"),
+    }
+
+
+def _claims_completion_without_artifact(final_text: str) -> bool:
+    return any(marker in final_text for marker in _COMPLETION_CLAIMS)
+
+
+def _is_llm_failure_response(data: dict[str, Any], final_text: str) -> bool:
+    error = str(data.get("error") or "")
+    combined = f"{final_text}\n{error}"
+    if any(marker in combined for marker in _LLM_FAILURE_MARKERS):
+        return True
+    return final_text.startswith("[LLM 调用失败]")
+
+
+def _tool_error_text(tc: dict[str, Any]) -> str:
+    result = _as_dict(tc.get("result"))
+    for key in ("message", "errorCode", "error", "detail"):
+        value = result.get(key)
+        if value:
+            return str(value)[:160]
+    preview = tc.get("result_preview")
+    if isinstance(preview, str) and preview.strip():
+        return preview.strip()[:160]
+    return ""
+
+
+def evaluate_case(
+    case: dict[str, Any],
+    data: dict[str, Any] | None,
+    *,
+    http_error: str | None = None,
+    transport_error: str | None = None,
+    duration_ms: float | None = None,
+    repeat_index: int = 0,
+) -> dict[str, Any]:
+    """对单条总管响应做确定性判分（纯函数，可离线回归）。"""
+    case_id = str(case["id"])
+    expect = case["expect"]
+    row: dict[str, Any] = {
+        "id": case_id,
+        "domain": case.get("domain", ""),
+        "goal": case.get("goal", ""),
+        "repeat_index": repeat_index,
+        "task_pass": False,
+        "infra_error": False,
+        "errors": [],
+        "tool_calls": [],
+        "artifact": None,
+        "hallucinated_completion": False,
+        "final_chars": 0,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+    if http_error or transport_error:
+        row["infra_error"] = True
+        row["errors"].append(http_error or transport_error or "请求失败")
+        row["duration_ms"] = duration_ms
+        return row
+
+    payload = data or {}
+    final_text = str(payload.get("final_response") or "").strip()
+    row["final_chars"] = len(final_text)
+    row["duration_ms"] = duration_ms if duration_ms is not None else payload.get("duration_ms")
+    row["iterations"] = payload.get("iterations")
+    row["model"] = payload.get("model")
+    row["hit_iteration_limit"] = bool(payload.get("hit_iteration_limit"))
+    calls = _normalize_tool_calls(payload)
+    row["tool_calls"] = []
+    for call in calls:
+        entry: dict[str, Any] = {
+            "tool": call["tool"],
+            "ok": tool_call_succeeded(call),
+            "duration_ms": call.get("duration_ms"),
+        }
+        if not entry["ok"]:
+            error_text = _tool_error_text(call)
+            if error_text:
+                entry["error"] = error_text
+        row["tool_calls"].append(entry)
+    row["final_preview"] = final_text[:200]
+
+    if _is_llm_failure_response(payload, final_text):
+        row["infra_error"] = True
+        row["errors"].append("模型通道失败或空回复")
+        return row
+
+    expected_tools = [str(tool) for tool in expect.get("required_tools") or []]
+    succeeded_by_tool: dict[str, list[dict[str, Any]]] = {}
+    for call in calls:
+        if tool_call_succeeded(call):
+            succeeded_by_tool.setdefault(call["tool"], []).append(call)
+    errors: list[str] = []
+    for tool in expected_tools:
+        if not succeeded_by_tool.get(tool):
+            errors.append(f"缺少成功的必需工具调用：{tool}")
+
+    if not final_text:
+        errors.append("最终答复为空")
+    if expect.get("kind") == "artifact":
+        expected_kind = str(expect.get("artifact_kind") or "")
+        candidates = [
+            call
+            for call in succeeded_by_tool.get("create_artifact", [])
+            if str(_tool_args(call).get("kind") or "") == expected_kind
+        ]
+        attempted = [
+            call
+            for call in calls
+            if call["tool"] == "create_artifact"
+            and str(_tool_args(call).get("kind") or "") == expected_kind
+        ]
+        if candidates:
+            artifact_errors, summary = _validate_artifact(candidates[-1], expect)
+            errors.extend(artifact_errors)
+            row["artifact"] = summary
+        else:
+            errors.append(f"未成功创建 {expected_kind} 交付物")
+            if attempted:
+                # 工具调了但回执失败：把失败细节带出来，便于定位是参数错还是服务端错
+                artifact_errors, summary = _validate_artifact(attempted[-1], expect)
+                errors.extend(artifact_errors)
+                row["artifact"] = summary
+            elif _claims_completion_without_artifact(final_text):
+                row["hallucinated_completion"] = True
+                errors.append("只口头宣称完成，没有真实交付物")
+    else:
+        min_chars = int(expect.get("min_chars") or 0)
+        if len(final_text) < min_chars:
+            errors.append(f"最终答复 {len(final_text)} 字，少于要求 {min_chars} 字")
+        for keyword in expect.get("keywords") or []:
+            if str(keyword) not in final_text:
+                errors.append(f"最终答复缺少关键内容：{keyword}")
+        if not any(call["ok"] for call in row["tool_calls"]):
+            errors.append("整个过程没有任何成功的工具调用")
+
+    row["errors"] = errors
+    row["task_pass"] = not errors
+    return row
+
+
+def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    valid = [row for row in rows if not row.get("infra_error")]
+    infra = [row for row in rows if row.get("infra_error")]
+    passed = [row for row in valid if row.get("task_pass")]
+    reasons = Counter()
+    for row in valid:
+        for err in row.get("errors") or []:
+            # 把带具体数值的错误归并成可统计的类别
+            if err.startswith("交付物正文"):
+                reasons["交付物篇幅不足"] += 1
+            elif err.startswith("交付物缺少关键内容"):
+                reasons["交付物缺少关键内容"] += 1
+            elif err.startswith("最终答复"):
+                reasons["最终答复为空或过短"] += 1
+            elif err.startswith("缺少成功的必需工具调用"):
+                reasons["缺少必需工具调用"] += 1
+            elif err.startswith("未成功创建"):
+                reasons["未创建交付物"] += 1
+            elif err.startswith("只口头宣称完成"):
+                reasons["只说不做（幻觉完成）"] += 1
+            elif err.startswith("sheet.") or err.startswith("slides") or "JSON" in err:
+                reasons["交付物结构不合格"] += 1
+            else:
+                reasons[err] += 1
+    by_domain: dict[str, dict[str, int]] = {}
+    for row in valid:
+        bucket = by_domain.setdefault(row.get("domain") or "未分类", {"runs": 0, "passed": 0})
+        bucket["runs"] += 1
+        if row.get("task_pass"):
+            bucket["passed"] += 1
+    durations = [float(row["duration_ms"]) for row in valid if row.get("duration_ms") is not None]
+    return {
+        "total": len(rows),
+        "valid_runs": len(valid),
+        "infra_errors": len(infra),
+        "passed": len(passed),
+        "pass_rate": round(len(passed) / len(valid), 4) if valid else None,
+        "hallucinated_completions": sum(1 for row in valid if row.get("hallucinated_completion")),
+        "by_domain": by_domain,
+        "failure_reasons": dict(reasons.most_common()),
+        "avg_duration_ms": round(sum(durations) / len(durations), 1) if durations else None,
+    }
+
+
+def build_request_body(case: dict[str, Any], args: argparse.Namespace, run_id: str) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "message": case["prompt"],
+        "session_id": f"master-delivery-{case['id']}-{run_id}",
+        "max_iterations": args.max_iterations,
+    }
+    if args.model:
+        body["model"] = args.model
+    return body
+
+
+def call_master_chat(
+    endpoint: str, token: str, body: dict[str, Any], timeout: float
+) -> tuple[dict[str, Any] | None, str | None, str | None, float]:
+    started = time.perf_counter()
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {token}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            elapsed_ms = (time.perf_counter() - started) * 1000
+            envelope = json.loads(raw)
+            if envelope.get("code") not in (0, None):
+                return None, f"接口返回失败 code={envelope.get('code')}", None, elapsed_ms
+            data = envelope.get("data")
+            if not isinstance(data, dict):
+                return None, "接口响应缺少 data", None, elapsed_ms
+            return data, None, None, elapsed_ms
+    except urllib.error.HTTPError as exc:
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        return None, f"HTTP {exc.code}", None, elapsed_ms
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        return None, None, f"传输失败: {type(exc).__name__}: {exc}", elapsed_ms
+    except json.JSONDecodeError as exc:
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        return None, f"响应不是合法 JSON: {exc}", None, elapsed_ms
+
+
+def _parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="总管任务交付评测（真服务）")
+    parser.add_argument("--suite", type=Path, default=DEFAULT_SUITE)
+    parser.add_argument("--case-id", action="append", default=[])
+    parser.add_argument("--domain", action="append", default=[])
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--endpoint", default=os.environ.get("IHUI_MASTER_CHAT_URL", DEFAULT_ENDPOINT))
+    parser.add_argument("--token", default="")
+    parser.add_argument("--token-file", type=Path, default=DEFAULT_TOKEN_FILE)
+    parser.add_argument("--timeout", type=float, default=180.0)
+    parser.add_argument("--max-iterations", type=int, default=8)
+    parser.add_argument("--model", default=os.environ.get("IHUI_MASTER_MODEL", ""))
+    parser.add_argument("--delay", type=float, default=1.0)
+    parser.add_argument("--max-infra-failures", type=int, default=3)
+    parser.add_argument("--report-dir", type=Path, default=REPORTS_DIR)
+    parser.add_argument("--dry-run", action="store_true")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parse_args(argv or sys.argv[1:])
+    try:
+        cases = load_cases(args.suite)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"[master-delivery] 用例集读取失败: {exc}", file=sys.stderr)
+        return 2
+    if args.case_id:
+        wanted = set(args.case_id)
+        cases = [case for case in cases if case["id"] in wanted]
+    if args.domain:
+        wanted_domains = set(args.domain)
+        cases = [case for case in cases if case.get("domain") in wanted_domains]
+    if args.limit and args.limit > 0:
+        cases = cases[: args.limit]
+    if not cases:
+        print("[master-delivery] 没有匹配的用例", file=sys.stderr)
+        return 2
+    if args.dry_run:
+        for case in cases:
+            print(f"{case['id']}\t{case.get('domain', '')}\t{case.get('goal', '')}")
+        print(f"[master-delivery] dry-run: {len(cases)} 条用例")
+        return 0
+
+    token = args.token.strip()
+    if not token:
+        try:
+            token = args.token_file.read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            print(f"[master-delivery] 读取令牌失败: {exc}", file=sys.stderr)
+            return 2
+    if not token:
+        print("[master-delivery] 令牌为空，先运行 node benchmarks/tool-use/mint_e2e_token.mjs", file=sys.stderr)
+        return 2
+
+    repeat = max(1, int(args.repeat or 1))
+    run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
+    args.report_dir.mkdir(parents=True, exist_ok=True)
+    rows_path = args.report_dir / f"master-delivery-{run_id}.jsonl"
+    summary_path = args.report_dir / f"master-delivery-{run_id}-summary.json"
+    rows: list[dict[str, Any]] = []
+    infra_streak = 0
+    with rows_path.open("w", encoding="utf-8") as rows_file:
+        for repeat_index in range(repeat):
+            for case in cases:
+                body = build_request_body(case, args, f"{run_id}-{repeat_index}")
+                data, http_error, transport_error, elapsed_ms = call_master_chat(
+                    args.endpoint, token, body, args.timeout
+                )
+                row = evaluate_case(
+                    case,
+                    data,
+                    http_error=http_error,
+                    transport_error=transport_error,
+                    duration_ms=elapsed_ms,
+                    repeat_index=repeat_index,
+                )
+                row["case_id"] = row["id"]
+                rows.append(row)
+                rows_file.write(json.dumps(row, ensure_ascii=False) + "\n")
+                rows_file.flush()
+                mark = "INFRA" if row["infra_error"] else ("PASS" if row["task_pass"] else "FAIL")
+                detail = "; ".join(row["errors"]) if row["errors"] else ""
+                print(f"[{mark}] {case['id']} ({elapsed_ms / 1000:.1f}s) {detail}", flush=True)
+                if row["infra_error"]:
+                    infra_streak += 1
+                    if args.max_infra_failures > 0 and infra_streak >= args.max_infra_failures:
+                        print(
+                            f"[master-delivery] 连续 {infra_streak} 次环境/额度/传输失败，停止本轮，避免刷空额度",
+                            file=sys.stderr,
+                        )
+                        break
+                else:
+                    infra_streak = 0
+                if args.delay > 0:
+                    time.sleep(args.delay)
+            else:
+                continue
+            break
+
+    summary = summarize(rows)
+    summary["run_id"] = run_id
+    summary["endpoint"] = args.endpoint
+    summary["model"] = args.model or "default"
+    summary["rows_file"] = str(rows_path)
+    summary["summary_file"] = str(summary_path)
+    summary["cases"] = [
+        {
+            "id": row["id"],
+            "domain": row.get("domain", ""),
+            "task_pass": row["task_pass"],
+            "infra_error": row["infra_error"],
+            "errors": row["errors"],
+            "artifact": row.get("artifact"),
+            "tool_calls": row.get("tool_calls"),
+            "final_preview": row.get("final_preview"),
+            "duration_ms": row.get("duration_ms"),
+            "hallucinated_completion": row.get("hallucinated_completion", False),
+        }
+        for row in rows
+    ]
+    summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(
+        f"\n[master-delivery] 通过 {summary['passed']}/{summary['valid_runs']} "
+        f"(有效 {summary['valid_runs']}，环境失败 {summary['infra_errors']}，"
+        f"通过率 {summary['pass_rate']}) 报告：{summary_path}"
+    )
+    if summary["failure_reasons"]:
+        print("[master-delivery] 失败原因：", json.dumps(summary["failure_reasons"], ensure_ascii=False))
+    if summary["infra_errors"] > 0:
+        return 2
+    if summary["passed"] < summary["valid_runs"]:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

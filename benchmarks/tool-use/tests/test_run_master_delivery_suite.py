@@ -1,0 +1,222 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import run_master_delivery_suite as suite
+
+
+def _case(kind: str = "artifact", artifact_kind: str = "doc", **expect_extra) -> dict:
+    expect = {
+        "kind": kind,
+        "required_tools": ["create_artifact"] if kind == "artifact" else ["agent_registry"],
+        "min_chars": 10,
+    }
+    if kind == "artifact":
+        expect["artifact_kind"] = artifact_kind
+        expect["keywords"] = ["结论"]
+    expect.update(expect_extra)
+    return {"id": "demo", "domain": "文档写作", "goal": "演示", "prompt": "请生成", "expect": expect}
+
+
+def _artifact_call(kind: str, content: str, *, ok: bool = True, artifact_id: str = "a1") -> dict:
+    return {
+        "tool": "create_artifact",
+        "ok": ok,
+        "arguments": {"kind": kind, "title": "测试交付物", "content": content},
+        "result": {"ok": ok, "artifact": {"id": artifact_id, "version": 1}},
+    }
+
+
+def test_suite_file_loads_ten_unique_cases() -> None:
+    cases = suite.load_cases(suite.DEFAULT_SUITE)
+    assert len(cases) == 10
+    assert len({case["id"] for case in cases}) == 10
+    kinds = [case["expect"].get("artifact_kind") for case in cases if case["expect"]["kind"] == "artifact"]
+    assert {"doc", "sheet", "slides", "html_report"}.issubset(set(kinds))
+
+
+def test_doc_artifact_pass_when_structure_and_keywords_ok() -> None:
+    case = _case()
+    data = {
+        "final_response": "已生成会议纪要文档交付物。",
+        "tool_calls": [_artifact_call("doc", "会议纪要结论与待办内容足够长")],
+    }
+    row = suite.evaluate_case(case, data)
+    assert row["task_pass"] is True
+    assert row["errors"] == []
+    assert row["artifact"]["kind"] == "doc"
+    assert row["artifact"]["artifact_id"] == "a1"
+
+
+def test_artifact_fails_when_tool_claims_ok_but_result_failed() -> None:
+    case = _case()
+    call = _artifact_call("doc", "会议纪要结论与待办内容足够长", ok=True)
+    call["result"] = {"ok": False, "errorCode": "INTERNAL_ERROR"}
+    row = suite.evaluate_case(case, {"final_response": "已生成", "tool_calls": [call]})
+    assert row["task_pass"] is False
+    assert any("回执为失败" in err for err in row["errors"])
+
+
+def test_artifact_fails_on_wrong_kind_and_missing_keyword() -> None:
+    case = _case()
+    row = suite.evaluate_case(
+        case,
+        {
+            "final_response": "已生成",
+            "tool_calls": [_artifact_call("html_report", "<html>没有关键词</html>")],
+        },
+    )
+    assert row["task_pass"] is False
+    assert any("未成功创建 doc 交付物" in err for err in row["errors"])
+
+
+def test_sheet_requires_valid_json_columns_and_rows() -> None:
+    case = _case(artifact_kind="sheet", min_rows=2, keywords=["合计"])
+    bad = json.dumps({"columns": ["类别", "金额"], "rows": [["交通", 100, "多列"]]}, ensure_ascii=False)
+    row = suite.evaluate_case(
+        case,
+        {"final_response": "已生成", "tool_calls": [_artifact_call("sheet", bad)]},
+    )
+    assert row["task_pass"] is False
+    assert any("列数与 columns 不一致" in err for err in row["errors"])
+
+    good = json.dumps(
+        {"columns": ["类别", "金额"], "rows": [["交通", 100], ["合计", 100]]},
+        ensure_ascii=False,
+    )
+    ok_row = suite.evaluate_case(
+        case,
+        {"final_response": "已生成", "tool_calls": [_artifact_call("sheet", good)]},
+    )
+    assert ok_row["task_pass"] is True
+
+
+def test_slides_require_slides_array_and_bullets() -> None:
+    case = _case(artifact_kind="slides", min_slides=2, keywords=["结论"])
+    bad = json.dumps({"slides": [{"title": "一", "bullets": []}]}, ensure_ascii=False)
+    row = suite.evaluate_case(
+        case,
+        {"final_response": "已生成", "tool_calls": [_artifact_call("slides", bad)]},
+    )
+    assert row["task_pass"] is False
+    assert any("少于要求 2" in err for err in row["errors"])
+
+    good = json.dumps(
+        {
+            "slides": [
+                {"title": "一", "bullets": ["结论一"]},
+                {"title": "二", "bullets": ["要点"]},
+            ]
+        },
+        ensure_ascii=False,
+    )
+    ok_row = suite.evaluate_case(
+        case,
+        {"final_response": "已生成", "tool_calls": [_artifact_call("slides", good)]},
+    )
+    assert ok_row["task_pass"] is True
+
+
+def test_hallucinated_completion_marks_failure() -> None:
+    case = _case()
+    row = suite.evaluate_case(case, {"final_response": "我已经为您生成并保存了文档交付物。", "tool_calls": []})
+    assert row["task_pass"] is False
+    assert row["hallucinated_completion"] is True
+    assert any("只口头宣称完成" in err for err in row["errors"])
+
+
+def test_tool_only_case_requires_successful_expected_tool() -> None:
+    case = _case(kind="tool_only")
+    row = suite.evaluate_case(
+        case,
+        {
+            "final_response": "我名下有 3 个智能体，其中启用 2 个，用途分别是写周报、查资料、做表格。",
+            "tool_calls": [{"tool": "agent_registry", "ok": False, "result": {"ok": False}}],
+        },
+    )
+    assert row["task_pass"] is False
+    assert any("缺少成功的必需工具调用" in err for err in row["errors"])
+
+    ok_row = suite.evaluate_case(
+        case,
+        {
+            "final_response": "我名下有 3 个智能体，其中启用 2 个，用途分别是写周报、查资料、做表格。",
+            "tool_calls": [{"tool": "agent_registry", "ok": True, "result": {"ok": True}}],
+        },
+    )
+    assert ok_row["task_pass"] is True
+
+
+def test_infra_errors_are_excluded_from_valid_runs() -> None:
+    case = _case()
+    http_row = suite.evaluate_case(case, None, http_error="HTTP 429")
+    llm_row = suite.evaluate_case(case, {"final_response": "[LLM 调用失败] 上游超时", "tool_calls": []})
+    pass_row = suite.evaluate_case(
+        case,
+        {"final_response": "已生成", "tool_calls": [_artifact_call("doc", "会议纪要结论与待办内容足够长")]},
+    )
+    summary = suite.summarize([http_row, llm_row, pass_row])
+    assert summary["total"] == 3
+    assert summary["infra_errors"] == 2
+    assert summary["valid_runs"] == 1
+    assert summary["passed"] == 1
+    assert summary["pass_rate"] == 1.0
+
+
+def test_keywords_any_accepts_semantic_alternative() -> None:
+    case = _case()
+    case["expect"]["keywords_any"] = [["里程碑", "启动阶段"]]
+    row = suite.evaluate_case(
+        case,
+        {"final_response": "已生成", "tool_calls": [_artifact_call("doc", "结论：启动阶段内容足够长")]},
+    )
+    assert row["task_pass"] is True
+
+    bad = suite.evaluate_case(
+        case,
+        {"final_response": "已生成", "tool_calls": [_artifact_call("doc", "结论：完全没有对应词")]},
+    )
+    assert bad["task_pass"] is False
+    assert any("里程碑/启动阶段" in err for err in bad["errors"])
+
+
+def test_empty_final_response_is_task_failure_not_infra() -> None:
+    case = _case(kind="tool_only")
+    row = suite.evaluate_case(
+        case,
+        {"final_response": "  ", "tool_calls": [{"tool": "agent_registry", "ok": True, "result": {"ok": True}}]},
+    )
+    assert row["infra_error"] is False
+    assert row["task_pass"] is False
+    assert any("最终答复为空" in err for err in row["errors"])
+
+
+def test_short_truthful_answer_can_pass_when_case_allows() -> None:
+    case = _case(kind="tool_only", min_chars=6)
+    row = suite.evaluate_case(
+        case,
+        {
+            "final_response": "当前没有定时任务。",
+            "tool_calls": [{"tool": "agent_registry", "ok": True, "result": {"ok": True}}],
+        },
+    )
+    assert row["task_pass"] is True
+
+
+def test_summary_buckets_failure_reasons() -> None:
+    case = _case()
+    short_row = suite.evaluate_case(
+        case,
+        {"final_response": "已生成", "tool_calls": [_artifact_call("doc", "结论")]},
+    )
+    summary = suite.summarize([short_row])
+    assert summary["passed"] == 0
+    assert summary["pass_rate"] == 0.0
+    assert summary["failure_reasons"]["交付物篇幅不足"] == 1

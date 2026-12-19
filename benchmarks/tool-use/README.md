@@ -246,3 +246,17 @@ apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/run_task_suite.py -
 真实 E2E：目标“一次完成列 `C:\IHUI-AI` 根目录 + 读 `README.md` 前 20 行”。模型前两次误写 `ls`/`bash`，被 `TOOL_NOT_VISIBLE` 拒绝；随后 `tool_search` 命中 `list_files`，第四次 `run_tool_plan` 以 `list_files` + `read_file` 执行 2/2 成功，最终 `completed`、5 iterations、28.22s。拒绝是安全边界生效，但模型工具名归一化仍待收口。
 
 回归：`test_tool_search.py` + `test_capability_matrix.py` 当前树 **39 passed in 7.89s**；合并远端 `ee3e505bd` 后 **39 passed in 7.62s**。只读别名只处理精确 Unix 名（`ls→list_files`、`cat→read_file`），不猜 `invoke_tool:tool_search:list_files` 这类拼接串。
+
+## 总管任务交付评测（2026-12-20，真服务）
+
+`run_master_delivery_suite.py` 与 `cases/master-delivery-suite.jsonl` 对总管 `/api/v1/ai/master/chat` 做 10 条真实办公任务端到端判分：覆盖 doc 文档、sheet 表格、slides 演示稿、html_report 报告，以及智能体盘点、定时任务清单、工具包发现三类只读工具任务。判分不靠模型自评，直接校验成功工具调用、产物结构（sheet 列行对齐、slides 页数与要点、HTML 文档结构）、用户点名关键词、篇幅，以及“只口头说已生成、没有真实产物”的幻觉完成；接口失败/模型额度耗尽归为 `infra_error`，不计入有效通过率分母。
+
+```bash
+node benchmarks/tool-use/mint_e2e_token.mjs
+python benchmarks/tool-use/run_master_delivery_suite.py --dry-run
+python benchmarks/tool-use/run_master_delivery_suite.py \
+  --model nvidia/nvidia/nemotron-3.5-lightning-30b-a3b \
+  --timeout 180 --max-iterations 8
+```
+
+本地读数：2026-12-20 使用可用免费模型 `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`，10 条有效、9 条通过（90%），失败项为 `doc-client-email` 交付物漏写用户点名的「邮件主题」；首轮还暴露过项目计划缺字面关键词「里程碑」（内容已用阶段表达）与定时任务空列表答复过短，属判分口径校准，已改为同义关键词组并设置合理最短长度。配置档默认模型 `nvidia/nemotron-3-ultra-550b-a55b` 当前被上游标为 DEGRADED，且付费通道余额不足，live 跑测需显式指定可用免费模型；这类环境失败必须单列，不能伪装成任务成功。
