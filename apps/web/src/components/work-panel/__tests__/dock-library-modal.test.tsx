@@ -8,7 +8,7 @@ import type { DockBookmark, DockBrowserData } from '@/lib/tauri-bridge'
 import { DockLibraryModal } from '../dock-library-modal'
 import type { DockLibraryModalProps } from '../dock-library-modal'
 
-const t = (key: string, values?: Record<string, string | number>) => {
+const t = (key: string, values?: Record<string, string | number>): string => {
   const labels: Record<string, string> = {
     libraryTitle: '书签和历史',
     libraryBookmarks: '书签',
@@ -32,7 +32,7 @@ const t = (key: string, values?: Record<string, string | number>) => {
     libraryClose: '关闭',
     clearHistory: '清空历史',
   }
-  return labels[key] ?? values?.permission ?? key
+  return labels[key] ?? String(values?.permission ?? key)
 }
 
 const data: DockBrowserData = {
