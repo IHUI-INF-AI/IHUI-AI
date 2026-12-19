@@ -24,9 +24,6 @@ import type { WechatDigestScheduleView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
-function formatTime(value: string | null): string {
-  return formatWechatMonthDayTime(value, '从未执行')
-}
 
 export default function DigestPanel({ accountId }: { accountId: string }) {
   const [enabled, setEnabled] = React.useState(false)
@@ -166,7 +163,7 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
           </Button>
           {current?.lastRunAt ? (
             <span className="font-[weight:inherit] text-label text-muted-foreground">
-              上次 {formatTime(current.lastRunAt)} · {current.lastStatus ?? '未知'}
+              上次 {formatWechatMonthDayTime(current.lastRunAt, '从未执行')} · {current.lastStatus ?? '未知'}
             </span>
           ) : null}
         </div>

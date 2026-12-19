@@ -19,9 +19,6 @@ import VoiceTranscribeButton from './VoiceTranscribeButton'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
-function formatTime(value: string | null): string {
-  return formatWechatMonthDayTime(value, '')
-}
 
 function MessageBubble({
   message,
@@ -76,7 +73,7 @@ function MessageBubble({
       >
         <p className="font-[weight:inherit] mb-1 text-label opacity-80">
           {outbound ? '我' : (message.senderName ?? message.senderId ?? '未知')} ·{' '}
-          {formatTime(message.sentAt)}
+          {formatWechatMonthDayTime(message.sentAt)}
           {message.kind !== 'text' ? ` · ${message.kind}` : ''}
         </p>
         <p className="whitespace-pre-wrap break-words">{message.content || '(空消息)'}</p>
@@ -227,7 +224,7 @@ export default function ConversationsPanel({
                     ) : null}
                   </span>
                   <span className="font-[weight:inherit] mt-0.5 block text-label text-muted-foreground">
-                    {item.kind} · {formatTime(item.lastMessageAt)}
+                    {item.kind} · {formatWechatMonthDayTime(item.lastMessageAt)}
                   </span>
                 </TapTarget>
               ))}

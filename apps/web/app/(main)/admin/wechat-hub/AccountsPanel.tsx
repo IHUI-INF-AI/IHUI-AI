@@ -20,9 +20,6 @@ import { BACKEND_LABELS, WechatStatusBadge } from './status-badge'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 
-function formatTime(value: string | null): string {
-  return formatWechatMonthDayTime(value, '从未')
-}
 
 export default function AccountsPanel({
   accounts,
@@ -115,7 +112,7 @@ export default function AccountsPanel({
                     <WechatStatusBadge status={account.status} />
                   </div>
                   <p className="font-[weight:inherit] text-label text-muted-foreground">
-                    最近轮询：{formatTime(account.lastPollAt)}
+                    最近轮询：{formatWechatMonthDayTime(account.lastPollAt, '从未')}
                   </p>
                   {account.lastError ? (
                     <p className="font-[weight:inherit] line-clamp-2 break-words text-label text-red-600 dark:text-red-400">

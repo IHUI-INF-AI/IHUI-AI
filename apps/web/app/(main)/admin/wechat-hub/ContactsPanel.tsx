@@ -16,9 +16,6 @@ import ContactPlatformActions from './ContactPlatformActions'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
-function formatTime(value: string | null): string {
-  return formatWechatMonthDayTime(value, '从未')
-}
 
 export default function ContactsPanel({
   accountId,
@@ -136,7 +133,7 @@ export default function ContactsPanel({
                     ) : null}
                   </span>
                   <span className="font-[weight:inherit] mt-0.5 block truncate text-label text-muted-foreground">
-                    {item.platformUserId} · 最近 {formatTime(item.lastSeenAt)}
+                    {item.platformUserId} · 最近 {formatWechatMonthDayTime(item.lastSeenAt, '从未')}
                   </span>
                 </TapTarget>
               ))}
