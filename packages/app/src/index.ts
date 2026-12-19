@@ -672,6 +672,8 @@ export { useFontMultiplier } from './components'
 
 export { BackChevron } from './components'
 export type { BackChevronProps } from './components'
+export { HeaderIconButton } from './components'
+export type { HeaderIconButtonProps } from './components'
 export { PageFrame } from './components'
 export type { PageFrameProps } from './components'
 export { PageShell } from './components'
