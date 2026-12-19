@@ -12,6 +12,7 @@ import type { NewsStoryContextView } from '@ihui/types'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { NewsArticleScreen as SharedNewsArticleScreen, type NewsArticleItem } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
+import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NEWS_LOCAL_STORAGE } from '../lib/news-storage'
@@ -36,7 +37,8 @@ export function NewsArticleScreen() {
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
   const { id } = route.params
-  const favorites = useNewsFavorites(NEWS_LOCAL_STORAGE)
+  const { user } = useAuth()
+  const favorites = useNewsFavorites(NEWS_LOCAL_STORAGE, { accountId: user?.id ?? null })
 
   const [article, setArticle] = useState<NewsArticleItem | null>(null)
   const [story, setStory] = useState<NewsStoryContextView | null>(null)

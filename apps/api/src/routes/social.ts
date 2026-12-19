@@ -49,6 +49,7 @@ const FAVORITE_RESOURCE_TYPES = [
   'comment',
   'aiworld',
   'agent',
+  'news',
 ] as const
 const TAG_RESOURCE_TYPES = ['project', 'file', 'doc', 'post', 'comment'] as const
 const TARGET_TYPES = ['user', 'project', 'tag', 'category'] as const

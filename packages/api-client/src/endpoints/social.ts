@@ -24,7 +24,14 @@ export async function getSubscriptions(
 
 /** 收藏资源类型(与后端 FAVORITE_RESOURCE_TYPE_ENUM 对齐)。 */
 export type FavoriteResourceType =
-  'project' | 'file' | 'doc' | 'post' | 'comment' | 'aiworld' | 'agent'
+  | 'project'
+  | 'file'
+  | 'doc'
+  | 'post'
+  | 'comment'
+  | 'aiworld'
+  | 'agent'
+  | 'news'
 
 /** 收藏列表行(后端 findFavorites 关联资源表返回 title)。 */
 export interface FavoriteRow {
@@ -44,7 +51,7 @@ export async function listFavorites<T = FavoriteRow>(
 
 /** 收藏资源 — POST /favorites(幂等;resourceType 枚举与后端 favoriteBody 对齐) */
 export async function addFavorite(
-  resourceType: 'project' | 'file' | 'doc' | 'post' | 'comment' | 'aiworld' | 'agent',
+  resourceType: FavoriteResourceType,
   resourceId: string,
 ): Promise<ApiResult<{ favorited: true }>> {
   return fetchApi<{ favorited: true }>('/favorites', {

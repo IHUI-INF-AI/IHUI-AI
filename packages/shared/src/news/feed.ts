@@ -28,6 +28,8 @@ export const NEWS_SEARCH_DEBOUNCE_MS = 300
 export const NEWS_READ_IDS_STORAGE_KEY = 'news_read_ids'
 /** 资讯收藏 id 本地存储键(RN AsyncStorage / Web localStorage 同一键;与已读状态互不干扰) */
 export const NEWS_FAVORITE_IDS_STORAGE_KEY = 'news_favorite_ids'
+/** 收藏云同步三向合并基线键:记录上次与账号云端对齐后的 id 集合 */
+export const NEWS_FAVORITE_SYNC_BASE_STORAGE_KEY = 'news_favorite_sync_base'
 
 /** 分类表裸行的最小读面(GET /api/news/categories 实回) */
 export interface NewsCategorySourceRow {
@@ -364,24 +366,83 @@ export function withNewsReadId(prev: readonly string[], id: string): string[] {
   return [...prev, id]
 }
 
+/** 归一资讯 id 数组:去空白、去空串、按首次出现去重 */
+function uniqueNewsIds(values: readonly unknown[]): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const value of values) {
+    const id = value === undefined || value === null ? '' : String(value).trim()
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    out.push(id)
+  }
+  return out
+}
+
 /** 解析本地收藏表(容错:非数组 / 脏 JSON 一律空表,并去重) */
 export function parseNewsFavoriteIds(raw: string | null | undefined): string[] {
   if (!raw) return []
   try {
     const arr: unknown = JSON.parse(raw)
     if (!Array.isArray(arr)) return []
-    const out: string[] = []
-    const seen = new Set<string>()
-    for (const value of arr) {
-      const id = value === undefined || value === null ? '' : String(value).trim()
-      if (!id || seen.has(id)) continue
-      seen.add(id)
-      out.push(id)
-    }
-    return out
+    return uniqueNewsIds(arr)
   } catch {
     return []
   }
+}
+
+/** 收藏云同步基线:记录「当前账号上次与本地对齐后的集合」,用于三向合并 */
+export interface NewsFavoriteSyncBase {
+  accountId: string
+  ids: string[]
+}
+
+/** 解析云同步基线(缺失/损坏/无账号一律 null,按首次对齐处理) */
+export function parseNewsFavoriteSyncBase(
+  raw: string | null | undefined,
+): NewsFavoriteSyncBase | null {
+  if (!raw) return null
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const record = parsed as Record<string, unknown>
+    const accountId = typeof record.accountId === 'string' ? record.accountId.trim() : ''
+    if (!accountId) return null
+    const ids = Array.isArray(record.ids) ? uniqueNewsIds(record.ids) : []
+    return { accountId, ids }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 收藏集合三向合并(基线 / 本地 / 云端):
+ * - 任一端相对基线删除的 id 以删除为准(跨设备取消收藏能真正传播);
+ * - 任一端相对基线新增的 id 都保留;
+ * - 顺序本地在前(最近收藏在本地最前),云端新增按云端顺序追加。
+ */
+export function mergeNewsFavoriteIds(
+  base: readonly string[],
+  local: readonly string[],
+  remote: readonly string[],
+): string[] {
+  const baseIds = uniqueNewsIds(base)
+  const localIds = uniqueNewsIds(local)
+  const remoteIds = uniqueNewsIds(remote)
+  const localSet = new Set(localIds)
+  const remoteSet = new Set(remoteIds)
+  const removed = new Set<string>()
+  for (const id of baseIds) {
+    if (!localSet.has(id) || !remoteSet.has(id)) removed.add(id)
+  }
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const id of [...localIds, ...remoteIds]) {
+    if (seen.has(id) || removed.has(id)) continue
+    seen.add(id)
+    out.push(id)
+  }
+  return out
 }
 
 /** 收藏集合增删:幂等;无需变化时返回原引用(调用方据此决定是否落盘) */

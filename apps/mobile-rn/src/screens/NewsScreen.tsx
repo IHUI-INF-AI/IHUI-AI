@@ -113,7 +113,7 @@ export default function NewsScreenWrapper() {
   const [deskView, setDeskView] = useState<NewsDeskView>('feed')
   /** 已读/收藏 id(显式注入共享屏,屏内不碰存储;本端适配器落 AsyncStorage,与 Web 共用同一套共享 hook) */
   const { readIds, markRead } = useNewsReadIds(NEWS_LOCAL_STORAGE)
-  const favorites = useNewsFavorites(NEWS_LOCAL_STORAGE)
+  const favorites = useNewsFavorites(NEWS_LOCAL_STORAGE, { accountId: user?.id ?? null })
   /** 仅进入「我的收藏」视图才按收藏 id 批量拉文章(平时不额外消耗接口) */
   const favoriteFeedIds = useMemo(
     () => (deskView === 'favorites' ? favorites.favoriteIds : []),

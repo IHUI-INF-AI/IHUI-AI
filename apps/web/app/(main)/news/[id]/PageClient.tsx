@@ -38,12 +38,16 @@ import { formatDateOnly } from '@/lib/date-utils'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { unwrapNewsResult } from '../helpers'
+import { useAuthStore } from '@/stores/auth'
 
 export default function NewsDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('news')
   const tc = useTranslations('common')
-  const { favoriteIds, toggleFavorite } = useNewsFavorites(NEWS_WEB_STORAGE)
+  const authUserId = useAuthStore((s) => s.user?.id ?? null)
+  const { favoriteIds, toggleFavorite } = useNewsFavorites(NEWS_WEB_STORAGE, {
+    accountId: authUserId,
+  })
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['news', 'article', id],

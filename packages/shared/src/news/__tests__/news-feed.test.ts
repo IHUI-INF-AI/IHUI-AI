@@ -8,15 +8,18 @@ import {
   isNewsPinned,
   NEWS_ALL_CATEGORY_ID,
   NEWS_FAVORITE_IDS_STORAGE_KEY,
+  NEWS_FAVORITE_SYNC_BASE_STORAGE_KEY,
   NEWS_PAGE_SIZE,
   NEWS_READ_IDS_STORAGE_KEY,
   NEWS_SEARCH_DEBOUNCE_MS,
+  mergeNewsFavoriteIds,
   newsArticlesQueryString,
   normalizeNewsArticle,
   normalizeNewsArticleList,
   normalizeNewsCategories,
   normalizeNewsSearchText,
   parseNewsFavoriteIds,
+  parseNewsFavoriteSyncBase,
   parseNewsReadIds,
   pickPinnedNewsArticle,
   resolveNewsCategoryFilter,
@@ -244,6 +247,30 @@ describe('收藏集合', () => {
     // 最近收藏排在最前(读取端按该顺序渲染,无需再倒序)
     expect(two).toEqual(['b', 'a'])
     expect(withNewsFavoriteId(two, 'a', false)).toEqual(['b'])
+  })
+
+  it('云同步基线解析:容错并校验账号,损坏按首次对齐处理', () => {
+    expect(parseNewsFavoriteSyncBase(null)).toBeNull()
+    expect(parseNewsFavoriteSyncBase('not json')).toBeNull()
+    expect(parseNewsFavoriteSyncBase('{"accountId":"  ","ids":["a"]}')).toBeNull()
+    expect(parseNewsFavoriteSyncBase('{"accountId":"u1","ids":["a","a"," "] }')).toEqual({
+      accountId: 'u1',
+      ids: ['a'],
+    })
+    expect(NEWS_FAVORITE_SYNC_BASE_STORAGE_KEY).toBe('news_favorite_sync_base')
+  })
+
+  it('三向合并:双方新增都保留,任一端删除都能传播,本地顺序在前', () => {
+    // 基线 [a,b]:本地删 a 加 c,云端删 b 加 d
+    expect(mergeNewsFavoriteIds(['a', 'b'], ['b', 'c'], ['a', 'd'])).toEqual(['c', 'd'])
+    // 首次对齐(空基线):本地与云端并集,本地在前
+    expect(mergeNewsFavoriteIds([], ['l1', 'l2'], ['r1', 'l2'])).toEqual(['l1', 'l2', 'r1'])
+    // 本地删除、云端未变:删除生效
+    expect(mergeNewsFavoriteIds(['a', 'b'], ['b'], ['a', 'b'])).toEqual(['b'])
+    // 云端删除、本地未变:删除生效
+    expect(mergeNewsFavoriteIds(['a', 'b'], ['a', 'b'], ['b'])).toEqual(['b'])
+    // 双端都新增相同 id 不重复
+    expect(mergeNewsFavoriteIds(['a'], ['a', 'x'], ['a', 'x'])).toEqual(['a', 'x'])
   })
 })
 

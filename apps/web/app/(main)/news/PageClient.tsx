@@ -26,6 +26,7 @@ import { NewsFeedToolbar, type NewsDeskView } from './NewsFeedToolbar'
 import { NewsHotBoard } from './NewsHotBoard'
 import { NewsDailyBoard } from './NewsDailyBoard'
 import { FeaturePageShell } from '@/components/layout'
+import { useAuthStore } from '@/stores/auth'
 import { useTranslations } from 'next-intl'
 import { Newspaper } from 'lucide-react'
 import { unwrapNewsResult } from './helpers'
@@ -40,9 +41,11 @@ export default function NewsPageClient() {
   const feed = useNewsFeed()
   const desk = useNewsIntelligence()
   const [deskView, setDeskView] = React.useState<NewsDeskView>('feed')
-  // 已读/收藏状态与 RN NewsScreen 共用同一套共享 hook(localStorage / AsyncStorage 只换适配器)
+  // 已读/收藏状态与 RN NewsScreen 共用同一套共享 hook(localStorage / AsyncStorage 只换适配器);
+  // 收藏额外接入账号云端同步,未登录时显式传 null 保持纯本地收藏。
+  const authUserId = useAuthStore((s) => s.user?.id ?? null)
   const { readIds, markRead } = useNewsReadIds(NEWS_WEB_STORAGE)
-  const favorites = useNewsFavorites(NEWS_WEB_STORAGE)
+  const favorites = useNewsFavorites(NEWS_WEB_STORAGE, { accountId: authUserId })
   const favoritesFeed = useNewsFavoritesFeed(favorites.favoriteIds)
 
   // 页码与「搜索 + 分类 + 精选 + 排序 + 主题」绑定:任一筛选条件变化当帧即回落第 1 页,

@@ -12,6 +12,7 @@ import {
   circlePosts,
   docs,
   files,
+  newsArticles,
   projects,
   userFollows,
   userFavorites,
@@ -344,6 +345,15 @@ async function resolveTitles(favorites: UserFavorite[]): Promise<Map<string, str
             .from(agents)
             .where(inArray(agents.agentId, validIds as never))
           for (const r of rows) titleById.set(`agent:${r.id}`, r.name)
+        }
+      } else if (type === 'news') {
+        const validIds = ids.filter((id) => UUID_RE.test(id))
+        if (validIds.length > 0) {
+          const rows = await db
+            .select({ id: newsArticles.id, title: newsArticles.title })
+            .from(newsArticles)
+            .where(inArray(newsArticles.id, validIds as never))
+          for (const r of rows) titleById.set(`news:${r.id}`, r.title)
         }
       }
     } catch {
