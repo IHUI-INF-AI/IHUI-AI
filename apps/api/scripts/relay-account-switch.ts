@@ -563,8 +563,6 @@ function sleepSync(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(0, ms))
 }
 
-const errMsg = (e: unknown): string => (errorMessage(e))
-
 /**
  * 只读枚举:按映像名取**当前在跑的 PID**(`tasklist /FI`)。
  * 取不到一律给空数组 ⇒ 调用方据此拒绝动手,绝不回落成"按名扫全场"。
@@ -671,7 +669,7 @@ export function closeClientAndWait(opts: ClientLifecycle = {}): CloseClientResul
         runningBefore: before.length,
         ok: false,
         waitedMs: 0,
-        error: `关闭命令失败: ${errMsg(e)}`,
+        error: `关闭命令失败: ${errorMessage(e)}`,
       }
     }
   } else {
@@ -799,7 +797,7 @@ export function launchClient(exe: string): { ok: boolean; error?: string } {
     child.unref()
     return { ok: true }
   } catch (e) {
-    return { ok: false, error: errMsg(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 

@@ -18,6 +18,7 @@
  * 3. 上游状态码与响应体原样回传，不翻译、不吞掉 detail.code。
  */
 
+import { finiteNumberOrNull as numberOrNull } from '@ihui/shared/utils/number-guard'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
@@ -61,9 +62,6 @@ const auditQuerySchema = z.object({
   category: z.enum(['all', 'create', 'update', 'toggle', 'delete', 'rollback']).default('all'),
 })
 
-function numberOrNull(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null
-}
 
 function textOrNull(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null

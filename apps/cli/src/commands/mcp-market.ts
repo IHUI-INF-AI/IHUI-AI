@@ -30,6 +30,7 @@
  * 注:CLI 已有 `ihui mcp` 命令(mcp-config.ts)做本地配置,本命令用 `mcp-market` 避免冲突。
  */
 
+import { isListData } from '../util/api-shape.js'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 
@@ -123,14 +124,6 @@ function isMcpServer(v: unknown): v is McpServer {
   );
 }
 
-function isMcpListData(v: unknown): v is McpListData {
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    'list' in v &&
-    Array.isArray((v as { list: unknown }).list)
-  );
-}
 
 function isMcpDetailData(v: unknown): v is McpDetailData {
   return (
@@ -207,7 +200,7 @@ async function listMarket(
   }
 
   const data = extractData(resp);
-  if (!isMcpListData(data)) {
+  if (!isListData<McpListData>(data)) {
     console.error(chalk.red('✗ 响应格式异常,缺少 list 字段'));
     process.exitCode = 1;
     return;

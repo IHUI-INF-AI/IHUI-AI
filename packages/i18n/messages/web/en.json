@@ -11249,6 +11249,14 @@
     "title": "Create AI World Project",
     "toastCreated": "Created successfully"
   },
+  "aiWorldDetailPage": {
+    "title": "Details",
+    "fetchFailed": "Failed to load this item",
+    "createdLabel": "Published",
+    "updatedLabel": "Updated",
+    "favorited": "Favorited",
+    "favoriteFailed": "Favorite action failed, please try again later"
+  },
   "aiWorldEditPage": {
     "back": "Back",
     "cancel": "Cancel",
@@ -19361,14 +19369,12 @@
     },
     "marquee": {
       "items": [
-        "🎉 New AI Education Module Live: Course Study / Live Classes / Exams in One",
-        "🚀 Flagship Models Added to Model Marketplace: GPT-5 / Claude 4.5 / Gemini 2.5 Pro",
-        "💎 VIP Members Get 30% Off for a Limited Time, Unlimited Access to 100+ Agents",
-        "🌍 Multi-Language Support Upgraded: 5 New Languages with Real-Time Translation",
-        "🎨 Theme Center With 50+ Themes, One-Click Visual Style Switching",
-        "📚 Knowledge Base RAG Launched: Instant Smart Q&A from Documents"
+        "New features and experience improvements roll out continuously",
+        "Mobile and web update together for efficient work anywhere",
+        "Share feedback in the community — we keep improving"
       ],
       "label": "News",
+      "viewAll": "View all updates",
       "ariaLabel": "News: announcements, events and product updates",
       "kinds": {
         "update": "New",

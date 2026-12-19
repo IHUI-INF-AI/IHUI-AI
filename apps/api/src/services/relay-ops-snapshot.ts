@@ -118,9 +118,6 @@ export interface RelayOpsSnapshot {
 
 // ===== 时区工具:Asia/Shanghai 日界(UTC 表示)——与 relay-stats.ts 同语义 =====
 // 日界算法唯一出口 = utils/biz-day.ts(守门 246);此处只留名字转发,不再复算。
-function shanghaiDayStartUtc(daysAgo = 0): Date {
-  return bizDayStartUtc(daysAgo)
-}
 
 function deltaRate(curr: number, prev: number): number {
   if (prev === 0) return curr === 0 ? 0 : 1
@@ -273,10 +270,10 @@ async function buildChannelsSection(): Promise<RelayOpsSnapshot['channels']> {
 
 // ===== 用量段:overview(与 REST /stats/overview 同语义) =====
 async function buildUsageSection(): Promise<RelayOpsSnapshot['usage']> {
-  const todayStart = shanghaiDayStartUtc(0)
-  const yesterdayStart = shanghaiDayStartUtc(1)
-  const last7dStart = shanghaiDayStartUtc(6)
-  const last30dStart = shanghaiDayStartUtc(29)
+  const todayStart = bizDayStartUtc(0)
+  const yesterdayStart = bizDayStartUtc(1)
+  const last7dStart = bizDayStartUtc(6)
+  const last30dStart = bizDayStartUtc(29)
   const now = new Date()
 
   const [today, yesterday, last7d, last30d] = await Promise.all([

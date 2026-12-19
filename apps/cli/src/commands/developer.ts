@@ -24,6 +24,7 @@
  *   ihui playground compare --prompt <p> --models <m1,m2>[,m3...] [--api-key <k>] [--json]
  */
 
+import { isListData } from '../util/api-shape.js'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 import { loadSettings } from './settings.js';
@@ -265,14 +266,6 @@ function isDeveloperKeyInfo(v: unknown): v is DeveloperKeyInfo {
   );
 }
 
-function isDeveloperKeysData(v: unknown): v is DeveloperKeysData {
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    'list' in v &&
-    Array.isArray((v as { list: unknown }).list)
-  );
-}
 
 function isDeveloperLogItem(v: unknown): v is DeveloperLogItem {
   return (
@@ -376,7 +369,7 @@ async function listKeys(
   }
 
   const data = extractData(resp);
-  if (!isDeveloperKeysData(data)) {
+  if (!isListData<DeveloperKeysData>(data)) {
     console.error(chalk.red('✗ 响应格式异常,缺少 list 字段'));
     process.exitCode = 1;
     return;
@@ -480,7 +473,7 @@ async function listTeam(
   const data = extractData(resp);
   const members = isTeamMemberArray(data)
     ? data
-    : isDeveloperKeysData(data) && isTeamMemberArray(data.list)
+    : isListData<DeveloperKeysData>(data) && isTeamMemberArray(data.list)
       ? (data.list as unknown as TeamMember[])
       : [];
 
@@ -521,7 +514,7 @@ async function resolvePlaygroundApiKey(
   if (typeof cliApiKey === 'string' && cliApiKey) return cliApiKey;
   const resp = await httpJson(baseUrl, '/api/developer/relay/keys', { bearer: jwt });
   const data = extractData(resp);
-  if (isDeveloperKeysData(data)) {
+  if (isListData<DeveloperKeysData>(data)) {
     const keys = data.list.filter(isDeveloperKeyInfo);
     const active = keys.find((k) => k.status === 'active') ?? keys[0];
     if (active) return active.key;

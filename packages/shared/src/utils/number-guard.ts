@@ -13,6 +13,16 @@ export function finiteNumberOrZero(value: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
+/** 有限 number 原样返回，否则 null（可选字段落 JSON 时保持 null 语义）。 */
+export function finiteNumberOrNull(value: unknown): number | null {
+  return finiteNumberOrUndefined(value) ?? null
+}
+
+/** 有限且非负的 number 才为 true（时长/尺寸等只认非负有限值）。 */
+export function isNonNegativeFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
 /** 有限 number 原样返回，否则 undefined（读侧可携带字段统一口径）。 */
 export function finiteNumberOrUndefined(value: unknown): number | undefined {
   return isFiniteNumber(value) ? value : undefined

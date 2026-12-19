@@ -22,6 +22,7 @@
  * {"code":"...","message":"...","request_id":"..."}(HTTP 200 也可能出现)或
  * {"error":{...}}(兼容模式),两形都识别为错误帧,不得当成功。
  */
+import { createOpenAiStreamChunkTranslator } from './openai-stream-frames.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
@@ -33,7 +34,6 @@ import type {
   QuotaCallOptions,
   RelayQuotaResult,
   RelayUpstreamAdapter,
-  StreamState,
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
@@ -135,24 +135,7 @@ function extractErrorFrame(rec: Record<string, unknown>): TranslatedChunk | null
   return null
 }
 
-function translateStreamChunk(
-  _ctx: AdapterAccountContext,
-  rawFrame: string,
-  _state: StreamState,
-): TranslatedChunk | null {
-  let s = rawFrame.trim()
-  if (s.startsWith('data:')) s = s.slice(5).trim()
-  if (!s || s === '[DONE]') return null // [DONE] 由转发层统一补发
-  let obj: unknown
-  try {
-    obj = JSON.parse(s)
-  } catch {
-    return null // 心跳/注释等非 JSON 帧:忽略
-  }
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null
-  const rec = obj as Record<string, unknown>
-  return extractErrorFrame(rec) ?? { openaiChunk: rec }
-}
+const translateStreamChunk = createOpenAiStreamChunkTranslator(extractErrorFrame)
 
 function translateNonStream(
   _ctx: AdapterAccountContext,

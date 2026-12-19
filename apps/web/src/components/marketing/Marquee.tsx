@@ -125,10 +125,14 @@ export function Marquee({ items }: MarqueeProps) {
       className="relative flex w-full items-center gap-2 overflow-hidden rounded-lg bg-card px-2.5 py-2 text-card-foreground shadow-elevation-md ring-1 ring-line-divider sm:gap-2.5 sm:px-3"
       aria-label={t('ariaLabel')}
     >
-      <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-2 py-1 text-label font-semibold text-primary-foreground">
+      <Link
+        href="/news/announcements"
+        aria-label={t('viewAll')}
+        className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-2 py-1 text-label font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+      >
         <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
         {t('label')}
-      </span>
+      </Link>
       <div className="relative min-w-0 flex-1 overflow-hidden">
         <div
           className={cn(
@@ -137,6 +141,7 @@ export function Marquee({ items }: MarqueeProps) {
           )}
         >
           {rendered.map((item, idx) => {
+            const isClone = looped && idx >= list.length
             const meta = item.kind ? KIND_META[item.kind] : null
             const Icon = meta?.icon
             const itemClass =
@@ -172,12 +177,18 @@ export function Marquee({ items }: MarqueeProps) {
               <Link
                 key={`${item.id}-${idx}`}
                 href={item.href}
+                tabIndex={isClone ? -1 : undefined}
+                aria-hidden={isClone || undefined}
                 className={cn(itemClass, 'hover:text-primary')}
               >
                 {inner}
               </Link>
             ) : (
-              <span key={`${item.id}-${idx}`} className={itemClass}>
+              <span
+                key={`${item.id}-${idx}`}
+                aria-hidden={isClone || undefined}
+                className={itemClass}
+              >
                 {inner}
               </span>
             )

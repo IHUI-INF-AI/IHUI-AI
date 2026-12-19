@@ -8,6 +8,7 @@
  * 为什么量不到要单列一档而不折算成 0:阶段耗时缺测时,"总耗时 = 0"会被读成"这趟很快",
  * 而真相是"没量到"。本层把缺测量成独立计数,并让它自己出一条 finding(AGENTS §0.3 同族口径)。
  */
+import { isNonNegativeFiniteNumber } from '../utils/number-guard'
 import type { ToolCallStatus } from '../chat/tool-activity'
 import {
   TRACE_FINDING_DEFAULTS,
@@ -43,9 +44,7 @@ const FINDING_SEVERITIES: Record<TraceFindingId, TraceFindingSeverity> = {
 }
 
 /** 只有有限非负数才算"量到了";负数/NaN/Infinity/缺字段同归缺测档 */
-export function isMeasuredDuration(value: number | null | undefined): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-}
+export const isMeasuredDuration = isNonNegativeFiniteNumber
 
 /** 外部 JSON 里的一步 ⇒ AgentTraceStep;读不出的返回 null 交调用方计数(不猜成 running) */
 export function normalizeAgentTraceStep(raw: unknown): AgentTraceStep | null {

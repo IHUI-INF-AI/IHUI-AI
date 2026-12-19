@@ -67,9 +67,6 @@ const DIAGNOSTIC_SEVERITY: Record<PluginDiagnosticCode, PluginDiagnosticSeverity
 };
 
 /** 错误文本(unknown 收窄,零 any) */
-function errorText(err: unknown): string {
-  return errorMessage(err);
-}
 
 /** 造一条诊断:severity 由码唯一决定,产出点不得自行挑档 */
 export function diagnostic(
@@ -89,7 +86,7 @@ export function unexpectedDiagnostic(file: string, err: unknown): PluginDiagnost
   return diagnostic(
     'manifest-unexpected-error',
     file,
-    `Unexpected error while scanning "${path.basename(file)}": ${errorText(err)}`,
+    `Unexpected error while scanning "${path.basename(file)}": ${errorMessage(err)}`,
   );
 }
 
@@ -154,14 +151,14 @@ export function parseManifestFile(file: string): ManifestParseOutcome {
   try {
     content = fs.readFileSync(file, 'utf-8');
   } catch (err) {
-    return { manifest: null, diagnostics: [diagnostic('manifest-unreadable', file, `Cannot read manifest file: ${errorText(err)}`)] };
+    return { manifest: null, diagnostics: [diagnostic('manifest-unreadable', file, `Cannot read manifest file: ${errorMessage(err)}`)] };
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(content);
   } catch (err) {
-    return { manifest: null, diagnostics: [diagnostic('manifest-json-invalid', file, `Manifest is not valid JSON: ${errorText(err)}`)] };
+    return { manifest: null, diagnostics: [diagnostic('manifest-json-invalid', file, `Manifest is not valid JSON: ${errorMessage(err)}`)] };
   }
 
   // 数组/字符串/数字/null 都能 JSON.parse 成功,但都不是清单 —— 旧实现会把它们报成"缺 name",
@@ -218,7 +215,7 @@ export function findManifestInDir(dir: string, stat?: (path: string) => fs.Stats
             diagnostic(
               'manifest-unreadable',
               candidate,
-              `清单读不到,不能改用下一份: ${errorText(err)}`,
+              `清单读不到,不能改用下一份: ${errorMessage(err)}`,
             ),
           ],
         };

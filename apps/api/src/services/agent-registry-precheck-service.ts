@@ -17,11 +17,10 @@
  * 因此返回里同时有 `blocking/warnings/unverified` 三桶；UI 必须把第三桶原文展示。
  */
 
+import { failAgentRegistry as fail } from './agent-registry-errors.js'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import type { AgentDefinition } from '@ihui/database'
-import { httpStatusForErrorCode, type AgentErrorCode } from '@ihui/shared'
-import { AppError } from '../errors/AppError.js'
 import { config } from '../config/index.js'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
@@ -77,9 +76,6 @@ interface PrecheckTokenPayload {
   expiresAt: number
 }
 
-function fail(code: AgentErrorCode, message: string): never {
-  throw new AppError(message, httpStatusForErrorCode(code), code)
-}
 
 function rowsOf(raw: unknown): Record<string, unknown>[] {
   if (Array.isArray(raw)) return raw as Record<string, unknown>[]

@@ -28,9 +28,7 @@ const QUARANTINE_TRACE_NAME = 'trash-quarantine.jsonl';
 const RESET_TRACE_NAME = 'expiry-run-reset.jsonl'; // 复位需带定向说明(≥RESET_MIN_REASON_CHARS 字),失效方向恒为"多要一次说明"
 const RESET_MIN_REASON_CHARS = 12; // §0.10
 
-export function msgOf(err: unknown): string {
-  return errorMessage(err);
-}
+export const msgOf = errorMessage
 
 /** 账目落点(供调度器/人工复位用;复位 = streak 归零并清 retiredAtIso) */
 export function getExpiryLedgerPath(workspacePath: string): string {

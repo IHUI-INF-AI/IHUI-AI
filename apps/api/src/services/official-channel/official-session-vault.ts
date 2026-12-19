@@ -238,12 +238,54 @@ export async function saveOfficialSessionFromTarget(
     }
 
     if (cookies.length === 0 && !storage) return null
+    const storages = storage ? [storage] : []
+    let matchedAccountLabel = ''
+    let matchedFallbackLabel = ''
+    const storageSignature = storages.length > 0 ? JSON.stringify(storages) : ''
+    const ignoredIdentityCookies = new Set([
+      'wmonid',
+      'jsessionid',
+      'session_flag',
+      'headershow',
+      'nationtoken',
+    ])
+    const currentSignatures = new Set(
+      cookies
+        .filter(
+          (cookie) =>
+            cookie.value.length >= 8 && !ignoredIdentityCookies.has(cookie.name.toLowerCase()),
+        )
+        .map((cookie) => `${cookie.name}|${cookie.value}`),
+    )
+    for (const existing of await loadSessionPayloads(channel)) {
+      const sameStorage =
+        storageSignature.length > 0 && JSON.stringify(existing.storages ?? []) === storageSignature
+      const sameCookie =
+        currentSignatures.size > 0 &&
+        (existing.cookies ?? []).some(
+          (cookie) =>
+            cookie.value.length >= 8 &&
+            !ignoredIdentityCookies.has(cookie.name.toLowerCase()) &&
+            currentSignatures.has(`${cookie.name}|${cookie.value}`),
+        )
+      if (!sameStorage && !sameCookie) continue
+      if (existing.accountLabel && existing.accountLabel !== '默认登录账号') {
+        matchedAccountLabel = existing.accountLabel
+        break
+      }
+      if (!matchedFallbackLabel && existing.accountLabel) {
+        matchedFallbackLabel = existing.accountLabel
+      }
+    }
+    if (!matchedAccountLabel) matchedAccountLabel = matchedFallbackLabel
     const accountLabel =
-      info.accountLabel?.trim() || extractOfficialAccountLabel(info.text) || '默认登录账号'
+      info.accountLabel?.trim() ||
+      extractOfficialAccountLabel(info.text) ||
+      matchedAccountLabel ||
+      '默认登录账号'
     const accountKey = `${channel}:${accountLabel}`
     const nowIso = new Date().toISOString()
     const filePath = join(vaultDir(), `${channel}-${hashKey(accountKey)}.json`)
-    const storages = storage ? [storage] : []
     let capturedAt = nowIso
     try {
       const previousFile = await readVaultFile(filePath)
@@ -367,7 +409,7 @@ async function applySessionPayload(
   const url = targetUrl || OFFICIAL_SESSION_ENTRY_URLS[payload.channel]
   if (cookiesApplied > 0) {
     await session.send('Page.navigate', { url }).catch(() => undefined)
-    await new Promise((resolve) => setTimeout(resolve, 1800))
+    await new Promise((resolve) => setTimeout(resolve, 4500))
   }
   let storageApplied = 0
   try {
@@ -401,7 +443,7 @@ async function applySessionPayload(
   if (cookiesApplied === 0 && storageApplied === 0) return null
   if (storageApplied > 0) {
     await session.send('Page.reload').catch(() => undefined)
-    await new Promise((resolve) => setTimeout(resolve, 1800))
+    await new Promise((resolve) => setTimeout(resolve, 3000))
   }
   return {
     accountLabel: payload.accountLabel,

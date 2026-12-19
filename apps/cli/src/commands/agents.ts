@@ -27,6 +27,7 @@
  *   ihui agents stats [--json]
  */
 
+import { isListData } from '../util/api-shape.js'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 
@@ -121,14 +122,6 @@ function isAgent(v: unknown): v is Agent {
   );
 }
 
-function isAgentListData(v: unknown): v is AgentListData {
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    'list' in v &&
-    Array.isArray((v as { list: unknown }).list)
-  );
-}
 
 function isAgentStats(v: unknown): v is AgentStats {
   return typeof v === 'object' && v !== null;
@@ -180,7 +173,7 @@ async function listAgents(
   }
 
   const data = extractData(resp);
-  if (!isAgentListData(data)) {
+  if (!isListData<AgentListData>(data)) {
     console.error(chalk.red('✗ 响应格式异常,缺少 list 字段'));
     process.exitCode = 1;
     return;
@@ -223,7 +216,7 @@ async function myAgents(
   }
 
   const data = extractData(resp);
-  if (!isAgentListData(data)) {
+  if (!isListData<AgentListData>(data)) {
     console.error(chalk.red('✗ 响应格式异常,缺少 list 字段'));
     process.exitCode = 1;
     return;

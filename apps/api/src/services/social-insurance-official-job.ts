@@ -47,7 +47,11 @@ import {
   saveOfficialSessionFromTarget,
   OFFICIAL_SESSION_ENTRY_URLS,
 } from './official-channel/official-session-vault.js'
-import { JOB_RESULT_QUERY_MENUS, readOfficialQueryPages } from './official-channel/portal-reader.js'
+import {
+  JOB_RESULT_QUERY_MENUS,
+  isLoggedInOfficialPage,
+  readOfficialQueryPages,
+} from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
 import {
   generateStopApplicationMaterial,
@@ -566,7 +570,11 @@ export async function inspectOfficialChannelTarget(
     let url = info?.url || target.url
     let title = info?.title || target.title
     let text = info?.text || ''
-    let loggedIn = classifyOfficialLogin({ url, title, text })
+    const detectLogin = (page: { url?: string; title?: string; text?: string }) =>
+      channel === 'hrss' || channel === 'medical'
+        ? isLoggedInOfficialPage(page)
+        : classifyOfficialLogin(page)
+    let loggedIn = detectLogin({ url, title, text })
     let restoredFromSavedSession = false
     if (loggedIn === true && autoOpenedFromSaved) {
       restoredFromSavedSession = true
@@ -586,7 +594,7 @@ export async function inspectOfficialChannelTarget(
         url = info?.url || target.url
         title = info?.title || target.title
         text = info?.text || ''
-        loggedIn = classifyOfficialLogin({ url, title, text })
+        loggedIn = detectLogin({ url, title, text })
         restoredFromSavedSession = loggedIn === true
       }
     }
@@ -742,7 +750,7 @@ export async function readOfficialProfileHints(): Promise<OfficialProfileSyncRes
         const url = info?.url || target.url
         const title = info?.title || target.title
         const text = info?.text || ''
-        if (classifyOfficialLogin({ url, title, text }) !== true) continue
+        if (!isLoggedInOfficialPage({ url, title, text })) continue
         channelLoggedIn = true
         await saveOfficialSessionFromTarget(channel, session, { url, title, text }).catch(
           () => undefined,

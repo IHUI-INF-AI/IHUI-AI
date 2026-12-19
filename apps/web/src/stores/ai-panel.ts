@@ -217,12 +217,12 @@ interface AiPanelState {
 export const useAiPanelStore = create<AiPanelState>()(
   persist(
     (set, get) => ({
-      // 2026-12-11:默认开只在停靠档(≥1280)成立;手机/平板档刷新即全屏抽屉会盖住整页。
-      // 2026-12-11 二次:首帧一律 false。SSR 拿不到真实视口,readViewportWidth() 会回落到
-      // 兜底 1280(docked=true),而手机客户端首帧算出 360(sheet=false) ⇒ 两侧渲染结果相反,
-      // 触发 hydration mismatch(真机实测 "2 Issues" 即此条)。真实档位交给 rehydrate 的
-      // merge 用 window.innerWidth 校正:桌面端表现为首帧后一帧展开,手机端保持关闭。
-      open: false,
+      // 2026-12-20 首帧 0ms 显示根治：初始一律 open=true，与静态 SSR 的 AISidePanel 保持一致，
+      // 真实面板 HTML 随文档首帧到达（不再先渲染关闭态+空白预占列，等水合后才显示出面板）。
+      // 真实视口档位与持久化偏好在挂载后由 persist.rehydrate() 的 merge 校正：
+      // ≥1280 保持展开；<1280 由面板自身响应式类与 globals.css 断点首帧隐藏停靠列，
+      // 水合后立刻切回浮窗/FAB。这样既没有首屏空列，也不会在手机端触发水合错位。
+      open: true,
       width: AI_PANEL_DEFAULT_WIDTH,
       isResizing: false,
       activeWorkspace: null,
@@ -362,6 +362,11 @@ export const useAiPanelStore = create<AiPanelState>()(
       createCoalescedPersistStorage<Partial<AiPanelState>>(
         ssrStorage as PersistStorage<Partial<AiPanelState>>,
       )),
+      // 2026-12-20 首帧 0ms 显示：跳过模块初始化时的同步恢复，由 AISidePanel 挂载后的
+      // 首个 effect 显式调用 persist.rehydrate()。这样 SSR 与客户端水合首帧都是
+      // open=true 的真实面板（不再因读盘结果不同而一边有面板、一边是关闭态），
+      // 窄屏由响应式 CSS 先隐藏停靠列，挂载后再按真实视口切回浮窗/FAB。
+      skipHydration: true,
       // rehydrate 覆盖(2026-11-11 整理,逐条写清「为什么」):
       // - open=true:"AI 对话框默认弹出"规则(2026-07-20 用户确认),旧 localStorage 残留 open=false 也覆盖。
       // - floatMode / floatPosition 不持久化(2026-08-01 用户规则「默认状态在侧边栏与工作区中间」):
@@ -442,6 +447,28 @@ export const useAiPanelStore = create<AiPanelState>()(
     },
   ),
 )
+
+let aiPanelHydrationInFlight: Promise<void> | null = null
+
+/**
+ * 挂载后恢复 AI 面板持久化偏好（2026-12-20 首屏 0ms 显示配套）。
+ *
+ * 本 store 配置了 skipHydration：模块初始化不读盘，保证 SSR 与客户端首次水合的
+ * open/width 完全一致（真实面板随 HTML 首帧在场）。全局 Provider 与 AISidePanel
+ * 挂载后都会调用这里的幂等入口完成恢复；独立浮窗路由（/master-float、/m/master）
+ * 也因此能拿到 hasHydrated / onFinishHydration 回调。
+ */
+export function hydrateAiPanelStore(): Promise<void> {
+  if (typeof window === 'undefined' || useAiPanelStore.persist.hasHydrated()) {
+    return Promise.resolve()
+  }
+  if (!aiPanelHydrationInFlight) {
+    aiPanelHydrationInFlight = Promise.resolve(useAiPanelStore.persist.rehydrate()).finally(() => {
+      aiPanelHydrationInFlight = null
+    })
+  }
+  return aiPanelHydrationInFlight
+}
 
 /**
  * 跨窗口会话同源（2026-12-11）。

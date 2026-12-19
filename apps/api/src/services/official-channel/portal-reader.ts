@@ -181,7 +181,11 @@ async function wait(ms: number) {
   await new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-function isLoggedInOfficialPage(info: { url?: string; title?: string; text?: string }): boolean {
+export function isLoggedInOfficialPage(info: {
+  url?: string
+  title?: string
+  text?: string
+}): boolean {
   const text = info.text ?? ''
   const url = info.url ?? ''
   // 人社个人网厅:未登录时门户页永远带“用户中心/参保信息查询”等导航字样,

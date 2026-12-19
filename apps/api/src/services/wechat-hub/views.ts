@@ -9,6 +9,7 @@
  * 全部按 request.userId 已验过的账号行转换；metadata 出口必须脱敏（token / webhookSecret / contacts 原文不出现）。
  */
 
+import { finiteNumberOrNull } from '@ihui/shared/utils/number-guard'
 import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
 export { asString }
 import type {
@@ -111,9 +112,7 @@ export function asStringArray(value: unknown): string[] {
     : []
 }
 
-export function asNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null
-}
+export const asNumber = finiteNumberOrNull
 
 export function toStringRecord(value: unknown): Record<string, string> {
   const record = asRecord(value)

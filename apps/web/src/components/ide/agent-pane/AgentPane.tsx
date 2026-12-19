@@ -7,6 +7,7 @@
 // 2026-09-09 0-6 组件拆分:agent-pane.tsx(667 行)拆为文件夹结构。
 // 主组件保留组合角色:Agent 执行状态 + SSE 事件流处理(executeAgentStream);
 // 输入区/进度区/结果区已抽为独立子组件,纯函数收敛到 model.ts(消除主组件内重复实现)。
+import { isNonNegativeFiniteNumber as isValidDurationMs } from '@ihui/shared/utils/number-guard'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { executeAgentStream, cancelAgent } from '@ihui/api-client'
@@ -33,9 +34,6 @@ import {
 } from './model'
 
 /** 耗时合法性:有限数且 ≥0(0 是合法值 —— 去重跳过的命令耗时≈0) */
-function isValidDurationMs(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-}
 
 /**
  * 从 tool_result 帧挑出"这一条工具调用"的后端实测耗时(D49②/G-61②,2026-09-24 立)。

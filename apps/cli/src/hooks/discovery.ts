@@ -98,9 +98,6 @@ export interface HookDiscoveryResult {
 }
 
 /** 错误文本(unknown 收窄,零 any) */
-function errorText(err: unknown): string {
-  return errorMessage(err);
-}
 
 /** 造一条诊断:severity 由码唯一决定,产出点不得自行挑档 */
 function hookDiagnostic(
@@ -225,7 +222,7 @@ export class HooksDiscovery {
       // ENOENT = 目录不存在,是常态(多数用户没有 user hooks 目录),不算异常
       if ((e as NodeJS.ErrnoException)?.code === 'ENOENT') return;
       acc.diagnostics.push(
-        hookDiagnostic('hooks-dir-unreadable', dir, `Hooks directory unreadable: ${errorText(e)}`),
+        hookDiagnostic('hooks-dir-unreadable', dir, `Hooks directory unreadable: ${errorMessage(e)}`),
       );
       return;
     }
@@ -241,7 +238,7 @@ export class HooksDiscovery {
       } catch (e) {
         acc.discovered += 1;
         acc.diagnostics.push(
-          hookDiagnostic('hook-file-stat-failed', filePath, `Hook file stat failed: ${errorText(e)}`),
+          hookDiagnostic('hook-file-stat-failed', filePath, `Hook file stat failed: ${errorMessage(e)}`),
         );
         continue;
       }

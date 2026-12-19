@@ -11249,6 +11249,14 @@
     "title": "创建 AI 世界项目",
     "toastCreated": "创建成功"
   },
+  "aiWorldDetailPage": {
+    "title": "条目详情",
+    "fetchFailed": "条目加载失败",
+    "createdLabel": "发布于",
+    "updatedLabel": "更新时间",
+    "favorited": "已收藏",
+    "favoriteFailed": "收藏操作失败，请稍后重试"
+  },
   "aiWorldEditPage": {
     "back": "返回",
     "cancel": "取消",
@@ -19377,14 +19385,12 @@
     },
     "marquee": {
       "items": [
-        "🎉 全新 AI 教育模块上线，支持课程学习 / 直播 / 考试一体化",
-        "🚀 模型市场新增 GPT-5 / Claude 4.5 / Gemini 2.5 Pro 等旗舰模型",
-        "💎 VIP 会员限时 7 折，享 100+ 智能体无限使用",
-        "🌍 多语言支持升级:新增 5 种语言实时翻译",
-        "🎨 主题中心 50+ 套主题，一键切换视觉风格",
-        "📚 知识库 RAG 上线，文档秒变智能问答"
+        "功能与体验持续升级，新能力上线会第一时间同步",
+        "手机端与网页版同步更新，随时随地高效使用",
+        "欢迎在社区反馈建议，我们会持续改进"
       ],
       "label": "动态",
+      "viewAll": "查看全部动态",
       "ariaLabel": "动态：公告、活动与产品上新",
       "kinds": {
         "update": "上新",

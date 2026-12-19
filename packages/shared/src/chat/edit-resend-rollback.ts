@@ -25,7 +25,7 @@
  */
 
 /** 组合动作全相位(取值即 i18n 键片段 `phase.<key>`) */
-import { errorMessage as sharedErrorMessage } from '../utils/error-messages'
+import { errorMessage } from '../utils/error-messages'
 export const EDIT_RESEND_PHASES = [
   'idle',
   'previewing',
@@ -340,9 +340,6 @@ export interface EditResendComposeResult {
   readonly aborted: boolean
 }
 
-function errorMessage(e: unknown): string {
-  return sharedErrorMessage(e)
-}
 
 /**
  * 组合执行编排:编辑 → 预览 → 确认 → 文件与消息同时回退(回退 → 本地同步 → 替换重发)。
