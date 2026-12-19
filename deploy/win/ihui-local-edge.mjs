@@ -463,7 +463,7 @@ function serveDynamicBundleHtml(req, res, started, routePath) {
         }
         const enc = compressible ? pickEncoding(req.headers['accept-encoding']) : null
         if (enc) {
-          compressBuffer(body, enc, 4).then((compressed) => finish(compressed, enc), () => finish(body, null))
+          compressBuffer(body, enc, 6).then((compressed) => finish(compressed, enc), () => finish(body, null))
         } else {
           finish(body, null)
         }
