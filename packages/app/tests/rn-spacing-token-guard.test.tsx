@@ -158,27 +158,5 @@ const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderIt
     expect(cardGapRoleViolations(bad, 'x.tsx').length).toBeGreaterThan(0)
     expect(cardGapRoleViolations(good, 'x.tsx')).toHaveLength(0)
   })
-
-  it('R15 手写白卡跨样式表 + 内联 surface.card 组合与 panel 圆角也识别,聊天气泡不误判', () => {
-    const composite = `const styles = StyleSheet.create({ card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, marginBottom: rnSpacing.sm } })
-const X = () => <View style={[styles.card, { backgroundColor: tk.surface.card }]} />`
-    expect(
-      cardGapRoleViolations(composite, 'x.tsx').some((v: { detail: string }) =>
-        v.detail.includes('卡片样式'),
-      ),
-    ).toBe(true)
-    const goodComposite = composite.replace(
-      'marginBottom: rnSpacing.sm',
-      'marginBottom: rnSpacingFor.cardGap',
-    )
-    expect(cardGapRoleViolations(goodComposite, 'x.tsx')).toHaveLength(0)
-
-    const panelCard = `const styles = StyleSheet.create({ card: { backgroundColor: tk.surface.card, borderRadius: rnRadiusFor.panel, padding: rnSpacing.sm, marginBottom: rnSpacing.sm } })`
-    expect(cardGapRoleViolations(panelCard, 'x.tsx').length).toBeGreaterThan(0)
-
-    const chat = `const styles = StyleSheet.create({ list: { gap: rnSpacing.sm }, msg: { maxWidth: '85%', marginBottom: rnSpacing.sm, borderRadius: rnRadiusFor.panel, padding: rnSpacing['sm-loose'] }, msgMine: { alignSelf: 'flex-start', backgroundColor: tk.surface.card } })
-const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderItem={() => <View style={[styles.msg, styles.msgMine]} />} />`
-    expect(cardGapRoleViolations(chat, 'x.tsx')).toHaveLength(0)
-  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -23,11 +23,27 @@ export type ParentStyles = ReturnType<typeof createParentStyles>
 
 export function createParentStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    flex: { flex: 1 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: rnSpacing.lg,
+      paddingVertical: rnSpacing.md,
+      gap: rnSpacing.md,
+    },
+    title: { ...rnType.heading, color: tk.text.primary },
+    tabBar: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.md },
     body: { padding: rnSpacing.lg, gap: rnSpacing.md },
     center: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
+      padding: rnSpacing.lg,
+      gap: rnSpacing.sm,
+    },
+    card: {
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
       gap: rnSpacing.sm,
     },
@@ -37,6 +53,32 @@ export function createParentStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
+    },
+    rowLabel: {
+      flexShrink: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    rowValue: {
+      flexShrink: 0,
+      ...rnType.body,
+      color: tk.text.primary,
+      fontVariant: ['tabular-nums'],
+    },
+    strong: {
+      flexShrink: 1,
+      ...rnType.body,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    strongValue: {
+      flexShrink: 0,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+      fontVariant: ['tabular-nums'],
     },
     subNote: {
       fontSize: rnType.label.size,

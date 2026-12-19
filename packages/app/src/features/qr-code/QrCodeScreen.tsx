@@ -179,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 200,
       height: 200,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: rnCssLight.white98,
+      backgroundColor: rnCssLight.card,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Clock, History, Search, Trash2 } from 'lucide-react-native'
@@ -78,7 +79,7 @@ export function SearchHistoryScreen({
           />
           <View style={styles.titleBox}>
             <View style={styles.titleRow}>
-              <History size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
+              <History size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.DEFAULT} />
               <Text style={styles.title}>{t('searchHistoryPage.title')}</Text>
             </View>
             <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
@@ -94,7 +95,7 @@ export function SearchHistoryScreen({
               accessibilityRole="button"
               accessibilityLabel={t('searchHistoryPage.clearAll')}
             >
-              <Trash2 size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
+              <Trash2 size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} strokeWidth={2} />
             </Button>
           ) : null}
         </PageShell.Header>

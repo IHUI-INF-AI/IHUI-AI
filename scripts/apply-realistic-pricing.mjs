@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 批量为 is_relay_public=true 模型配置真实市场定价 + 网关加价倍率
+ * 批量为 is_relay_public=true 模型配置真实市场定价 + 中转站加价倍率
  * (P0-5n,2026-07-30 立)
  *
  * 修复问题:calculateCost() 始终返回 0,导致 cost_balance_cents 永不扣减
@@ -14,7 +14,7 @@
  *   - cheap:    input 1分  / output 2分  (Flash/Mini/Small, DeepSeek, Qwen, Step)
  *   - free:     input 0分  / output 0分  (开源 Lite 版,如 glm-4-flash)
  *
- * 网关倍率:1.2(原价加价 20% 作为平台利润)
+ * 中转站倍率:1.2(原价加价 20% 作为平台利润)
  *
  * 数据写入:
  *   1. ai_model_config_models.input_price_per_1k / output_price_per_1k
@@ -47,17 +47,17 @@ const PRICING_RULES = [
     input: 5,
     output: 15,
     patterns: [
-      /^gpt-5/, // GPT-5 全系
-      /^gpt-4o(?!-mini)/, // GPT-4o(不含 mini)
+      /^gpt-5/,                  // GPT-5 全系
+      /^gpt-4o(?!-mini)/,        // GPT-4o(不含 mini)
       /^gpt-4-turbo/,
-      /^gpt-4\.1(?!-)/, // GPT-4.1(不含 mini/nano)
-      /^o[34]-/, // o3/o4 reasoning
-      /^o[34]-mini/, // o3-mini 也算 premium
-      /^claude-fable/, // Claude Fable 旗舰
-      /^claude-opus/, // Claude Opus 全系
-      /^claude-sonnet/, // Claude Sonnet 全系(含 latest/5/4/3.7/3.5)
-      /^claude-3-7-sonnet/, // Claude 3.7 Sonnet(兼容旧格式)
-      /^claude-3-?5-sonnet/, // Claude 3.5 Sonnet(兼容旧格式)
+      /^gpt-4\.1(?!-)/,          // GPT-4.1(不含 mini/nano)
+      /^o[34]-/,                 // o3/o4 reasoning
+      /^o[34]-mini/,             // o3-mini 也算 premium
+      /^claude-fable/,           // Claude Fable 旗舰
+      /^claude-opus/,            // Claude Opus 全系
+      /^claude-sonnet/,          // Claude Sonnet 全系(含 latest/5/4/3.7/3.5)
+      /^claude-3-7-sonnet/,      // Claude 3.7 Sonnet(兼容旧格式)
+      /^claude-3-?5-sonnet/,     // Claude 3.5 Sonnet(兼容旧格式)
       /^gemini-2.*-pro/,
       /^gemini-1\.5-pro/,
       /^gemini-ultra/,
@@ -77,12 +77,12 @@ const PRICING_RULES = [
       /^gpt-4o-mini/,
       /^gpt-4\.1-mini/,
       /^gpt-4\.1-nano/,
-      /^gpt-4(?!o|\.1|-turbo)/, // GPT-4(非 4o/4.1/turbo)
+      /^gpt-4(?!o|\.1|-turbo)/,  // GPT-4(非 4o/4.1/turbo)
       /^gpt-3\.5-turbo/,
-      /^claude-sonnet-4-(?!20)/, // Claude Sonnet 4.x 非首发
+      /^claude-sonnet-4-(?!20)/,  // Claude Sonnet 4.x 非首发
       /^claude-3-?5-haiku/,
       /^claude-3-haiku/,
-      /^gemini-2.*-flash(?!-lite)/, // Gemini Flash(非 lite)
+      /^gemini-2.*-flash(?!-lite)/,  // Gemini Flash(非 lite)
       /^gemini-1\.5-flash(?!-lite)/,
       /^gemini-pro(?!-vision)/,
       /^command-r-plus/,
@@ -98,21 +98,21 @@ const PRICING_RULES = [
     input: 1,
     output: 2,
     patterns: [
-      /^gpt-oss/, // GPT 开源
+      /^gpt-oss/,                // GPT 开源
       /^o1-mini/,
       /^o1-preview/,
-      /^claude-3-opus/, // 老款 opus 降档
+      /^claude-3-opus/,          // 老款 opus 降档
       /^claude-instant/,
       /^gemini-.*flash-lite/,
       /^gemini-.*-lite/,
-      /^deepseek-/, // DeepSeek 全系(国产便宜)
-      /^qwen-?/, // Qwen 全系
+      /^deepseek-/,              // DeepSeek 全系(国产便宜)
+      /^qwen-?/,                 // Qwen 全系
       /^qwen[12-]/,
       /^moonshot-/,
       /^kimi-/,
-      /^step-/, // StepFun 全系
-      /^stepfun\//, // LiteLLM 前缀
-      /^glm-4(?!-flash)/, // GLM-4(非 flash)
+      /^step-/,                  // StepFun 全系
+      /^stepfun\//,              // LiteLLM 前缀
+      /^glm-4(?!-flash)/,        // GLM-4(非 flash)
       /^glm-3/,
       /^chatglm/,
       /^ernie-/,
@@ -143,10 +143,10 @@ const PRICING_RULES = [
     input: 0,
     output: 0,
     patterns: [
-      /^glm-4-flash/, // 智谱免费
+      /^glm-4-flash/,            // 智谱免费
       /^qwen-.*-free$/,
       /-free$/,
-      /:free$/, // OpenRouter 免费后缀
+      /:free$/,                  // OpenRouter 免费后缀
       /^ernie-.*lite/,
       /^spark-.*lite/,
       /^hunyuan-.*lite/,
@@ -168,12 +168,9 @@ function classifyModel(modelId) {
   //   ~anthropic/claude-fable-latest  → claude-fable-latest
   //   agnes/gpt-4o                    → gpt-4o
   const stripped = name
-    .replace(
-      /^(stepfun|agnes|openrouter|groq|openai|anthropic|mistral|cohere|togetherai|fireworksai|huggingface)\//,
-      '',
-    )
-    .replace(/^~[^/]+\//, '') // OpenRouter ~vendor/ 前缀
-    .replace(/^[^/]+\//, '') // 兜底:去剩余 vendor/ 前缀(deepseek/deepseek-v4 → deepseek-v4)
+    .replace(/^(stepfun|agnes|openrouter|groq|openai|anthropic|mistral|cohere|togetherai|fireworksai|huggingface)\//, '')
+    .replace(/^~[^/]+\//, '')        // OpenRouter ~vendor/ 前缀
+    .replace(/^[^/]+\//, '')          // 兜底:去剩余 vendor/ 前缀(deepseek/deepseek-v4 → deepseek-v4)
   for (const rule of PRICING_RULES) {
     for (const p of rule.patterns) {
       if (p.test(stripped) || p.test(name)) {
@@ -236,9 +233,7 @@ async function main() {
   console.log('\n前 10 个变更预览:')
   console.log('  provider | model_id | old(input/output) -> new | tier')
   for (const u of updates.slice(0, 10)) {
-    console.log(
-      `  ${u.provider} | ${u.modelId.slice(0, 40).padEnd(40)} | ${u.oldInput}/${u.oldOutput} -> ${u.newInput}/${u.newOutput} | ${u.tier}`,
-    )
+    console.log(`  ${u.provider} | ${u.modelId.slice(0, 40).padEnd(40)} | ${u.oldInput}/${u.oldOutput} -> ${u.newInput}/${u.newOutput} | ${u.tier}`)
   }
   if (updates.length > 10) console.log(`  ... +${updates.length - 10} more`)
 
@@ -249,9 +244,7 @@ async function main() {
   }
 
   // 4. 批量更新 ai_model_config_models.input_price_per_1k / output_price_per_1k / relay_price_multiplier
-  console.log(
-    '\n写入 ai_model_config_models.input_price_per_1k / output_price_per_1k / relay_price_multiplier=1.2 ...',
-  )
+  console.log('\n写入 ai_model_config_models.input_price_per_1k / output_price_per_1k / relay_price_multiplier=1.2 ...')
   let updated = 0
   for (const u of updates) {
     await sql`
@@ -313,7 +306,7 @@ async function main() {
 
   console.log('\n========== 完成 ==========')
   console.log('calculateCost 现在会返回非零 cost,totalCostCents 将扣减 costBalanceCents')
-  console.log('网关倍率 1.2:用户付 1.2× 原价,平台利润 20%')
+  console.log('中转站倍率 1.2:用户付 1.2× 原价,平台利润 20%')
 
   await sql.end()
 }

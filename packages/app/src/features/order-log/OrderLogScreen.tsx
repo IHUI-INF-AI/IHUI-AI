@@ -14,7 +14,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { ScrollText } from 'lucide-react-native'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 订单日志共享屏 — props 注入式跨端组件 */
 export type { OrderLogItem, OrderLogScreenProps }
 
@@ -39,7 +38,7 @@ export function OrderLogScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -89,10 +88,15 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     heroWrap: { marginBottom: rnSpacing.sm },
+    error: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
     }, // §4 禁分割线:卡片整圈描边 + 间距分隔
     card: {
       ...cardSurface(tk),

@@ -50,12 +50,9 @@ pub(crate) fn is_etax_url(url: &str) -> bool {
 }
 /// 隐藏保活窗（不进标签栏、不可见、不占任务栏）：只做同源心跳与 Cookie 续期，
 /// 关掉所有内置浏览器标签、把主窗收进托盘后仍持续保活；启动即常驻。
-/// 必须与可见停靠浏览器（dock-profile）使用不同 WebView2 数据目录：
-/// 两个子 webview 共用同一目录会撞 0x8007139F（目录被锁），导致停靠浏览器建不起来；
-/// 两边通过共享的 etax-session.json 快照与号池同步登录态，不靠共用目录。
 const KEEPER_WEBVIEW_LABEL: &str = "ihui-tax-keeper";
 const KEEPER_HOST_LABEL: &str = "ihui-tax-keeper-host-panel";
-const KEEPER_PROFILE_DIR: &str = "builtin-browser-profile/tax-keeper";
+const DOCK_PROFILE_DIR: &str = "builtin-browser-profile/dock-profile";
 
 static STARTED: AtomicBool = AtomicBool::new(false);
 static PULLING: AtomicBool = AtomicBool::new(false);
@@ -290,7 +287,7 @@ fn build_keeper(app: &AppHandle) -> Result<(), String> {
         .path()
         .app_local_data_dir()
         .map_err(|e| format!("取本机数据目录失败: {e}"))?
-        .join(KEEPER_PROFILE_DIR);
+        .join(DOCK_PROFILE_DIR);
     let _ = std::fs::create_dir_all(&profile_dir);
     // 宿主窗口全程隐藏：不进任务栏、不可见、不能被用户点到；不放进 dock state，
     // 因此永远不会出现在标签栏/标签计数里。
@@ -896,9 +893,6 @@ async fn save_snapshot_webview_inner(app: &AppHandle, wv: &Webview, label: &str)
     log::info!(
         "[tax-session] 税局会话快照已回写本地: cookies={cookie_count} localStorage={ls_count}"
     );
-    // 刚回写的新快照就是当前 profile 现场：立刻记为「本 webview 已核对过这份 savedAt」，
-    // 否则下一次页面加载会因 seeded≠savedAt 再走一遍补种探测，探测失败时还会多发一次 reload。
-    crate::embedded_browser_dock::mark_seeded_snapshot(label, saved_at);
     let _ = push_snapshot_to_vault(app, &cookies_val, &ls_obj, saved_at).await;
     // 其他标签刚完成真实登录并回写新快照：立即把停在 tpass 登录页的隐藏保活窗拉回 etax。
     if label != KEEPER_WEBVIEW_LABEL {

@@ -26,7 +26,6 @@ import {
   TrendingUp,
   BookOpen,
   Files,
-  CheckCircle2,
   Calendar,
   Trophy,
   Layers,
@@ -74,7 +73,6 @@ import {
   Phone,
   Hash,
   FileUp,
-  Gem,
 } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 

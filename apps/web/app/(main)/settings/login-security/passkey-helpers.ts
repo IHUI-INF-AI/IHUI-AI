@@ -1,4 +1,37 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 登录安全：Passkey 编解码与设备识别助手(2026-12-19 页面治理：自 page.tsx 拆出)
+interface PasskeyRegistrationOptionsJSON {
+  rp?: { name?: string; id?: string }
+  user?: { id: string; name?: string; displayName?: string }
+  challenge: string
+  pubKeyCredParams?: Array<{ type: string; alg: number }>
+  timeout?: number
+  attestation?: string
+  excludeCredentials?: Array<{ id: string; type: string; transports?: string[] }>
+  authenticatorSelection?: {
+    authenticatorAttachment?: string
+    residentKey?: string
+    requireResidentKey?: boolean
+    userVerification?: string
+  }
+  extensions?: Record<string, unknown>
+}
+
+interface SerializedRegistrationCredential {
+  id: string
+  rawId: string
+  type: string
+  response: {
+    clientDataJSON: string
+    attestationObject: string
+    transports: string[]
+  }
+  clientExtensionResults: AuthenticationExtensionsClientOutputs
+}
+
 function base64urlToUint8Array(value: string): Uint8Array<ArrayBuffer> {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/')
   const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
@@ -16,7 +49,7 @@ function uint8ArrayToBase64url(bytes: Uint8Array): string {
 }
 
 /** 后端 JSON 选项 → navigator.credentials.create 所需的 PublicKeyCredentialCreationOptions。 */
-function toPublicKeyCredentialCreationOptions(
+export function toPublicKeyCredentialCreationOptions(
   json: PasskeyRegistrationOptionsJSON,
 ): PublicKeyCredentialCreationOptions {
   const options: PublicKeyCredentialCreationOptions = {
@@ -44,7 +77,7 @@ function toPublicKeyCredentialCreationOptions(
 }
 
 /** 将 create 返回的 PublicKeyCredential 序列化为后端可解析的 JSON 形态。 */
-function serializeRegistrationCredential(
+export function serializeRegistrationCredential(
   cred: PublicKeyCredential,
 ): SerializedRegistrationCredential {
   const att = cred.response as AuthenticatorAttestationResponse
@@ -62,7 +95,7 @@ function serializeRegistrationCredential(
 }
 
 /** 时间展示:ISO → 本地可读格式。 */
-function formatDateTime(value: string): string {
+export function formatDateTime(value: string): string {
   const d = new Date(value)
   return Number.isNaN(d.getTime()) ? value : d.toLocaleString()
 }
@@ -72,10 +105,11 @@ function formatDateTime(value: string): string {
  * 否则多条凭证在列表里全是"未命名设备",丢设备时根本不知道该删哪条。
  * 只用 UA 里的大类信息(平台 + 浏览器),不采集任何指纹级细节。
  */
-function guessDeviceLabel(): string {
+export function guessDeviceLabel(): string {
   if (typeof navigator === 'undefined') return ''
   const ua = navigator.userAgent
   const platform = /Windows|Macintosh|Linux|Android|iPhone|iPad/i.exec(ua)?.[0] ?? ''
   const browser = /Edg|Chrome|Firefox|Safari/i.exec(ua)?.[0] ?? ''
   return [platform, browser].filter(Boolean).join(' · ').slice(0, 100)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

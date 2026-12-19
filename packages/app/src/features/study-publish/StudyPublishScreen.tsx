@@ -60,7 +60,7 @@ function CoverPicker({
         <Text style={fieldStyles.label}>{label}</Text>
         <View style={coverStyles.previewWrap}>
           <AppImage source={{ uri }} style={coverStyles.preview} resizeMode="cover" />
-          {/* 封面删除钮是绝对定位的定尺寸小圆盒,且盒上有底色/圆角 —— 属"整盒下移"那一档:
+          {/* 封面删除钮是绝对定位的定尺寸小圆盒,且盒上有底色/圆角 —— 属「整盒下移」那一档:
               外层只承接定位与尺寸这几条纯布局档(命中区与位置一分不动),底色/圆角/居中连盒
               一起下移到子 View 的数组形态上,并按外层定尺寸撑满,画出来的圆与改前逐像素同位。 */}
           <Button
@@ -81,7 +81,7 @@ function CoverPicker({
   return (
     <View style={fieldStyles.wrap}>
       <Text style={fieldStyles.label}>{label}</Text>
-      {/* 上传占位盒带虚线描边与底色 —— 属"整盒下移"那一档:函数形态的 style 落在 Pressable 上会被
+      {/* 上传占位盒带虚线描边与底色 —— 属「整盒下移」那一档:函数形态的 style 落在 Pressable 上会被
           cssInterop 整份丢掉,盒子留外层又会把描边挤到 padding 内圈,所以外层只承接点击与无障碍语义,
           盒子(含按压态)下移到子 View 的数组形态上,并用撑满档把父级 stretch 给的整行宽还给盒子。 */}
       <Pressable onPress={onPick} accessibilityRole="button" accessibilityLabel={label}>
@@ -553,6 +553,20 @@ function createFieldStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
+    },
+    input: {
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
+      borderRadius: rnRadiusFor.control,
+      height: rnControlHeight.touch,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing['sm-loose'],
+      fontSize: rnType.title.size,
+      color: tk.text.primary,
+      backgroundColor: tk.surface.inputBg,
+    },
+    textarea: {
+      minHeight: 80,
     },
   })
 }

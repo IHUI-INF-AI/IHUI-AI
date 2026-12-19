@@ -144,7 +144,7 @@ export function CapabilityDocList({
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.md,
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,

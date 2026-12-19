@@ -55,7 +55,6 @@ import {
   TabsTrigger,
   TabsContent,
 } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
 import { BatchCheckInDialog } from './BatchCheckInDialog'
 import { ExportButton } from './ExportButton'
 import { ClassSelect, useClasses } from './ClassSelect'
@@ -87,10 +86,8 @@ import { AttendanceRulePanel } from './AttendanceRulePanel'
 import { CheckInQrPanel } from './CheckInQrPanel'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
-  backfillBlocked,
   bizDay,
   buildAttendanceListParams,
-  buildCheckInPayload,
   type CheckInPayload,
 } from './check-in-contract'
 

@@ -13,6 +13,7 @@
  * 路由与入口：RootNavigator.tsx:680/1247（默认导出），drawer-nav.ts:244/903-904。
  * 端口口径：共享屏全部 props 逐项真实接线；不回落空函数，不造 noop。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -32,7 +33,6 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { StudyVideoItem } from '@ihui/types'
 import { rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type PageType = 'index' | 'model' | 'study'

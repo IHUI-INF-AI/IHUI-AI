@@ -15,7 +15,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Button, Sheet } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
-import { STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../../context/ThemeContext'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 
@@ -81,6 +81,46 @@ function makePanelStyles(tk: AppTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
+    },
+    fieldTall: {
+      minHeight: 96,
+      textAlignVertical: 'top',
+    },
+    fieldLabel: {
+      color: tk.text.secondary,
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      lineHeight: rnType.caption.lineHeight,
+    },
+    groupTitle: {
+      color: tk.text.secondary,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    hintText: {
+      color: tk.text.tertiary,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+    },
+    itemMeta: {
+      color: tk.text.tertiary,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+    },
+    itemTitle: {
+      color: tk.text.primary,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    listCard: {
+      backgroundColor: tk.surface.card,
+      borderColor: tk.line.container,
+      borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      gap: rnSpacing.xs,
+      padding: rnSpacing.sm,
     },
   })
 }

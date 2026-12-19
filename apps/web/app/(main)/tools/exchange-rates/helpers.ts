@@ -1,7 +1,11 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 汇率工具共享类型与格式化助手(2026-12-19 页面治理：自 page.tsx 拆出)
 import type { useTranslations } from 'next-intl'
 
-interface FxCurrencyMeta {
+export interface FxCurrencyMeta {
   code: string
   nameZh: string
   nameEn: string
@@ -10,7 +14,7 @@ interface FxCurrencyMeta {
   stablecoin?: boolean
 }
 
-interface FxLive {
+export interface FxLive {
   cnyPer: { USD: number; USDT: number }
   usdPer?: Record<string, number>
   effectiveAt?: string
@@ -23,7 +27,7 @@ interface FxLive {
   refreshing?: boolean
 }
 
-interface FxQuote {
+export interface FxQuote {
   from: string
   to: string
   rate: number
@@ -47,7 +51,7 @@ interface FxHistoryPoint {
 }
 
 /** 一对法币的日线参考汇率 */
-interface FxHistory {
+export interface FxHistory {
   base: string
   quote: string
   days: number
@@ -56,21 +60,21 @@ interface FxHistory {
   fetchedAt: string
   disclaimer: string
 }
-const DEFAULT_FROM = 'USD'
-const DEFAULT_TO = 'CNY'
-const DEFAULT_AMOUNT = '100'
+export const DEFAULT_FROM = 'USD'
+export const DEFAULT_TO = 'CNY'
+export const DEFAULT_AMOUNT = '100'
 
 /** 历史走势可选区间；后端支持 7–365 天 */
-const HISTORY_RANGES = [
+export const HISTORY_RANGES = [
   { days: 7, labelKey: 'range7' },
   { days: 30, labelKey: 'range30' },
   { days: 90, labelKey: 'range90' },
   { days: 365, labelKey: 'range365' },
 ] as const
 
-const QUICK_CODES = ['USD', 'CNY', 'EUR', 'GBP', 'JPY', 'HKD', 'AUD', 'CAD'] as const
+export const QUICK_CODES = ['USD', 'CNY', 'EUR', 'GBP', 'JPY', 'HKD', 'AUD', 'CAD'] as const
 
-const STATUS_KEYS: Record<string, string> = {
+export const STATUS_KEYS: Record<string, string> = {
   open: 'statusReference',
   closed_weekend: 'statusWeekend',
   unknown: 'statusReference',
@@ -85,7 +89,7 @@ const REASON_KEYS: Record<string, string> = {
 
 type RatesTranslate = ReturnType<typeof useTranslations>
 
-function formatDateTime(iso: string | null | undefined, locale: string): string {
+export function formatDateTime(iso: string | null | undefined, locale: string): string {
   if (!iso) return '—'
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.replace(/-/g, '/')
   const d = new Date(iso)
@@ -101,14 +105,14 @@ function formatDateTime(iso: string | null | undefined, locale: string): string 
   }).format(d)
 }
 
-function formatRate(value: number | null | undefined, locale: string): string {
+export function formatRate(value: number | null | undefined, locale: string): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
   if (value >= 1000) return value.toLocaleString(locale, { maximumFractionDigits: 2 })
   if (value >= 1) return value.toFixed(4)
   return value.toFixed(6)
 }
 
-function formatAmount(value: number | null | undefined, decimals: number, locale: string): string {
+export function formatAmount(value: number | null | undefined, decimals: number, locale: string): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
   return value.toLocaleString(locale, {
     minimumFractionDigits: Math.min(2, Math.max(0, decimals)),
@@ -116,7 +120,7 @@ function formatAmount(value: number | null | undefined, decimals: number, locale
   })
 }
 
-function statusLine(
+export function statusLine(
   live: FxLive | undefined,
   quote: FxQuote | undefined,
   t: RatesTranslate,
@@ -130,7 +134,7 @@ function statusLine(
   return t(STATUS_KEYS[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? 'statusReference')
 }
 
-function sourceLabel(source: string | undefined, t: RatesTranslate): string {
+export function sourceLabel(source: string | undefined, t: RatesTranslate): string {
   if (!source) return t('sourcePublic')
   if (source.includes('frankfurter')) return t('sourcePublicB')
   if (source.includes('er-api')) return t('sourcePublicA')
@@ -139,11 +143,12 @@ function sourceLabel(source: string | undefined, t: RatesTranslate): string {
   return t('sourcePublic')
 }
 
-function csvCell(value: string | number | null | undefined): string {
+export function csvCell(value: string | number | null | undefined): string {
   const text = value === null || value === undefined ? '' : String(value)
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-function formatDay(date: string): string {
+export function formatDay(date: string): string {
   return date.replace(/-/g, '/')
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

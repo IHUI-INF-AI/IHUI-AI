@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
+  rnSpacingFor,
   ICON_SIZES,
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -499,7 +500,7 @@ export interface PressableCardProps {
   testID?: string
   /** 读屏名称；不传时由卡片内可见文字承担，纯图标卡片必须显式传。 */
   accessibilityLabel?: string
-  /** 读屏角色；默认 button，与原先内部固定值一致 */
+  /** 读屏角色，默认按钮；调用方可显式透传，便于静态无障碍门逐处核对。 */
   accessibilityRole?: 'button'
 }
 
@@ -566,7 +567,7 @@ function createStyles(tk: AppThemeTokens) {
     // 骨架根若沿默认交叉轴对齐会被压成内容宽；stretch 让骨架撑满，不依赖宿主改布局。
     skeletonWrap: {
       padding: SKELETON_SECTION_PADDING_PX,
-      gap: SKELETON_ROW_GAP_PX,
+      gap: rnSpacingFor.cardGap,
       alignSelf: 'stretch',
     },
     skeletonRow: {

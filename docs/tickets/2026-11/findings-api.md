@@ -526,7 +526,7 @@
 
 - **严重度**：P2
 - **文件与行号**：`apps/api/src/services/relay-billing-service.ts:1899-1965`，调用点 `:1257`；包装 `:1061-1076`
-- **触发路径**：网关调用前已按估算预扣，调用结束后按实际用量多退少补，此时数据库更新失败。
+- **触发路径**：中转站调用前已按估算预扣，调用结束后按实际用量多退少补，此时数据库更新失败。
 - **根因**：结算发生在响应返回之后，失败只 `logger.error`，不抛错、不重试；仓库内未找到针对预扣/`llm_call_logs` 的自动对账任务（仅支付域有 `reconciliation-daily`）。
 - **证据**：
   - `:1962-1965`：`catch (err) { logger.error('[billing] settlePreDeduction failed(预扣对账未完成,需人工核对)', ...) }`
@@ -3596,10 +3596,10 @@
 #### F-292 `/v1/responses` 全程按 relay 计费，BYOK 用户被二次全额扣费
 - 严重度：P1
 - 文件与行号：`routes/v1-responses.ts:418-440`（`recordCall` 无 `mode`）、`:679-696`；对照 `routes/v1-messages.ts:466-474,488-493`；`services/relay-billing-service.ts:1081,1101-1115`
-- 触发路径：用户对某 provider 配了私有 `ai_model_config` → `POST /v1/responses {model, input}` → 上游走用户私钥出网 → 回调 `recordCall(...)` 未传 `mode` → `input.mode ?? 'relay'` → 按网关原价×倍率扣平台余额。
+- 触发路径：用户对某 provider 配了私有 `ai_model_config` → `POST /v1/responses {model, input}` → 上游走用户私钥出网 → 回调 `recordCall(...)` 未传 `mode` → `input.mode ?? 'relay'` → 按中转站原价×倍率扣平台余额。
 - 根因：v1-messages 已实现 `isByokCall()` 判定并传 `mode`/`byokMode`，v1-responses 未对齐（无该分支、无 metadata 标记）。
 - 证据：`relay-billing-service.ts:1081` `const mode = input.mode ?? 'relay'`；`:1101` `else if (mode === 'byok')` 才走只收平台费分支；`v1-responses.ts:418-440` 的 `recordCall` 参数无 `mode` 字段。
-- 影响面：BYOK 用户调用 Responses API 被按网关全额计费（上游费用本由用户自付），流式与非流式均命中。
+- 影响面：BYOK 用户调用 Responses API 被按中转站全额计费（上游费用本由用户自付），流式与非流式均命中。
 - 建议修法：与 v1-messages 对齐，调用前 `isByokCall(userId, model)` 并透传 `mode`。
 - 是否当场可修：是。
 
@@ -6206,7 +6206,7 @@
 - 触发路径：`GET /api/developer/conversations`、`/:id/messages`。
 - 根因：路由只导入读/删/改标题；`getOrCreateConversation`、`appendMessage` 全仓无 import 调用点，两张表也无其他 insert。
 - 证据：`relay-conversations.ts:20-25` 的 import 清单；全仓 grep 两函数仅命中定义；`data-archive-service.ts:314` 只有删除。
-- 影响面：整个「网关会话历史」永久空列表，PATCH/DELETE 永远 404。
+- 影响面：整个「中转站会话历史」永久空列表，PATCH/DELETE 永远 404。
 - 建议修法：在 relay 完成链路接入两个写函数（同事务 + 幂等键），或明确下线该 API。
 - 是否当场可修：是（需先确认写入方归属）。
 

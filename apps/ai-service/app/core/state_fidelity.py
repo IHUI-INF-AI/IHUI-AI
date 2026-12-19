@@ -267,32 +267,16 @@ def trim_redundant_calls(
     # 3) 车控冗余动作 + 4) 启动前置顺序
     goal_text = (goal or "").strip()
     if goal_text:
-        from app.core.vehicle_plan import (
-            already_parking,
-            defers_start_engine,
-            has_fuel_fill_intent,
-            has_parking_intent,
-        )
+        from app.core.vehicle_plan import already_parking, has_parking_intent
 
         parking_ok = has_parking_intent(goal_text) and not already_parking(goal_text)
         release_intent = _has(goal_text, (*_RELEASE_KEYWORDS, "释放"))
-        fuel_intent = has_fuel_fill_intent(goal_text)
-        deferred_start = defers_start_engine(goal_text) and fuel_intent
         filtered: list[Any] = []
         for call in calls:
             lowered = str(getattr(call, "name", "") or "").strip().lower()
             if lowered == "releasebrakepedal" and not release_intent:
                 continue
             if lowered == "activateparkingbrake" and not parking_ok:
-                continue
-            if lowered == "fillfueltank" and not fuel_intent:
-                continue
-            if deferred_start and lowered in {
-                "startengine",
-                "lockdoors",
-                "pressbrakepedal",
-                "activateparkingbrake",
-            }:
                 continue
             filtered.append(call)
         # 2026-12-19:允许车控冗余过滤整批删空(旧逻辑的 if filtered 会把

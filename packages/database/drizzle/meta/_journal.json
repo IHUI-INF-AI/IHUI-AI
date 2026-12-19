@@ -3756,6 +3756,13 @@
       "when": 1797658200000,
       "tag": "20261219133000_social_insurance_personal_stop",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 539,
+      "when": 1797667200000,
+      "tag": "20261219160000_fiat_account_paper_trading",
+      "breakpoints": true
     }
   ]
 }

@@ -736,13 +736,7 @@ const developerRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  // GET /subscription — 查询当前用户生效中的开发者订阅
-  server.get('/subscription', async (request, reply) => {
-    const userId = request.userId!
-    const subscription = await getMyDeveloperSubscription(userId)
-    return reply.send(success({ subscription: subscription ?? null }))
-  })
-
+  
   // GET /income — 开发者收入概览(累计收入 / 可提现 / 已提现 / 近 20 条收入明细)
   // F-394:分润只认 TOKEN_FLOW_OP.COMMISSION;提现是 CONSUME 里的负号流水,不从收入里混算。
   server.get('/income', async (request, reply) => {

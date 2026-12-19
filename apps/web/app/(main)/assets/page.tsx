@@ -22,6 +22,8 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import ZhihuiValuePage from '@/features/assets/views/zhihui-value'
+import FiatAccountView from '@/features/assets/views/fiat-account'
+import PaperTradingView from '@/features/assets/views/paper-trading'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
 import { buildAssetCards, type AssetCardId, type AssetSnapshot } from '@/lib/asset-summary'
@@ -49,8 +51,8 @@ function accountList(data: AccountsPayload | undefined): PublishAccount[] {
   return data.items ?? data.list ?? []
 }
 
-type AssetTab = 'overview' | 'zhihui-value'
-const ASSET_TABS: readonly AssetTab[] = ['overview', 'zhihui-value']
+type AssetTab = 'overview' | 'zhihui-value' | 'fiat' | 'paper-trading'
+const ASSET_TABS: readonly AssetTab[] = ['overview', 'zhihui-value', 'fiat', 'paper-trading']
 
 export default function AssetsPage() {
   const tn = useTranslations('nav')
@@ -65,6 +67,8 @@ export default function AssetsPage() {
       [
         { key: 'overview', label: tn('assets') },
         { key: 'zhihui-value', label: t('tabZhihuiValue') },
+        { key: 'fiat', label: '真钱账户' },
+        { key: 'paper-trading', label: 'AI 模拟盘' },
       ] as const satisfies ReadonlyArray<{
         key: AssetTab
         label: string
@@ -259,8 +263,12 @@ export default function AssetsPage() {
             {t('footnote')}
           </p>
         </>
-      ) : (
+      ) : tab === 'zhihui-value' ? (
         <ZhihuiValuePage />
+      ) : tab === 'fiat' ? (
+        <FiatAccountView />
+      ) : (
+        <PaperTradingView />
       )}
     </div>
   )

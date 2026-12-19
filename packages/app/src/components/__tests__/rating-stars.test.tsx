@@ -7,12 +7,9 @@ import { RatingStars } from '../RatingStars'
 
 afterEach(cleanup)
 
-const LIGHT: 'light' = 'light'
-const DARK: 'dark' = 'dark'
-
 describe('RatingStars 共享评分星星', () => {
   it('只读态按四舍五入渲染五颗星与正确填充数,不生成可点按钮', () => {
-    const { container } = render(<RatingStars value={3.6} colorScheme={LIGHT} />)
+    const { container } = render(<RatingStars value={3.6} colorScheme="light" />)
     const icons = Array.from(container.querySelectorAll('svg'))
     expect(icons).toHaveLength(5)
     const filled = icons.filter((icon) => {
@@ -24,14 +21,14 @@ describe('RatingStars 共享评分星星', () => {
   })
 
   it('负数与超界值被夹在 0..max 之间,支持 vip 配色', () => {
-    const low = render(<RatingStars value={-3} colorScheme={DARK} tone="vip" />)
+    const low = render(<RatingStars value={-3} colorScheme="dark" tone="vip" />)
     expect(
       Array.from(low.container.querySelectorAll('svg')).filter(
         (icon) => icon.getAttribute('fill') !== 'transparent',
       ),
     ).toHaveLength(0)
     cleanup()
-    const high = render(<RatingStars value={99} colorScheme={LIGHT} max={4} />)
+    const high = render(<RatingStars value={99} colorScheme="light" max={4} />)
     expect(high.container.querySelectorAll('svg')).toHaveLength(4)
     expect(
       Array.from(high.container.querySelectorAll('svg')).filter(
@@ -45,7 +42,7 @@ describe('RatingStars 共享评分星星', () => {
     const { container } = render(
       <RatingStars
         value={2}
-        colorScheme={DARK}
+        colorScheme="dark"
         size="2xl"
         onChange={onChange}
         rateLabel={(n) => `评分 ${n} 星`}

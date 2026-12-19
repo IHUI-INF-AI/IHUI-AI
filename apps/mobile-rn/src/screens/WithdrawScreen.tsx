@@ -65,7 +65,7 @@ export function WithdrawScreen() {
       .then((res) => {
         if (cancelled) return
         // XUI-014:getBalance 的 balance 单位是分,共享屏按元展示 ⇒ 这里先除 100。
-        if (res.success) setBalance(res.data.balance / 100)
+        if (res.success) setBalance(res.data.balanceCents / 100)
         else setToastError('余额加载失败，请检查网络后重试')
       })
       .catch(() => {

@@ -102,7 +102,9 @@ export interface RNCompatProps {
     expanded?: boolean
   }
   /** 读屏可访问性数值(RN ViewProps 原生位;ProgressBar 等共享组件使用,小程序侧只补类型面) */
-  accessibilityValue?: { min?: number; max?: number; now?: number; text?: string }
+  /** Web 悬停回调(RN Web 支持;小程序没有 hover,仅保留类型位并由 Pressable 丢弃,不向 Taro 节点透传未知事件) */
+  onHoverIn?: () => void
+  onHoverOut?: () => void
   onPress?: (e: GestureResponderEvent) => void
   onLongPress?: (e: GestureResponderEvent) => void
   onPressIn?: (e: GestureResponderEvent) => void
@@ -546,7 +548,10 @@ export interface PressableProps extends Omit<RNCompatProps, 'style' | 'children'
 export type RNPressableProps = PressableProps
 
 export function Pressable(props: RNPressableProps) {
-  const { style, children, onPressIn, onPressOut, ...rest } = props
+  const { style, children, onPressIn, onPressOut, onHoverIn, onHoverOut, ...rest } = props
+  // 小程序没有 hover 事件:两枚回调只承接共享组件的 RN Web 类型面,不落到 Taro View
+  void onHoverIn
+  void onHoverOut
   const styleFn = typeof style === 'function' ? style : undefined
   const childrenFn = typeof children === 'function' ? children : undefined
   /**

@@ -10,6 +10,7 @@
  * 挂载点:apps/mobile-rn 薄壳会话内 Modal(ChatScreen「+」面板入口)与独立壳屏复用同一份。
  */
 
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import {
@@ -33,7 +34,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 export interface QuickNoteDraft {
   title: string
   content: string

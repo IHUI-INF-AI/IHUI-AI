@@ -51,9 +51,9 @@ export default function AppTopupScreen() {
 
   const loadBalance = useCallback(async () => {
     try {
-      const res = await fetchApi<{ availableCents?: number }>('/api/zhihui-value/account')
+      const res = await fetchApi<{ balance: number }>('/wallet/balance')
       if (res.success && res.data) {
-        setBalance(res.data.availableCents ?? 0)
+        setBalance(res.data.balance)
       }
     } catch {
       // ignore

@@ -257,6 +257,7 @@ function createStyles(tk: AppThemeTokens) {
       height: '100%',
       backgroundColor: tk.surface.muted,
     },
+    courseCoverEmoji: { fontSize: GLYPH_BOX_SIZES.md },
     courseInfo: {
       padding: rnSpacing.md,
       gap: rnSpacing['xs-loose'],

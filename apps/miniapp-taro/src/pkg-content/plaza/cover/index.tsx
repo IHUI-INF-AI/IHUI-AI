@@ -63,12 +63,13 @@ export default function PlazaCover() {
   const load = useCallback(async () => {
     setWaitting(true)
     try {
-      const [pf, subRes] = await Promise.all([
+      const [pf, devInfoRes] = await Promise.all([
         api.getProfile().catch(() => null),
-        api.getMyDeveloperSubscription().catch(() => null),
+        api.getDeveloperDevInfo().catch(() => null),
       ])
       if (pf) setProfile(pf as UserInfo)
-      const sub = (subRes as { subscription?: DeveloperSubscription } | null)?.subscription ?? null
+      const sub =
+        (devInfoRes as { subscription?: DeveloperSubscription } | null)?.subscription ?? null
       setSubscription(sub)
       try {
         const info = (await api.get('/developer/info')) as Record<string, unknown>

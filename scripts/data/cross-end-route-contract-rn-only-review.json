@@ -782,7 +782,7 @@
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
-        "evidence": "2026-12-15 小程序维度复核：Web 路由 developer/api-docs、developer/billing、developer/capabilities、developer/error-codes、developer/ide、developer/logs、developer/pricing、developer/relay、developer/relay/benefits、developer/relay/keys、developer/relay/subscriptions、developer/relay/usage、developer/sandbox、developer/versions、developer/webhooks 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 developer/api-docs、developer/billing、developer/capabilities、developer/error-codes、developer/ide、developer/logs、developer/pricing、developer/relay、developer/relay/benefits、developer/relay/keys、developer/relay/usage、developer/sandbox、developer/versions、developer/webhooks 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
         "at": "2026-12-15",
         "source": "web-rn-parity-2026-12-15"
       },

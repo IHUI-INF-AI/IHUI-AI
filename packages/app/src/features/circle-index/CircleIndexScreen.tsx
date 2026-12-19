@@ -30,7 +30,7 @@ export type { CircleListItem, CircleListScreenProps }
 /**
  * 圈子广场共享屏 — props 注入式跨端组件。
  *
- * 业务对象与 web /community/circles 严格同口径:列表是 **圈子(group)** 卡,不是帖子卡;
+ * 业务对象与 web /circles 严格同口径:列表是 **圈子(group)** 卡,不是帖子卡;
  * 数据源 /api/circles 的 name/description/coverImage/memberCount/postCount。
  * 平台特定(取数 / 导航 / 建帖)全部由宿主注入,屏内不碰任何平台 API。
  */
@@ -239,7 +239,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       width: '100%',
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.sm,
       overflow: 'hidden',
       borderWidth: STROKE_WIDTH.hairline,
     },

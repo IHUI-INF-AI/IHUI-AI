@@ -117,7 +117,7 @@ export function AiGroupScreen({
           {selectedItem.members.map((m) => (
             <View key={m.id} style={styles.memberItem}>
               <Avatar
-                size={36}
+                size={'sm'}
                 name={m.name}
                 textColor={tk.text.primary}
                 style={{ marginRight: rnSpacing['sm-loose'] }}
@@ -185,7 +185,7 @@ export function AiGroupScreen({
           {item.members.slice(0, 3).map((m, i) => (
             <Avatar
               key={m.id}
-              size={22}
+              size={'xs'}
               name={m.name}
               style={{ marginLeft: i === 0 ? 0 : -rnSpacing['xs-loose'] }}
             />
@@ -341,19 +341,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
-    },
-    detailHead: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
-    detailTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     detailBody: { flex: 1 },
     detailDesc: {

@@ -59,7 +59,6 @@ import {
   loadPageSpec,
   publishPageSpec,
   savePageSpec,
-  type PageSpecSource,
 } from '@/gen-ui/spec/store'
 import { webSpecStore } from '@/gen-ui/spec/store-web'
 import {
@@ -69,6 +68,7 @@ import {
   AREA_CLASS,
   generatedTableFromSpec,
   FieldLabel,
+  type PublishProvenance,
 } from './gen-ui-helpers'
 import { useAuth } from '@/hooks/use-auth'
 import { PageShell } from '@/components/common'

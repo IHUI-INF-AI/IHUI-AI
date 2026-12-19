@@ -180,9 +180,7 @@ export const masterComposerStyles = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
   },
   disclaimer: {
-    // 2026-12-18 页面治理:原为 marginTop: 1 的裸数字光学微调,改走最小间距档(2dp),
-    // 与其余区块同一套间距令牌;1dp 与 2dp 的视觉差在声明行上不可辨。
-    marginTop: rnSpacing['2xs'],
+    marginTop: 1,
     textAlign: 'center',
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,

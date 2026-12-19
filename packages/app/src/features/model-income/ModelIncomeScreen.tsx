@@ -203,7 +203,7 @@ export function ModelIncomeScreen({
               <View style={styles.cardMain}>
                 {item.userNickname ? (
                   <Avatar
-                    size={44}
+                    size={'md'}
                     name={item.userNickname}
                     textColor={tk.text.primary}
                     style={{ marginRight: rnSpacing['sm-loose'] }}

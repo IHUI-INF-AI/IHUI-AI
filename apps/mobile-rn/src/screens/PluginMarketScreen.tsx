@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   body: { flex: 1 },
   bodyContent: {
-    gap: rnSpacingFor.cardGap,
+    gap: rnSpacing.md,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

@@ -51,6 +51,7 @@ function SuccessContent() {
   // W-07:URL 只接受 orderNo。金额/支付方式一律按服务端订单详情展示;
   // 二维码凭据来自下单页写入本标签页 sessionStorage 的同源数据(攻击者构造的链接没有这份记录)。
   const orderNo = searchParams.get('orderNo') ?? ''
+  const isFiat = searchParams.get('scene') === 'fiat'
 
   const [status, setStatus] = React.useState<'pending' | 'paid' | 'timeout'>('pending')
   const [order, setOrder] = React.useState<OrderDetail['order'] | null>(null)
@@ -134,8 +135,12 @@ function SuccessContent() {
           <CardContent className="flex flex-col items-center gap-6 px-4 py-6 text-center">
             <CheckCircle2 className="h-16 w-16 text-emerald-500" />
             <div className="space-y-1">
-              <h1 className="page-title">{t('rechargeSuccess')}</h1>
-              <p className="text-body text-muted-foreground">{t('rechargeSuccessDesc')}</p>
+              <h1 className="page-title">{isFiat ? '真钱账户充值成功' : t('rechargeSuccess')}</h1>
+              <p className="text-body text-muted-foreground">
+                {isFiat
+                  ? '充值金额已进入真钱账户本金，可前往「真钱账户」查看，或手动 1:1 兑换智汇值。'
+                  : t('rechargeSuccessDesc')}
+              </p>
             </div>
             {(orderNo || amountText) && (
               <div className="w-full space-y-1 rounded-md bg-muted/40 px-4 py-3 text-body">
@@ -155,8 +160,8 @@ function SuccessContent() {
                 )}
               </div>
             )}
-            <Link href="/assets?tab=zhihui-value" className="w-full">
-              <Button className="w-full">{t('viewRecords')}</Button>
+            <Link href={isFiat ? '/assets?tab=fiat' : '/assets?tab=zhihui-value'} className="w-full">
+              <Button className="w-full">{isFiat ? '查看真钱账户' : t('viewRecords')}</Button>
             </Link>
           </CardContent>
         </Card>

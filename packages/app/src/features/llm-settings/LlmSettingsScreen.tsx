@@ -19,6 +19,7 @@
  *
  * 响应式:用 `useWindowDimensions` 决定卡片列数(≥1024 两列),不写平台分支。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { ProviderHealthStatus } from '@ihui/types'
 import { toProviderHealthStatus } from '@ihui/api-client/endpoints/llm-settings-types-v2'
@@ -324,7 +325,7 @@ export function LlmSettingsScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('byok.fab')}
               >
-                <MagicIcon size={ICON_SIZES['4xl']} color={tk.brand.ctaForeground} />
+                <MagicIcon size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} />
               </Button>
             ) : null}
           </View>

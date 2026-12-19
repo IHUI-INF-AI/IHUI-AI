@@ -64,8 +64,17 @@ import {
 } from '@ihui/ui-react'
 import {
   WEEKDAY_KEYS,
+  SCHEDULE_CHANGE_STATUS_KEY_MAP,
+  SCHEDULE_CHANGE_COLOR_MAP,
   RuleDialog,
   TeacherScheduleDialog,
+  type EduClass,
+  type SchedulingRule,
+  type TeacherSchedule,
+  type ScheduleChange,
+  type EduTeacher,
+  type RuleFormData,
+  type TeacherScheduleFormData,
 } from './scheduling-dialogs'
 const MagicIcon = semanticIconComponent('aiMagic')
 

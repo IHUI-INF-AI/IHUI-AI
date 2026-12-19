@@ -352,6 +352,8 @@
   },
   "wallet": {
     "title": "Wallet",
+    "balance": "Available balance",
+    "totalRecharge": "Total recharged",
     "loadFailed": "Load failed"
   },
   "contextMenu": {

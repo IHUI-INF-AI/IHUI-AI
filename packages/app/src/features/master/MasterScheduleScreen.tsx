@@ -12,6 +12,7 @@
  * 口径同 Web：读不到就报读不到，不拿空列表冒充「一条都没有」；
  * 写操作失败原样显示上游给的原因，不把「配额满」翻译成同一句「失败了」。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
@@ -514,7 +515,7 @@ export function MasterScheduleScreen({
               accessibilityLabel="刷新定时任务"
               hitSlop={8}
             >
-              <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+              <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
             </Button>
           ) : null}
         </View>

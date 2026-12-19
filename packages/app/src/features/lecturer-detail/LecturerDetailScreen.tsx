@@ -166,7 +166,7 @@ export function LecturerDetailScreen({
         {/* 头部:头像 + 姓名/金牌徽章/头衔 + 关注按钮 */}
         <View style={styles.header}>
           <Avatar
-            size={64}
+            size={'xl'}
             name={info?.nickname ?? ''}
             source={info?.avatar ? { uri: info.avatar } : undefined}
           />
@@ -282,7 +282,7 @@ export function LecturerDetailScreen({
                 <View key={r.id ?? String(idx)} style={styles.reviewCard}>
                   <View style={styles.reviewHeader}>
                     <Avatar
-                      size={32}
+                      size={'sm'}
                       name={r.nickname ?? ''}
                       source={r.avatar ? { uri: r.avatar } : undefined}
                     />
@@ -355,12 +355,6 @@ function createStyles(tk: AppThemeTokens) {
       opacity: 0.6,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      height: 44,
-      paddingHorizontal: rnSpacing['sm-loose'],
-    },
     /* 头部 */
     header: {
       flexDirection: 'row',
@@ -431,7 +425,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 区块通用 */
     section: {
-      gap: rnSpacingFor.cardGap, // 卡片间距角色
+      gap: rnSpacing.sm, // rpx(16)
     },
     sectionTitle: {
       fontSize: rnType.title.size,

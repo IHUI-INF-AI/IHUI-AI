@@ -589,9 +589,9 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - **上下文工程**:`context_engine.py` 多维 @ 提及(1851 行)+ 四层记忆系统 + DAG 任务调度器(1031 行)
 - **验证**:ai-service 真实 LLM 调用验证压缩前后语义一致性
 
-#### 24. P0 网关造血能力 3 批次极致超越(2026-07-29,跨端 relay+api+web)
+#### 24. P0 中转站造血能力 3 批次极致超越(2026-07-29,跨端 relay+api+web)
 
-> 对标 SwiftAPI / New API 网关,实现 3 批次 8 subagent 并行的极致超越。
+> 对标 SwiftAPI / New API 中转站,实现 3 批次 8 subagent 并行的极致超越。
 
 - **批次 1 — 核心中继**:`relay-public.ts` + `developer-relay.ts` LLM 中继网关 + OpenAI 兼容 v1 API + Key 池轮转 + FallbackRouter 故障转移
 - **批次 2 — 计费闭环**:LLM 扣费链路 5 项核心修复(防印钞漏洞:幂等 + 事务 + 行锁 + 权限)+ ai-callback-worker 集中扣费 + CrewAI 绕过扣费修复
@@ -746,7 +746,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - **10 支付网关**:微信支付 / 支付宝 / Stripe / PayPal / 虚拟货币 / 银行转账 / Apple Pay / Google Pay 等
 - **VIP 4 档**:免费 / Pro / Team / Enterprise
 - **积分计价 5 档**:免费 ×0 / 经济 ×1 / 标准 ×3 / 高级 ×10 / 旗舰 ×30(按模型定价)
-- **LLM 网关造血**:OpenAI 兼容 v1 API + Key 池轮转 + FallbackRouter 故障转移(账号额度感知:上游返欠费/余额不足时自动改道同名模型的其他厂商通道,并在错误里点名归因到 `厂商=错误码`) + Redis 响应缓存(60% 命中)
+- **LLM 中转站造血**:OpenAI 兼容 v1 API + Key 池轮转 + FallbackRouter 故障转移(账号额度感知:上游返欠费/余额不足时自动改道同名模型的其他厂商通道,并在错误里点名归因到 `厂商=错误码`) + Redis 响应缓存(60% 命中)
 - **开发者门户**:API Key 管理 + 用量统计 + 充值 token 订单状态校验 + 配置漂移检测
 - **退款审计**:Refund DLQ 退款死信队列 + 状态机
 - **发票管理**:发票申请 + 发票抬头 + 增值税专用发票

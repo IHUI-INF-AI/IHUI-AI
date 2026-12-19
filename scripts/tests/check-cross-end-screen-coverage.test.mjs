@@ -371,8 +371,8 @@ test('N-桶守恒:直跑 --json,五桶之和必须等于全部未镜像屏,且"�
  */
 test('S1 伴生样式表只认同名 .css:非索引页不得承接同目录 index.css', () => {
   assert.deepEqual(
-    sidecarCssPaths('apps/x/pages/member/integral.tsx'),
-    ['apps/x/pages/member/integral.css'],
+    sidecarCssPaths('apps/x/pages/demo/benefits.tsx'),
+    ['apps/x/pages/demo/benefits.css'],
     '非索引页只认同名 .css;把 member/index.css 算进来会凭空多出别的屏的镜像声明',
   )
   assert.deepEqual(

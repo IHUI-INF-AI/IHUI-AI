@@ -139,6 +139,7 @@ const SKILL_ITEM_SLOTS = [
     symbol: 'icon 字符串当 ReactNode 渲染',
     mustNotMatch: /\{s\.icon\s*\?\s*s\.icon/,
   },
+  { file: 'apps/web/app/(main)/admin/skills/SkillTable.tsx', symbol: 'Bot', mustNotMatch: /\bBot\b/ },
 ]
 
 /**

@@ -9,6 +9,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { PasswordField } from '../../components/PasswordField'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { TextField } from '../../components/TextField'
+import { FieldError } from '../../components/FieldError'
 import {
   DISPLAY_GLYPH_SIZES,
   STROKE_WIDTH,
@@ -101,7 +102,7 @@ const imageStyles = StyleSheet.create({
   qrImage: {
     width: 200,
     height: 200,
-    backgroundColor: rnCssLight.white100,
+    backgroundColor: rnCssLight.surfaceLight,
   },
   qrPlatformIcon: {
     width: 20,
@@ -278,6 +279,7 @@ interface AgreementRowProps {
   t: TFunction
   styles: StyleSet
   tk: AppThemeTokens
+  colorScheme: AppThemeMode
   agreed: boolean
   onAgreedChange: (v: boolean) => void
   onOpenTerms?: () => void
@@ -309,6 +311,7 @@ interface ThirdPartyLoginAreaProps {
 function AgreementRow({
   t,
   styles,
+  colorScheme,
   agreed,
   onAgreedChange,
   onOpenTerms,
@@ -349,7 +352,7 @@ function AgreementRow({
         {rightNode}
       </View>
       {showAgreeErr && !agreed ? (
-        <Text style={styles.agreementErrorText}>{t('auth.agreeRequired')}</Text>
+        <FieldError colorScheme={colorScheme} message={t('auth.agreeRequired')} />
       ) : null}
     </View>
   )
@@ -691,6 +694,7 @@ function EmailTabContent({
       <AgreementRow
         t={t}
         styles={styles}
+        colorScheme={colorScheme}
         tk={tk}
         agreed={agreed}
         onAgreedChange={onAgreedChange}
@@ -893,6 +897,7 @@ function PhoneTabContent({
       <AgreementRow
         t={t}
         styles={styles}
+        colorScheme={colorScheme}
         tk={tk}
         agreed={agreed}
         onAgreedChange={onAgreedChange}
@@ -1007,6 +1012,7 @@ function PasswordTabContent({
       <AgreementRow
         t={t}
         styles={styles}
+        colorScheme={colorScheme}
         tk={tk}
         agreed={agreed}
         onAgreedChange={onAgreedChange}
@@ -1371,12 +1377,13 @@ export function LoginScreen(props: LoginScreenProps) {
           {welcomeNode ?? <Text style={styles.welcomeText}>IHUI AI</Text>}
         </View>
 
-        {/* 错误提示(对齐 web ErrorAlert) */}
+        {/* 仅本地表单校验错误留在表单旁；接口/超时/网络/第三方授权失败由宿主走顶部 ErrorToast */}
         {error ? (
-          // error-presentation-exempt: 登录表单提交失败提示,三分类第3类表单旁提示,留在提交区旁
+          // error-presentation-exempt: 登录表单本地校验错误（邮箱/手机号必填与格式、账号/密码长度等），三分类第3类留在提交区旁
           <View style={styles.errorAlert}>
             <AlertTriangle size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
-            <Text style={styles.errorText}>{error}</Text>
+            {/* error-presentation-exempt: 登录表单本地校验错误文案本身（三分类第3类），非接口提示 */}
+            <Text style={styles.validationText}>{error}</Text>
           </View>
         ) : null}
 
@@ -1618,7 +1625,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
       letterSpacing: TYPE_TRACKING.label,
     },
-    // error-presentation-exempt: 登录表单提交失败提示容器(三分类第3类,留在提交区旁)
+    // error-presentation-exempt: 登录表单本地校验错误提示容器（三分类第3类，留在提交区旁）
     errorAlert: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -1631,7 +1638,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       backgroundColor: withAlpha(tk.danger.DEFAULT, 0.05),
       marginBottom: rnSpacing.lg,
     },
-    errorText: {
+    validationText: {
       flex: 1,
       color: tk.danger.deepText,
       fontSize: rnType.label.size,
@@ -1808,11 +1815,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     agreementLink: {
       color: tk.brand.DEFAULT,
     },
-    agreementErrorText: {
-      fontSize: rnType.label.size,
-      color: tk.danger.deepText,
-      marginTop: rnSpacing.xs,
-    },
     // ===== 自动登录复选框(协议行右侧)+ 历史账号下拉(2026-09-04) =====
     autoLoginRow: {
       flexDirection: 'row',
@@ -1982,15 +1984,12 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       // 二维码必须恒白底,暗色主题下也要能扫码;无描边。
-      backgroundColor: rnCssLight.white100,
+      backgroundColor: rnCssLight.white98,
       // renderQrPanel 注入时由 iframe/WebView 自己渲染二维码面板;
-      // 未注入时由 qrBoxPlaceholder 提供 dashed border + 浅灰背景(条件应用)。
+      // 未注入时由 qrBoxPlaceholder 提供浅灰占位底(条件应用)。
     },
-    // 占位状态专用样式(未注入 renderQrPanel 时应用):dashed border + 浅灰背景
+    // 占位状态专用样式(未注入 renderQrPanel 时应用):浅灰占位底
     qrBoxPlaceholder: {
-      borderWidth: STROKE_WIDTH.base,
-      borderStyle: 'dashed',
-      borderColor: tk.line.container,
       backgroundColor: tk.surface.muted,
     },
     qrPlaceholderText: {
@@ -2041,13 +2040,14 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadius.md,
       backgroundColor: 'transparent',
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: 'transparent',
       overflow: 'hidden',
     },
-    // web 端激活态:bg-card text-foreground shadow-sm(白色卡片背景 + 阴影,非品牌色)
+    // web 端激活态:bg-card text-foreground(白色卡片背景 + 中性描边,静息分段控件不投影)
     qrPlatformTabActive: {
       backgroundColor: tk.surface.card,
-      // 投影:对齐 web shadow-elevation-sm(唯一源 sm 档)
-      ...ELEVATION_STEPS.sm,
+      borderColor: tk.line.container,
     },
     qrPlatformTabText: {
       fontSize: rnType.label.size,

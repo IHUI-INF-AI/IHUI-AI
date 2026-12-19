@@ -131490,15 +131490,6 @@
         }
       }
     },
-    "/api/developer/subscription": {
-      "get": {
-        "responses": {
-          "200": {
-            "description": "Default Response"
-          }
-        }
-      }
-    },
     "/api/developer/summary": {
       "get": {
         "responses": {
@@ -142445,6 +142436,25 @@
     },
     "/api/fin-accounting/ledgers/{id}/opening/summary": {
       "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/fin-accounting/ledgers/{id}/payroll-voucher": {
+      "post": {
         "parameters": [
           {
             "schema": {
@@ -199277,7 +199287,7 @@
             }
           }
         },
-        "summary": "检查官方税务页面是否已登录",
+        "summary": "检查官方渠道页面是否已登录（税务/人社/医保）",
         "tags": [
           "社保医保"
         ]

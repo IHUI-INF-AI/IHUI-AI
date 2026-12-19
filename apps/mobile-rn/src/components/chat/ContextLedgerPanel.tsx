@@ -105,7 +105,7 @@ export function ContextLedgerPanel({ ledger, turnIndex }: ContextLedgerPanelProp
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: rnSpacing.md,
-    marginBottom: rnSpacingFor.cardGap,
+    marginBottom: rnSpacing.xs,
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,

@@ -4,7 +4,7 @@
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 -->
 
-# 模型智汇值计价方案（2026-11-26 全收费·成本加成版）
+# 模型积分计价方案（2026-11-26 全收费·成本加成版）
 
 > 本文只写**线上真实生效**的口径。产品原则：**不提供免费模型，所有 AI/媒体调用都必须收费；未定价的模型一律不卖（fail-closed）**。
 
@@ -12,11 +12,11 @@
 
 | 单位 | 含义 | 用在哪 |
 | --- | --- | --- |
-| **智汇值** | 1 元 = 1 智汇值（对外两位小数） | 用户侧余额、扣费、流水展示 |
-| **分** | 账内最小整数单位，1 智汇值 = 100 分 | `zhihui_value_*` 账本存储、充值/提现、平台成本账 |
+| **积分** | 1 积分 = 1 分钱（¥0.01） | 用户侧扣费、流水、余额展示 |
+| **分** | 人民币分 | 钱包充值/提现/兑换、平台成本账 |
 | **token** | LLM 输入 + 输出 token | LLM 按 token 计费 |
 
-智汇值与人民币固定 1:1（旧「积分」已统一为智汇值），不存在“倍率乘总 token”的旧换算。
+积分与人民币固定 1:1，不存在“倍率乘总 token”的旧换算。
 
 ---
 
@@ -39,9 +39,9 @@
 \]
 
 - 成本取 `ai_model_config_models.cost_input_price_per_1k` / `cost_output_price_per_1k`；同一 model_id 多渠道时取**最高成本**，避免低价渠道把用户价压穿。
-- `3×` 是最低毛利线；`0.1 智汇值/千 token`（¥1/百万 token）是收费地板，成本为 0 的模型也不能免费。
+- `3×` 是最低毛利线；`0.1 积分/千 token`（¥1/百万 token）是收费地板，成本为 0 的模型也不能免费。
 - 成本列为 `NULL`（未知）的模型：**预检直接 503，不卖**，直到管理员补齐成本价。
-- 有 token 至少扣 1 智汇值；零 token 才返回 0。
+- 有 token 至少扣 1 积分；零 token 才返回 0。
 - `points_multiplier` 已退出计费链路，仅作为历史字段保留；迁移已把所有 `<=0` 的倍率清零/回填。
 
 实现：`apps/api/src/services/llm-points-pricing.ts` 负责成本→费率，`ai-points-billing.ts` 负责换算、冻结、结算；`proxy-llm.ts`、`/ai/llm/chat`、对话压缩、WS capability/provider、AI 回调 worker、Crew 子 LLM、股票分析、生涯建议、Agent workflow、移动端 Agent 聊天与流式聊天共用同一份。
@@ -50,10 +50,10 @@
 
 - 调用前按 **prompt 估算 + 客户端声明的 max_tokens** 冻结，而不是只查 prompt 余额。
 - `max_tokens` 兼容 `max_tokens` / `max_completion_tokens` / `maxTokens` / `max_output_tokens`；未传默认 4096，硬上限 131072。
-- 冻结写入 `zhihui_value_accounts.reserved_cents` 与 `zhihui_value_holds`；可用余额 = `balance_cents + 当日 daily_cents - reserved_cents`（单位：分）。
-- 冻结 TTL 15 分钟，到期由 `releaseExpiredPointHolds` 懒释放；每日 `pricing-guard` 任务再跑一次 `cleanupPointHolds`，把长期不活跃用户的过期 hold 批量置 `expired` 并回退 `reserved_cents`，同时删除 90 天前的历史行。
-- 冻结时把当次费率写入 `zhihui_value_holds.pricing_snapshot`（输入/输出智汇值每千 token、`pricing_model_id`、冻结时间）；结算优先按快照算，管理员在 15 分钟窗口内调价不会改变在途请求的扣费。
-- 运维观测：`GET /admin/ai-pricing/point-holds` 返回当前 held 笔数/智汇值、最老冻结时长、过期未回收、近 24h 结算/释放/过期、按 source 分布、`reserved_cents` 与 held 汇总的账面偏差；`POST /admin/ai-pricing/point-holds/cleanup` 可手动触发同一套回收逻辑。
+- 冻结写入 `user_points.reserved_points` 与 `point_holds`；可用余额 = `points + 当日 daily_points - reserved_points`。
+- 冻结 TTL 15 分钟，到期由 `releaseExpiredPointHolds` 懒释放；每日 `pricing-guard` 任务再跑一次 `cleanupPointHolds`，把长期不活跃用户的过期 hold 批量置 `expired` 并回退 `reserved_points`，同时删除 90 天前的历史行。
+- 冻结时把当次费率写入 `point_holds.pricing_snapshot`（输入/输出积分每千 token、`pricing_model_id`、冻结时间）；结算优先按快照算，管理员在 15 分钟窗口内调价不会改变在途请求的扣费。
+- 运维观测：`GET /admin/ai-pricing/point-holds` 返回当前 held 笔数/积分、最老冻结时长、过期未回收、近 24h 结算/释放/过期、按 source 分布、`reserved_points` 与 held 汇总的账面偏差；`POST /admin/ai-pricing/point-holds/cleanup` 可手动触发同一套回收逻辑。
 - 预检结果：
   - 无成本价 → `503 MODEL_PRICING_MISSING`，不发起上游；
   - 定价异常 → `503 MODEL_PRICING_INVALID`；
@@ -63,15 +63,15 @@
 
 ### 2.3 结算
 
-- 上游成功后按**真实 usage** 结算：先释放 hold 的 `reserved`，再按实际智汇值扣当日赠送、再扣永久智汇值；多冻结部分自动退回。
-- 结算费率优先取 `zhihui_value_holds.pricing_snapshot`；快照缺失（老数据/无 hold 的异步回调）才读当前费率。快照存在时不再查实时价，避免“预检一个价、结算另一个价”。
+- 上游成功后按**真实 usage** 结算：先释放 hold 的 `reserved`，再按实际积分扣当日赠送、再扣永久积分；多冻结部分自动退回。
+- 结算费率优先取 `point_holds.pricing_snapshot`；快照缺失（老数据/无 hold 的异步回调）才读当前费率。快照存在时不再查实时价，避免“预检一个价、结算另一个价”。
 - 余额不足时部分结算：扣到 0，`shortfall` 返回日志/任务 metadata，不产生负余额。
 - 上游成功但没有 usage：
   - 同步代理按 `total_tokens`；没有总量则按字符数估算；
   - 异步回调按 `prompt_tokens + completion_tokens`，再不行至少按 1 token 结算，不再“无 usage 就跳过”。
 - 上游失败/超时：释放 hold，不扣分。
 
-### 2.4 已迁到智汇值账的入口
+### 2.4 已迁到积分账的入口
 
 | 入口 | 结算 source | 平台成本 |
 | --- | --- | --- |
@@ -85,7 +85,7 @@
 | 生涯建议 | `ai_career_advice` | `ai_cost_records` |
 | Agent workflow | `agent_workflow_chat` | `ai_cost_records` |
 
-以上入口统一扣 `zhihui_value_accounts` 单一账本（1 元 = 1 智汇值，账内以整数「分」存储）。充值、提现、Relay/API Key 与 AI/媒体消费共用同一套余额与流水，不再存在积分/钱包两套账。
+以上入口只扣 `user_points`，不再调用 `token-balance-service` 扣钱包。钱包只保留充值、提现、Relay/API Key 等现金场景。
 
 ---
 
@@ -99,9 +99,9 @@
 - `per_video` → `per_unit_price` 为 **分/次或分/秒**，由 `video_unit` 决定；
 - `per_call` → 覆盖语音、声纹、视频合成；
 - `cost_unit_price` 是平台上游成本（分/单位），只用于成本账，不参与用户扣分；
-- 1 智汇值 = 1 分钱，`per_unit_price` 1:1 转智汇值，不再乘模型倍率。
+- 1 积分 = 1 分钱，`per_unit_price` 1:1 转积分，不再乘模型倍率。
 
-**没有兜底价**：无匹配定价行、`billing_mode` 不匹配、单价 `<=0` 一律返回 `null`，预检 `503 MEDIA_PRICING_MISSING`，不发起上游。旧文档里的 20/20/2/2/30 兜底价和“免费模型 0 智汇值”已全部删除。
+**没有兜底价**：无匹配定价行、`billing_mode` 不匹配、单价 `<=0` 一律返回 `null`，预检 `503 MEDIA_PRICING_MISSING`，不发起上游。旧文档里的 20/20/2/2/30 兜底价和“免费模型 0 积分”已全部删除。
 
 单价缺失但 `cost_unit_price > 0` 时，按 `成本 × 3` 生成零售价；成本也未知则不可卖。
 
@@ -112,7 +112,7 @@
 - `video_unit='call'`：一次生成只算 1 次，扣 `per_unit_price`。
 - `video_unit='second'`：`units` 必须是真实秒数，扣 `ceil(per_unit_price × 秒数)`。
 - 图片 `units` = 张数；语音/声纹/视频合成按次，`units=1`。
-- 结果一律 `ceil` 到整数智汇值，不出现小数或负数。
+- 结果一律 `ceil` 到整数积分，不出现小数或负数。
 - 已知边界：部分上游不收客户端 `duration`、按默认时长生成；这些链路已在调用点固定计费秒数（如 Agnes v2.5 固定 5 秒），不能信客户端传 1 秒。
 
 ### 3.3 预检、冻结与结算
@@ -155,30 +155,44 @@
 ### 3.6 MAGI-2
 
 - 别名：`magi-2` / `magi-2-preview` / `magi-2-preview-latest`。
-- `per_video`、`video_unit='second'`、`per_unit_price=74 分/秒`；30 秒约 2,220 智汇值（¥22.20）。
+- `per_video`、`video_unit='second'`、`per_unit_price=74 分/秒`；30 秒约 2,220 积分（¥22.20）。
 - 成本 50 分/秒（Sand.ai 1080P 0.5 元/秒），毛利约 32.4%。
 - 迁移：`20261125150000_magi2_video_pricing.sql`。
 
 ---
 
-## 四、统一智汇值账本
+## 四、三本账边界
 
 | 账本 | 表/字段 | 作用 | 不做什么 |
 | --- | --- | --- | --- |
-| 用户智汇值账 | `zhihui_value_accounts.balance_cents / daily_cents / reserved_cents / frozen_cents` | 唯一余额口径：充值、奖励、AI/媒体扣费、提现冻结都在这一张账户表 | 不再区分「积分余额」与「钱包余额」 |
-| 智汇值流水 | `zhihui_value_transactions` | 统一记录每一笔资金/奖励变动（type + source + amount_cents + balance_after_cents） | 不再写 token_flows / point_transactions |
-| 预扣台账 | `zhihui_value_holds` | AI/媒体调用前冻结，结算/释放/过期回收 | 不再写 point_holds |
-| 平台成本账 | `ai_cost_records` + `ai_pricing.cost_unit_price` | 平台上游成本、毛利、对账 | 不决定用户扣多少智汇值 |
-| API 配额台账 | `api_quota_grants` | 开发者 API 订阅调用次数发放/回收（不是钱） | 不进入智汇值流水 |
+| 用户积分账 | `user_points.points` + `daily_points` + `reserved_points` | 用户可用/冻结积分 | 不记录人民币充值 |
+| 钱包账 | `user_margins.token_quantity` | 人民币余额（分），充值/提现/Relay | 不直接当 AI 积分扣 |
+| 成本账 | `ai_cost_records` + `ai_pricing.cost_unit_price` | 平台上游成本、毛利、对账 | 不决定用户扣多少积分 |
 
 关键约束：
 
-1. **唯一口径**：1 元 = 1 智汇值 = 100 分；对外展示两位小数，账内全部整数「分」存储。
-2. **单一接口面**：所有账户/流水/充值/提现/签到/等级/排行榜/任务/商城统一走 `/api/zhihui-value/*` 与 `/api/admin/zhihui-value/*`；旧 `/api/wallet/*`、`/api/points/*`、`/api/sign-in/*`、`/api/credits/*` 已全部删除，不留兼容重定向。
-3. **仅佣金可提现**：可提现余额 = 活跃佣金 − 在途/已完成提现（按毛额占用）。
-4. **迁移**：`20261218200000_zhihui_value_unified_ledger.sql` 一次性合并旧 `user_points`、`user_margins` 余额、回填两套历史流水与预扣记录、逐用户对账不一致直接中止，并在末尾删除六张旧表。
-5. **余额口径**：可用 = 永久余额 + 当日赠送 − 预扣冻结（提现冻结已从可用余额扣除并单列）。
-6. **教育积分独立**：教育域 `edu_points` 不并入智汇值，统一改称「学习积分」。
+1. **用户积分与平台成本分离**：LLM 用户价按成本×3 生成，成本账按真实成本记，两边不再要求相等。
+2. **成本可信度显式化**：`ai_cost_records.cost_status` = `priced` / `unknown` / `zero_cost`；无价不再静默写 0 当真实成本。
+3. **部分结算**：上游已发生、余额不足时扣到 0，差额审计，不产生负余额。
+4. **钱包→积分桥**：`POST /api/wallet/convert-to-points`，1 分 = 1 积分，事务内扣钱包、加积分、写双向流水。
+5. **余额口径统一**：所有“够不够付”都走 `getSpendableBalance`（永久 + 当日赠送 - 冻结）。
+
+### 4.1 钱包兑换 API
+
+- 路由：`apps/api/src/routes/wallet.ts` 的 `POST /convert-to-points`，需登录。
+- 请求体 `{ "amount": 100, "idempotencyKey": "..." }`；`amount` 整数 100–1,000,000。
+- 兑换率 1 分 = 1 积分，只允许 wallet → points。
+- 事务：锁 `user_margins` 行 → 扣 `token_quantity`（带 `>= amount`）→ 加 `user_points.points`（不碰 `total_earned`/`experience`）→ 写 `point_transactions(type='transfer')` → 写 `token_flows(op_type=7)`。
+- 部分唯一索引 `ux_point_transactions_wallet_exchange_user_ref` 保证同一幂等键只兑换一次。
+
+### 4.2 永久积分来源
+
+- 订单消费返还：`floor(order.amount / 100)`（1 元 = 1 积分）。
+- 签到、任务、邀请、活动奖励。
+- 管理员手动调整。
+- 钱包兑换（`type='transfer'`，不计入“消费”统计）。
+
+注册不送 1000 积分；`vip_subscriptions.granted_points` 不存在，会员只发 AI 预算/配额。
 
 ---
 
@@ -208,11 +222,11 @@
 ## 六、管理端与排查
 
 - 模型倍率字段已不参与计费；新模型上线只需补 `cost_input_price_per_1k` / `cost_output_price_per_1k`。
-- 全量智汇值流水与管理员调整：`GET /api/admin/zhihui-value/flows`、`POST /api/admin/zhihui-value/adjust`。
+- 积分流水：`/admin/points/records`。
 - LLM 调用日志：`/admin/llm/call-logs`。
 - 媒体定价：`ai_pricing` 表；新模型必须先补 `billing_mode + per_unit_price (+ cost_unit_price)`，否则 503。
 - 成本可信度：查 `ai_cost_records.cost_status`，`unknown` 的行需要补成本价，不能直接算毛利。
-- 用户侧账户与流水：`GET /api/zhihui-value/account`、`GET /api/zhihui-value/transactions`（所有来源见 `source` 字段）。
+- 钱包流水：`token_flows.op_type=7` 表示“兑换 AI 积分”。
 
 ---
 
@@ -221,13 +235,13 @@
 | 日期 | 变更 |
 | --- | --- |
 | 2026-07-31 | 初版立稿（LLM 倍率计费） |
-| 2026-11-25 | 媒体计价收口到 `ai_pricing`；新增按秒计费与 MAGI-2 定价；新增钱包→智汇值兑换桥 |
-| 2026-11-26 | 全收费改造：LLM 改输入/输出分离的成本×3 计价，取消 0 倍率与免费档；预检按 prompt+max_tokens 冻结，新增 `zhihui_value_holds` / `reserved_points`；无 usage 不再跳过；媒体删除全部兜底价，未定价 503；新增 `ai_cost_records.cost_status`；补 14 个内置媒体/语音零售价 |
+| 2026-11-25 | 媒体计价收口到 `ai_pricing`；新增按秒计费与 MAGI-2 定价；新增钱包→积分兑换桥 |
+| 2026-11-26 | 全收费改造：LLM 改输入/输出分离的成本×3 计价，取消 0 倍率与免费档；预检按 prompt+max_tokens 冻结，新增 `point_holds` / `reserved_points`；无 usage 不再跳过；媒体删除全部兜底价，未定价 503；新增 `ai_cost_records.cost_status`；补 14 个内置媒体/语音零售价 |
 | 2026-11-26 | 计费观测与成本回填：新增 `GET /admin/ai-pricing/point-holds` 健康接口与管控台卡片、手动回收按钮；`backfillCostPrices` 增加 `ai_pricing` 公示价 / 3 兜底，仍无价模型继续 fail-closed |
 | 2026-11-26 | 移动端 Agent 聊天（普通与 SSE 流式）接入预扣/结算；流式按 `usage` 帧结算，无 usage 时按正文估算，接管/仅重放分支释放 hold，不再免费调用上游 |
 | 2026-11-26 | 缺成本模型按类型隔离：新增 `model-kind-classifier` 与 `POST /admin/ai-pricing/missing-costs/quarantine`；非聊天/free 下架，别名仅取消公开；本机执行后公开面缺价 503 从 13 降到 0，剩余待补价聊天模型 39 个 |
 | 2026-11-26 | 堵住同步腿自动上架：所有同步新行 `enabled=false` / `is_relay_public=false`，不再自动复活；上架入口统一价格闸门；新增补价迁移 7 个可核实聊天模型（成本×3，只补价不上架） |
 | 2026-11-26 | 清理与准入：删除 32 个缺价聊天候选；数据库触发器拒绝未定价登记行入库；上架 7 个已补价模型；公开面零成本/缺成本行全部下架（本机 41 行） |
 | 2026-11-26 | 生产落地：`ai_pricing` 零售价修正、动态成本/媒体例外、补齐 `DeepSeek-V4-Pro-Official`；生产库已应用 478-484，32 个模型清零、7 个全部公开、触发器生效 |
-| 2026-12-03 | 号池聊天接入平台智汇值：本人号池 0 智汇值，运营池/共享号按平台同一套成本定价结算；续接/续答使用独立计费引用，避免同 messageId 重复结算 409；无容量统一 HTTP 503 `POOL_NO_CAPACITY` |
+| 2026-12-03 | 号池聊天接入平台积分：本人号池 0 积分，运营池/共享号按平台同一套成本定价结算；续接/续答使用独立计费引用，避免同 messageId 重复结算 409；无容量统一 HTTP 503 `POOL_NO_CAPACITY` |
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

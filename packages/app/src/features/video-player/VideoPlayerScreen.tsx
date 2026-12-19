@@ -29,7 +29,6 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
 import { AppModal, Button, ProgressBar, Tappable, cardSurface } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
 /**
@@ -336,7 +335,7 @@ export function VideoPlayerScreen({
               </View>
             ) : null}
 
-            {error ? <ErrorToast message={error} /> : null}
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             {showProgressArea ? (
               <View style={styles.completeWrap}>
@@ -482,7 +481,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-around',
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
@@ -498,7 +497,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabsCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.md,
       overflow: 'hidden',
     },
     tabs: { margin: rnSpacing.sm },
@@ -546,6 +545,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
+    },
+    errorText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
     },
     completeWrap: { marginTop: rnSpacing['2xl'] },
     completedBox: {

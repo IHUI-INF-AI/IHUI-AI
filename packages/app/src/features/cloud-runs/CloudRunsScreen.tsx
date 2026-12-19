@@ -11,6 +11,7 @@
  *
  * web 侧 /cloud-run 与 /cloud-agent 复用同一实现（CloudRunsView:4 自述），本屏同为一屏两路由。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Cloud, RefreshCw } from 'lucide-react-native'
@@ -27,7 +28,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 export interface CloudRunItem {
   run_id: string
   task: string
@@ -147,7 +147,6 @@ export function CloudRunsScreen({
             {detail.status === 'running' ? (
               <Text style={styles.outputText}>{t('cloudRuns.runningHint')}</Text>
             ) : detail.error ? (
-              /* error-presentation-exempt: 云运行历史任务的结果详情，属于任务输出数据而非请求提示 */
               <Text style={styles.outputText}>{detail.error}</Text>
             ) : detail.output ? (
               <View style={styles.outputBlock}>

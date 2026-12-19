@@ -291,7 +291,7 @@ export function readContrastOrder({ deployText = null, loopText = null } = {}) {
   if (deployText === null || loopText === null) return { gateAfterSwitch: null, facts: {} }
   const dLines = String(deployText).split(/\r?\n/)
   const lLines = String(loopText).split(/\r?\n/)
-  const switchAt = dLines.findIndex((l) => !/^\s*#/.test(l) && /--target\b.*\$webTarget\b/.test(l))
+  const switchAt = dLines.findIndex((l) => !/^\s*#/.test(l) && /--target\s+\$webTarget\b/.test(l))
   // 2026-11-01(票「灰度观察窗排在换流之后」的正解):观察点不再只住在 loop 的成品窗里。
   // 编排器支持 `--gate-cmd` 之后,"旧色仍在服务、候选已健康"这一刻可在**切流前**判
   // (ihui-api-bluegreen.mjs 的切流前置闸)。所以 deploy.ps1 里只要有非注释行把 --gate-cmd

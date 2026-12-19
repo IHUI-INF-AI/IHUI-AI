@@ -13,8 +13,7 @@ import type {
 } from '@ihui/types'
 
 export const PRESET_AMOUNTS = [10, 50, 100, 500, 1000]
-/** 统一口径：1 元 = 1 智汇值（对外两位小数，账内整数分存储） */
-export const TOKEN_RATE = 1
+export const TOKEN_RATE = 10
 
 type Tt = (key: string, fallback: string, params?: Record<string, string | number>) => string
 
@@ -55,7 +54,7 @@ export function buildRechargeUser(user: RechargeUserSource | null): AppTopupUser
 export function buildRechargeTexts(tt: Tt): AppTopupScreenTexts {
   return {
     title: tt('wallet.recharge.title', '充值'),
-    balanceLabel: tt('wallet.recharge.balance', '智汇值余额'),
+    balanceLabel: tt('wallet.recharge.balance', '账户余额'),
     amountTitle: tt('wallet.recharge.amount', '充值金额'),
     rateTitle: tt('wallet.recharge.rate', '充值比例'),
     customPlaceholder: tt('wallet.recharge.customPlaceholder', '请输入金额'),
