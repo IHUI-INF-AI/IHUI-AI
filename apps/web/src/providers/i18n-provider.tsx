@@ -36,7 +36,7 @@ import type { Messages } from '@ihui/i18n/types'
 import { useLanguageStore } from '@/stores/language'
 import { writeLocaleCookie } from '@/lib/locale-cookie'
 import { isTauri, setWindowTitle } from '@/lib/tauri-bridge'
-import { makeMessageFallback, reportI18nError } from '@/i18n/fallback'
+import { makeMessageFallback, missingNamespaceOf, reportI18nError } from '@/i18n/fallback'
 
 // 缺键 / 缺参的运行期兜底(2026-11-23):next-intl 这两种情况都会把整条键路径
 // (`nav.hrGroup` / `appearanceSettings.autoContrastHint`)原样画到界面上。静态门在提交链上拦,
@@ -297,8 +297,9 @@ export function I18nProvider({
     if (messagesComplete) return
     if (String(error.code ?? '') !== 'MISSING_MESSAGE') return
     if (!LOADERS[locale]) return
-    // next-intl 的报错形如 "MISSING_MESSAGE: ns.key (zh-CN)"，取顶层命名空间
-    const ns = /([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+/.exec(String(error.message ?? ''))?.[1]
+    // next-intl 的报错形如 "MISSING_MESSAGE: Could not resolve `ns.key` ..."（含整命名空间缺失），
+    // 统一交给 missingNamespaceOf 解析，见 @/i18n/fallback。
+    const ns = missingNamespaceOf(String(error.message ?? ''))
     if (!ns) return
     if (!nsPatchPendingRef.current) nsPatchPendingRef.current = new Set<string>()
     nsPatchPendingRef.current.add(ns)
