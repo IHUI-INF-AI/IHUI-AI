@@ -434,7 +434,19 @@
     "permissionAllow": "允许",
     "permissionBlock": "阻止",
     "permissionsLoading": "正在读取站点权限…",
-    "permissionsTip": "默认阻止摄像头、麦克风、位置、通知和剪贴板读取。放行后页面重新请求即可生效；只对当前站点生效。"
+    "permissionsTip": "默认阻止摄像头、麦克风、位置、通知、剪贴板、文件读写及其他权限。放行后页面重新请求即可生效；设置按站点记住，重启后仍保留。",
+        "findMatchCase": "区分大小写",
+        "downloadPaused": "已暂停",
+        "downloadPause": "暂停下载",
+        "downloadResume": "继续下载",
+        "downloadCancel": "取消下载",
+        "clearDownloads": "清空记录",
+        "rememberedSites": "已记住的站点",
+        "permissionsNoSites": "还没有记住任何站点权限",
+        "clearSitePermissions": "重置此站点",
+        "clearAllPermissions": "全部重置",
+        "permissionCleared": "已重置站点权限",
+        "allSites": "全部站点"
   },
   "a11y": {
     "previewLoadFailed": "预览加载失败。",

@@ -434,7 +434,19 @@
     "permissionAllow": "允許",
     "permissionBlock": "阻止",
     "permissionsLoading": "正在讀取網站權限…",
-    "permissionsTip": "預設阻止攝影機、麥克風、位置、通知與剪貼簿讀取。允許後頁面重新要求即可生效；只對目前網站生效。"
+    "permissionsTip": "預設阻止相機、麥克風、位置、通知、剪貼簿、檔案讀寫及其他權限。允許後頁面重新要求即可生效；設定依網站記住，重新啟動後仍保留。",
+        "findMatchCase": "區分大小寫",
+        "downloadPaused": "已暫停",
+        "downloadPause": "暫停下載",
+        "downloadResume": "繼續下載",
+        "downloadCancel": "取消下載",
+        "clearDownloads": "清空紀錄",
+        "rememberedSites": "已記住的網站",
+        "permissionsNoSites": "還沒有記住任何網站權限",
+        "clearSitePermissions": "重設此網站",
+        "clearAllPermissions": "全部重設",
+        "permissionCleared": "已重設網站權限",
+        "allSites": "全部網站"
   },
   "a11y": {
     "previewLoadFailed": "預覽載入失敗。",

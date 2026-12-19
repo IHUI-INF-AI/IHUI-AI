@@ -434,7 +434,19 @@
     "permissionAllow": "허용",
     "permissionBlock": "차단",
     "permissionsLoading": "사이트 권한을 불러오는 중…",
-    "permissionsTip": "카메라, 마이크, 위치, 알림, 클립보드 읽기는 기본적으로 차단됩니다. 허용 후 페이지가 다시 요청하면 적용되며 현재 사이트에만 적용됩니다."
+    "permissionsTip": "카메라, 마이크, 위치, 알림, 클립보드, 파일 접근 및 기타 권한은 기본적으로 차단됩니다. 허용 후 페이지가 다시 요청하면 적용되며 설정은 사이트별로 저장됩니다.",
+        "findMatchCase": "대/소문자 구분",
+        "downloadPaused": "일시중지됨",
+        "downloadPause": "다운로드 일시중지",
+        "downloadResume": "다운로드 재개",
+        "downloadCancel": "다운로드 취소",
+        "clearDownloads": "기록 지우기",
+        "rememberedSites": "저장된 사이트",
+        "permissionsNoSites": "저장된 사이트 권한이 없습니다",
+        "clearSitePermissions": "이 사이트 초기화",
+        "clearAllPermissions": "모두 초기화",
+        "permissionCleared": "사이트 권한이 초기화되었습니다",
+        "allSites": "모든 사이트"
   },
   "a11y": {
     "download": "다운로드",

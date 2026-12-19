@@ -434,7 +434,19 @@
     "permissionAllow": "許可",
     "permissionBlock": "ブロック",
     "permissionsLoading": "サイトの権限を読み込み中…",
-    "permissionsTip": "カメラ、マイク、位置情報、通知、クリップボードの読み取りは既定でブロックされます。許可後、ページが再度要求すると有効になります。現在のサイトにのみ適用されます。"
+    "permissionsTip": "カメラ、マイク、位置情報、通知、クリップボード、ファイルアクセスなどの権限は既定でブロックされます。許可後はページの再要求で有効になり、設定はサイトごとに保存されます。",
+        "findMatchCase": "大文字と小文字を区別",
+        "downloadPaused": "一時停止中",
+        "downloadPause": "ダウンロードを一時停止",
+        "downloadResume": "ダウンロードを再開",
+        "downloadCancel": "ダウンロードをキャンセル",
+        "clearDownloads": "履歴をクリア",
+        "rememberedSites": "記憶済みのサイト",
+        "permissionsNoSites": "記憶済みのサイト権限はありません",
+        "clearSitePermissions": "このサイトをリセット",
+        "clearAllPermissions": "すべてリセット",
+        "permissionCleared": "サイト権限をリセットしました",
+        "allSites": "すべてのサイト"
   },
   "a11y": {
     "download": "ダウンロード",
