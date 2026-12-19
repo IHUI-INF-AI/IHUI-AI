@@ -17,7 +17,9 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -173,6 +175,7 @@ export function SupportScreen({
   const [detail, setDetail] = useState<SupportTicketDetailData | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailErr, setDetailErr] = useState<string | null>(null)
+  const [actionToast, setActionToast] = useState<string | null>(null)
 
   const [title, setTitle] = useState('')
   const [desc, setDesc] = useState('')
@@ -191,6 +194,7 @@ export function SupportScreen({
     setSelectedId(id)
     setDetail(null)
     setDetailErr(null)
+    setActionToast(null)
     setReply('')
     setStars(5)
     setRatingComment('')
@@ -213,6 +217,7 @@ export function SupportScreen({
   const handleSubmit = async () => {
     if (submitting) return
     setFormErr(null)
+    setActionToast(null)
     if (title.trim().length < 2) {
       setFormErr(t('supportPage.errTitleMin'))
       return
@@ -237,7 +242,7 @@ export function SupportScreen({
       setFormErr(null)
       setTab('list')
     } else {
-      setFormErr(t('supportPage.createFailed'))
+      setActionToast(t('supportPage.createFailed'))
     }
   }
 
@@ -251,7 +256,7 @@ export function SupportScreen({
       const d = await onOpenDetail(selectedId)
       if (d) setDetail(d)
     } else {
-      setDetailErr(t('supportPage.replyFailed'))
+      setActionToast(t('supportPage.replyFailed'))
     }
   }
 
@@ -265,7 +270,7 @@ export function SupportScreen({
       const d = await onOpenDetail(selectedId)
       if (d) setDetail(d)
     } else {
-      setDetailErr(t('supportPage.ratingFailed'))
+      setActionToast(t('supportPage.ratingFailed'))
     }
   }
 
@@ -315,6 +320,7 @@ export function SupportScreen({
           contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
           keyboardShouldPersistTaps="handled"
         >
+          <ErrorToast message={actionToast} />
           <Button style={styles.secondaryBtn} onPress={closeDetail}>
             <Text style={styles.secondaryBtnText}>{t('supportPage.backToList')}</Text>
           </Button>
@@ -334,7 +340,15 @@ export function SupportScreen({
             </View>
           ) : null}
 
-          {detailErr && !detailLoading ? <Text style={styles.errorText}>{detailErr}</Text> : null}
+          {detailErr && !detailLoading ? (
+            <ErrorState
+              dense
+              message={detailErr}
+              onRetry={() => void openDetail(selectedId)}
+              retryLabel={t('common.retry')}
+              colorScheme={colorScheme}
+            />
+          ) : null}
 
           {detailLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
@@ -454,6 +468,7 @@ export function SupportScreen({
         contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
         refreshControl={<Refreshable refreshing={loading && !error} onRefresh={onRefresh} />}
       >
+        <ErrorToast message={actionToast} />
         {hideHeader ? null : (
           <BrandHero
             colorScheme={colorScheme}
@@ -526,7 +541,7 @@ export function SupportScreen({
               placeholderTextColor={tk.text.secondary}
             />
 
-            {formErr ? <Text style={styles.formErr}>{formErr}</Text> : null}
+            {formErr ? <FieldError message={formErr} colorScheme={colorScheme} /> : null}
 
             <View style={styles.formActions}>
               <Button
@@ -547,12 +562,13 @@ export function SupportScreen({
             </View>
           </View>
         ) : error && !loading ? (
-          <View style={styles.card}>
-            <Text style={styles.errorText}>{error}</Text>
-            <Button style={styles.secondaryBtn} onPress={onRefresh}>
-              <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            dense
+            message={error}
+            onRetry={onRefresh}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
         ) : loading && tickets.length === 0 ? (
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : tickets.length === 0 ? (

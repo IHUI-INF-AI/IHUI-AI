@@ -153,11 +153,6 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
     replyInput: { minHeight: 56, textAlignVertical: 'top' },
-    formErr: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
-    },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     /* 按钮几何与字:对齐 Web 原版 Button size=sm —— 固定 32 高(h-8)+ px-3 + text-xs + font-medium(2026-12-07 逐像素收尾) */
     /* Button sm 档:ui-react 实测 h-8 px-3 text-xs(12px) + rounded-md,字重 medium */
@@ -253,11 +248,6 @@ export function createSupportStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['xs-loose'],
-    },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
   })
 }

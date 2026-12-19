@@ -45,6 +45,8 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
@@ -103,7 +105,7 @@ export function ApiKeysScreen({
   const [usageOf, setUsageOf] = useState<string | null>(null)
   const [usage, setUsage] = useState<Record<string, ApiKeyUsage>>({})
   const [usageLoading, setUsageLoading] = useState<string | null>(null)
-  const [usageError, setUsageError] = useState<Record<string, string>>({})
+  const [usageToast, setUsageToast] = useState<string>('')
   // 裁决 1:2 秒防误触作用于「关闭动作」,期间按钮置灰
   const [canCloseSecret, setCanCloseSecret] = useState(false)
 
@@ -196,18 +198,16 @@ export function ApiKeysScreen({
     setUsageOf(id)
     if (usage[id] || !onLoadUsage) return
     setUsageLoading(id)
-    setUsageError((prev) => ({ ...prev, [id]: '' }))
+    setUsageToast('')
     try {
       const data = await onLoadUsage(id)
       setUsage((prev) => ({ ...prev, [id]: data }))
     } catch {
-      setUsageError((prev) => ({ ...prev, [id]: t('apiKeys.usageFailed') }))
+      setUsageToast(t('apiKeys.usageFailed'))
     } finally {
       setUsageLoading(null)
     }
   }
-
-  const shownError = createError || localError
 
   return (
     <ScrollView
@@ -223,6 +223,7 @@ export function ApiKeysScreen({
         icon={<KeyRound size={ICON_SIZES['2xl']} color={tk.brand.cta} />}
         style={{ marginBottom: rnSpacing.sm }}
       />
+      <ErrorToast message={createError || usageToast} />
 
       {secret ? (
         <View style={styles.card}>
@@ -326,7 +327,7 @@ export function ApiKeysScreen({
           editable={!creating}
           keyboardType="numeric"
         />
-        {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
+        {localError ? <FieldError message={localError} colorScheme={colorScheme} /> : null}
         <Button
           variant="default"
           size="touch"
@@ -366,7 +367,6 @@ export function ApiKeysScreen({
           list.map((key) => {
             const active = key.status === 'active'
             const u = usage[key.id]
-            const uError = usageError[key.id]
             return (
               <View key={key.id} style={styles.keyRow}>
                 <View style={styles.rowHead}>
@@ -454,8 +454,6 @@ export function ApiKeysScreen({
                   <View style={styles.usageBox}>
                     {usageLoading === key.id ? (
                       <Text style={styles.muted}>{t('apiKeys.usageLoading')}</Text>
-                    ) : uError ? (
-                      <Text style={styles.error}>{uError}</Text>
                     ) : u ? (
                       <>
                         <Text style={styles.meta}>
@@ -524,11 +522,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
-    },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
     emptyTitle: {
       fontSize: rnType.body.size,

@@ -303,18 +303,13 @@ export function PointsScreen({
                 {history.loading ? (
                   <Loading size={ICON_SIZES.xl} style={styles.txState} color={tk.text.secondary} />
                 ) : history.failed ? (
-                  <View style={styles.txState}>
-                    <Text style={styles.errorText}>{t('points.signIn.historyLoadFailed')}</Text>
-                    <Button
-                      variant="ghost"
-                      size="mini"
-                      style={styles.textButton}
-                      onPress={onRetryHistory}
-                      accessibilityLabel={t('common.retry')}
-                    >
-                      <Text style={styles.retry}>{t('common.retry')}</Text>
-                    </Button>
-                  </View>
+                  <ErrorState
+                    dense
+                    message={t('points.signIn.historyLoadFailed')}
+                    onRetry={onRetryHistory}
+                    retryLabel={t('common.retry')}
+                    colorScheme={colorScheme}
+                  />
                 ) : history.items.length === 0 ? (
                   <Text style={styles.cardMuted}>{t('points.signIn.empty')}</Text>
                 ) : (
@@ -378,18 +373,13 @@ export function PointsScreen({
               {txLoading ? (
                 <Loading size={ICON_SIZES.xl} style={styles.txState} color={tk.text.secondary} />
               ) : txFailed ? (
-                <View style={styles.txState}>
-                  <Text style={styles.errorText}>{t('points.loadFailed')}</Text>
-                  <Button
-                    variant="ghost"
-                    size="mini"
-                    style={styles.textButton}
-                    onPress={onRetryTxs}
-                    accessibilityLabel={t('common.retry')}
-                  >
-                    <Text style={styles.retry}>{t('common.retry')}</Text>
-                  </Button>
-                </View>
+                <ErrorState
+                  dense
+                  message={t('points.loadFailed')}
+                  onRetry={onRetryTxs}
+                  retryLabel={t('common.retry')}
+                  colorScheme={colorScheme}
+                />
               ) : txs.length === 0 ? (
                 <Text style={styles.cardMuted}>{t('points.empty')}</Text>
               ) : (
@@ -441,17 +431,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
-    },
-    retry: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    textButton: { paddingVertical: rnSpacing.xs, paddingHorizontal: rnSpacing.sm },
     // 2026-11-25(C9):statGrid 卡片间距统一 cardGap 12(rnSpacing.md),原 8 与其它统计栅格不同档
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     statCard: {
