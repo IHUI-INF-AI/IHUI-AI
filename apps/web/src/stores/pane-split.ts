@@ -23,6 +23,7 @@
 import { isRecord } from '@ihui/shared/utils/record-guard'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import { noopStorage } from './noop-storage'
 
 import {
   type ForkFailureReason,
@@ -68,12 +69,6 @@ type ForkFailures = Record<string, ForkFailureReason>
 export const PANE_SPLIT_PERSIST_KEY = 'ihui-pane-split'
 
 const PERSIST_VERSION = 1
-
-const noopPaneStorage = {
-  getItem: () => null,
-  setItem: () => {},
-  removeItem: () => {},
-}
 
 /**
  * 持久 blob 的结构校验(纯函数)。
@@ -274,7 +269,7 @@ export const usePaneSplitStore = create<PaneSplitStore>()(
       version: PERSIST_VERSION,
       // SSR 安全:无 window 时 noop;首帧不读 storage,恢复交给挂载后的 rehydrate
       storage: createJSONStorage(() =>
-        typeof window !== 'undefined' ? window.localStorage : noopPaneStorage,
+        typeof window !== 'undefined' ? window.localStorage : noopStorage,
       ),
       skipHydration: true,
       // forkFailures 属渲染态,永不落盘

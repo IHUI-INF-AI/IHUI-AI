@@ -8,6 +8,7 @@ import * as React from 'react'
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
+import { noopStorage } from './noop-storage'
 
 /**
  * D45 会话详情聚合档位(2026-09-24 立,G-53)。
@@ -43,13 +44,6 @@ interface ConversationDetailModeState {
   /** ambient suggestions 建议条整体开关(持久化) */
   suggestionsEnabled: boolean
   setSuggestionsEnabled: (enabled: boolean) => void
-}
-
-/** SSR / 无 window 环境下的安全 storage 兜底(与 ai-tools-panel 同模板) */
-const noopStorage = {
-  getItem: () => null,
-  setItem: () => {},
-  removeItem: () => {},
 }
 
 /** 根窗格/单窗格的持久化键(历史键,不得改:改了等于把用户既有偏好清掉) */

@@ -57,7 +57,7 @@ export function RankingDetailScreen({
         <View style={styles.row2}>
           <View style={styles.metric}>
             <Text style={[styles.metricLabel, { color: tk.text.medium }]}>
-              {t('rankingDetail.points') || '积分'}
+              {t('rankingDetail.points') || '智汇值'}
             </Text>
             <Text style={[styles.metricValue, { color: tk.text.primary }]} numberOfLines={1}>
               {String(detail.points)}

@@ -7,6 +7,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import type { ChatMode } from '@ihui/types'
 import * as React from 'react'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
+import { noopStorage } from './noop-storage'
 import { paneIdForChatStore, type ChatStore } from '@/stores/chat-panes'
 
 /**
@@ -34,13 +35,6 @@ interface ModeState {
   currentMode: ChatMode
   /** 设置当前模式 */
   setMode: (mode: ChatMode) => void
-}
-
-/** SSR 安全的 localStorage 替代存储 */
-const noopStorage = {
-  getItem: () => null,
-  setItem: () => {},
-  removeItem: () => {},
 }
 
 export const MODE_STORAGE_KEY = 'ihui-mode'

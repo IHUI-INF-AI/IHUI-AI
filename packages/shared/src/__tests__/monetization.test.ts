@@ -51,6 +51,18 @@ describe('盈利模式商品目录的硬约束', () => {
     }
   })
 
+  it('面向用户的点数口径统一称智汇值', () => {
+    for (const product of MONETIZATION_PRODUCTS) {
+      const visible = [
+        product.name,
+        product.promise,
+        product.target,
+        ...product.deliverables,
+      ].join(' ')
+      expect(visible, `${product.id} 仍残留旧积分口径`).not.toMatch(/算力包|算力点|点数|积分/)
+    }
+  })
+
   it('每个付费商品都过品类毛利线', () => {
     for (const product of ACTIVE_MONETIZATION_PRODUCTS) {
       if (product.kind === 'free') continue

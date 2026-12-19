@@ -164,7 +164,7 @@ export default function VipEnterprisePage() {
           </div>
           <ul className="font-[weight:inherit] space-y-1 text-body text-text-secondary">
             <li>· 现在内容产出卡在哪一步，卡在人力还是卡在流程</li>
-            <li>· 按你们的人数，需要多少点数、几个席位够用</li>
+            <li>· 按你们的人数，需要多少智汇值、几个席位够用</li>
             <li>· 私有知识库、专属交付群这些能力，哪些现在就该上</li>
           </ul>
           <div className="font-[weight:inherit] text-label text-text-medium">
@@ -197,7 +197,7 @@ export default function VipEnterprisePage() {
             </span>
           </div>
           <div className="font-[weight:inherit] text-body text-text-secondary">
-            不卖点数，直接交付成品：每月 30 条口播稿、50 张封面、10 条短视频切片，2 次修改。 每月限
+            不卖智汇值，直接交付成品：每月 30 条口播稿、50 张封面、10 条短视频切片，2 次修改。 每月限
             5 席，先确认档期与交付清单，确认后再付款。
           </div>
           <ul className="font-[weight:inherit] space-y-1 text-body text-text-secondary">

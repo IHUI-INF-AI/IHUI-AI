@@ -4,12 +4,7 @@
 
 import { createJSONStorage, type PersistStorage, type StorageValue } from 'zustand/middleware'
 import { createLocalStorageTransport } from './storage-adapter'
-
-const noopStorage = {
-  getItem: () => null,
-  setItem: () => {},
-  removeItem: () => {},
-}
+import { noopStorage } from './noop-storage'
 
 // 客户端读写走端工厂单点(createSyncTransport 包装 window.localStorage),不在装配点重抄一份 adapter。
 // 触一次 window.localStorage 保改造前的失败时机:隐私模式下取该属性即抛,由 createJSONStorage

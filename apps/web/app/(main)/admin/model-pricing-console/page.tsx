@@ -231,7 +231,7 @@ export default function PricingConsolePage() {
     },
     onSuccess: (d) => {
       setNotice(
-        `冻结回收:过期 ${d.expired} 笔,回退 ${d.releasedPoints} 积分,清理历史 ${d.deleted} 行`,
+        `冻结回收:过期 ${d.expired} 笔,回退 ${d.releasedPoints} 智汇值,清理历史 ${d.deleted} 行`,
       )
       void qc.invalidateQueries({ queryKey: ['pricing-point-holds'] })
     },
@@ -521,7 +521,7 @@ export default function PricingConsolePage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="font-[weight:inherit] text-body">
-            积分冻结健康
+            智汇值冻结健康
             {holdHealth.data ? (
               <span className="ml-2 text-size-badge font-normal text-muted-foreground">
                 更新于 {new Date(holdHealth.data.asOf).toLocaleTimeString('zh-CN')}
@@ -545,28 +545,28 @@ export default function PricingConsolePage() {
                   icon={<Wallet className="size-5" />}
                   label="在途冻结"
                   value={`${holdHealth.data.held.count} 笔`}
-                  hint={`${holdHealth.data.held.points.toLocaleString('zh-CN')} 积分 · 最老 ${holdHealth.data.held.oldestAgeMinutes} 分钟`}
+                  hint={`${holdHealth.data.held.points.toLocaleString('zh-CN')} 智汇值 · 最老 ${holdHealth.data.held.oldestAgeMinutes} 分钟`}
                   tone={holdHealth.data.staleHeld.count > 0 ? 'warn' : 'ok'}
                 />
                 <StatCard
                   icon={<AlertTriangle className="size-5" />}
                   label="过期未回收"
                   value={`${holdHealth.data.staleHeld.count} 笔`}
-                  hint={`${holdHealth.data.staleHeld.points.toLocaleString('zh-CN')} 积分;每日任务会自动回收`}
+                  hint={`${holdHealth.data.staleHeld.points.toLocaleString('zh-CN')} 智汇值;每日任务会自动回收`}
                   tone={holdHealth.data.staleHeld.count > 0 ? 'bad' : 'ok'}
                 />
                 <StatCard
                   icon={<CheckCircle2 className="size-5" />}
                   label="24h 结算"
                   value={`${holdHealth.data.last24h.settled.count} 笔`}
-                  hint={`收回 ${holdHealth.data.last24h.settled.points.toLocaleString('zh-CN')} 积分 · 过期回收 ${holdHealth.data.last24h.expired.points.toLocaleString('zh-CN')} · 主动释放 ${holdHealth.data.last24h.released.points.toLocaleString('zh-CN')}`}
+                  hint={`收回 ${holdHealth.data.last24h.settled.points.toLocaleString('zh-CN')} 智汇值 · 过期回收 ${holdHealth.data.last24h.expired.points.toLocaleString('zh-CN')} · 主动释放 ${holdHealth.data.last24h.released.points.toLocaleString('zh-CN')}`}
                   tone="ok"
                 />
                 <StatCard
                   icon={<ShieldCheck className="size-5" />}
                   label="reserved 账面偏差"
                   value={`${holdHealth.data.reservedMismatch.users} 户`}
-                  hint={`差额 ${holdHealth.data.reservedMismatch.points.toLocaleString('zh-CN')} 积分;应为 0`}
+                  hint={`差额 ${holdHealth.data.reservedMismatch.points.toLocaleString('zh-CN')} 智汇值;应为 0`}
                   tone={holdHealth.data.reservedMismatch.users > 0 ? 'bad' : 'ok'}
                 />
               </div>
@@ -585,7 +585,7 @@ export default function PricingConsolePage() {
                       >
                         <span>{r.source}</span>
                         <span>
-                          {r.count} 笔 · {r.points.toLocaleString('zh-CN')} 积分
+                          {r.count} 笔 · {r.points.toLocaleString('zh-CN')} 智汇值
                         </span>
                       </div>
                     ))}
