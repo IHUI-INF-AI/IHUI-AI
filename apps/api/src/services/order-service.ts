@@ -36,6 +36,11 @@ import { logger } from '../utils/logger.js'
 import { bizDayKey } from '../utils/biz-day.js'
 import { writeToOutbox } from '../utils/outbox.js'
 import { rechargeToken, deductToken, refundTokenDeduct } from '../db/commission-queries.js'
+import {
+  FIAT_RECHARGE_ORDER_TYPE,
+  creditFiatRecharge,
+  reverseFiatRecharge,
+} from './fiat-account-service.js'
 import { revokeOrderEntitlements } from './order-entitlement-revoke.js'
 import { db } from '../db/index.js'
 import { recordPayment } from './edu-ledger.js'
@@ -220,6 +225,7 @@ export async function completeOrder(
       const refetched = await findOrderByNo(orderNo, tx)
       if (refetched && refetched.status === 'paid') {
         await rechargeIfTokenOrder(refetched, tx)
+        await creditIfFiatRechargeOrder(refetched, tx)
         // F-585:幂等补发积分 + order.paid Outbox(锁内查重,重复调用恰好一次)
         await awardPointsAndEmitOutbox(refetched, tradeNo, tx)
         return { success: true, order: refetched }
@@ -228,6 +234,8 @@ export async function completeOrder(
     }
     // B1: token 充值(幂等:rechargeToken 内部 unique 索引拦截重复回调)
     await rechargeIfTokenOrder(updated, tx)
+    // 真钱充值(orderType=11):只入真钱账户本金，不自动变智汇值
+    await creditIfFiatRechargeOrder(updated, tx)
     // B4: 学费订单(orderType=9)自动入账(幂等:receiptNo=orderNo 查重)
     await applyEduTuitionOrder(updated, tx)
     // F-585:此前 completeOrder 只做 token 充值/学费入账,**从不发积分、从不写 order.paid
@@ -246,7 +254,8 @@ export async function completeOrder(
     recordPaymentSample(payChannel, 'success')
     void notifyPaymentSuccessSms(updated)
     // 分销佣金：付款成功后按推广绑定写台账（幂等，重复回调不会多算；失败不阻断支付主流程）
-    if (updated.userId) {
+    // 真钱充值属于用户自有本金入账，不产生分销佣金，避免充值后退款套取佣金。
+    if (updated.userId && updated.orderType !== FIAT_RECHARGE_ORDER_TYPE) {
       await attributeCommissionForOrder({
         orderId: updated.id,
         orderNo: updated.orderNo,
@@ -270,6 +279,7 @@ export async function completeOrder(
   if (order.status === 'paid') {
     // 幂等重试:订单已支付,重新尝试 token 充值(unique 索引保证幂等)
     await rechargeIfTokenOrder(order, tx)
+    await creditIfFiatRechargeOrder(order, tx)
     await applyEduTuitionOrder(order, tx)
     // F-585:崩溃窗口恢复 —— 订单已 paid 但积分/Outbox 未落地时,由下一次重试补齐
     await awardPointsAndEmitOutbox(order, tradeNo, tx)
@@ -294,6 +304,21 @@ async function rechargeIfTokenOrder(order: Order, tx?: DbTx): Promise<void> {
     // P2-20(2026-08-06):充值赠送接线 —— 主充值到账后再发放赠送 token
     await creditTopupBonus(order, tx)
   }
+}
+
+/**
+ * 真钱充值订单(orderType=11)支付成功后只入账真钱账户本金。
+ * 幂等由 creditFiatRecharge 的 (related_order_no, source='recharge') 唯一索引保证。
+ */
+async function creditIfFiatRechargeOrder(order: Order, tx?: DbTx): Promise<void> {
+  if (order.orderType !== FIAT_RECHARGE_ORDER_TYPE || !order.userId) return
+  await creditFiatRecharge({
+    userId: order.userId,
+    amountCents: order.amount,
+    orderNo: order.orderNo,
+    payMethod: order.paymentMethod ?? 'unknown',
+    outerTx: tx,
+  })
 }
 
 /**
@@ -460,7 +485,13 @@ async function awardPointsAndEmitOutbox(
     await grantPurchasedCreditPoints(order, tx)
 
     // ② 积分发放(锁内幂等:referenceId 查重,后到者见先行者已提交的流水)
-    if (pointsToAward > 0 && order.userId && !(await hasEarnedPoints(tx, order.orderNo))) {
+    // 真钱充值(orderType=11)只进真钱本金，不自动变智汇值，因此不发消费积分。
+    if (
+      order.orderType !== FIAT_RECHARGE_ORDER_TYPE &&
+      pointsToAward > 0 &&
+      order.userId &&
+      !(await hasEarnedPoints(tx, order.orderNo))
+    ) {
       await earnPoints(
         order.userId,
         pointsToAward,
@@ -515,6 +546,8 @@ async function replayPaidSideEffects(order: Order, tradeNo?: string): Promise<vo
 
   // ① token 充值(幂等:unique 索引)
   await rechargeIfTokenOrder(order)
+  // ①b 真钱充值(orderType=11)只入真钱本金
+  await creditIfFiatRechargeOrder(order)
 
   // ②③ 积分发放 + order.paid Outbox —— 与 completeOrder 共用同一出口(F-585)
   await awardPointsAndEmitOutbox(order, tradeNo)
@@ -606,10 +639,33 @@ export async function completeOrderWithSaga(
           const bonusAmount = await creditTopupBonus(order)
           return { amount: order.amount, bonusAmount, orderNo }
         }
+        if (order.orderType === FIAT_RECHARGE_ORDER_TYPE) {
+          if (!order.userId) return { amount: 0, bonusAmount: 0, orderNo }
+          const result = await creditFiatRecharge({
+            userId: order.userId,
+            amountCents: order.amount,
+            orderNo,
+            payMethod: order.paymentMethod ?? 'unknown',
+          })
+          return { amount: 0, bonusAmount: 0, orderNo, fiatRecharge: result.credited }
+        }
         return { amount: 0, bonusAmount: 0, orderNo }
       },
       compensate: async (result) => {
-        const r = result as { amount: number; bonusAmount: number; orderNo: string }
+        const r = result as {
+          amount: number
+          bonusAmount: number
+          orderNo: string
+          fiatRecharge?: boolean
+        }
+        if (r.fiatRecharge) {
+          try {
+            await reverseFiatRecharge(orderNo, '订单支付回滚，撤销真钱充值入账')
+          } catch (e) {
+            logger.error(`[saga] recharge-tokens fiat compensate failed`, { err: e, orderNo })
+          }
+          return
+        }
         if (!order.userId) return
         // 补偿:扣回已充值的 token(余额不足时 best-effort,不阻塞回滚流程)
         if (r.amount > 0) {
@@ -645,6 +701,7 @@ export async function completeOrderWithSaga(
           // 2026-12-09 P0:算力包(orderType=10)点数发放 —— 该函数此前全仓 0 调用,
           // 付款后 1000 点数永远不到账(只发了 amount/100 消费积分)。
           await grantPurchasedCreditPoints(order, tx)
+          if (order.orderType === FIAT_RECHARGE_ORDER_TYPE) return { amount: 0 }
           if (pointsToAward <= 0 || (await hasEarnedPoints(tx, orderNo))) return { amount: 0 }
           const result = await earnPoints(
             userId,

@@ -30,7 +30,7 @@ function centsToYuanString(cents: number | null | undefined): string {
 export interface CreateOrderInput {
   userId: string
   amount: number // 分
-  orderType: number // 1=membership 2=token 3=activity 4=identity 7=course 8=card（0=未分类）
+  orderType: number // 1=membership 2=token 3=activity 4=identity 7=course 8=card 9=学费 10=算力包 11=真钱充值（0=未分类）
   productId?: string
   payType: string // wechat/alipay/wechat_android/fund
   openId?: string

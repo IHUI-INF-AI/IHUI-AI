@@ -33,6 +33,10 @@ const ROUTES = [
   '/chat', '/master', '/agent-workbench', '/apps', '/automations',
   '/domains/hr', '/finance-ai', '/finance-accounting',
   '/domains/ai', '/domains/edu', '/domains/content', '/domains/trade', '/domains/personal',
+  // 2026-12-19 第三轮：再并入高频登录后工作页（匿名直出 200 且脚本齐全的 17 条）。
+  '/dashboard', '/settings', '/models', '/workspace', '/knowledge-base', '/notifications',
+  '/orders', '/favorites', '/tools', '/memory', '/deep-research', '/design', '/stock',
+  '/teams', '/mcp-store', '/developers', '/docs',
 ]
 // 2026-12-19：构建器同时支持 Turbopack 与 webpack 两种运行时。生产 Next 目前在 Turbopack
 // 构建不可用时回退 webpack（chunk 为 webpackChunk_N_E JSONP 注册、运行时文件叫 webpack-<hash>.js，

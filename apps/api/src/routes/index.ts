@@ -173,6 +173,8 @@ import webhooksRoutes from './webhooks.js'
 import webhookTriggerRoutes from './webhooks-trigger.js'
 import packagesRoutes from './packages.js'
 import zhihuiValueRoutes, { adminZhihuiValueRoutes } from './zhihui-value.js'
+import { adminFiatAccountRoutes, fiatAccountRoutes } from './fiat-account.js'
+import { paperTradingRoutes } from './paper-trading.js'
 import traderRoutes from './trader.js'
 import sdksRoutes from './sdks.js'
 import miniprogramRoutes from './miniprogram.js'
@@ -1011,6 +1013,11 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(zhihuiValueRoutes, { prefix: '/api/zhihui-value' })
   // 钱包管理后台(统计聚合 + 全量流水审计 + 管理员余额调整)
   server.register(adminZhihuiValueRoutes, { prefix: '/api/admin/zhihui-value' })
+  // 真钱账户（与智汇值分账，先储值后手动 1:1 兑换）：/api/fiat-account/*
+  server.register(fiatAccountRoutes, { prefix: '/api/fiat-account' })
+  server.register(adminFiatAccountRoutes, { prefix: '/api/admin/fiat-account' })
+  // AI 自动化模拟盘（与真钱隔离）：/api/paper-trading/*
+  server.register(paperTradingRoutes, { prefix: '/api/paper-trading' })
   // 充值阶梯折扣配置(P0-21):/api/admin/topup/config + /api/admin/topup/preview
   server.register(adminTopupConfigRoutes, { prefix: '/api/admin' })
   // 交易员管理：/api/trader/*
