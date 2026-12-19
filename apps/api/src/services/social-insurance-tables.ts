@@ -66,8 +66,14 @@ export const socialInsuranceOfficialJob = pgTable(
     subjectName: varchar('subject_name', { length: 60 }),
     subjectIdCard: varchar('subject_id_card', { length: 32 }),
     stopReason: varchar('stop_reason', { length: 200 }),
+    /** 停保备注(如城乡居民医保选其他原因中断缴费时的备注) */
+    stopNote: varchar('stop_note', { length: 200 }),
     /** 停保日期(YYYY-MM-DD),灵活就业/居民停保办理时按官方表单填写 */
     stopDate: varchar('stop_date', { length: 10 }),
+    /** 居民停保等需要上传的材料文件(private/uploads 下的相对路径) */
+    materials: jsonb('materials').$type<{ path: string; name: string; mime?: string; size?: number; sha256?: string }[]>().default([]).notNull(),
+    /** 官方页面办结后的结果摘要(只记录页面原文摘录) */
+    resultSummary: varchar('result_summary', { length: 500 }),
     message: varchar('message', { length: 500 }),
     logLines: jsonb('log_lines').$type<string[]>().default([]).notNull(),
     attempts: integer('attempts').default(0).notNull(),

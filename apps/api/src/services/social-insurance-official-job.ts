@@ -14,6 +14,7 @@
  *   1. 脚本未校准(calibrated=false)一律不执行 —— 防止拿猜出来的按钮去点缴款;
  *   2. 证据必须是官方税务域 https 地址下的真实 PDF,否则拒收 —— 防止自己排一张凭证。
  */
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -21,7 +22,7 @@ import { and, desc, eq, inArray, isNull, notInArray } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { privateUploadsDir } from '../utils/upload-paths.js'
-import { CdpSession, findOfficialTarget } from './official-channel/cdp-client.js'
+import { CdpSession, findOfficialTarget, type CdpTarget } from './official-channel/cdp-client.js'
 import { inspectOfficialEvidence } from './official-channel/evidence-guard.js'
 import {
   isOfficialChannelUrl,
@@ -31,16 +32,22 @@ import {
 } from './official-channel/official-domains.js'
 import {
   checkProfileStopEligibility,
+  DEFAULT_STOP_REASON,
   defaultScriptFor,
   isStopJobType,
+  isStopReasonRequired,
   JOB_TYPE_LABELS,
   officialJobChannel,
   PROFILE_STOP_JOB_TYPES,
+  STOP_NOTE_HINT,
+  STOP_REASON_OPTIONS,
+  stopReasonOptionsFor,
   stopSubjectKind,
 } from './official-channel/social-insurance-scripts.js'
 import {
   decodeDataUrl,
   runSteps,
+  StepError,
   validateSteps,
   type OfficialStep,
 } from './official-channel/step-runner.js'
@@ -122,7 +129,10 @@ export interface OfficialJobRow {
   subjectName: string | null
   subjectIdCard: string | null
   stopReason: string | null
+  stopNote: string | null
   stopDate: string | null
+  materials: { path: string; name: string; mime?: string; size?: number; sha256?: string }[]
+  resultSummary: string | null
   message: string | null
   logLines: string[]
   attempts: number
@@ -151,7 +161,14 @@ function toPublicJob(row: OfficialJobRow) {
     subjectName: row.subjectName ?? null,
     subjectIdCard: row.subjectIdCard ?? null,
     stopReason: row.stopReason ?? null,
+    stopNote: row.stopNote ?? null,
     stopDate: row.stopDate ?? null,
+    materials: (row.materials ?? []).map((item) => ({
+      name: item.name,
+      mime: item.mime ?? null,
+      size: item.size ?? null,
+    })),
+    resultSummary: row.resultSummary ?? null,
     message: row.message,
     logLines: row.logLines ?? [],
     attempts: row.attempts,
@@ -188,6 +205,7 @@ export interface OfficialJobSubjectInput {
   profileId?: string | null
   stopReason?: string | null
   stopDate?: string | null
+  stopNote?: string | null
 }
 
 export async function ensureOfficialJob(
@@ -202,6 +220,8 @@ export async function ensureOfficialJob(
   let employee: typeof socialInsuranceEmployee.$inferSelect | null = null
   let profile: typeof socialInsuranceProfile.$inferSelect | null = null
   let stopDate: string | null = null
+  let stopReason: string | null = subjectKind ? subject?.stopReason?.trim() || null : null
+  const stopNote: string | null = subjectKind ? subject?.stopNote?.trim().slice(0, 200) || null : null
 
   if (subjectKind === 'employee') {
     if (!employeeId) {
@@ -220,6 +240,10 @@ export async function ensureOfficialJob(
     if (employee.status === 'stopped') {
       throw jobInputError('该职工档案已是停缴状态，无需重复办理', 'EMPLOYEE_ALREADY_STOPPED')
     }
+    if (isStopReasonRequired(jobType) && !stopReason) {
+      throw jobInputError('请选择停保原因', 'STOP_REASON_REQUIRED')
+    }
+    if (!stopReason) stopReason = DEFAULT_STOP_REASON[jobType] ?? null
   } else if (subjectKind === 'profile') {
     if (!profileId) {
       throw jobInputError('个人停保事项需要先保存个人参保档案', 'PROFILE_REQUIRED')
@@ -242,9 +266,10 @@ export async function ensureOfficialJob(
     }
     const eligibility = checkProfileStopEligibility(jobType, profile)
     if (!eligibility.ok) throw jobInputError(eligibility.message, eligibility.code)
-    if (!subject?.stopReason?.trim()) {
-      throw jobInputError('请填写停保原因', 'STOP_REASON_REQUIRED')
+    if (isStopReasonRequired(jobType) && !stopReason) {
+      throw jobInputError('请选择停保原因', 'STOP_REASON_REQUIRED')
     }
+    if (!stopReason) stopReason = DEFAULT_STOP_REASON[jobType] ?? null
     const fallbackDate = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
     stopDate = subject?.stopDate?.trim() || fallbackDate
     const parsedStopDate = new Date(`${stopDate}T00:00:00Z`)
@@ -278,7 +303,45 @@ export async function ensureOfficialJob(
       ),
     )
     .limit(1)
-  if (existing.length > 0) return toPublicJob(existing[0] as unknown as OfficialJobRow)
+  if (existing.length > 0) {
+    const cur = existing[0]!
+    if (cur.status === 'running') {
+      throw jobInputError('该事项正在执行，请稍后再试', 'JOB_RUNNING')
+    }
+    if (cur.status === 'succeeded') {
+      throw jobInputError(
+        '该事项本账期已经办成，无需重复办理；如已重新参保，请先更新参保档案后再办理',
+        'JOB_ALREADY_SUCCEEDED',
+      )
+    }
+    // 上次失败/未登录/待校准时用户改了原因、日期、备注或档案信息:直接刷新同一条任务并回到待执行,不另建重复任务
+    const [refreshed] = await db
+      .update(socialInsuranceOfficialJob)
+      .set({
+        operatorId,
+        employeeId: subjectKind === 'employee' ? employeeId : null,
+        profileId: subjectKind === 'profile' ? profileId : null,
+        subjectName: employee?.name ?? profile?.insuredName ?? null,
+        subjectIdCard: employee?.idCard?.trim() || profile?.insuredIdCard?.trim() || null,
+        stopReason,
+        stopNote,
+        stopDate: subjectKind === 'profile' ? stopDate : null,
+        status: 'pending',
+        message: null,
+        logLines: [],
+        officialRef: null,
+        evidencePath: null,
+        evidenceSha256: null,
+        evidenceSourceUrl: null,
+        resultSummary: null,
+        startedAt: null,
+        finishedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(socialInsuranceOfficialJob.id, cur.id))
+      .returning()
+    return toPublicJob((refreshed ?? cur) as unknown as OfficialJobRow)
+  }
 
   try {
     const [created] = await db
@@ -292,7 +355,8 @@ export async function ensureOfficialJob(
         profileId: subjectKind === 'profile' ? profileId : null,
         subjectName: employee?.name ?? profile?.insuredName ?? null,
         subjectIdCard: employee?.idCard?.trim() || profile?.insuredIdCard?.trim() || null,
-        stopReason: subjectKind ? subject?.stopReason?.trim() || null : null,
+        stopReason,
+        stopNote,
         stopDate: subjectKind === 'profile' ? stopDate : null,
       })
       .returning()
@@ -397,28 +461,71 @@ const CHANNEL_SESSION_HINTS: Record<OfficialChannel, string> = {
 
 export interface OfficialChannelSession {
   available: boolean
+  /** true=已进入办事页面; false=打开的是登录页/需扫码登录; null=页面上看不出登录态 */
+  loggedIn: boolean | null
   url: string | null
   title: string | null
   message: string
+}
+
+/** 读取已打开的官方页面并判断是否真的处于已登录状态(不再只看域名就当成已登录) */
+export async function inspectOfficialChannelTarget(
+  channel: OfficialChannel,
+  target: CdpTarget | null,
+): Promise<OfficialChannelSession> {
+  const label = OFFICIAL_CHANNEL_LABELS[channel]
+  if (!target) {
+    return {
+      available: false,
+      loggedIn: false,
+      url: null,
+      title: null,
+      message: CHANNEL_SESSION_HINTS[channel],
+    }
+  }
+  let session: CdpSession | null = null
+  try {
+    session = await CdpSession.open(target)
+    const info = await session.evaluate<{ url?: string; title?: string; text?: string }>(
+      "(() => ({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : '').slice(0, 8000) }))()",
+    )
+    const url = info?.url || target.url
+    const title = info?.title || target.title
+    const text = info?.text || ''
+    const urlLooksLogin = /(?:personLogin|unitLogin|\/login(?:[/?#]|$)|#\/login)/i.test(url)
+    const hasLoginPrompt =
+      /扫码登录|统一身份认证|请先登录|请登录后|立即登录|验证码登录|用户登录|账号登录|登录账号/.test(text)
+    const hasLoggedInMarker =
+      /退出登录|退出系统|我的办件|我要办|个人网厅|单位网厅|用户中心|个人中心|业务办理|参保信息/.test(text)
+    let loggedIn: boolean | null = null
+    if (urlLooksLogin || /扫码登录|统一身份认证/.test(text)) loggedIn = false
+    else if (hasLoggedInMarker && !hasLoginPrompt) loggedIn = true
+    else if (hasLoginPrompt) loggedIn = false
+    const message =
+      loggedIn === true
+        ? `已登录${label}`
+        : loggedIn === false
+          ? `已打开${label}，但当前是登录页（尚未登录），请先完成扫码登录`
+          : `已打开${label}页面，但还不能确认已进入办事大厅，请确认页面已登录`
+    return { available: true, loggedIn, url, title, message }
+  } catch (err) {
+    return {
+      available: true,
+      loggedIn: null,
+      url: target.url,
+      title: target.title,
+      message: `已检测到${label}页面，但读取页面内容失败：${err instanceof Error ? err.message : '未知原因'}`,
+    }
+  } finally {
+    session?.close()
+  }
 }
 
 export async function probeOfficialSession() {
   const entries = await Promise.all(
     OFFICIAL_CHANNELS.map(async (channel) => {
       const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
-      const state: OfficialChannelSession = target
-        ? {
-            available: true,
-            url: target.url,
-            title: target.title,
-            message: `已检测到${OFFICIAL_CHANNEL_LABELS[channel]}页面`,
-          }
-        : {
-            available: false,
-            url: null,
-            title: null,
-            message: CHANNEL_SESSION_HINTS[channel],
-          }
+      const state = await inspectOfficialChannelTarget(channel, target)
       return [channel, state] as const
     }),
   )
@@ -429,7 +536,11 @@ export async function probeOfficialSession() {
     available: tax.available,
     url: tax.url,
     title: tax.title,
-    message: tax.available ? '已检测到官方税务页面' : tax.message,
+    message: tax.available
+      ? tax.loggedIn === false
+        ? '已打开官方税务页面，当前还未登录，请先完成登录'
+        : '已检测到官方税务页面'
+      : tax.message,
     channels,
   }
 }
@@ -572,20 +683,28 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
   if (rows.length === 0) throw new Error('代办任务不存在')
   const job = rows[0]
   if (!job) throw new Error('代办任务不存在')
+  let profileAtRun: typeof socialInsuranceProfile.$inferSelect | null = null
   if (job.profileId) {
-    const [profileOwner] = await db
-      .select({ userId: socialInsuranceProfile.userId })
+    const [profileRow] = await db
+      .select()
       .from(socialInsuranceProfile)
       .where(eq(socialInsuranceProfile.id, job.profileId))
       .limit(1)
-    if (!profileOwner || !operatorId || profileOwner.userId !== operatorId) {
+    if (!profileRow || !operatorId || profileRow.userId !== operatorId) {
       const err = new Error('只能办理当前登录人自己的个人参保停保') as Error & { code?: string }
       err.code = 'PROFILE_FORBIDDEN'
       throw err
     }
+    profileAtRun = profileRow
   }
 
   if (job.status === 'running') throw new Error('该代办任务正在执行，请稍后再试')
+  if (job.status === 'succeeded') {
+    throw jobInputError(
+      '该事项本账期已经办成，无需重复执行；如已重新参保，请先更新参保档案后再办理',
+      'JOB_ALREADY_SUCCEEDED',
+    )
+  }
 
   await writeJobLog(jobId, {
     status: 'running',
@@ -619,8 +738,19 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
       await writeJobLog(jobId, { status: 'failed', message, finishedAt: new Date() })
       return { status: 'failed' as const, message, officialRef: null, hasEvidence: false }
     }
-    if (!job.stopReason || !job.stopDate) {
-      const message = '停保任务缺少停保原因或停保日期，已拦截。请重新发起停保并填写原因与日期。'
+    if (!profileAtRun) {
+      const message = '个人参保档案不存在，已拦截。请重新保存个人参保档案后再办理。'
+      await writeJobLog(jobId, { status: 'failed', message, finishedAt: new Date() })
+      return { status: 'failed' as const, message, officialRef: null, hasEvidence: false }
+    }
+    const eligibility = checkProfileStopEligibility(job.jobType, profileAtRun)
+    if (!eligibility.ok) {
+      const err = jobInputError(eligibility.message, eligibility.code)
+      await writeJobLog(jobId, { status: 'failed', message: eligibility.message, finishedAt: new Date() })
+      throw err
+    }
+    if ((isStopReasonRequired(job.jobType) && !job.stopReason) || !job.stopDate) {
+      const message = '停保任务缺少停保原因或停保日期，已拦截。请重新发起停保并选择原因与日期。'
       await writeJobLog(jobId, { status: 'failed', message, finishedAt: new Date() })
       return { status: 'failed' as const, message, officialRef: null, hasEvidence: false }
     }
@@ -632,17 +762,28 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     await writeJobLog(jobId, { status: 'session_missing', message, finishedAt: new Date() })
     return { status: 'session_missing' as const, message, officialRef: null, hasEvidence: false }
   }
+  const pageState = await inspectOfficialChannelTarget(channel, target)
+  if (pageState.loggedIn === false) {
+    const message = `${pageState.message}。请先在该页面完成登录后重试。`
+    await writeJobLog(jobId, { status: 'session_missing', message, finishedAt: new Date() })
+    return { status: 'session_missing' as const, message, officialRef: null, hasEvidence: false }
+  }
 
   let session: CdpSession | null = null
   try {
     session = await CdpSession.open(target)
+    const materialPaths = (job.materials ?? []).map((item) => item.path)
     const vars: Record<string, string> = {
       period: job.periodMonth,
       jobType: job.jobType,
       subjectName: job.subjectName ?? '',
       subjectIdCard: job.subjectIdCard ?? '',
       stopReason: job.stopReason ?? '',
+      stopNote: job.stopNote ?? '',
       stopDate: job.stopDate ?? '',
+      material1: materialPaths[0] ?? '',
+      material2: materialPaths[1] ?? '',
+      material3: materialPaths[2] ?? '',
     }
     const result = await runSteps(session, script.steps, vars)
 
@@ -661,6 +802,28 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
       const path = join(dir, `${jobId}.pdf`)
       await writeFile(path, bytes)
       evidence = { path, sha256: inspection.sha256, sourceUrl: file.sourceUrl }
+    }
+    // 停保办结没有 PDF 回执时,保存官方页面当前画面作为办结留痕(不生成、不改写页面内容)
+    if (!evidence && isStopJobType(job.jobType)) {
+      try {
+        const shot = await session.captureScreenshot()
+        if (shot.length > 0) {
+          const dir = join(privateUploadsDir(), 'social-insurance-evidence', job.periodMonth)
+          await mkdir(dir, { recursive: true })
+          const path = join(dir, `${jobId}.png`)
+          await writeFile(path, shot)
+          const sha256 = createHash('sha256').update(shot).digest('hex')
+          const sourceUrl = await session
+            .evaluate<string>('location.href')
+            .catch(() => target.url)
+          evidence = { path, sha256, sourceUrl: sourceUrl || target.url }
+          result.log.push('已保存官方页面办结截图')
+        }
+      } catch (err) {
+        result.log.push(
+          `官方页面已办结，但办结截图未保存：${err instanceof Error ? err.message : '未知原因'}`,
+        )
+      }
     }
 
     const officialRef = result.captured.officialRef ?? null
@@ -683,12 +846,13 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
         logLines: result.log,
       }
     }
-    if (job.jobType !== 'proof' && !officialRef) {
+    if (!isStopJobType(job.jobType) && job.jobType !== 'proof' && !officialRef) {
       throw new Error('官方页面没有返回受理编号，按未完成处理')
     }
     if (job.jobType === 'proof' && !evidence) {
       throw new Error('官方页面没有取回完税/缴费证明文件，按未完成处理')
     }
+    // 停保类事项以“页面明确出现成功/受理提示 + 提交动作完成”为办成判据;有官方编号则一并留存,没有也不编造
 
     const amount = parseAmount(result.captured.amount)
     if (RECEIPT_JOB_TYPES.has(job.jobType)) {
@@ -712,6 +876,7 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
       evidencePath: evidence?.path ?? null,
       evidenceSha256: evidence?.sha256 ?? null,
       evidenceSourceUrl: evidence?.sourceUrl ?? null,
+      resultSummary: summary ? summary.slice(0, 500) : null,
       message: null,
       logLines: result.log,
       finishedAt: new Date(),
@@ -721,15 +886,385 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
       message: null,
       officialRef,
       hasEvidence: Boolean(evidence),
+      resultSummary: summary ? summary.slice(0, 500) : null,
       logLines: result.log,
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : '代办执行失败'
-    await writeJobLog(jobId, { status: 'failed', message, finishedAt: new Date() })
+    const partialLog = err instanceof StepError ? err.partialLog : []
+    await writeJobLog(jobId, {
+      status: 'failed',
+      message,
+      logLines: partialLog,
+      finishedAt: new Date(),
+    })
+    if (err instanceof Error && (err as Error & { code?: string }).code) throw err
     return { status: 'failed' as const, message, officialRef: null, hasEvidence: false }
   } finally {
     session?.close()
   }
+}
+
+export interface OfficialStopMetaItem {
+  jobType: string
+  label: string
+  channel: OfficialChannel
+  channelLabel: string
+  options: string[]
+  defaultReason: string
+  reasonRequired: boolean
+  noteHint: string
+  maxMaterials: number
+}
+
+/** 个人/单位停保界面用:官方原因目录、备注提示、材料上限(服务端唯一口径) */
+export function officialStopMeta(): OfficialStopMetaItem[] {
+  const maxMaterialsByType: Record<string, number> = { resident_medical_stop: 3 }
+  return Object.keys(STOP_REASON_OPTIONS)
+    .filter((jobType) => isStopJobType(jobType))
+    .map((jobType) => {
+      const channel = officialJobChannel(jobType)
+      return {
+        jobType,
+        label: JOB_TYPE_LABELS[jobType] ?? jobType,
+        channel,
+        channelLabel: OFFICIAL_CHANNEL_LABELS[channel],
+        options: stopReasonOptionsFor(jobType),
+        defaultReason: DEFAULT_STOP_REASON[jobType] ?? '',
+        reasonRequired: isStopReasonRequired(jobType),
+        noteHint: STOP_NOTE_HINT[jobType] ?? '',
+        maxMaterials: maxMaterialsByType[jobType] ?? 0,
+      }
+    })
+}
+
+function buildOfficialJobVars(job: OfficialJobRow): Record<string, string> {
+  const materialPaths = (job.materials ?? []).map((item) => item.path)
+  return {
+    period: job.periodMonth,
+    jobType: job.jobType,
+    subjectName: job.subjectName ?? '',
+    subjectIdCard: job.subjectIdCard ?? '',
+    stopReason: job.stopReason ?? '',
+    stopNote: job.stopNote ?? '',
+    stopDate: job.stopDate ?? '',
+    material1: materialPaths[0] ?? '',
+    material2: materialPaths[1] ?? '',
+    material3: materialPaths[2] ?? '',
+  }
+}
+
+async function loadJobForOperator(jobId: string, operatorId: string | null) {
+  const rows = await db
+    .select()
+    .from(socialInsuranceOfficialJob)
+    .where(eq(socialInsuranceOfficialJob.id, jobId))
+    .limit(1)
+  const job = rows[0]
+  if (!job) throw new Error('代办任务不存在')
+  if (job.profileId) {
+    const [profile] = await db
+      .select()
+      .from(socialInsuranceProfile)
+      .where(eq(socialInsuranceProfile.id, job.profileId))
+      .limit(1)
+    if (!profile || !operatorId || profile.userId !== operatorId) {
+      const err = new Error('只能办理当前登录人自己的个人参保停保') as Error & { code?: string }
+      err.code = 'PROFILE_FORBIDDEN'
+      throw err
+    }
+  }
+  return job as unknown as OfficialJobRow
+}
+
+export interface OfficialPreflightResult {
+  ok: true
+  logLines: string[]
+  stoppedBeforeCommit: { index: number; text: string } | null
+  calibrated: boolean
+  scriptNote: string | null
+}
+
+/**
+ * 官方页面预检:在已登录的官方页面里按脚本一直走到“提交”动作之前停住,
+ * 验证菜单、字段、下拉选项、日期、勾选、材料上传控件是否真实存在;绝不发送业务申请。
+ * 预检通过后再保存脚本为已校准,即可正式执行。
+ */
+export async function preflightOfficialJob(
+  jobId: string,
+  operatorId: string | null,
+): Promise<OfficialPreflightResult> {
+  const job = await loadJobForOperator(jobId, operatorId)
+  if (job.status === 'running') throw jobInputError('该代办任务正在执行，请稍后再试', 'JOB_RUNNING')
+  if (job.status === 'succeeded') {
+    throw jobInputError('该事项本账期已经办成，无需重复预检', 'JOB_ALREADY_SUCCEEDED')
+  }
+  const kind = stopSubjectKind(job.jobType)
+  if (kind && (!job.subjectName || !job.subjectIdCard)) {
+    throw jobInputError('任务缺少姓名或身份证号，请先补全档案后再预检', 'PROFILE_ID_CARD_MISSING')
+  }
+  if (kind === 'profile') {
+    if ((isStopReasonRequired(job.jobType) && !job.stopReason) || !job.stopDate) {
+      throw jobInputError('任务缺少停保原因或停保日期，请先选择后再预检', 'STOP_REASON_REQUIRED')
+    }
+  }
+  const script = await loadOfficialScript(job.jobType)
+  const check = validateSteps(script.steps)
+  if (!check.ok) throw jobInputError(`步骤脚本不合法：${check.reason}`, 'INVALID_STEPS')
+
+  const channel = officialJobChannel(job.jobType)
+  const channelLabel = OFFICIAL_CHANNEL_LABELS[channel]
+  const target = await findOfficialTarget((url) => isOfficialChannelUrl(channel, url))
+  if (!target) {
+    throw jobInputError(
+      `内置浏览器里没有${channelLabel}页面，无法预检。请先在右侧工作区打开并登录${channelLabel}。`,
+      'SESSION_MISSING',
+    )
+  }
+  const pageState = await inspectOfficialChannelTarget(channel, target)
+  if (pageState.loggedIn === false) {
+    throw jobInputError(
+      `当前打开的是${channelLabel}登录页，尚未登录。请先完成扫码登录后再预检。`,
+      'SESSION_MISSING',
+    )
+  }
+
+  let session: CdpSession | null = null
+  try {
+    session = await CdpSession.open(target)
+    const vars = buildOfficialJobVars(job)
+    let result
+    try {
+      result = await runSteps(session, script.steps, vars, { stopBeforeCommit: true })
+    } catch (err) {
+      if (err instanceof StepError) {
+        await writeJobLog(jobId, { logLines: err.partialLog })
+        const at = err.stepIndex >= 0 ? `第 ${err.stepIndex + 1} 步` : '脚本开头'
+        throw jobInputError(`预检未通过（${at}）：${err.message}`, 'PREFLIGHT_FAILED')
+      }
+      throw err
+    }
+    await writeJobLog(jobId, { logLines: result.log })
+    return {
+      ok: true,
+      logLines: result.log,
+      stoppedBeforeCommit: result.stoppedBeforeCommit ?? null,
+      calibrated: script.calibrated,
+      scriptNote: script.note,
+    }
+  } finally {
+    session?.close()
+  }
+}
+
+export interface OfficialStopBatchItemInput {
+  jobType?: string
+  stopReason?: string | null
+  stopNote?: string | null
+}
+
+export interface OfficialStopBatchResultItem {
+  jobId: string | null
+  jobType: string
+  jobLabel: string
+  status: string
+  message: string | null
+  officialRef: string | null
+  hasEvidence: boolean
+  resultSummary?: string | null
+}
+
+/** 个人/单位一键停保:按在缴身份把所有应停险种依次办完,每一项失败不影响另一项 */
+export async function runOfficialStopBatch(
+  period: string,
+  operatorId: string | null,
+  input: {
+    profileId?: string | null
+    employeeId?: string | null
+    stopDate?: string | null
+    items?: OfficialStopBatchItemInput[]
+  },
+) {
+  const results: OfficialStopBatchResultItem[] = []
+  let subjectName: string | null = null
+  let targetTypes: string[] = []
+
+  const runOne = async (jobType: string, subject: OfficialJobSubjectInput) => {
+    const item = input.items?.find((x) => x.jobType === jobType)
+    const stopReason =
+      item?.stopReason?.trim() || subject.stopReason?.trim() || DEFAULT_STOP_REASON[jobType] || null
+    const stopNote = item?.stopNote?.trim() || subject.stopNote?.trim() || null
+    try {
+      const created = await ensureOfficialJob(period, jobType as OfficialJobType, operatorId, {
+        ...subject,
+        stopReason,
+        stopNote,
+      })
+      const res = await runOfficialJob(created.id, operatorId)
+      results.push({
+        jobId: created.id,
+        jobType,
+        jobLabel: JOB_TYPE_LABELS[jobType] ?? jobType,
+        status: res.status,
+        message: res.status === 'succeeded' ? null : ('message' in res ? res.message ?? null : null),
+        officialRef: res.officialRef ?? null,
+        hasEvidence: Boolean(res.hasEvidence),
+        resultSummary:
+          'resultSummary' in res ? (res.resultSummary as string | null | undefined) ?? null : null,
+      })
+    } catch (err) {
+      results.push({
+        jobId: null,
+        jobType,
+        jobLabel: JOB_TYPE_LABELS[jobType] ?? jobType,
+        status: 'failed',
+        message: err instanceof Error ? err.message : '办理失败',
+        officialRef: null,
+        hasEvidence: false,
+      })
+    }
+  }
+
+  if (input.profileId) {
+    if (!operatorId) throw jobInputError('未登录，无法办理个人参保停保', 'PROFILE_FORBIDDEN')
+    const [profile] = await db
+      .select()
+      .from(socialInsuranceProfile)
+      .where(eq(socialInsuranceProfile.id, input.profileId))
+      .limit(1)
+    if (!profile) throw jobInputError('个人参保档案不存在', 'PROFILE_NOT_FOUND')
+    if (profile.userId !== operatorId) {
+      throw jobInputError('只能办理当前登录人自己的个人参保停保', 'PROFILE_FORBIDDEN')
+    }
+    subjectName = profile.insuredName
+    const candidates =
+      profile.insuredType === 'flexible'
+        ? ['flexible_hrss_stop', 'flexible_medical_stop']
+        : profile.insuredType === 'resident'
+          ? ['resident_medical_stop']
+          : []
+    if (!candidates.length) {
+      throw jobInputError(
+        '当前个人档案是单位职工，请使用「单位职工停保」办理，或先把参保身份改为灵活就业/城乡居民',
+        'PROFILE_INSURED_TYPE_MISMATCH',
+      )
+    }
+    const checks = candidates.map((jobType) => ({
+      jobType,
+      result: checkProfileStopEligibility(jobType, profile),
+    }))
+    targetTypes = checks.filter((x) => x.result.ok).map((x) => x.jobType)
+    if (!targetTypes.length) {
+      const firstFail = checks.find((x) => !x.result.ok)
+      const reason = firstFail && !firstFail.result.ok ? firstFail.result : null
+      throw jobInputError(
+        reason && 'message' in reason ? reason.message : '当前没有可停保的在缴险种',
+        reason && 'code' in reason ? reason.code : 'PROFILE_ALREADY_STOPPED',
+      )
+    }
+    for (const jobType of targetTypes) {
+      await runOne(jobType, {
+        profileId: input.profileId,
+        stopDate: input.stopDate ?? null,
+      })
+    }
+  } else if (input.employeeId) {
+    const [employee] = await db
+      .select()
+      .from(socialInsuranceEmployee)
+      .where(eq(socialInsuranceEmployee.id, input.employeeId))
+      .limit(1)
+    if (!employee) throw jobInputError('职工档案不存在', 'EMPLOYEE_NOT_FOUND')
+    if (employee.status === 'stopped') {
+      throw jobInputError('该职工档案已是停缴状态，无需重复办理', 'EMPLOYEE_ALREADY_STOPPED')
+    }
+    if (!employee.idCard?.trim()) {
+      throw jobInputError('职工档案缺少身份证号，无法在官方页面定位人员', 'EMPLOYEE_ID_CARD_MISSING')
+    }
+    subjectName = employee.name
+    const insurances = employee.insuranceTypes ?? []
+    const wantsHrss =
+      insurances.length === 0 || insurances.some((x) => ['pension', 'unemployment', 'injury'].includes(x))
+    const wantsMedical =
+      insurances.length === 0 || insurances.some((x) => ['medical', 'maternity'].includes(x))
+    targetTypes = [
+      ...(wantsHrss ? ['personnel_stop'] : []),
+      ...(wantsMedical ? ['medical_stop'] : []),
+    ]
+    if (!targetTypes.length) {
+      throw jobInputError('职工档案没有在缴的社保或医保险种，无需办理停保', 'EMPLOYEE_ALREADY_STOPPED')
+    }
+    for (const jobType of targetTypes) {
+      await runOne(jobType, { employeeId: input.employeeId })
+    }
+  } else {
+    throw jobInputError('请指定要办理停保的个人参保档案或职工档案', 'EMPLOYEE_REQUIRED')
+  }
+
+  const succeededCount = results.filter((x) => x.status === 'succeeded').length
+  return {
+    periodMonth: period,
+    subjectName,
+    results,
+    succeededCount,
+    failedCount: results.length - succeededCount,
+    status:
+      succeededCount === results.length ? 'succeeded' : succeededCount > 0 ? 'partial' : 'failed',
+  }
+}
+
+const MATERIAL_MAX_COUNT = 4
+const MATERIAL_MAX_BYTES = 10 * 1024 * 1024
+const MATERIAL_MIME_BY_EXT: Record<string, string> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+}
+
+/** 上传居民停保等官方要求的参保材料(存放私有目录,接口不回传路径) */
+export async function addOfficialJobMaterial(
+  jobId: string,
+  operatorId: string | null,
+  file: { filename: string; mimeType?: string | null; buffer: Buffer },
+) {
+  const job = await loadJobForOperator(jobId, operatorId)
+  if (job.status === 'running') throw jobInputError('该代办任务正在执行，稍后再上传材料', 'JOB_RUNNING')
+  if (job.status === 'succeeded') {
+    throw jobInputError('该事项已经办成，无需再上传材料', 'JOB_ALREADY_SUCCEEDED')
+  }
+  const materials = [...(job.materials ?? [])]
+  if (materials.length >= MATERIAL_MAX_COUNT) {
+    throw jobInputError(`最多上传 ${MATERIAL_MAX_COUNT} 份参保材料`, 'MATERIAL_LIMIT')
+  }
+  if (!file.buffer.length) throw jobInputError('上传的参保材料是空文件', 'MATERIAL_EMPTY')
+  if (file.buffer.length > MATERIAL_MAX_BYTES) {
+    throw jobInputError('单份参保材料不能超过 10MB', 'MATERIAL_TOO_LARGE')
+  }
+  const ext = (file.filename.split('.').pop() ?? '').toLowerCase()
+  const mime = (file.mimeType ?? '').toLowerCase() || MATERIAL_MIME_BY_EXT[ext] || ''
+  if (!Object.values(MATERIAL_MIME_BY_EXT).includes(mime)) {
+    throw jobInputError('参保材料只支持 PDF、PNG、JPG 文件', 'MATERIAL_TYPE')
+  }
+  const safeName =
+    file.filename.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(-80) || `材料.${ext || 'pdf'}`
+  const sha256 = createHash('sha256').update(file.buffer).digest('hex')
+  const dir = join(privateUploadsDir(), 'social-insurance-materials', jobId)
+  await mkdir(dir, { recursive: true })
+  const path = join(dir, `${materials.length + 1}-${Date.now()}-${safeName}`)
+  await writeFile(path, file.buffer)
+  materials.push({
+    path,
+    name: file.filename.slice(0, 120),
+    mime,
+    size: file.buffer.length,
+    sha256,
+  })
+  await db
+    .update(socialInsuranceOfficialJob)
+    .set({ materials, updatedAt: new Date() })
+    .where(eq(socialInsuranceOfficialJob.id, jobId))
+  return { name: file.filename.slice(0, 120), mime, size: file.buffer.length, sha256 }
 }
 
 /**
@@ -757,9 +1292,11 @@ export async function readOfficialEvidence(jobId: string) {
   }
   const bytes = await readFile(row.evidencePath)
   const label = JOB_TYPE_LABELS[row.jobType] ?? row.jobType
+  const isPng = row.evidencePath.toLowerCase().endsWith('.png')
   return {
     bytes,
-    filename: `社保-${row.periodMonth}-${label}.pdf`,
+    filename: `社保-${row.periodMonth}-${label}.${isPng ? 'png' : 'pdf'}`,
+    mime: isPng ? 'image/png' : 'application/pdf',
     sha256: row.evidenceSha256,
   }
 }

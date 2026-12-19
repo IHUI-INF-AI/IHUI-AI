@@ -1,15 +1,19 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌‌​‍​‍‌​​‌‌​‌‍‍‌‍‍‌‌​‌‍‌​‌‌​​‌‍‍‌‌‌​​‍​‍​‌‌‌‌​​‌‍‍‌‌​​‌‌‌‍​‌‍‌‌‌‍‍​​‌‌‌​​​‍​‍‍‍⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​‌​‌​‌‌‌​​‍⁠
 
 /**
- * 步骤执行器(2026-12-14)。
+ * 步骤执行器(2026-12-14,2026-12-19 补全)。
  *
  * 官方页面每一步都写成数据(JSON),由执行器在用户已登录的那个窗口里跑:
- *   goto/等待出现/点击/填值/取值/断言/取官方文件。
+ *   goto / 等文本 / 任选按钮 / 填值 / 按字段选下拉或日期 / 勾选参保行 /
+ *   上传材料 / 取值 / 断言 / 取官方文件 / 页面确认截图。
  * 这样可以“校准一次、以后自动”,而不是把某个页面的 DOM 路径写死在代码里
  * —— 写死的路径在官网改版后必然点错,点错的就是缴款按钮。
  */
+import { existsSync } from 'node:fs'
+
 import type { CdpSession } from './cdp-client.js'
 
 /**
@@ -23,8 +27,16 @@ export interface OfficialStep {
     | 'waitFor'
     | 'click'
     | 'clickText'
+    | 'clickAnyText'
     | 'type'
     | 'typeByLabel'
+    | 'typeOptionalByLabel'
+    | 'selectByLabel'
+    | 'selectOptionalByLabel'
+    | 'checkRowByText'
+    | 'uploadFile'
+    | 'waitForAnyText'
+    | 'assertAnyText'
     | 'extract'
     | 'assertText'
     | 'sleep'
@@ -33,11 +45,15 @@ export interface OfficialStep {
   expression?: string
   selector?: string
   text?: string
+  texts?: string[]
   label?: string
   value?: string
   name?: string
   ms?: number
   timeoutMs?: number
+  optional?: boolean
+  index?: number
+  commit?: boolean
   expect?: string
 }
 
@@ -50,6 +66,13 @@ export interface StepRunResult {
   captured: Record<string, string>
   files: Record<string, StepFile>
   log: string[]
+  /** 仅预检时出现:停在提交步骤之前 */
+  stoppedBeforeCommit?: { index: number; text: string }
+}
+
+export interface StepRunOptions {
+  /** 预检模式:执行到第一个提交步骤之前就停住,绝不发送业务申请 */
+  stopBeforeCommit?: boolean
 }
 
 export class StepError extends Error {
@@ -57,6 +80,7 @@ export class StepError extends Error {
     message: string,
     readonly stepIndex: number,
     readonly stepType: string,
+    readonly partialLog: string[] = [],
   ) {
     super(message)
     this.name = 'StepError'
@@ -68,13 +92,25 @@ const ALLOWED_TYPES = new Set<OfficialStep['type']>([
   'waitFor',
   'click',
   'clickText',
+  'clickAnyText',
   'type',
   'typeByLabel',
+  'typeOptionalByLabel',
+  'selectByLabel',
+  'selectOptionalByLabel',
+  'checkRowByText',
+  'uploadFile',
+  'waitForAnyText',
+  'assertAnyText',
   'extract',
   'assertText',
   'sleep',
   'fetchFile',
 ])
+
+export function isPlaceFilled(value: string | undefined): boolean {
+  return typeof value === 'string' && value.trim().length > 0 && !/^\$\{[^}]+\}$/.test(value.trim())
+}
 
 /** 占位符替换:`${period}` / `${vars.x}` 之类,只支持一层,不做表达式求值 */
 export function substitutePlaceholders(text: string, vars: Record<string, string>): string {
@@ -100,8 +136,35 @@ export function validateSteps(steps: unknown): { ok: true } | { ok: false; reaso
     if (step.type === 'clickText' && !step.text) {
       return { ok: false, reason: `第 ${index + 1} 步缺少按钮文字` }
     }
+    if (step.type === 'clickAnyText' && (!Array.isArray(step.texts) || step.texts.length === 0)) {
+      return { ok: false, reason: `第 ${index + 1} 步缺少候选按钮文字` }
+    }
+    if (
+      (step.type === 'waitForAnyText' || step.type === 'assertAnyText') &&
+      (!Array.isArray(step.texts) || step.texts.length === 0)
+    ) {
+      return { ok: false, reason: `第 ${index + 1} 步缺少候选文本` }
+    }
     if (step.type === 'typeByLabel' && (!step.label || typeof step.value !== 'string')) {
       return { ok: false, reason: `第 ${index + 1} 步缺少字段名或填写内容` }
+    }
+    if (
+      (step.type === 'typeOptionalByLabel' ||
+        step.type === 'selectOptionalByLabel' ||
+        step.type === 'selectByLabel') &&
+      (!step.label || typeof step.value !== 'string')
+    ) {
+      return { ok: false, reason: `第 ${index + 1} 步缺少字段名或填写内容` }
+    }
+    if (step.type === 'checkRowByText' && typeof step.text !== 'string') {
+      return { ok: false, reason: `第 ${index + 1} 步缺少勾选对象` }
+    }
+    if (
+      step.type === 'uploadFile' &&
+      !step.optional &&
+      (!step.value || !isPlaceFilled(step.value))
+    ) {
+      return { ok: false, reason: `第 ${index + 1} 步缺少要上传的材料` }
     }
     if (step.type === 'type' && typeof step.value !== 'string') {
       return { ok: false, reason: `第 ${index + 1} 步缺少填写内容` }
@@ -117,6 +180,19 @@ export function validateSteps(steps: unknown): { ok: true } | { ok: false; reaso
     }
   }
   return { ok: true }
+}
+
+/** 识别“点了就会提交业务”的步骤;预检必须停在它前面 */
+export function isCommitStep(step: OfficialStep): boolean {
+  if (step.commit === true) return true
+  const words = ['提交', '保存', '确认停保', '确认申请', '确认办理', '缴款', '扣款']
+  const texts =
+    step.type === 'clickText'
+      ? [step.text ?? '']
+      : step.type === 'clickAnyText'
+        ? (step.texts ?? [])
+        : []
+  return texts.some((text) => words.some((word) => text.includes(word)))
 }
 
 function buildFetchFileExpression(url: string): string {
@@ -157,6 +233,69 @@ const FRAME_HELPER = [
   "const __ihuiText = () => __ihuiDocs.map((d) => { try { return d.body ? d.body.innerText : '' } catch (e) { return '' } }).join('\\n');",
 ].join('\n')
 
+/** 在页面里复用的小工具:可见性、文本归一化、按字段名找输入控件、写值 */
+const BROWSER_HELPERS = [
+  FRAME_HELPER,
+  'const __ihuiClean = (s) => String(s || "").replace(/[\\s\\u00a0]+/g, " ").trim().replace(/[：:*＊]/g, "").trim();',
+  'const __ihuiVisible = (el) => {',
+  '  if (!el || !el.getBoundingClientRect) return false;',
+  '  try {',
+  '    const win = (el.ownerDocument && el.ownerDocument.defaultView) || window;',
+  '    const style = win.getComputedStyle(el);',
+  '    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;',
+  '    const rect = el.getBoundingClientRect();',
+  '    return rect.width > 0 && rect.height > 0;',
+  '  } catch (e) { return false; }',
+  '};',
+  'const __ihuiSetValue = (el, value) => {',
+  '  try { el.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) {}',
+  '  try { el.focus(); } catch (e) {}',
+  '  const proto = Object.getPrototypeOf(el);',
+  '  const desc = Object.getOwnPropertyDescriptor(proto, "value");',
+  '  if (desc && desc.set) desc.set.call(el, value); else el.value = value;',
+  '  el.dispatchEvent(new Event("input", { bubbles: true }));',
+  '  el.dispatchEvent(new Event("change", { bubbles: true }));',
+  '};',
+  'const __ihuiFindField = (needle) => {',
+  '  const target = __ihuiClean(needle);',
+  '  if (!target) return null;',
+  '  const fields = [];',
+  '  for (const d of __ihuiDocs) {',
+  '    try { fields.push(...Array.from(d.querySelectorAll("input:not([type=hidden]),textarea,select"))); } catch (e) {}',
+  '  }',
+  '  const usable = fields.filter((el) => !el.disabled && __ihuiVisible(el));',
+  '  const metaHit = usable.find((el) => {',
+  '    const meta = __ihuiClean([el.getAttribute("aria-label"), el.getAttribute("placeholder"), el.getAttribute("name"), el.id].join(" "));',
+  '    if (meta.includes(target)) return true;',
+  '    try {',
+  '      const labels = el.labels ? Array.from(el.labels) : [];',
+  '      if (labels.some((lab) => __ihuiClean(lab.innerText || lab.textContent || "").includes(target))) return true;',
+  '    } catch (e) {}',
+  '    return false;',
+  '  });',
+  '  if (metaHit) return metaHit;',
+  '  const labelCandidates = [];',
+  '  for (const d of __ihuiDocs) {',
+  '    try { labelCandidates.push(...Array.from(d.querySelectorAll("label,span,div,th,td,p"))); } catch (e) {}',
+  '  }',
+  '  const labels = labelCandidates',
+  '    .filter((el) => {',
+  '      const t = __ihuiClean(el.innerText || el.textContent || "");',
+  '      return t && t.includes(target) && t.length <= target.length + 14 && __ihuiVisible(el);',
+  '    })',
+  '    .sort((a, b) => __ihuiClean(a.innerText || a.textContent).length - __ihuiClean(b.innerText || b.textContent).length);',
+  '  for (const lab of labels) {',
+  '    const scopes = [lab.closest("label"), lab.closest(".el-form-item,.ant-form-item,.form-item,.van-field,tr,td,li"), lab.parentElement, lab.parentElement && lab.parentElement.parentElement];',
+  '    for (const scope of scopes) {',
+  '      if (!scope) continue;',
+  '      const candidates = Array.from(scope.querySelectorAll("input:not([type=hidden]),textarea,select")).filter((el) => !el.disabled && __ihuiVisible(el));',
+  '      if (candidates.length === 1) return candidates[0];',
+  '    }',
+  '  }',
+  '  return null;',
+  '};',
+].join('\n')
+
 /** 把常见的主文档取值改写成跨 frame 取值 */
 function crossFrameExpression(expression: string): string {
   return expression
@@ -184,10 +323,119 @@ async function waitUntil(
   return false
 }
 
+async function pageHasAnyText(
+  session: CdpSession,
+  texts: string[],
+  timeoutMs: number,
+): Promise<boolean> {
+  const wants = JSON.stringify(texts)
+  return waitUntil(session, `${wants}.some((t) => __ihuiText().includes(t))`, timeoutMs)
+}
+
+async function runSelectByLabel(
+  session: CdpSession,
+  fieldLabel: string,
+  value: string,
+  index: number,
+  stepType: string,
+): Promise<'OK' | 'MISSING_FIELD' | { missingOption: string }> {
+  const labelJs = JSON.stringify(fieldLabel)
+  const valueJs = JSON.stringify(value)
+  const initial = await session.evaluate<string>(
+    `(() => {
+      ${BROWSER_HELPERS}
+      const field = __ihuiFindField(${labelJs});
+      if (!field) return 'MISSING_FIELD';
+      const value = ${valueJs};
+      const tag = (field.tagName || '').toLowerCase();
+      if (tag === 'select') {
+        const options = Array.from(field.options || []);
+        const want = __ihuiClean(value);
+        const exact = options.find((o) => __ihuiClean(o.textContent || '').length && __ihuiClean(o.textContent || '') === want);
+        const partial = options.find((o) => __ihuiClean(o.textContent || '').includes(want) || want.includes(__ihuiClean(o.textContent || '')));
+        const byValue = options.find((o) => String(o.value) === value);
+        const hit = exact || partial || byValue;
+        if (!hit) return 'MISSING_OPTION:' + options.map((o) => __ihuiClean(o.textContent || o.value)).filter(Boolean).join(' / ');
+        field.value = hit.value;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+        return 'OK';
+      }
+      if (tag === 'input' || tag === 'textarea') {
+        const type = String(field.type || 'text').toLowerCase();
+        const meta = __ihuiClean([field.getAttribute('placeholder'), field.getAttribute('name'), field.getAttribute('aria-label'), ${labelJs}].join(' '));
+        const isDate = type === 'date' || type === 'month' || /日期|时间|出生|date/i.test(meta);
+        if (isDate) {
+          __ihuiSetValue(field, value);
+          field.dispatchEvent(new Event('blur', { bubbles: true }));
+          return 'OK';
+        }
+        if (!field.readOnly && !field.disabled) {
+          __ihuiSetValue(field, value);
+          return 'OK';
+        }
+      }
+      try { field.scrollIntoView({ block: 'center' }); field.focus(); field.click(); } catch (e) {}
+      return 'NEED_PICK';
+    })()`,
+  )
+  if (initial === 'OK') return 'OK'
+  if (initial === 'MISSING_FIELD') return 'MISSING_FIELD'
+  if (initial.startsWith('MISSING_OPTION:')) {
+    return { missingOption: initial.slice('MISSING_OPTION:'.length) }
+  }
+  if (initial !== 'NEED_PICK') {
+    throw new StepError(`“${fieldLabel}”下拉框没有响应`, index, stepType)
+  }
+  await new Promise((resolve) => setTimeout(resolve, 450))
+  const picked = await session.evaluate<string>(
+    `(() => {
+      ${BROWSER_HELPERS}
+      const value = ${valueJs};
+      const want = __ihuiClean(value);
+      const explicit = [];
+      for (const d of __ihuiDocs) {
+        try {
+          explicit.push(...Array.from(d.querySelectorAll('.el-select-dropdown__item,[role=option],.ant-select-item-option,.van-picker-column__item,.el-picker-panel__content td,li')));
+        } catch (e) {}
+      }
+      const visibleOpts = explicit.filter((el) => __ihuiVisible(el));
+      const hits = visibleOpts
+        .map((el) => ({ el, text: __ihuiClean(el.innerText || el.textContent || '') }))
+        .filter((x) => x.text && (x.text === want || x.text.includes(want) || want.includes(x.text)))
+        .sort((a, b) => (a.text === want ? -1 : 0) - (b.text === want ? -1 : 0) || a.text.length - b.text.length);
+      if (!hits.length) {
+        const seen = [];
+        for (const el of visibleOpts) {
+          const t = __ihuiClean(el.innerText || el.textContent || '');
+          if (t && t.length <= 40 && !seen.includes(t)) seen.push(t);
+        }
+        return 'MISSING_OPTION:' + seen.slice(0, 16).join(' / ');
+      }
+      const target = hits[0].el;
+      try { target.scrollIntoView({ block: 'center' }); } catch (e) {}
+      target.click();
+      // 手机端滚轮选择器点中后还需点“确定/完成”
+      const confirmSelectors = '.van-picker__confirm,.el-picker-panel__footer .el-button--text,.ant-picker-ok button,[role=dialog] .ant-btn-primary';
+      for (const d of __ihuiDocs) {
+        const btn = Array.from(d.querySelectorAll(confirmSelectors)).find((el) => __ihuiVisible(el));
+        if (btn) { try { btn.click(); } catch (e) {} break; }
+      }
+      return 'OK';
+    })()`,
+  )
+  if (picked === 'OK') return 'OK'
+  if (picked.startsWith('MISSING_OPTION:')) {
+    return { missingOption: picked.slice('MISSING_OPTION:'.length) }
+  }
+  return { missingOption: '' }
+}
+
 export async function runSteps(
   session: CdpSession,
   steps: readonly OfficialStep[],
   vars: Record<string, string>,
+  options: StepRunOptions = {},
 ): Promise<StepRunResult> {
   const check = validateSteps(steps)
   if (!check.ok) throw new StepError(check.reason, -1, 'validate')
@@ -196,8 +444,23 @@ export async function runSteps(
   const files: Record<string, StepFile> = {}
   const log: string[] = []
 
-  for (const [index, raw] of steps.entries()) {
-    const step = raw
+  for (const [index, step] of steps.entries()) {
+    if (options.stopBeforeCommit && isCommitStep(step)) {
+      return {
+        captured,
+        files,
+        log: [...log, `预检：到第${index + 1}步提交动作前停住，未发送业务申请`],
+        stoppedBeforeCommit: {
+          index,
+          text:
+            step.type === 'clickAnyText'
+              ? (step.texts ?? []).join(' / ')
+              : step.type === 'clickText'
+                ? (step.text ?? '')
+                : step.type,
+        },
+      }
+    }
     const label = `第${index + 1}步 ${step.type}`
     try {
       switch (step.type) {
@@ -215,85 +478,248 @@ export async function runSteps(
           log.push(`${label} 已出现`)
           break
         }
-        case 'clickText': {
-          // 按钮文字里可带占位符(如停保名单里的职工姓名 ${subjectName})
-          const text = JSON.stringify(substitutePlaceholders(step.text ?? '', vars))
+        case 'waitForAnyText': {
+          const texts = (step.texts ?? [])
+            .map((t) => substitutePlaceholders(t, vars))
+            .filter(Boolean)
+          if (!texts.length) throw new StepError('等待的页面文字为空', index, step.type)
+          const ok = await pageHasAnyText(session, texts, step.timeoutMs ?? 20000)
+          if (!ok) {
+            throw new StepError(
+              `等待的页面文字没有出现（任一项即可：${texts.join(' / ')}）`,
+              index,
+              step.type,
+            )
+          }
+          log.push(`${label} 已出现（${texts[0]}）`)
+          break
+        }
+        case 'clickText':
+        case 'clickAnyText': {
+          const rawTexts = step.type === 'clickAnyText' ? (step.texts ?? []) : [step.text ?? '']
+          const texts = rawTexts.map((t) => substitutePlaceholders(t, vars)).filter(Boolean)
           const result = await session.evaluate<string>(
             `(() => {
-              ${FRAME_HELPER}
-              const needle = ${text};
+              ${BROWSER_HELPERS}
+              const needles = ${JSON.stringify(texts)};
               const nodes = [];
               for (const d of __ihuiDocs) {
-                nodes.push(...Array.from(d.querySelectorAll('a,button,[role=button],li,span,div,label')));
+                try { nodes.push(...Array.from(d.querySelectorAll('a,button,[role=button],input[type=button],input[type=submit],li,span,div,label,td,p'))); } catch (e) {}
               }
-              const hits = nodes
-                .filter((el) => (el.innerText || '').trim().includes(needle))
-                .filter((el) => (el.innerText || '').trim().length <= needle.length + 12)
-                .sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
-              const el = hits[0];
-              if (!el) return 'MISSING';
-              el.click();
+              const visible = nodes.filter((el) => __ihuiVisible(el));
+              let best = null;
+              let bestScore = 1e9;
+              for (const needle of needles) {
+                const want = __ihuiClean(needle);
+                for (const el of visible) {
+                  const raw = String(el.innerText || el.value || el.textContent || '');
+                  const t = __ihuiClean(raw);
+                  if (!t || !t.includes(want)) continue;
+                  if (t.length > want.length + 20) continue;
+                  const tag = (el.tagName || '').toLowerCase();
+                  const role = el.getAttribute('role') || '';
+                  let score = t.length;
+                  if (t === want) score -= 1000;
+                  if (tag === 'button' || tag === 'a' || tag === 'input' || role === 'button') score -= 200;
+                  if (el.closest('a,button,[role=button],label')) score -= 50;
+                  if (score < bestScore) { best = el; bestScore = score; }
+                }
+              }
+              if (!best) return 'MISSING';
+              const target = best.closest('a,button,[role=button],label,li') || best;
+              try { target.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {}
+              target.click();
               return 'OK';
             })()`,
           )
-          if (result !== 'OK') throw new StepError(`页面上没有“${step.text}”按钮`, index, step.type)
-          log.push(`${label} 已点击“${step.text}”`)
+          if (result !== 'OK') {
+            if (step.optional) {
+              log.push(`${label} 页面没有可选按钮，已跳过`)
+              break
+            }
+            if (step.type === 'clickText') {
+              throw new StepError(`页面上没有“${step.text}”按钮`, index, step.type)
+            }
+            throw new StepError(`页面上没有“${texts.join(' / ')}”按钮`, index, step.type)
+          }
+          log.push(`${label} 已点击“${texts[0]}”`)
           await new Promise((resolve) => setTimeout(resolve, 500))
           break
         }
-        case 'typeByLabel': {
-          const labelText = JSON.stringify(step.label ?? '')
-          const value = JSON.stringify(substitutePlaceholders(step.value ?? '', vars))
+        case 'typeByLabel':
+        case 'typeOptionalByLabel': {
+          const value = substitutePlaceholders(step.value ?? '', vars)
+          if (step.type === 'typeOptionalByLabel' && !value.trim()) {
+            log.push(`${label} 未填写“${step.label}”,已跳过`)
+            break
+          }
           const result = await session.evaluate<string>(
             `(() => {
-              ${FRAME_HELPER}
-              const needle = ${labelText};
-              const value = ${value};
-              const fields = [];
-              for (const d of __ihuiDocs) fields.push(...Array.from(d.querySelectorAll('input,textarea,select')));
-              const byMeta = fields.find((el) => {
-                const meta = (el.getAttribute('aria-label') || '') + (el.getAttribute('placeholder') || '') + (el.getAttribute('name') || '');
-                return meta.includes(needle);
-              });
-              if (byMeta) {
-                const proto = Object.getPrototypeOf(byMeta);
-                const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-                if (setter) setter.call(byMeta, value); else byMeta.value = value;
-                byMeta.dispatchEvent(new Event('input', { bubbles: true }));
-                byMeta.dispatchEvent(new Event('change', { bubbles: true }));
-                return 'OK';
-              }
-              const labels = __ihuiDocs.flatMap((d) => Array.from(d.querySelectorAll('label,span,div,th,td')))
-                .filter((el) => {
-                  const t = (el.innerText || '').trim();
-                  return t.includes(needle) && t.length <= needle.length + 10;
-                })
-                .sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
-              for (const el of labels) {
-                const scope = el.closest('label, .form-item, .el-form-item, tr, td') || el.parentElement;
-                const field = scope && scope.querySelector('input,textarea,select');
-                if (field) {
-                  const proto = Object.getPrototypeOf(field);
-                  const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-                  if (setter) setter.call(field, value); else field.value = value;
-                  field.dispatchEvent(new Event('input', { bubbles: true }));
-                  field.dispatchEvent(new Event('change', { bubbles: true }));
-                  return 'OK';
-                }
-              }
-              return 'MISSING';
+              ${BROWSER_HELPERS}
+              const field = __ihuiFindField(${JSON.stringify(step.label ?? '')});
+              if (!field) return 'MISSING';
+              __ihuiSetValue(field, ${JSON.stringify(value)});
+              try { field.dispatchEvent(new Event('blur', { bubbles: true })); } catch (e) {}
+              return 'OK';
             })()`,
           )
           if (result !== 'OK') {
+            if (step.type === 'typeOptionalByLabel') {
+              log.push(`${label} 页面没有“${step.label}”输入框,已跳过`)
+              break
+            }
             throw new StepError(`页面上找不到“${step.label}”输入框`, index, step.type)
           }
           log.push(`${label} 已填写“${step.label}”`)
           break
         }
+        case 'selectByLabel':
+        case 'selectOptionalByLabel': {
+          const value = substitutePlaceholders(step.value ?? '', vars)
+          if (step.type === 'selectOptionalByLabel' && !value.trim()) {
+            log.push(`${label} 未选择“${step.label}”,已跳过`)
+            break
+          }
+          const picked = await runSelectByLabel(session, step.label ?? '', value, index, step.type)
+          if (picked === 'MISSING_FIELD') {
+            if (step.type === 'selectOptionalByLabel') {
+              log.push(`${label} 页面没有“${step.label}”选择框,已跳过`)
+              break
+            }
+            throw new StepError(`页面上找不到“${step.label}”选择框`, index, step.type)
+          }
+          if (picked !== 'OK') {
+            const seen = picked.missingOption ? `（页面选项：${picked.missingOption}）` : ''
+            throw new StepError(
+              `“${step.label}”下拉里没有“${value}”这个选项${seen}`,
+              index,
+              step.type,
+            )
+          }
+          log.push(`${label} 已选择“${step.label}”为“${value}”`)
+          await new Promise((resolve) => setTimeout(resolve, 350))
+          break
+        }
+        case 'checkRowByText': {
+          const needle = substitutePlaceholders(step.text ?? '', vars)
+          const result = await session.evaluate<string>(
+            `(() => {
+              ${BROWSER_HELPERS}
+              const needle = __ihuiClean(${JSON.stringify(needle)});
+              const all = [];
+              for (const d of __ihuiDocs) {
+                try { all.push(...Array.from(d.querySelectorAll('input[type=checkbox],input[type=radio]'))); } catch (e) {}
+              }
+              const usable = all.filter((el) => !el.disabled);
+              if (!usable.length) return 'MISSING_CHECK';
+              let target = null;
+              if (needle) {
+                const rows = [];
+                for (const d of __ihuiDocs) {
+                  try { rows.push(...Array.from(d.querySelectorAll('tr,li,div.el-table__row,.van-cell,.list-item,label,div'))); } catch (e) {}
+                }
+                const rowHits = rows
+                  .filter((el) => {
+                    if (!__ihuiVisible(el)) return false;
+                    const t = __ihuiClean(el.innerText || el.textContent || '');
+                    return t.includes(needle) && t.length <= needle.length + 280;
+                  })
+                  .filter((el) => el.querySelector('input[type=checkbox],input[type=radio]'))
+                  .sort((a, b) => __ihuiClean(a.innerText || a.textContent).length - __ihuiClean(b.innerText || b.textContent).length);
+                if (!rowHits.length) return 'MISSING_ROW';
+                const input = rowHits[0].querySelector('input[type=checkbox],input[type=radio]');
+                if (!input || input.disabled) return 'MISSING_CHECK';
+                target = input;
+              } else {
+                target = usable[0];
+              }
+              if (!target.checked) {
+                try { target.scrollIntoView({ block: 'center' }); } catch (e) {}
+                target.click();
+                if (!target.checked) {
+                  const lab = target.closest('label') || target.parentElement;
+                  if (lab) { try { lab.click(); } catch (e) {} }
+                }
+              }
+              return target.checked ? 'OK' : 'NOT_CHECKED';
+            })()`,
+          )
+          if (result !== 'OK') {
+            if (step.optional) {
+              log.push(`${label} 页面无需勾选参保行，已跳过`)
+              break
+            }
+            const reasons: Record<string, string> = {
+              MISSING_ROW: `页面上找不到包含“${needle}”的参保记录`,
+              MISSING_CHECK: '参保记录里没有可勾选的复选框',
+              NOT_CHECKED: '参保记录复选框没有勾上',
+            }
+            throw new StepError(reasons[result] ?? '参保记录勾选失败', index, step.type)
+          }
+          log.push(`${label} 已勾选参保记录“${needle || '首条'}”`)
+          await new Promise((resolve) => setTimeout(resolve, 350))
+          break
+        }
+        case 'uploadFile': {
+          const rawValue = step.value ?? ''
+          const value = substitutePlaceholders(rawValue, vars)
+          if (!isPlaceFilled(rawValue) || !isPlaceFilled(value)) {
+            if (step.optional) {
+              log.push(`${label} 未提供材料,已跳过上传`)
+              break
+            }
+            throw new StepError('没有可上传的参保材料', index, step.type)
+          }
+          if (!existsSync(value)) {
+            if (step.optional) {
+              log.push(`${label} 材料文件不存在,已跳过上传`)
+              break
+            }
+            throw new StepError('要上传的参保材料文件不存在', index, step.type)
+          }
+          const objectId = await session.evaluateObject(
+            `(() => {
+              ${BROWSER_HELPERS}
+              const inputs = [];
+              for (const d of __ihuiDocs) {
+                try { inputs.push(...Array.from(d.querySelectorAll('input[type=file]'))); } catch (e) {}
+              }
+              if (!inputs.length) return null;
+              const label = __ihuiClean(${JSON.stringify(step.label ?? '')});
+              if (label) {
+                const match = inputs.find((el) => {
+                  const meta = __ihuiClean([el.getAttribute('aria-label'), el.getAttribute('name'), el.id].join(' '));
+                  if (meta.includes(label)) return true;
+                  const scope = el.closest('label,.el-form-item,.ant-form-item,.form-item,.van-field,tr,td,.upload-item,div');
+                  return scope ? __ihuiClean(scope.innerText || scope.textContent || '').includes(label) : false;
+                });
+                if (!match) return null;
+                return match;
+              }
+              const idx = ${Number.isFinite(step.index) ? Number(step.index) : 0};
+              return inputs[idx] || inputs[0] || null;
+            })()`,
+          )
+          if (!objectId) {
+            if (step.optional) {
+              log.push(`${label} 页面没有匹配的上传控件,已跳过`)
+              break
+            }
+            throw new StepError(
+              step.label ? `页面上找不到“${step.label}”上传控件` : '页面上找不到上传材料控件',
+              index,
+              step.type,
+            )
+          }
+          await session.setFileInputFiles(objectId, [value])
+          log.push(`${label} 已上传材料`)
+          await new Promise((resolve) => setTimeout(resolve, 600))
+          break
+        }
         case 'click': {
           const selector = JSON.stringify(step.selector)
           const result = await session.evaluate<string>(
-            `(() => { ${FRAME_HELPER} for (const d of __ihuiDocs) { const el = d.querySelector(${selector}); if (el) { el.click(); return 'OK'; } } return 'MISSING'; })()`,
+            `(() => { ${BROWSER_HELPERS} for (const d of __ihuiDocs) { const el = d.querySelector(${selector}); if (el) { try { el.scrollIntoView({ block: 'center' }); } catch (e) {} el.click(); return 'OK'; } } return 'MISSING'; })()`,
           )
           if (result !== 'OK') throw new StepError('页面上找不到要点击的元素', index, step.type)
           log.push(`${label} 已点击`)
@@ -305,15 +731,11 @@ export async function runSteps(
           const value = JSON.stringify(substitutePlaceholders(step.value ?? '', vars))
           const result = await session.evaluate<string>(
             `(() => {
-              ${FRAME_HELPER}
+              ${BROWSER_HELPERS}
               let el = null;
               for (const d of __ihuiDocs) { el = d.querySelector(${selector}); if (el) break; }
               if (!el) return 'MISSING';
-              const proto = Object.getPrototypeOf(el);
-              const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-              if (setter) setter.call(el, ${value}); else el.value = ${value};
-              el.dispatchEvent(new Event('input', { bubbles: true }));
-              el.dispatchEvent(new Event('change', { bubbles: true }));
+              __ihuiSetValue(el, ${value});
               return 'OK';
             })()`,
           )
@@ -327,6 +749,10 @@ export async function runSteps(
             `(() => { ${FRAME_HELPER} return (${crossFrameExpression(expression)}); })()`,
           )
           const text = value == null ? '' : String(value).trim()
+          if (!text && step.optional) {
+            log.push(`${label} 页面没有官方编号，已跳过`)
+            break
+          }
           if (!text) throw new StepError('没有取到值', index, step.type)
           if (step.expect) {
             const regex = new RegExp(step.expect)
@@ -345,6 +771,17 @@ export async function runSteps(
           )
           if (step.expect && !String(text ?? '').includes(step.expect)) {
             throw new StepError(`页面没有出现“${step.expect}”`, index, step.type)
+          }
+          log.push(`${label} 通过`)
+          break
+        }
+        case 'assertAnyText': {
+          const texts = (step.texts ?? [])
+            .map((t) => substitutePlaceholders(t, vars))
+            .filter(Boolean)
+          const ok = await pageHasAnyText(session, texts, step.timeoutMs ?? 12000)
+          if (!ok) {
+            throw new StepError(`页面没有出现“${texts.join(' / ')}”`, index, step.type)
           }
           log.push(`${label} 通过`)
           break
@@ -369,8 +806,12 @@ export async function runSteps(
           throw new StepError('未知步骤', index, String(step.type))
       }
     } catch (err) {
-      if (err instanceof StepError) throw err
-      throw new StepError(err instanceof Error ? err.message : '步骤执行失败', index, step.type)
+      if (err instanceof StepError) {
+        throw new StepError(err.message, err.stepIndex, err.stepType, [...log])
+      }
+      throw new StepError(err instanceof Error ? err.message : '步骤执行失败', index, step.type, [
+        ...log,
+      ])
     }
   }
 
@@ -386,4 +827,3 @@ export function decodeDataUrl(dataUrl: string): { bytes: Buffer; mime: string } 
   const payload = dataUrl.slice(comma + 1)
   return { bytes: Buffer.from(payload, 'base64'), mime }
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -50,15 +50,19 @@ import {
 } from '../services/social-insurance-receipts.js'
 import { socialInsuranceUnitReceipt } from '../services/social-insurance-tables.js'
 import {
+  addOfficialJobMaterial,
   EVIDENCE_NOT_FOUND_CODE,
   OFFICIAL_JOB_TYPES,
   ensureOfficialJob,
   isOfficialJobType,
   listOfficialJobs,
   loadOfficialScript,
+  officialStopMeta,
+  preflightOfficialJob,
   probeOfficialSession,
   readOfficialEvidence,
   runOfficialJob,
+  runOfficialStopBatch,
   saveOfficialScript,
 } from '../services/social-insurance-official-job.js'
 import {
@@ -547,12 +551,24 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
     employeeId: z.string().uuid().optional(),
     profileId: z.string().uuid().optional(),
     stopReason: z.string().trim().max(200).optional(),
+    stopNote: z.string().trim().max(200).optional(),
     stopDate: z
       .string()
       .trim()
       .regex(/^\d{4}-\d{2}-\d{2}$/, '停保日期格式必须是 YYYY-MM-DD')
       .optional(),
   })
+
+  server.get(
+    '/unit/official/stop-options',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '读取各类停保官方原因选项与材料要求' }),
+    },
+    async (_request, reply) => {
+      reply.send(success({ items: officialStopMeta() }))
+    },
+  )
 
   server.post(
     '/unit/official/jobs',
@@ -577,12 +593,21 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
             employeeId: parsed.data.employeeId ?? null,
             profileId: parsed.data.profileId ?? null,
             stopReason: parsed.data.stopReason ?? null,
+            stopNote: parsed.data.stopNote ?? null,
             stopDate: parsed.data.stopDate ?? null,
           },
         )
         reply.status(201).send(success({ job }))
       } catch (err) {
         const code = (err as { code?: string } | null)?.code
+        if (code === 'PROFILE_FORBIDDEN') {
+          reply.status(403).send(error(403, (err as Error).message, code))
+          return
+        }
+        if (code === 'JOB_ALREADY_SUCCEEDED' || code === 'JOB_RUNNING') {
+          reply.status(409).send(error(409, (err as Error).message, code))
+          return
+        }
         if (
           code &&
           (code.startsWith('EMPLOYEE_') ||
@@ -621,6 +646,160 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         const code = (err as { code?: string } | null)?.code
         if (code === 'PROFILE_FORBIDDEN') {
           reply.status(403).send(error(403, (err as Error).message, code))
+          return
+        }
+        if (
+          code &&
+          (code === 'JOB_ALREADY_SUCCEEDED' ||
+            code === 'JOB_RUNNING' ||
+            code === 'PROFILE_ALREADY_STOPPED' ||
+            code === 'PROFILE_NOT_ENROLLED' ||
+            code === 'PROFILE_INSURED_TYPE_MISMATCH')
+        ) {
+          reply.status(409).send(error(409, (err as Error).message, code))
+          return
+        }
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/jobs/:id/preflight',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '在官方页面预检代办步骤并停在提交前' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ id: z.string().uuid() }).safeParse(request.params)
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '代办任务编号不正确', 'INVALID_JOB_ID'))
+        return
+      }
+      try {
+        reply.send(success(await preflightOfficialJob(parsed.data.id, userIdOf(request))))
+      } catch (err) {
+        const code = (err as { code?: string } | null)?.code
+        if (code === 'PROFILE_FORBIDDEN') {
+          reply.status(403).send(error(403, (err as Error).message, code))
+          return
+        }
+        if (
+          code &&
+          (code === 'SESSION_MISSING' ||
+            code === 'PREFLIGHT_FAILED' ||
+            code === 'JOB_RUNNING' ||
+            code === 'JOB_ALREADY_SUCCEEDED' ||
+            code.startsWith('STOP_') ||
+            code.startsWith('INVALID_'))
+        ) {
+          reply.status(409).send(error(409, (err as Error).message, code))
+          return
+        }
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/stops/run-all',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '一键办理全部应停险种' }),
+    },
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          periodMonth: monthSchema,
+          profileId: z.string().uuid().optional(),
+          employeeId: z.string().uuid().optional(),
+          stopDate: z
+            .string()
+            .trim()
+            .regex(/^\d{4}-\d{2}-\d{2}$/, '停保日期格式必须是 YYYY-MM-DD')
+            .optional(),
+          items: z
+            .array(
+              z.object({
+                jobType: z.string().trim().min(1).max(30),
+                stopReason: z.string().trim().max(200).optional().nullable(),
+                stopNote: z.string().trim().max(200).optional().nullable(),
+              }),
+            )
+            .max(6)
+            .optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply
+          .status(400)
+          .send(error(400, parsed.error.issues[0]?.message ?? '一键停保参数不完整', 'INVALID_BATCH'))
+        return
+      }
+      try {
+        const result = await runOfficialStopBatch(
+          parsed.data.periodMonth,
+          userIdOf(request),
+          parsed.data,
+        )
+        reply.send(success(result))
+      } catch (err) {
+        const code = (err as { code?: string } | null)?.code
+        if (code === 'PROFILE_FORBIDDEN') {
+          reply.status(403).send(error(403, (err as Error).message, code))
+          return
+        }
+        if (
+          code &&
+          (code.startsWith('JOB_') ||
+            code.startsWith('PROFILE_') ||
+            code.startsWith('STOP_') ||
+            code.startsWith('EMPLOYEE_'))
+        ) {
+          reply.status(409).send(error(409, (err as Error).message, code))
+          return
+        }
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/jobs/:id/material',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '上传停保官方要求使用的参保材料' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ id: z.string().uuid() }).safeParse(request.params)
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '代办任务编号不正确', 'INVALID_JOB_ID'))
+        return
+      }
+      try {
+        const upload = await request.file()
+        if (!upload) {
+          reply.status(400).send(error(400, '请选择要上传的参保材料', 'MATERIAL_EMPTY'))
+          return
+        }
+        const buffer = await upload.toBuffer()
+        const saved = await addOfficialJobMaterial(parsed.data.id, userIdOf(request), {
+          filename: upload.filename,
+          mimeType: upload.mimetype,
+          buffer,
+        })
+        reply.status(201).send(success({ material: saved }))
+      } catch (err) {
+        const code = (err as { code?: string } | null)?.code
+        if (code === 'PROFILE_FORBIDDEN') {
+          reply.status(403).send(error(403, (err as Error).message, code))
+          return
+        }
+        if (
+          code &&
+          (code.startsWith('MATERIAL_') || code === 'JOB_RUNNING' || code === 'JOB_ALREADY_SUCCEEDED')
+        ) {
+          reply.status(409).send(error(409, (err as Error).message, code))
           return
         }
         sendErr(err, reply)
@@ -708,7 +887,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         const file = await readOfficialEvidence(parsed.data.id)
         reply
-          .header('Content-Type', 'application/pdf')
+          .header('Content-Type', file.mime)
           .header(
             'Content-Disposition',
             `attachment; filename*=UTF-8''${encodeURIComponent(file.filename)}`,

@@ -16,12 +16,15 @@ import {
   checkProfileStopEligibility,
   defaultScriptFor,
   isStopJobType,
+  isStopReasonRequired,
   JOB_TYPE_LABELS,
   officialJobChannel,
+  stopReasonOptionsFor,
   stopSubjectKind,
 } from '../src/services/official-channel/social-insurance-scripts.js'
 import {
   decodeDataUrl,
+  isCommitStep,
   runSteps,
   substitutePlaceholders,
   validateSteps,
@@ -42,6 +45,13 @@ function fakeSession(answers: unknown[]) {
       const value = answers[cursor]
       cursor += 1
       return value as T
+    },
+    async evaluateObject(): Promise<string | null> {
+      return null
+    },
+    async setFileInputFiles(): Promise<void> {},
+    async captureScreenshot(): Promise<Buffer> {
+      return Buffer.from([137, 80, 78, 71])
     },
   }
 }
@@ -181,7 +191,7 @@ describe('步骤脚本结构与执行', () => {
     await runSteps(session, [{ type: 'clickText', text: '${subjectName}' }], {
       subjectName: '李春川',
     })
-    expect(seen).toContain('const needle = "李春川"')
+    expect(seen).toContain('const needles = ["李春川"]')
   })
 
   it('取不到值、点不到按钮都按失败抛出', async () => {
@@ -199,6 +209,87 @@ describe('步骤脚本结构与执行', () => {
     const decoded = decodeDataUrl(dataUrl)
     expect(decoded.mime).toBe('application/pdf')
     expect(decoded.bytes.equals(bytes)).toBe(true)
+  })
+
+  it('新增步骤类型:候选按钮、下拉、勾选、备注、上传都能通过结构校验，坏脚本被拦下', () => {
+    expect(
+      validateSteps([
+        { type: 'clickAnyText', texts: ['保存', '提交'], commit: true },
+        { type: 'selectByLabel', label: '原因', value: '个体人员再就业' },
+        { type: 'typeOptionalByLabel', label: '备注', value: '' },
+        { type: 'checkRowByText', text: '李春川', optional: true },
+        { type: 'uploadFile', index: 0, value: '${material1}', optional: true },
+        { type: 'waitForAnyText', texts: ['成功', '受理'] },
+        { type: 'assertAnyText', texts: ['已提交'] },
+        { type: 'extract', name: 'officialRef', expression: 'x', optional: true },
+      ]).ok,
+    ).toBe(true)
+    expect(validateSteps([{ type: 'clickAnyText', texts: [] }]).ok).toBe(false)
+    expect(validateSteps([{ type: 'selectByLabel', label: '原因' }]).ok).toBe(false)
+    expect(validateSteps([{ type: 'uploadFile', value: '${material1}' }]).ok).toBe(false)
+  })
+
+  it('clickAnyText 可任选候选按钮，可选步骤找不到时跳过而不是阻断', async () => {
+    const session = fakeSession(['OK'])
+    const ok = await runSteps(session, [{ type: 'clickAnyText', texts: ['保存', '提交'] }], {})
+    expect(ok.log[0]).toContain('已点击')
+    const skipped = await runSteps(
+      fakeSession(['MISSING']),
+      [{ type: 'clickAnyText', texts: ['个人登录'], optional: true }],
+      {},
+    )
+    expect(skipped.log[0]).toContain('已跳过')
+  })
+
+  it('selectByLabel 找不到选项时列出页面可见选项，方便一次定位官方差异', async () => {
+    await expect(
+      runSteps(
+        fakeSession(['MISSING_OPTION:个体人员再就业 / 人员跨制度转出 / 人员转出统筹范围外']),
+        [{ type: 'selectByLabel', label: '原因', value: '随便写的自定义原因' }],
+        {},
+      ),
+    ).rejects.toThrow('页面选项：个体人员再就业 / 人员跨制度转出 / 人员转出统筹范围外')
+  })
+
+  it('可选勾选、可选上传、可选提取缺失时均跳过，不把没编号的官方成功页误判失败', async () => {
+    const skipped = await runSteps(
+      fakeSession(['MISSING_ROW']),
+      [{ type: 'checkRowByText', text: '李春川', optional: true }],
+      {},
+    )
+    expect(skipped.log[0]).toContain('已跳过')
+    const uploadSkipped = await runSteps(
+      fakeSession([]),
+      [{ type: 'uploadFile', value: '${material1}', optional: true }],
+      {},
+    )
+    expect(uploadSkipped.log[0]).toContain('已跳过')
+    const extractSkipped = await runSteps(
+      fakeSession(['']),
+      [{ type: 'extract', name: 'officialRef', expression: 'x', optional: true }],
+      {},
+    )
+    expect(extractSkipped.log[0]).toContain('已跳过')
+    expect(extractSkipped.captured.officialRef).toBeUndefined()
+  })
+
+  it('预检模式在“保存/提交”等提交步骤前停住，绝不继续点提交', async () => {
+    expect(isCommitStep({ type: 'clickAnyText', texts: ['保存', '提交'] })).toBe(true)
+    expect(isCommitStep({ type: 'clickText', text: '个体人员停保登记' })).toBe(false)
+    const session = fakeSession([])
+    const result = await runSteps(
+      session,
+      [
+        { type: 'sleep', ms: 1 },
+        { type: 'clickAnyText', texts: ['保存', '提交'], commit: true },
+        { type: 'sleep', ms: 1 },
+      ],
+      {},
+      { stopBeforeCommit: true },
+    )
+    expect(result.stoppedBeforeCommit).toEqual({ index: 1, text: '保存 / 提交' })
+    expect(result.log.some((line) => line.includes('未发送业务申请'))).toBe(true)
+    expect(session.calls.length).toBe(0)
   })
 })
 
@@ -289,12 +380,24 @@ describe('全部官方事项的脚本初稿', () => {
       url: 'https://ggfw.jlsi.jl.gov.cn/',
     })
     expect(
-      flexHrss.steps.some((step) => step.type === 'clickText' && step.text === '个体人员停保登记'),
+      flexHrss.steps.some((step) => step.type === 'clickAnyText' && step.texts?.includes('个体人员停保登记')),
     ).toBe(true)
     const flexHrssText = JSON.stringify(flexHrss.steps)
     expect(flexHrssText).toContain('${subjectName}')
     expect(flexHrssText).toContain('${stopReason}')
     expect(flexHrssText).toContain('${stopDate}')
+    expect(
+      flexHrss.steps.some((step) => step.type === 'selectByLabel' && step.label === '原因'),
+    ).toBe(true)
+    expect(
+      flexHrss.steps.some(
+        (step) =>
+          step.type === 'clickAnyText' &&
+          step.texts?.includes('保存') &&
+          step.texts?.includes('提交') &&
+          step.commit === true,
+      ),
+    ).toBe(true)
     expect(
       flexHrss.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
     ).toBe(true)
@@ -306,8 +409,14 @@ describe('全部官方事项的脚本初稿', () => {
     })
     expect(
       flexMedical.steps.some(
-        (step) => step.type === 'clickText' && step.text === '灵活就业人员暂停缴费',
+        (step) => step.type === 'clickAnyText' && step.texts?.includes('灵活就业人员暂停缴费'),
       ),
+    ).toBe(true)
+    expect(
+      flexMedical.steps.some((step) => step.type === 'checkRowByText' && step.text === '${subjectName}'),
+    ).toBe(true)
+    expect(
+      flexMedical.steps.some((step) => step.type === 'clickAnyText' && step.texts?.includes('提交申请')),
     ).toBe(true)
     expect(
       flexMedical.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
@@ -320,12 +429,31 @@ describe('全部官方事项的脚本初稿', () => {
     })
     expect(
       residentMedical.steps.some(
-        (step) => step.type === 'clickText' && step.text === '城乡居民停保登记',
+        (step) => step.type === 'clickAnyText' && step.texts?.includes('城乡居民停保登记'),
       ),
     ).toBe(true)
     expect(
+      residentMedical.steps.some((step) => step.type === 'selectByLabel' && step.label === '原因'),
+    ).toBe(true)
+    expect(
+      residentMedical.steps.some((step) => step.type === 'typeOptionalByLabel' && step.label === '备注'),
+    ).toBe(true)
+    expect(
+      residentMedical.steps.filter((step) => step.type === 'uploadFile').length,
+    ).toBeGreaterThanOrEqual(3)
+    expect(
       residentMedical.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
     ).toBe(true)
+  })
+
+  it('停保官方原因选项目录与官方页面口径一致', () => {
+    expect(stopReasonOptionsFor('flexible_hrss_stop')).toEqual(
+      expect.arrayContaining(['个体人员再就业', '人员跨制度转出', '人员转出统筹范围外']),
+    )
+    expect(stopReasonOptionsFor('resident_medical_stop')).toContain('其他原因中断缴费')
+    expect(isStopReasonRequired('flexible_hrss_stop')).toBe(true)
+    expect(isStopReasonRequired('resident_medical_stop')).toBe(true)
+    expect(isStopReasonRequired('flexible_medical_stop')).toBe(false)
   })
 
   it('个人停保资格按参保身份和险种状态判定，不允许跨身份或重复停保', () => {
