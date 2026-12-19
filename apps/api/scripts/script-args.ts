@@ -12,3 +12,10 @@ export function getFlag(argv: string[], name: string): string | undefined {
   const i = argv.indexOf(name)
   return i >= 0 ? argv[i + 1] : undefined
 }
+
+/** 读取 `--name=value` 形态的命令行参数，缺省返回 null。 */
+export function getArgValue(argv: string[], name: string): string | null {
+  const prefix = `--${name}=`
+  const hit = argv.find((a) => a.startsWith(prefix))
+  return hit ? hit.slice(prefix.length) : null
+}

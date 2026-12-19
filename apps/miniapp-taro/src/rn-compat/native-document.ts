@@ -22,15 +22,11 @@
  *   · 平台不支持该 API(非微信端 / 低版本)⇒ 返回 `{ canceled:true }`,调用方全部有 canceled 分支。
  *   · `multiple`:expo 侧 RN 代码从未传 true(现读),这里按 count = multiple ? 9 : 1 承住语义。
  */
+import { createWarnOnce } from './warn-once.js'
 import Taro from '@tarojs/taro'
 import { extOfMime, fileExtOf, mimeOfExt, mimeOfFile } from '@ihui/shared/utils'
 
-const warned = new Set<string>()
-function warnOnce(id: string, message: string): void {
-  if (warned.has(id)) return
-  warned.add(id)
-  console.warn(`[rn-compat] ${message}`)
-}
+const warnOnce = createWarnOnce()
 
 /** MIME ⇄ 扩展名(唯一源 shared file-mime;双向查表,不另起一套判据) */
 function mimeFromName(name: string): string {

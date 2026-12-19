@@ -1,20 +1,58 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, it, expect } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
+  PAPER_ATR_STOP_MULT,
+  PAPER_EMA_FAST,
+  PAPER_EMA_SLOW,
   PAPER_INITIAL_CAPITAL_CENTS,
-  PAPER_STOP_LOSS_PCT,
-  PAPER_TAKE_PROFIT_PCT,
+  PAPER_POSITION_RATIO,
   decidePaperTrade,
   nextSimulatedPriceCents,
+  paperAtr,
   paperEquityCents,
   replayPaperStrategy,
   type PaperCandle,
 } from '../src/services/paper-trading-strategy.js'
+import { buildPaperAnalytics } from '../src/services/paper-trading-analytics.js'
 import { parseBinanceKlines, parseGateCandles } from '../src/services/paper-trading-market.js'
 
 const read = (rel: string) =>
   readFileSync(fileURLToPath(new URL(`../../../${rel}`, import.meta.url)), 'utf8')
+
+const HOUR = 3_600_000
+
+function flatCandles(count: number, closeCents = 10_000): PaperCandle[] {
+  const start = 1_797_713_880_000
+  return Array.from({ length: count }, (_, i) => ({
+    time: start + i * HOUR,
+    openCents: closeCents,
+    highCents: closeCents + 200,
+    lowCents: closeCents - 200,
+    closeCents,
+    volume: 1,
+  }))
+}
+
+function waveCandles(): PaperCandle[] {
+  const start = 1_797_713_880_000
+  const closes: number[] = []
+  for (let i = 0; i < 50; i += 1) closes.push(1_000_000 - i * 2_400)
+  for (let i = 1; i <= 30; i += 1) closes.push(880_000 + i * 4_000)
+  for (let i = 1; i <= 30; i += 1) closes.push(1_000_000 - i * 3_000)
+  return closes.map((closeCents, i) => ({
+    time: start + i * HOUR,
+    openCents: closeCents,
+    highCents: closeCents + 5_000,
+    lowCents: closeCents - 5_000,
+    closeCents,
+    volume: 10 + i,
+  }))
+}
 
 describe('真钱账户与 AI 模拟盘 · 结构守护', () => {
   it('数据库 schema 与迁移包含真钱三表与模拟盘三表', () => {
@@ -81,6 +119,16 @@ describe('真钱账户与 AI 模拟盘 · 结构守护', () => {
         ),
       ),
     ).toBe(true)
+    expect(
+      existsSync(
+        fileURLToPath(
+          new URL(
+            '../../../apps/web/src/features/assets/views/paper-trading/big-screen.tsx',
+            import.meta.url,
+          ),
+        ),
+      ),
+    ).toBe(true)
     const strategy = read('apps/api/src/services/paper-trading-strategy.ts')
     expect(strategy).not.toContain('fiatAccounts')
     expect(strategy).not.toContain('zhihuiValueAccounts')
@@ -89,13 +137,15 @@ describe('真钱账户与 AI 模拟盘 · 结构守护', () => {
     expect(priceSource).toContain('PAPER_PRICE_SOURCE')
     expect(priceSource).toContain('fetchPaperMarketSnapshot')
     expect(priceSource).toContain('replayPaperStrategy')
+    expect(priceSource).toContain('buildPaperAnalytics')
     const market = read('apps/api/src/services/paper-trading-market.ts')
     expect(market).toContain('data-api.binance.vision')
     expect(market).toContain('api.gateio.ws')
+    expect(market).toContain('interval=1h')
   })
 })
 
-describe('AI 模拟盘策略纯函数', () => {
+describe('量化模拟盘策略纯函数', () => {
   it('离线兜底模拟行情确定性且价格恒为正', () => {
     const a = nextSimulatedPriceCents(6_500_000, 3, 'user-a')
     const b = nextSimulatedPriceCents(6_500_000, 3, 'user-a')
@@ -118,75 +168,81 @@ describe('AI 模拟盘策略纯函数', () => {
     ).toBe('hold')
   })
 
-  it('短均线站上长均线且强弱指标、动量配合时空仓买入', () => {
-    const history = [
-      100, 100.2, 99.8, 100.1, 99.9, 100.3, 99.7, 100.2, 99.8, 100.1, 99.9, 100.4, 99.7, 100.2,
-      99.9, 100.5, 100.8, 101.1, 101.4, 101.7,
-    ]
+  it('快慢趋势线金叉且强弱指标未超买时模拟买入', () => {
+    const closes: number[] = []
+    for (let i = 0; i < 21; i += 1) closes.push(10_000 - i * 40)
+    for (let i = 1; i <= 9; i += 1) closes.push(9_160 + i * 90)
+    const candles = closes.map((closeCents, i) => ({
+      time: i * HOUR,
+      openCents: closeCents,
+      highCents: closeCents + 20,
+      lowCents: closeCents - 20,
+      closeCents,
+    }))
     const decision = decidePaperTrade({
-      history,
-      priceCents: 101.7,
+      candles,
+      priceCents: candles[candles.length - 1]!.closeCents,
       cashCents: PAPER_INITIAL_CAPITAL_CENTS,
       positionQtySats: 0,
       avgCostCents: 0,
     })
     expect(decision.signal).toBe('buy')
-    expect(decision.reason).toContain('20% 仓位')
+    expect(decision.reason).toContain('50% 仓位')
+    expect(PAPER_EMA_FAST).toBe(12)
+    expect(PAPER_EMA_SLOW).toBe(26)
+    expect(PAPER_POSITION_RATIO).toBe(0.5)
   })
 
-  it('追高与动量不足时不买入', () => {
-    const hot = [
-      100, 100.1, 100.2, 100.3, 100.4, 100.5, 100.6, 100.7, 100.8, 100.9, 101, 101.1, 101.2, 101.3,
-      101.4, 101.5, 101.6, 101.7, 101.8, 101.9,
-    ]
-    expect(
-      decidePaperTrade({
-        history: hot,
-        priceCents: 101.9,
-        cashCents: PAPER_INITIAL_CAPITAL_CENTS,
-        positionQtySats: 0,
-        avgCostCents: 0,
-      }).signal,
-    ).toBe('hold')
+  it('持续上涨但未出现新金叉时不追高', () => {
+    const candles = flatCandles(30).map((candle, i) => {
+      const closeCents = 10_000 + i * 150
+      return { ...candle, openCents: closeCents, closeCents, highCents: closeCents + 50, lowCents: closeCents - 50 }
+    })
+    const decision = decidePaperTrade({
+      candles,
+      priceCents: candles[candles.length - 1]!.closeCents,
+      cashCents: PAPER_INITIAL_CAPITAL_CENTS,
+      positionQtySats: 0,
+      avgCostCents: 0,
+    })
+    expect(decision.signal).toBe('hold')
   })
 
-  it('触发 -2% 止损与 +3.5% 止盈均清仓', () => {
-    const flat = Array.from({ length: 20 }, () => 100)
+  it('按波动率触发动态止损、止盈和移动止盈', () => {
+    const candles = flatCandles(30)
+    expect(paperAtr(candles)).toBeCloseTo(400, 0)
+    expect(PAPER_ATR_STOP_MULT).toBe(2.5)
+
     const stopLoss = decidePaperTrade({
-      history: flat,
-      priceCents: 97,
+      candles,
+      priceCents: 8_900,
       cashCents: 1_000_000,
       positionQtySats: 10_000_000,
-      avgCostCents: 100,
+      avgCostCents: 10_000,
     })
     expect(stopLoss.signal).toBe('sell')
     expect(stopLoss.reason).toContain('止损')
-    expect(PAPER_STOP_LOSS_PCT).toBe(-0.02)
 
     const takeProfit = decidePaperTrade({
-      history: flat,
-      priceCents: 104,
+      candles,
+      priceCents: 11_700,
       cashCents: 1_000_000,
       positionQtySats: 10_000_000,
-      avgCostCents: 100,
+      avgCostCents: 10_000,
     })
     expect(takeProfit.signal).toBe('sell')
     expect(takeProfit.reason).toContain('止盈')
-    expect(PAPER_TAKE_PROFIT_PCT).toBe(0.035)
-  })
 
-  it('盈利后从高点回撤触发移动止盈', () => {
-    const flat = Array.from({ length: 20 }, () => 102.3)
-    const decision = decidePaperTrade({
-      history: flat,
-      priceCents: 102.3,
+    const trailing = decidePaperTrade({
+      candles,
+      priceCents: 11_100,
       cashCents: 1_000_000,
       positionQtySats: 10_000_000,
-      avgCostCents: 100,
-      peakPriceCents: 104,
+      avgCostCents: 10_000,
+      peakPriceCents: 11_800,
     })
-    expect(decision.signal).toBe('sell')
-    expect(decision.reason).toContain('移动止盈')
+    expect(trailing.signal).toBe('sell')
+    expect(trailing.reason).toContain('移动止盈')
   })
 
   it('权益 = 现金 + 持仓市值', () => {
@@ -196,50 +252,48 @@ describe('AI 模拟盘策略纯函数', () => {
   })
 })
 
-describe('AI 模拟盘真实行情解析与回放', () => {
-  it('解析币安与 Gate 公共 K 线并剔除未收盘的当前分钟', () => {
+describe('量化模拟盘真实行情解析、回放与量化指标', () => {
+  it('解析币安与 Gate 1 小时公共 K 线并剔除未收盘的当前小时', () => {
     const base = 1_797_713_880_000
-    const nowMs = base + 180_000 + 5_000
+    const nowMs = base + 3 * HOUR + 5_000
     const binance = parseBinanceKlines(
       [
         [base, '100', '102', '99', '101.5', '10'],
-        [base + 60_000, '101.5', '103', '100', '102.25', '12'],
-        [base + 120_000, '102.25', '104', '101', '102.8', '9'],
-        [base + 180_000, '102.8', '105', '102', '103.0', '5'],
+        [base + HOUR, '101.5', '103', '100', '102.25', '12'],
+        [base + 2 * HOUR, '102.25', '104', '101', '102.8', '9'],
+        [base + 3 * HOUR, '102.8', '105', '102', '103.0', '5'],
       ],
       nowMs,
     )
     expect(binance).toHaveLength(3)
-    expect(binance[0]).toEqual({ time: base, closeCents: 10_150 })
+    expect(binance[0]).toMatchObject({
+      time: base,
+      openCents: 10_000,
+      highCents: 10_200,
+      lowCents: 9_900,
+      closeCents: 10_150,
+      volume: 10,
+    })
     expect(binance[2]?.closeCents).toBe(10_280)
 
     const gate = parseGateCandles(
       [
-        [Math.floor((base + 60_000) / 1000), '1200', '102.25', '103', '100', '101.5', '12', 'true'],
+        [Math.floor((base + HOUR) / 1000), '1200', '102.25', '103', '100', '101.5', '12', 'true'],
         [Math.floor(base / 1000), '1000', '101.5', '102', '99', '100', '10', 'true'],
       ],
       nowMs,
     )
-    expect(gate.map((c) => c.time)).toEqual([base, base + 60_000])
+    expect(gate.map((c) => c.time)).toEqual([base, base + HOUR])
     expect(gate[0]?.closeCents).toBe(10_150)
     expect(gate[1]?.closeCents).toBe(10_225)
   })
 
   it('历史回放会生成模拟成交并保持账实一致', () => {
-    const baseHistory = [
-      100, 100.2, 99.8, 100.1, 99.9, 100.3, 99.7, 100.2, 99.8, 100.1, 99.9, 100.4, 99.7, 100.2,
-      99.9, 100.5, 100.8, 101.1, 101.4, 101.7,
-    ]
-    const prices = [...baseHistory]
-    for (let i = 0; i < 10; i += 1) prices.push(prices[prices.length - 1]! * 0.996)
-    const candles: PaperCandle[] = prices.map((value, i) => ({
-      time: 1_797_713_880_000 + i * 60_000,
-      closeCents: Math.round(value * 100),
-    }))
+    const candles = waveCandles()
     const replay = replayPaperStrategy({ candles, priceSource: 'binance_public' })
     expect(replay).not.toBeNull()
     if (!replay) return
-    expect(replay.runs.length).toBeGreaterThan(10)
+    expect(replay.runs.length).toBeGreaterThan(60)
     expect(replay.orders.length).toBeGreaterThan(0)
     expect(replay.orders[0]?.side).toBe('buy')
     expect(replay.orders.some((order) => order.side === 'sell')).toBe(true)
@@ -250,5 +304,33 @@ describe('AI 模拟盘真实行情解析与回放', () => {
       replay.lastPriceCents,
     )
     expect(replay.runs[replay.runs.length - 1]?.equityCents).toBe(lastEquity)
+  })
+
+  it('量化大屏分析返回主策略指标、同场基准和净值曲线', () => {
+    const candles = waveCandles()
+    const replay = replayPaperStrategy({ candles, priceSource: 'binance_public' })
+    expect(replay).not.toBeNull()
+    if (!replay) return
+    const analytics = buildPaperAnalytics({
+      initialCapitalCents: replay.initialCapitalCents,
+      feeCents: replay.feeCents,
+      orders: replay.orders,
+      runs: replay.runs,
+      candles,
+      priceSource: 'binance_public',
+    })
+    expect(analytics.strategy.rules.length).toBeGreaterThanOrEqual(4)
+    expect(analytics.benchmarks.length).toBeGreaterThanOrEqual(4)
+    expect(analytics.benchmarks[0]?.isPrimary).toBe(true)
+    expect(analytics.benchmarks[0]?.key).toBe('ema-trend')
+    expect(analytics.equityCurve.length).toBeGreaterThan(10)
+    expect(analytics.equityCurve.length).toBeLessThanOrEqual(240)
+    expect(analytics.metrics.tradeCount).toBeGreaterThan(0)
+    expect(Number.isFinite(analytics.metrics.totalReturnPct)).toBe(true)
+    expect(Number.isFinite(analytics.metrics.maxDrawdownPct)).toBe(true)
+    expect(Number.isFinite(analytics.metrics.sharpe)).toBe(true)
+    const primary = analytics.benchmarks.find((item) => item.key === 'ema-trend')
+    expect(primary?.totalReturnPct).toBe(analytics.metrics.totalReturnPct)
+    expect(analytics.period.candleCount).toBe(candles.length)
   })
 })

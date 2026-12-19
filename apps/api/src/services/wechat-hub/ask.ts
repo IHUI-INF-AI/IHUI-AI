@@ -12,6 +12,7 @@
  * 只读 wechat_hub_messages / conversations / contacts，不触发平台抓取，不写任何数据。
  */
 
+import { truncateText } from '@ihui/shared/utils/truncate'
 import { and, desc, eq, gte, ilike, inArray, lte, or, type SQL } from 'drizzle-orm'
 import { wechatHubConversations, wechatHubContacts, wechatHubMessages } from '@ihui/database'
 import type { WechatAskCitation, WechatAskInput, WechatAskResult } from '@ihui/types'
@@ -208,8 +209,7 @@ async function searchMessages(
 type MessageRow = Awaited<ReturnType<typeof searchMessages>>[number]
 
 function snippet(text: string, max = 240): string {
-  const flat = text.replace(/\s+/g, ' ').trim()
-  return flat.length > max ? `${flat.slice(0, max)}…` : flat
+  return truncateText(text, max, { collapseWhitespace: true })
 }
 
 function localAnswer(rows: MessageRow[], keywords: string[]): string {

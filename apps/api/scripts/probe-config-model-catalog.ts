@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 诊断脚本:用 Gemini 原生模型目录核对非文本模型的“存在性 + 可调用端点”,不生成图片/音频/视频,不消耗生成额度。
+import { getArgValue } from './script-args.js'
 import 'dotenv/config'
 import { writeFile } from 'node:fs/promises'
 import postgres from 'postgres'
@@ -10,9 +11,7 @@ import { fetch as undiciFetch, ProxyAgent } from 'undici'
 import { getDecryptedApiKey } from '../src/services/llm-connectivity-test.js'
 
 function arg(name: string): string | null {
-  const prefix = `--${name}=`
-  const hit = process.argv.find((a) => a.startsWith(prefix))
-  return hit ? hit.slice(prefix.length) : null
+  return getArgValue(process.argv, name)
 }
 
 type CatalogModel = {
@@ -76,7 +75,11 @@ async function fetchCatalog(origin: string, key: string): Promise<CatalogModel[]
   return models
 }
 
-async function countTokens(origin: string, key: string, modelId: string): Promise<{ status: number; error?: string }> {
+async function countTokens(
+  origin: string,
+  key: string,
+  modelId: string,
+): Promise<{ status: number; error?: string }> {
   const dispatcher = proxyDispatcher()
   const url = new URL(`${origin}/v1beta/models/${encodeURIComponent(modelId)}:countTokens`)
   url.searchParams.set('key', key)
@@ -176,7 +179,14 @@ async function main() {
       results,
     }
     if (out) await writeFile(out, JSON.stringify(payload, null, 2), 'utf8')
-    console.log(JSON.stringify({ summary: true, ...payload.summary, catalogSize: payload.catalogSize, probed: payload.probed }))
+    console.log(
+      JSON.stringify({
+        summary: true,
+        ...payload.summary,
+        catalogSize: payload.catalogSize,
+        probed: payload.probed,
+      }),
+    )
   } finally {
     await sql.end({ timeout: 5 })
   }

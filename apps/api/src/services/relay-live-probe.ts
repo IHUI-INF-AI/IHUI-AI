@@ -23,6 +23,7 @@
  * 安全红线:凭证 JSON 只从环境变量读、只在内存里用;探针输出与错误信息
  * 一律不回显 token / AK / SK / DPoP 私钥(上游 body 截断透传,与转发层同口径)。
  */
+import { truncateText } from '@ihui/shared/utils/truncate'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { AiRelayAccountPool } from '@ihui/database'
 import {
@@ -463,10 +464,7 @@ async function chatViaSingleRequest(
   try {
     json = await res.json()
   } catch (err) {
-    throw new ProbeFailError(
-      'parse',
-      `上游 JSON 解析失败: ${errorMessage(err)}`,
-    )
+    throw new ProbeFailError('parse', `上游 JSON 解析失败: ${errorMessage(err)}`)
   }
   return completionPreview(adapter.translateNonStream(ctx, json))
 }
@@ -650,8 +648,7 @@ function firstProblem(result: ProbeResult): ProbeStepOutcome | null {
 }
 
 function oneLine(text: string, max = 100): string {
-  const flat = text.replace(/\s+/g, ' ').trim()
-  return flat.length > max ? `${flat.slice(0, max)}…` : flat
+  return truncateText(text, max, { collapseWhitespace: true })
 }
 
 export function formatProbeReport(report: ProbeReport): string {

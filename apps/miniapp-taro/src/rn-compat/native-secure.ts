@@ -17,15 +17,11 @@
  *   · isAvailableAsync ⇒ 恒 true(存储原语总在)。
  *   · 值形态:RN 侧只允许 string ⇒ 这里同样只接 string,非 string 显式抛错,不悄悄 stringify。
  */
+import { createWarnOnce } from './warn-once.js'
 import Taro from '@tarojs/taro'
 
 const PREFIX = 'ihui-compat-secure:'
-const warned = new Set<string>()
-function warnOnce(id: string, message: string): void {
-  if (warned.has(id)) return
-  warned.add(id)
-  console.warn(`[rn-compat] ${message}`)
-}
+const warnOnce = createWarnOnce()
 
 export async function getItemAsync(key: string): Promise<string | null> {
   try {

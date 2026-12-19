@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 分销中心 4 页 + SaaS 租户详情/备份 2 页（全部原生）。 */
+import { apiJson } from './admin-api-json.js'
 import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
@@ -15,7 +16,6 @@ import {
   adminPauseTenant,
   adminResumeTenant,
   adminRestoreTenant,
-  fetchApi,
 } from '@ihui/api-client'
 import { EmptyState, ErrorState, SearchInput } from '@ihui/rn-app'
 import { fmtYuan } from '../utils/format-yuan'
@@ -37,12 +37,6 @@ import {
 } from './admin-extra-ui'
 
 type Row = Record<string, unknown>
-
-async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetchApi<T>(path, init)
-  if (!res.success) throw new Error(res.error || '请求失败')
-  return res.data as T
-}
 
 function rowsBox(data: unknown): { list: Row[]; total: number } {
   const box = data as { list?: unknown; items?: unknown; total?: unknown } | null

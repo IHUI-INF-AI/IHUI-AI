@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm'
 import {
   paperTradingAccounts,
@@ -14,48 +18,50 @@ import {
   PAPER_BASE_PRICE_CENTS,
   PAPER_FEE_BPS,
   PAPER_INITIAL_CAPITAL_CENTS,
-  PAPER_LONG_MA,
   PAPER_MAX_QTY_SATS,
   PAPER_MIN_HISTORY,
   PAPER_POSITION_RATIO,
   PAPER_PRICE_SOURCE,
-  PAPER_SHORT_MA,
-  PAPER_STOP_LOSS_PCT,
-  PAPER_TAKE_PROFIT_PCT,
-  PAPER_TRAILING_STOP_PCT,
-  PAPER_TREND_THRESHOLD,
+  PAPER_TIMEFRAME_MS,
   buildFallbackPaperCandles,
   decidePaperTrade,
   nextSimulatedPriceCents,
   paperEquityCents,
   replayPaperStrategy,
+  type PaperCandle,
   type PaperPriceSource,
   type PaperReplayOrder,
   type PaperReplayResult,
   type PaperReplayRun,
   type PaperSignal,
 } from './paper-trading-strategy.js'
+import {
+  buildPaperAnalytics,
+  buildRunsAsFallbackCandles,
+  type PaperAnalytics,
+} from './paper-trading-analytics.js'
 
 export {
   PAPER_BASE_PRICE_CENTS,
   PAPER_FEE_BPS,
   PAPER_INITIAL_CAPITAL_CENTS,
-  PAPER_LONG_MA,
   PAPER_MAX_QTY_SATS,
   PAPER_MIN_HISTORY,
   PAPER_POSITION_RATIO,
   PAPER_PRICE_SOURCE,
-  PAPER_SHORT_MA,
-  PAPER_STOP_LOSS_PCT,
-  PAPER_TAKE_PROFIT_PCT,
-  PAPER_TRAILING_STOP_PCT,
-  PAPER_TREND_THRESHOLD,
+  PAPER_TIMEFRAME_MS,
   buildFallbackPaperCandles,
   decidePaperTrade,
   nextSimulatedPriceCents,
   paperEquityCents,
   replayPaperStrategy,
 } from './paper-trading-strategy.js'
+export type {
+  PaperAnalytics,
+  PaperBenchmarkResult,
+  PaperEquityPoint,
+  PaperPerformanceMetrics,
+} from './paper-trading-analytics.js'
 export type {
   PaperDecision,
   PaperPriceSource,
@@ -256,28 +262,44 @@ export async function getPaperAccountState(userId: string) {
       account: null,
       orders: [] as PaperTradingOrder[],
       runs: [] as PaperTradingRun[],
+      analytics: null as PaperAnalytics | null,
     }
   }
-  const [orders, runs] = await Promise.all([
+  const [ordersDesc, runsDesc, snapshot] = await Promise.all([
     db
       .select()
       .from(paperTradingOrders)
       .where(eq(paperTradingOrders.userId, userId))
       .orderBy(desc(paperTradingOrders.createdAt))
-      .limit(40),
+      .limit(300),
     db
       .select()
       .from(paperTradingRuns)
       .where(eq(paperTradingRuns.userId, userId))
       .orderBy(desc(paperTradingRuns.createdAt))
-      .limit(80),
+      .limit(1800),
+    fetchPaperMarketSnapshot(),
   ])
-  const source = normalizePriceSource(runs[0]?.priceSource)
+  const source = normalizePriceSource(runsDesc[0]?.priceSource)
+  const runsAsc = [...runsDesc].reverse()
+  const candles =
+    snapshot && snapshot.candles.length >= 2
+      ? snapshot.candles
+      : buildRunsAsFallbackCandles(runsAsc)
+  const analytics = buildPaperAnalytics({
+    initialCapitalCents: account.initialCapitalCents,
+    feeCents: account.feeCents,
+    orders: ordersDesc,
+    runs: runsAsc,
+    candles,
+    priceSource: source,
+  })
   return {
     opened: true,
     account: publicPaperAccount(account, undefined, source),
-    orders,
-    runs,
+    orders: ordersDesc.slice(0, 120),
+    runs: runsDesc.slice(0, 80),
+    analytics,
   }
 }
 
@@ -355,24 +377,42 @@ export async function runPaperTradingCycle(
     }
     const tickIndex = account.runCount + 1
     let priceCents: number
-    let history: number[]
+    let decisionCandles: PaperCandle[]
     let priceSource: PaperPriceSource
     if (snapshot && snapshot.candles.length >= PAPER_MIN_HISTORY) {
       priceSource = snapshot.source
       priceCents = Math.round(snapshot.priceCents)
-      history = snapshot.candles.slice(-60).map((c) => Math.round(c.closeCents))
+      decisionCandles = snapshot.candles
     } else {
       priceSource = 'simulated'
       const previousPrice =
         account.lastPriceCents > 0 ? account.lastPriceCents : PAPER_BASE_PRICE_CENTS
       priceCents = nextSimulatedPriceCents(previousPrice, tickIndex, userId)
-      history = [...(account.priceHistory ?? []), priceCents].slice(-60)
+      const prior = (account.priceHistory ?? []).filter((value) => value > 0).slice(-59)
+      const closes = [...prior, priceCents]
+      decisionCandles = closes.map((closeCents, index) => ({
+        time: now.getTime() - (closes.length - 1 - index) * PAPER_TIMEFRAME_MS,
+        openCents: closeCents,
+        highCents: closeCents,
+        lowCents: closeCents,
+        closeCents,
+        volume: 0,
+      }))
     }
+    const history = decisionCandles.slice(-60).map((c) => Math.round(c.closeCents))
 
     const peakPriceCents =
-      account.positionQtySats > 0 ? Math.max(account.avgCostCents, ...history.slice(-30)) : 0
+      account.positionQtySats > 0
+        ? Math.max(
+            account.avgCostCents,
+            ...decisionCandles
+              .slice(-60)
+              .map((c) => Math.max(c.highCents ?? c.closeCents, c.closeCents)),
+            priceCents,
+          )
+        : 0
     const decision = decidePaperTrade({
-      history,
+      candles: decisionCandles,
       priceCents,
       cashCents: account.cashCents,
       positionQtySats: account.positionQtySats,
@@ -535,3 +575,4 @@ export async function countPaperAccounts(): Promise<number> {
   const [row] = await db.select({ total: sql<number>`count(*)::int` }).from(paperTradingAccounts)
   return Number(row?.total ?? 0)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -13,6 +13,7 @@
  *
  * 真实申报以人社/医保/税务核定为准；本模块不联网、不代报、不代缴。
  */
+import { toFiniteNumberOrNull as toNumber } from '@ihui/shared/utils/number-guard'
 import { centsToYuanString as money } from '@ihui/shared/utils/number-format'
 import { and, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
 
@@ -181,13 +182,6 @@ export function monthBounds(period: string): { start: string; end: string } {
   const end = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
   return { start: `${period}-01`, end }
 }
-
-function toNumber(value: string | null | undefined): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const n = Number(value)
-  return Number.isFinite(n) ? n : null
-}
-
 
 function rateCents(baseYuan: number, rate: number): number {
   return Math.round(baseYuan * 100 * rate)

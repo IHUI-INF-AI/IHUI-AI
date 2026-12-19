@@ -3,10 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 教务相关 9 个后台页的原生实现（答题卡 / 在线考试 / 编程题 / 班级成员 / 章节 / 付费配置 / 题库 / 学生与教师详情）。 */
+import { apiJson } from './admin-api-json.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import {
-  fetchApi,
   getExamById,
   getExamPaper,
   getExams,
@@ -36,12 +36,6 @@ import {
 } from './admin-extra-ui'
 
 type Row = Record<string, unknown>
-
-async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetchApi<T>(path, init)
-  if (!res.success) throw new Error(res.error || '请求失败')
-  return res.data as T
-}
 
 function taskBox(data: unknown): Row[] {
   if (Array.isArray(data)) return data as Row[]

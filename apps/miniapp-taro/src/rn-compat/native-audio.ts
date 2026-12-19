@@ -31,15 +31,11 @@
  *   · RecorderManager 在微信侧是**单例**:事件只接一次并派发给"当前持有录音权的那一枚",
  *     两枚 recorder 同时 record 时后起的显式告警并接管,不静默串音。
  */
+import { createWarnOnce } from './warn-once.js'
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import Taro from '@tarojs/taro'
 
-const warned = new Set<string>()
-function warnOnce(id: string, message: string): void {
-  if (warned.has(id)) return
-  warned.add(id)
-  console.warn(`[rn-compat] ${message}`)
-}
+const warnOnce = createWarnOnce()
 
 /** 与 RN 侧同名同位的预设档(本端真实采样参数见 START_OPTIONS,preset 只按"调用方选了哪档"保留) */
 export const RecordingPresets = {

@@ -16,15 +16,11 @@
  *     ⇒ 不绘制,渲染空容器并告警一次。要真对齐,出路是把源头的插画改成端内 lucide SVG 素材通道,
  *     不是在这里假装有。
  */
+import { createWarnOnce } from './warn-once.js'
 import { Image, View } from '@tarojs/components'
 import type { JSX, ReactNode } from 'react'
 
-const warned = new Set<string>()
-function warnOnce(id: string, message: string): void {
-  if (warned.has(id)) return
-  warned.add(id)
-  console.warn(`[rn-compat] ${message}`)
-}
+const warnOnce = createWarnOnce()
 
 type BoxProps = { style?: unknown; children?: ReactNode; [k: string]: unknown }
 

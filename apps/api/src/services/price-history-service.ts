@@ -29,6 +29,7 @@
  * - marginRate > 0.50 (> 50%) → 建议降价(-0.10 倍率,抢占市场)
  * - 否则 → 维持当前倍率
  */
+import { toFiniteNumberOrNull as parseNullableNumber } from '@ihui/shared/utils/number-guard'
 import { eq, and, gte, lte, asc, desc, sql, isNull, or } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import {
@@ -120,11 +121,6 @@ function parseMultiplier(value: unknown): number {
 }
 
 /** 解析 numeric/null 聚合值;缺失或非数字返回 null(与 0 区分)。 */
-function parseNullableNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const n = Number(value)
-  return Number.isFinite(n) ? n : null
-}
 
 /**
  * 查指定模型的当前倍率(取 model_price_history 中最新一条的 relay_multiplier)。
