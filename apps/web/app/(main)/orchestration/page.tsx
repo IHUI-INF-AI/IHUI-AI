@@ -26,6 +26,7 @@ import {
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
 import { fetchAiServiceJson } from '@/lib/api'
+import { formatPercent } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
@@ -145,10 +146,6 @@ function formatTime(ts?: string): string {
   const d = new Date(ts)
   if (Number.isNaN(d.getTime())) return ts
   return d.toLocaleString()
-}
-
-function formatPercent(value: number): string {
-  return `${(value * 100).toFixed(1)}%`
 }
 
 export default function OrchestrationPage() {

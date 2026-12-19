@@ -29,13 +29,7 @@ export function normList(d: unknown): EduSetting[] {
   return Array.isArray(d) ? (d as EduSetting[]) : ((d as { list?: EduSetting[] })?.list ?? [])
 }
 
-export function parseJson(s: string): Record<string, unknown> {
-  try {
-    return JSON.parse(s || '{}')
-  } catch {
-    return {}
-  }
-}
+export { parseJsonRecord as parseJson } from '@/lib/parse-json'
 
 export function eduSettingToForm(c: EduSetting): EduSettingForm {
   return {

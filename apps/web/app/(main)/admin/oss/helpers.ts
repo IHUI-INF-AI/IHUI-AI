@@ -29,13 +29,7 @@ export function normList(d: unknown): OssDriver[] {
   return Array.isArray(d) ? (d as OssDriver[]) : ((d as { list?: OssDriver[] })?.list ?? [])
 }
 
-export function parseJson(s: string): Record<string, unknown> {
-  try {
-    return JSON.parse(s || '{}')
-  } catch {
-    return {}
-  }
-}
+export { parseJsonRecord as parseJson } from '@/lib/parse-json'
 
 export function ossDriverToForm(c: OssDriver): OssForm {
   return {

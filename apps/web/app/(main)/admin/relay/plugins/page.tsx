@@ -47,10 +47,6 @@ const BADGE: Record<string, string> = {
   disabled: 'bg-muted text-muted-foreground',
 }
 
-function Badge({ status }: { status: string }) {
-  return <ToneBadge status={status} tone={BADGE} />
-}
-
 export default function RelayPluginsPage() {
   const qc = useQueryClient()
   const [msg, setMsg] = React.useState('')
@@ -190,7 +186,7 @@ export default function RelayPluginsPage() {
             <div key={p.id} className="rounded-lg bg-card p-3 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-body font-medium">{p.name}</p>
-                <Badge status={p.status} />
+                <ToneBadge status={p.status} tone={BADGE} />
                 <span className="rounded-md bg-muted px-2 py-0.5 text-label">
                   {TYPE_LABEL[p.pluginType] ?? p.pluginType}
                 </span>

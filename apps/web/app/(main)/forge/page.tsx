@@ -32,6 +32,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback/Alert'
 import { fetchAiServiceJson } from '@/lib/api'
+import { formatPercent } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
@@ -209,10 +210,6 @@ function formatDuration(ms: number): string {
   if (!ms) return '-'
   if (ms < 1000) return `${Math.round(ms)}ms`
   return `${(ms / 1000).toFixed(1)}s`
-}
-
-function formatPercent(value: number): string {
-  return `${(value * 100).toFixed(1)}%`
 }
 
 export default function ForgePage() {
