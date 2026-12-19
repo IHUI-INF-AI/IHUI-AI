@@ -6,8 +6,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
+import httpx
 from PIL import Image, ImageDraw
 
 from app.services.news_ingestor import (
@@ -16,6 +18,7 @@ from app.services.news_ingestor import (
     _wrap_text,
     build_content_html,
     classify_category,
+    ensure_default_covers,
     extract_og_image_from_html,
     extract_original_url,
     extract_source_name,
@@ -23,6 +26,7 @@ from app.services.news_ingestor import (
     generate_branded_cover,
     is_fetchable_url,
     normalize_title,
+    resolve_cover_for_item,
 )
 
 
@@ -103,6 +107,90 @@ def test_wrap_text_keeps_english_words_whole():
     assert "Google" in joined
     assert all("G" != line[-1:] for line in lines)
     assert all(draw.textlength(line, font=font) <= 820 for line in lines)
+
+
+def test_ensure_default_covers_creates_shared_category_set(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("NEWS_COVER_DIR", str(tmp_path))
+    covers = ensure_default_covers()
+    categories = [key for key in covers if key != "__fallback__"]
+    assert len(categories) == 12
+    files = sorted(tmp_path.glob("*.jpg"))
+    assert len(files) == 13
+    assert all(path.name.startswith("default-") for path in files)
+    assert all(path.stat().st_size > 3000 for path in files)
+    before = {path.name: path.stat().st_mtime_ns for path in files}
+    assert ensure_default_covers() == covers
+    after = {path.name: path.stat().st_mtime_ns for path in tmp_path.glob("*.jpg")}
+    assert after == before
+
+
+def test_resolve_cover_uses_remote_image_url_without_local_download(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("NEWS_COVER_DIR", str(tmp_path))
+    page_url = "https://news.example.com/a/b"
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == page_url:
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/html; charset=utf-8"},
+                text='<meta property="og:image" content="/images/cover.jpg">',
+            )
+        if str(request.url) == "https://news.example.com/images/cover.jpg":
+            assert "fast.aizhs.top" in request.headers.get("referer", "")
+            return httpx.Response(200, headers={"content-type": "image/jpeg", "content-length": "12345"})
+        return httpx.Response(404)
+
+    async def run() -> str | None:
+        transport = httpx.MockTransport(handler)
+        async with httpx.AsyncClient(transport=transport, follow_redirects=True) as client:
+            return await resolve_cover_for_item(
+                client,
+                category="AI 模型发布",
+                original_url=page_url,
+            )
+
+    url = asyncio.run(run())
+    assert url == "https://news.example.com/images/cover.jpg"
+    assert list(tmp_path.glob("*.jpg")) == []
+
+
+def test_resolve_cover_falls_back_to_category_default_when_blocked_or_missing(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("NEWS_COVER_DIR", str(tmp_path))
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == "https://news.example.com/blocked":
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/html"},
+                text='<meta property="og:image" content="https://cdn.example.com/hotlink.jpg">',
+            )
+        if str(request.url) == "https://cdn.example.com/hotlink.jpg":
+            return httpx.Response(403, headers={"content-type": "text/html"})
+        if str(request.url) == "https://news.example.com/noimg":
+            return httpx.Response(200, headers={"content-type": "text/html"}, text="<html><body>no image</body></html>")
+        return httpx.Response(404)
+
+    async def run() -> tuple[str | None, str | None]:
+        transport = httpx.MockTransport(handler)
+        async with httpx.AsyncClient(transport=transport, follow_redirects=True) as client:
+            blocked = await resolve_cover_for_item(
+                client,
+                category="AI 安全与治理",
+                original_url="https://news.example.com/blocked",
+            )
+            missing = await resolve_cover_for_item(
+                client,
+                category="AI 学术前沿",
+                original_url="https://news.example.com/noimg",
+            )
+            return blocked, missing
+
+    blocked_url, missing_url = asyncio.run(run())
+    assert blocked_url and blocked_url.startswith("/uploads/news-covers/default-")
+    assert missing_url and missing_url.startswith("/uploads/news-covers/default-")
+    assert blocked_url != missing_url
+    assert (tmp_path / blocked_url.rsplit("/", 1)[-1]).exists()
+    assert (tmp_path / missing_url.rsplit("/", 1)[-1]).exists()
 
 
 def test_generate_branded_cover_writes_jpeg(tmp_path: Path, monkeypatch):

@@ -6,7 +6,6 @@
 
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, ChevronRight, Loader2, Eye, Bookmark, Heart, MessageSquare, Newspaper } from 'lucide-react'
@@ -19,6 +18,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { Breadcrumb } from '@/components/layout'
 import { HotNews } from '@/components/operation/HotNews'
 import { NewsInteraction } from '@/components/news/NewsInteraction'
+import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { NewsComments } from '@/components/news/NewsComments'
 import { formatDateOnly } from '@/lib/date-utils'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
@@ -159,7 +159,7 @@ export default function NewsDetailPage() {
 
               {article.coverImage && (
                 <div className="my-4 overflow-hidden rounded-lg">
-                  <Image
+                  <NewsCoverImage
                     src={article.coverImage}
                     alt={article.title}
                     width={1200}

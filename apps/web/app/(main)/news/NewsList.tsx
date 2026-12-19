@@ -5,10 +5,10 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Eye, Pin, FileText } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
+import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { fmtDate, PAGE_SIZE } from './helpers'
 import type { NewsArticle } from './types'
 import { ListPager, Empty } from '@/components/common'
@@ -74,7 +74,7 @@ export function NewsList({
                 <CardContent className="flex gap-4 p-4 min-[640px]:p-4">
                   {item.coverImage ? (
                     <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-muted @[520px]:h-[88px] @[520px]:w-[132px]">
-                      <Image
+                      <NewsCoverImage
                         fill
                         src={item.coverImage}
                         alt={item.title}
