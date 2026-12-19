@@ -9,6 +9,7 @@ import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
+import { getRelativeTimeParts } from '@/lib/format'
 
 // ────────────────────────────────────────────────────────────────────────────
 // 类型定义(API 返回结构,字段防御性可选)
@@ -166,14 +167,11 @@ export const TELEMETRY_STATUS_KEY: Record<HealthStatus, string> = {
 
 export function relativeTime(ts?: string | number): string {
   if (!ts) return '-'
-  const d = new Date(ts)
-  if (Number.isNaN(d.getTime())) return '-'
-  const diff = Date.now() - d.getTime()
-  if (diff < 0) return '刚刚'
-  if (diff < 60_000) return `${Math.max(1, Math.floor(diff / 1000))}秒前`
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}分钟前`
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}小时前`
-  return `${Math.floor(diff / 86_400_000)}天前`
+  const parts = getRelativeTimeParts(ts, { justNowMs: 0 })
+  if (!parts) return '-'
+  if (parts.justNow) return '刚刚'
+  const suffixByUnit = { second: '秒前', minute: '分钟前', hour: '小时前', day: '天前' } as const
+  return `${parts.value}${suffixByUnit[parts.unit]}`
 }
 
 export function num(v: unknown): number {

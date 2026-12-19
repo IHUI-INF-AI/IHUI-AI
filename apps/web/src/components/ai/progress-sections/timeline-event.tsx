@@ -11,6 +11,7 @@ import { ChevronRight, Loader2, AlertCircle, FileText, RotateCcw } from 'lucide-
 import { useTranslations } from 'next-intl'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'
+import { getRelativeTimeParts } from '@/lib/format'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
 import {
   stepDecisionLabel,
@@ -320,19 +321,15 @@ function hasAnyEvidence(e: EvidenceMeta | null): boolean {
 }
 
 function formatRelativeTime(timestamp: string, now: number | null): string {
-  const ms = Date.parse(timestamp)
-  if (Number.isNaN(ms)) return ''
   // Phase 24(2026-07-29):SSR 安全 — 传入 now=null(SSR)时返回空字符串,
   // 避免 Date.now() 在 SSR/CSR 之间时间不同导致 React Hydration 错误。
   // 调用方在 useEffect 内 setNow(Date.now()) 后,会触发重渲染并填入相对时间。
   if (now === null) return ''
-  const diff = now - ms
-  if (diff < 0) return '刚刚'
-  if (diff < 10_000) return '刚刚'
-  if (diff < 60_000) return `${Math.floor(diff / 1000)}s 前`
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m 前`
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h 前`
-  return `${Math.floor(diff / 86_400_000)}d 前`
+  const parts = getRelativeTimeParts(timestamp, { now })
+  if (!parts) return ''
+  if (parts.justNow) return '刚刚'
+  const suffixByUnit = { second: 's', minute: 'm', hour: 'h', day: 'd' } as const
+  return `${parts.value}${suffixByUnit[parts.unit]} 前`
 }
 
 /**

@@ -33,6 +33,7 @@ import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspa
 // 读侧归一(G-164):localStorage 与调用方可能送不同拼写(kebab / camel / 别名),
 // 统计与徽章判定都必须先归一,否则错得很安静。
 import { permissionModeWire } from '@ihui/types/permission-mode'
+import { getRelativeTimeParts } from './format'
 
 /** localStorage 键,与 full-access-acknowledged 同前缀保持一致 */
 export const PERMISSION_HISTORY_KEY = 'ihui:permission-mode-history'
@@ -236,21 +237,18 @@ export function formatDuration(ms: number): string {
  * 时间梯度:< 1min → "刚刚" / < 1h → "X 分钟前" / < 24h → "X 小时前" / < 30d → "X 天前" / 否则具体日期
  */
 export function formatRelativeTime(timestamp: number, now: number = Date.now()): string {
-  const diff = now - timestamp
-  if (diff < 0) return '刚刚'
-  const sec = Math.floor(diff / 1000)
-  if (sec < 60) return '刚刚'
-  const min = Math.floor(sec / 60)
-  if (min < 60) return `${min}分钟前`
-  const hour = Math.floor(min / 60)
-  if (hour < 24) return `${hour}小时前`
-  const day = Math.floor(hour / 24)
-  if (day < 30) return `${day}天前`
+  const parts = getRelativeTimeParts(timestamp, { now, justNowMs: 60_000 })
+  if (!parts) return '-'
+  if (parts.justNow) return '刚刚'
   // 超过 30 天显示具体日期
-  const d = new Date(timestamp)
-  const y = d.getFullYear()
-  const m = d.getMonth() + 1
-  const dd = d.getDate()
-  return `${y}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}`
+  if (parts.unit === 'day' && parts.value >= 30) {
+    const d = new Date(timestamp)
+    const y = d.getFullYear()
+    const m = d.getMonth() + 1
+    const dd = d.getDate()
+    return `${y}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}`
+  }
+  const suffixByUnit = { second: '秒前', minute: '分钟前', hour: '小时前', day: '天前' } as const
+  return `${parts.value}${suffixByUnit[parts.unit]}`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
