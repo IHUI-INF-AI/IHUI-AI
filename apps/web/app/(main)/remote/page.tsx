@@ -48,6 +48,8 @@ import { useRemoteGestures } from './use-remote-gestures'
 import { useRemoteMiniWindow } from './use-remote-mini-window'
 import { useRemoteControlHandler } from './use-remote-control-handler'
 import { useRemoteHostDevices } from './use-remote-host-devices'
+import { useRemoteConnection } from './use-remote-connection'
+import { useRemoteGamepad } from './use-remote-gamepad'
 import { RemoteSessionPanel, type SessionMenu } from './components/remote-session-panel'
 import { RemoteTerminalPanel } from './components/remote-terminal-panel'
 import { RemoteFloatingPanel } from './components/remote-floating-panel'
@@ -833,150 +835,29 @@ export default function RemotePage() {
     setTransfer,
   })
 
-  const onMessage = React.useCallback(
-    (ev: MessageEvent) => {
-      if (typeof ev.data === 'string') {
-        try {
-          handleControl(JSON.parse(ev.data) as Record<string, unknown>)
-        } catch {
-          // 非 JSON 控制消息直接忽略
-        }
-        return
-      }
-      const buffer = ev.data as ArrayBuffer
-      // P2P 在线时帧只认 DataChannel（WS 上的兜底帧丢掉，避免双解码）
-      if (linkRef.current === 'p2p') return
-      handleVideoBinary(buffer)
-    },
-    [handleControl, handleVideoBinary],
-  )
-
-  // 控制端通用开流：拿到 URL 就建 WS（票据连与连接码连共用同一套收发）
-  const openViewer = React.useCallback(
-    (url: string, failHint: string) => {
-      // 新连接建立：解除手动标记，允许断线自愈接管
-      manualCloseRef.current = false
-      const ws = new WebSocket(url)
-      ws.binaryType = 'arraybuffer'
-      wsRef.current = ws
-      ws.onopen = () => {
-        setPhase('waiting')
-        startSentAt.current = 0
-        // 等待画面从这里重新计时：断线巡检别把「刚连上还没出帧」当成等太久
-        lastFrameAtRef.current = Date.now()
-        sendStart()
-        // 连上就问显示器列表，并每 2 秒 ping 一次算往返延迟
-        ws.send(JSON.stringify({ type: 'monitors_get' }))
-        if (pingTimerRef.current) window.clearInterval(pingTimerRef.current)
-        pingTimerRef.current = window.setInterval(() => {
-          const cur = wsRef.current
-          if (cur && cur.readyState === WebSocket.OPEN) {
-            cur.send(JSON.stringify({ type: 'ping', t: performance.now() }))
-          }
-        }, 2000)
-        setLatency(null)
-      }
-      ws.onmessage = onMessage
-      ws.onerror = () => {
-        setMessage(failHint)
-      }
-      ws.onclose = (e) => {
-        if (phaseRef.current === 'idle') return
-        // P2P 已接管时中继断开不算故障：视频/输入都走 DataChannel，中继只
-        // 剩延迟统计。别把正常画面报成「连接已关闭」（2026-12-09 真机实报：
-        // 画面在播、UI 却挂着连接异常）。
-        if (linkRef.current === 'p2p') return
-        // 手动断开（点「断开」）不重连；票据模式断线自动重连 —— Cloudflare 会偶发
-        // 502/断流，让用户对着「连接异常」手动点重连本身就不合理。
-        if (manualCloseRef.current) return
-        if (connectModeRef.current === 'ticket' && !reconnectTimerRef.current) {
-          setPhase('waiting')
-          setMessage(tr('reconnectInProgress'))
-          reconnectTimerRef.current = window.setTimeout(() => {
-            reconnectTimerRef.current = 0
-            void connectRef.current()
-          }, 1500)
-          return
-        }
-        setPhase('error')
-        setMessage((prev) => prev || tr('connectionClosed', { code: e.code }))
-      }
-    },
-    [onMessage, sendStart],
-  )
-
-  const connect = React.useCallback(
-    async (targetDeviceId?: string) => {
-      connectModeRef.current = 'ticket'
-      if (targetDeviceId) targetDeviceIdRef.current = targetDeviceId
-      teardown()
-      // teardown 会把「手动断开」标记置位（用于压住旧 socket 的 onclose），
-      // 这次是自动/主动重连，取票据失败时也要让下方巡检能继续接手重试。
-      manualCloseRef.current = false
-      setPhase('connecting')
-      setMessage('')
-      try {
-        const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
-          method: 'POST',
-        })
-        // 未登录/票据被拒时后端可能回 `{code:0,data:null}`：必须判空再取，
-        // 否则这里抛 `Cannot read properties of null`，界面只剩一句看不懂的英文报错。
-        const ticket = res.success ? res.data?.wsToken : undefined
-        if (!ticket) {
-          throw new Error(
-            res.success ? tr('ticketNeedsLogin') : res.error || tr('ticketFailed'),
-          )
-        }
-        const pick = targetDeviceId ? `&deviceId=${encodeURIComponent(targetDeviceId)}` : ''
-        openViewer(
-          `${wsBaseUrl()}/ws/remote?role=viewer&token=${encodeURIComponent(ticket)}${pick}`,
-          tr('connectionErrorHint'),
-        )
-      } catch (e) {
-        setPhase('error')
-        setMessage(friendlyError(e) || tr('connectFailed'))
-      }
-    },
-    [openViewer, teardown],
-  )
-
-  React.useEffect(() => {
-    connectRef.current = connect
-  }, [connect])
-
-  // 免密协助：不登录也能连 —— 用对方屏幕上那组 8 位连接码换通道
-  const connectWithCode = React.useCallback(
-    (raw: string) => {
-      connectModeRef.current = 'pair'
-      const code = raw.trim().toUpperCase()
-      if (!/^[A-Z0-9]{6,10}$/.test(code)) {
-        setPhase('error')
-        setMessage(tr('pairFormatInvalid'))
-        return
-      }
-      teardown()
-      setPhase('connecting')
-      setMessage('')
-      openViewer(
-        `${wsBaseUrl()}/ws/remote?role=viewer&pair=${encodeURIComponent(code)}`,
-        tr('pairInvalidExpired'),
-      )
-    },
-    [openViewer, teardown],
-  )
-
-  const disconnect = React.useCallback(() => {
-    const ws = wsRef.current
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: 'stop' }))
-    }
-    targetDeviceIdRef.current = ''
-    retryCountRef.current = 0
-    teardown()
-    setPhase('idle')
-    setMessage('')
-    setCssRotate(false)
-  }, [teardown])
+  const { connect, connectWithCode, disconnect } = useRemoteConnection({
+    connectModeRef,
+    connectRef,
+    lastFrameAtRef,
+    linkRef,
+    manualCloseRef,
+    phaseRef,
+    pingTimerRef,
+    reconnectTimerRef,
+    retryCountRef,
+    startSentAt,
+    targetDeviceIdRef,
+    wsRef,
+    handleControl,
+    handleVideoBinary,
+    sendStart,
+    teardown,
+    tr,
+    setCssRotate,
+    setLatency,
+    setMessage,
+    setPhase,
+  })
 
   const sendInput = React.useCallback((event: unknown) => {
     // P2P 通了输入走 UDP 直连（延迟从几百毫秒降到几十毫秒），断了自动回落中继
@@ -1056,74 +937,7 @@ export default function RemotePage() {
   }, [miniOn])
 
   // 手柄映射：左摇杆控光标，A/B/X 对应左/右/中键，LB/RB 滚轮，Start 退格，十字键方向键
-  React.useEffect(() => {
-    if (!padOn) return
-    let raf = 0
-    const prev: boolean[] = []
-    const cur = { x: 0.5, y: 0.5 }
-    const DEAD = 0.18
-    const tick = () => {
-      const all =
-        typeof navigator.getGamepads === 'function' ? Array.from(navigator.getGamepads()) : []
-      const gp = all.find((p): p is Gamepad => !!p && p.connected)
-      if (!gp) {
-        setPadInfo(tr('gamepadMissing'))
-      } else {
-        setPadInfo(tr('gamepadConnectedId', { id: gp.id.slice(0, 28) }))
-        const ax = gp.axes[0] ?? 0
-        const ay = gp.axes[1] ?? 0
-        const nx = Math.abs(ax) > DEAD ? ax : 0
-        const ny = Math.abs(ay) > DEAD ? ay : 0
-        if (nx !== 0 || ny !== 0) {
-          cur.x = Math.min(1, Math.max(0, cur.x + nx * 0.014))
-          cur.y = Math.min(1, Math.max(0, cur.y + ny * 0.014))
-          sendInput({ type: 'mouse_move', x: cur.x, y: cur.y })
-        }
-        const edge = (i: number, pressed: boolean) => {
-          // 首次采样把"当前状态"当作基线：没按下的键不该在开启瞬间补发一次 down=false
-          const before = prev[i] ?? false
-          prev[i] = pressed
-          return before !== pressed
-        }
-        const btn = (i: number) => gp.buttons[i] ?? null
-        const b0 = btn(0)
-        if (b0 && edge(0, b0.pressed))
-          sendInput({ type: 'mouse_button', button: 'left', down: b0.pressed })
-        const b1 = btn(1)
-        if (b1 && edge(1, b1.pressed))
-          sendInput({ type: 'mouse_button', button: 'right', down: b1.pressed })
-        const b2 = btn(2)
-        if (b2 && edge(2, b2.pressed))
-          sendInput({ type: 'mouse_button', button: 'middle', down: b2.pressed })
-        const b4 = btn(4)
-        if (b4 && edge(4, b4.pressed))
-          sendInput({ type: 'mouse_wheel', delta: b4.pressed ? 1 : -1 })
-        const b5 = btn(5)
-        if (b5 && edge(5, b5.pressed))
-          sendInput({ type: 'mouse_wheel', delta: b5.pressed ? -1 : 1 })
-        const b9 = btn(9)
-        if (b9 && edge(9, b9.pressed)) sendInput({ type: 'key', code: 'Escape', down: b9.pressed })
-        const dpad: Array<[number, string]> = [
-          [12, 'ArrowUp'],
-          [13, 'ArrowDown'],
-          [14, 'ArrowLeft'],
-          [15, 'ArrowRight'],
-        ]
-        for (const [i, code] of dpad) {
-          const b = btn(i)
-          if (b && edge(i, b.pressed)) sendInput({ type: 'key', code, down: b.pressed })
-        }
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    const onConn = () => setPadInfo(tr('gamepadConnectedReady'))
-    window.addEventListener('gamepadconnected', onConn)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('gamepadconnected', onConn)
-    }
-  }, [padOn, sendInput])
+  useRemoteGamepad({ padOn, sendInput, tr, setPadInfo })
 
   const toggleAudio = React.useCallback(() => {
     const next = !audioOn
