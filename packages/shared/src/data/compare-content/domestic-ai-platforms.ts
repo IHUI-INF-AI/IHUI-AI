@@ -67,7 +67,7 @@ export const domesticAiPlatformsCompetitors: Partial<
         dimension: '团队协作',
         ihui: '完整 RBAC + 审计 + SSO',
         competitor: '个人账号',
-        ihuiDetail: '多租户 + 积分共享 + 审计日志',
+        ihuiDetail: '多租户 + 智汇值共享 + 审计日志',
         competitorDetail: '无企业协作功能',
       },
       {
@@ -148,7 +148,7 @@ export const domesticAiPlatformsCompetitors: Partial<
         ihui: '个人免费 + Pro ¥49/月',
         competitor: '按 token 计费',
         ihuiDetail: '开源自托管零费用',
-        competitorDetail: '云版按量,无统一积分',
+        competitorDetail: '云版按量,无统一智汇值',
       },
     ],
   },

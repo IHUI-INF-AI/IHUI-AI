@@ -263,7 +263,7 @@ export const FUNCTION_CATALOG: readonly FunctionCatalogItem[] = [
     route: 'VipCredits',
     labelKey: 'functionCatalog.vipCredits',
     group: 'trade',
-    keywords: '积分 credits',
+    keywords: '智汇值 credits',
   },
   {
     route: 'VipRefund',

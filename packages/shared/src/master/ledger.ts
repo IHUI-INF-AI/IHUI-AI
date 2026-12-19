@@ -239,7 +239,7 @@ export function buildMasterLedger(input: {
 
 /** 递话给总管：要它用账本真数字算账，再给能当场动手的增收动作，不许编。 */
 export const LEDGER_PROMPT =
-  '把经营账本读一遍：用 run_summary 和每只智能体的战绩数字，说清近 7 天派了多少活、成功率多少、花了多少积分和 Token，谁产出最高、谁在拖后腿；再给最多三条能当场执行的下一步（该加谁、该停谁、该把什么排成定时任务）。取不到就直说取不到，不要编。'
+  '把经营账本读一遍：用 run_summary 和每只智能体的战绩数字，说清近 7 天派了多少活、成功率多少、花了多少智汇值和 Token，谁产出最高、谁在拖后腿；再给最多三条能当场执行的下一步（该加谁、该停谁、该把什么排成定时任务）。取不到就直说取不到，不要编。'
 
 /** 唤醒话术里一次最多点出 12 个空闲员工，再多就把总管的话顶满、也不方便人核对。 */
 export const IDLE_WAKE_LIMIT = 12
@@ -296,7 +296,7 @@ export function employeeText(emp: LedgerEmployee): string {
   if (emp.runs7d <= 0) {
     return emp.runsTotal > 0 ? `近 7 天没派过活（累计 ${emp.runsTotal} 次）` : '还没派过活'
   }
-  return `派 ${emp.runs7d} 次 · 成功率 ${percentText(emp.successRate)} · 消耗 ${costText(emp.costPoints7d)} 积分`
+  return `派 ${emp.runs7d} 次 · 成功率 ${percentText(emp.successRate)} · 消耗 ${costText(emp.costPoints7d)} 智汇值`
 }
 
 /** 员工账本最多列 20 行，再多滚屏也没人看，其余用一行尾注交代。 */

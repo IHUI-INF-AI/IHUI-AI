@@ -108,7 +108,7 @@ export const RICH_USE_CASES: Record<string, RichUseCaseConfig> = {
       { name: 'CLI 命令行', purpose: '批量设计资产处理与导出' },
     ],
     ctaTitle: '开始搭建你的 AI 设计协作助手',
-    ctaDescription: '注册即得 1000 积分,从设计协作场景模板一键 fork,30 分钟体验草图转代码。',
+    ctaDescription: '注册后每天可领免费智汇值,从设计协作场景模板一键 fork,30 分钟体验草图转代码。',
     contacts: [
       { iconName: 'MessageSquare', label: '设计咨询 8801' },
       { iconName: 'GraduationCap', label: '设计学院 8805' },
@@ -193,7 +193,7 @@ export const RICH_USE_CASES: Record<string, RichUseCaseConfig> = {
       { name: 'CLI 命令行', purpose: '批量内容生成与发布流水线自动化' },
     ],
     ctaTitle: '开始搭建你的 AI 营销内容助手',
-    ctaDescription: '注册即得 1000 积分,从营销内容场景模板一键 fork,30 分钟体验多平台一键产出。',
+    ctaDescription: '注册后每天可领免费智汇值,从营销内容场景模板一键 fork,30 分钟体验多平台一键产出。',
     contacts: [
       { iconName: 'MessageSquare', label: '商务咨询 8804' },
       { iconName: 'GraduationCap', label: '营销学院 8805' },
