@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { BrandHero, ErrorState, ErrorToast, getTokens, PageShell, TextField } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -90,9 +90,13 @@ export function VipCreditsScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
-          <Button variant="ghost" size="sm" onPress={() => void load()}>
-            {t('common.retry')}
-          </Button>
+          <ErrorState
+            message={t('common.loadFailed')}
+            onRetry={() => void load()}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+            dense
+          />
         ) : (
           <>
             {products.map((p) => (
@@ -241,7 +245,7 @@ export function VipEnterpriseScreen() {
             ]}
           />
         </View>
-        {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+        <ErrorToast message={error} />
         {done ? <Text style={[styles.meta, { color: tk.text.primary }]}>{done}</Text> : null}
         <Button disabled={busy} onPress={() => void submit()}>
           {t('vipService.submit')}
@@ -354,6 +358,5 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
   },
   textarea: { minHeight: 86, textAlignVertical: 'top' },
-  error: { fontSize: rnType.caption.size },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

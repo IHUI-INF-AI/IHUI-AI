@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { BrandHero, ErrorState, ErrorToast, getTokens, PageShell, TextField } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -114,7 +114,11 @@ export function StockAnalysisScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={styles.bodyContent}
+        keyboardShouldPersistTaps="handled"
+      >
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
@@ -159,9 +163,7 @@ export function StockAnalysisScreen() {
           >
             {submitting ? t('stockScreen.analysing') : t('stockScreen.analyse')}
           </Button>
-          {submitError ? (
-            <Text style={[styles.formError, { color: tk.text.secondary }]}>{submitError}</Text>
-          ) : null}
+          <ErrorToast message={submitError} />
           {result ? (
             <View style={styles.resultBlock}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{result.symbol}</Text>
@@ -173,9 +175,13 @@ export function StockAnalysisScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
-          <Button variant="ghost" size="sm" onPress={() => void load()}>
-            {t('common.retry')}
-          </Button>
+          <ErrorState
+            message={t('common.loadFailed')}
+            onRetry={() => void load()}
+            retryLabel={t('common.retry')}
+            colorScheme={resolvedTheme}
+            dense
+          />
         ) : (
           <>
             {balance ? (
@@ -287,7 +293,6 @@ const styles = StyleSheet.create({
   input: { marginTop: rnSpacing.xs },
   questionInput: { minHeight: 96, textAlignVertical: 'top' },
   submit: { marginTop: rnSpacing.xs },
-  formError: { fontSize: rnType.caption.size },
   resultBlock: { gap: rnSpacing.xs, marginTop: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

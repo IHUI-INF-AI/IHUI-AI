@@ -23,7 +23,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -78,16 +78,18 @@ export function SubagentDispatchCreateScreen() {
   const [mode, setMode] = useState<Mode | ''>('')
   const [priority, setPriority] = useState<Priority | ''>('')
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
+  const [fieldError, setFieldError] = useState('')
+  const [toastError, setToastError] = useState('')
 
   const submit = async () => {
-    setError('')
+    setFieldError('')
+    setToastError('')
     if (!goal.trim()) {
-      setError('请填写派单目标')
+      setFieldError('请填写派单目标')
       return
     }
     if (linesToArray(affectedFiles).length === 0) {
-      setError('请填写至少一个受影响文件路径')
+      setFieldError('请填写至少一个受影响文件路径')
       return
     }
     setSubmitting(true)
@@ -116,7 +118,7 @@ export function SubagentDispatchCreateScreen() {
       if (data.outcome === 'cyclic_dependency') throw new Error(data.error ?? 'DAG 存在循环依赖')
       throw new Error(data.error ?? `派单失败：${data.outcome}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '派单失败')
+      setToastError(e instanceof Error ? e.message : '派单失败')
     } finally {
       setSubmitting(false)
     }
@@ -274,7 +276,8 @@ export function SubagentDispatchCreateScreen() {
           })}
         </View>
 
-        {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
+        <ErrorToast message={toastError} />
+        <FieldError message={fieldError} colorScheme={resolvedTheme} />
         <Button
           disabled={submitting}
           onPress={() => void submit()}
@@ -318,7 +321,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
-  error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   primary: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

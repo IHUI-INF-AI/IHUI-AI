@@ -19,6 +19,7 @@ import type { CourseHomeworkItem, CourseHomeworkScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -222,11 +223,7 @@ export function CourseHomeworkScreen({
                       maxLength={3000}
                       editable={!submitting}
                     />
-                    {submitError ? (
-                      <Text style={styles.error} accessibilityRole="text">
-                        {submitError}
-                      </Text>
-                    ) : null}
+                    <FieldError message={submitError} colorScheme={colorScheme} />
                     <View style={styles.answerActions}>
                       <Button
                         variant="ghost"
@@ -392,11 +389,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
-    },
-    error: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.error.onBg,
     },
     answerActions: {
       flexDirection: 'row',

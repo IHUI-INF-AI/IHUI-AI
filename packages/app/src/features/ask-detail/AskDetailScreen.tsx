@@ -22,7 +22,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 问答详情共享屏 — props 注入式跨端组件 */
 export type { AskDetailScreenProps }
@@ -44,7 +44,7 @@ export function AskDetailScreen({
   if (error || !item) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error || t('askDetail.loadFailed')}</Text>
+        <ErrorState message={error || t('askDetail.loadFailed')} colorScheme={colorScheme} />
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -124,12 +124,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-      marginBottom: rnSpacing.sm,
-      textAlign: 'center',
     },
     btn: { marginTop: rnSpacing.md },
     title: {

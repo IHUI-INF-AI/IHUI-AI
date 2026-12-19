@@ -25,7 +25,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -72,7 +72,8 @@ export function PublishAiDraftScreen() {
   const [tone, setTone] = useState<string>(TONES[0] ?? '口语化、自然聊天')
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
-  const [error, setError] = useState('')
+  const [fieldError, setFieldError] = useState('')
+  const [toastError, setToastError] = useState('')
   const [result, setResult] = useState<DraftResult | null>(null)
 
   useEffect(() => {
@@ -85,7 +86,7 @@ export function PublishAiDraftScreen() {
         setAccounts(active)
         setSelected(Array.from(new Set(active.map((item) => item.platform))).slice(0, 4))
       })
-      .catch(() => setError('账号列表加载失败'))
+      .catch(() => setToastError('账号列表加载失败'))
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
@@ -101,14 +102,15 @@ export function PublishAiDraftScreen() {
   }
 
   const generate = useCallback(async () => {
-    setError('')
+    setFieldError('')
+    setToastError('')
     setResult(null)
     if (!brief.trim()) {
-      setError('请先写一句需求')
+      setFieldError('请先写一句需求')
       return
     }
     if (selected.length === 0) {
-      setError('请至少选择一个目标平台')
+      setFieldError('请至少选择一个目标平台')
       return
     }
     setGenerating(true)
@@ -130,9 +132,9 @@ export function PublishAiDraftScreen() {
       })
       if (!res.success || !res.data) throw new Error(res.error || '出稿失败')
       setResult(res.data)
-      if (!res.data.ok) setError(res.data.message ?? '出稿未通过，请按提示调整')
+      if (!res.data.ok) setToastError(res.data.message ?? '出稿未通过，请按提示调整')
     } catch (e) {
-      setError(e instanceof Error ? e.message : '出稿失败')
+      setToastError(e instanceof Error ? e.message : '出稿失败')
     } finally {
       setGenerating(false)
     }
@@ -229,9 +231,8 @@ export function PublishAiDraftScreen() {
             </View>
           )}
 
-          {error ? (
-            <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text>
-          ) : null}
+          <ErrorToast message={toastError} />
+          <FieldError message={fieldError} colorScheme={resolvedTheme} />
           <Button
             variant="default"
             size="lg"
@@ -326,7 +327,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
-  error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   primary: { marginTop: rnSpacing.md },
   card: {
     borderRadius: rnRadiusFor.card,

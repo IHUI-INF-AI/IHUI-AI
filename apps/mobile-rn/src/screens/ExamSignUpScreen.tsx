@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, ErrorState, ErrorToast, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -153,9 +153,17 @@ export function ExamSignUpScreen() {
             />
           }
           ListEmptyComponent={
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>
-              {error || '还没有考试报名记录'}
-            </Text>
+            error ? (
+              <ErrorState
+                message={error}
+                onRetry={() => void load(page)}
+                retryLabel={t('common.retry')}
+                colorScheme={resolvedTheme}
+                dense
+              />
+            ) : (
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有考试报名记录</Text>
+            )
           }
           renderItem={({ item }) => {
             const busy = busyId === item.id
@@ -236,9 +244,7 @@ export function ExamSignUpScreen() {
           }
         />
       )}
-      {error && !loading ? (
-        <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text>
-      ) : null}
+      <ErrorToast message={items.length > 0 ? error : null} />
     </PageShell>
   )
 }
@@ -287,12 +293,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: rnType.body.lineHeight,
     paddingTop: rnSpacing['2xl'],
-  },
-  error: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    textAlign: 'center',
-    padding: rnSpacing.lg,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

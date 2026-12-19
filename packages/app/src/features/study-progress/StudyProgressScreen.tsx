@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { StudyProgressData, StudyProgressScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
@@ -13,7 +13,6 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { ScreenSkeleton } from '../../components/ScreenStates'
 import { cardSurface, ProgressBar } from '@ihui/ui-native'
 
 /** 学习进度共享屏 — props 注入式跨端组件 */
@@ -37,7 +36,7 @@ export function StudyProgressScreen({
   if (error || !progress) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error || t('studyProgress.loadFailed')}</Text>
+        <ErrorState message={error || t('studyProgress.loadFailed')} colorScheme={colorScheme} />
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -127,12 +126,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-      marginBottom: rnSpacing.sm,
-      textAlign: 'center',
     },
     title: {
       marginTop: rnSpacing.sm,

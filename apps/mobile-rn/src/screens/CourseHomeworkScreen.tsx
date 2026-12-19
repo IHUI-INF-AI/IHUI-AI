@@ -9,6 +9,7 @@ import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import {
   CourseHomeworkScreen as SharedCourseHomeworkScreen,
+  ErrorToast,
   type CourseHomeworkItem,
   type CourseHomeworkScreenProps,
 } from '@ihui/rn-app'
@@ -75,6 +76,7 @@ export function CourseHomeworkScreen() {
   const [answerUrl, setAnswerUrl] = useState('')
   const [submittingId, setSubmittingId] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState('')
+  const [submitToastError, setSubmitToastError] = useState('')
   /** 本会话内提交成功的作业 id —— 列表接口不返回提交态,这是唯一可靠的真值来源 */
   const [submittedIds, setSubmittedIds] = useState<string[]>([])
 
@@ -109,11 +111,13 @@ export function CourseHomeworkScreen() {
     setSelectedId((prev) => (prev === hwId ? null : hwId))
     setAnswerUrl('')
     setSubmitError('')
+    setSubmitToastError('')
   }, [])
 
   const onChangeAnswer = useCallback((text: string) => {
     setAnswerUrl(text)
     setSubmitError('')
+    setSubmitToastError('')
   }, [])
 
   const onSubmit = useCallback(
@@ -121,24 +125,26 @@ export function CourseHomeworkScreen() {
       const url = answerUrl.trim()
       if (!url) {
         setSubmitError(t('learnHomework.urlRequired'))
+        setSubmitToastError('')
         return
       }
       setSubmittingId(hwId)
       setSubmitError('')
+      setSubmitToastError('')
       try {
         const res = await fetchApi<unknown>(
           `/api/learn/${encodeURIComponent(id)}/homework/${encodeURIComponent(hwId)}/submit`,
           { method: 'POST', body: JSON.stringify({ url }) },
         )
         if (!res.success) {
-          setSubmitError(apiFailureToText(res, t('learnHomework.submitFailed')))
+          setSubmitToastError(apiFailureToText(res, t('learnHomework.submitFailed')))
           return
         }
         setSubmittedIds((prev) => (prev.includes(hwId) ? prev : [...prev, hwId]))
         setSelectedId(null)
         setAnswerUrl('')
       } catch {
-        setSubmitError(t('learnHomework.submitFailed'))
+        setSubmitToastError(t('learnHomework.submitFailed'))
       } finally {
         setSubmittingId(null)
       }
@@ -170,5 +176,10 @@ export function CourseHomeworkScreen() {
     colorScheme: resolvedTheme,
   }
 
-  return <SharedCourseHomeworkScreen {...sharedProps} />
+  return (
+    <>
+      <ErrorToast message={submitToastError} />
+      <SharedCourseHomeworkScreen {...sharedProps} />
+    </>
+  )
 }

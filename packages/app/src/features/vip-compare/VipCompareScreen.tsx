@@ -7,12 +7,11 @@ import { ICON_SIZES, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens
 import { vipBenefitLabel } from '@ihui/shared/constants'
 
 import { useMemo } from 'react'
-import { ScrollView, Text, View, StyleSheet } from 'react-native'
+import { ScrollView, View, StyleSheet } from 'react-native'
 import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { VipCompareScreenProps } from '../../types'
-import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { VipMatrix } from './VipMatrix'
 import { PageShell } from '../../components/PageShell'
@@ -42,7 +41,7 @@ export function VipCompareScreen({
   if (error) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
+        <ErrorState message={error} colorScheme={colorScheme} />
         <Button
           variant="icon-muted"
           size="icon-sm"
@@ -125,12 +124,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       padding: rnSpacing['md-loose'],
       backgroundColor: tk.surface.bg,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      textAlign: 'center',
     },
     backBtn: { marginTop: rnSpacing.md },
   })
