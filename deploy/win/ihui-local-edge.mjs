@@ -449,33 +449,33 @@ function dynamicBundleRoutePath(req) {
   return { pathname, key }
 }
 
+function sendBundleEarlyHints(res, bundleKey) {
+  try {
+    const route = jsBundleManifest && jsBundleManifest.routes && jsBundleManifest.routes[bundleKey]
+    if (!route || !route.head || !route.tail || typeof res.writeEarlyHints !== 'function' || res.headersSent || res._ihuiEarlyHintsSent) return
+    const links = []
+    for (const name of [route.head, route.extra, route.tail].filter(Boolean)) {
+      links.push(`<${JS_BUNDLE_PREFIX}${name}>; rel=preload; as=script`)
+    }
+    if (publicFontManifest && publicFontManifest.faces) {
+      for (const weight of PUBLIC_FONT_WEIGHTS) {
+        const face = publicFontManifest.faces[weight]
+        if (face && face.url) links.push(`<${face.url}>; rel=preload; as="font"; crossorigin="anonymous"; type="font/woff2"`)
+      }
+    }
+    if (links.length) {
+      res._ihuiEarlyHintsSent = true
+      res.writeEarlyHints({ link: links })
+    }
+  } catch {}
+}
+
 function serveDynamicBundleHtml(req, res, started, match) {
   const routePath = match.pathname
   const bundleKey = match.key
   const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
-  // 第十轮：路由 JS/CSS 与字体子集在回源 HTML 到达前就能确定，先发 103 Early Hints 让浏览器
-  // 立刻开始拉 head/extra/tail 合并包与 PublicFull 字体，无需等上游 SSR + 边缘压缩完成。
-  try {
-    const route = jsBundleManifest && jsBundleManifest.routes && jsBundleManifest.routes[bundleKey]
-    if (route && route.head && route.tail && typeof res.writeEarlyHints === 'function' && !res.headersSent) {
-      const links = []
-      for (const name of [route.head, route.extra, route.tail].filter(Boolean)) {
-        links.push(`<${JS_BUNDLE_PREFIX}${name}>; rel=preload; as=script`)
-      }
-      if (publicFontManifest && publicFontManifest.faces) {
-        for (const weight of PUBLIC_FONT_WEIGHTS) {
-          const face = publicFontManifest.faces[weight]
-          if (face && face.url) {
-            links.push(`<${face.url}>; rel=preload; as="font"; crossorigin="anonymous"; type="font/woff2"`)
-          }
-        }
-      }
-      if (links.length) {
-        res._ihuiEarlyHintsSent = true
-        res.writeEarlyHints({ link: links })
-      }
-    }
-  } catch {}
+  // 第十轮：动态页在回源 HTML 到达前就能确定路由 JS 与字体子集，先发 103 让浏览器并行预加载。
+  sendBundleEarlyHints(res, bundleKey)
   const upstream = http.request(
     { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: req.url, headers, timeout: 120000 },
     (up) => {
@@ -1348,6 +1348,19 @@ const PUBLIC_PAGE_ROUTES = new Map([
   ['/models-pricing', '/models-pricing'],
   ['/about', '/about'],
 ])
+// 第九轮：公开内容详情模板也按「匿名 + locale/币种/语言桶」缓存，避免每次点进资讯/标签/帮助详情都吃 SSR。
+// 只缓存纯公开内容页；登录后应用页、分享页、OAuth、直播等仍逐请求回源，防止串登录态。
+const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set([
+  '/news/[id]',
+  '/news/articles/[id]',
+  '/news/ai-world/[id]',
+  '/news/announcements/[id]',
+  '/news/category/[id]',
+  '/tags/[slug]',
+  '/help/[slug]',
+  '/download/[platform]',
+])
+const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 80)
 // 只剥离明确的投放/分享追踪参数；其余 query 参数原样参与匹配，命中不了名单就绕过缓存，避免串页。
 const PUBLIC_TRACKING_PARAMS = new Set([
   'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'dclid', 'ttclid', 'twclid', 'yclid',
@@ -1432,6 +1445,13 @@ function publicPageRouteForUrl(url) {
   }
 }
 
+function publicDynamicCachePath(url) {
+  if (!url || url.includes('?') || url.includes('|')) return null
+  const key = resolveBundleRouteKey(url)
+  if (!key || key === url) return null
+  return PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(key) ? { path: url, key } : null
+}
+
 /**
  * 匿名 GET /login 与首页 `/` 进边缘短缓存。
  * 两个页面只读 locale / 展示货币两个 cookie：按归一后的值分桶缓存，其余 cookie（含汇率快照、登录态）不进桶；
@@ -1453,6 +1473,8 @@ function loginCacheKey(req) {
   }
   const publicRoute = publicPageRouteForUrl(url)
   if (publicRoute) return `${PUBLIC_PAGE_CACHE_PREFIX}${publicRoute}|${suffix}`
+  const dynamicPublic = publicDynamicCachePath(url)
+  if (dynamicPublic) return `${PUBLIC_PAGE_CACHE_PREFIX}${dynamicPublic.path}|${suffix}`
   return null
 }
 
@@ -1475,6 +1497,14 @@ function publicPageRouteOfKey(key) {
 
 function isPublicPageCacheKey(key) {
   return String(key || '').startsWith(PUBLIC_PAGE_CACHE_PREFIX)
+}
+
+function isDynamicPublicCacheKey(key) {
+  if (!isPublicPageCacheKey(key)) return false
+  const entry = publicPageRouteOfKey(key)
+  if (!entry) return false
+  const matched = resolveBundleRouteKey(entry.path)
+  return Boolean(matched && matched !== entry.path && PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(matched))
 }
 
 function requestPathForKey(key) {
@@ -1662,7 +1692,9 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch) {
     entry.variants.set('gzip', makeVariant('gzip', reusedGzip))
   } else try {
     // 公开页在缓存预热时用 Brotli q11（实测每页比 q9 再小约 11.5KB），回源只发生在后台，压缩耗时不影响在线请求。
-    const brQuality = 11
+    // 动态详情页是首访当场回源：q11 对 770KB HTML 要约 850ms，q9 仅 43ms、体积只多约 15KB，
+    // 用 q9 保住冷启动首访速度（命中缓存后直接发预压缩体，耗时 1~4ms）。
+    const brQuality = isDynamicPublicCacheKey(key) ? 9 : 11
     const [br, gzip] = await Promise.all([
       compressBuffer(entry.raw, 'br', brQuality),
       compressBuffer(entry.raw, 'gzip', 6),
@@ -1676,7 +1708,27 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch) {
   if (entryEpoch !== loginCacheEpoch) return
   loginCache.delete(key)
   loginCache.set(key, entry)
-  while (loginCache.size > LOGIN_CACHE_MAX_ENTRIES) loginCache.delete(loginCache.keys().next().value)
+  // 动态详情页数量不可控：单独限量并优先淘汰旧的动态页，绝不把首页/定价页等核心公开页挤出去。
+  let dynamicCount = 0
+  for (const existingKey of loginCache.keys()) {
+    if (existingKey !== key && isDynamicPublicCacheKey(existingKey)) dynamicCount++
+  }
+  while (dynamicCount >= PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES) {
+    let victim = null
+    for (const existingKey of loginCache.keys()) {
+      if (existingKey !== key && isDynamicPublicCacheKey(existingKey)) { victim = existingKey; break }
+    }
+    if (!victim) break
+    loginCache.delete(victim)
+    dynamicCount--
+  }
+  while (loginCache.size > LOGIN_CACHE_MAX_ENTRIES) {
+    let victim = null
+    for (const existingKey of loginCache.keys()) {
+      if (existingKey !== key && isDynamicPublicCacheKey(existingKey)) { victim = existingKey; break }
+    }
+    loginCache.delete(victim || loginCache.keys().next().value)
+  }
   const derived = deriveCurrencyTargetForBase(key)
   if (derived) {
     const derivedRaw = deriveCurrencyHtml(entry.raw, derived.target)
@@ -2220,22 +2272,29 @@ function requestLoginEntry(url, headers) {
             resolve({ cacheable: false, status: up.statusCode || 502, headers: outHeaders, raw })
             return
           }
+          const routePath = url === '/' ? '/' : url.split('?')[0]
+          const bundleKey = resolveBundleRouteKey(routePath) || routePath
           const isLoginPath = url === '/login' || url.startsWith('/login?')
           if (isLoginPath) raw = shrinkLoginMessagesHtml(raw, requestLocale)
           else if (url === '/' || PUBLIC_PAGE_ROUTES.has(url)) {
-            raw = shrinkPublicPageMessagesHtml(raw, url === '/' ? '/' : url.split('?')[0], requestLocale)
+            raw = shrinkPublicPageMessagesHtml(raw, url === '/' ? '/' : routePath, requestLocale)
+          } else if (bundleKey !== routePath) {
+            // 动态公共详情缓存复用模板白名单裁剪，避免只套公开壳命名空间导致缺词。
+            raw = shrinkAppPageMessagesHtml(raw, bundleKey)
           }
-          const routePath = url === '/' ? '/' : url.split('?')[0]
-          raw = rewriteBundleScriptsHtml(raw, routePath)
-          raw = rewritePublicFontsHtml(raw, routePath, requestLocale)
+          raw = rewriteBundleScriptsHtml(raw, bundleKey)
+          raw = rewritePublicFontsHtml(raw, bundleKey, requestLocale)
           raw = rewriteCssBundleHtml(raw, routePath)
           raw = rewriteXiaofangResponsiveHtml(raw)
-          raw = externalizeFlightHtml(raw)
+          // 动态详情缓存页保留飞行脚本内联：缓存命中/304 后无需再额外拉一次 flight 请求，
+          // 首屏总请求数更少；精确公开营销页继续外置以复用跨页不可变脚本。
+          if (bundleKey === routePath) raw = externalizeFlightHtml(raw)
           if (outHeaders.link && raw) {
-            outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, routePath, raw.toString('utf8'), requestLocale)
+            outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, raw.toString('utf8'), requestLocale)
           }
-          if (raw) appendBundleLinkHeader(outHeaders, routePath, raw.toString('utf8'))
+          if (raw) appendBundleLinkHeader(outHeaders, bundleKey, raw.toString('utf8'))
           if (raw) retargetFlightLinkHeader(outHeaders, raw)
+          if (bundleKey !== routePath) outHeaders['x-ihui-edge-jsbundle'] = '1'
           // /login 页面没有 xiaofang 图片元素，上游却在 Link 头里预加载 23.7KB AVIF，
           // 对登录首屏是无用下载；仅登录路由去掉这条图片预加载。
           if (routePath === '/login' && outHeaders.link) {
@@ -2354,6 +2413,12 @@ function serveLogin(req, res, key, started) {
   // 冷桶（如首次访问的外语/外币）回源可能要等数秒：先用同族已缓存 HTML 的静态资源清单发 103，
   // 让浏览器在等待 SSR 时就开始下载已在边缘命中缓存的 JS/CSS/字体，HTML 到达后直接出首屏。
   sendCachedFamilyEarlyHints(res, key)
+  // 动态公开详情首次访问还没有任何同族缓存可借用时，用模板 key 直接发 JS/字体 103，SSR 回来即可直接出首屏。
+  if (isDynamicPublicCacheKey(key)) {
+    const dynamicEntry = publicPageRouteOfKey(key)
+    const dynamicBundleKey = dynamicEntry ? resolveBundleRouteKey(dynamicEntry.path) : null
+    if (dynamicBundleKey) sendBundleEarlyHints(res, dynamicBundleKey)
+  }
   refreshLogin(key, isHomeCacheKey(key) || isLoginCacheKey(key) || isPublicPageCacheKey(key) ? fetchHeadersForKey(req, key) : loginFetchHeaders(req))
     .then((result) => {
       if (result.cacheable) {
