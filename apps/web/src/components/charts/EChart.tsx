@@ -10,7 +10,7 @@ import { useTheme } from 'next-themes'
 import { Loader2 } from 'lucide-react'
 import type { EChartsOption } from 'echarts'
 import { cn } from '@/lib/utils'
-import { chartText, TYPE_STEPS } from '@ihui/design-tokens'
+import { chartText, TYPE_STEPS, STROKE_WIDTH } from '@ihui/design-tokens'
 import {
   TOOLTIP_MOTION_DURATION_MS,
   TOOLTIP_PADDING_X_PX,
@@ -46,7 +46,7 @@ function unifyTooltipConfig<T extends Record<string, unknown>>(tooltip: T): T {
     ...tooltip,
     backgroundColor: 'var(--color-popover)',
     borderColor: 'var(--color-line-container-strong)',
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     padding: [TOOLTIP_PADDING_Y_PX, TOOLTIP_PADDING_X_PX],
     shadowBlur: 0,
     shadowOffsetX: 0,
