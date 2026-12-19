@@ -80,7 +80,7 @@ import { BadgeCheck, Phone, User } from 'lucide-react-native'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
-import { PasswordField, TextField } from '@ihui/rn-app'
+import { ErrorToast, FieldError, PasswordField, TextField } from '@ihui/rn-app'
 import {
   CloseButton,
   Avatar,
@@ -209,6 +209,7 @@ export function LoginPopUp({
   const { t } = useI18n()
   const [oneClickLoading, setOneClickLoading] = useState(false)
   const [loginError, setLoginError] = useState('')
+  const [toastError, setToastError] = useState('')
   const [pwdOpen, setPwdOpen] = useState(false)
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
@@ -220,11 +221,12 @@ export function LoginPopUp({
     if (!onOneClickLogin || oneClickLoading) return
     setOneClickLoading(true)
     setLoginError('')
+    setToastError('')
     try {
       const res = await carrierLogin()
       await onOneClickLogin({ loginCode: res.accessToken ?? '', phoneCode: res.phone ?? '' })
     } catch {
-      setLoginError(t('lp.oneLoginFail'))
+      setToastError(t('lp.oneLoginFail'))
     } finally {
       setOneClickLoading(false)
     }
@@ -239,10 +241,11 @@ export function LoginPopUp({
     }
     setPwdSubmitting(true)
     setLoginError('')
+    setToastError('')
     try {
       await onPasswordLogin(acc, password)
     } catch (err) {
-      setLoginError(toFriendlyOr(err, t('login.loginFailed')))
+      setToastError(toFriendlyOr(err, t('login.loginFailed')))
     } finally {
       setPwdSubmitting(false)
     }
@@ -372,7 +375,11 @@ export function LoginPopUp({
                 )}
               </View>
             ) : null}
-            {loginError ? <Text style={styles.loginErrorText}>{loginError}</Text> : null}
+            {loginError ? (
+              <View style={styles.loginFieldNotice}>
+                <FieldError message={loginError} colorScheme={currentRnTheme()} />
+              </View>
+            ) : null}
             {showAgreementRow ? (
               <View style={styles.agreementRow}>
                 <Checkbox
@@ -392,6 +399,7 @@ export function LoginPopUp({
             ) : null}
           </>
         )}
+        <ErrorToast message={toastError} />
       </View>
     </BottomPops>
   )
@@ -428,6 +436,7 @@ function ProfileForm({
   const [phone, setPhone] = useState('')
   const [nicknameError, setNicknameError] = useState('')
   const [phoneError, setPhoneError] = useState('')
+  const [toastError, setToastError] = useState('')
   // 运营商一键登录绑定中(绑定按钮 loading)
   const [bindPhoneLoading, setBindPhoneLoading] = useState(false)
 
@@ -449,13 +458,14 @@ function ProfileForm({
     if (bindPhoneLoading) return
     setBindPhoneLoading(true)
     setPhoneError('')
+    setToastError('')
     try {
       const res = await carrierLogin()
       if (res.phone) setPhone(res.phone)
       onBindPhone?.()
     } catch (err) {
       if (!(err instanceof CarrierOneClickError)) {
-        setPhoneError(t('lp.oneLoginFail'))
+        setToastError(t('lp.oneLoginFail'))
       } else {
         // 未配置 / 通道失败 → 免费回填最近手机号
         const recent = getRecentPhone()
@@ -496,6 +506,7 @@ function ProfileForm({
 
   return (
     <View>
+      <ErrorToast message={toastError} />
       {/* 头像 */}
       <View style={styles.avatarWrap}>
         <Tappable
@@ -533,7 +544,9 @@ function ProfileForm({
         />
       </View>
       {nicknameError ? (
-        <Text style={styles.errorText}>{nicknameError}</Text>
+        <View style={styles.fieldNotice}>
+          <FieldError message={nicknameError} colorScheme={currentRnTheme()} />
+        </View>
       ) : (
         <Text style={styles.hintText}>{tStatic('uiText.nicknameLengthHint')}</Text>
       )}
@@ -590,7 +603,11 @@ function ProfileForm({
           </Button>
         ) : null}
       </View>
-      {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
+      {phoneError ? (
+        <View style={styles.fieldNotice}>
+          <FieldError message={phoneError} colorScheme={currentRnTheme()} />
+        </View>
+      ) : null}
 
       {/* 保存 / 登出 */}
       <View style={styles.footer}>
@@ -716,10 +733,8 @@ const styles = StyleSheet.create({
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
     color: tokens.text.primary,
   },
-  loginErrorText: {
-    fontSize: LOGIN_POPUP_NOTE_FONT_PX,
-    color: tokens.danger.deepText,
-    textAlign: 'center',
+  loginFieldNotice: {
+    alignItems: 'center',
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
   },
   agreementCheckbox: { marginRight: LOGIN_POPUP_AGREEMENT_GAP_PX },
@@ -808,9 +823,7 @@ const styles = StyleSheet.create({
     marginTop: LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
   },
-  errorText: {
-    fontSize: LOGIN_POPUP_NOTE_FONT_PX,
-    color: tokens.danger.deepText,
+  fieldNotice: {
     marginTop: LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
   },
