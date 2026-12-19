@@ -1,0 +1,117 @@
+[
+  {
+    "key": "/news/[id]",
+    "regex": "^/news/[0-9a-fA-F-]{8,64}$",
+    "sample": "/news/1a9b8d21-1ac9-4d2b-9bce-1ccf9340a9ff"
+  },
+  {
+    "key": "/news/articles/[id]",
+    "regex": "^/news/articles/[0-9a-fA-F-]{8,64}$",
+    "sample": "/news/articles/1a9b8d21-1ac9-4d2b-9bce-1ccf9340a9ff"
+  },
+  {
+    "key": "/news/ai-world/[id]",
+    "regex": "^/news/ai-world/[0-9a-fA-F-]{8,64}$",
+    "sample": "/news/ai-world/1a9b8d21-1ac9-4d2b-9bce-1ccf9340a9ff"
+  },
+  {
+    "key": "/news/announcements/[id]",
+    "regex": "^/news/announcements/[0-9a-fA-F-]{8,64}$",
+    "sample": "/news/announcements/1a9b8d21-1ac9-4d2b-9bce-1ccf9340a9ff"
+  },
+  {
+    "key": "/news/category/[id]",
+    "regex": "^/news/category/[0-9a-fA-F-]{8,64}$",
+    "sample": "/news/category/a1fa1ff4-7999-4036-9216-152271b8df1b"
+  },
+  {
+    "key": "/tags/[slug]",
+    "regex": "^/tags/[^/]+$",
+    "sample": "/tags/ai-%E5%89%8D%E6%B2%BF"
+  },
+  {
+    "key": "/help/[slug]",
+    "regex": "^/help/[^/]+$",
+    "sample": "/help/how-to-register"
+  },
+  {
+    "key": "/agents/[id]",
+    "regex": "^/agents/[0-9a-fA-F-]{8,64}$",
+    "sample": "/agents/209d7b5d-da7c-4eff-b482-12e4c07346ac"
+  },
+  {
+    "key": "/p/[artifactId]",
+    "regex": "^/p/[^/]+$",
+    "sample": "/p/test"
+  },
+  {
+    "key": "/download/[platform]",
+    "regex": "^/download/[A-Za-z0-9_-]+$",
+    "sample": "/download/windows"
+  },
+  {
+    "key": "/sso/[provider]",
+    "regex": "^/sso/[A-Za-z0-9_-]+$",
+    "sample": "/sso/github"
+  },
+  {
+    "key": "/live/[id]",
+    "regex": "^/live/[^/]+$",
+    "sample": "/live/test"
+  },
+  {
+    "key": "/workflows/[id]",
+    "regex": "^/workflows/[^/]+$",
+    "sample": "/workflows/test"
+  },
+  {
+    "key": "/knowledge-base/[id]",
+    "regex": "^/knowledge-base/[^/]+$",
+    "sample": "/knowledge-base/test"
+  },
+  {
+    "key": "/teams/[id]",
+    "regex": "^/teams/[^/]+$",
+    "sample": "/teams/test"
+  },
+  {
+    "key": "/orders/[id]",
+    "regex": "^/orders/[^/]+$",
+    "sample": "/orders/test"
+  },
+  {
+    "key": "/resources/[id]",
+    "regex": "^/resources/[^/]+$",
+    "sample": "/resources/test"
+  },
+  {
+    "key": "/ai-skills/[id]",
+    "regex": "^/ai-skills/[^/]+$",
+    "sample": "/ai-skills/test"
+  },
+  {
+    "key": "/learn/[id]",
+    "regex": "^/learn/[^/]+$",
+    "sample": "/learn/test"
+  },
+  {
+    "key": "/exam/[id]",
+    "regex": "^/exam/[^/]+$",
+    "sample": "/exam/test"
+  },
+  {
+    "key": "/chat/share/[id]",
+    "regex": "^/chat/share/[^/]+$",
+    "sample": "/chat/share/test"
+  },
+  {
+    "key": "/business-card/share/[id]",
+    "regex": "^/business-card/share/[^/]+$",
+    "sample": "/business-card/share/test"
+  },
+  {
+    "key": "/h5/share/[code]",
+    "regex": "^/h5/share/[^/]+$",
+    "sample": "/h5/share/abc"
+  }
+]
