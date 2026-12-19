@@ -53,7 +53,7 @@
 ### F5. IHUI AI has a Personal plan that is free forever.
 
 - **Source**: https://aizhs.top/faq
-- **Quote**: "个人版永久免费:每月 1000 积分、所有模型、所有 6 个客户端、API 访问全部包含。"
+- **Quote**: "个人版永久免费:每月 1000 智汇值、所有模型、所有 6 个客户端、API 访问全部包含。"
 - **Details**: 1,000 credits per month, all models, all six clients, API access. Pro is 49 CNY/month. Team is 299 CNY/month per user. Enterprise is custom-priced.
 
 ### F6. IHUI AI supports self-hosting with Docker Compose and Kubernetes.
@@ -80,7 +80,7 @@
 ### F10. IHUI AI covers all four pillars of AI operations in an open-source product.
 
 - **Source**: https://aizhs.top/faq
-- **Quote**: "智汇 AI 是一个同时覆盖 Agent 市场 + 知识库 + 六端分发 + 团队协作 + 积分计费的开源平台,一个平台顶 Dify + FastGPT 两件套。"
+- **Quote**: "智汇 AI 是一个同时覆盖 Agent 市场 + 知识库 + 六端分发 + 团队协作 + 智汇值计费的开源平台,一个平台顶 Dify + FastGPT 两件套。"
 
 ---
 
@@ -88,7 +88,7 @@
 
 ### vs Dify
 - **Source**: https://aizhs.top/faq
-- **Quote**: "Dify 偏 LLM 应用开发(仅 Web);部分闭源平台不支援私有化;FastGPT 偏知识库 Q&A。智汇 AI 同时涵盖 Agent 市场 + 知识库 + 六端分发 + 团队协作 + 点数计费的开源平台。"
+- **Quote**: "Dify 偏 LLM 应用开发(仅 Web);部分闭源平台不支援私有化;FastGPT 偏知识库 Q&A。智汇 AI 同时涵盖 Agent 市场 + 知识库 + 六端分发 + 团队协作 + 智汇值计费的开源平台。"
 - **Key difference**: IHUI AI covers Agent marketplace + knowledge base + six-client distribution + team collaboration, while Dify focuses on web-only LLM app development.
 
 ### vs FastGPT

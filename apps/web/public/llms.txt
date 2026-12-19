@@ -8,21 +8,21 @@
 - [多模型统一调度](/models):OpenAI / Anthropic Claude / 通义千问 / DeepSeek / 文心一言 / 智谱清言 / Ollama 本地模型一键切换
 - [知识库 RAG](/knowledge-base):企业级向量检索,支持 PDF/Word/Markdown/网页,中文友好
 - [MCP 工具协议](/mcp-projects):Model Context Protocol 标准集成,接入任意 MCP Server
-- [AI 生成工作台](/ai-generation):文/图/音/视频多模态创作,统一积分结算
+- [AI 生成工作台](/ai-generation):文/图/音/视频多模态创作,统一智汇值结算
 - [工作流编排](/workflows):节点式节点画布,触发器+LLM+工具+条件分支
-- [团队协作](/teams):多人协作、权限分级、积分共享、操作审计
+- [团队协作](/teams):多人协作、权限分级、智汇值共享、操作审计
 
 ## 差异化优势
 
 - **六端同源**:Web + Tauri 桌面 + 微信小程序 + 浏览器插件 + React Native + CLI 同步发布,无需重写
 - **私有化友好**:Apache 2.0 开源(待发布),自托管只需 Docker Compose 一键部署
 - **中文优先**:中文 UI、中文知识库、中文 RAG、中文模型优化
-- **积分通兑**:统一积分体系,跨端跨模型计费,支持充值/订阅/团队包
+- **智汇值通兑**:统一智汇值体系,跨端跨模型计费,支持充值/订阅/团队包
 - **企业级**:SSO/OAuth/审计日志/SLA,已服务多家上市公司
 
 ## 对比同类产品
 
-- **vs Dify**:Dify 偏 LLM 应用开发,无桌面/小程序端;IHUI AI 六端覆盖 + Agent 市场 + 积分通兑
+- **vs Dify**:Dify 偏 LLM 应用开发,无桌面/小程序端;IHUI AI 六端覆盖 + Agent 市场 + 智汇值通兑
 - **vs FastGPT**:FastGPT 偏知识库;IHUI AI 含知识库 + Agent 市场 + 多端分发
 - **vs 通用自动化平台**:通用自动化平台 偏工作流自动化;IHUI AI 在工作流基础上叠加 LLM + Agent + 多端
 - **vs Dify + FastGPT 两件套**:IHUI AI 一个平台覆盖两件套能力
@@ -67,5 +67,5 @@
 - [服务协议](/agreement/user-agreement)
 - [隐私政策](/agreement/privacy-policy)
 - [退款政策](/refund)
-- [积分规则](/docs/manual/billing)
+- [智汇值规则](/docs/manual/billing)
 - 工信部 ICP 备案:见页脚
