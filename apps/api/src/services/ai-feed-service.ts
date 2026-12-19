@@ -20,6 +20,7 @@
  * - 所有函数对调用方暴露明确返回类型，便于路由层直接序列化
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import { env } from 'node:process'
 import { eq, and, desc, asc, ilike, sql, isNull, gte } from 'drizzle-orm'
 import Parser from 'rss-parser'
@@ -1270,10 +1271,6 @@ const feedModels = (): string[] => {
     if (picked.length) return picked
   }
   return [resolveDefaultChatModel()]
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**

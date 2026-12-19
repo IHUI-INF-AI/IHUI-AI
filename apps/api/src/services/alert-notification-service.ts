@@ -23,6 +23,7 @@
  *   - 配置全部从环境变量读取
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import { createHmac } from 'node:crypto'
 import nodemailer from 'nodemailer'
 import { pino, type Logger } from 'pino'
@@ -139,10 +140,6 @@ function loadConfig(): AlertConfig {
 // ---------------------------------------------------------------------------
 // 工具函数
 // ---------------------------------------------------------------------------
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 
 function parseJsonSafe(text: string): Record<string, unknown> | null {
   try {

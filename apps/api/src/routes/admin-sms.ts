@@ -12,6 +12,7 @@
  *    全量用户还要 `confirm: "SEND_ALL"`。dryRun=true 不消耗额度。
  *  - 每次结果都写 sms_delivery_logs(发送审计),回执由 /api/sms/callback 对账。
  */
+import { sleep } from '@ihui/shared/utils/async'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { env } from 'node:process'
@@ -153,8 +154,6 @@ function templateMatrix(review: Record<string, SmsReviewInfo>): Array<{
   )
   return [...notice, ...marketing]
 }
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** 小并发跑批:腾讯 SendSms 有 QPS 限制,串行太慢、全并发会被限流。 */
 async function runBatch<T, R>(

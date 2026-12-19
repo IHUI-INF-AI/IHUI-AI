@@ -17,6 +17,7 @@
  * 保留 upstream 的能力说明与出处，遵守 MIT。
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
 import QRCode from 'qrcode'
 import type {
@@ -95,10 +96,6 @@ function asNumber(value: unknown): number | null {
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export class IlinkAdapter implements WechatAdapter {

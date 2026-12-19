@@ -17,6 +17,7 @@
  * 这里不做任何自建评测，也不生成新的能力分。
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import { parquetReadObjects } from 'hyparquet'
 import { fetch as undiciFetch, ProxyAgent, type RequestInit as UndiciRequestInit } from 'undici'
 import type {
@@ -263,10 +264,6 @@ export async function fetchSource(url: string, timeoutMs: number): Promise<Respo
     ;(init as UndiciRequestInit & { dispatcher?: ProxyAgent }).dispatcher = dispatcher
   }
   return undiciFetch(url, init)
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 async function withRetry<T>(label: string, fn: () => Promise<T>, attempts = 3): Promise<T> {

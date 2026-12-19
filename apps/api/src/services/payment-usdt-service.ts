@@ -33,6 +33,7 @@
  *   amountCents(用户充值金额,分) → USDT amount = amountCents / 100 / rate
  *   amountPaid(实收 USDT) → tokens credited = round(amountPaid × rate × 100)
  */
+import { sleep as defaultSleep } from '@ihui/shared/utils/async'
 import { eq, and, not, sql, desc, inArray, type SQL } from 'drizzle-orm'
 import { randomInt } from 'node:crypto'
 import { db, dbRead } from '../db/index.js'
@@ -70,7 +71,6 @@ const ERC20_USDT_CONTRACT = '0xdAC17F958D2ee523a2206206994597C13D831ec7'
 /** 支持的网络列表 */
 const SUPPORTED_NETWORKS = ['TRC20', 'ERC20'] as const
 
-
 /** 金额精确匹配容差(USDT 6-8 位小数,浮点比较误差容限) */
 const AMOUNT_EPS = 1e-4
 
@@ -99,7 +99,6 @@ const DETECT_MAX_PAGES = 8
 const ERC20_TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 const ERC20_RPC_LOG_BLOCK_SPAN = 2_000
 const ERC20_RPC_MAX_LOG_CHUNKS = 40
-
 
 /** 读取配置的 ERC20 JSON-RPC 节点列表(仅 http/https) */
 function getErc20RpcUrls(): string[] {
@@ -962,11 +961,6 @@ function isRpcTimeoutError(err: unknown): boolean {
 function isRetryableChainQueryError(err: unknown): boolean {
   if (isRpcTimeoutError(err)) return true
   return !/返回\s*4\d\d/.test(errReason(err))
-}
-
-/** F-509:默认 sleep(PollOptions.sleep 可注入替代,测试不必真实等待) */
-function defaultSleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**

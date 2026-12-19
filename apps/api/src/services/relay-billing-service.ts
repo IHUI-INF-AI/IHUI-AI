@@ -20,6 +20,7 @@
  *
  * 读写分离:写用 db,读用 dbRead。
  */
+import { sleep as sleepMs } from '@ihui/shared/utils/async'
 import { eq, and, sql, desc, isNull, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
@@ -2554,10 +2555,6 @@ export async function preDeductQuota(input: PreDeductInput): Promise<PreDeductio
 
 /** F-35(2026-11-11):结算有界重试退避(首次 + 2 次重试)。只重放单条原子 UPDATE。 */
 const SETTLE_RETRY_DELAYS_MS = [20, 50]
-
-function sleepMs(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 
 /**
  * 单次结算写库(拆出以便重试):组池 Key 结算组池余额,个人 Key 结算自身余额。

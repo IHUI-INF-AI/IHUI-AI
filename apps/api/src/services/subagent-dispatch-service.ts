@@ -26,6 +26,7 @@
  *  - redisClient 通过 fastify.decorate 挂载,路由注册时调 setRedisClient 注入
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import { randomBytes } from 'node:crypto'
 import type { Redis } from 'ioredis'
 import { and, eq, ne } from 'drizzle-orm'
@@ -989,10 +990,6 @@ function buildAgentPrompt(
     '## 交付物',
     input.deliverables ?? '',
   ].join('\n')
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**

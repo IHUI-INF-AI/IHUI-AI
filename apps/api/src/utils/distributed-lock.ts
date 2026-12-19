@@ -19,6 +19,7 @@
  *   await locker.withLock('order:123', 5000, async () => { ... });
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import { randomBytes } from 'node:crypto'
 import type { Redis } from 'ioredis'
 import { AppError } from '../errors/AppError.js'
@@ -148,10 +149,6 @@ function randomToken(): string {
 
 function randomOwner(): string {
   return randomBytes(8).toString('hex')
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**
