@@ -16,7 +16,7 @@ import {
   agentHeatStats,
   agents,
 } from '@ihui/database'
-import { isSystemAdmin, requireAdmin, requireAuth } from '../plugins/require-permission.js'
+import { isSystemAdmin, requireAdmin, requireAuth, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { requireActiveUser } from '../plugins/auth.js'
 import { calculateAgentPermission } from '../services/agent-service.js'
 import { calculateNextChargeTimeFrom } from '../services/subscription-service.js'
@@ -241,7 +241,7 @@ async function rawList(
  *    "这枚 id 存在",把枚举面白送出去。
  */
 function developerOwnerScope(request: FastifyRequest): SQL | undefined {
-  if (isSystemAdmin(request, { includeInternalChannel: false })) return undefined
+  if (isJwtSystemAdmin(request)) return undefined
   const me = request.userId
   return me ? sql`"user_id" = ${me}` : sql`false`
 }

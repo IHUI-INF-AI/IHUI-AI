@@ -12,7 +12,7 @@ import {
   type NewAiGeneratedQuestion,
 } from '@ihui/database'
 import { db } from '../db/index.js'
-import { isSystemAdmin, requireAuth } from '../plugins/require-permission.js'
+import { requireAuth, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { success, error } from '../utils/response.js'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
@@ -71,7 +71,7 @@ const reviewSchema = z.object({
  * token 链路只用于 RBAC 权限点豁免,不得在此升格为"看/改全站数据"。
  */
 function isAdminViewer(request: FastifyRequest): boolean {
-  return isSystemAdmin(request, { includeInternalChannel: false })
+  return isJwtSystemAdmin(request)
 }
 
 // =============================================================================

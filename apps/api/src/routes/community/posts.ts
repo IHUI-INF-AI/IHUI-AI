@@ -9,7 +9,7 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { authenticate } from '../../plugins/auth.js'
-import { isSystemAdmin } from '../../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../../plugins/require-permission.js'
 import { success, error } from '../../utils/response.js'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { db, dbRead } from '../../db/index.js'
@@ -48,7 +48,7 @@ const postsRoutes: FastifyPluginAsync = async (server) => {
       // private 仅作者;管理员绕过(管理端/审核口径)。此前只按 status=1,私密帖照样公开。
       const viewer = {
         userId: request.userId,
-        isAdmin: isSystemAdmin(request, { includeInternalChannel: false }),
+        isAdmin: isJwtSystemAdmin(request),
       }
       const visCond = postVisibilityCondition(viewer)
       const where = visCond ? and(eq(circlePosts.status, 1), visCond) : eq(circlePosts.status, 1)

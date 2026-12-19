@@ -18,7 +18,7 @@ import { db, dbRead } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
 // 管理员判定走集中谓词(2026-11-10):管理员在「我的号池」里应当看到运营池的号,
 // 否则线上管理员登录后选择器里一条号池模型都没有 —— 与转发器实际可用的候选面不符。
-import { isSystemAdmin } from '../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { RELAY_PROVIDERS, isRelayProviderCode } from '../services/relay-account-format.js'
 import { importAccounts, listUserPoolModels } from '../services/relay-account-pool-service.js'
@@ -323,7 +323,7 @@ const accountPoolRoutes: FastifyPluginAsync = async (server) => {
         // 旧「我的号池」管理接口保留原语义:普通用户只看本人池,管理员额外纳入对话可用面。
         // 聊天选择器已改走 `/api/chat/models`,普通用户的运营池/共享池由统一目录下发;
         // 只认 JWT 通道(includeInternalChannel=false),机器凭据不得借管理员归属升格。
-        includeOpsPool: isSystemAdmin(request, { includeInternalChannel: false }),
+        includeOpsPool: isJwtSystemAdmin(request),
       })
       // 实测档位随行下发(2026-11-21):上游不公布枚举,由探测脚本逐档核对后记账
       const rows = attachPoolReasoningEfforts(list)

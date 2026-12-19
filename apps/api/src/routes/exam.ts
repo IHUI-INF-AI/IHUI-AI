@@ -5,7 +5,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { checkAuth } from '../plugins/auth.js'
-import { requireAdmin, isSystemAdmin } from '../plugins/require-permission.js'
+import { requireAdmin, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { db } from '../db/index.js'
 import {
   examExam,
@@ -1526,7 +1526,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
         pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
       })
       .parse(request.query)
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       return reply
         .status(403)
         .send(error(403, '无权查看考试报名记录:登录身份与报名表 member_id 之间无映射可校验归属'))
@@ -1578,7 +1578,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
     //   member 自报的 memberId 参数对非管理员**无效**(参数不能代替归属)。
     //   管理员档不变:必须显式 memberId 否则 400(按遗留 member_id 查任意会员的管理面)。
     //   绝不保留"缺参数即查全表"这条兜底。
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       const where = eq(examSignUp.userId, request.userId!)
       const list = await db
         .select()
@@ -1655,7 +1655,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
     const { sid } = sidParam.parse(request.params)
     // conditions[0] 恒为 id 约束;非管理员追加归属约束 ⇒ where 结构上不可能无归属全表读
     const conditions = [eq(examSignUp.id, Number(sid))]
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       // NULL 归属行在此天然不命中(eq 对 NULL 为假),继续只走管理员显式路径
       conditions.push(eq(examSignUp.userId, request.userId!))
     }
@@ -1673,7 +1673,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
   // 响应: 扁平 ExamSignUp,匹配前端 api-client ExamSignUp
   server.post('/exam/composition/signup', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = isJwtSystemAdmin(request)
     const body = z
       .object({
         eid: z.union([z.number().int(), z.string()]).optional(),
@@ -1766,7 +1766,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
       })
       .parse(request.body)
     const conditions = [eq(examSignUp.id, Number(sid))]
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       conditions.push(eq(examSignUp.userId, request.userId!))
     }
     const [updated] = await db
@@ -1792,7 +1792,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
     if (!(await checkAuth(request, reply))) return
     const { sid } = sidParam.parse(request.params)
     const conditions = [eq(examSignUp.id, Number(sid))]
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       conditions.push(eq(examSignUp.userId, request.userId!))
     }
     const deleted = await db
@@ -1821,7 +1821,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
     if (!(await checkAuth(request, reply))) return
     const { sid } = sidParam.parse(request.params)
     const conditions = [eq(examSignUp.id, Number(sid))]
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       conditions.push(eq(examSignUp.userId, request.userId!))
     }
     const [updated] = await db

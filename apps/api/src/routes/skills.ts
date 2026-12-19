@@ -72,7 +72,7 @@ import {
 import { checkAuth } from '../plugins/auth.js'
 import { authorizeInternalSecretCall } from '../plugins/internal-secret-auth.js'
 import { db } from '../db/index.js'
-import { requireAdmin, isSystemAdmin } from '../plugins/require-permission.js'
+import { requireAdmin, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 
 interface SkillRecord {
@@ -1545,7 +1545,7 @@ export const skillsRoutes: FastifyPluginAsync = async (server) => {
     const publisherId = isInternal ? undefined : request.userId!
     // admin 档只认人用 JWT(includeInternalChannel:false),与 requireAdmin 同档:
     // "持有内部密钥 + 把 X-User-Id 填成某管理员"不构成 admin 提权。
-    const isAdmin = !isInternal && isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = !isInternal && isJwtSystemAdmin(request)
 
     // ── 3. 授权(先于校参数,AGENTS §5)────────────────────────────────────────────
     // 条目级授权需要按 name 查条目,所以这里只能用未过 Zod 的原始 name;拿不到字符串

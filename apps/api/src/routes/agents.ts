@@ -9,7 +9,7 @@ import { secretsEqual } from '../plugins/internal-service-token.js'
 import { eq, and, desc, sql, inArray, gte } from 'drizzle-orm'
 import { authenticate, checkAuth } from '../plugins/auth.js'
 import { config } from '../config/index.js'
-import { requireAdmin, isSystemAdmin } from '../plugins/require-permission.js'
+import { requireAdmin, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { withPublicEdgeCache } from '../utils/public-edge-cache.js'
 import { sanitizeCsvCell } from '../utils/csv-utils.js'
@@ -501,7 +501,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const agent = detail.agent
     // 全字段视图只给属主与系统管理员;属主一律取令牌主体 request.userId,不读请求自报值。
     const isOwner = Boolean(request.userId) && agent.userId === request.userId
-    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = isJwtSystemAdmin(request)
     if (isOwner || isAdmin) return reply.send(success(agent))
     // 非属主/非管理员与游客同一公开面:仅 published 可见,且只投影 PUBLIC_AGENT_KEYS
     // (不含 agentPrompt/agentVariables/remark/suggestedQuestions/botId 等私有字段)。
@@ -1340,7 +1340,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
         status: z.string().optional(),
       })
       .parse(request.query)
-    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = isJwtSystemAdmin(request)
     const result = await findExamineList({
       page: toPage(q.page),
       pageSize: toPageSize(q.pageSize),
@@ -1373,7 +1373,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     if (!body?.agentId) return reply.status(400).send(error(400, 'agentId 为必填项'))
     const agent = await findAgentByAgentId(body.agentId)
     if (!agent) return reply.status(404).send(error(404, '智能体不存在'))
-    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = isJwtSystemAdmin(request)
     if (!agent.userId || agent.userId !== request.userId) {
       if (!isAdmin) return reply.status(403).send(error(403, '无权为该智能体提交审核'))
     }
@@ -1395,7 +1395,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const record = await findExamineById(recordId)
     if (!record) return reply.status(404).send(error(404, '审核记录不存在'))
     const isOwner = Boolean(request.userId) && record.userId === request.userId
-    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = isJwtSystemAdmin(request)
     if (!isOwner && !isAdmin) return reply.status(404).send(error(404, '审核记录不存在'))
     return reply.send(success(record))
   })
@@ -1418,7 +1418,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   // 属主一律取令牌主体 request.userId(checkAuth 注入),不读请求体/Query 自报值。
   server.delete('/examine/:recordId', async (request, reply) => {
     const { recordId } = recordIdParam.parse(request.params)
-    const principal = isSystemAdmin(request, { includeInternalChannel: false })
+    const principal = isJwtSystemAdmin(request)
       ? ({ isAdmin: true } as const)
       : ({ isAdmin: false, userId: request.userId ?? '' } as const)
     const record = await deleteExamine(recordId, principal)
@@ -1606,7 +1606,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const app = await findOAuthAppByClientId(clientId)
     if (!app) return reply.status(404).send(error(404, 'OAuth 应用不存在'))
     if (app.ownerUuid !== request.userId) {
-      if (!isSystemAdmin(request, { includeInternalChannel: false }))
+      if (!isJwtSystemAdmin(request))
         return reply.status(403).send(error(403, '无权查看此应用'))
     }
     return reply.send(success(app))
@@ -1643,7 +1643,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const existing = await findOAuthAppByClientId(clientId)
     if (!existing) return reply.status(404).send(error(404, 'OAuth 应用不存在'))
     if (existing.ownerUuid !== request.userId) {
-      if (!isSystemAdmin(request, { includeInternalChannel: false }))
+      if (!isJwtSystemAdmin(request))
         return reply.status(403).send(error(403, '无权修改此应用'))
     }
     const app = await updateOAuthApp(clientId, existing.ownerUuid!, parsed.data)
@@ -1656,7 +1656,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const existing = await findOAuthAppByClientId(clientId)
     if (!existing) return reply.status(404).send(error(404, 'OAuth 应用不存在'))
     if (existing.ownerUuid !== request.userId) {
-      if (!isSystemAdmin(request, { includeInternalChannel: false }))
+      if (!isJwtSystemAdmin(request))
         return reply.status(403).send(error(403, '无权删除此应用'))
     }
     const removed = await deleteOAuthApp(clientId, existing.ownerUuid!)
@@ -1685,7 +1685,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const existing = await findOAuthAppByClientId(clientId)
     if (!existing) return reply.status(404).send(error(404, 'OAuth 应用不存在'))
     if (existing.ownerUuid !== request.userId) {
-      if (!isSystemAdmin(request, { includeInternalChannel: false }))
+      if (!isJwtSystemAdmin(request))
         return reply.status(403).send(error(403, '无权操作此应用'))
     }
     const newSecret = randomBytes(32).toString('hex')
@@ -1826,7 +1826,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     // rewardTokens/acceptUserId/status(把自己写成接单方坐收结算)。与本文件 1262 行
     // 既有口径对齐:属主一律取令牌主体,管理员(isSystemAdmin,只认人用 JWT)放行。
     // 404 不区分"不存在"与"不是你的",不新增可用于探测单据存续的响应差分。
-    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = isJwtSystemAdmin(request)
     const rows = await db
       .update(zhsAgentNeedTask)
       .set(updateData)
@@ -1844,7 +1844,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   server.delete('/agents/need-tasks/:id', async (request, reply) => {
     const { id } = needTaskIdParam.parse(request.params)
     // 2026-10-27 属主闸:同 PUT —— 此前任意登录用户可整单删除他人悬赏
-    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = isJwtSystemAdmin(request)
     const rows = await db
       .delete(zhsAgentNeedTask)
       .where(
@@ -1979,7 +1979,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   }
 
   server.get('/agents/agent/status', async (request, reply) => {
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       return reply.status(403).send(error(403, '需要系统管理员权限'))
     }
     // 管理端可信读数：credentials.envName / status.skipped_no_token 含敏感词，
@@ -1989,7 +1989,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.post('/agents/agent/sync', async (request, reply) => {
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       return reply.status(403).send(error(403, '需要系统管理员权限'))
     }
     request.skipResponseSanitization = true
@@ -2006,7 +2006,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
 
   server.get('/agents/:agentId/agent/config', async (request, reply) => {
     const { agentId } = agentIdParam.parse(request.params)
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       return reply.status(403).send(error(403, '需要系统管理员权限'))
     }
     request.skipResponseSanitization = true
@@ -2017,7 +2017,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
 
   server.post('/agents/:agentId/agent/sync', async (request, reply) => {
     const { agentId } = agentIdParam.parse(request.params)
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       return reply.status(403).send(error(403, '需要系统管理员权限'))
     }
     request.skipResponseSanitization = true
@@ -2035,7 +2035,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const { agentId } = agentIdParam.parse(request.params)
     const agent = await findAgentByAgentId(agentId)
     if (!agent) return reply.status(404).send(error(404, '智能体不存在'))
-    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = isJwtSystemAdmin(request)
     const isOwner = Boolean(request.userId) && agent.userId === request.userId
     if (!isAdmin && !isOwner) return reply.status(403).send(error(403, '无权刷新该智能体'))
     try {
@@ -2395,7 +2395,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
       // 2026-07-21 安全审计加固:仅 admin 可改运行时 webhook 密钥
       // 防止普通用户伪造 webhook 验签(可任意改密钥绕过验签,或制造 401 风暴)
       // 2026-09-24 O13b:改走集中谓词,连带去掉原先 `as unknown as { jwtPayload?... }` 强转
-      if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+      if (!isJwtSystemAdmin(request)) {
         return reply.status(403).send(error(403, '仅管理员可修改 webhook 密钥'))
       }
       const parsed = z
@@ -2427,7 +2427,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   server.get('/agentZhsApi/agents/config/webhook-secret', async (request, reply) => {
     // 与 POST 同闸:密钥预览(前 8 + 后 4 位)只向系统管理员开放。
     // 非管理员一律 404,不暴露该资源存在性(403 会把「密钥配置存在」泄露给任意登录用户)。
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       return reply.status(404).send(error(404, '资源不存在'))
     }
     // 2026-07-21 安全审计加固:用 runtimeWebhookSecret 实际值判断,

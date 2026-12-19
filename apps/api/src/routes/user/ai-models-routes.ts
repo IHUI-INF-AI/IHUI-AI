@@ -12,7 +12,7 @@ import { success, error } from '../../utils/response.js'
 import { db } from '../../db/index.js'
 import { aiModelConfig } from '@ihui/database'
 import { authenticate } from '../../plugins/auth.js'
-import { isSystemAdmin } from '../../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../../plugins/require-permission.js'
 import { parseIdParam } from './_shared.js'
 
 const aiModelCreateSchema = z.object({
@@ -119,7 +119,7 @@ const aiModelsRoutes: FastifyPluginAsync = async (server) => {
     // F-96:创建默认落成「本人私有配置」;全局配置(owner_uuid = NULL)必须过管理端闸,
     // 复用全仓唯一的管理员判据(只认人用 JWT),不自造第二把尺子。
     const wantsGlobal = d.isGlobal === true
-    if (wantsGlobal && !isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (wantsGlobal && !isJwtSystemAdmin(request)) {
       return reply.status(403).send(error(403, '需要管理员权限'))
     }
     const ownerUuid = wantsGlobal ? null : (request.userId ?? null)

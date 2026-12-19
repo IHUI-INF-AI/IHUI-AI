@@ -31,7 +31,7 @@
 import type { FastifyRequest } from 'fastify'
 import type { SubagentDispatch } from '@ihui/shared/subagents'
 import { subagentDispatchService } from '../services/subagent-dispatch-service.js'
-import { isSystemAdmin } from '../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../plugins/require-permission.js'
 
 /**
  * 当前请求是否系统管理员(roleId >= 1,任意管理员)。
@@ -40,7 +40,7 @@ import { isSystemAdmin } from '../plugins/require-permission.js'
  * (internal token 不得打开管理面,与 requireAdmin 同语义)。
  */
 export function isAdminViewer(request: FastifyRequest): boolean {
-  return isSystemAdmin(request, { includeInternalChannel: false })
+  return isJwtSystemAdmin(request)
 }
 
 /**

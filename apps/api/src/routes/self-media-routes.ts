@@ -34,7 +34,7 @@ import { selfMediaPublished } from '@ihui/database'
 import { config } from '../config/index.js'
 import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
-import { isSystemAdmin } from '../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 
 const recordSchema = z.object({
@@ -87,7 +87,7 @@ async function proxyToAiService(
 }
 
 async function requireAutomationAdmin(request: FastifyRequest, reply: FastifyReply) {
-  if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+  if (!isJwtSystemAdmin(request)) {
     return reply.status(403).send(error(403, '仅管理员可管理自媒体定时任务'))
   }
 }

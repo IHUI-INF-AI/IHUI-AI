@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { eq, and, desc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { userGroups, userGroupMembers, users } from '@ihui/database'
-import { requireAuth, isSystemAdmin } from '../plugins/require-permission.js'
+import { requireAuth, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 
 // =============================================================================
@@ -60,7 +60,7 @@ const groupsRoutes: FastifyPluginAsync = async (server) => {
     const conditions = [eq(userGroups.status, 'active')]
     if (parsed.data.type) conditions.push(eq(userGroups.type, parsed.data.type))
     // F-487: 普通登录用户不得跨组枚举;只看自己拥有或自己所在的组(管理员维持全量)
-    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+    if (!isJwtSystemAdmin(request)) {
       const uid = request.userId!
       conditions.push(
         sql`(${userGroups.ownerId} = ${uid} OR EXISTS (SELECT 1 FROM ${userGroupMembers} WHERE ${userGroupMembers.groupId} = ${userGroups.id} AND ${userGroupMembers.userId} = ${uid}))`,
@@ -118,7 +118,7 @@ const groupsRoutes: FastifyPluginAsync = async (server) => {
       .where(eq(userGroups.id, idParsed.data.id))
       .limit(1)
     if (!existing) return reply.status(404).send(error(404, '用户组不存在'))
-    if (!isSystemAdmin(request, { includeInternalChannel: false }) && existing.ownerId !== userId) {
+    if (!isJwtSystemAdmin(request) && existing.ownerId !== userId) {
       return reply.status(403).send(error(403, '无权修改此用户组'))
     }
     const [updated] = await db
@@ -142,7 +142,7 @@ const groupsRoutes: FastifyPluginAsync = async (server) => {
       .where(eq(userGroups.id, parsed.data.id))
       .limit(1)
     if (!existing) return reply.status(404).send(error(404, '用户组不存在'))
-    if (!isSystemAdmin(request, { includeInternalChannel: false }) && existing.ownerId !== userId) {
+    if (!isJwtSystemAdmin(request) && existing.ownerId !== userId) {
       return reply.status(403).send(error(403, '无权删除此用户组'))
     }
     await db.delete(userGroups).where(eq(userGroups.id, parsed.data.id))
@@ -163,7 +163,7 @@ const groupsRoutes: FastifyPluginAsync = async (server) => {
     if (!group) return reply.status(404).send(error(404, '用户组不存在'))
     // F-487: 成员列表需属主或本组成员身份,不得任意登录用户按 groupId 枚举
     const uid = request.userId!
-    if (!isSystemAdmin(request, { includeInternalChannel: false }) && group.ownerId !== uid) {
+    if (!isJwtSystemAdmin(request) && group.ownerId !== uid) {
       const [membership] = await db
         .select({ id: userGroupMembers.id })
         .from(userGroupMembers)
@@ -210,7 +210,7 @@ const groupsRoutes: FastifyPluginAsync = async (server) => {
       .where(eq(userGroups.id, idParsed.data.id))
       .limit(1)
     if (!group) return reply.status(404).send(error(404, '用户组不存在'))
-    if (!isSystemAdmin(request, { includeInternalChannel: false }) && group.ownerId !== userId) {
+    if (!isJwtSystemAdmin(request) && group.ownerId !== userId) {
       return reply.status(403).send(error(403, '无权添加成员'))
     }
     // 幂等：已是成员则更新角色
@@ -263,7 +263,7 @@ const groupsRoutes: FastifyPluginAsync = async (server) => {
       .limit(1)
     if (!group) return reply.status(404).send(error(404, '用户组不存在'))
     if (
-      !isSystemAdmin(request, { includeInternalChannel: false }) &&
+      !isJwtSystemAdmin(request) &&
       group.ownerId !== currentUserId &&
       currentUserId !== parsed.data.userId
     ) {

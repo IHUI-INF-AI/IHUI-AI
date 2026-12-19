@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { and, eq, desc } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { traders, userFollows } from '@ihui/database'
-import { requireAuth, isSystemAdmin } from '../plugins/require-permission.js'
+import { requireAuth, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 
 // =============================================================================
@@ -108,7 +108,7 @@ const traderRoutes: FastifyPluginAsync = async (server) => {
     if (!existing) return reply.status(404).send(error(404, '交易员不存在'))
 
     // 非管理员仅能修改自己的简介/专长，不能改状态/佣金
-    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isAdmin = isJwtSystemAdmin(request)
     if (!isAdmin && existing.userId !== userId) {
       return reply.status(403).send(error(403, '无权修改此交易员信息'))
     }

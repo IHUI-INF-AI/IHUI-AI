@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { desc, eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { examPapers, examSignups, lessonSignUps, lessons } from '@ihui/database'
-import { requireAuth, isSystemAdmin } from '../plugins/require-permission.js'
+import { requireAuth, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 
 // =============================================================================
@@ -45,7 +45,7 @@ const signUpsRoutes: FastifyPluginAsync = async (server) => {
     const currentUserId = request.userId!
     if (
       parsed.data.userId !== currentUserId &&
-      !isSystemAdmin(request, { includeInternalChannel: false })
+      !isJwtSystemAdmin(request)
     ) {
       return reply.status(403).send(error(403, '仅可查看本人报名记录'))
     }

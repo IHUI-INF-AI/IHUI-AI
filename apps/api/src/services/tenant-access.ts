@@ -6,7 +6,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { and, eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { tenantMembers } from '@ihui/database'
-import { isSystemAdmin } from '../plugins/require-permission.js'
+import { isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { error } from '../utils/response.js'
 
 export type TenantRole = 'owner' | 'admin' | 'member'
@@ -34,7 +34,7 @@ export async function guardTenantAccess(
     reply.status(401).send(error(401, '未登录'))
     return false
   }
-  if (isSystemAdmin(request, { includeInternalChannel: false })) return true
+  if (isJwtSystemAdmin(request)) return true
   const [row] = await db
     .select({ role: tenantMembers.role })
     .from(tenantMembers)
@@ -56,7 +56,7 @@ export async function resolveOperatorRole(
   request: FastifyRequest,
   tenantId: string,
 ): Promise<TenantRole> {
-  if (isSystemAdmin(request, { includeInternalChannel: false })) return 'owner'
+  if (isJwtSystemAdmin(request)) return 'owner'
   const userId = request.userId
   if (!userId) return 'member'
   const [row] = await db

@@ -26,7 +26,7 @@ import { z } from 'zod'
 import { eq, desc, and, lt, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { remoteDevices, remoteDeviceTasks } from '@ihui/database'
-import { requireAdmin, requireAuth, isSystemAdmin } from '../plugins/require-permission.js'
+import { requireAdmin, requireAuth, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 
 // 2026-10-27 属主闸(单源):设备面此前对 读/心跳/任务状态 只判 requireAuth —— 任何登录
@@ -35,7 +35,7 @@ import { success, error } from '../utils/response.js'
 // 管理员(isSystemAdmin,只认人用 JWT)看全站;普通用户的可见域 =
 // remoteDevices.userId == 令牌主体。设备代理侧改走设备令牌前,这是服务端唯一防线。
 const isPrivilegedViewer = (request: FastifyRequest): boolean =>
-  isSystemAdmin(request, { includeInternalChannel: false })
+  isJwtSystemAdmin(request)
 
 /** 设备查询的属主条件;admin 返回 undefined(不加条件) */
 const deviceOwnerCond = (request: FastifyRequest) =>
