@@ -226,7 +226,7 @@ export default function ManualKnowledgeBasePage() {
                   <strong>相似度阈值</strong>:0-1,低于阈值的片段丢弃(默认 0.5)
                 </li>
                 <li>
-                  <strong>Rerank</strong>:开启后用 Cross-Encoder 重排,质量更高(消耗积分)
+                  <strong>Rerank</strong>:开启后用 Cross-Encoder 重排,质量更高(消耗智汇值)
                 </li>
               </ul>
             </li>
