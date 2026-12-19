@@ -12,7 +12,13 @@ import { AppImage, Button, Input } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { CanvasEdge, CanvasNode, CanvasStore } from '@ihui/shared/canvas'
-import { aiPanelTabOfNodeType, getCanvasNodeSpec, isAiPanelNodeType } from '@ihui/shared/canvas'
+import {
+  aiPanelTabOfNodeType,
+  canvasConfigFieldsOf,
+  canvasNodeSummaryOf,
+  getCanvasNodeSpec,
+  isAiPanelNodeType,
+} from '@ihui/shared/canvas'
 import { useTheme } from '../../context/ThemeContext'
 import { CanvasSheet, useCanvasSheetStyles } from './CanvasSheet'
 import { aiPanelNativeScreenOf, type AiPanelNativeScreen } from './canvas-ai-panel-screens'
@@ -43,17 +49,23 @@ export function CanvasNodeEditorSheet({
   const { styles: panelStyles } = useCanvasSheetStyles()
   const spec = getCanvasNodeSpec(node.type)
   const isAiPanel = isAiPanelNodeType(node.type)
-  const nativeScreen = isAiPanel ? aiPanelNativeScreenOf(aiPanelTabOfNodeType(node.type)) : undefined
+  const nativeScreen = isAiPanel
+    ? aiPanelNativeScreenOf(aiPanelTabOfNodeType(node.type))
+    : undefined
   const textValue = stringOf(node.data.text)
   const promptValue = stringOf(node.data.prompt)
   const urlValue = stringOf(node.data.url)
+  const configFields = useMemo(() => canvasConfigFieldsOf(node.type), [node.type])
+  const isMediaNode = ['text', 'script', 'image', 'video', 'audio'].includes(node.type)
+  const isGenericWorkNode = !isAiPanel && !isMediaNode
   const relatedEdges = useMemo(
     () => edges.filter((edge) => edge.source === node.id || edge.target === node.id),
     [edges, node.id],
   )
   const titleOf = useMemo(() => {
     const map = new Map<string, string>()
-    for (const item of allNodes) map.set(item.id, item.title.trim() || getCanvasNodeSpec(item.type).label)
+    for (const item of allNodes)
+      map.set(item.id, item.title.trim() || getCanvasNodeSpec(item.type).label)
     return map
   }, [allNodes])
 
@@ -73,13 +85,96 @@ export function CanvasNodeEditorSheet({
         placeholderTextColor={tk.text.tertiary}
         style={panelStyles.field}
       />
+      <View style={panelStyles.row}>
+        <Button
+          variant="outline"
+          size="sm"
+          onPress={() => store.updateNode(node.id, { locked: !node.locked }, { history: true })}
+        >
+          {node.locked ? '解除锁定' : '锁定节点'}
+        </Button>
+      </View>
+
+      {isGenericWorkNode ? (
+        <>
+          <View style={panelStyles.listCard}>
+            <Text style={panelStyles.itemTitle}>{spec.label}</Text>
+            <Text style={panelStyles.hintText}>{spec.description}</Text>
+            <Text style={panelStyles.itemMeta}>{canvasNodeSummaryOf(node)}</Text>
+          </View>
+          {configFields.map((field) => {
+            const raw = node.data[field.key]
+            const value = raw === undefined || raw === null ? '' : String(raw)
+            if (field.kind === 'select') {
+              return (
+                <View key={field.key}>
+                  <Text style={panelStyles.fieldLabel}>{field.label}</Text>
+                  <View style={panelStyles.row}>
+                    {(field.options ?? []).map((option) => (
+                      <Button
+                        key={option.value}
+                        variant={value === option.value ? 'default' : 'outline'}
+                        size="sm"
+                        onPress={() =>
+                          store.setNodeData(
+                            node.id,
+                            { [field.key]: option.value },
+                            { history: true },
+                          )
+                        }
+                      >
+                        {option.label}
+                      </Button>
+                    ))}
+                  </View>
+                </View>
+              )
+            }
+            return (
+              <View key={field.key}>
+                <Text style={panelStyles.fieldLabel}>{field.label}</Text>
+                <Input
+                  plain
+                  multiline={field.kind === 'textarea'}
+                  keyboardType={field.kind === 'number' ? 'numeric' : 'default'}
+                  value={value}
+                  onChangeText={(nextValue) => {
+                    const next =
+                      field.kind === 'number'
+                        ? nextValue === ''
+                          ? 0
+                          : Number(nextValue)
+                        : nextValue
+                    store.setNodeData(
+                      node.id,
+                      {
+                        [field.key]: typeof next === 'number' && !Number.isFinite(next) ? 0 : next,
+                      },
+                      { history: false },
+                    )
+                  }}
+                  onFocus={focusTransaction}
+                  onBlur={blurTransaction}
+                  placeholder={field.placeholder}
+                  placeholderTextColor={tk.text.tertiary}
+                  style={[
+                    panelStyles.field,
+                    field.kind === 'textarea' ? panelStyles.fieldTall : null,
+                  ]}
+                />
+              </View>
+            )
+          })}
+        </>
+      ) : null}
 
       {isAiPanel ? (
         <View style={panelStyles.listCard}>
           <Text style={panelStyles.itemTitle}>{spec.label}</Text>
           <Text style={panelStyles.hintText}>{spec.description}</Text>
           <Text style={panelStyles.itemMeta}>
-            该节点与 Web 端 AI 面板共用同一画布数据,Web 端可直接在卡片内操作组件内容;移动端可调整位置、尺寸、标题与连线。
+            该节点与 Web 端 AI 面板共用同一画布数据,Web
+            端可直接在卡片内操作组件内容;移动端可调整位置、尺寸、标题与连线。
           </Text>
           {nativeScreen && onOpenNativeScreen ? (
             <Button
@@ -103,7 +198,9 @@ export function CanvasNodeEditorSheet({
             plain
             multiline
             value={textValue}
-            onChangeText={(value) => store.setNodeData(node.id, { text: value }, { history: false })}
+            onChangeText={(value) =>
+              store.setNodeData(node.id, { text: value }, { history: false })
+            }
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="输入文本或脚本内容"
@@ -120,7 +217,9 @@ export function CanvasNodeEditorSheet({
             plain
             multiline
             value={promptValue}
-            onChangeText={(value) => store.setNodeData(node.id, { prompt: value }, { history: false })}
+            onChangeText={(value) =>
+              store.setNodeData(node.id, { prompt: value }, { history: false })
+            }
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="描述想要的画面、镜头或配音"
@@ -151,7 +250,9 @@ export function CanvasNodeEditorSheet({
         </>
       ) : null}
 
-      <Text style={panelStyles.fieldLabel}>{`尺寸 · 宽 ${Math.round(node.width)} × 高 ${Math.round(node.height)}`}</Text>
+      <Text
+        style={panelStyles.fieldLabel}
+      >{`尺寸 · 宽 ${Math.round(node.width)} × 高 ${Math.round(node.height)}`}</Text>
       <View style={panelStyles.row}>
         <Button
           variant="outline"

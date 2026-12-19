@@ -41,6 +41,7 @@ import { useAudioPlayer } from '@/platform/audio'
 import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
 import {
+  BackHandler,
   Keyboard,
   Platform,
   Pressable,
@@ -50,6 +51,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
+import { AgentCanvasScreen } from './AgentCanvasScreen'
 import { AppModal } from '../components/common/AppModal'
 import { ListDialog } from '../components/common/ListDialog'
 import type { FlatList } from 'react-native'
@@ -90,6 +92,7 @@ import {
   Trash2,
   Video,
   Volume2,
+  Workflow,
   X,
 } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -992,6 +995,23 @@ export function ChatScreen() {
   const onDeviceIntent = useOnDeviceIntent()
   // 功能面板/来源面板占位弹窗(对齐 Uniapp function-handle / source-handle,后续任务对接真实面板)
   const [functionPanelVisible, setFunctionPanelVisible] = useState<boolean>(false)
+  // 无限画布只允许在 AI 对话屏内使用(2026-12-19):在对话屏内整屏承载画布,返回即回到对话。
+  const [canvasOpen, setCanvasOpen] = useState<boolean>(Boolean(route.params?.openCanvas))
+  // 旧 AgentCanvas 路由跳进来时消费一次性参数,避免返回/切屏后再次自动打开画布。
+  useEffect(() => {
+    if (!route.params?.openCanvas) return
+    setCanvasOpen(true)
+    navigation.setParams({ openCanvas: undefined })
+  }, [navigation, route.params?.openCanvas])
+  // Android 物理返回键:画布打开时先退回对话,不退出 AI 对话屏。
+  useEffect(() => {
+    if (!canvasOpen) return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setCanvasOpen(false)
+      return true
+    })
+    return () => sub.remove()
+  }, [canvasOpen])
   /** 输入区滑出面板(对齐 Uniapp isShowIcon:辅助按钮行 + 图标按钮组,默认隐藏,
    *  点输入行「+」toggle 滑出/收起;发送后自动收起) */
   const [inputPanelVisible, setInputPanelVisible] = useState<boolean>(false)
@@ -2982,6 +3002,15 @@ export function ChatScreen() {
         else navigation.navigate('Login')
       },
     },
+    {
+      key: 'infinite-canvas',
+      label: t('chat.menuInfiniteCanvas'),
+      Icon: Workflow,
+      onPress: () => {
+        setFunctionPanelVisible(false)
+        setCanvasOpen(true)
+      },
+    },
   ]
 
   /**
@@ -3998,6 +4027,11 @@ export function ChatScreen() {
     } catch {
       listRef.current?.scrollToOffset({ offset: Math.max(0, index * 72), animated: true })
     }
+  }
+
+  // 无限画布作为 AI 对话屏内的一种主体形态(与 Web AI 面板一致),不另开独立页面/路由。
+  if (canvasOpen) {
+    return <AgentCanvasScreen onClose={() => setCanvasOpen(false)} />
   }
 
   return (

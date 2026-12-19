@@ -757,6 +757,7 @@
     "menuFileUpload": "檔案上傳",
     "menuHistory": "歷史對話",
     "menuRemoteControl": "遠端控制電腦",
+    "menuInfiniteCanvas": "無限畫布",
     "modelSwitchStopped": "已切換到 {model},本輪回答已終止",
     "meta": {
       "pullOnly": "該對話的改動將在下次開啟清單時同步"

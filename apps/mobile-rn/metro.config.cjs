@@ -408,6 +408,20 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       // 解析不到时落回默认链(不静默吞错)
     }
   }
+  // decode-uri-component 互操作修复(2026-12-20):
+  // query-string 7.x(CJS) require('decode-uri-component'),但 pnpm 安全覆写把旧版本统一升到
+  // 0.5.1(纯 ESM);Metro 把 CJS require 指向 ESM 模块时返回命名空间对象,真机解析任何带
+  // 查询参数的深链都会在 decode 处抛 TypeError: Object is not a function(整屏白屏)。
+  // 只对 query-string 内部的 decode-uri-component 请求换成本地 CJS 兼容实现,不触碰其他 ESM 包。
+  if (
+    moduleName === 'decode-uri-component' &&
+    context.originModulePath.replace(/\\/g, '/').includes('query-string')
+  ) {
+    return {
+      type: 'sourceFile',
+      filePath: path.join(__dirname, 'src', 'lib', 'decode-uri-component-compat.cjs'),
+    }
+  }
   // web 平台原生模块 stub(2026-09-04):expo-media-library 为纯原生模块,
   // web 端 import 即抛 "Cannot find native module 'ExpoMediaLibraryNext'" → 整页白屏。
   // alias 到本地 stub,native 平台不受影响。
