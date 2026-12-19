@@ -22,13 +22,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { DiffViewMode } from '@ihui/types'
-
-/** SSR / 无 window 环境下的安全 storage 兜底(与 stores/conversation-detail-mode 同模板) */
-const noopStorage = {
-  getItem: () => null,
-  setItem: () => {},
-  removeItem: () => {},
-}
+import { noopStorage } from '@/stores/noop-storage'
 
 /** 判定任意值是否为合法档位(读持久化数据 / 外部 mirror 时必须先过这一关) */
 export function isDiffViewMode(value: unknown): value is DiffViewMode {

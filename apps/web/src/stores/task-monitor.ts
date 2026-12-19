@@ -6,6 +6,7 @@
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { noopStorage } from './noop-storage'
 
 /**
  * 任务监控分区面板展示方式(D52,2026-09-24 立)
@@ -21,13 +22,6 @@ interface TaskMonitorState {
   /** 展示方式:sections 分区视图(默认)/ tabs 平铺 Tab 视图 */
   displayMode: TaskMonitorDisplayMode
   setDisplayMode: (mode: TaskMonitorDisplayMode) => void
-}
-
-/** SSR / 无 window 环境下的安全 storage 兜底 */
-const noopStorage = {
-  getItem: () => null,
-  setItem: () => {},
-  removeItem: () => {},
 }
 
 export const useTaskMonitorStore = create<TaskMonitorState>()(
