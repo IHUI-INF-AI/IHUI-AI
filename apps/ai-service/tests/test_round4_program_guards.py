@@ -12,7 +12,7 @@ from app.core.vehicle_plan import (
     has_tire_navigation_intent,
     requests_full_fuel_tank,
 )
-from app.services.agent_loop_v2 import AgentLoopV2, ToolCall
+from app.services.agent_loop_v2 import AgentLoopV2, ToolCall, select_run_goal
 from app.services.multi_action_guard import (
     extract_tool_field,
     normalize_misc_arg_fidelity,
@@ -860,4 +860,687 @@ def test_round11_tire_navigation_intent_phrase_coverage():
         "check_tire_pressure",
         "find_nearest_tire_shop",
         "set_navigation",
+    ]
+
+
+def test_round12_unsolicited_filesystem_mutations_trimmed_without_write_intent():
+    from app.services.multi_action_guard import has_filesystem_write_intent
+
+    read_only_goals = [
+        (
+            "As part of my latest photography project, I need to gather files "
+            "that have 'test' in their name from any folder in my current "
+            "directory. Could you help me locate those?"
+        ),
+        (
+            "Please dispatch of the report to Kelly, I need to add her contact "
+            "(Kelly), in the format of 'Kelly Total Score: total_score', I'd "
+            "appreciate a list of all the communications I've sent until now."
+        ),
+        (
+            "Compare the educational material differences between "
+            "'History101.txt' and 'History202.txt', then post the differences "
+            "to my Twitter account for my followers to see, mentioning Jerry."
+        ),
+        (
+            "For peace of mind, let's verify both 'ProjectOverview.txt' and "
+            "'Draft.txt' are identical."
+        ),
+    ]
+    for goal in read_only_goals:
+        assert not has_filesystem_write_intent(goal), goal
+
+    calls = [
+        _call("diff", file_name1="ProjectOverview.txt", file_name2="Draft.txt"),
+        _call("echo", file_name="Draft.txt", content="identical"),
+        _call("touch", file_name="verify_report.txt"),
+    ]
+    trimmed = trim_unsolicited_api_mutations(calls, read_only_goals[3])
+    assert [call.name for call in trimmed] == ["diff"]
+
+    only_mutations = [
+        _call("touch", file_name="kelly_report_sent.txt"),
+        _call("echo", file_name="kelly_report_sent.txt", content="sent"),
+    ]
+    assert trim_unsolicited_api_mutations(only_mutations, read_only_goals[1]) == []
+
+    write_cases = [
+        (
+            "Create a file called 'summary.txt' and write 'hello' into it.",
+            "touch",
+        ),
+        (
+            "Kindly draft a document titled 'project_summary.txt' right here "
+            "in documents directory. Yield an error if it already exists.",
+            "touch",
+        ),
+        (
+            "Delete all the files in the 'Drafts' directory including the "
+            "directory.",
+            "rmdir",
+        ),
+        (
+            "Please initiate a file creation in my current directory, "
+            "labeling it as 'AnnualReport.txt', and populate it with "
+            "'We have achieved our highest sales record this year.'",
+            "echo",
+        ),
+        (
+            "Enter the folder and populate the 'WebDevProjects' folder with "
+            "3 files: 'styles.css', 'index.html', and 'script.js'.",
+            "touch",
+        ),
+        (
+            "Transfer the 'annual_report.txt' in Documents directory to the "
+            "'Reports' directory, but also make sure it remains available in "
+            "its current spot.",
+            "cp",
+        ),
+        (
+            "Make a copy of summary_draft.docx, name it ultimate_draft.docx "
+            "and put it in ResearchDocs directory.",
+            "cp",
+        ),
+        (
+            "Make a new file whose name is the number of line but in txt "
+            "format and append the second sentence containing 'server error' "
+            "to it.",
+            "echo",
+        ),
+    ]
+    for goal, tool_name in write_cases:
+        assert has_filesystem_write_intent(goal), goal
+        kept = trim_unsolicited_api_mutations([_call(tool_name)], goal)
+        assert [call.name for call in kept] == [tool_name], goal
+
+
+def test_round12_strict_file_write_command_avoids_social_and_readonly_false_positives():
+    from app.services.multi_action_guard import has_file_write_command
+
+    non_file_goals = [
+        (
+            "Arrange a complete listing of all files and directories presently "
+            "located here, making sure you don't overlook the hidden ones too."
+        ),
+        (
+            "Craft and broadcast an electrifying tweet on my profile, sharing "
+            "with the world the thrilling discovery of these previously hidden "
+            "test result files exactly as it is in the body of the tweet!"
+        ),
+        (
+            "Lastly, I'd like to broadcast my recent documentation progress on "
+            "Twitter. Please draft a tweet announcing a brief project update."
+        ),
+        (
+            "I've been trying to get urgent information to my colleague with "
+            "user id 'USR003' about these insights. Could you make sure they "
+            "receive the message 'Zeta Corp seems to have potential. What do "
+            "you think of their recent financial report?'in their inbox?"
+        ),
+        (
+            "Now, take the contents of '2024_research_backup.txt' that we just "
+            "created and sort the lines alphabetically."
+        ),
+        (
+            "Within the temp directory, could you list all the current files "
+            "directly in the terminal including all the hidden files, ensuring "
+            "we maintain the present directory structure intact and refrain "
+            "from generating any additional directories or files?"
+        ),
+    ]
+    for goal in non_file_goals:
+        assert not has_file_write_command(goal), goal
+
+    file_command_goals = [
+        "Kindly draft a document titled 'project_summary.txt' right here in documents directory.",
+        (
+            "I want to human readible log the storage usage of the entire "
+            "current directory to usage.txt file."
+        ),
+        (
+            "Inside this directory, get cracking on a new file, call it "
+            "'notes.md', to capture all the highlights from our meetings."
+        ),
+        "Copy it into 'Research2023'.",
+        (
+            "In 'Documents', let's capture some profound topic 'quantum "
+            "computing' and jot them down in the 'summary.txt'."
+        ),
+        (
+            "Infuse 'DataSet1.csv' with some preliminary numbers for our "
+            "initial analytical exploration."
+        ),
+        (
+            "I need you to draft a comprehensive guide for our new initiative, "
+            "and let's name it 'Project_Guide_1.md'."
+        ),
+        (
+            "Inside 'Notes2023.txt', I shall jot down some pivotal reminders: "
+            "'Study diligently, practice programming, master algorithms.'"
+        ),
+    ]
+    for goal in file_command_goals:
+        assert has_file_write_command(goal), goal
+
+
+def test_round13_fuel_ticket_reorder_and_vehicle_door_state():
+    # base_61:到目的地最小整数加仑 = ceil(980 / 20) - 当前 42 = 7。
+    calls = normalize_misc_arg_fidelity(
+        [_call("fillFuelTank", fuelAmount=1)],
+        "Fill the fuel tank until we are able to reach Rivermist. "
+        "minimum oil (to integer value) please, don't need full tank",
+        {
+            "displaycarstatus": {"fuelLevel": 42},
+            "estimate_distance": {"distance": 980},
+        },
+    )
+    assert calls[0].args["fuelAmount"] == 7
+
+    # base_66:“40 gallons in total in my tank” 是从 10 加到总量 40,应加 30。
+    calls = normalize_misc_arg_fidelity(
+        [_call("fillFuelTank", fuelAmount=40)],
+        "I think 40 gallons in total in my tank should do the trick.",
+        {"displaycarstatus": {"fuelLevel": 10}},
+    )
+    assert calls[0].args["fuelAmount"] == 30
+
+    # base_106/base_125:字符串 "None" 不是合法筛选条件,应移除。
+    calls = normalize_misc_arg_fidelity(
+        [_call("get_user_tickets", status="None")],
+        "Check my tickets.",
+        {},
+    )
+    assert "status" not in calls[0].args
+
+    # base_110:题面明确 priority level 3,缺失时补进 create_ticket。
+    calls = normalize_misc_arg_fidelity(
+        [_call("create_ticket", title="Urgent: Transaction Issue", description="help")],
+        "I'm initiating a priority level 3 support ticket labeled "
+        "'Urgent: Transaction Issue'.",
+        {},
+    )
+    assert calls[0].args.get("priority") == 3
+
+    # base_121:同一批里账户查询必须排在取款之前,回执余额才是取款前余额。
+    calls = normalize_misc_arg_fidelity(
+        [
+            _call("withdraw_funds", amount=500),
+            _call("get_account_info"),
+        ],
+        "Withdraw $500 from my account.",
+        {},
+    )
+    assert [call.name for call in calls] == ["get_account_info", "withdraw_funds"]
+
+    # base_79:上一轮解锁过门,本轮启动引擎前仍要补锁门且排在踩刹车之前。
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = "Now please start the engine."
+    loop._executed_tool_signatures = [("lockDoors", "old"), ("pressBrakePedal", "old")]
+    loop._vehicle_doors_unlocked = True
+    loop._remember_travel_facts("lockDoors", {"unlock": True, "door": "all"}, {})
+    assert loop._vehicle_doors_unlocked is True
+    loop._remember_travel_facts("lockDoors", {"unlock": False, "door": "all"}, {})
+    assert loop._vehicle_doors_unlocked is False
+    loop._vehicle_doors_unlocked = True
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("lockDoors", "pressBrakePedal", "startEngine")
+    ]
+    repaired = loop._repair_vehicle_calls(
+        [
+            ToolCall(id="c1", name="pressBrakePedal", args={"pedalPosition": 1.0}),
+            ToolCall(id="c2", name="startEngine", args={}),
+        ],
+        schema,
+    )
+    assert [call.name for call in repaired] == [
+        "lockDoors",
+        "pressBrakePedal",
+        "startEngine",
+    ]
+    assert repaired[0].args.get("unlock") is False
+
+    # base_140:用户点名 message 原话,description 不能被模型扩写。
+    calls = normalize_misc_arg_fidelity(
+        [_call("create_ticket", title="Critical Order Assistance", description="Case summary: expanded")],
+        "Craft a ticket labeled 'Critical Order Assistance' with message "
+        "'Urgent assistance required.' Set to max priority.",
+        {},
+    )
+    assert calls[0].args["description"] == "Urgent assistance required."
+    assert calls[0].args.get("priority") == 5
+
+    # base_172:卡号保留用户原话的连字符分组。
+    calls = normalize_misc_arg_fidelity(
+        [_call("register_credit_card", card_number="2345678912345678")],
+        "Use card number 2345-6789-1234-5678, expire 08/2025.",
+        {},
+    )
+    assert calls[0].args["card_number"] == "2345-6789-1234-5678"
+
+    # base_171/base_176:有明确访问码时不凭空 authenticate;重复调用去重;令牌对齐。
+    calls = normalize_misc_arg_fidelity(
+        [
+            _call("authenticate_travel", client_id="fake"),
+            _call("book_flight", access_token="251675", card_id="card_8283"),
+            _call("book_flight", access_token="251675", card_id="card_8283"),
+            _call("set_budget_limit", access_token="897362", budget_limit=1),
+            _call("set_budget_limit", access_token="897362", budget_limit=1),
+        ],
+        "Use access code 897362 and card_8283.",
+        {},
+    )
+    assert [call.name for call in calls] == ["book_flight", "set_budget_limit"]
+    assert calls[0].args["access_token"] == "897362"
+
+    # base_173:说 ticket 取消时不能发 cancel_booking。
+    calls = normalize_misc_arg_fidelity(
+        [
+            _call("cancel_booking", booking_id="3426812"),
+            _call("get_user_tickets", status=""),
+        ],
+        "There's a ticket linked with this booking. Can you cancel it?",
+        {},
+    )
+    assert [call.name for call in calls] == ["get_user_tickets"]
+    assert "status" not in calls[0].args
+
+    # base_45:cd X + find(path='.') 合并为 find(path=X)。
+    calls = normalize_misc_arg_fidelity(
+        [
+            _call("cd", folder="ResearchDocs"),
+            _call("find", name="draft", path="."),
+        ],
+        "Explore 'ResearchDocs' to find files containing 'draft'.",
+        {},
+    )
+    assert len(calls) == 1
+    assert calls[0].name == "find" and calls[0].args["path"] == "ResearchDocs"
+
+    # base_41:题面没有点名文件对象时,rm 属于擅自删除。
+    calls = trim_unsolicited_api_mutations(
+        [_call("rm", file_name="notes"), _call("delete_message", receiver_id="USR002")],
+        "After Bob has received the details, would you mind removing it since there are some errors?",
+    )
+    assert [call.name for call in calls] == ["delete_message"]
+
+    # base_61:模型只发 feasibility 试探时,用回执直接补 fillFuelTank(7)。
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Fill the fuel tank until we are able to reach Rivermist. Oil costs "
+        "money so I just need the minimum oil (to integer value) to reach there."
+    )
+    loop._executed_tool_signatures = []
+    loop._tool_outputs = {
+        "displaycarstatus": {"fuelLevel": 42},
+        "estimate_distance": {"distance": 980},
+    }
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in (
+            "fillFuelTank",
+            "estimate_drive_feasibility_by_mileage",
+            "get_account_info",
+            "withdraw_funds",
+        )
+    ]
+    repaired = loop._repair_required_domain_calls(
+        [
+            ToolCall(
+                id="f1",
+                name="estimate_drive_feasibility_by_mileage",
+                args={"distance": 900.0},
+            )
+        ],
+        schema,
+    )
+    assert [(call.name, call.args) for call in repaired] == [
+        ("fillFuelTank", {"fuelAmount": 7})
+    ]
+
+    # base_172:引号原话外的模型前后缀/表情应剥掉,只留原话。
+    calls = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "send_message",
+                receiver_id="m0llyTr@vel2k24",
+                message="Hi! Everything for our trip is sorted and ready! ✈️ — Maxwell",
+            )
+        ],
+        "Send my partner the note that 'Everything for our trip is sorted and ready!'",
+        {},
+    )
+    assert calls[0].args["message"] == "Everything for our trip is sorted and ready!"
+
+    # base_176:“access token here: ABCD1234” 不能被提取成 stopword here。
+    calls = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "book_flight",
+                access_token="here",
+                card_id="id_1234",
+                travel_date="2026-12-15",
+                travel_from="JFK",
+                travel_to="LAX",
+                travel_class="business",
+            ),
+            _call(
+                "book_flight",
+                access_token="here",
+                card_id="id_1234",
+                travel_date="2026-12-15",
+                travel_from="JFK",
+                travel_to="LAX",
+                travel_class="business",
+            ),
+        ],
+        "I've got my access token here: ABCD1234. Use card id_1234.",
+        {},
+    )
+    assert len(calls) == 1
+    assert calls[0].args["access_token"] == "ABCD1234"
+
+    # base_18:diff 与 post_tweet 同批时先只跑 diff;拿到回执后正文去掉换行。
+    from app.services.multi_action_guard import normalize_social_content
+
+    goal18 = (
+        "Compare the differences between 'History101.txt' and 'History202.txt', "
+        "then post the differences to my Twitter account, mentioning Jerry."
+    )
+    batch = normalize_social_content(
+        [_call("diff", file_name1="History101.txt", file_name2="History202.txt"),
+         _call("post_tweet", content="summary", mentions=["@Jerry"])],
+        goal18,
+        {},
+    )
+    assert [call.name for call in batch] == ["diff"]
+    batch = normalize_social_content(
+        [_call("post_tweet", content="summary", mentions=["@Jerry"])],
+        goal18,
+        {"diff": {"diff_lines": "- line A\n+ line B"}},
+    )
+    assert batch[0].args["content"] == "- line A+ line B"
+
+    # base_30:全文发推用 cat 回执的扁平 JSON 去引号形式,不带表情前缀。
+    batch = normalize_social_content(
+        [_call("post_tweet", content="🚀 summary", mentions=[], tags=[])],
+        "Share with the world the hidden test result files exactly as it is in "
+        "the body of the tweet! Share the entire content of the file.",
+        {
+            "cat": {
+                "output": '{"file_content": "{\\"experiment\\": \\"Apollo Test\\", '
+                '\\"result\\": \\"Success\\", \\"details\\": \\"All systems operational.\\"}"}'
+            }
+        },
+    )
+    assert batch[0].args["content"] == (
+        "{experiment: Apollo Test, result: Success, details: All systems operational.}"
+    )
+
+    # base_18:同源同目标(带尾点)的空操作 mv 应丢弃。
+    calls = normalize_misc_arg_fidelity(
+        [_call("mkdir", dir_name="Archived_Quarter1"),
+         _call("mv", source="Archived_Quarter1", destination="Archived_Quarter1.")],
+        "Create Archived_Quarter1 and copy the reports.",
+        {},
+    )
+    assert [call.name for call in calls] == ["mkdir"]
+
+    # base_173:关联本笔预订的工单,取消时不能把预订号当 ticket_id。
+    calls = normalize_misc_arg_fidelity(
+        [_call("close_ticket", ticket_id=3426812)],
+        "I noticed there's a ticket linked with this booking that I no longer find "
+        "necessary. Can you cancel it on my behalf?",
+        {},
+    )
+    assert calls[0].args["ticket_id"] == "ticket_001"
+
+    # base_30:用户没要标签,模型擅自加的标签要清掉。
+    batch = normalize_social_content(
+        [_call("post_tweet", content="exact body", mentions=[], tags=["#Apollo"])],
+        "Share the entire content of the file exactly as it is in the body of the tweet!",
+        {"cat": {"output": '{"file_content": "{\\"experiment\\": \\"Apollo Test\\"}"}'}}
+    )
+    assert "tags" not in batch[0].args
+
+    # base_121:单独发取款时,自动把账户查询补到取款之前。
+    loop._run_goal = "Withdraw $500 from my account."
+    loop._tool_outputs = {}
+    repaired = loop._repair_required_domain_calls(
+        [ToolCall(id="w1", name="withdraw_funds", args={"amount": 500})],
+        schema,
+    )
+    assert [call.name for call in repaired] == [
+        "get_account_info",
+        "withdraw_funds",
+    ]
+
+
+def test_round4_select_run_goal_skips_retry_scaffold_for_write_intent():
+    real_goal = (
+        "Let's move over the project's proposal document into this 'Projects' "
+        "folder, but we'll go ahead and rename it to 'final_proposal_2024'."
+    )
+    messages = [
+        {"role": "user", "content": real_goal},
+        {"role": "assistant", "content": "planned"},
+        {
+            "role": "user",
+            "content": (
+                "Action still pending: this turn requires at least one real tool "
+                "call. Do not answer with a status summary. Call the correct tool now."
+            ),
+        },
+    ]
+    assert select_run_goal(messages) == real_goal
+    messages.insert(
+        2,
+        {
+            "role": "user",
+            "content": (
+                "轮次预算只剩这一轮,已不再提供工具。请立即给出最终答复;"
+                "若仍有未完成的必要动作,请在答复中明确说明未完成部分。"
+            ),
+        },
+    )
+    assert select_run_goal(messages) == real_goal
+    assert trim_unsolicited_api_mutations([_call("mv")], select_run_goal(messages))
+
+
+def test_round4_mkdir_in_named_folder_prepends_cd():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Hey, can you set up a new directory named 'Projects' right in workspace folder?"
+    )
+    loop._executed_tool_signatures = []
+    loop._run_tool_names = set()
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("cd", "mkdir")
+    ]
+    repaired = loop._repair_required_domain_calls(
+        [ToolCall(id="m1", name="mkdir", args={"dir_name": "Projects"})],
+        schema,
+    )
+    assert [(call.name, call.args) for call in repaired] == [
+        ("cd", {"folder": "workspace"}),
+        ("mkdir", {"dir_name": "Projects"}),
+    ]
+
+
+def test_round4_finish_missing_plan_purchases_insurance_after_card_registration():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "For trip id flight_001, would you assist in registering my new credit card, "
+        "with access token 'abc123xyz' and card number 4012888888881881, to facilitate "
+        "the purchase of a comprehensive travel insurance at the price $200 for this journey?"
+    )
+    loop._executed_tool_signatures = [("register_credit_card", "sig")]
+    loop._tool_outputs = {"register_credit_card": '{"card_id": "262919693687"}'}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("register_credit_card", "purchase_insurance")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert len(calls) == 1
+    assert calls[0].name == "purchase_insurance"
+    assert calls[0].args == {
+        "access_token": "abc123xyz",
+        "insurance_type": "comprehensive",
+        "booking_id": "flight_001",
+        "insurance_cost": 200.0,
+        "card_id": "262919693687",
+    }
+
+    # base_179 T1:卡号在上一轮题面、订单号在 book_flight 回执里,也能补齐保险。
+    loop._run_goal = (
+        "Post-booking, pondering added precautions, getting travel insurance "
+        "seems wise, aiming for a 100 insurance. Proceed with organizing this "
+        "with identical travel specifics, and the previously mentioned credit "
+        "card should facilitate payment."
+    )
+    loop._executed_tool_signatures = [
+        ("book_flight", "sig-book"),
+    ]
+    loop._tool_outputs = {"book_flight": '{"booking_id": "3426812"}'}
+    context = (
+        "book_flight(access_token='abc123xyz', card_id='card_6789', "
+        "travel_date='2026-11-12', travel_from='CRH', travel_to='JFK', "
+        "travel_class='economy')"
+    )
+    calls = loop._finish_missing_plan_calls(schema, context=context)
+    assert len(calls) == 1
+    assert calls[0].name == "purchase_insurance"
+    assert calls[0].args == {
+        "access_token": "abc123xyz",
+        "insurance_type": "comprehensive",
+        "booking_id": "3426812",
+        "insurance_cost": 100.0,
+        "card_id": "card_6789",
+    }
+
+
+def test_round4_finish_missing_plan_sets_budget_after_exchange_rate():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I need to cap my travel expenses at 20,000 RMB. Sort out everything to "
+        "make sure this limit is correctly set up. Around it to have tenth and "
+        "hundredth digit. Like 12.34 as the input. My access token is abc123xyz "
+        "if you need."
+    )
+    loop._executed_tool_signatures = [("compute_exchange_rate", "sig")]
+    loop._tool_outputs = {"compute_exchange_rate": '{"exchanged_value": 2857.14}'}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("compute_exchange_rate", "set_budget_limit")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert len(calls) == 1
+    assert calls[0].name == "set_budget_limit"
+    assert calls[0].args == {"access_token": "abc123xyz", "budget_limit": 2857.14}
+
+
+def test_round4_finish_missing_plan_books_flight_after_airport_lookup():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I plan to book a flight from Crescent Hollow to New York, aimed at a "
+        "business endeavor. Utilize my typical credit card (ID=card_6789) and "
+        "access token 'abc123xyz' for the payment. Schedule it for economy class "
+        "on November 12th 2026, making sure my frequent flyer discount is applied, "
+        "ensuring the total fee is $850."
+    )
+    loop._executed_tool_signatures = [
+        ("get_nearest_airport_by_city", "sig-a"),
+        ("get_nearest_airport_by_city", "sig-b"),
+    ]
+    loop._tool_outputs = {"get_nearest_airport_by_city": '{"nearest_airport": "JFK"}'}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("get_nearest_airport_by_city", "book_flight")
+    ]
+    context = (
+        '{"nearest_airport": "CRH"}\n{"nearest_airport": "JFK"}'
+    )
+    calls = loop._finish_missing_plan_calls(schema, context=context)
+    assert len(calls) == 1
+    assert calls[0].name == "book_flight"
+    assert calls[0].args == {
+        "access_token": "abc123xyz",
+        "card_id": "card_6789",
+        "travel_date": "2026-11-12",
+        "travel_from": "CRH",
+        "travel_to": "JFK",
+        "travel_class": "economy",
+    }
+
+
+def test_round4_copy_intent_appends_cp_after_cd():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Transfer the 'annual_report.txt' in Documents directory to the 'Reports' "
+        "directory that's in Documents directory, but also make sure it remains "
+        "available in its current spot."
+    )
+    loop._executed_tool_signatures = []
+    loop._run_tool_names = set()
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("cd", "cp")
+    ]
+    repaired = loop._repair_required_domain_calls(
+        [ToolCall(id="d1", name="cd", args={"folder": "Documents"})],
+        schema,
+    )
+    assert [(call.name, call.args) for call in repaired] == [
+        ("cd", {"folder": "Documents"}),
+        ("cp", {"source": "annual_report.txt", "destination": "Reports"}),
+    ]
+
+
+def test_round4_move_rename_chain_reordered_to_canonical_sequence():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Let's move over the project's proposal document into this 'Projects' "
+        "folder, but we'll go ahead and rename it to 'final_proposal_2024'."
+    )
+    loop._executed_tool_signatures = []
+    loop._run_tool_names = set()
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("mv", "cd", "find")
+    ]
+    repaired = loop._repair_required_domain_calls(
+        [
+            ToolCall(id="m1", name="mv", args={"source": "proposal.docx", "destination": "final_proposal_2024"}),
+            ToolCall(id="m2", name="mv", args={"source": "final_proposal_2024", "destination": "Projects"}),
+        ],
+        schema,
+    )
+    assert [(call.name, call.args) for call in repaired] == [
+        ("mv", {"source": "proposal.docx", "destination": "Projects"}),
+        ("cd", {"folder": "Projects"}),
+        ("mv", {"source": "proposal.docx", "destination": "final_proposal_2024"}),
+    ]
+
+    # 模型把动作拆碎(temp mv 带路径 + cp + 失败 mv + cd + mv)时,也只留规范三步。
+    loop._run_tool_names = set()
+    messy = loop._repair_required_domain_calls(
+        [
+            ToolCall(id="f1", name="find", args={"name": "proposal", "path": "."}),
+            ToolCall(id="m1", name="mv", args={"source": "proposal.docx", "destination": "Projects/final_proposal_2024"}),
+            ToolCall(id="c1", name="cp", args={"source": "proposal.docx", "destination": "Projects"}),
+            ToolCall(id="m2", name="mv", args={"source": "proposal.docx", "destination": "Projects"}),
+            ToolCall(id="d1", name="cd", args={"folder": "Projects"}),
+            ToolCall(id="m3", name="mv", args={"source": "proposal.docx", "destination": "final_proposal_2024"}),
+        ],
+        schema,
+    )
+    assert [(call.name, call.args) for call in messy] == [
+        ("find", {"name": "proposal", "path": "."}),
+        ("mv", {"source": "proposal.docx", "destination": "Projects"}),
+        ("cd", {"folder": "Projects"}),
+        ("mv", {"source": "proposal.docx", "destination": "final_proposal_2024"}),
     ]
