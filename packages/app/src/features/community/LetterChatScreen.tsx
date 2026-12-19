@@ -8,6 +8,7 @@ import { MessageSquare, Trash2 } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
+  FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -16,7 +17,6 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { PageHeaderTitle } from '../../components/PageHeader'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -83,12 +83,12 @@ export function LetterChatScreen({
       header={
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
-          <PageHeaderTitle
-            leading={<Avatar size={'sm'} name={memberName} backgroundColor={tk.surface.card} />}
-            colorScheme={colorScheme}
-          >
-            {memberName}
-          </PageHeaderTitle>
+          <View style={styles.headerWho}>
+            <Avatar size={'sm'} name={memberName} backgroundColor={tk.surface.card} />
+            <Text style={styles.headerWhoName} numberOfLines={1}>
+              {memberName}
+            </Text>
+          </View>
         </PageShell.Header>
       }
     >
@@ -173,6 +173,19 @@ export function LetterChatScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    headerWho: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
+    headerWhoName: {
+      flexShrink: 1,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     muted: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
