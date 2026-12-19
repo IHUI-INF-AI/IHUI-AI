@@ -19,6 +19,7 @@
  * 分组列表与空态在 MasterReportGroups，单条汇报行在 MasterReportItemRow。
  */
 
+import { useRef } from 'react'
 import { CheckCheck, Inbox, Loader2, LogIn, RefreshCw } from 'lucide-react'
 
 import { REPORT_INBOX_TITLE, nextReportLimit } from '@ihui/shared/master'
@@ -31,9 +32,12 @@ import type { MasterReportInboxProps } from './master-report-inbox-model'
 import { useMasterReportBatch } from './use-master-report-batch'
 import { useMasterReportClipboard } from './use-master-report-clipboard'
 import { useMasterReportInbox } from './use-master-report-inbox'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 import { Tooltip } from '@/components/feedback'
 
 export type { MasterReportInboxProps }
+
+const REPORT_INBOX_OVERLAY_ID = 'master-report-inbox'
 
 export function MasterReportInbox({
   open,
@@ -42,6 +46,16 @@ export function MasterReportInbox({
   onClose,
   onOpenSession,
 }: MasterReportInboxProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  // 点遮罩 / 按 Esc 收起时，若焦点原本在收件箱里，把它还给「值班汇报」入口按钮。
+  const closeInbox = () => {
+    const shouldReturnFocus = panelRef.current?.contains(document.activeElement) ?? false
+    onClose()
+    if (shouldReturnFocus) triggerRef.current?.focus()
+  }
+  // Esc 走共享浮层层栈并在捕获阶段截断，只收起收件箱，不再连带关掉底层 AI 面板。
+  useMasterLayerEscape(open, REPORT_INBOX_OVERLAY_ID, closeInbox)
   const v = useMasterReportInbox({ open: open && !guest, enabled: !guest, onClose, onOpenSession })
   const b = useMasterReportBatch({
     open,
@@ -54,8 +68,16 @@ export function MasterReportInbox({
 
   return (
     <div className="relative">
-      {open ? <div className="fixed inset-0 z-40" aria-hidden onClick={onClose} /> : null}
+      {open ? (
+        <div
+          className="fixed inset-0 z-40"
+          aria-hidden
+          data-testid="master-report-inbox-backdrop"
+          onClick={closeInbox}
+        />
+      ) : null}
       <TapTarget
+        ref={triggerRef}
         type="button"
         onClick={() => {
           if (guest) {
@@ -66,6 +88,7 @@ export function MasterReportInbox({
           onToggle()
         }}
         aria-expanded={open && !guest}
+        aria-controls={open && !guest ? 'master-report-inbox-panel' : undefined}
         aria-label={`${REPORT_INBOX_TITLE}${v.unread > 0 ? `，${v.unread} 条未读` : ''}${v.pendingCount > 0 ? `，${v.pendingCount} 条待处理` : ''}`}
         className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
@@ -86,6 +109,8 @@ export function MasterReportInbox({
 
       {open ? (
         <div
+          ref={panelRef}
+          id="master-report-inbox-panel"
           role="dialog"
           aria-label={REPORT_INBOX_TITLE}
           className="absolute left-0 top-full z-50 mt-1 max-h-[28rem] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg"

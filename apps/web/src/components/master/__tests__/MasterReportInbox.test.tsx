@@ -33,9 +33,11 @@ vi.mock('next-intl', async () => {
 
 import { okEnvelope } from './envelope-response'
 import { MasterReportInbox } from '../MasterReportInbox'
+import { __resetOverlayStack, isTopOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 afterEach(() => {
   cleanup()
+  __resetOverlayStack()
   vi.unstubAllGlobals()
 })
 
@@ -125,6 +127,52 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     fireEvent.click(screen.getByRole('button', { name: /7×24 常驻 · 官网值守/ }))
     await screen.findAllByText('巡检完成，没有发现异常')
     await screen.findByText('接口返回 500')
+  })
+
+  it('按 Esc 只收起值班汇报并把焦点还给入口，不连带关掉底层 AI 面板', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope(reportsPayload(2))),
+    )
+    pushOverlay('ai-side-panel-close')
+    const panelEsc = vi.fn()
+    const onPanelKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isTopOverlay('ai-side-panel-close')) panelEsc()
+    }
+    document.addEventListener('keydown', onPanelKeyDown)
+    try {
+      renderInbox()
+      const trigger = await screen.findByRole('button', { name: /值班汇报，2 条未读/ })
+      fireEvent.click(trigger)
+      const dialog = await screen.findByRole('dialog', { name: '值班汇报' })
+      expect(trigger.getAttribute('aria-controls')).toBe('master-report-inbox-panel')
+      const refresh = within(dialog).getByRole('button', { name: '刷新值班汇报' })
+      refresh.focus()
+      fireEvent.keyDown(refresh, { key: 'Escape' })
+
+      expect(screen.queryByRole('dialog', { name: '值班汇报' })).toBeNull()
+      expect(document.activeElement).toBe(trigger)
+      expect(panelEsc).not.toHaveBeenCalled()
+      expect(isTopOverlay('ai-side-panel-close')).toBe(true)
+    } finally {
+      document.removeEventListener('keydown', onPanelKeyDown)
+    }
+  })
+
+  it('点遮罩收起值班汇报后焦点回到入口按钮', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope(reportsPayload(0))),
+    )
+    renderInbox()
+    const trigger = await screen.findByRole('button', { name: /值班汇报/ })
+    fireEvent.click(trigger)
+    const dialog = await screen.findByRole('dialog', { name: '值班汇报' })
+    within(dialog).getByRole('button', { name: '刷新值班汇报' }).focus()
+
+    fireEvent.click(screen.getByTestId('master-report-inbox-backdrop'))
+    expect(screen.queryByRole('dialog', { name: '值班汇报' })).toBeNull()
+    expect(document.activeElement).toBe(trigger)
   })
 
   it('全部已读后清空角标并打开完整记录', async () => {

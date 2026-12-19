@@ -77,19 +77,7 @@ export function useMasterReportInbox({
     if (!open || !enabled) return
     void reportsQuery.refetch()
     // 只在打开瞬间补拍，不把 refetch 挂进依赖导致每次渲染循环。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, enabled])
-
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.stopPropagation()
-      onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
 
   const data = reportsQuery.data
   const items = useMemo(() => data?.items ?? [], [data?.items])
