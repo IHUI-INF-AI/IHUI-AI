@@ -9,6 +9,7 @@ import type { MessageSystemItem, MessageSystemScreenProps } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -54,7 +55,7 @@ export function MessageSystemScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="message-system-hero"
       />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -94,11 +95,6 @@ export function MessageSystemScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: {
       gap: rnSpacing['sm-loose'],
       paddingTop: rnSpacingFor.pagePadTop,

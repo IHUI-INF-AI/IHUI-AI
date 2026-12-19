@@ -9,6 +9,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { OrderLogItem, OrderLogScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { ScrollText } from 'lucide-react-native'
@@ -38,7 +39,7 @@ export function OrderLogScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -88,11 +89,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     heroWrap: { marginBottom: rnSpacing.sm },
-    error: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

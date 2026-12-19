@@ -9,6 +9,7 @@ import type { ExamItem, ExamScreenProps, ExamStatus } from '../../types'
 
 import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -177,7 +178,7 @@ export function ExamScreen({
         testID="exam-hero"
       />
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <ErrorToast message={error} />
 
       <ScrollView
         contentContainerStyle={styles.listBody}
@@ -203,12 +204,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
       color: tk.brand.DEFAULT,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
     },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     listWrap: { gap: rnSpacing['sm-loose'] },

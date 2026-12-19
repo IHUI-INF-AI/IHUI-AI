@@ -10,6 +10,7 @@ import type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab } from '../.
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { SearchInput } from '../../components/SearchInput'
 import {
   badgeBox,
@@ -143,7 +144,7 @@ export function OrderScreen({
         placeholder={t('order.searchPlaceholder')}
       />
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -240,11 +241,6 @@ function createStyles(tk: AppThemeTokens) {
     searchInput: {
       marginTop: rnSpacing.xs,
       marginBottom: rnSpacing.xs,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     muted: {
       fontSize: rnType.body.size,

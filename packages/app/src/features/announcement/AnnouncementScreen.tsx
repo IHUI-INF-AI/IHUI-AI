@@ -17,6 +17,7 @@ import { AlertTriangle, Info, Megaphone, RefreshCw, Wrench } from 'lucide-react-
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementItem, AnnouncementScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -91,7 +92,7 @@ export function AnnouncementScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="announcement-hero"
       />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -165,11 +166,6 @@ export function AnnouncementScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

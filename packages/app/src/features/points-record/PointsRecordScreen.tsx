@@ -9,6 +9,7 @@ import type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType } from
 
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { Coins } from 'lucide-react-native'
@@ -91,7 +92,7 @@ export function PointsRecordScreen({
         items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
       />
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -157,12 +158,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabsSwitch: {
       marginVertical: rnSpacing.md,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
