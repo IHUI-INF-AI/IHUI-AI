@@ -471,6 +471,7 @@
     "pageSourceClose": "关闭源码",
     "pageSourceCopied": "源码已复制",
     "pageSourceFailed": "读取网页源码失败",
+    "copyFailed": "复制失败，请手动选择文本复制",
     "pageScreenshotPickFailed": "已取消保存截图",
     "pageScreenshotSaved": "截图已保存到 {path}",
     "pageScreenshotFailed": "截图失败：{error}",

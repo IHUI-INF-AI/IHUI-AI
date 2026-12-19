@@ -214,7 +214,9 @@ function DockMenuItem({
       onClick={onClick}
       className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted focus-visible:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-40"
     >
-      <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">{icon}</span>
+      <span aria-hidden="true" className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
+        {icon}
+      </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
     </button>
   )
@@ -1088,6 +1090,8 @@ export function WebWorkPanel() {
     if (!isDockedMode) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (event.target instanceof Element && event.target.closest('[data-dock-escape-local]'))
+        return
       if (!modalOpen || !isTopOverlay(DOCK_OVERLAY_STACK_ID)) return
       if (sourceOpen) {
         event.preventDefault()
@@ -1543,26 +1547,33 @@ export function WebWorkPanel() {
     [],
   )
 
-  const handleCopyText = React.useCallback(async (text: string, successText: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      toast.success(successText)
-    } catch {
+  const handleCopyText = React.useCallback(
+    async (text: string, successText: string): Promise<boolean> => {
       try {
-        const ta = document.createElement('textarea')
-        ta.value = text
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.select()
-        document.execCommand('copy')
-        ta.remove()
+        await navigator.clipboard.writeText(text)
         toast.success(successText)
+        return true
       } catch {
-        toast.error(text)
+        try {
+          const ta = document.createElement('textarea')
+          ta.value = text
+          ta.style.position = 'fixed'
+          ta.style.opacity = '0'
+          document.body.appendChild(ta)
+          ta.select()
+          const ok = document.execCommand('copy')
+          ta.remove()
+          if (!ok) throw new Error('copy-failed')
+          toast.success(successText)
+          return true
+        } catch {
+          toast.error(twRef.current('copyFailed'))
+          return false
+        }
       }
-    }
-  }, [])
+    },
+    [],
+  )
 
   // 收藏 / 历史:停靠档读完整书签存储(与 Chrome/Edge 导入共用),Web 档仍走本站 store。
   const effectiveFavorites = React.useMemo(
@@ -2126,6 +2137,38 @@ export function WebWorkPanel() {
     [tabs],
   )
 
+  const handleDockTabListKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+      const tabButtons = Array.from(
+        event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'),
+      )
+      if (tabButtons.length === 0) return
+      const currentIndex = tabButtons.indexOf(document.activeElement as HTMLElement)
+      let nextIndex = -1
+      if (event.key === 'ArrowRight') {
+        nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % tabButtons.length
+      } else if (event.key === 'ArrowLeft') {
+        nextIndex =
+          currentIndex < 0
+            ? tabButtons.length - 1
+            : (currentIndex - 1 + tabButtons.length) % tabButtons.length
+      } else if (event.key === 'Home') {
+        nextIndex = 0
+      } else if (event.key === 'End') {
+        nextIndex = tabButtons.length - 1
+      }
+      if (nextIndex < 0) return
+      event.preventDefault()
+      event.stopPropagation()
+      const nextTab = dockTabs[nextIndex]
+      if (!nextTab) return
+      if (!nextTab.active) handleDockTabSelect(nextTab.id)
+      tabButtons[nextIndex]?.focus({ preventScroll: true })
+    },
+    [dockTabs, handleDockTabSelect],
+  )
+
   // 停靠档的原生标签条(单独一排,经 WorkPanel 的 topSlot 渲染在工具条之上):
   // 内置 tab 行此时置空(tabs 传 []),所以整个面板只有这一排标签 —— 2026-12-03 用户「不能两排」。
   const dockTabStrip = isDockedMode ? (
@@ -2133,6 +2176,9 @@ export function WebWorkPanel() {
       <div
         role="tablist"
         aria-label={tw('browserTabsAria')}
+        aria-orientation="horizontal"
+        tabIndex={-1}
+        onKeyDown={handleDockTabListKeyDown}
         className="hover-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
       >
         {dockTabs.map((t) => (
@@ -2185,6 +2231,7 @@ export function WebWorkPanel() {
                 type="button"
                 role="tab"
                 aria-selected={t.active}
+                tabIndex={t.active ? 0 : -1}
                 onClick={() => handleDockTabSelect(t.id)}
                 className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
               >
@@ -2208,6 +2255,7 @@ export function WebWorkPanel() {
             <TapTarget
               type="button"
               aria-label={`${workPanelLabels.closeTab}: ${dockTabLabel(t)}`}
+              tabIndex={t.active ? 0 : -1}
               onClick={() => handleDockTabClose(t.id)}
               className={cn(
                 'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded hover:bg-muted',
@@ -2817,7 +2865,7 @@ export function WebWorkPanel() {
           >
             <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
               <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
-                <Download className="h-4 w-4 shrink-0" />
+                <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
                 <span className="truncate">{tw('downloadsTitle')}</span>
                 {downloadingCount ? (
                   <span className="shrink-0 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] text-brand">
@@ -2836,7 +2884,7 @@ export function WebWorkPanel() {
                       onClick={() => void handleClearDownloads()}
                       className="gap-1"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                       {tw('clearDownloads')}
                     </Button>
                   </Tooltip>
@@ -2847,9 +2895,10 @@ export function WebWorkPanel() {
                     size="icon-2xs"
                     variant="icon-muted"
                     aria-label={tw('downloadsClose')}
+                    data-dock-autofocus=""
                     onClick={() => setDownloadsOpen(false)}
                   >
-                    <X />
+                    <X aria-hidden="true" />
                   </Button>
                 </Tooltip>
               </div>
@@ -2882,7 +2931,10 @@ export function WebWorkPanel() {
                       key={d.id}
                       className="mb-1 flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-muted/50"
                     >
-                      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                      <FileText
+                        aria-hidden="true"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                      />
                       <div className="min-w-0 flex-1">
                         <Tooltip content={d.fileName}>
                           <div className="truncate text-label text-foreground">{d.fileName}</div>
@@ -2969,7 +3021,7 @@ export function WebWorkPanel() {
                                   aria-label={tw('downloadResume')}
                                   onClick={() => void controlDownload(d.id, 'resume')}
                                 >
-                                  <Play className="h-3.5 w-3.5" />
+                                  <Play aria-hidden="true" className="h-3.5 w-3.5" />
                                 </Button>
                               </Tooltip>
                             ) : (
@@ -2981,7 +3033,7 @@ export function WebWorkPanel() {
                                   aria-label={tw('downloadPause')}
                                   onClick={() => void controlDownload(d.id, 'pause')}
                                 >
-                                  <Pause className="h-3.5 w-3.5" />
+                                  <Pause aria-hidden="true" className="h-3.5 w-3.5" />
                                 </Button>
                               </Tooltip>
                             )}
@@ -2993,7 +3045,7 @@ export function WebWorkPanel() {
                                 aria-label={tw('downloadCancel')}
                                 onClick={() => void controlDownload(d.id, 'cancel')}
                               >
-                                <X className="h-3.5 w-3.5" />
+                                <X aria-hidden="true" className="h-3.5 w-3.5" />
                               </Button>
                             </Tooltip>
                           </>
@@ -3011,7 +3063,7 @@ export function WebWorkPanel() {
                                   )
                                 }
                               >
-                                <FileText className="h-3.5 w-3.5" />
+                                <FileText aria-hidden="true" className="h-3.5 w-3.5" />
                               </Button>
                             </Tooltip>
                             <Tooltip content={tw('openFolder')}>
@@ -3026,7 +3078,7 @@ export function WebWorkPanel() {
                                   )
                                 }
                               >
-                                <FolderOpen className="h-3.5 w-3.5" />
+                                <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />
                               </Button>
                             </Tooltip>
                             <Tooltip content={tw('downloadSaveAs')}>
@@ -3037,7 +3089,7 @@ export function WebWorkPanel() {
                                 aria-label={tw('downloadSaveAs')}
                                 onClick={() => void handleSaveAsDownload(d)}
                               >
-                                <Save className="h-3.5 w-3.5" />
+                                <Save aria-hidden="true" className="h-3.5 w-3.5" />
                               </Button>
                             </Tooltip>
                           </>
@@ -3050,7 +3102,7 @@ export function WebWorkPanel() {
                               aria-label={tw('downloadRetry')}
                               onClick={() => void handleRetryDownload(d)}
                             >
-                              <RotateCcw className="h-3.5 w-3.5" />
+                              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
                             </Button>
                           </Tooltip>
                         )}
@@ -3198,6 +3250,7 @@ export function WebWorkPanel() {
       ) : null}
       {isDockedMode && pendingPermission ? (
         <DockPermissionPrompt
+          key={pendingPermission.id}
           request={pendingPermission}
           permissionLabel={permissionLabel(pendingPermission.kind)}
           t={tr}
@@ -3236,7 +3289,7 @@ export function WebWorkPanel() {
               onClick={() => void handleSendPageToChat()}
             />
             <DockMenuItem
-              icon={<Save className="h-3.5 w-3.5" />}
+              icon={<Save aria-hidden="true" className="h-3.5 w-3.5" />}
               label={tr('pageToolsSavePage')}
               onClick={() => {
                 setPageToolsMenu(null)
@@ -3300,7 +3353,7 @@ export function WebWorkPanel() {
             style={{ left: tabMenu.x, top: tabMenu.y }}
           >
             <DockMenuItem
-              icon={<RotateCcw className="h-3.5 w-3.5" />}
+              icon={<RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />}
               label={tr('ctxReopenClosed')}
               disabled={closedDockUrlsRef.current.length === 0}
               onClick={() => {
@@ -3369,7 +3422,7 @@ export function WebWorkPanel() {
             />
             <div className="my-1 h-px bg-line-divider" />
             <DockMenuItem
-              icon={<X className="h-3.5 w-3.5" />}
+              icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
               label={tr('ctxCloseTab')}
               onClick={() => {
                 setTabMenu(null)
@@ -3377,7 +3430,7 @@ export function WebWorkPanel() {
               }}
             />
             <DockMenuItem
-              icon={<X className="h-3.5 w-3.5" />}
+              icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
               label={tr('ctxCloseOthers')}
               disabled={dockTabs.length <= 1}
               onClick={() => {
@@ -3392,7 +3445,7 @@ export function WebWorkPanel() {
               const rightIds = idx >= 0 ? dockTabs.slice(idx + 1).map((t) => t.id) : []
               return (
                 <DockMenuItem
-                  icon={<X className="h-3.5 w-3.5" />}
+                  icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
                   label={tr('ctxCloseRight')}
                   disabled={rightIds.length === 0}
                   onClick={() => {
@@ -3443,7 +3496,7 @@ export function WebWorkPanel() {
           source={sourceText}
           url={url}
           t={tr}
-          onCopy={() => void handleCopyText(sourceText, tr('pageSourceCopied'))}
+          onCopy={() => handleCopyText(sourceText, tr('pageSourceCopied'))}
           onClose={() => setSourceOpen(false)}
         />
       ) : null}

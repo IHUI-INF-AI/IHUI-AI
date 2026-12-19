@@ -471,6 +471,7 @@
     "pageSourceClose": "Close source",
     "pageSourceCopied": "Source copied",
     "pageSourceFailed": "Failed to read page source",
+    "copyFailed": "Copy failed. Select the text and copy it manually.",
     "pageScreenshotPickFailed": "Screenshot save canceled",
     "pageScreenshotSaved": "Screenshot saved to {path}",
     "pageScreenshotFailed": "Screenshot failed: {error}",

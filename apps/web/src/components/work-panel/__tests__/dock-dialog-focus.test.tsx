@@ -59,4 +59,41 @@ describe('useDockDialogFocus', () => {
     fireEvent.keyDown(document, { key: 'Tab' })
     expect(document.activeElement).toBe(first)
   })
+
+  it('跳过 tabIndex=-1 与隐藏元素，焦点只在真正可见可交互控件间循环', () => {
+    function HiddenHarness() {
+      const panelRef = useRef<HTMLDivElement>(null)
+      useDockDialogFocus(panelRef)
+      return (
+        <div ref={panelRef} tabIndex={-1}>
+          <button type="button" tabIndex={-1}>
+            roving
+          </button>
+          <div aria-hidden="true">
+            <button type="button">aria hidden</button>
+          </div>
+          <div hidden>
+            <button type="button">hidden attr</button>
+          </div>
+          <div style={{ display: 'none' }}>
+            <button type="button">display none</button>
+          </div>
+          <button type="button">visible first</button>
+          <button type="button">visible last</button>
+        </div>
+      )
+    }
+    const { getByText } = render(<HiddenHarness />)
+    const first = getByText('visible first') as HTMLButtonElement
+    const last = getByText('visible last') as HTMLButtonElement
+    expect(document.activeElement).toBe(first)
+
+    last.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(first)
+
+    first.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last)
+  })
 })

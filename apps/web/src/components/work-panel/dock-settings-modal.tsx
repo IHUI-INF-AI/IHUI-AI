@@ -102,7 +102,7 @@ export function DockSettingsModal({
       >
         <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
           <div className="flex items-center gap-2 text-label font-medium text-foreground">
-            <Settings className="h-4 w-4" />
+            <Settings aria-hidden="true" className="h-4 w-4" />
             {t('browserSettingsTitle')}
           </div>
           <Button
@@ -112,7 +112,7 @@ export function DockSettingsModal({
             aria-label={t('browserSettingsClose')}
             onClick={onClose}
           >
-            <X />
+            <X aria-hidden="true" />
           </Button>
         </div>
 
@@ -197,7 +197,7 @@ export function DockSettingsModal({
                 onClick={() => void handlePickDir()}
                 className="shrink-0 gap-1"
               >
-                <FolderOpen className="h-3.5 w-3.5" />
+                <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('settingsChooseFolder')}
               </Button>
             </div>
@@ -248,7 +248,7 @@ export function DockSettingsModal({
                 onClick={onRepair}
                 className="gap-1"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('settingsRepairPage')}
               </Button>
               <Button type="button" size="2xs" variant="tertiary" onClick={onClearHistory}>

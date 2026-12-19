@@ -471,6 +471,7 @@
     "pageSourceClose": "ソースを閉じる",
     "pageSourceCopied": "ソースをコピーしました",
     "pageSourceFailed": "ページソースの取得に失敗しました",
+    "copyFailed": "コピーに失敗しました。テキストを選択して手動でコピーしてください。",
     "pageScreenshotPickFailed": "スクリーンショットの保存をキャンセルしました",
     "pageScreenshotSaved": "スクリーンショットを {path} に保存しました",
     "pageScreenshotFailed": "スクリーンショットに失敗: {error}",

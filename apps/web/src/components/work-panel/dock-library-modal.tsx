@@ -67,10 +67,43 @@ export function DockLibraryModal({
   const [importing, setImporting] = React.useState(false)
   const panelRef = React.useRef<HTMLDivElement>(null)
   const editInputRef = React.useRef<HTMLInputElement>(null)
+  const editReturnIdRef = React.useRef<string | null>(null)
+  const baseId = React.useId().replace(/:/g, '')
+  const bookmarksTabId = `${baseId}-bookmarks-tab`
+  const historyTabId = `${baseId}-history-tab`
+  const tabPanelId = `${baseId}-library-panel`
   useDockDialogFocus(panelRef)
   React.useEffect(() => {
-    if (editingId) editInputRef.current?.focus()
+    if (editingId) {
+      editInputRef.current?.focus()
+      return
+    }
+    const id = editReturnIdRef.current
+    if (!id) return
+    editReturnIdRef.current = null
+    const trigger = Array.from(
+      panelRef.current?.querySelectorAll<HTMLButtonElement>('[data-dock-rename-id]') ?? [],
+    ).find((el) => el.dataset.dockRenameId === id)
+    trigger?.focus({ preventScroll: true })
   }, [editingId])
+
+  const handleTabListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    event.stopPropagation()
+    const next: 'bookmarks' | 'history' =
+      event.key === 'Home'
+        ? 'bookmarks'
+        : event.key === 'End'
+          ? 'history'
+          : tab === 'bookmarks'
+            ? 'history'
+            : 'bookmarks'
+    setTab(next)
+    event.currentTarget
+      .querySelector<HTMLElement>(`[data-dock-library-tab="${next}"]`)
+      ?.focus({ preventScroll: true })
+  }
 
   const q = query.trim().toLowerCase()
   const bookmarks = q
@@ -132,26 +165,44 @@ export function DockLibraryModal({
         className="flex max-h-[78vh] w-[min(760px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
         <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
-          <div className="flex items-center gap-1">
+          <div
+            role="tablist"
+            aria-label={t('libraryTitle')}
+            tabIndex={-1}
+            className="flex items-center gap-1"
+            onKeyDown={handleTabListKeyDown}
+          >
             <Button
+              id={bookmarksTabId}
               type="button"
+              role="tab"
+              aria-selected={tab === 'bookmarks'}
+              aria-controls={tabPanelId}
+              tabIndex={tab === 'bookmarks' ? 0 : -1}
+              data-dock-library-tab="bookmarks"
               size="2xs"
               variant={tab === 'bookmarks' ? 'secondary' : 'ghost'}
               onClick={() => setTab('bookmarks')}
               className="gap-1"
             >
-              <Bookmark className="h-3.5 w-3.5" />
+              <Bookmark aria-hidden="true" className="h-3.5 w-3.5" />
               {t('libraryBookmarks')}
               <span className="text-[10px] text-muted-foreground">{data.bookmarks.length}</span>
             </Button>
             <Button
+              id={historyTabId}
               type="button"
+              role="tab"
+              aria-selected={tab === 'history'}
+              aria-controls={tabPanelId}
+              tabIndex={tab === 'history' ? 0 : -1}
+              data-dock-library-tab="history"
               size="2xs"
               variant={tab === 'history' ? 'secondary' : 'ghost'}
               onClick={() => setTab('history')}
               className="gap-1"
             >
-              <History className="h-3.5 w-3.5" />
+              <History aria-hidden="true" className="h-3.5 w-3.5" />
               {t('libraryHistory')}
               <span className="text-[10px] text-muted-foreground">{data.history.length}</span>
             </Button>
@@ -163,7 +214,7 @@ export function DockLibraryModal({
             aria-label={t('libraryClose')}
             onClick={onClose}
           >
-            <X />
+            <X aria-hidden="true" />
           </Button>
         </div>
 
@@ -183,13 +234,18 @@ export function DockLibraryModal({
               onClick={onClearHistory}
               className="shrink-0 gap-1"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
               {t('clearHistory')}
             </Button>
           )}
         </div>
 
-        <div className="hover-scroll min-h-0 flex-1 overflow-y-auto p-2">
+        <div
+          id={tabPanelId}
+          role="tabpanel"
+          aria-labelledby={tab === 'bookmarks' ? bookmarksTabId : historyTabId}
+          className="hover-scroll min-h-0 flex-1 overflow-y-auto p-2"
+        >
           {tab === 'bookmarks' ? (
             <div className="space-y-0.5">
               <div className="mb-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-muted/40 p-2">
@@ -257,10 +313,17 @@ export function DockLibraryModal({
                               ref={editInputRef}
                               type="text"
                               value={editTitle}
+                              aria-label={`${t('libraryRename')}: ${b.title || b.url}`}
+                              data-dock-escape-local=""
                               onChange={(e) => setEditTitle(e.target.value)}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') void handleSaveEdit(b)
-                                if (e.key === 'Escape') setEditingId(null)
+                                if (e.key === 'Escape') {
+                                  e.preventDefault()
+                                  e.stopPropagation()
+                                  setEditingId(null)
+                                  setEditTitle('')
+                                }
                               }}
                               className="h-full px-3 py-0 text-xs"
                             />
@@ -272,16 +335,19 @@ export function DockLibraryModal({
                             aria-label={t('librarySaveTitle')}
                             onClick={() => void handleSaveEdit(b)}
                           >
-                            <Check className="h-3.5 w-3.5" />
+                            <Check aria-hidden="true" className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             type="button"
                             size="icon-2xs"
                             variant="icon-muted"
                             aria-label={t('libraryCancelEdit')}
-                            onClick={() => setEditingId(null)}
+                            onClick={() => {
+                              setEditingId(null)
+                              setEditTitle('')
+                            }}
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <X aria-hidden="true" className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                       ) : (
@@ -311,22 +377,24 @@ export function DockLibraryModal({
                           type="button"
                           size="icon-2xs"
                           variant="icon-muted"
-                          aria-label={t('libraryRename')}
+                          aria-label={`${t('libraryRename')}: ${b.title || b.url}`}
+                          data-dock-rename-id={b.id}
                           onClick={() => {
+                            editReturnIdRef.current = b.id
                             setEditingId(b.id)
                             setEditTitle(b.title)
                           }}
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                         </Button>
                         <Button
                           type="button"
                           size="icon-2xs"
                           variant="icon-muted"
-                          aria-label={t('libraryDelete')}
+                          aria-label={`${t('libraryDelete')}: ${b.title || b.url}`}
                           onClick={() => onDeleteBookmark(b.id)}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     )}
@@ -365,11 +433,11 @@ export function DockLibraryModal({
                     type="button"
                     size="icon-2xs"
                     variant="icon-muted"
-                    aria-label={t('libraryDelete')}
+                    aria-label={`${t('libraryDelete')}: ${h.title || h.url}`}
                     className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                     onClick={() => onDeleteHistory(h.url)}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               ))}
@@ -387,7 +455,7 @@ export function DockLibraryModal({
               onClick={() => void handleImport()}
               disabled={importing}
             >
-              <DownloadCloud className="h-3.5 w-3.5" />
+              <DownloadCloud aria-hidden="true" className="h-3.5 w-3.5" />
               {importing ? t('libraryImporting') : t('libraryImport')}
             </Button>
             <span className="text-[10px] text-muted-foreground">{t('libraryImportHint')}</span>
@@ -404,7 +472,7 @@ export function DockLibraryModal({
                   onClose()
                 }}
               >
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('libraryOpenCurrent')}
               </Button>
             )}

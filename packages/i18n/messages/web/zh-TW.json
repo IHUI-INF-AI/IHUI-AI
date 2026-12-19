@@ -471,6 +471,7 @@
     "pageSourceClose": "關閉原始碼",
     "pageSourceCopied": "原始碼已複製",
     "pageSourceFailed": "讀取網頁原始碼失敗",
+    "copyFailed": "複製失敗，請手動選取文字複製",
     "pageScreenshotPickFailed": "已取消儲存截圖",
     "pageScreenshotSaved": "截圖已儲存到 {path}",
     "pageScreenshotFailed": "截圖失敗：{error}",

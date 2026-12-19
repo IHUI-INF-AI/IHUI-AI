@@ -198,6 +198,12 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
           inputRef.current?.focus({ preventScroll: true })
           return
         }
+        if (!showSuggest && suggestDismissed && optionCount > 0 && e.key === 'ArrowDown') {
+          e.preventDefault()
+          setSuggestDismissed(false)
+          setActiveIndex(0)
+          return
+        }
         if (!showSuggest || optionCount === 0) return
         if (e.key === 'ArrowDown') {
           e.preventDefault()

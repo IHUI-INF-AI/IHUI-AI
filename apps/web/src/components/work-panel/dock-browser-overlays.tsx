@@ -3,7 +3,7 @@
 'use client'
 
 import * as React from 'react'
-import { ShieldCheck, X, FileCode2, Copy } from 'lucide-react'
+import { ShieldCheck, X, FileCode2, Copy, Check } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import type { DockPermissionRequest } from '@/lib/tauri-bridge'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
@@ -27,19 +27,30 @@ export function DockPermissionPrompt({
   onDecide,
 }: DockPermissionPromptProps) {
   const title = t('permissionRequestTitle', { permission: permissionLabel })
+  const promptRef = React.useRef<HTMLDivElement>(null)
+  const baseId = React.useId().replace(/:/g, '')
+  const descId = `${baseId}-permission-desc`
+  useDockDialogFocus(promptRef)
   return (
     <div
+      ref={promptRef}
+      tabIndex={-1}
       role="alertdialog"
+      aria-modal="true"
       aria-label={title}
+      aria-describedby={descId}
       data-testid="dock-permission-prompt"
       className="absolute left-1/2 top-3 z-[1350] flex w-[min(600px,92%)] -translate-x-1/2 items-start gap-3 rounded-xl border border-line-container-strong bg-shell-panel p-3 shadow-elevation-lg"
     >
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+      <span
+        aria-hidden="true"
+        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand"
+      >
         <ShieldCheck className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-label font-medium text-foreground">{title}</div>
-        <div className="mt-0.5 break-all text-xs text-muted-foreground">
+        <div id={descId} className="mt-0.5 break-all text-xs text-muted-foreground">
           {t('permissionRequestDesc', { origin: request.origin, permission: permissionLabel })}
         </div>
         <div className="mt-2.5 flex flex-wrap items-center justify-end gap-1.5">
@@ -74,14 +85,24 @@ export interface DockSourceModalProps {
   source: string
   url: string
   t: Translate
-  onCopy: () => void
+  onCopy: () => boolean | void | Promise<boolean | void>
   onClose: () => void
 }
 
 /** 查看网页源码浮层：展示渲染后的 HTML 并支持一键复制。 */
 export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceModalProps) {
   const panelRef = React.useRef<HTMLDivElement>(null)
+  const [copied, setCopied] = React.useState(false)
   useDockDialogFocus(panelRef)
+  React.useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1800)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+  const handleCopy = async () => {
+    const result = await onCopy()
+    if (result !== false) setCopied(true)
+  }
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
     <div
@@ -96,19 +117,33 @@ export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceM
         role="dialog"
         aria-modal="true"
         aria-label={t('pageSourceTitle')}
+        data-testid="dock-source-modal"
         className="flex max-h-[76vh] w-[min(900px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
         <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
           <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
-            <FileCode2 className="h-4 w-4 shrink-0" />
+            <FileCode2 aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className="shrink-0">{t('pageSourceTitle')}</span>
             <span className="truncate text-xs font-normal text-muted-foreground">{url}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <Button type="button" size="2xs" variant="tertiary" onClick={onCopy} className="gap-1">
-              <Copy className="h-3.5 w-3.5" />
-              {t('pageSourceCopy')}
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              onClick={() => void handleCopy()}
+              className="gap-1"
+            >
+              {copied ? (
+                <Check aria-hidden="true" className="h-3.5 w-3.5" />
+              ) : (
+                <Copy aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
+              {copied ? t('pageSourceCopied') : t('pageSourceCopy')}
             </Button>
+            <span role="status" className="sr-only">
+              {copied ? t('pageSourceCopied') : ''}
+            </span>
             <Button
               type="button"
               size="icon-2xs"
@@ -116,13 +151,20 @@ export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceM
               aria-label={t('pageSourceClose')}
               onClick={onClose}
             >
-              <X />
+              <X aria-hidden="true" />
             </Button>
           </div>
         </div>
-        <pre className="hover-scroll min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all bg-background/60 p-3 font-mono text-[11px] leading-relaxed text-foreground">
+        {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- 源码滚动区需支持键盘方向键滚动 */}
+        <pre
+          tabIndex={0}
+          aria-label={t('pageSourceTitle')}
+          data-testid="dock-source-text"
+          className="hover-scroll min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all bg-background/60 p-3 font-mono text-[11px] leading-relaxed text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus"
+        >
           {source}
         </pre>
+        {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
       </div>
     </div>
   )

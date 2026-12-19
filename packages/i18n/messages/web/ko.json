@@ -471,6 +471,7 @@
     "pageSourceClose": "소스 닫기",
     "pageSourceCopied": "소스를 복사했습니다",
     "pageSourceFailed": "페이지 소스를 읽지 못했습니다",
+    "copyFailed": "복사하지 못했습니다. 텍스트를 선택해 직접 복사해 주세요.",
     "pageScreenshotPickFailed": "스크린샷 저장을 취소했습니다",
     "pageScreenshotSaved": "스크린샷을 {path}에 저장했습니다",
     "pageScreenshotFailed": "스크린샷 실패: {error}",

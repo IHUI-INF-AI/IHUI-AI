@@ -115,4 +115,21 @@ describe('WorkPanelAddressField', () => {
     expect(navigateMock).not.toHaveBeenCalled()
     expect(screen.getByRole('listbox')).toBeTruthy()
   })
+
+  it('Esc 收起后按方向键可重新展开建议并高亮第一项', () => {
+    renderField()
+    const input = screen.getByRole('combobox') as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(document.activeElement).toBe(input)
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    const listbox = screen.getByRole('listbox')
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    expect(input.getAttribute('aria-controls')).toBe(listbox.id)
+    const first = screen.getAllByRole('option')[0]!
+    expect(input.getAttribute('aria-activedescendant')).toBe(first.id)
+    expect(first.getAttribute('aria-selected')).toBe('true')
+  })
 })

@@ -44,8 +44,31 @@ export function useDockDialogFocus<T extends HTMLElement>(
     const focusables = (): HTMLElement[] => {
       const current = panelRef.current
       if (!current) return []
+      const hiddenByAncestor = (el: HTMLElement) => {
+        let node: HTMLElement | null = el
+        while (node && node !== current) {
+          if (
+            node.hidden ||
+            node.getAttribute('aria-hidden') === 'true' ||
+            node.hasAttribute('inert')
+          ) {
+            return true
+          }
+          const style = window.getComputedStyle(node)
+          if (
+            style.display === 'none' ||
+            style.visibility === 'hidden' ||
+            style.visibility === 'collapse'
+          ) {
+            return true
+          }
+          node = node.parentElement
+        }
+        return false
+      }
       return Array.from(current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true' && !el.hidden,
+        (el) =>
+          !el.hasAttribute('disabled') && el.tabIndex >= 0 && !el.hidden && !hiddenByAncestor(el),
       )
     }
 
