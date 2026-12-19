@@ -14,6 +14,7 @@
  * 金额全链路走整数分;写库值一律两位小数字符串。
  */
 
+import { isUniqueViolation as isUnique } from '../../utils/db-errors.js'
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
@@ -465,15 +466,6 @@ export async function postVouchers(ids: string[], userId?: string | null) {
     }
   }
   return { posted, failed }
-}
-
-function isUnique(err: unknown): boolean {
-  return (
-    typeof err === 'object' &&
-    err !== null &&
-    'code' in err &&
-    (err as { code?: string }).code === '23505'
-  )
 }
 
 /** 复核闸豁免的系统凭证来源:结转与红冲由系统生成,正确性由生成方保证 */
