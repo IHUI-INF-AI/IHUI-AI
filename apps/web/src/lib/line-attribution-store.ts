@@ -11,6 +11,7 @@
  * 的 workspacePath 判据互不干扰 —— 客户端只展示自己有权访问的 handle 里的文件。
  */
 
+import { subscribeListener } from '@ihui/shared/utils/listener-set'
 import {
   applyHumanEdit,
   normalizePathSegments,
@@ -22,20 +23,13 @@ import {
   type LineAttribution,
 } from '@ihui/shared/attribution'
 
+import { resolveLocalStorage as storage } from './safe-kv'
+
 const STORAGE_KEY = 'ihui.line-attribution.v1'
 const listeners = new Set<() => void>()
 let version = 0
 
 type AttributionSnapshot = Record<string, Record<string, LineAttribution[]>>
-
-function storage(): Storage | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
 
 function loadSnapshot(): AttributionSnapshot {
   const store = storage()
@@ -103,8 +97,7 @@ function notify(): void {
 
 /** useSyncExternalStore 订阅入口:任何写入都会推高版本号,触发 UI 重算逐行来源。 */
 export function subscribeLineAttribution(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+  return subscribeListener(listeners, listener)
 }
 
 export function getLineAttributionVersion(): number {

@@ -21,8 +21,7 @@
 
 import * as React from 'react'
 import { executeSandbox } from '@ihui/api-client'
-import { useAiPanelStore } from '@/stores/ai-panel'
-import { useIDEWorkspace } from '@/stores/ide-workspace'
+import { resolveWorkspacePath } from '@/lib/workspace-path'
 import { resolveWorkspaceDirectoryHandle } from '@/lib/workspace-file-save'
 import { executeWorkspaceTool } from '@/lib/workspace-tool-executor'
 
@@ -135,14 +134,6 @@ export function buildExecPlan(language: string, code: string): ExecPlan {
   const binary = LANG_BINARY[lang] ?? 'node'
   const file = `.ihui-run/ihui-snippet-${hashString(code)}.${ext}`
   return { command: `${binary} ${file}`, relPath: file }
-}
-
-/** 解析当前活动工作区路径(与 applyCodeBlockToFile 同款降级顺序) */
-function resolveWorkspacePath(): string | null {
-  const aiWs = useAiPanelStore.getState().activeWorkspace?.path
-  if (aiWs) return aiWs
-  const ideWs = useIDEWorkspace.getState().workspacePath
-  return ideWs || null
 }
 
 /** useCodeBlockRun 返回值 */

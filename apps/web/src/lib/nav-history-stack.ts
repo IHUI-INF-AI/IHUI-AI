@@ -21,6 +21,10 @@
  */
 
 /** 会话条目。 */
+import { buildWorkspaceKey as buildNavWorkspaceKey } from './workspace-key'
+
+export { buildNavWorkspaceKey }
+
 export interface SessionNavEntry {
   kind: 'session'
   workspacePath: string
@@ -54,10 +58,6 @@ export function createNavHistory(): NavHistory {
 }
 
 /** 工作区身份键:远程条目必须与路径一起隔离。 */
-export function buildNavWorkspaceKey(workspacePath: string, workspaceIdentity?: string): string {
-  const identity = workspaceIdentity?.trim()
-  return identity ? identity : workspacePath
-}
 
 /** 会话实体的 meta 表键,与导航条目身份一一对应。 */
 export function buildNavSessionEntityKey(entry: {

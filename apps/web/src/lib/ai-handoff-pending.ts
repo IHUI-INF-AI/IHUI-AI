@@ -13,6 +13,8 @@
  * ① 已挂载的输入框经 subscribePendingAiPrompt 即时收到(面板已开着时再点空态按钮);
  * ② 尚未挂载的输入框首次挂载 takePendingAiPrompt 取走(面板首次展开)。
  */
+import { subscribeListener } from '@ihui/shared/utils/listener-set'
+
 type PendingPromptListener = (prompt: string) => void
 
 const listeners = new Set<PendingPromptListener>()
@@ -36,10 +38,7 @@ export function setPendingAiPrompt(prompt: string): void {
 
 /** 已挂载输入框订阅;返回退订函数 */
 export function subscribePendingAiPrompt(listener: PendingPromptListener): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+  return subscribeListener(listeners, listener)
 }
 
 /** 取走并清空(一次性语义:同一提示词不会被下一个输入框重复消费) */

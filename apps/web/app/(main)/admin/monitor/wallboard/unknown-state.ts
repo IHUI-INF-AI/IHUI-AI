@@ -10,12 +10,13 @@
  * 后端每路数据源独立降级留 null(apps/api/src/routes/admin-ops-wallboard.ts),
  * 前端任何 null→数字兜底、null→'ok' 阈值染色,都是把"通道不可达"谎报成"机器健康/零告警"。
  */
+import { isFiniteNumber as isNum } from '@ihui/shared/utils/number-guard'
+
+export { isNum }
+
 export type StatusTone = 'ok' | 'warn' | 'bad' | 'unknown'
 
 /** 数值可用性:NaN/Infinity 不算"测到了"(面板会把它们画成空白或 0,两种都误导)。 */
-export function isNum(v: number | null | undefined): v is number {
-  return typeof v === 'number' && Number.isFinite(v)
-}
 
 /** 未置值:boolean 档位取不到时是 null(后端降级)或 undefined(整块不可达),两者都得走"未知"。 */
 export function isUnset(v: boolean | null | undefined): v is null | undefined {

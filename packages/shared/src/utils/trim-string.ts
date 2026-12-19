@@ -6,3 +6,8 @@
 export function asTrimmedString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
+
+/** 仅保留字符串值（不裁剪空白），非字符串回空串。 */
+export function asString(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}

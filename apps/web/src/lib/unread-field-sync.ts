@@ -21,6 +21,10 @@
  */
 import { createListVersionGate } from '@ihui/shared/ui/list-stabilization'
 
+import { buildWorkspaceKey as buildUnreadWorkspaceKey } from './workspace-key'
+
+export { buildUnreadWorkspaceKey }
+
 /** 未读同步涉及的行字段(只保留对账需要的最小面)。 */
 export interface UnreadSyncRow {
   sessionId: string
@@ -83,11 +87,6 @@ const UNREAD_DEDUPE_WINDOW_MS = 1_000
 const UNREAD_DEDUPE_MAX_KEYS = 256
 /** 终态:后台跑完落这两个状态才可能产生"未读"。 */
 const TERMINAL_STATUSES = new Set(['completed', 'error'])
-
-export function buildUnreadWorkspaceKey(workspacePath: string, workspaceIdentity?: string): string {
-  const identity = workspaceIdentity?.trim()
-  return identity ? identity : workspacePath
-}
 
 export function buildUnreadEntityKey(row: {
   workspacePath: string

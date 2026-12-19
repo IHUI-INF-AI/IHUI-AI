@@ -14,6 +14,7 @@
  */
 import type { WechatMomentCommentView } from '@ihui/types'
 import { asRecord } from '@ihui/shared/utils/record-guard'
+import { asString } from '@ihui/shared/utils/trim-string'
 
 /** 卡片评论预览上限；归档面板需要更少条数时在视图层自行截取。 */
 const MAX_PREVIEW_LINES = 4
@@ -21,9 +22,6 @@ const MAX_PREVIEW_LINES = 4
 const ANONYMOUS_NAME = '匿名'
 
 /** 兼容运行时脏值：只接受普通对象，null / 数组 / 原始值一律退回 null。 */
-function asString(value: unknown): string {
-  return typeof value === 'string' ? value : ''
-}
 
 /** 昵称 → wxid → 匿名 的回退链；空白串视为缺失。 */
 function displayName(item: Record<string, unknown>): string {

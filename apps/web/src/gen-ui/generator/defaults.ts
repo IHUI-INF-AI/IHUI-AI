@@ -11,6 +11,8 @@
  * 否则会把「每次插入都应该由数据库重新计算」的值固化成页面上的旧值。
  */
 
+import { isBooleanType, isNumericType } from './data-type'
+
 export type StaticDefault = string | number | boolean | undefined
 
 /** 运行时表达式，不能当静态值 */
@@ -49,22 +51,6 @@ function parseBoolean(value: string): boolean | undefined {
   if (['true', 't', '1', 'yes', 'y'].includes(normalized)) return true
   if (['false', 'f', '0', 'no', 'n'].includes(normalized)) return false
   return undefined
-}
-
-function isNumericType(dataType: string): boolean {
-  const t = dataType.toLowerCase()
-  return (
-    t.includes('int') ||
-    t.includes('numeric') ||
-    t.includes('decimal') ||
-    t.includes('double') ||
-    t.includes('real') ||
-    t.includes('float')
-  )
-}
-
-function isBooleanType(dataType: string): boolean {
-  return dataType.toLowerCase().includes('bool')
 }
 
 /**

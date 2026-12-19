@@ -16,6 +16,7 @@
  */
 import * as React from 'react'
 
+import { extractAgentEnvelope } from '@/lib/agent-envelope'
 import { useTranslations } from 'next-intl'
 import {
   createNotificationClient,
@@ -31,8 +32,6 @@ import {
   type AgentActionSelfIdentity,
 } from '@ihui/shared/utils/agent-action-addressing'
 import type {
-  AgentActionAssignment,
-  AgentActionRequest,
   AgentActionResponse,
   AgentControlCapability,
   UiControlActionType,
@@ -143,29 +142,7 @@ async function reportResult(response: AgentActionResponse): Promise<void> {
   }
 }
 
-function extractAgentEnvelope(payload: unknown): {
-  request: AgentActionRequest
-  assignment?: AgentActionAssignment
-} | null {
-  if (!payload || typeof payload !== 'object') return null
-  const p = payload as Record<string, unknown>
-  let wsData: Record<string, unknown> | undefined
-  if (p.type === 'notification' && p.data && typeof p.data === 'object') {
-    wsData = p.data as Record<string, unknown>
-  } else if (p.notification && typeof p.notification === 'object') {
-    const inner = p.notification as Record<string, unknown>
-    if (inner.type === 'notification' && inner.data && typeof inner.data === 'object') {
-      wsData = inner.data as Record<string, unknown>
-    }
-  }
-  if (!wsData || wsData.type !== 'agent.action') return null
-  const req = wsData.request as AgentActionRequest | undefined
-  if (!req || typeof req !== 'object') return null
-  const assignment = wsData.assignment as AgentActionAssignment | undefined
-  return { request: req, ...(assignment ? { assignment } : {}) }
-}
-
-function isUiAction(action: unknown): action is UiControlActionType {
+ function isUiAction(action: unknown): action is UiControlActionType {
   return typeof action === 'string' && (UI_ACTIONS as string[]).includes(action)
 }
 

@@ -50,12 +50,40 @@ export function safeRemove(kv: SafeKvStore, key: string): void {
  * 取浏览器 localStorage(SSR 与"访问被拒绝"都返回 null)。
  * 注意:`window.localStorage` 在 Safari 隐私模式下**取属性本身**就可能抛,所以要包 try。
  */
-export function resolveBrowserKv(): SafeKvStore | null {
+export function resolveLocalStorage(): Storage | null {
   if (typeof window === 'undefined') return null
   try {
     return window.localStorage ?? null
   } catch {
     return null
+  }
+}
+
+export function resolveBrowserKv(): SafeKvStore | null {
+  return resolveLocalStorage()
+}
+
+/** 从 localStorage 读 JSON；无窗口、无值、解析失败均回退 fallback，不抛。 */
+export function readBrowserJson<T>(key: string, fallback: T): T {
+  const kv = resolveBrowserKv()
+  if (!kv) return fallback
+  const raw = safeRead(kv, key)
+  if (!raw) return fallback
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
+
+/** 向 localStorage 写 JSON；无窗口、配额满、序列化失败均吞掉，不抛。 */
+export function writeBrowserJson(key: string, value: unknown): void {
+  const kv = resolveBrowserKv()
+  if (!kv) return
+  try {
+    safeWrite(kv, key, JSON.stringify(value))
+  } catch {
+    // 序列化异常与存储失败同一口径:这一轮不落盘
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -17,6 +17,7 @@
  * 本文件只做读侧消费,不参与落库写侧。
  */
 import type { SubAgentActivity } from '@/components/ai/types'
+import { finiteNumberOrUndefined as num } from '@ihui/shared/utils/number-guard'
 
 /** 元素包在 chat_messages.metadata 里的键名(与 shared 契约同名)。 */
 const ELEMENT_PACK_METADATA_KEY = 'elementPack'
@@ -33,10 +34,6 @@ const SUBAGENT_FRAME_KINDS: ReadonlySet<string> = new Set([
 
 function str(v: unknown): string | undefined {
   return typeof v === 'string' && v !== '' ? v : undefined
-}
-
-function num(v: unknown): number | undefined {
-  return typeof v === 'number' && Number.isFinite(v) ? v : undefined
 }
 
 /** 读侧一帧的最小可辨形状:kind/id/timestamp 三键齐 + 关键枚举合法才算数。 */
