@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurface, openExternal, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import {
   NEWS_REPORT_KIND_LABELS,
@@ -28,10 +28,10 @@ function ReportItemCard({
 }) {
   const url = item.originalUrl || item.aihotUrl
   return (
-    <Pressable
+    <Tappable
       disabled={!url}
       onPress={() => {
-        if (url) void Linking.openURL(url).catch(() => undefined)
+        if (url) void openExternal(url)
       }}
       style={styles.itemCard}
     >
@@ -43,11 +43,11 @@ function ReportItemCard({
       ) : null}
       {item.sourceName ? <Text style={styles.itemSource}>{item.sourceName}</Text> : null}
       {url ? (
-        <Text style={styles.itemLink} onPress={() => void Linking.openURL(url).catch(() => undefined)}>
+        <Text style={styles.itemLink} onPress={() => void openExternal(url)}>
           {t('newsDesk.readOriginal')}
         </Text>
       ) : null}
-    </Pressable>
+    </Tappable>
   )
 }
 
@@ -73,7 +73,7 @@ export function NewsDailyBoard({
         {KINDS.map((item) => {
           const active = kind === item
           return (
-            <Pressable
+            <Tappable
               key={item}
               onPress={() => setKind(item)}
               style={[styles.kindTab, active ? styles.kindTabActive : null]}
@@ -81,7 +81,7 @@ export function NewsDailyBoard({
               <Text style={[styles.kindText, active ? styles.kindTextActive : null]}>
                 {NEWS_REPORT_KIND_LABELS[item]}
               </Text>
-            </Pressable>
+            </Tappable>
           )
         })}
       </View>

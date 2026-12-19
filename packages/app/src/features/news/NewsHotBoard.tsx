@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, type ReactNode } from 'react'
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { rnSpacingFor, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { rnSpacingFor, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { buttonAppearance, buttonForeground, cardSurface, openExternal, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import type { NewsHotTopic } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -57,17 +57,17 @@ export function NewsHotBoard({
             ) : null}
             <View style={styles.actions}>
               {item.articleId && onOpenArticle ? (
-                <Pressable onPress={() => onOpenArticle(item.articleId as string)} style={styles.action}>
+                <Tappable onPress={() => onOpenArticle(item.articleId as string)} style={styles.action}>
                   <Text style={styles.actionText}>{t('newsDesk.readDetail')}</Text>
-                </Pressable>
+                </Tappable>
               ) : null}
               {item.originalUrl ? (
-                <Pressable
-                  onPress={() => void Linking.openURL(item.originalUrl as string).catch(() => undefined)}
+                <Tappable
+                  onPress={() => void openExternal(item.originalUrl as string)}
                   style={styles.action}
                 >
                   <Text style={styles.actionText}>{t('newsDesk.readOriginal')}</Text>
-                </Pressable>
+                </Tappable>
               ) : null}
             </View>
           </View>
@@ -145,16 +145,13 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     action: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
+      ...buttonAppearance(tk, 'tertiary', 'mini'),
     },
     actionText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
-      color: tk.brandAccent.deep,
+      color: buttonForeground(tk, 'tertiary'),
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }

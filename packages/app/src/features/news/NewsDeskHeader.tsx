@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { NEWS_TOPICS, newsTopicLabel, type NewsIntelligencePayload } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -99,7 +99,7 @@ export function NewsDeskHeader({
           ))}
         </View>
         {daily ? (
-          <Pressable onPress={() => onChangeView('daily')} style={styles.dailyCard}>
+          <Tappable onPress={() => onChangeView('daily')} style={styles.dailyCard}>
             <Text style={styles.dailyTitle}>
               {t('newsDesk.viewDaily')} · {daily.period}
             </Text>
@@ -107,7 +107,7 @@ export function NewsDeskHeader({
               {daily.summary || daily.title || t('newsDesk.reportEmpty')}
             </Text>
             <Text style={styles.dailyMore}>{t('newsDesk.readMoreDaily')}</Text>
-          </Pressable>
+          </Tappable>
         ) : null}
       </View>
 
@@ -115,7 +115,7 @@ export function NewsDeskHeader({
         {views.map((item) => {
           const active = view === item
           return (
-            <Pressable
+            <Tappable
               key={item}
               onPress={() => onChangeView(item)}
               style={[styles.tab, active ? styles.tabActive : null]}
@@ -123,7 +123,7 @@ export function NewsDeskHeader({
               <Text style={[styles.tabText, active ? styles.tabTextActive : null]}>
                 {viewLabel[item]}
               </Text>
-            </Pressable>
+            </Tappable>
           )
         })}
       </View>
@@ -131,7 +131,7 @@ export function NewsDeskHeader({
       {view === 'feed' ? (
         <>
           <View style={styles.filters}>
-            <Pressable
+            <Tappable
               onPress={onToggleSelected}
               style={[styles.filterChip, onlySelected ? styles.filterChipActive : null]}
             >
@@ -140,30 +140,30 @@ export function NewsDeskHeader({
               >
                 {t('newsDesk.onlySelected')}
               </Text>
-            </Pressable>
-            <Pressable onPress={onToggleSort} style={styles.filterChip}>
+            </Tappable>
+            <Tappable onPress={onToggleSort} style={styles.filterChip}>
               <Text style={styles.filterText}>
                 {sort === 'score' ? t('newsDesk.sortScore') : t('newsDesk.sortLatest')}
               </Text>
-            </Pressable>
+            </Tappable>
           </View>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.topicRow}
           >
-            <Pressable
+            <Tappable
               onPress={() => onSelectTopic(null)}
               style={[styles.topicChip, !topic ? styles.topicChipActive : null]}
             >
               <Text style={[styles.topicText, !topic ? styles.topicTextActive : null]}>
                 {t('newsDesk.allTopics')}
               </Text>
-            </Pressable>
+            </Tappable>
             {NEWS_TOPICS.map((item) => {
               const active = topic === item.slug
               return (
-                <Pressable
+                <Tappable
                   key={item.slug}
                   onPress={() => onSelectTopic(active ? null : item.slug)}
                   style={[styles.topicChip, active ? styles.topicChipActive : null]}
@@ -171,7 +171,7 @@ export function NewsDeskHeader({
                   <Text style={[styles.topicText, active ? styles.topicTextActive : null]}>
                     {newsTopicLabel(item.slug)}
                   </Text>
-                </Pressable>
+                </Tappable>
               )
             })}
           </ScrollView>

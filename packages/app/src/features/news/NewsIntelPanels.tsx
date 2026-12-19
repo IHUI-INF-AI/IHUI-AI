@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Linking, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { rnSpacingFor, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, openExternal, Tappable } from '@ihui/ui-native'
 import type { NewsArticleItem, NewsStoryContextView, TFunction } from '@ihui/types'
 import { newsTopicLabel } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -14,11 +14,6 @@ function usePanelStyles(colorScheme: 'light' | 'dark' = 'light') {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   return { tk, styles }
-}
-
-function openExternal(url: string | null | undefined): void {
-  if (!url) return
-  void Linking.openURL(url).catch(() => undefined)
 }
 
 /** 资讯详情 · AI 评分 / 推荐理由 / 原文入口(RN 与 Web 消费同一份情报字段) */
@@ -55,9 +50,9 @@ export function NewsArticleInsightPanel({
           </View>
         ) : null}
         {article.sourceUrl ? (
-          <Pressable onPress={() => openExternal(article.sourceUrl)} style={styles.originLink}>
+          <Tappable onPress={() => openExternal(article.sourceUrl)} style={styles.originLink}>
             <Text style={styles.originLinkText}>{t('newsDesk.readOriginal')}</Text>
-          </Pressable>
+          </Tappable>
         ) : null}
       </View>
       {article.recommendReason ? (
@@ -104,7 +99,7 @@ export function NewsStoryTracePanel({
       </View>
       {story.coverage.map((item) => (
         <View key={item.id} style={styles.coverageItem}>
-          <Pressable
+          <Tappable
             disabled={!onOpenArticle}
             onPress={() => onOpenArticle?.(item.id)}
             style={styles.coverageMain}
@@ -117,11 +112,11 @@ export function NewsStoryTracePanel({
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
-          </Pressable>
+          </Tappable>
           {item.sourceUrl ? (
-            <Pressable onPress={() => openExternal(item.sourceUrl)} style={styles.coverageLink}>
+            <Tappable onPress={() => openExternal(item.sourceUrl)} style={styles.coverageLink}>
               <Text style={styles.originLinkText}>{t('newsDesk.readOriginal')}</Text>
-            </Pressable>
+            </Tappable>
           ) : null}
         </View>
       ))}
