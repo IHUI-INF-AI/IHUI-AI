@@ -5,11 +5,13 @@
 /** Web「我的任务」· 清除确认弹层（2026-12-10 O76 第十四刀）：这组任务收尾后的收起确认，从宿主原样抽出。 */
 'use client'
 
+import { useRef } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { stripInternalIds, type MasterHierarchyView } from '@ihui/shared'
 import { MasterButton } from './master-button'
 import { Button } from '@ihui/ui-react'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 export function ClearConfirmDialog({
   hierarchy,
@@ -23,6 +25,11 @@ export function ClearConfirmDialog({
   onConfirm: () => void
 }) {
   const t = useTranslations('sharedMasterTasks')
+  const panelRef = useRef<HTMLDivElement>(null)
+  // 模态确认框统一走共享浮层陷阱：Tab 不逃出、Esc 只退这一层、关闭焦点归还原按钮；清除中不打断。
+  useMasterOverlayTrap('shared-master-tasks-clear', panelRef, () => {
+    if (!busy) onDismiss()
+  })
   const { parent, children } = hierarchy
   const succeeded = children.filter((child) => child.run.status === 'succeeded').length
   const failed = children.filter((child) => child.run.status === 'failed').length
@@ -33,7 +40,10 @@ export function ClearConfirmDialog({
       aria-modal="true"
       aria-labelledby="shared-clear-title"
     >
-      <div className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl bg-master-surface p-5 shadow-elevation-xl">
+      <div
+        ref={panelRef}
+        className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl bg-master-surface p-5 shadow-elevation-xl"
+      >
         <h2 id="shared-clear-title" className="text-size-subtitle font-semibold text-master-ink">
           {t('clearTitle')}
         </h2>

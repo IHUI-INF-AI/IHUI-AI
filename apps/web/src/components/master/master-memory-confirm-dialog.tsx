@@ -9,11 +9,12 @@
  * 忘记单条 / 清掉空话 / 清掉评测来源三处共用同一套壳与按钮，只换标题与说明。
  */
 
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 
 import { TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { MasterInlineNotice } from './master-inline-notice'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 export function MasterMemoryConfirmDialog({
   titleId,
@@ -38,6 +39,11 @@ export function MasterMemoryConfirmDialog({
   onConfirm: () => void
   children: ReactNode
 }) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  // 确认框也是模态浮层：自己进层栈、圈住 Tab；清理进行中按 Esc 不打断，关闭后焦点归还触发按钮。
+  useMasterOverlayTrap(`master-memory-confirm:${titleId}`, panelRef, () => {
+    if (!confirmBusy) onCancel()
+  })
   return (
     <div
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/35 p-4"
@@ -46,6 +52,7 @@ export function MasterMemoryConfirmDialog({
       aria-labelledby={titleId}
     >
       <div
+        ref={panelRef}
         className={cn(
           'w-full rounded-xl bg-master-card p-4 text-master-ink shadow-elevation-xl',
           width,

@@ -11,8 +11,10 @@
  *   ② 空账本要出共享屏的空态，而不是白屏或错误条；
  *   ③ 宿主把主题/语言这类端内真相注入共享屏，不能反过来让共享屏去读端内 API。
  */
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MasterHierarchyView, MasterRunView } from '@ihui/shared'
 
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
@@ -43,6 +45,7 @@ vi.mock('../MasterRunControlPanel', () => ({ MasterRunControlPanel: () => null }
 vi.mock('../MasterDispatchInspector', () => ({ MasterDispatchInspector: () => null }))
 
 import { SharedMasterTasksView } from '../SharedMasterTasksView'
+import { ClearConfirmDialog } from '../shared-master-tasks-clear-dialog'
 
 describe('SharedMasterTasksView（Web 宿主）', () => {
   beforeEach(() => {
@@ -123,6 +126,88 @@ describe('SharedMasterTasksView（Web 宿主）', () => {
     await waitFor(() => expect(screen.getByText('2 个任务')).toBeTruthy())
     expect(screen.getByText(/总管派发 · 任务分解/)).toBeTruthy()
     expect(document.body.textContent ?? '').not.toMatch(/masterTasks\.[A-Za-z]/)
+  })
+})
+
+const CLEAR_PARENT: MasterRunView = {
+  id: 'run-parent',
+  definitionName: '总管',
+  goal: '把这件事拆成两件',
+  status: 'succeeded',
+  mode: 'multi',
+  createdAt: '2026-12-15T00:00:00.000Z',
+  startedAt: null,
+  endedAt: null,
+  artifactCount: 0,
+  errorMessage: null,
+}
+
+const CLEAR_HIERARCHY: MasterHierarchyView = {
+  parent: CLEAR_PARENT,
+  children: [
+    {
+      run: {
+        ...CLEAR_PARENT,
+        id: 'run-child-1',
+        definitionName: '子智能体',
+        goal: '第一件',
+        parentRunId: 'run-parent',
+      },
+      steps: [],
+    },
+  ],
+}
+
+function ClearHarness({ busy = false }: { busy?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [dismissed, setDismissed] = useState(0)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        打开清除确认
+      </button>
+      <span data-testid="dismissed">{dismissed}</span>
+      {open ? (
+        <ClearConfirmDialog
+          hierarchy={CLEAR_HIERARCHY}
+          busy={busy}
+          onDismiss={() => {
+            setDismissed((count) => count + 1)
+            setOpen(false)
+          }}
+          onConfirm={() => {}}
+        />
+      ) : null}
+    </>
+  )
+}
+
+describe('ClearConfirmDialog（浮层焦点与 Esc）', () => {
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('打开后焦点进确认框，Esc 只关这一层并把焦点还给触发按钮', () => {
+    render(<ClearHarness />)
+    const trigger = screen.getByText('打开清除确认')
+    trigger.focus()
+    fireEvent.click(trigger)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.contains(document.activeElement)).toBe(true)
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByTestId('dismissed').textContent).toBe('1')
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('清除进行中按 Esc 不打断、不丢确认框', () => {
+    render(<ClearHarness busy />)
+    fireEvent.click(screen.getByText('打开清除确认'))
+    const dialog = screen.getByRole('dialog')
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByTestId('dismissed').textContent).toBe('0')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

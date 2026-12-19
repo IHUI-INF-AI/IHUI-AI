@@ -24,12 +24,14 @@ export function useMasterOverlayTrap<T extends HTMLElement>(
   panelRef: RefObject<T | null>,
   onClose: () => void,
   initialFocusRef?: RefObject<HTMLElement | null>,
+  enabled = true,
 ) {
   const triggerRef = useRef<HTMLElement | null>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
 
   useEffect(() => {
+    if (!enabled) return
     pushOverlay(stackId)
     triggerRef.current = document.activeElement as HTMLElement | null
     const onKeyDown = (event: KeyboardEvent) => {
@@ -68,5 +70,5 @@ export function useMasterOverlayTrap<T extends HTMLElement>(
       // 还给「点开它的那颗按钮」，不是页面顶部。
       triggerRef.current?.focus()
     }
-  }, [stackId, panelRef, initialFocusRef])
+  }, [stackId, panelRef, initialFocusRef, enabled])
 }

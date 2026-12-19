@@ -181,6 +181,29 @@ describe('MasterMemoryPanel（真实记忆层）', () => {
     expect(deleteMemoryLayerItem).not.toHaveBeenCalled()
   })
 
+  it('忘记确认框打开时焦点圈在框内，按 Esc 只收起确认框并把焦点还给忘记按钮', async () => {
+    mockLoad.mockResolvedValue(payload())
+    render(<MasterMemoryPanel />)
+    const forgetButton = await screen.findByLabelText('忘记这条记忆：用户称呼为李总', undefined, {
+      timeout: 5000,
+    })
+    forgetButton.focus()
+    fireEvent.click(forgetButton)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.contains(document.activeElement)).toBe(true)
+
+    const cancel = screen.getByText('算了')
+    const confirm = screen.getByText('确认忘记')
+    confirm.focus()
+    fireEvent.keyDown(confirm, { key: 'Tab' })
+    expect(document.activeElement).toBe(cancel)
+
+    fireEvent.keyDown(cancel, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(deleteMemoryLayerItem).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(forgetButton)
+  })
+
   it('确认后按 layer + id 调 DELETE，并把这一条从列表摘掉、总数减一', async () => {
     mockLoad.mockResolvedValue(payload())
     mockDelete.mockResolvedValue({ success: true, data: { id: 'u1', layer: 'user' } })

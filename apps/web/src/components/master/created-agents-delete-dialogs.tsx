@@ -8,13 +8,46 @@
  */
 'use client'
 
+import { useRef } from 'react'
 import { Loader2, Trash2 } from 'lucide-react'
 
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
+  // 三个删除确认框都按模态浮层管：Tab 圈在框内、Esc 只退这一层、关闭后焦点归还原按钮；删除中不打断。
+  const deletePanelRef = useRef<HTMLFormElement>(null)
+  const roleDeletePanelRef = useRef<HTMLDivElement>(null)
+  const workspaceDeletePanelRef = useRef<HTMLDivElement>(null)
+  useMasterOverlayTrap(
+    'created-agents-delete:agent',
+    deletePanelRef,
+    () => {
+      if (!ctx.deleteBusy) ctx.setDeleteTarget(null)
+    },
+    undefined,
+    Boolean(ctx.deleteTarget),
+  )
+  useMasterOverlayTrap(
+    'created-agents-delete:role',
+    roleDeletePanelRef,
+    () => {
+      if (!ctx.roleDeleteBusy) ctx.setRoleDeleteTarget(null)
+    },
+    undefined,
+    Boolean(ctx.roleDeleteTarget),
+  )
+  useMasterOverlayTrap(
+    'created-agents-delete:workspace',
+    workspaceDeletePanelRef,
+    () => {
+      if (!ctx.workspaceDeleteBusy) ctx.setWorkspaceDeleteTarget(null)
+    },
+    undefined,
+    Boolean(ctx.workspaceDeleteTarget),
+  )
   return (
     <>
       {ctx.deleteTarget && (
@@ -28,6 +61,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             }}
           />
           <form
+            ref={deletePanelRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-agent-title"
@@ -89,6 +123,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             }}
           />
           <div
+            ref={roleDeletePanelRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-role-title"
@@ -155,6 +190,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             }}
           />
           <div
+            ref={workspaceDeletePanelRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-workspace-title"
