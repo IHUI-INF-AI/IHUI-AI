@@ -16,6 +16,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -108,7 +109,9 @@ export function ReferrerScreen({
                     placeholderTextColor={tk.text.secondary}
                     autoCapitalize="none"
                   />
-                  {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                  <View style={styles.fieldGap}>
+                    <FieldError message={error} colorScheme={colorScheme} />
+                  </View>
                   {success ? <Text style={styles.successText}>{success}</Text> : null}
                   <Button
                     variant="default"
@@ -187,10 +190,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
+    fieldGap: {
       marginTop: rnSpacing.sm,
     },
     successText: {

@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { ReferrerScreen as SharedReferrerScreen, type ReferrerInfo } from '@ihui/rn-app'
+import { ReferrerScreen as SharedReferrerScreen, ErrorToast, type ReferrerInfo } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -22,6 +22,7 @@ export function ReferrerScreen() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
   const [success, setSuccess] = useState('')
 
   useEffect(() => {
@@ -50,10 +51,12 @@ export function ReferrerScreen() {
   const handleBind = async () => {
     if (!code) {
       setError(t('referrer.codeRequired'))
+      setToastError('')
       return
     }
     setSubmitting(true)
     setError('')
+    setToastError('')
     setSuccess('')
     try {
       const resp = await fetchApi<unknown>('/user/referrer', {
@@ -62,32 +65,38 @@ export function ReferrerScreen() {
       })
       if (!resp.success) {
         // 绑定失败要说明原因(推荐码不存在/已绑定他人/不能绑自己),否则用户只能盲试。
-        setError(resp.error || t('referrer.bindFailed'))
+        setToastError(resp.error || t('referrer.bindFailed'))
         return
       }
       setSuccess(t('referrer.bindSuccess'))
       setCode('')
     } catch {
-      setError(t('referrer.bindFailed'))
+      setToastError(t('referrer.bindFailed'))
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <SharedReferrerScreen
-      t={t}
-      info={info}
-      code={code}
-      loading={loading}
-      submitting={submitting}
-      error={error}
-      success={success}
-      onCodeChange={setCode}
-      onSubmit={handleBind}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-    />
+    <>
+      <ErrorToast message={toastError} />
+      <SharedReferrerScreen
+        t={t}
+        info={info}
+        code={code}
+        loading={loading}
+        submitting={submitting}
+        error={error}
+        success={success}
+        onCodeChange={(value) => {
+          setCode(value)
+          if (error) setError('')
+        }}
+        onSubmit={handleBind}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

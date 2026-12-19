@@ -34,6 +34,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
@@ -120,7 +122,8 @@ export function ResourceEditScreen({
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [fieldError, setFieldError] = useState('')
+  const [toastError, setToastError] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -146,7 +149,7 @@ export function ResourceEditScreen({
         const res = await fetchApi<ResourceDetail>(`/api/resources/${encodeURIComponent(id)}`)
         if (cancelled) return
         if (!res.success) {
-          setError(res.error || t('resourceEdit.loadFailed'))
+          setToastError(res.error || t('resourceEdit.loadFailed'))
           return
         }
         const d = res.data ?? {}
@@ -163,7 +166,7 @@ export function ResourceEditScreen({
         setFileUrl(d.fileUrl ?? '')
         setFileName(d.fileUrl ? (String(d.fileUrl).split('/').pop() ?? '') : '')
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : t('resourceEdit.loadFailed'))
+        if (!cancelled) setToastError(e instanceof Error ? e.message : t('resourceEdit.loadFailed'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -180,7 +183,8 @@ export function ResourceEditScreen({
         const picked = await pickFile()
         if (!picked) return
         setUploading(true)
-        setError('')
+        setToastError('')
+        setFieldError('')
         const formData = new FormData()
         // RN 的 FormData 文件项是 { uri, type, name }（标准库签名不含该形态，平台特性）
         formData.append('file', {
@@ -194,14 +198,14 @@ export function ResourceEditScreen({
           timeoutMs: 120_000,
         })
         if (!res.success || !res.data?.url) {
-          setError(res.error || t('resourceEdit.uploadFailed'))
+          setToastError(res.error || t('resourceEdit.uploadFailed'))
           return
         }
         setFileUrl(res.data.url)
         setFileType(picked.mimeType ?? '')
         setFileName(picked.name ?? '')
       } catch (e) {
-        setError(e instanceof Error ? e.message : t('resourceEdit.uploadFailed'))
+        setToastError(e instanceof Error ? e.message : t('resourceEdit.uploadFailed'))
       } finally {
         setUploading(false)
       }
@@ -211,14 +215,16 @@ export function ResourceEditScreen({
   const onSave = useCallback(() => {
     if (saving) return
     const cidArr = [mainCategoryId, ...parseIdList(extraCid)].filter(Boolean) as string[]
-    if (!title.trim()) return setError(t('resourceEdit.errTitle'))
-    if (!type) return setError(t('resourceEdit.errType'))
-    if (!productId.trim()) return setError(t('resourceEdit.errProductId'))
-    if (!introduction.trim()) return setError(t('resourceEdit.errIntroduction'))
-    if (cidArr.length === 0) return setError(t('resourceEdit.errCategory'))
+    setToastError('')
+    if (!title.trim()) return setFieldError(t('resourceEdit.errTitle'))
+    if (!type) return setFieldError(t('resourceEdit.errType'))
+    if (!productId.trim()) return setFieldError(t('resourceEdit.errProductId'))
+    if (!introduction.trim()) return setFieldError(t('resourceEdit.errIntroduction'))
+    if (cidArr.length === 0) return setFieldError(t('resourceEdit.errCategory'))
     void (async () => {
       setSaving(true)
-      setError('')
+      setFieldError('')
+      setToastError('')
       try {
         const body = {
           title: title.trim(),
@@ -238,12 +244,12 @@ export function ResourceEditScreen({
           { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) },
         )
         if (!res.success) {
-          setError(res.error || t('resourceEdit.saveFailed'))
+          setToastError(res.error || t('resourceEdit.saveFailed'))
           return
         }
         onSaved()
       } catch (e) {
-        setError(e instanceof Error ? e.message : t('resourceEdit.saveFailed'))
+        setToastError(e instanceof Error ? e.message : t('resourceEdit.saveFailed'))
       } finally {
         setSaving(false)
       }
@@ -278,7 +284,10 @@ export function ResourceEditScreen({
       <Text style={styles.label}>{label}</Text>
       <TextField
         value={value}
-        onChangeText={onChange}
+        onChangeText={(value) => {
+          onChange(value)
+          if (fieldError) setFieldError('')
+        }}
         placeholder={ph}
         placeholderTextColor={tk.text.tertiary}
         colorScheme={colorScheme}
@@ -301,6 +310,7 @@ export function ResourceEditScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="resources-hero"
       />
+      <ErrorToast message={toastError} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {loading ? <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} /> : null}
 
@@ -407,7 +417,9 @@ export function ResourceEditScreen({
           </View>
         ) : null}
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <View style={styles.fieldGap}>
+          <FieldError message={fieldError} colorScheme={colorScheme} />
+        </View>
 
         <View style={styles.actions}>
           <Button
@@ -460,7 +472,7 @@ const createStyles = (tk: AppThemeTokens) =>
       fontSize: rnType.body.size,
     },
     hint: { color: tk.text.tertiary, fontSize: rnType.caption.size },
-    error: { color: tk.line.danger, fontSize: rnType.bodySm.size },
+    fieldGap: { marginBottom: rnSpacing.sm },
     fileRow: {
       flexDirection: 'row',
       alignItems: 'center',

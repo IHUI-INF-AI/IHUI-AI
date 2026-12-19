@@ -14,6 +14,7 @@ import {
   AiCareerScreen as SharedAiCareerScreen,
   AI_CAREER_QUESTIONS,
   AI_CAREER_REQUIRED_FIELDS,
+  ErrorToast,
   type AiCareerFieldKey,
   type AiCareerFormData,
 } from '@ihui/rn-app'
@@ -21,8 +22,7 @@ import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
-
-import { shareContent } from '@ihui/ui-native/share'
+import { useShare } from '../share/share-service'
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
 /** 空表单初始值(只读常量,state 更新均为不可变替换) */
@@ -50,9 +50,11 @@ export default function AiCareerScreen() {
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<Nav>()
   const { t } = useI18n()
+  const share = useShare()
   const { user } = useAuth()
   const [formData, setFormData] = useState<AiCareerFormData>(EMPTY_FORM)
   const [error, setError] = useState<string | null>(null)
+  const [toastError, setToastError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState('')
   const [format, setFormat] = useState<CareerReportFormat>('pdf')
@@ -62,11 +64,13 @@ export default function AiCareerScreen() {
   const handleSelectOption = useCallback((key: AiCareerFieldKey, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
     setError(null)
+    setToastError(null)
   }, [])
 
   const handleInputChange = useCallback((key: AiCareerFieldKey, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
     setError(null)
+    setToastError(null)
   }, [])
 
   const handleSubmit = useCallback(() => {
@@ -81,6 +85,7 @@ export default function AiCareerScreen() {
     }
     setSubmitting(true)
     setError(null)
+    setToastError(null)
     setResult('')
     void (async () => {
       try {
@@ -97,17 +102,16 @@ export default function AiCareerScreen() {
         setSubmitting(false)
         if (!res.success) {
           const message = res.error || t('career.submitFail')
-          setError(message)
+          setToastError(message)
           appAlert(t('common.error'), message, [{ text: t('common.ok') }])
           return
         }
         setResult(res.data.content)
         appAlert(t('career.doneTitle'), t('career.doneBody'), [{ text: t('common.ok') }])
       } catch (err) {
-        setError(toFriendlyOr(err, t('career.submitFail')))
-        appAlert(t('common.error'), toFriendlyOr(err, t('career.submitFail')), [
-          { text: t('common.ok') },
-        ])
+        const message = toFriendlyOr(err, t('career.submitFail'))
+        setToastError(message)
+        appAlert(t('common.error'), message, [{ text: t('common.ok') }])
       } finally {
         setSubmitting(false)
       }
@@ -168,7 +172,7 @@ export default function AiCareerScreen() {
       const file = new File(Paths.cache, `ai-career-report-${Date.now()}.${ext}`)
       file.write(bytes)
       if (Platform.OS === 'ios') {
-        const outcome = await shareContent({ url: file.uri })
+        const outcome = await share({ fileUri: file.uri }, { channel: 'system' })
         // 只有用户真的选了目标才算导出成功;取消不是错误,不提示
         if (outcome === 'shared') {
           appAlert(t('studentPage.exportSuccess'))
@@ -185,7 +189,7 @@ export default function AiCareerScreen() {
     } finally {
       setExporting(false)
     }
-  }, [formData, format, navigation, result, t, user])
+  }, [formData, format, navigation, result, share, t, user])
   exportRef.current = handleExport
 
   const handleExportPress = useCallback(() => {
@@ -193,23 +197,26 @@ export default function AiCareerScreen() {
   }, [handleExport])
 
   return (
-    <SharedAiCareerScreen
-      t={t}
-      questions={AI_CAREER_QUESTIONS}
-      formData={formData}
-      error={error}
-      submitting={submitting}
-      onSelectOption={handleSelectOption}
-      onInputChange={handleInputChange}
-      onSubmit={handleSubmit}
-      onBack={() => navigation.goBack()}
-      colorScheme={resolvedTheme}
-      result={result}
-      format={format}
-      onFormatChange={setFormat}
-      onExport={handleExportPress}
-      exporting={exporting}
-    />
+    <>
+      <ErrorToast message={toastError} />
+      <SharedAiCareerScreen
+        t={t}
+        questions={AI_CAREER_QUESTIONS}
+        formData={formData}
+        error={error}
+        submitting={submitting}
+        onSelectOption={handleSelectOption}
+        onInputChange={handleInputChange}
+        onSubmit={handleSubmit}
+        onBack={() => navigation.goBack()}
+        colorScheme={resolvedTheme}
+        result={result}
+        format={format}
+        onFormatChange={setFormat}
+        onExport={handleExportPress}
+        exporting={exporting}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

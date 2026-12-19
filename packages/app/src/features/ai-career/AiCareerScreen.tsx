@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { AiCareerReportFormat } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import type { AiCareerScreenProps } from '../../types'
 
 import {
@@ -138,7 +139,9 @@ export function AiCareerScreen({
           </View>
         ))}
 
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        <View style={styles.fieldGap}>
+          <FieldError message={error} colorScheme={colorScheme} />
+        </View>
 
         <View style={styles.submitContainer}>
           <Button
@@ -305,9 +308,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       lineHeight: rnType.strong.lineHeight,
     },
-    errorText: {
-      color: tk.danger.deepText,
-      fontSize: rnType.body.size,
+    fieldGap: {
       marginBottom: rnSpacing.sm,
     },
     submitContainer: {

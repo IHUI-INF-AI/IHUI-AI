@@ -20,6 +20,8 @@ import {
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 
 import { cardSurface, Button, AppImage, Tappable } from '@ihui/ui-native'
 import { MessageSquareHeart, X as CloseIcon } from 'lucide-react-native'
@@ -66,7 +68,8 @@ export function FeedbackScreen({
   // 问题截图(对齐 Uniapp fankui filePaths,最多 9 张)
   const [images, setImages] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
+  const [fieldError, setFieldError] = useState('')
+  const [toastError, setToastError] = useState('')
   const [success, setSuccess] = useState('')
 
   const tk = getTokens(colorScheme)
@@ -78,11 +81,11 @@ export function FeedbackScreen({
       const picked = await onPickImages()
       if (picked.length > 0) {
         setImages((prev) => [...prev, ...picked].slice(0, MAX_IMAGES))
-        setError('')
+        setToastError('')
         setSuccess('')
       }
     } catch {
-      setError(t('feedback.imagePickFailed'))
+      setToastError(t('feedback.imagePickFailed'))
     }
   }
 
@@ -92,17 +95,20 @@ export function FeedbackScreen({
 
   const handleSubmit = async () => {
     if (showTitleField && !title.trim()) {
-      setError(t('feedback.contentRequired'))
+      setFieldError(t('feedback.contentRequired'))
+      setToastError('')
       setSuccess('')
       return
     }
     if (!content.trim()) {
-      setError(t('feedback.contentRequired'))
+      setFieldError(t('feedback.contentRequired'))
+      setToastError('')
       setSuccess('')
       return
     }
     setSubmitting(true)
-    setError('')
+    setFieldError('')
+    setToastError('')
     setSuccess('')
     try {
       const ok = await onSubmit({
@@ -119,10 +125,10 @@ export function FeedbackScreen({
         setContact('')
         setImages([])
       } else {
-        setError(t('feedback.failed'))
+        setToastError(t('feedback.failed'))
       }
     } catch {
-      setError(t('feedback.failed'))
+      setToastError(t('feedback.failed'))
     } finally {
       setSubmitting(false)
     }
@@ -137,6 +143,7 @@ export function FeedbackScreen({
       hideHeader={hideHeader}
       colorScheme={colorScheme}
     >
+      <ErrorToast message={toastError} />
       <View style={styles.body}>
         {!hideHeader ? (
           <View style={styles.heroWrap}>
@@ -239,7 +246,9 @@ export function FeedbackScreen({
             </View>
           ) : null}
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <View style={styles.fieldGap}>
+            <FieldError message={fieldError} colorScheme={colorScheme} />
+          </View>
           {success ? <Text style={styles.successText}>{success}</Text> : null}
 
           <Button
@@ -337,10 +346,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.display.lineHeight,
       color: tk.text.medium,
     },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
+    fieldGap: {
       marginTop: rnSpacing.sm,
     },
     successText: {
