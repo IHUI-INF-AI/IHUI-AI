@@ -62,19 +62,27 @@ function DispatchComposerPopover({
 }) {
   const [task, setTask] = React.useState('')
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null)
+  const wasOpenRef = React.useRef(false)
+  // 提交成功是把人交给总管面板，此时不能把焦点抢回原按钮；只有 Esc / 点外面收起才归还。
+  const submittedRef = React.useRef(false)
 
   React.useEffect(() => {
     if (!open) {
       setTask('')
+      if (wasOpenRef.current && !submittedRef.current) anchorRef.current?.focus()
+      wasOpenRef.current = false
+      submittedRef.current = false
       return
     }
+    wasOpenRef.current = true
     // PortalPanel 首帧先藏屏外测量；下一帧再聚焦，避免焦点丢回页面顶部。
     const timer = window.setTimeout(() => inputRef.current?.focus(), 0)
     return () => window.clearTimeout(timer)
-  }, [open])
+  }, [open, anchorRef])
 
   const submit = () => {
     if (!dispatchToMaster(agentName, task)) return
+    submittedRef.current = true
     onSubmitted?.()
     onClose()
   }
