@@ -41,7 +41,7 @@ import {
 import type { Phase, RemoteStats } from '../remote-shared'
 import type { SessionMenu } from './remote-session-panel'
 
-interface RemoteHeaderBarProps {
+export interface RemoteHeaderBarProps {
   immersive: boolean
   isPhoneUi: boolean
   phase: Phase

@@ -32,7 +32,6 @@ import {
   type QualityKey,
   type RemoteStats,
   type TouchMode,
-  TOUCH_MODE_OPTIONS,
 } from './remote-shared'
 import { useIsCoarsePointer } from './use-is-coarse-pointer'
 import { useRemoteGestures } from './use-remote-gestures'
@@ -44,14 +43,13 @@ import { useRemoteGamepad } from './use-remote-gamepad'
 import { useRemoteMseDecoder } from './use-remote-mse-decoder'
 import { useRemoteActions } from './use-remote-actions'
 import { useRemoteVideoReceiver } from './use-remote-video-receiver'
-import { RemoteSessionPanel, type SessionMenu } from './components/remote-session-panel'
-import { RemoteTerminalPanel } from './components/remote-terminal-panel'
-import { RemoteFloatingPanel } from './components/remote-floating-panel'
-import { RemoteGamePanel } from './components/remote-game-panel'
-import { RemoteMiniWindow } from './components/remote-mini-window'
-import { RemoteHeaderBar } from './components/remote-header-bar'
+import type { SessionMenu } from './components/remote-session-panel'
+import { RemoteHeaderSection } from './components/remote-header-section'
 import { RemoteDeviceSections } from './components/remote-device-sections'
 import { RemoteHostStandbyPanel, RemoteMessageBanner } from './components/remote-host-panels'
+import { RemoteStage } from './components/remote-stage'
+import { RemoteStageControls } from './components/remote-stage-controls'
+import { RemoteOverlays } from './components/remote-overlays'
 
 export default function RemotePage() {
   const tr = useTranslations('remoteUi')
@@ -752,22 +750,6 @@ export default function RemotePage() {
     setCompose('')
   }, [compose, sendInput])
 
-  const normalized = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    return {
-      x: (e.clientX - rect.left) / Math.max(1, rect.width),
-      y: (e.clientY - rect.top) / Math.max(1, rect.height),
-    }
-  }
-
-  const buttonName = (button: number): string => {
-    if (button === 2) return 'right'
-    if (button === 1) return 'middle'
-    if (button === 3) return 'back'
-    if (button === 4) return 'forward'
-    return 'left'
-  }
-
   // wheel 必须用非 passive 监听才能在 React 里拦住浏览器默认滚动
   React.useEffect(() => {
     const canvas = canvasRef.current
@@ -894,373 +876,87 @@ export default function RemotePage() {
           : 'max-md:overflow-y-auto max-md:bg-background')
       }
     >
-      <RemoteHeaderBar
-        immersive={immersive}
-        isPhoneUi={isPhoneUi}
-        phase={phase}
-        busy={busy}
-        link={link}
-        stats={stats}
-        latency={latency}
-        fullscreen={fullscreen}
-        privacyOn={privacyOn}
-        cssRotate={cssRotate}
-        sessionMenu={sessionMenu}
-        clipboardOn={clipboardOn}
-        audioOn={audioOn}
-        termOpen={termOpen}
-        miniOn={miniOn}
-        padPanel={padPanel}
-        // 不对：不带 deviceId 时服务端按「第一台在线设备」配对，多设备账号下会把手机用户
-        // 甩到电脑那台上，表现为「一直在等待画面」。单设备直连、多设备要求显式选择（2026-12-13）。
-        onConnect={() => {
-          const only = devices.length === 1 ? devices[0] : undefined
-          if (only) {
-            void connect(only.deviceId)
-            return
-          }
-          if (devices.length > 1) {
-            setMessage(tr('multiDevicePick'))
-            return
-          }
-          void connect()
+      <RemoteHeaderSection
+        bar={{
+          immersive, isPhoneUi, phase, busy, link, stats, latency, fullscreen, privacyOn, cssRotate, sessionMenu, clipboardOn, audioOn, termOpen, miniOn, padPanel,
+          // 不带 deviceId 时服务端按「第一台在线设备」配对；多设备时要求用户显式选择，避免画面跑到别的电脑上
+          onConnect: () => {
+            const only = devices.length === 1 ? devices[0] : undefined
+            if (only) return void connect(only.deviceId)
+            if (devices.length > 1) return setMessage(tr('multiDevicePick'))
+            void connect()
+          },
+          onDisconnect: disconnect, onToggleFullscreen: toggleFullscreen, onSendCombo: sendCombo, onSendKey: sendKey,
+          onTogglePrivacy: () => { const next = !privacyOn; setPrivacyOn(next); sendInput({ type: 'privacy', on: next }) },
+          onToggleRotate: () => setCssRotate((v) => !v), onToggleSessionMenu: (menu) => setSessionMenu(sessionMenu === menu ? '' : menu),
+          onToggleClipboard: toggleClipboard, onToggleAudio: toggleAudio, onToggleTerm: () => setTermOpen((v) => !v),
+          onToggleMini: () => void toggleMini(), onTogglePad: () => setPadPanel((v) => !v),
         }}
-        onDisconnect={disconnect}
-        onToggleFullscreen={toggleFullscreen}
-        onSendCombo={sendCombo}
-        onSendKey={sendKey}
-        onTogglePrivacy={() => {
-          const next = !privacyOn
-          setPrivacyOn(next)
-          sendInput({ type: 'privacy', on: next })
-        }}
-        onToggleRotate={() => setCssRotate((v) => !v)}
-        onToggleSessionMenu={(menu) => setSessionMenu(sessionMenu === menu ? '' : menu)}
-        onToggleClipboard={toggleClipboard}
-        onToggleAudio={toggleAudio}
-        onToggleTerm={() => setTermOpen((v) => !v)}
-        onToggleMini={() => void toggleMini()}
-        onTogglePad={() => setPadPanel((v) => !v)}
-      >
-        {/* 远程终端：对齐 UU 远程的终端窗口，固定右下角，命令在被控电脑上执行 */}
-        {termOpen && immersive && phase === 'streaming' && (
-          <RemoteTerminalPanel
-            lines={termLines}
-            input={termInput}
-            onInputChange={setTermInput}
-            onSubmit={runTerm}
-            onClose={() => setTermOpen(false)}
-          />
-        )}
-        {/* 会话面板：画质档位 / 文件传输 / 更多设置，挂在顶栏下方 */}
-        {sessionMenu && immersive && phase === 'streaming' && (
-          <RemoteSessionPanel
-            menu={sessionMenu}
-            quality={quality}
-            latency={latency}
-            monitors={monitors}
-            monitor={monitor}
-            caps={caps}
-            privacyOn={privacyOn}
-            transfer={transfer}
-            downloadPath={downloadPath}
-            fileInputRef={fileInputRef}
-            onApplyQuality={applyQuality}
-            onApplyMonitor={applyMonitor}
-            onTogglePrivacy={() => {
-              const next = !privacyOn
-              setPrivacyOn(next)
-              sendInput({ type: 'privacy', on: next })
-            }}
-            onPushClipboard={() => void pushClipboard()}
-            onDownloadPathChange={setDownloadPath}
-            onDownloadFile={downloadFile}
-          />
-        )}
-        <input
-          ref={fileInputRef}
-          type="file"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file) void uploadFile(file)
-            e.target.value = ''
-          }}
-        />
-      </RemoteHeaderBar>
+        terminal={
+          termOpen && immersive && phase === 'streaming'
+            ? { lines: termLines, input: termInput, onInputChange: setTermInput, onSubmit: runTerm, onClose: () => setTermOpen(false) }
+            : null
+        }
+        session={
+          sessionMenu && immersive && phase === 'streaming'
+            ? {
+                menu: sessionMenu, quality, latency, monitors, monitor, caps, privacyOn, transfer, downloadPath, fileInputRef,
+                onApplyQuality: applyQuality, onApplyMonitor: applyMonitor,
+                onTogglePrivacy: () => { const next = !privacyOn; setPrivacyOn(next); sendInput({ type: 'privacy', on: next }) },
+                onPushClipboard: () => void pushClipboard(), onDownloadPathChange: setDownloadPath, onDownloadFile: downloadFile,
+              }
+            : null
+        }
+        fileInputRef={fileInputRef}
+        onPickFile={(file) => void uploadFile(file)}
+      />
 
       <RemoteDeviceSections
-        showDevicePicker={showDevicePicker}
-        devices={devices}
-        devicesKnown={devicesKnown}
-        devicesError={devicesError}
-        offlineKnown={offlineKnown}
-        phase={phase}
-        pairCode={pairCode}
-        setPairCode={setPairCode}
-        connect={connect}
-        connectWithCode={connectWithCode}
-        wakeDevice={wakeDevice}
-        wakeMsg={wakeMsg}
-        wakingId={wakingId}
-        tr={tr}
+        showDevicePicker={showDevicePicker} devices={devices} devicesKnown={devicesKnown} devicesError={devicesError}
+        offlineKnown={offlineKnown} phase={phase} pairCode={pairCode} setPairCode={setPairCode}
+        connect={connect} connectWithCode={connectWithCode} wakeDevice={wakeDevice} wakeMsg={wakeMsg} wakingId={wakingId} tr={tr}
       />
 
       {desktop && (
-        <RemoteHostStandbyPanel
-          hostState={hostState}
-          hostInfo={hostInfo}
-          hostOnline={hostOnline}
-          hostOffline={hostOffline}
-          tr={tr}
-        />
+        <RemoteHostStandbyPanel hostState={hostState} hostInfo={hostInfo} hostOnline={hostOnline} hostOffline={hostOffline} tr={tr} />
       )}
 
-      <RemoteMessageBanner
-        message={message}
+      <RemoteMessageBanner message={message} phase={phase} connect={connect} setDevices={setDevices} setDevicesKnown={setDevicesKnown} tr={tr} />
+
+      <RemoteStage
+        immersive={immersive}
+        pan={pan}
+        zoom={zoom}
+        transport={transport}
+        stats={stats}
         phase={phase}
-        connect={connect}
-        setDevices={setDevices}
-        setDevicesKnown={setDevicesKnown}
+        gameKeys={gameKeys}
+        surfaceRef={surfaceRef}
+        canvasRef={canvasRef}
+        videoRef={videoRef}
+        touchModeRef={touchModeRef}
+        lastMouseRef={lastMouseRef}
+        sendInput={sendInput}
         tr={tr}
       />
 
-      <div
-        className={
-          immersive
-            ? 'relative flex-1 overflow-hidden bg-black max-lg:min-h-0 max-lg:rounded-none max-lg:border-0'
-            : 'relative overflow-hidden rounded-xl bg-black'
-        }
-      >
-        {/* 缩放/平移只作用于本地画面，被控端分辨率不变；canvas 的 getBoundingClientRect
-            会反映变换后的尺寸，所以触摸坐标归一化在放大后依然是准的 */}
-        <div
-          ref={surfaceRef}
-          className={
-            immersive
-              ? 'absolute inset-0 flex items-center justify-center'
-              : 'relative origin-center'
-          }
-          style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-        >
-          <canvas
-            ref={canvasRef}
-            tabIndex={0}
-            className="block h-auto w-full touch-none outline-none"
-            style={{
-              display: transport === 'fmp4' ? 'none' : 'block',
-              aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9',
-              ...(immersive
-                ? { width: '100%', height: '100%', objectFit: 'contain' as const }
-                : {}),
-            }}
-            onMouseEnter={(e) => {
-              // 指针进入画面时只重置基准位置，避免「移出再移入」产生一次大跳
-              lastMouseRef.current = { x: e.clientX, y: e.clientY }
-            }}
-            onMouseMove={(e) => {
-              if (touchModeRef.current === 'vpointer') {
-                const rect = e.currentTarget.getBoundingClientRect()
-                const last = lastMouseRef.current
-                lastMouseRef.current = { x: e.clientX, y: e.clientY }
-                if (!last) return
-                const dx = (e.clientX - last.x) / (rect.width || 1)
-                const dy = (e.clientY - last.y) / (rect.height || 1)
-                if (dx !== 0 || dy !== 0) sendInput({ type: 'mouse_rel', dx, dy })
-                return
-              }
-              const p = normalized(e)
-              sendInput({ type: 'mouse_move', x: p.x, y: p.y })
-            }}
-            onMouseDown={(e) => {
-              if (touchModeRef.current === 'vpointer') {
-                // 虚拟鼠标：按下不改光标位置，只在当前光标处按键
-                lastMouseRef.current = { x: e.clientX, y: e.clientY }
-                sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })
-                e.currentTarget.focus()
-                return
-              }
-              const p = normalized(e)
-              sendInput({ type: 'mouse_move', x: p.x, y: p.y })
-              sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })
-              e.currentTarget.focus()
-            }}
-            onMouseUp={(e) => {
-              sendInput({ type: 'mouse_button', button: buttonName(e.button), down: false })
-            }}
-            onContextMenu={(e) => e.preventDefault()}
-            onKeyDown={(e) => {
-              e.preventDefault()
-              sendInput({
-                type: 'key',
-                code: gameKeys ? (GAME_KEY_MAP[e.code] ?? e.code) : e.code,
-                down: true,
-              })
-            }}
-            onKeyUp={(e) => {
-              e.preventDefault()
-              sendInput({
-                type: 'key',
-                code: gameKeys ? (GAME_KEY_MAP[e.code] ?? e.code) : e.code,
-                down: false,
-              })
-            }}
-          />
-          {/* 手机端没有 WebCodecs，画面由 MSE 播 fMP4；video 与 canvas 共用同一套手势层 */}
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            autoPlay
-            className="block h-auto w-full touch-none outline-none"
-            style={{
-              display: transport === 'fmp4' ? 'block' : 'none',
-              aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9',
-              ...(immersive
-                ? { width: '100%', height: '100%', objectFit: 'contain' as const }
-                : {}),
-            }}
-          />
-        </div>
-        {phase !== 'streaming' && (
-          <div className="font-[weight:inherit] pointer-events-none absolute inset-0 flex items-center justify-center text-body text-white/50">
-            {phase === 'idle' ? tr('clickStartHint') : tr('waitingPicture')}
-          </div>
-        )}
-      </div>
-
-      {/* 手机上没有鼠标，操作方式必须显式告诉人；手感与 UU 远程一致。
-          没画面时（idle/error）这条操作条是纯噪音，还会让人误以为"控制页跟以前一样"，
-          所以只在已连上（streaming）或正在等画面（waiting）时才出现。 */}
-      {(phase === 'streaming' || phase === 'waiting') && (
-        <div
-          className={
-            immersive
-              ? isPhoneUi
-                ? 'hidden'
-                : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-line-inverse dark:border-line-container [&_button]:text-white/85'
-              : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
-          }
-        >
-          <div className="flex gap-0.5 rounded-md p-0.5">
-            {TOUCH_MODE_OPTIONS.map(({ value: mode, labelKey }) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setTouchMode(mode)}
-                className={
-                  'rounded-md px-2 py-1 transition-colors ' +
-                  (touchMode === mode
-                    ? 'bg-cta text-cta-foreground'
-                    : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
-                }
-              >
-                {tr(labelKey)}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-              className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-            >
-              {tr('zoomOut')}
-            </button>
-            <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50 max-md:text-white/60">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-              className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-            >
-              {tr('zoomIn')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setZoom(1)
-                setPan({ x: 0, y: 0 })
-              }}
-              className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-            >
-              {tr('reset')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setKeyboardOpen((v) => !v)}
-              className={
-                'rounded-md border border-line-container px-2 py-1 transition-colors ' +
-                (keyboardOpen
-                  ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-line-container text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
-              }
-            >
-              {tr('keyboard')}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {(phase === 'streaming' || phase === 'waiting') && keyboardOpen && (
-        <div
-          className={
-            'flex flex-col gap-2 rounded-md border border-line-container p-2 ' +
-            (immersive
-              ? isPhoneUi
-                ? 'absolute inset-x-0 bottom-24 z-30 border-line-inverse dark:border-line-container bg-black/85 [&_button]:border-line-inverse dark:border-line-container [&_button]:text-white/85'
-                : ''
-              : '')
-          }
-        >
-          <Textarea
-            value={compose}
-            onChange={(e) => setCompose(e.target.value)}
-            rows={2}
-            placeholder={tr('composePlaceholder')}
-            className={
-              'font-[weight:inherit] w-full resize-none rounded-md border border-line-container bg-transparent px-2 py-1 text-body outline-none focus:border-line-focus ' +
-              (isPhoneUi
-                ? 'border-line-inverse dark:border-line-container text-white placeholder:text-white/40'
-                : '')
-            }
-          />
-          <div className="font-[weight:inherit] flex flex-wrap gap-1 text-label">
-            <Button
-              type="button"
-              onClick={sendCompose}
-              className="rounded-md bg-cta px-3 py-1 text-cta-foreground"
-            >
-              {tr('send')}
-            </Button>
-            {(
-              [
-                ['Enter', tr('keyEnter')],
-                ['Backspace', tr('keyBackspace')],
-                ['Tab', 'Tab'],
-                ['Escape', 'Esc'],
-                ['ArrowUp', '↑'],
-                ['ArrowDown', '↓'],
-                ['ArrowLeft', '←'],
-                ['ArrowRight', '→'],
-              ] as const
-            ).map(([code, label]) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => {
-                  sendInput({ type: 'key', code, down: true })
-                  sendInput({ type: 'key', code, down: false })
-                }}
-                className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      <RemoteStageControls
+        phase={phase}
+        immersive={immersive}
+        isPhoneUi={isPhoneUi}
+        touchMode={touchMode}
+        setTouchMode={setTouchMode}
+        zoom={zoom}
+        setZoom={setZoom}
+        setPan={setPan}
+        keyboardOpen={keyboardOpen}
+        setKeyboardOpen={setKeyboardOpen}
+        compose={compose}
+        setCompose={setCompose}
+        sendCompose={sendCompose}
+        sendInput={sendInput}
+        tr={tr}
+      />
 
       <p
         className={
@@ -1272,98 +968,30 @@ export default function RemotePage() {
         {tr('gestureHelp')}
       </p>
 
-      {/* 游戏模式面板：手柄映射与游戏键位开关（对齐 UU 远程「游戏键位/手柄」） */}
-      {padPanel && immersive && (
-        <RemoteGamePanel
-          padOn={padOn}
-          padInfo={padInfo}
-          gameKeys={gameKeys}
-          onTogglePad={() => setPadOn((v) => !v)}
-          onToggleGameKeys={() => setGameKeys((v) => !v)}
-          onClose={() => setPadPanel(false)}
-        />
-      )}
-      {/* 小窗模式：对齐 UU 远程「小窗」；支持文档画中画时挂在系统级置顶窗口里，
-          浏览器不支持或用户不授权时，退成右下角一枚页面内浮动小窗 */}
-      {miniOn && !pipOn && immersive && phase === 'streaming' && (
-        <RemoteMiniWindow
-          canvasRef={miniRef}
-          onInput={sendInput}
-          onClose={() => setMiniOn(false)}
-        />
-      )}
-      {/* UU 远程同款：侧边悬浮球 + 功能面板。全屏远控时不再常驻工具栏，
-          画面本身占满整屏，键鼠模式、缩放、键盘、系统动作全从球里进。 */}
-      <RemoteFloatingPanel
-        visible={immersive && isPhoneUi}
-        panelOpen={panelOpen}
-        onPanelOpenChange={setPanelOpen}
-        fabPos={fabPos}
-        onFabPosChange={setFabPos}
-        fabDrag={fabDrag}
-        touchMode={touchMode}
-        onTouchModeChange={setTouchMode}
-        zoom={zoom}
-        onZoomChange={setZoom}
-        onResetView={() => {
-          setZoom(1)
-          setPan({ x: 0, y: 0 })
+      <RemoteOverlays
+        cursorRef={cursorRef}
+        game={
+          padPanel && immersive
+            ? { padOn, padInfo, gameKeys, onTogglePad: () => setPadOn((v) => !v), onToggleGameKeys: () => setGameKeys((v) => !v), onClose: () => setPadPanel(false) }
+            : null
+        }
+        mini={
+          miniOn && !pipOn && immersive && phase === 'streaming'
+            ? { canvasRef: miniRef, onInput: sendInput, onClose: () => setMiniOn(false) }
+            : null
+        }
+        floating={{
+          visible: immersive && isPhoneUi, panelOpen, onPanelOpenChange: setPanelOpen, fabPos, onFabPosChange: setFabPos, fabDrag,
+          touchMode, onTouchModeChange: setTouchMode, zoom, onZoomChange: setZoom, onResetView: () => { setZoom(1); setPan({ x: 0, y: 0 }) },
+          keyboardOpen, onToggleKeyboard: () => setKeyboardOpen((v) => !v), fullscreen, onToggleFullscreen: toggleFullscreen,
+          onSendCombo: sendCombo, onSendKey: sendKey, cssRotate, onToggleRotate: () => setCssRotate((v) => !v),
+          privacyOn, onTogglePrivacy: () => { const next = !privacyOn; setPrivacyOn(next); sendInput({ type: 'privacy', on: next }) },
+          quality, onApplyQuality: applyQuality, clipboardOn, onToggleClipboard: toggleClipboard, audioOn, onToggleAudio: toggleAudio,
+          termOpen, onToggleTerm: () => setTermOpen((v) => !v), fileInputRef, miniOn, onToggleMini: () => void toggleMini(),
+          downloadPath, onDownloadPathChange: setDownloadPath, onDownloadFile: downloadFile, monitors, monitor, onApplyMonitor: applyMonitor,
+          transfer, latency, onPushClipboard: () => void pushClipboard(), onDisconnect: disconnect,
         }}
-        keyboardOpen={keyboardOpen}
-        onToggleKeyboard={() => setKeyboardOpen((v) => !v)}
-        fullscreen={fullscreen}
-        onToggleFullscreen={toggleFullscreen}
-        onSendCombo={sendCombo}
-        onSendKey={sendKey}
-        cssRotate={cssRotate}
-        onToggleRotate={() => setCssRotate((v) => !v)}
-        privacyOn={privacyOn}
-        onTogglePrivacy={() => {
-          const next = !privacyOn
-          setPrivacyOn(next)
-          sendInput({ type: 'privacy', on: next })
-        }}
-        quality={quality}
-        onApplyQuality={applyQuality}
-        clipboardOn={clipboardOn}
-        onToggleClipboard={toggleClipboard}
-        audioOn={audioOn}
-        onToggleAudio={toggleAudio}
-        termOpen={termOpen}
-        onToggleTerm={() => setTermOpen((v) => !v)}
-        fileInputRef={fileInputRef}
-        miniOn={miniOn}
-        onToggleMini={() => void toggleMini()}
-        downloadPath={downloadPath}
-        onDownloadPathChange={setDownloadPath}
-        onDownloadFile={downloadFile}
-        monitors={monitors}
-        monitor={monitor}
-        onApplyMonitor={applyMonitor}
-        transfer={transfer}
-        latency={latency}
-        onPushClipboard={() => void pushClipboard()}
-        onDisconnect={disconnect}
       />
-
-      {/* 本地光标：手指/触控板推到哪它就出现在哪，让「点哪里」看得见。
-          被控端还会再合成一次系统光标，两层叠起来位置一致，不会互相对不上。 */}
-      <div
-        ref={cursorRef}
-        aria-hidden
-        className="pointer-events-none fixed left-0 top-0 z-[70]"
-        style={{ visibility: 'hidden', willChange: 'transform' }}
-      >
-        <svg width="20" height="26" viewBox="0 0 20 26" fill="none" aria-hidden>
-          <path
-            d="M2.5 1.8 L2.5 20.4 L7 15.9 L10.2 23.6 L13.4 22.2 L10.2 14.6 L16.8 14.1 Z"
-            fill="#ffffff"
-            stroke="#111111"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </div>
     </div>
   )
 }

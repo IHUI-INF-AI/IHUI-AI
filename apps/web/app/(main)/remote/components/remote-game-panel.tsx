@@ -15,7 +15,7 @@
 import { useTranslations } from 'next-intl'
 import { Gamepad2 } from 'lucide-react'
 
-interface RemoteGamePanelProps {
+export interface RemoteGamePanelProps {
   padOn: boolean
   padInfo: string
   gameKeys: boolean
