@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Bell, Copy, GitBranch, MessageSquare, Trash2 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { droppedNotice } from '@/lib/bounded-append'
@@ -114,10 +115,9 @@ export function IntegrationsPanel() {
       toast.warning(t('githubNeedTrigger'))
       return
     }
-    try {
-      await navigator.clipboard.writeText(triggerUrl(id))
+    if (await copyTextToClipboard(triggerUrl(id))) {
       toast.success(t('githubCopied'))
-    } catch {
+    } else {
       toast.error(t('copyFailed'))
     }
   }

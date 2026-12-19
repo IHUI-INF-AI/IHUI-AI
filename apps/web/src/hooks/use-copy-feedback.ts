@@ -13,9 +13,20 @@ import { copyTextToClipboard } from '@/lib/clipboard'
  * 统一走共享的 copyTextToClipboard（现代剪贴板接口 + 旧浏览器降级），
  * 并把回退定时器的清理收进本 Hook，避免各组件重复写一份状态与定时器。
  */
-export function useCopyFeedback(resetMs = 1500) {
+export function useCopyFeedback(
+  resetMs = 1500,
+  writeText: (text: string) => Promise<boolean> | boolean = copyTextToClipboard,
+) {
   const [copied, setCopied] = React.useState(false)
   const timerRef = React.useRef<number | null>(null)
+
+  const reset = React.useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    setCopied(false)
+  }, [])
 
   React.useEffect(() => {
     return () => {
@@ -28,17 +39,20 @@ export function useCopyFeedback(resetMs = 1500) {
 
   const copy = React.useCallback(
     async (text: string): Promise<boolean> => {
-      const ok = await copyTextToClipboard(text)
+      const ok = await writeText(text)
       if (!ok) return false
       setCopied(true)
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current)
       }
-      timerRef.current = window.setTimeout(() => setCopied(false), resetMs)
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null
+        setCopied(false)
+      }, resetMs)
       return true
     },
-    [resetMs],
+    [resetMs, writeText],
   )
 
-  return { copied, copy }
+  return { copied, copy, reset }
 }

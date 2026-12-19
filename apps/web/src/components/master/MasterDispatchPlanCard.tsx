@@ -17,6 +17,7 @@ import { useTranslations } from 'next-intl'
 import { Check, Copy, Layers, Sparkles, Users } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 export interface DispatchPlanParticipant {
@@ -198,8 +199,8 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
         <TapTarget
           type="button"
           onClick={() => {
-            if (typeof navigator === 'undefined' || !navigator.clipboard) return
-            void navigator.clipboard.writeText(confirmText).then(() => {
+            void copyTextToClipboard(confirmText).then((ok) => {
+              if (!ok) return
               setCopied(true)
               window.setTimeout(() => setCopied(false), 1600)
             })

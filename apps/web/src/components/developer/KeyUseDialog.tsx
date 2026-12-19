@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Copy, Loader2 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   Dialog,
   DialogContent,
@@ -88,10 +89,10 @@ export function KeyUseDialog({ open, onOpenChange, keyId, keyName }: KeyUseDialo
   }, [open, activeClient, keyId])
 
   function copyBlock(content: string) {
-    navigator.clipboard?.writeText(content).then(
-      () => toast.success(t('bootstrap.copied')),
-      () => toast.error(t('bootstrap.copyFailed')),
-    )
+    void copyTextToClipboard(content).then((ok) => {
+      if (ok) toast.success(t('bootstrap.copied'))
+      else toast.error(t('bootstrap.copyFailed'))
+    })
   }
 
   return (

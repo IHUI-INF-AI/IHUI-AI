@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import type { DownloadPlatform } from '@/config/downloads.config'
-import { copyTextToClipboard } from '@/lib/clipboard'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 /**
  * CLI 的 npm 安装命令。
@@ -39,21 +39,15 @@ export function InstallGuideContent({
   // 2026-08-06 修复:copied state 从 cli 分支内提升到组件顶层——原实现
   // `if (platform === 'cli')` 块内调用 useState,违反 Rules of Hooks(条件 Hook),
   // 平台切换时 Hook 顺序变化会导致 React 运行时崩溃。
-  const [copied, setCopied] = React.useState(false)
+  const { copied, copy } = useCopyFeedback()
   const [copyFailed, setCopyFailed] = React.useState(false)
 
   // CLI:渲染 npm 命令块(可复制)
   if (platform === 'cli') {
     const handleCopy = async () => {
       setCopyFailed(false)
-      const ok = await copyTextToClipboard(CLI_INSTALL_COMMAND)
-      if (ok) {
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1500)
-        return
-      }
-      setCopied(false)
-      setCopyFailed(true)
+      const ok = await copy(CLI_INSTALL_COMMAND)
+      if (!ok) setCopyFailed(true)
     }
     return (
       <div className="space-y-3">

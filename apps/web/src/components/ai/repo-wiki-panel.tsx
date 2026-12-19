@@ -11,6 +11,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { AlertTriangle, BookOpen, Braces, Copy, Sparkles, Trash2 } from 'lucide-react'
 
 import { toast } from '@/components/common'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import { useChatStore } from '@/stores/chat'
 import {
@@ -106,10 +107,9 @@ export function RepoWikiPanel() {
 
   const handleExport = async () => {
     if (cards.length === 0) return
-    try {
-      await navigator.clipboard.writeText(wikiToMarkdown(cards))
+    if (await copyTextToClipboard(wikiToMarkdown(cards))) {
       toast.success(t('exported'))
-    } catch {
+    } else {
       toast.error(t('exportFailed'))
     }
   }

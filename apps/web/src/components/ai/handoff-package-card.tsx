@@ -23,6 +23,7 @@ import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   HANDOFF_SECTION_TITLE_KEYS,
   HANDOFF_SECTIONS,
@@ -74,11 +75,7 @@ export function HandoffPackageCard({
 
   const onCopyClick = React.useCallback(() => {
     // 剪贴板不可用时(jsdom / 无权限)**静默失败**,但仍要把文本交给上层兜底链
-    try {
-      void navigator.clipboard?.writeText(text)
-    } catch {
-      /* 剪贴板不可用:不阻断交接 */
-    }
+    void copyTextToClipboard(text).catch(() => {})
     onCopy?.(text)
   }, [onCopy, text])
 
@@ -110,12 +107,14 @@ export function HandoffPackageCard({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-label font-medium text-muted-foreground">{t('title')}</span>
         {onCopy ? (
-          <Button variant="secondary" size="xs"
-  type="button"
-  onClick={onCopyClick}
-  aria-label={t('copy')}
-  data-handoff-copy="true"
->
+          <Button
+            variant="secondary"
+            size="xs"
+            type="button"
+            onClick={onCopyClick}
+            aria-label={t('copy')}
+            data-handoff-copy="true"
+          >
             {t('copy')}
           </Button>
         ) : null}

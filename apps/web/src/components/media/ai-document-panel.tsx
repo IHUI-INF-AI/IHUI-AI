@@ -13,6 +13,7 @@ import { streamOfficeAnalyze } from '@ihui/api-client'
 import { AI_ANALYZE_EXTS, previewExtOf } from '@/lib/file-preview-kind'
 import { MarkdownBody } from '@/components/docs/markdown-body'
 import { Button, TapTarget } from '@ihui/ui-react'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 export type AiAnalyzeMode = 'summary' | 'keypoints' | 'qa'
 
@@ -203,7 +204,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
   const [answer, setAnswer] = React.useState<AiAnalyzeResult | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  const [copied, setCopied] = React.useState(false)
+  const { copied, copy: copyFeedback, reset: resetCopied } = useCopyFeedback()
   const requestSeq = React.useRef(0)
   const abortRef = React.useRef<AbortController | null>(null)
 
@@ -227,7 +228,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
       setLoading(true)
       setAnswer(null)
       setError(null)
-      setCopied(false)
+      resetCopied()
       const streamed = { current: '' }
       const baseAnswer: AiAnalyzeResult = {
         answer: '',
@@ -283,7 +284,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
   React.useEffect(() => {
     setAnswer(null)
     setError(null)
-    setCopied(false)
+    resetCopied()
     setQuestion('')
     setMode('summary')
     if (autoRun && canAnalyze) void run('summary')
@@ -300,13 +301,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
   const copy = async () => {
     if (!answer?.answer) return
-    try {
-      await navigator.clipboard.writeText(answer.answer)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      /* 剪贴板不可用时静默,不打断阅读 */
-    }
+    await copyFeedback(answer.answer)
   }
 
   if (!canAnalyze) {

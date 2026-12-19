@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { TapTarget } from '@ihui/ui-react'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 interface CopyButtonProps {
   /** 要复制的文本 */
@@ -38,19 +39,13 @@ export const CopyButton = React.memo(function CopyButton({
   'data-testid': testId,
 }: CopyButtonProps) {
   const t = useTranslations('ai.pane')
-  const [copied, setCopied] = React.useState(false)
+  const { copied, copy } = useCopyFeedback()
   const resolvedLabel = ariaLabel ?? t('copy')
 
-  const onCopy = React.useCallback(async () => {
+  const onCopy = React.useCallback(() => {
     if (!text) return
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // 剪贴板 API 不可用时静默失败(测试环境/jsdom)
-    }
-  }, [text])
+    void copy(text)
+  }, [copy, text])
 
   const Icon = copied ? Check : Copy
 

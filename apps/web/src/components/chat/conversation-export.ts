@@ -12,6 +12,7 @@
 
 import { getMessages, exportConversationZip } from '@ihui/api-client'
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   buildConversationMarkdown,
   buildConversationMessagesJson,
@@ -287,7 +288,8 @@ export async function copyConversationMarkdown(
   const messages = await fetchConversationMessages(id)
   if (!messages.some(isExportableMessage)) return false
   const safeTitle = sanitizeText(title) || 'ai-chat'
-  await navigator.clipboard.writeText(buildMarkdown(safeTitle, messages, roleLabel))
+  const ok = await copyTextToClipboard(buildMarkdown(safeTitle, messages, roleLabel))
+  if (!ok) throw new Error('copy failed')
   return true
 }
 
@@ -366,7 +368,7 @@ export async function copyConversationShareLink(
   })
   if (!r.success || !r.data?.token) throw new Error(r.error || fallbackError)
   const shareUrl = `${window.location.origin}/chat/share/${r.data.token}`
-  await navigator.clipboard.writeText(shareUrl)
+  if (!(await copyTextToClipboard(shareUrl))) throw new Error(fallbackError)
   return shareUrl
 }
 

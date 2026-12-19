@@ -13,6 +13,7 @@ import { noticeDetailCopyText } from '@ihui/shared/notifications'
 import { Button } from '@ihui/ui-react'
 import { Modal } from '@/components/feedback'
 import { formatDate } from '@/lib/date-utils'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { NOTICE_TYPE_META } from './NotificationCenter'
 
 export interface NoticeDetailDialogProps {
@@ -39,26 +40,18 @@ export function NoticeDetailDialog({
   const t = useTranslations('messageDetail')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const [copied, setCopied] = React.useState(false)
+  const { copied, copy, reset: resetCopied } = useCopyFeedback()
 
   // 每次换一条消息都要重置复制态,否则上一条的「已复制」会串到这一条。
   React.useEffect(() => {
-    setCopied(false)
-  }, [detail?.id])
+    resetCopied()
+  }, [detail?.id, resetCopied])
 
   const handleCopy = () => {
     if (!detail) return
     const text = noticeDetailCopyText(detail)
     if (!text) return
-    void navigator.clipboard
-      ?.writeText(text)
-      .then(() => {
-        setCopied(true)
-        window.setTimeout(() => setCopied(false), 1500)
-      })
-      .catch(() => {
-        // 剪贴板权限被拒时不假装成功:按钮保持「复制」,用户可再次点击
-      })
+    void copy(text)
   }
 
   // 列表与详情的类型图标同源(NotificationCenter 的 NOTICE_TYPE_META),不端内另抄一份。
