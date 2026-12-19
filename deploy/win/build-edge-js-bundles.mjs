@@ -12,7 +12,7 @@ import http from 'node:http'
 import zlib from 'node:zlib'
 import vm from 'node:vm'
 import crypto from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { cpus } from 'node:os'
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
@@ -37,6 +37,14 @@ const ROUTES = [
   '/dashboard', '/settings', '/models', '/workspace', '/knowledge-base', '/notifications',
   '/orders', '/favorites', '/tools', '/memory', '/deep-research', '/design', '/stock',
   '/teams', '/mcp-store', '/developers', '/docs',
+  // 2026-12-19 第四轮：再并入 32 条常用功能页 + /agent-canvas（实测匿名直出 200 且脚本齐全）。
+  '/workflows', '/skills/market', '/image-gen', '/ai-generation', '/news/ai-world',
+  '/knowledge-graph', '/knowledge-rag', '/feature-center/documents', '/publish/history',
+  '/news/articles', '/developer', '/enterprise', '/mcp-projects', '/connectors',
+  '/capability-market', '/ai-skills', '/assets', '/assets/bank-cards', '/user/profile',
+  '/invitations', '/earnings', '/subscriptions', '/purchase', '/checkin', '/context',
+  '/schedule', '/student', '/exam', '/comments', '/following', '/ranking', '/playground',
+  '/agent-canvas',
 ]
 // 2026-12-19：构建器同时支持 Turbopack 与 webpack 两种运行时。生产 Next 目前在 Turbopack
 // 构建不可用时回退 webpack（chunk 为 webpackChunk_N_E JSONP 注册、运行时文件叫 webpack-<hash>.js，
@@ -200,6 +208,9 @@ async function main() {
   mkdirSync(OUT_DIR, { recursive: true })
   const client = null
   const manifestPath = join(OUT_DIR, 'manifest.json')
+  // 第四轮：产物名是内容哈希，同名即同内容；已压好的旧 bundle 直接复用，只压本轮新增包，
+  // 否则每次扩路由都要把全部 bundle 重新 q11，构建时间从半分钟涨到近十分钟。
+  const prevFiles = new Set(readdirSync(OUT_DIR))
   const htmlByRoute = new Map()
   const scriptsByRoute = new Map()
   const builtRoutes = []
@@ -335,9 +346,18 @@ async function main() {
     routes: routeMeta,
   }
 
-  for (const [name, data] of outputs) writeFileSync(join(OUT_DIR, name), data.raw)
+  const queue = []
+  for (const [name, data] of outputs) {
+    const reused = prevFiles.has(name) && prevFiles.has(name + '.br') && prevFiles.has(name + '.gz')
+    if (reused) {
+      data.br = { length: statSync(join(OUT_DIR, name + '.br')).size }
+      data.gz = { length: statSync(join(OUT_DIR, name + '.gz')).size }
+      continue
+    }
+    writeFileSync(join(OUT_DIR, name), data.raw)
+    queue.push(name)
+  }
   // R26g：20 核并行做 Brotli q11 / gzip 压缩，把 21 个 app 包的构建时间从约 6 分钟压到半分钟内。
-  const queue = [...outputs.keys()]
   const workerCount = Math.max(1, Math.min(queue.length, Math.min(cpus().length, 10)))
   await new Promise((resolve, reject) => {
     let active = 0, failed = false
