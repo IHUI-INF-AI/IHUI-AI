@@ -50,18 +50,30 @@ export interface FiatRechargeChannel {
  * USDT 是否可用以既有 fail-closed 配置检查为准；ERC20 还需 Etherscan 查询密钥（无密钥时自动轮询无法确认到账）。
  */
 export async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> {
+  let alipayAvailable = false
+  let wechatAvailable = false
+  try {
+    const [{ isAlipayConfigured }, { isWechatPayConfigured, isCallbackSignatureVerificationReady }] =
+      await Promise.all([import('./alipay.js'), import('./wechat-pay.js')])
+    alipayAvailable = isAlipayConfigured()
+    wechatAvailable = isWechatPayConfigured() && isCallbackSignatureVerificationReady()
+  } catch {
+    alipayAvailable = false
+    wechatAvailable = false
+  }
+  const enabledNote = '支持支付宝及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金'
   const channels: FiatRechargeChannel[] = [
     {
       code: 'alipay',
       name: '支付宝',
-      available: true,
-      note: '支持支付宝及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金',
+      available: alipayAvailable,
+      note: alipayAvailable ? enabledNote : '支付宝商户配置或证书未就绪，请检查商户密钥文件',
     },
     {
       code: 'wechat',
       name: '微信支付',
-      available: true,
-      note: '支持微信及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金',
+      available: wechatAvailable,
+      note: wechatAvailable ? '支持微信及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金' : '微信支付商户配置或证书未就绪，请检查商户密钥文件',
     },
   ]
   try {
