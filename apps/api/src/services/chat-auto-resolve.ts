@@ -35,6 +35,7 @@
  *    platform —— 失效方向恒为现状,绝不因解析失败挡发送。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq } from 'drizzle-orm'
 
 import { dbRead } from '../db/index.js'
@@ -170,7 +171,7 @@ export async function resolveAutoChatRoute(input: AutoResolveInput): Promise<Aut
     return { channel: 'pool', model: decision.model, source: decision.source, complexity }
   } catch (err) {
     logger.warn(
-      `[chat-auto-resolve] 决策失败,回平台腿(${err instanceof Error ? err.message : String(err)})`,
+      `[chat-auto-resolve] 决策失败,回平台腿(${errorMessage(err)})`,
     )
     return platformResult
   }
@@ -351,7 +352,7 @@ export async function resolveAutoChatRouteLive(
     return platformResult
   } catch (err) {
     logger.warn(
-      `[chat-auto-resolve] auto 串联决策失败,回平台腿(${err instanceof Error ? err.message : String(err)})`,
+      `[chat-auto-resolve] auto 串联决策失败,回平台腿(${errorMessage(err)})`,
     )
     return platformResult
   }
@@ -455,7 +456,7 @@ async function assessComplexityViaInternal(input: AutoResolveInput): Promise<Com
     return null
   } catch (err) {
     logger.warn(
-      `[chat-auto-resolve] 复杂度判定异常(${err instanceof Error ? err.message : String(err)}),回平台腿`,
+      `[chat-auto-resolve] 复杂度判定异常(${errorMessage(err)}),回平台腿`,
     )
     return null
   }

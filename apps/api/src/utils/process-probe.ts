@@ -17,6 +17,7 @@
  * - `/proc` 分批 64 条读取,每批前检查 deadline,超时即中止扫描判无样本;
  * - comm 字段允许含空格与括号,必须以最后一个 `)` 为界切分。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn } from 'node:child_process'
 import { readFile, readdir } from 'node:fs/promises'
 
@@ -325,7 +326,7 @@ export function createProcessProbe(options: ProcessProbeOptions = {}): ProcessPr
         timeoutMs,
       )
     } catch (error) {
-      return reportFailure(error instanceof Error ? error.message : String(error))
+      return reportFailure(errorMessage(error))
     }
     if (outcome === PROBE_TIMED_OUT) {
       return reportFailure(`采样超过 ${timeoutMs} 毫秒`)

@@ -15,6 +15,7 @@
  *   - 超时 15s,仅允许 http/https
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Tool, ToolResult } from './index.js';
 import { assertSafeFetchUrl, formatSsrfRejection } from '@ihui/shared/utils/ssrf-guard';
 import {
@@ -272,7 +273,7 @@ export const fetch_url: Tool = {
       const header = `[${status}] ${finalUrl} (${label || 'unknown'})\n\n`;
       return { success: true, output: header + output };
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       if (msg.includes('aborted')) {
         return { success: false, output: '', error: `请求超时(${FETCH_TIMEOUT_MS / 1000}s)` };
       }

@@ -11,6 +11,7 @@
  * 不建表、不引 Redis，思路与群写一致，但键独立成 friendAutomation，不复用群写字段。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type {
   WechatActionResult,
   WechatBridgeAction,
@@ -273,7 +274,7 @@ async function appendAudit(
     logger.warn('[wechat-hub] 好友自动化审计落库失败', {
       accountId,
       requestId: entry.requestId,
-      err: error instanceof Error ? error.message : String(error),
+      err: errorMessage(error),
     })
   }
 }

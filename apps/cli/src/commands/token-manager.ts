@@ -24,6 +24,7 @@
  *     现由 `InflightLedger` 记录成功与失败两态,见 `util/inflight-ledger.ts` 的 A/B/C 三条判据。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -175,7 +176,7 @@ async function refreshTokens(
     return parsed.data;
   } catch (err) {
     if (err instanceof LedgerFailure) throw err;
-    throw new LedgerFailure('network', `token 续期请求失败: ${err instanceof Error ? err.message : String(err)}`, err);
+    throw new LedgerFailure('network', `token 续期请求失败: ${errorMessage(err)}`, err);
   } finally {
     clearTimeout(timer);
     externalSignal?.removeEventListener('abort', relayAbort);

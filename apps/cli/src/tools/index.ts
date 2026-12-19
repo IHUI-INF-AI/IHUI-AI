@@ -19,6 +19,7 @@
  * ```
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { redactSecrets } from '../redact.js';
 import {
   TOOL_EXEC_BUDGET_ABSOLUTE_FACTOR,
@@ -1766,7 +1767,7 @@ function applyToolRegistration(
       return {
         success: false,
         output: '',
-        error: `工具 ${call.name} 的注册装饰阶段失败: ${err instanceof Error ? err.message : String(err)}`,
+        error: `工具 ${call.name} 的注册装饰阶段失败: ${errorMessage(err)}`,
         errorType: 'invalid_arguments',
       };
     }
@@ -2111,7 +2112,7 @@ async function executeToolCallInner(
         return {
           success: false,
           output: '',
-          error: err instanceof Error ? err.message : String(err),
+          error: errorMessage(err),
         };
       }
       // ToolNotFoundError: fallback 到原 getTool + 执行路径
@@ -2427,7 +2428,7 @@ export async function executeToolCall(
       result = assembleToolResultProjections(await executeToolCallInner(call, callCtx));
     } catch (error) {
       try {
-        await firePostToolUseFailure(call, callCtx, error instanceof Error ? error.message : String(error));
+        await firePostToolUseFailure(call, callCtx, errorMessage(error));
       } catch {
         // 钩子链故障不得替换原始错误;原始错误在下一行照常上抛。
       }
@@ -2631,7 +2632,7 @@ export async function executeWithRetry(
       lastResult = {
         success: false,
         output: '',
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
         // G-710:抛出方给码(ToolError)⇒ 码直进 errorType,文本档只在该码缺席时兜底(下方 ?? 链)。
         ...(err instanceof ToolError ? { errorType: err.code } : {}),
       };

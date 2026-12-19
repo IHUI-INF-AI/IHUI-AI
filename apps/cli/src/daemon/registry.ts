@@ -20,6 +20,7 @@
  * detached-unknown）；本份是 daemon 单例探测与状态发现，启动前先用同一套判据查在跑实例。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import net from 'node:net'
 import * as fs from 'node:fs'
 import path from 'node:path'
@@ -290,7 +291,7 @@ export class DaemonRegistry {
         entry: null,
         stale: [],
         unjudged: [],
-        storeError: e instanceof Error ? e.message : String(e),
+        storeError: errorMessage(e),
       }
     }
 

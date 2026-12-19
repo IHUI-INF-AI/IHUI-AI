@@ -10,6 +10,7 @@
  * 提供表达式;每轮调 runHrJob(name, at, { manual:false }),留痕与幂等由出口统一包。
  * ENABLE_HR_JOBS=false 禁用(默认开启)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { HR_JOBS, runHrJob } from '../services/hr-jobs.js'
@@ -31,7 +32,7 @@ export function startHrJobsScheduler(): void {
         } catch (e) {
           logger.error('[hr-jobs] 定时 tick 异常', {
             job: meta.name,
-            err: e instanceof Error ? e.message : String(e),
+            err: errorMessage(e),
           })
         }
       },

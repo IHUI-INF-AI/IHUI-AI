@@ -19,6 +19,7 @@
  *
  * 全部 requireAdmin。复用 relay-channel-router 的熔断状态查询。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { eq, and, sql, inArray } from 'drizzle-orm'
@@ -165,7 +166,7 @@ async function pingUpstreamModels(
       ok: false,
       latencyMs: elapsedMs,
       status: 0,
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage: errorMessage(err),
     }
   } finally {
     clearTimeout(timer)
@@ -263,7 +264,7 @@ async function callUpstreamChat(
       elapsedSample,
       response: null,
       tokensUsed: 0,
-      error: isAbort ? 'timeout' : err instanceof Error ? err.message : String(err),
+      error: isAbort ? 'timeout' : errorMessage(err),
       httpStatus: 0,
     }
   } finally {
@@ -660,7 +661,7 @@ const relayChannelsRoutes: FastifyPluginAsync = async (server) => {
       } catch (err) {
         return reply
           .status(500)
-          .send(error(500, `解密失败: ${err instanceof Error ? err.message : String(err)}`))
+          .send(error(500, `解密失败: ${errorMessage(err)}`))
       }
 
       // 查 base_url
@@ -766,7 +767,7 @@ const relayChannelsRoutes: FastifyPluginAsync = async (server) => {
       } catch (err) {
         return reply
           .status(500)
-          .send(error(500, `解密失败: ${err instanceof Error ? err.message : String(err)}`))
+          .send(error(500, `解密失败: ${errorMessage(err)}`))
       }
 
       // 查 base_url

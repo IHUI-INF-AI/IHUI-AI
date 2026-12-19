@@ -18,6 +18,7 @@
  * 缓存的是**清单**(名称/描述/来源/优先级),不含正文:正文由 `/skill <name>` 那一侧按需读,
  * 本模块不声称自己加速过正文加载(名字承诺不得大于实现)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -227,7 +228,7 @@ export function readSkillCatalog(opts: SkillCatalogCacheOptions): SkillCatalogOu
     );
   } catch (e) {
     // 回写失败不影响本次清单:内容已经扫到了,只是下一轮还得再扫一次
-    say(`[skill-catalog] write failed, serving this scan only: ${e instanceof Error ? e.message : String(e)}`);
+    say(`[skill-catalog] write failed, serving this scan only: ${errorMessage(e)}`);
   }
   return { entries, loadedFrom: 'scan', state: rebuildState, notes, signature };
 }

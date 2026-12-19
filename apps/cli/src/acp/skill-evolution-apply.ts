@@ -20,6 +20,7 @@
  * 安全:路径经 segmentFilePathInside 收敛进技能目录,防 `../` 逃逸写任意文件。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -122,7 +123,7 @@ export function applySuggestion(params: {
     return {
       ok: false,
       code: 'ILLEGAL_STATE',
-      reason: `已写入但推进提议失败:${err instanceof Error ? err.message : String(err)}`,
+      reason: `已写入但推进提议失败:${errorMessage(err)}`,
     };
   }
 

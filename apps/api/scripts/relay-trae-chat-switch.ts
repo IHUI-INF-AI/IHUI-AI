@@ -23,6 +23,7 @@
  * scripts/lib/trae-client-switch.mjs 的 pickPoolCandidates(与 client-switch 腿同一枚实现)。
  * 安全:任何输出不含凭据明文;正库写回前整文件备份,失败逐件还原。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -337,7 +338,7 @@ async function preflightTraeDeviceMatch(
     } catch (e) {
       return {
         decision: 'undetermined',
-        reason: `换票预检请求发不出去(网络/未判定):${e instanceof Error ? e.message : String(e)}`,
+        reason: `换票预检请求发不出去(网络/未判定):${errorMessage(e)}`,
       }
     }
     const text = await res.text().catch(() => '')
@@ -744,7 +745,7 @@ export async function main(argv: string[]): Promise<number> {
       }
     }
   } catch (e) {
-    profileHeal = { ok: false, note: e instanceof Error ? e.message : String(e) }
+    profileHeal = { ok: false, note: errorMessage(e) }
     steps.push('warn-profile-heal-error')
   }
   report.profileHealStatus = profileHeal
@@ -1196,7 +1197,7 @@ if (isDirectRun) {
     .then((code) => process.exit(code))
     .catch((e) => {
       process.stderr.write(
-        `❌ ${e instanceof Error ? e.message : String(e)}\n${e instanceof Error ? e.stack : ''}`,
+        `❌ ${errorMessage(e)}\n${e instanceof Error ? e.stack : ''}`,
       )
       process.exit(2)
     })

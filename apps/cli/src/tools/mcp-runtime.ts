@@ -26,6 +26,7 @@
  *   4. 响应以 message 事件形式通过 SSE 流推送回来
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess } from 'node:child_process';
 import { buildFilteredEnv, DEFAULT_BLOCKED_ENV_VARS } from '../sandbox/index.js';
 // MCP 协议版本单一真源(packages/shared 镜像 ai-service tunables.py;
@@ -1135,7 +1136,7 @@ export async function resolveMcpAuthHeaders(server: McpServer): Promise<Record<s
       return headers;
     } catch (err) {
       throw new Error(
-        `MCP server "${server.name}" 企业托管授权（EMA/ID-JAG）失败: ${err instanceof Error ? err.message : String(err)}`,
+        `MCP server "${server.name}" 企业托管授权（EMA/ID-JAG）失败: ${errorMessage(err)}`,
       );
     }
   }
@@ -1171,7 +1172,7 @@ export async function resolveMcpAuthHeaders(server: McpServer): Promise<Record<s
       return headers;
     } catch (err) {
       throw new Error(
-        `MCP server "${server.name}" OAuth Client Credentials 取 token 失败: ${err instanceof Error ? err.message : String(err)}`,
+        `MCP server "${server.name}" OAuth Client Credentials 取 token 失败: ${errorMessage(err)}`,
       );
     }
   }
@@ -1214,7 +1215,7 @@ export async function resolveMcpAuthHeaders(server: McpServer): Promise<Record<s
             throw err;
           }
           console.warn(
-            `[mcp-runtime] OAuth refresh 失败(${kind ?? '未分类型,按既有语义视为失效'}),回退到重新授权: ${err instanceof Error ? err.message : String(err)}`,
+            `[mcp-runtime] OAuth refresh 失败(${kind ?? '未分类型,按既有语义视为失效'}),回退到重新授权: ${errorMessage(err)}`,
           );
         }
       }
@@ -1233,11 +1234,11 @@ export async function resolveMcpAuthHeaders(server: McpServer): Promise<Record<s
       }
       // 2d. OAuth 失败 → 回退到静态 token(若有),否则抛错
       if (server.auth?.token) {
-        console.warn(`[mcp-runtime] OAuth 失败,回退到静态 token: ${err instanceof Error ? err.message : String(err)}`);
+        console.warn(`[mcp-runtime] OAuth 失败,回退到静态 token: ${errorMessage(err)}`);
         headers['Authorization'] = `Bearer ${server.auth.token}`;
         return headers;
       }
-      throw new Error(`MCP server "${server.name}" OAuth 授权失败: ${err instanceof Error ? err.message : String(err)}`);
+      throw new Error(`MCP server "${server.name}" OAuth 授权失败: ${errorMessage(err)}`);
     }
   }
 
@@ -1547,7 +1548,7 @@ export async function connectMcpServer(server: McpServer): Promise<McpConnection
         //   可见)。O46 拍板 B:不在后台加 Retry 自动重连(禁为吞错加 Retry 藏红),
         //   恢复入口是命令层手动重连(ACP `x.ai/mcp/reconnect`),降档告警指向该入口。
         if (classifySseStreamExit(err, conn.sseAbortController?.signal) === 'aborted') return;
-        const detail = err instanceof Error ? err.message : String(err);
+        const detail = errorMessage(err);
         console.warn(
           `[mcp-runtime] SSE 流异常终止(非取消路径),连接降档为不可用(无自动重连,可手动重连恢复: ACP x.ai/mcp/reconnect serverName=${server.name}): server=${server.name}: ${detail}`,
         );
@@ -1600,7 +1601,7 @@ export async function connectMcpServer(server: McpServer): Promise<McpConnection
           conn.serverInstructions = discovered.instructions;
         }
       } catch (err) {
-        if (/method not found|-32601/i.test(err instanceof Error ? err.message : String(err))) {
+        if (/method not found|-32601/i.test(errorMessage(err))) {
           console.warn(
             `[mcp-runtime] server=${server.name} 未实现 server/discover（2026-07-28 的 MUST），按兼容路径继续 tools/list`,
           );
@@ -2346,7 +2347,7 @@ export function mcpToolToTool(conn: McpConnection, mcpTool: McpToolDef): Tool {
         return {
           success: false,
           output: '',
-          error: err instanceof Error ? err.message : String(err),
+          error: errorMessage(err),
         };
       }
     },
@@ -2405,7 +2406,7 @@ async function withMcpUiBlocks(
       note = `\n[UI 模板: ${uri}（仅 resource_link，宿主可自行读取）]`;
     }
   } catch (err) {
-    note = `\n[UI 模板: ${uri}（读取失败: ${err instanceof Error ? err.message : String(err)}）]`;
+    note = `\n[UI 模板: ${uri}（读取失败: ${errorMessage(err)}）]`;
   }
   return {
     ...result,
@@ -2494,7 +2495,7 @@ export async function loadMcpTools(
         // 静默吞掉会让用户以为配置里压根没这一项(2026-11-10 接线)。
         process.stderr.write(
           `warning: MCP server "${server.name}" 连不上,不能把它说成没有这个工具:` +
-            `${err instanceof Error ? err.message : String(err)}\n`,
+            `${errorMessage(err)}\n`,
         );
       }
     }

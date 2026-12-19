@@ -7,6 +7,7 @@
 // 读取真实 .env 的闪验凭据,向真实网关 wsflash.253.com 发签名请求验证链路。
 // 注意:本脚本仅做集成自检,会消耗一次真实的网关调用(用占位 token,不产生真实手机号)。
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import 'dotenv/config'
 import { createHmac, createHash, createCipheriv, createDecipheriv } from 'node:crypto'
 import {
@@ -83,7 +84,7 @@ try {
   }
 } catch (err: unknown) {
   ok('网关可达', false)
-  console.log('网关调用异常(网络/证书):', err instanceof Error ? err.message : String(err))
+  console.log('网关调用异常(网络/证书):', errorMessage(err))
 }
 
 console.log(

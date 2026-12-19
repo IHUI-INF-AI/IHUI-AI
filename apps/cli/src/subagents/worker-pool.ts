@@ -39,6 +39,7 @@
  * 仅依赖 Node.js 内置 + 现有 worktree 模块,不引入新依赖。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { fork, type ChildProcess, type ForkOptions } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -405,7 +406,7 @@ export class SubagentWorkerPool {
     try {
       w.proc.kill(signal);
     } catch (e) {
-      this.recordResidualKill(w, signal, reason, `信号派发失败:${e instanceof Error ? e.message : String(e)}`);
+      this.recordResidualKill(w, signal, reason, `信号派发失败:${errorMessage(e)}`);
       return Promise.resolve(false);
     }
     if (w.proc.exitCode !== null || w.proc.signalCode !== null) return Promise.resolve(true);
@@ -798,7 +799,7 @@ export class SubagentWorkerPool {
           subagentId,
           pid: 0,
           status: 'failed',
-          error: `worktree creation failed: ${e instanceof Error ? e.message : String(e)}`,
+          error: `worktree creation failed: ${errorMessage(e)}`,
         });
         this.releaseReservedStart(slot);
         void this.drainQueue();
@@ -1372,7 +1373,7 @@ export class SubagentWorkerPool {
       worker.proc.send({ type: 'followup', text: trimmed } satisfies FollowupIPCMessage);
       return { ok: true };
     } catch (err) {
-      return { ok: false, reason: `投递失败: ${err instanceof Error ? err.message : String(err)}` };
+      return { ok: false, reason: `投递失败: ${errorMessage(err)}` };
     }
   }
 }
@@ -1576,7 +1577,7 @@ export function attemptKillSignal(
     if (sent) return { signal, pid, sent: true };
     return { signal, pid, sent: false, error: 'kill returned false (signal not delivered)' };
   } catch (err) {
-    return { signal, pid, sent: false, error: err instanceof Error ? err.message : String(err) };
+    return { signal, pid, sent: false, error: errorMessage(err) };
   }
 }
 

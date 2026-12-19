@@ -39,6 +39,7 @@
  *
  * 防风暴:cooldownMinutes(默认 30)内同规则不重复触发;评估失败单规则隔离,不影响其他规则。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, or, eq, desc, gte, lte, sql } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import {
@@ -505,14 +506,14 @@ export async function evaluateAllAlertRules(now = new Date()): Promise<{
         }
         logger.error('[relay-alert] 推送失败', {
           rule: rule.name,
-          err: pushErr instanceof Error ? pushErr.message : String(pushErr),
+          err: errorMessage(pushErr),
         })
       }
     } catch (e) {
       // 单规则隔离:评估异常不中断其他规则
       logger.error('[relay-alert] 规则评估异常', {
         ruleId: rule.id,
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
       })
     }
   }

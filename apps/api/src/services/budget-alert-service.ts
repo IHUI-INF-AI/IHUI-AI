@@ -26,6 +26,7 @@
  *    供前端展示 + 未来 i18n-loader 接入。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, gte, sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { db } from '../db/index.js'
@@ -273,7 +274,7 @@ export async function checkBudgetAlerts(server: FastifyInstance): Promise<Budget
       }
     } catch (err) {
       result.errors.push(
-        `budget=${budget.id} user=${budget.scopeKey}: ${err instanceof Error ? err.message : String(err)}`,
+        `budget=${budget.id} user=${budget.scopeKey}: ${errorMessage(err)}`,
       )
       // 单 budget 失败不影响整体
     }

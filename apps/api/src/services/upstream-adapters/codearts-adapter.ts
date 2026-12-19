@@ -19,6 +19,7 @@
  * 凭证映射:tokenEnc←security_token;refreshTokenEnc←refresh_token;
  * secretsEnc←JSON{accessKeyId,secretAccessKey,dpopPrivateKeyJwk,codeVerifier,clientId,domainId,userName}。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
@@ -468,7 +469,7 @@ async function checkHealth(
     }
     return { ok: true }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     const m = msg.match(/^HTTP\s+(\d{3})/)
     const status = m ? Number(m[1]) : 0
     // 只有明确拒收(401/403/鉴权码)才 authFailed;网络异常、5xx、429/404 等
@@ -575,7 +576,7 @@ async function listModelsDetailed(
     if (!models) return { ok: false, error: '模型清单响应缺少 builtinModels' }
     return { ok: true, scope: 'upstream-account', models }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -769,7 +770,7 @@ async function getQuota(
       error: `余额信封成功(error_code=0000)但 result 载荷形状未实证(键=[${resultKeys}]) ⇒ 余额数字未判定(不猜字段读成数字)`,
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     return { ok: false, error: `余额点查失败: ${msg}` }
   }
 }

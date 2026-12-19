@@ -18,6 +18,7 @@
  * 父进程解析 NDJSON 即可拿到 stopReason/iterations/usage + assistantText。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { runAgent } from '../commands/agent.js';
 import { installEgressGuard } from './egress-guard.js';
 import { createFollowupQueue } from './followup-queue.js';
@@ -244,7 +245,7 @@ process.on('message', async (msg: StartMessage | FollowupMessage) => {
       const boundary = await installNetworkBoundary(msg.networkEgressPolicy);
       teardownNetworkBoundary = boundary.uninstall;
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = errorMessage(err);
       process.stdout.write(
         encodeWorkerLine({ type: 'error', code: 'EGRESS_BOUNDARY_UNAVAILABLE', message }),
       );
@@ -361,7 +362,7 @@ process.on('message', async (msg: StartMessage | FollowupMessage) => {
     process.exit(exitCode);
   } catch (err) {
     clearInterval(heartbeatTimer);
-    const errMsg = err instanceof Error ? err.message : String(err);
+    const errMsg = errorMessage(err);
     // 错误事件写入 stdout(NDJSON 格式),供父进程解析
     process.stdout.write(
       JSON.stringify({

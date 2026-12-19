@@ -30,6 +30,7 @@
  *    Python agent 运行时面,跨语言不可 import,与本层无共享判据。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -366,7 +367,7 @@ function runGitForReview(workspacePath: string, args: string[]): { ok: true; std
     });
     return { ok: true, stdout };
   } catch (err) {
-    const note = err instanceof Error ? err.message : String(err);
+    const note = errorMessage(err);
     return { ok: false, error: note.slice(0, 200) };
   }
 }
@@ -433,7 +434,7 @@ export function reviewWorkspaceChanges(workspacePath: string, gitRun = runGitFor
     return mergeOutcomes(outcomes);
   } catch (err) {
     // 采集/扫描自身异常 ⇒ 未判定(绝不冒绿),且不把异常传导给调用面(§12e)。
-    const note = err instanceof Error ? err.message : String(err);
+    const note = errorMessage(err);
     return undetermined([`stop-review-crashed: ${note.slice(0, 200)}`]);
   }
 }

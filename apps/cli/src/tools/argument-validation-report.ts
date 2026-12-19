@@ -41,6 +41,7 @@
  * 输出面一律 ASCII(含中文串会让守门 70 把本文件判成"新增硬编码中文",它不在基线里)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1063,7 +1064,7 @@ if (isDirectRun) {
   try {
     code = main(process.argv.slice(2));
   } catch (e) {
-    console.error(`report failed: ${e instanceof Error ? e.message : String(e)}`);
+    console.error(`report failed: ${errorMessage(e)}`);
     code = 2;
   }
   process.exit(code);

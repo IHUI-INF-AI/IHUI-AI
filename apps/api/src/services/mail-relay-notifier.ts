@@ -19,6 +19,7 @@
  * 设计原则:db/邮件异常一律 catch 后 log.warn + return false,绝不抛出。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import nodemailer from 'nodemailer'
 import { eq } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
@@ -168,7 +169,7 @@ export async function sendLowBalanceMail(params: SendLowBalanceMailParams): Prom
     logger.warn('[mail-notify] 发送余额不足邮件失败', {
       to: params.to,
       keyName: params.keyName,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
     return false
   }
@@ -241,14 +242,14 @@ export async function checkAndNotifyLowBalance(
       logger.warn('[mail-notify] 查询附加邮箱失败,降级仅主邮箱', {
         userId,
         keyName,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   } catch (err) {
     logger.warn('[mail-notify] 查询用户邮箱失败,跳过余额不足通知', {
       userId,
       keyName,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
     return false
   }

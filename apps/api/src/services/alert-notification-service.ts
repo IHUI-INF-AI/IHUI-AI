@@ -23,6 +23,7 @@
  *   - 配置全部从环境变量读取
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep } from '@ihui/shared/utils/async'
 import { createHmac } from 'node:crypto'
 import nodemailer from 'nodemailer'
@@ -176,7 +177,7 @@ async function postWithRetry(
       }
       lastErr = `http=${resp.status} body=${text.slice(0, 200)}`
     } catch (e) {
-      lastErr = e instanceof Error ? e.message : String(e)
+      lastErr = errorMessage(e)
     }
     if (attempt < PUSH_RETRY) {
       await sleep(300 * (attempt + 1))
@@ -560,7 +561,7 @@ async function pushEmail(
           ok = true
           break
         } catch (e) {
-          lastErr = e instanceof Error ? e.message : String(e)
+          lastErr = errorMessage(e)
         }
         if (attempt < PUSH_RETRY) {
           await sleep(300 * (attempt + 1))

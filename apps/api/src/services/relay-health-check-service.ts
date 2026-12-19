@@ -13,6 +13,7 @@
  *    - 200 = healthy, 401/403 = down（key 失效）, 429 = degraded（限流）, 超时/网络错误 = degraded
  * 4. 自动禁用：连续 3 次巡检 health_status='down' → is_enabled=false（熔断）
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { eq, and, asc, sql } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { aiRelayKeyPool, aiModelConfig } from '@ihui/database'
@@ -140,7 +141,7 @@ async function pingModelsEndpoint(
       }
       return { status: 'degraded', errorMessage: `HTTP ${res.status}` }
     } catch (err) {
-      lastErr = err instanceof Error ? err.message : String(err)
+      lastErr = errorMessage(err)
     } finally {
       clearTimeout(timer)
     }
@@ -167,7 +168,7 @@ async function runHealthCheck(row: KeyRowForCheck): Promise<HealthCheckResult> {
       keyId: row.id,
       status: 'down',
       latencyMs: sw.stop().elapsedMs,
-      errorMessage: `解密失败: ${err instanceof Error ? err.message : String(err)}`,
+      errorMessage: `解密失败: ${errorMessage(err)}`,
     }
   }
 

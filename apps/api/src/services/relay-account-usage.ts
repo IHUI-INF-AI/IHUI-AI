@@ -14,6 +14,7 @@
  *
  * 表定义 packages/database/src/schema/ai-relay.ts aiRelayAccountUsageLedger(迁移 329)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { aiRelayAccountUsageLedger, type AiRelayAccountUsageLedger } from '@ihui/database'
 import { db, dbRead } from '../db/index.js'
@@ -66,7 +67,7 @@ export async function recordAccountUsage(input: RecordAccountUsageInput): Promis
   } catch (e) {
     logger.warn('[relay-account-usage] 用量台账写入失败(已吞,不影响转发)', {
       accountId: input.accountId,
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
   }
 }
@@ -121,7 +122,7 @@ export async function getAccountUsageSummaries(
     logger.error('[relay-account-usage] getAccountUsageSummaries 24h 用量聚合失败', {
       fn: 'getAccountUsageSummaries',
       degraded: true,
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
   }
   return out
@@ -193,7 +194,7 @@ export async function getAccountUsage(
   } catch (e) {
     logger.warn('[relay-account-usage] 用量明细查询失败(降级为空明细)', {
       accountId,
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
   }
   return { accountId, days, summary, detail, detailTotal }
@@ -236,7 +237,7 @@ export async function purgeAccountUsage(beforeDays = KEEP_DAYS): Promise<number>
         table: 'ai_relay_account_usage_ledger',
         deleted,
         batch,
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       })
       return deleted
     }

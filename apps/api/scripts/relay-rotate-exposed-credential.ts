@@ -32,6 +32,7 @@
  *   {"mode":"rotate","dryRun":bool,"entries":[{id,provider,kind,fp}]}
  * 退出码:0 全部判定为已死/无命中 / 1 假轮换或换票失败 / 2 未判定(输入取不到、旧值无法自证、库连不上)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { readStdin } from './relay-stdin.js'
 import { resolve as resolvePath, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -488,7 +489,7 @@ if (isDirectRun) {
   main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       process.exit(2)
     })
 }

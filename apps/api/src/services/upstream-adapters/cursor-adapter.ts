@@ -27,6 +27,7 @@
  * - 聊天是 HTTP/2 长连接,账号级代理(proxyUrl)暂不支持 —— 显式报错,绝不静默直连绕过出口约束;
  * - 额度 / 模型清单走普通 fetch,支持账号级代理(与 raccoon 同款实现)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { randomBytes, randomUUID } from 'node:crypto'
@@ -529,7 +530,7 @@ async function* streamCursorRun(
   } catch (e) {
     client.close()
     throw new CursorUpstreamError(
-      `cursor 建流失败: ${e instanceof Error ? e.message : String(e)}`,
+      `cursor 建流失败: ${errorMessage(e)}`,
       0,
     )
   }
@@ -785,7 +786,7 @@ async function checkHealth(
     return {
       ok: false,
       indeterminate: true,
-      error: `健康检查异常: ${e instanceof Error ? e.message : String(e)}`,
+      error: `健康检查异常: ${errorMessage(e)}`,
     }
   }
 }
@@ -826,7 +827,7 @@ async function getQuota(
       },
     }
   } catch (e) {
-    return { ok: false, error: `额度点查失败: ${e instanceof Error ? e.message : String(e)}` }
+    return { ok: false, error: `额度点查失败: ${errorMessage(e)}` }
   }
 }
 
@@ -919,7 +920,7 @@ async function listModelsDetailed(
     }
     return { ok: true, scope: 'upstream-account', models: out }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 

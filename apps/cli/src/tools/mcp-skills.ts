@@ -16,6 +16,7 @@
  * 不把 dynamic manifest 伪装成可校验内容。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash } from 'node:crypto';
 import { isRecord } from '../util/json.js';
 import type { Tool, ToolResult } from './index.js';
@@ -490,7 +491,7 @@ export function createMcpSkillTools(host: McpSkillToolHost): Tool[] {
     return {
       success: false,
       output: '',
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
       errorType,
     };
   }

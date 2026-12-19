@@ -30,6 +30,7 @@
  *
  * 退出码:0 全部导出成功 / 1 有行被硬校验拒出 / 2 参数/读取/环境错误。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { config } from 'dotenv'
 import { resolve as resolvePath, dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -126,7 +127,7 @@ async function main(argv: string[]): Promise<number> {
       .where(opts.providerCode ? eq(aiRelayAccountPool.providerCode, opts.providerCode) : undefined)
       .orderBy(aiRelayAccountPool.providerCode, aiRelayAccountPool.uid)
   } catch (e) {
-    process.stderr.write(`❌ 读库失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(`❌ 读库失败(未判定): ${errorMessage(e)}\n`)
     return 2
   }
 
@@ -194,7 +195,7 @@ if (isDirectRun) {
   main(process.argv.slice(2))
     .then(finish)
     .catch(async (e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       await finish(2)
     })
 }

@@ -16,6 +16,7 @@
  *
  * 调用方:relay-channel-router.ts 在选定 key 后、转发前调用 applyParamOps。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
 
 import { logger } from '../utils/logger.js'
@@ -627,7 +628,7 @@ export function applyParamOps(
         index: i,
         op: op.op,
         path: op.path,
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       })
     }
   }
@@ -730,7 +731,7 @@ export function validateParamOps(ops: unknown): ValidationResult {
               new RegExp(o.pattern, flags)
             } catch (e) {
               errors.push(
-                `${at}: invalid regex pattern "${o.pattern}": ${e instanceof Error ? e.message : String(e)}`,
+                `${at}: invalid regex pattern "${o.pattern}": ${errorMessage(e)}`,
               )
             }
           }

@@ -21,6 +21,7 @@
  *   省略 <file>(或传目录)时自动发现候选;非交互环境列完清单即报错,绝不挂起等输入。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOrUnknown as errnoCode } from '@ihui/shared/utils/error-code'
 import type { Command } from 'commander';
 import chalk from 'chalk';
@@ -550,7 +551,7 @@ async function commitSelected(
         console.info(chalk.red(t('cliImportSessions.importFailed', { index: index, error: r.error })));
       }
     } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
+      const reason = errorMessage(err);
       outcome.failed += 1;
       outcome.failures.push({ index, reason });
       console.info(chalk.red(t('cliImportSessions.importError', { index: index, reason: reason })));

@@ -33,6 +33,7 @@
  *   { "type":"done",    "id":"c1" }                         正常收尾(只发一次)
  *   { "type":"error",   "id":"c1", "message":"...", "status":401 }
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import type { WebSocket } from '@fastify/websocket'
@@ -255,7 +256,7 @@ export const wsRelayChat: FastifyPluginAsync = async (server) => {
             id,
             message: aborted
               ? '请求已取消'
-              : `转发失败: ${err instanceof Error ? err.message : String(err)}`,
+              : `转发失败: ${errorMessage(err)}`,
           })
         } finally {
           release()

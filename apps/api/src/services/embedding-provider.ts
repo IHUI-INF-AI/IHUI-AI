@@ -18,6 +18,7 @@
  *   4. 维度统一为 1536 (OpenAI 标准), 不同 provider 在内部做投影或填充
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { fetchWithinDeadline, isDeadlineAbort } from '../utils/fetch-deadline.js'
 
 export interface EmbeddingProvider {
@@ -158,7 +159,7 @@ export async function embedInBatches(
       }
     }
     if (!embeddings) {
-      const reason = lastError instanceof Error ? lastError.message : String(lastError)
+      const reason = errorMessage(lastError)
       throw new Error(
         `embedding 第 ${batchIndex + 1}/${batches.length} 批(${batch.length} 条)` +
           `共尝试 ${maxAttempts} 次后仍失败: ${reason}(F-416: 显式失败, 不返回空向量冒充成功)`,

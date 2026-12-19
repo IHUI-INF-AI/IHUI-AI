@@ -16,6 +16,7 @@
  * 3. 把结果标上副作用确定性，供模型决定要不要重试。
  * 快照的采集/预算/字段顺序全在 @ihui/dom-actions，端内不复制第二份规则。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
   PAGE_API_GLOBAL_KEY,
   PAGE_ACTIONS,
@@ -280,7 +281,7 @@ const browserPageSnapshot: Tool = {
         handles: result.rows.map((row) => row.handle),
       })
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }
@@ -322,7 +323,7 @@ const browserPageClick: Tool = {
       const out = actionOutput(`clicked ${handle}`, true, { x: clicked.x, y: clicked.y })
       return ok(out.text, out.data)
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }
@@ -384,7 +385,7 @@ const browserPageType: Tool = {
       const out = actionOutput(`typed ${text.length} chars into ${handle}`, true)
       return ok(out.text, out.data)
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }
@@ -438,7 +439,7 @@ const browserPageSelect: Tool = {
         ...(raw.detail ? { detail: raw.detail } : {}),
       })
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }
@@ -480,7 +481,7 @@ const browserPageHover: Tool = {
       const out = actionOutput(`hovered ${handle}`, true, { x: hovered.x, y: hovered.y })
       return ok(out.text, out.data)
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }
@@ -533,7 +534,7 @@ const browserPagePressKey: Tool = {
       const out = actionOutput(`pressed ${key} on ${handle}`, true)
       return ok(out.text, out.data)
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }
@@ -589,7 +590,7 @@ const browserPagePickAtPoint: Tool = {
         sideEffect: 'none' as const,
       })
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }
@@ -658,7 +659,7 @@ const browserPageScroll: Tool = {
       const out = actionOutput(`scrolled page ${direction} ${amount}px`, true, { dx, dy })
       return ok(out.text, out.data)
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }
@@ -722,7 +723,7 @@ const browserPageWaitFor: Tool = {
       }
       return fail('TIMEOUT', `condition not met within ${timeoutMs}ms`, { timeoutMs, retryable: true })
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }
@@ -800,7 +801,7 @@ const browserPageDrag: Tool = {
       })
       return ok(out.text, out.data)
     } catch (err) {
-      return fail('CDP_FAILED', err instanceof Error ? err.message : String(err))
+      return fail('CDP_FAILED', errorMessage(err))
     }
   },
 }

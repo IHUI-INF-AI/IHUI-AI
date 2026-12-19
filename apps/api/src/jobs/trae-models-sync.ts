@@ -26,6 +26,7 @@
  *   ENABLE_TRAE_MODEL_SYNC=false 禁用;TRAEMODELS_SYNC_UPSTREAM_CODE 覆盖平台(默认 'trae')。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { eq } from 'drizzle-orm'
 
@@ -132,7 +133,7 @@ async function persistModels(
       else if (outcome === 'exists') stats.exists++
     } catch (err) {
       stats.failed++
-      const reason = err instanceof Error ? err.message : String(err)
+      const reason = errorMessage(err)
       stats.errors.push(`${modelId.slice(0, 60)}: ${reason.slice(0, 160)}`)
       logger.warn(`[trae-models-sync] write failed: ${modelId}: ${reason}`)
     }
@@ -208,7 +209,7 @@ export async function syncTraeModels(
       logger.warn(`[trae-models-sync] ${fetchErr}`)
     }
   } catch (err) {
-    fetchErr = err instanceof Error ? err.message : String(err)
+    fetchErr = errorMessage(err)
     logger.warn(`[trae-models-sync] fetch failed: ${fetchErr}`)
   }
 

@@ -13,6 +13,7 @@
  * - 账本只是同机独立文件，不是外部 WORM：能删数据库的人如果也能删文件系统，
  *   仍可一起删。它把“单删数据库”提成“必须同时拿到数据库与文件系统”，不冒充不可篡改。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash } from 'node:crypto'
 import { appendFile, mkdir, readFile, readdir, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
@@ -189,7 +190,7 @@ export async function checkAuditLedger(
       status: 'missing',
       entries: 0,
       latestVersion: null,
-      message: `审计账本不可读：${error instanceof Error ? error.message : String(error)}`,
+      message: `审计账本不可读：${errorMessage(error)}`,
     }
   }
 

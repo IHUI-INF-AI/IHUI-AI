@@ -8,6 +8,7 @@
  * 灵感来源:OpenCode 的 image input。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -59,7 +60,7 @@ export function readImageFromPath(filePath: string): ImageReadResult {
       },
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = errorMessage(err);
     return { ok: false, error: `读取失败: ${msg}` };
   }
 }

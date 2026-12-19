@@ -15,6 +15,7 @@
  * 设计边界(与后端大屏同一口径):单文件读失败只让对应块变 null,绝不拖垮整块 payload;
  * 前端必须能区分「没有部署」与「部署状态读不出」,所以每块都带 null 语义。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -45,7 +46,7 @@ function readJson<T>(path: string): JsonResult<T> {
     if (!raw.trim()) return { ok: false, data: null, error: '文件为空' }
     return { ok: true, data: JSON.parse(raw) as T, error: null }
   } catch (e) {
-    return { ok: false, data: null, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, data: null, error: errorMessage(e) }
   }
 }
 

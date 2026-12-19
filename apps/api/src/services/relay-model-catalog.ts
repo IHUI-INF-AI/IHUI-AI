@@ -9,6 +9,7 @@
  * - resolveModelAlias:转发器在选路前调用;无映射/查询异常一律返回 null,调用方原样透传。
  * - listModelCatalog / createModelCatalog / deleteModelCatalog:admin 管理面三件套。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq } from 'drizzle-orm'
 import { aiRelayModelCatalog, type AiRelayModelCatalog } from '@ihui/database'
 import { db, dbRead } from '../db/index.js'
@@ -87,7 +88,7 @@ export async function resolveModelAlias(
     logger.warn('[relay-model-catalog] 别名解析失败(降级为原样透传)', {
       providerCode,
       requestedModel,
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
     return null
   }

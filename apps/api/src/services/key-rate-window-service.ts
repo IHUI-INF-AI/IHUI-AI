@@ -20,6 +20,7 @@
  *
  * 兼容:三列全 NULL 的 Key(存量全部)零开销——直接跳过任何窗口查询/写入。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { developerApiKeys, keyRateWindowCounts } from '@ihui/database'
@@ -267,7 +268,7 @@ export async function incrKeyRateWindows(apiKeyId: string, at: Date = new Date()
     console.warn(
       '[key-rate-window] 窗口计数失败(不影响调用)',
       apiKeyId,
-      e instanceof Error ? e.message : String(e),
+      errorMessage(e),
     )
   }
 }

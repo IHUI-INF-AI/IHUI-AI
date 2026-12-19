@@ -14,6 +14,7 @@
  * 金额全链路走整数分;写库值一律两位小数字符串。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isUniqueViolation as isUnique } from '../../utils/db-errors.js'
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
@@ -462,7 +463,7 @@ export async function postVouchers(ids: string[], userId?: string | null) {
       await postVoucher(row.id, userId)
       posted += 1
     } catch (err) {
-      failed.push({ id: row.id, message: err instanceof Error ? err.message : String(err) })
+      failed.push({ id: row.id, message: errorMessage(err) })
     }
   }
   return { posted, failed }

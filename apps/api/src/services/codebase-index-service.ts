@@ -24,6 +24,7 @@
  * - DASHSCOPE_API_KEY / OPENAI_API_KEY / MINIMAX_API_KEY
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import {
@@ -648,7 +649,7 @@ class CodebaseIndexService {
       logger.warn('[codebase-index-service.indexChunks] 索引状态标记失败(不影响本次索引结果)', {
         repoId,
         ownerUuid,
-        err: err instanceof Error ? err.message : String(err),
+        err: errorMessage(err),
       })
     })
     return { indexed, vectorized, localEmbedded, entities, edges }

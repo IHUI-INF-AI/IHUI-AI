@@ -16,6 +16,7 @@
  * 防重启风暴：`IHUI_RESTART_ATTEMPT` 由新进程继承，超过 `MAX_RESTART_ATTEMPTS` 拒绝再拉。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process';
 
 import type { UpdateHandoffPlan } from '../updater.js';
@@ -91,7 +92,7 @@ function waitForSpawn(child: unknown): Promise<{ ok: boolean; detail: string }> 
   return new Promise((resolve) => {
     cp.once('spawn', () => resolve({ ok: true, detail: 'spawn' }));
     cp.once('error', (err) =>
-      resolve({ ok: false, detail: err instanceof Error ? err.message : String(err) }),
+      resolve({ ok: false, detail: errorMessage(err) }),
     );
   });
 }
@@ -171,7 +172,7 @@ export class RestartCoordinator {
     } catch (err) {
       return {
         action: 'failed',
-        detail: err instanceof Error ? err.message : String(err),
+        detail: errorMessage(err),
       };
     }
 

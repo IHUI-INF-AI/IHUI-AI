@@ -26,6 +26,7 @@
  * 3. **错误即数据**:建连失败统一抛 UpstreamSocketOpenError(带上游 status/bodyText),
  *    好让转发层沿用既有的 classifyFailure + 401 自愈,而不是另起一套错误判定。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import WebSocket from 'ws'
 import { fetch as undiciFetch } from 'undici'
 import { assertRelayEgressSafe, directEgressDispatcher } from '../utils/relay-egress-guard.js'
@@ -474,7 +475,7 @@ async function openSseSocket(
       throw new UpstreamSocketOpenError('sse aborted before response')
     }
     throw new UpstreamSocketOpenError(
-      `sse network error: ${err instanceof Error ? err.message : String(err)}`,
+      `sse network error: ${errorMessage(err)}`,
     )
   }
 

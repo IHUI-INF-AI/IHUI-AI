@@ -27,6 +27,7 @@
  */
 
 /** 失败原因码封闭集。语义互不重叠,不得把 cancelled 折叠成 network/timeout。 */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 export const LEDGER_FAILURE_CODES = ['network', 'auth', 'timeout', 'cancelled'] as const
 
 export type LedgerFailureCode = (typeof LEDGER_FAILURE_CODES)[number]
@@ -78,7 +79,7 @@ export class LedgerFailure extends Error {
  */
 export function toLedgerFailure(err: unknown): LedgerFailure {
   if (err instanceof LedgerFailure) return err
-  const detail = err instanceof Error ? err.message : String(err)
+  const detail = errorMessage(err)
   return new LedgerFailure('network', `in-flight 任务失败: ${detail}`, err)
 }
 

@@ -23,6 +23,7 @@
  *     ToolContext** —— 那条路会把"凭据"混进"工具参数",且天然拿不到续期能力。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { fetchApi, getBaseUrl, getToken } from '@ihui/api-client'
 import type { ToolContract } from '@ihui/types'
 import type { Tool, ToolParameter } from './index.js'
@@ -242,7 +243,7 @@ export function createRouteTool(spec: RouteToolSpec): Tool {
         output: typeof data === 'string' ? data : JSON.stringify(data, null, 2),
       }
     } catch (e) {
-      return { success: false, output: '', error: e instanceof Error ? e.message : String(e) }
+      return { success: false, output: '', error: errorMessage(e) }
     }
   }
   // 描述符与执行体分两片、最后合成一个对象:契约按三档集中在 contractFor,不随分支复制。

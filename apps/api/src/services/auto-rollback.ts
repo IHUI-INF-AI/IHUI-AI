@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { logger } from '../utils/logger.js'
 import { rollbackCanary as dbRollbackCanary } from './canary-service.js'
 
@@ -104,7 +105,7 @@ export async function rollbackCanary(reason: string): Promise<void> {
     } catch (err) {
       logger.error('[auto-rollback] DB rollback failed', {
         configName,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   }
@@ -163,11 +164,11 @@ async function fetchCanaryErrorRate(): Promise<CanaryErrorRateSample> {
     return { errorRate: value }
   } catch (err) {
     logger.warn('[auto-rollback] failed to fetch error rate from prometheus', {
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
     return {
       errorRate: null,
-      reason: `prometheus query error: ${err instanceof Error ? err.message : String(err)}`,
+      reason: `prometheus query error: ${errorMessage(err)}`,
     }
   }
 }
@@ -184,7 +185,7 @@ export function startAutoRollbackMonitor(): void {
       await checkCanaryHealth()
     } catch (err) {
       logger.error('[auto-rollback] health check failed', {
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   }, CHECK_INTERVAL_MS)

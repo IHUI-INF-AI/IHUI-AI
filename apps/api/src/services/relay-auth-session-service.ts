@@ -32,6 +32,7 @@
  *     upstream_unreachable），不记绿也不冒成别的红；
  *   - 返回值 / 日志 / failureMessage 恒不含 device_code、access_token、PAT 明文。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, asc, eq, gt, isNull, lt, lte, or } from 'drizzle-orm'
 import {
   aiRelayAccountPool,
@@ -553,7 +554,7 @@ async function finalizeImport(
       row.ownerUserId ?? null,
     )
   } catch (e) {
-    const msg = (e instanceof Error ? e.message : String(e)).slice(0, 200)
+    const msg = (errorMessage(e)).slice(0, 200)
     await markAuthorizedRetry(
       row.id,
       accessToken,

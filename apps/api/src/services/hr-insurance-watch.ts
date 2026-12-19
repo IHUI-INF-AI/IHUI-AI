@@ -16,6 +16,7 @@
  * 刻意不做的事:**不自动把巡检结论写成费率**。没有权威源时任何"自动填数"都可能
  * 把工资算错,人工确认这一步不能省。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, gte, or } from 'drizzle-orm'
 import { users } from '@ihui/database'
 import { db } from '../db/index.js'
@@ -239,13 +240,13 @@ export async function notifyHrAdmins(params: {
       } catch (err) {
         logger.warn('社保配置站内信单条发送失败', {
           userId,
-          err: err instanceof Error ? err.message : String(err),
+          err: errorMessage(err),
         })
       }
     }
   } catch (err) {
     logger.warn('社保配置站内信收件人解析失败(不阻断主流程)', {
-      err: err instanceof Error ? err.message : String(err),
+      err: errorMessage(err),
     })
   }
   return sent
@@ -289,7 +290,7 @@ export async function onInsuranceConfigWritten(params: {
     })
   } catch (err) {
     logger.warn('社保费率变更审计写入失败(不阻断主流程)', {
-      err: err instanceof Error ? err.message : String(err),
+      err: errorMessage(err),
     })
   }
 

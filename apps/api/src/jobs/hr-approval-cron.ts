@@ -10,6 +10,7 @@
  * escalateTimedOut() 把到点未决的审批节点升级给 escalation_approver_id。
  * ENABLE_HR_APPROVAL_ESCALATION=false 禁用(默认开启)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { escalateTimedOut } from '../services/hr-approval.js'
@@ -35,7 +36,7 @@ export function startHrApprovalEscalationScheduler(): void {
         }
       } catch (e) {
         logger.error('[hr-approval-cron] 定时 tick 异常', {
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
     },

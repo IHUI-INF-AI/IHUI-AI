@@ -11,6 +11,7 @@
  * - 钉钉加签:HMAC-SHA256(timestamp + "\n" + secret) → base64 → URL encode
  * - 失败统一返回 { ok: false, error: '错误信息' },成功返回 { ok: true }
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHmac } from 'node:crypto'
 import type { ChannelConfig, DingtalkMessage, FeishuMessage, WechatWorkMessage } from '@ihui/types'
 
@@ -85,7 +86,7 @@ export async function sendDingtalk(
     }
     return { ok: false, error: `钉钉错误[${resp.errcode}]: ${resp.errmsg}` }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -115,7 +116,7 @@ export async function sendFeishu(
     const errCode = resp.StatusCode ?? resp.code ?? 'unknown'
     return { ok: false, error: `飞书错误[${errCode}]: ${errMsg}` }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -137,7 +138,7 @@ export async function sendWechatWork(
     }
     return { ok: false, error: `企业微信错误[${resp.errcode}]: ${resp.errmsg}` }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 

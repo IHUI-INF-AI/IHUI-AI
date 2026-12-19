@@ -29,6 +29,7 @@
  *   8. 返回 OAuthResult
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from 'node:http';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
@@ -781,7 +782,7 @@ async function refreshAccessTokenSingleFlight(
     // 刷新出口一律带类型:已分好类的原样上抛;判不出类型的(落盘 IO 等)按 temporary,
     // 绝不把"没分出来"静默成"没发生"。
     if (readMcpRefreshKind(err) !== undefined) throw err;
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err);
     throw new McpRefreshError('temporary', `刷新出口未分类型的失败(按瞬态处理,可重试): ${message}`, {
       cause: err,
     });
@@ -806,7 +807,7 @@ async function replayWinnerResult(entry: McpCredentialEntry | undefined): Promis
 
 /** 失败三分(票A):只有 invalid_grant 算确定性失效;invalid_client 判配置错;其余一律 temporary */
 function classifyRefreshError(err: unknown): McpRefreshError {
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorMessage(err);
   const oauthError = err instanceof OAuthProtocolError ? err.oauthError : undefined;
   if (oauthError === 'invalid_grant') {
     return new McpRefreshError(

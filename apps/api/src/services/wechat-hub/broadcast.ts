@@ -7,6 +7,7 @@
  * 不绕过白名单、敏感词、限流与审计；单次最多 100 个目标，批间限速。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep } from '@ihui/shared/utils/async'
 import type {
   WechatBroadcastInput,
@@ -81,7 +82,7 @@ export async function broadcast(
           ok: false,
           status: 'local-error',
           platformMessageId: null,
-          reason: e instanceof Error ? e.message : String(e),
+          reason: errorMessage(e),
         })
       }
     }

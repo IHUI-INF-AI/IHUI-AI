@@ -7,6 +7,7 @@
  * 复用 client/tui-client.ts(startTuiInteractive:readline 交互 + 流式渲染)。
  * 平台独占:仅 cli(W1-2 Client/Server 架构,对齐 OpenCode 远程驱动)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 import { startTuiInteractive } from '../client/index.js';
@@ -24,7 +25,7 @@ export function registerConnectCommand(program: Command): void {
       try {
         await startTuiInteractive({ url, token: opts.token });
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = errorMessage(err);
         console.error(chalk.red(`连接失败: ${msg}`));
         process.exit(1);
       }

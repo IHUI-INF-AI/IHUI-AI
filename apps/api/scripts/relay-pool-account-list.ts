@@ -23,6 +23,7 @@
  * 用法: node apps/api/scripts/relay-pool-account-list.ts --provider <code> [--json]
  *       (日常入口走 scripts/switch-client-account.mjs --list --provider <code>)
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -218,7 +219,7 @@ export async function fetchAccountQuota(row: AiRelayAccountPool): Promise<QuotaV
     credentials = decryptAccountCredentials(row)
   } catch (e) {
     // 解密炸 ⇒ 未判定,不冒充、不静默
-    return { ok: false, error: `凭据解密失败(未判定): ${e instanceof Error ? e.message : String(e)}` }
+    return { ok: false, error: `凭据解密失败(未判定): ${errorMessage(e)}` }
   }
   const proxyUrl = resolveAccountProxyUrl(row.proxyUrl)
   let outcome
@@ -226,7 +227,7 @@ export async function fetchAccountQuota(row: AiRelayAccountPool): Promise<QuotaV
     outcome = await adapter.getQuota({ row, credentials }, { proxyUrl })
   } catch (e) {
     // 查询过程炸(网络/解密/形状)⇒ 未判定,不冒充、不静默
-    return { ok: false, error: `查询异常(未判定): ${e instanceof Error ? e.message : String(e)}` }
+    return { ok: false, error: `查询异常(未判定): ${errorMessage(e)}` }
   }
   // 上游拒收凭据(典型:access token 过期而 keepalive 尚未续命)⇒ 当场尝试一次 refresh 续命
   // (内存,不写库;持久化续命归 keepalive 调度),拿到新 JWT 后立刻用新凭据重试 getQuota。
@@ -382,7 +383,7 @@ export async function listMain(argv: string[], deps: ListDeps = {}): Promise<num
     try {
       counted = await (deps.counts ?? listPoolCounts)()
     } catch (e) {
-      err(`❌ 号池不可达/查询失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`)
+      err(`❌ 号池不可达/查询失败(未判定): ${errorMessage(e)}\n`)
       return 2
     }
     const asOf = new Date().toISOString()
@@ -420,7 +421,7 @@ export async function listMain(argv: string[], deps: ListDeps = {}): Promise<num
   try {
     res = await (deps.fetch ?? listPoolAccounts)(provider)
   } catch (e) {
-    err(`❌ 号池不可达/查询失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`)
+    err(`❌ 号池不可达/查询失败(未判定): ${errorMessage(e)}\n`)
     return 2
   }
   // --mask:展示/机读面的名称一律走单源掩码(双击窗口会被截图,uid 仍留全值作序号映射)
@@ -449,7 +450,7 @@ export async function listMain(argv: string[], deps: ListDeps = {}): Promise<num
       shown = { ...shown, quota: qm }
     } catch (e) {
       err(
-        `⚠ --with-quota 拉余额失败(未判定;名单仍照常): ${e instanceof Error ? e.message : String(e)}\n`,
+        `⚠ --with-quota 拉余额失败(未判定;名单仍照常): ${errorMessage(e)}\n`,
       )
     }
   }
@@ -482,7 +483,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   listMain(process.argv.slice(2)).then(
     (rc) => process.exit(rc),
     (e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       process.exit(2)
     },
   )

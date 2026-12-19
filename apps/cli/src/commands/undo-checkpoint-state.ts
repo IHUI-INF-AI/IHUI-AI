@@ -23,6 +23,7 @@
  * 本模块只读,不写任何文件;探测失败绝不抛异常(调用方要的是事实,不是中断)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import fs from 'node:fs';
 
 /** 检查点索引的可用性状态(结构化成字段,上层按它分派,不读日志)。 */
@@ -103,7 +104,7 @@ export function probeUndoCheckpoint(
       entryCount: null,
       invalidEntries: [],
       reasonCode: errnoOf(err),
-      detail: err instanceof Error ? err.message : String(err),
+      detail: errorMessage(err),
     };
   }
 
@@ -117,7 +118,7 @@ export function probeUndoCheckpoint(
       entryCount: null,
       invalidEntries: [],
       reasonCode: 'JSON_PARSE',
-      detail: err instanceof Error ? err.message : String(err),
+      detail: errorMessage(err),
     };
   }
 

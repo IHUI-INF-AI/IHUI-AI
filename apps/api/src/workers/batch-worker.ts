@@ -25,6 +25,7 @@
  * - server.redis 作为任务数据存储
  * - onClose 优雅关闭
  */
+import { errorMessage as sharedErrorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyInstance } from 'fastify'
 import type { Redis } from 'ioredis'
 import { Worker } from 'bullmq'
@@ -732,7 +733,7 @@ export function startBatchWorker(server: FastifyInstance): Worker {
         }
       } catch (err) {
         // 未预期的异常(处理函数内部的错误已在内部 catch)
-        const errMsg = err instanceof Error ? err.message : String(err)
+        const errMsg = sharedErrorMessage(err)
         server.log.error({ jobId: job.id, taskId, err: errMsg }, 'batch-worker: 批量任务处理异常')
         // F-88:仅在最后一次 attempt 写终态 failed;还有重试时回写进行态后 rethrow,
         // 否则第 2/3 次重试一进 process* 就被 TERMINAL_STATUSES 短路(stuck failed)。

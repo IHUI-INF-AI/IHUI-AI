@@ -29,6 +29,7 @@
  * "整个 patch 计算期"缩到"一次重读 + 一次 rename 之间",并把覆盖从**静默**变成**必然报错**。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -95,7 +96,7 @@ export class AtomicReplaceFailedError extends Error {
   readonly attempts: number;
 
   constructor(absPath: string, attempts: number, cause: unknown) {
-    const reason = cause instanceof Error ? cause.message : String(cause);
+    const reason = errorMessage(cause);
     super(`原子替换失败(已重试 ${attempts} 次):${reason}`);
     this.name = 'AtomicReplaceFailedError';
     this.absPath = absPath;

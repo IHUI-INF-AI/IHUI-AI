@@ -19,6 +19,7 @@
  * 留空时降级为关键词匹配, 由 embedding-provider 抽象层管理
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash } from 'node:crypto'
 import { desc, eq, and, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -160,7 +161,7 @@ async function embedWithConcurrency(chunks: string[]): Promise<{
       try {
         embeddings[i] = await embedForIngest(chunks[i]!, provider)
       } catch (err) {
-        failures.push(err instanceof Error ? err.message : String(err))
+        failures.push(errorMessage(err))
       }
     }
   }

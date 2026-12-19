@@ -10,6 +10,7 @@
  * 并检查是否有未处理的严重告警需要升级通知。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sql, and, gt, lt, ilike } from 'drizzle-orm'
 import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -232,7 +233,7 @@ export async function checkBackupFilesystemFreshness(now: Date): Promise<BackupF
       res = {
         issues: [],
         undetermined: [
-          `${t.label}: 检查异常 ${err instanceof Error ? err.message : String(err)} —— 无法判定`,
+          `${t.label}: 检查异常 ${errorMessage(err)} —— 无法判定`,
         ],
       }
     }
@@ -312,7 +313,7 @@ export async function checkDailyAlerts(): Promise<AlertCheckResult> {
 
     resolved = oldAlerts[0]?.count ?? 0
   } catch (err) {
-    errors.push(err instanceof Error ? err.message : String(err))
+    errors.push(errorMessage(err))
   }
 
   // 文件系统备份新鲜度检查(不带入 DB 异常, 独立捕获, 保证 DB 出问题时备份监控仍生效)

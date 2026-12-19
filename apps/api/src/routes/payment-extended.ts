@@ -13,6 +13,7 @@
  * 4. GET  /payments/subscription/status — 查询当前 VIP 订阅状态
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { env } from 'node:process'
 import { z } from 'zod'
@@ -274,7 +275,7 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
                   state: body.state,
                   fail_reason: body.fail_reason,
                 },
-                errorMessage: e instanceof Error ? e.message : String(e),
+                errorMessage: errorMessage(e),
               })
             } catch (recordErr) {
               request.log.error(

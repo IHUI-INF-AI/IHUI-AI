@@ -25,6 +25,7 @@
  *
  * 退出码:0 通过 / 1 不通过 / 2 参数或文件读取失败、键源不可载入(未判定)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isFlagValueToken } from './script-args.js'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -92,7 +93,7 @@ export async function loadKeySource(
     // 收尾不在这里:服务模块一起来就起了池与定时器,`dbClient.end()` 实测会把进程吊住
     // (await 永不 settle)⇒ 由 isDirectRun 那侧按姊妹 CLI 的既有做法显式退进程。
   } catch (err) {
-    return { rows: [], duplicateUids: 0, error: err instanceof Error ? err.message : String(err) }
+    return { rows: [], duplicateUids: 0, error: errorMessage(err) }
   }
   if (!rows)
     return { rows: [], duplicateUids: 0, error: '服务层未导出 resolveImportAccountUidProbe' }
@@ -276,7 +277,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     raw = JSON.parse(readFileSync(resolve(opts.file), 'utf8'))
   } catch (err) {
     process.stderr.write(
-      `❌ 读取或解析失败(未判定): ${opts.file}\n   ${err instanceof Error ? err.message : String(err)}\n`,
+      `❌ 读取或解析失败(未判定): ${opts.file}\n   ${errorMessage(err)}\n`,
     )
     return 2
   }
@@ -320,7 +321,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       )
     } catch (err) {
       process.stderr.write(
-        `❌ 写出请求体失败: ${err instanceof Error ? err.message : String(err)}\n`,
+        `❌ 写出请求体失败: ${errorMessage(err)}\n`,
       )
       return 2
     }
@@ -337,7 +338,7 @@ if (isDirectRun) {
     .then((code) => process.exit(code))
     .catch((err) => {
       process.stderr.write(
-        `❌ 未判定(器物自身异常): ${err instanceof Error ? err.message : String(err)}\n`,
+        `❌ 未判定(器物自身异常): ${errorMessage(err)}\n`,
       )
       process.exit(2)
     })

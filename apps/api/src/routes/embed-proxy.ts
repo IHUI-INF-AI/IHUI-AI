@@ -28,6 +28,7 @@
  * 挑战页无法通过 → 前端 20s 超时/错误页 postMessage 自动降级 CDP 截图流。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { Readable } from 'node:stream'
 import * as dns from 'node:dns'
 import type { ReadableStream as NodeWebReadableStream } from 'node:stream/web'
@@ -431,7 +432,7 @@ export const embedProxyRoutes: FastifyPluginAsync = async (server) => {
       try {
         upstream = await fetchFollowingRedirects(target.href, init)
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
+        const msg = errorMessage(err)
         reply.type('text/html; charset=utf-8')
         return reply.send(errorPage(`嵌入代理取回页面失败: ${msg}`))
       }
@@ -484,7 +485,7 @@ export const embedProxyRoutes: FastifyPluginAsync = async (server) => {
         }
         html = new TextDecoder('utf-8', { fatal: false }).decode(buf)
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
+        const msg = errorMessage(err)
         reply.type('text/html; charset=utf-8')
         return reply.send(errorPage(`读取页面失败: ${msg}`))
       }

@@ -23,6 +23,7 @@
  * Redis 状态（failStreak / triggered / processed）跨实例共享。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, lte, not, inArray } from 'drizzle-orm'
 import IORedis, { type Redis } from 'ioredis'
 import { db } from '../db/index.js'
@@ -310,7 +311,7 @@ async function recordFailureSafely(
     logger.error('[expiration-monitor] failure handler itself failed, isolated', {
       monitorItem,
       reason,
-      errorSummary: err instanceof Error ? err.message : String(err),
+      errorSummary: errorMessage(err),
       failStreak: localFailStreak,
       error: err,
     })
@@ -349,7 +350,7 @@ export async function startExpirationMonitor(): Promise<ExpirationMonitorResult>
     })
     failures.push({
       monitorItem: 'agent_buy',
-      reason: `AgentBuy detection error: ${err instanceof Error ? err.message : String(err)}`,
+      reason: `AgentBuy detection error: ${errorMessage(err)}`,
     })
   }
 
@@ -365,7 +366,7 @@ export async function startExpirationMonitor(): Promise<ExpirationMonitorResult>
     })
     failures.push({
       monitorItem: 'agent_settlement',
-      reason: `AgentSettlement detection error: ${err instanceof Error ? err.message : String(err)}`,
+      reason: `AgentSettlement detection error: ${errorMessage(err)}`,
     })
   }
 

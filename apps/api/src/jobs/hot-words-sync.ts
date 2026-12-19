@@ -18,6 +18,7 @@
  *   不删除既有词(避免误删管理员手置热搜词)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { eq } from 'drizzle-orm'
 import * as cheerio from 'cheerio'
@@ -103,7 +104,7 @@ async function persistWords(words: string[], write: HotWordWriter): Promise<Sour
       else if (outcome === 'updated') stats.updated++
     } catch (err) {
       stats.failed++
-      const reason = err instanceof Error ? err.message : String(err)
+      const reason = errorMessage(err)
       const summary = `${word.slice(0, 40)}: ${reason.slice(0, 160)}`
       stats.errors.push(summary)
       logger.warn(`[hot-words-sync] write failed: ${summary}`)
@@ -230,7 +231,7 @@ export async function syncHotWords(
           errors: stats.errors,
         }
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err)
+        const message = errorMessage(err)
         logger.warn(`[hot-words-sync] ${source} failed: ${message}`)
         return {
           source,

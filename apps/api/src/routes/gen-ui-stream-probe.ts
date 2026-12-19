@@ -16,6 +16,7 @@
  * 首帧前超时按「放行」处理（模型可能只是慢），避免为了降级多花一次调用。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { GenUiStreamProbe } from './gen-ui-model-plan.js'
 
 interface ProbeOptions {
@@ -217,7 +218,7 @@ export async function probeGenUiStream(
     }
     return {
       ok: false,
-      error: error instanceof Error ? error.message : String(error),
+      error: errorMessage(error),
     }
   } finally {
     if (timer) clearTimeout(timer)

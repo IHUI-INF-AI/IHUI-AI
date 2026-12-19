@@ -13,6 +13,7 @@
  *   2. gh 不可用(ENOENT)→ 降级 REST API(需 GITHUB_TOKEN env,自动从 git remote 推断 owner/repo)
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawnSync } from 'node:child_process';
 import type { Tool, ToolResult } from './index.js';
 import { assertSafeFetchUrl, formatSsrfRejection } from '@ihui/shared/utils/ssrf-guard';
@@ -130,7 +131,7 @@ async function githubApi(
     return {
       success: false,
       output: '',
-      error: `GitHub API 请求失败: ${err instanceof Error ? err.message : String(err)}`,
+      error: `GitHub API 请求失败: ${errorMessage(err)}`,
     };
   }
 }

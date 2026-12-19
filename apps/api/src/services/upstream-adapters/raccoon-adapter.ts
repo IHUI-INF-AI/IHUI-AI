@@ -25,6 +25,7 @@
  *      适配器仍保留 refresh 腿,只作到期前校验/告警;同票未延长会显式拒绝,不把回显当续期。
  *   详见 docs/raccoon-relay-api.md §2 与 §2.1。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import type {
@@ -368,7 +369,7 @@ async function checkHealth(
     return {
       ok: false,
       indeterminate: true,
-      error: `健康检查异常: ${e instanceof Error ? e.message : String(e)}`,
+      error: `健康检查异常: ${errorMessage(e)}`,
     }
   }
 }
@@ -416,7 +417,7 @@ async function getQuota(
       },
     }
   } catch (e) {
-    return { ok: false, error: `余额点查失败: ${e instanceof Error ? e.message : String(e)}` }
+    return { ok: false, error: `余额点查失败: ${errorMessage(e)}` }
   }
 }
 
@@ -642,7 +643,7 @@ async function listModelsDetailed(
     if (!models) return { ok: false, error: 'HTTP 200 但清单形状未实证 ⇒ 未判定' }
     return { ok: true, scope: 'upstream-account', models }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 

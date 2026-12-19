@@ -19,6 +19,7 @@
  *   而不是只拿到一个 4001 关闭码。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { IncomingHttpHeaders, Server } from 'node:http';
 import { WebSocketServer as WsServerNamed } from 'ws';
 import type { AgentCore, AgentEvent } from './agent-core.js';
@@ -274,7 +275,7 @@ export async function attachWsBridge(core: AgentCore, opts: WsBridgeOptions): Pr
       }
     } catch (err) {
       if (ws.readyState === 1) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = errorMessage(err);
         const errorCode = classifyAuthError(err);
         trySend(
           ws,

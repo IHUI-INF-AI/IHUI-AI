@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { errorMessage as sharedErrorMessage } from '@ihui/shared/utils/error-messages'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 /**
@@ -317,10 +318,10 @@ export async function collectDriftPatrolOverview(): Promise<DriftPatrolSummary> 
         blocking: false,
         issueCount: 1,
         errors: [],
-        warnings: [`spec JSON 解析失败：${error instanceof Error ? error.message : String(error)}`],
+        warnings: [`spec JSON 解析失败：${sharedErrorMessage(error)}`],
         specColumns: 0,
         tableColumns: 0,
-        message: `spec JSON 解析失败：${error instanceof Error ? error.message : String(error)}`,
+        message: `spec JSON 解析失败：${sharedErrorMessage(error)}`,
       })
       continue
     }
@@ -341,7 +342,7 @@ export async function collectDriftPatrolOverview(): Promise<DriftPatrolSummary> 
       const report = checkSpecDrift(parsed as unknown as DriftSpecLike, payload)
       items.push(reportToItem(specId, report))
     } catch (error) {
-      const message = `读取来源表 ${table} 失败：${error instanceof Error ? error.message : String(error)}`
+      const message = `读取来源表 ${table} 失败：${sharedErrorMessage(error)}`
       items.push({
         specId,
         table,
@@ -391,7 +392,7 @@ function summarize(
 }
 
 function errorMessage(error: unknown): string {
-  return (error instanceof Error ? error.message : String(error)).slice(0, 500)
+  return (sharedErrorMessage(error)).slice(0, 500)
 }
 
 async function sendDriftWebhook(state: DriftPatrolState): Promise<void> {
@@ -425,7 +426,7 @@ async function sendDriftWebhook(state: DriftPatrolState): Promise<void> {
     }
   } catch (error) {
     logger.warn('[gen-ui-drift-patrol] 告警 webhook 发送失败', {
-      err: error instanceof Error ? error.message : String(error),
+      err: sharedErrorMessage(error),
     })
   }
 }
@@ -474,7 +475,7 @@ export async function runDriftPatrolOnce(
     await persistDriftPatrolState(state)
   } catch (error) {
     logger.warn('[gen-ui-drift-patrol] 巡检结果落库失败', {
-      err: error instanceof Error ? error.message : String(error),
+      err: sharedErrorMessage(error),
     })
   }
 
@@ -518,7 +519,7 @@ export function startDriftPatrol(): DriftPatrolHandle {
       await runDriftPatrolOnce('scheduler')
     } catch (error) {
       logger.warn('[gen-ui-drift-patrol] 定时巡检异常', {
-        err: error instanceof Error ? error.message : String(error),
+        err: sharedErrorMessage(error),
       })
     } finally {
       inFlight = false

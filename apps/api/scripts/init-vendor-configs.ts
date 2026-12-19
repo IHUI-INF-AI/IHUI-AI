@@ -18,6 +18,7 @@
  * - 数据库 schema 迁移后回填默认数据
  * - DB 异常后的恢复
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { db } from '../src/db/index.js'
 import { aiVendorConfigs } from '@ihui/database'
 import { FALLBACK_VENDORS } from '../src/services/ai-vendor-config-service.js'
@@ -54,7 +55,7 @@ async function main() {
       }
     } catch (err) {
       failed++
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = errorMessage(err)
       console.error(`  ✗ 失败: ${vendor.vendorCode} - ${msg}`)
     }
   }

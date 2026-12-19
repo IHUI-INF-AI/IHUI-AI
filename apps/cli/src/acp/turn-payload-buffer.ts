@@ -25,6 +25,7 @@
  * 客户端拿到 `hasMore=false` 时明确知道"已经追平当前流",不会把空页当成结束。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 import * as fs from 'node:fs';
@@ -359,7 +360,7 @@ export class TurnPayloadBuffer {
       this.persistedFrames = this.frames.length
       this.persistError = undefined
     } catch (error) {
-      this.persistError = error instanceof Error ? error.message : String(error)
+      this.persistError = errorMessage(error)
     }
   }
 

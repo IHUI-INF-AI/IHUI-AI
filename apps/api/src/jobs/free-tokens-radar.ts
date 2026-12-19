@@ -20,6 +20,7 @@
  * 调度：每小时第 5 分钟跑一轮；ENABLE_FREE_TOKEN_RADAR=false 可禁。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { and, asc, eq, or, sql } from 'drizzle-orm'
 
@@ -366,7 +367,7 @@ export async function judgeCandidate(
   } catch (err) {
     return {
       verdict: 'error',
-      reason: err instanceof Error ? err.message : String(err),
+      reason: errorMessage(err),
       offers: [],
     }
   }
@@ -494,7 +495,7 @@ export async function syncFreeTokenRadar(
           lastFetchedAt: new Date(),
           lastStatus: 'fail',
           failCount,
-          lastError: (err instanceof Error ? err.message : String(err)).slice(0, 500),
+          lastError: (errorMessage(err)).slice(0, 500),
           ...(shouldDisable ? { enabled: false } : {}),
           updatedAt: new Date(),
         })
@@ -569,7 +570,7 @@ export async function syncFreeTokenRadar(
       result.promoted = promoted.published
     } catch (err) {
       logger.warn('free-token: 上架触发失败', {
-        err: err instanceof Error ? err.message : String(err),
+        err: errorMessage(err),
       })
     }
   }

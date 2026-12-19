@@ -33,6 +33,7 @@
  *     (Record 双向穷尽,类型里加一层而不跟本表 ⇒ 编译失败);别处不得再抄第二份层名表。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import type {
@@ -221,7 +222,7 @@ function safeReadFile(p: string): { content?: string; error?: string } {
     const content = fs.readFileSync(p, 'utf-8')
     return { content }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     return { error: `failed to read ${p}: ${msg}` }
   }
 }

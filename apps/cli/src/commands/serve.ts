@@ -22,6 +22,7 @@
  *     `--check-credential` 只做预检并据结果给退出码(0 正常 / 1 错误,沿用既有语义)。
  *   - 卫生:token / secret 明文**永不**进入任何输出行,统一 `maskSecret` 前 6 后 2。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 import { AgentCore, startAgentServer, attachWsBridge } from '../server/index.js';
@@ -305,7 +306,7 @@ export function registerServeCommand(program: Command): void {
         process.on('SIGINT', () => void shutdown('SIGINT'));
         process.on('SIGTERM', () => void shutdown('SIGTERM'));
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = errorMessage(err);
         console.error(chalk.red(`✗ 启动失败(端口 ${port} 可能被占用): ${msg}`));
         emit({ type: 'error', errorCode: 'SERVER_START_FAILED', message: msg, exitCode: 1 });
         process.exit(1);

@@ -36,6 +36,7 @@
  *                                          + **ownerPid/ownerId(G-731 写者证据)**
  *                                          + **authorityPath/authorityKey(G-730 权威面)**
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
@@ -575,7 +576,7 @@ export function prepareStagingDirectory(target: string): string {
     activeSwapScratch.delete(staging);
     throw new DirectorySwapError(
       target,
-      `无法建立暂存目录(目标目录未被改动):${staging} :: ${e instanceof Error ? e.message : String(e)}`,
+      `无法建立暂存目录(目标目录未被改动):${staging} :: ${errorMessage(e)}`,
       null,
     );
   }
@@ -831,7 +832,7 @@ async function classifySwapOwner(
       ? { evidence: 'live', why: `ownerPid=${marker.ownerPid} 仍在世 ⇒ 写者可能正在提交(G-731)` }
       : { evidence: 'dead', why: `ownerPid=${marker.ownerPid} 上已无进程 ⇒ 写者已退出` };
   } catch (e) {
-    return { evidence: 'unverifiable', why: `判活问不到:${e instanceof Error ? e.message : String(e)}` };
+    return { evidence: 'unverifiable', why: `判活问不到:${errorMessage(e)}` };
   }
 }
 
@@ -916,7 +917,7 @@ export function takeOwnershipOfTarget(
     activeSwapScratch.delete(superseded);
     throw new DirectorySwapError(
       target,
-      `取得目标槽位失败(旧副本仍在位,未删除任何内容):${target} :: ${e instanceof Error ? e.message : String(e)}`,
+      `取得目标槽位失败(旧副本仍在位,未删除任何内容):${target} :: ${errorMessage(e)}`,
       null,
     );
   }
@@ -932,7 +933,7 @@ export function takeOwnershipOfTarget(
     throw new DirectorySwapError(
       target,
       `写入事务标记失败,未落盘新副本(旧副本${preserved ? `保留在 ${preserved} —— 未删除任何内容` : '已放回原位'}):` +
-        `${e instanceof Error ? e.message : String(e)}`,
+        `${errorMessage(e)}`,
       preserved,
     );
   }
@@ -962,7 +963,7 @@ export function landStagedSwap(swap: StagedSwap): void {
     throw new DirectorySwapError(
       swap.target,
       `权威状态落盘失败(旧副本${preserved ? `已保留在 ${preserved} —— 未删除任何内容,请人工处置后重试` : '已放回原位'}):` +
-        `${swap.staging} → ${swap.target} :: ${e instanceof Error ? e.message : String(e)}`,
+        `${swap.staging} → ${swap.target} :: ${errorMessage(e)}`,
       preserved,
     );
   }
@@ -1062,7 +1063,7 @@ export function finalizeStagedSwap(swap: StagedSwap, stat?: (path: string) => fs
   } catch (e) {
     return {
       deleted: false,
-      reason: `旧副本已可删除但删不动(占用),现场保留:${swap.superseded} :: ${e instanceof Error ? e.message : String(e)}`,
+      reason: `旧副本已可删除但删不动(占用),现场保留:${swap.superseded} :: ${errorMessage(e)}`,
     };
   }
   activeSwapScratch.delete(swap.superseded);
@@ -1214,7 +1215,7 @@ async function restoreArchiveToTarget(archive: string, target: string): Promise<
     return {
       archive,
       action: 'left-as-is',
-      reason: `回位失败,现场保留(未删除任何内容):${archive} → ${target} :: ${e instanceof Error ? e.message : String(e)}`,
+      reason: `回位失败,现场保留(未删除任何内容):${archive} → ${target} :: ${errorMessage(e)}`,
     };
   }
   activeSwapScratch.delete(archive);
@@ -1244,7 +1245,7 @@ async function deleteCommittedArchive(archive: string): Promise<SwapRecoveryEntr
     return {
       archive,
       action: 'left-as-is',
-      reason: `归档已可删除但删不动(占用),现场保留:${archive} :: ${e instanceof Error ? e.message : String(e)}`,
+      reason: `归档已可删除但删不动(占用),现场保留:${archive} :: ${errorMessage(e)}`,
     };
   }
   activeSwapScratch.delete(archive);
@@ -1494,7 +1495,7 @@ export async function getOrCloneGitCache(
     }
     // 只清 staging —— 目标目录到此为止一步没动过(旧实现的缺陷恰恰是"先删目标再改名")
     discardStagingDirectory(staging);
-    const reason = e instanceof Error ? e.message : String(e);
+    const reason = errorMessage(e);
     if (hadCache && isUsableDirectoryCopy(localPath)) {
       // 离线降级:必须"校验过仍在位且可用"才敢复用,并把过期说明带出去(不静默)
       const ageMs = Date.now() - fs.statSync(localPath).mtimeMs;

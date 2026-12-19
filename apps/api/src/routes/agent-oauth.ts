@@ -22,6 +22,7 @@
  * 注册前缀: /api/agent/oauth
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { randomBytes } from 'node:crypto'
@@ -317,7 +318,7 @@ export const agentOauthRoutes: FastifyPluginAsync = async (server) => {
       // 配置缺失 ⇒ 400 档(成因判据走错误归因唯一出口 G-816012;未命中落 unknown,仍走 500 兜底)
       const attribution = attributeError(e)
       if (attribution.errorSource === 'config' && attribution.failureReason === 'not-configured') {
-        return reply.status(400).send(error(400, e instanceof Error ? e.message : String(e)))
+        return reply.status(400).send(error(400, errorMessage(e)))
       }
       request.log.error(e)
       return reply.status(500).send(error(500, '获取访问凭证失败,请稍后重试'))

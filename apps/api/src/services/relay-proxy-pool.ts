@@ -16,6 +16,7 @@
  * - listProxies / createProxy / updateProxy / deleteProxy / getProxyById:管理面 CRUD。
  * 全部永不抛:取代理失败返回 null(直连),上报失败静默 warn,CRUD 返回可判别结果。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { toRows } from '../utils/sql-rows.js'
 import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm'
 import { aiRelayProxyPool, type AiRelayProxyPool } from '@ihui/database'
@@ -61,7 +62,7 @@ export function resolveAccountProxyUrl(stored: string | null | undefined): strin
     return plain || null
   } catch (e) {
     logger.warn('[relay-proxy-pool] 账号级 proxyUrl 解密失败,按直连处理', {
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
     return null
   }
@@ -152,7 +153,7 @@ export async function pickProxyForAccount(account: {
   } catch (e) {
     logger.warn('[relay-proxy-pool] 代理轮换取用失败(降级为直连)', {
       accountId: account.id,
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
     return null
   }
@@ -179,7 +180,7 @@ export async function reportProxyFailure(proxyUrl: string): Promise<void> {
   } catch (e) {
     logger.warn('[relay-proxy-pool] 代理失败计数上报失败(已吞)', {
       proxyUrl: maskProxyUrlForLog(proxyUrl),
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
   }
 }
@@ -204,7 +205,7 @@ export async function reportProxySuccess(proxyUrl: string): Promise<void> {
   } catch (e) {
     logger.warn('[relay-proxy-pool] 代理成功计数上报失败(已吞)', {
       proxyUrl: maskProxyUrlForLog(proxyUrl),
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
   }
 }
@@ -233,7 +234,7 @@ export async function recoverExhaustedProxies(now: Date = new Date()): Promise<n
     return rows.length
   } catch (e) {
     logger.warn('[relay-proxy-pool] 冷代理自愈失败(已吞)', {
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
     return 0
   }
@@ -257,7 +258,7 @@ export async function markProxyChecked(proxyUrl: string, alive: boolean): Promis
   } catch (e) {
     logger.warn('[relay-proxy-pool] 代理活性标记失败(已吞)', {
       proxyUrl: maskProxyUrlForLog(proxyUrl),
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     })
   }
 }
@@ -270,7 +271,7 @@ export async function markProxyChecked(proxyUrl: string, alive: boolean): Promis
 function logProxyError(action: string, e: unknown, extra?: Record<string, unknown>): void {
   logger.warn(`[relay-proxy-pool] ${action}失败(已吞)`, {
     ...extra,
-    error: e instanceof Error ? e.message : String(e),
+    error: errorMessage(e),
   })
 }
 

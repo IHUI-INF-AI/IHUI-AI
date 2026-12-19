@@ -33,6 +33,7 @@
  *   amountCents(用户充值金额,分) → USDT amount = amountCents / 100 / rate
  *   amountPaid(实收 USDT) → tokens credited = round(amountPaid × rate × 100)
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep as defaultSleep } from '@ihui/shared/utils/async'
 import { eq, and, not, sql, desc, inArray, type SQL } from 'drizzle-orm'
 import { randomInt } from 'node:crypto'
@@ -943,7 +944,7 @@ async function fetchErc20LatestBlock(): Promise<number> {
 }
 
 function errReason(err: unknown): string {
-  return err instanceof Error ? err.message : String(err)
+  return errorMessage(err)
 }
 
 /** F-508:链上 RPC 超时/中止错误(AbortSignal.timeout 抛出的 DOMException) */

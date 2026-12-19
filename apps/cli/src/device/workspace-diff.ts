@@ -18,6 +18,7 @@
  * 非 git 工作区:能看(改动靠 git 无从谈起 —— 本模块直接返回 null),
  * 执行端如实报"抓不到 diff",不伪造。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { isAbsolute, join, normalize, sep } from 'node:path'
@@ -386,7 +387,7 @@ export function revertWorkspaceChanges(
     } catch (e) {
       outcome.skipped.push({
         path: file.path,
-        reason: e instanceof Error ? e.message : String(e),
+        reason: errorMessage(e),
       })
     }
   }

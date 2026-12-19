@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asRecord } from '@ihui/shared/utils/record-guard'
 import { asNonEmptyString } from '@ihui/shared/utils/trim-string'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
@@ -1808,7 +1809,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                   frame as unknown as Record<string, unknown>,
                 ).catch((e: unknown) => {
                   request.log.warn(
-                    { err: e instanceof Error ? e.message : String(e), replayKey },
+                    { err: errorMessage(e), replayKey },
                     '[ElementPack] 暂存追加失败(不阻塞透传)',
                   )
                 })
@@ -2072,7 +2073,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           workspacePath,
         ).catch((e: unknown) => {
           request.log.warn(
-            { err: e instanceof Error ? e.message : String(e) },
+            { err: errorMessage(e) },
             '[permission-stamp] 会话工作区绑定失败(不阻塞对话)',
           )
         })
@@ -2141,7 +2142,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             }
           } catch (e: unknown) {
             request.log.warn(
-              { err: e instanceof Error ? e.message : String(e) },
+              { err: errorMessage(e) },
               '[chat-attachment] 会话历史附件读取失败(不阻塞本轮)',
             )
           }

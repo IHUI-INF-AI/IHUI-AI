@@ -15,6 +15,7 @@
  * 写常规文件(0644),见该文件顶部说明。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { SkillPackageError, type SkillPackageCheck } from './errors.js'
@@ -257,7 +258,7 @@ export function verifySkillPackageBuffer(
       checks,
       new SkillPackageError('SKILL_PKG_MANIFEST_INVALID', `${MANIFEST_FILE} 不是合法 JSON`, {
         file: MANIFEST_FILE,
-        cause: err instanceof Error ? err.message : String(err),
+        cause: errorMessage(err),
       }),
       3,
       'manifest-parse',
@@ -315,7 +316,7 @@ export function verifySkillPackage(
       [],
       new SkillPackageError('SKILL_PKG_ARCHIVE_INVALID', `无法读取包文件:${packagePath}`, {
         path: packagePath,
-        cause: err instanceof Error ? err.message : String(err),
+        cause: errorMessage(err),
       }),
       1,
       'archive-read',

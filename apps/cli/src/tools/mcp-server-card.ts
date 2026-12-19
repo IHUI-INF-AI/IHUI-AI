@@ -13,6 +13,7 @@
  *   - 失败策略由 runtime 决定（`requireServerCard` 才硬失败，缺省只告警），这里只给结构化结论。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { assertSafeFetchUrl, formatSsrfRejection, type SelfHostedTrust } from '@ihui/shared/utils/ssrf-guard';
 import { isRecord } from '../util/json.js';
 
@@ -286,7 +287,7 @@ export async function fetchMcpServerCard(
   } catch (err) {
     return {
       ok: false,
-      errors: [err instanceof Error ? err.message : String(err)],
+      errors: [errorMessage(err)],
       url,
     };
   } finally {
@@ -429,7 +430,7 @@ export async function fetchMcpAiCatalog(
     }
     return { ...parseMcpAiCatalog(parsed), url };
   } catch (err) {
-    return { ok: false, errors: [err instanceof Error ? err.message : String(err)], url };
+    return { ok: false, errors: [errorMessage(err)], url };
   } finally {
     clearTimeout(timer);
   }

@@ -14,6 +14,7 @@
  * 跑法:node <tsx> apps/api/scripts/pool-mini-gateway.ts(工作目录 apps/api)。
  * 非流式优先:先证明链路通;流式按 SSE 原样透传上游 body。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import 'dotenv/config'
 import http from 'node:http'
 import { forwardToAccountPool } from '../src/services/relay-account-forwarder.js'
@@ -164,7 +165,7 @@ const server = http.createServer(async (req, res) => {
         // ai-service 的降级链接管；绝不能向上抛，否则整个网关陪葬。
         console.warn(
           '[pool-mini-gateway] 上游流式中断:',
-          streamErr instanceof Error ? streamErr.message : String(streamErr),
+          errorMessage(streamErr),
         )
       }
       try {
@@ -178,7 +179,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(text)
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = errorMessage(err)
     if (res.headersSent) {
       // 头已发出：只能收尾，不能再追加 JSON 错误体
       console.error('[pool-mini-gateway] 流式已开始后异常:', message)

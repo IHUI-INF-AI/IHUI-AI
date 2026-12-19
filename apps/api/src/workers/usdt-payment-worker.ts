@@ -10,6 +10,7 @@
  *
  * 与 relay-health-check-worker 同模式：server.redisForQueue 连接 + onClose 优雅关闭。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyInstance } from 'fastify'
 import { Queue, Worker } from 'bullmq'
 import {
@@ -70,7 +71,7 @@ export async function runUsdtPaymentPollJob(
         confirmed: result?.confirmed ?? 0,
         failed: result?.failed ?? 0,
         failures: result?.errors ?? [],
-        err: err instanceof Error ? err.message : String(err),
+        err: errorMessage(err),
       },
       'usdt-payment poll failed',
     )

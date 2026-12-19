@@ -18,6 +18,7 @@
  *   · 方向(进/销)由调用方给:报文里没有可靠的进销标记,不从票面猜。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { AppError } from '../../errors/AppError.js'
 import { fromCents, toCents } from './money.js'
 
@@ -296,7 +297,7 @@ export function parseEInvoiceXmlBatch(
     } catch (err) {
       skipped.push({
         name,
-        reason: err instanceof AppError ? err.message : err instanceof Error ? err.message : String(err),
+        reason: err instanceof AppError ? err.message : errorMessage(err),
       })
     }
   }

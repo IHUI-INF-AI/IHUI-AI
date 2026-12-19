@@ -16,6 +16,7 @@
  *   - 单例会话:进程内复用一条 ws 连接;browser_close 时关闭会话并终止自拉起的浏览器
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as http from 'node:http';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -754,7 +755,7 @@ function fail(error: unknown, errorType = 'unknown'): { success: false; output: 
   return {
     success: false,
     output: '',
-    error: error instanceof Error ? error.message : String(error),
+    error: errorMessage(error),
     errorType,
   };
 }

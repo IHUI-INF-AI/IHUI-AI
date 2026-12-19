@@ -30,6 +30,7 @@
  *     —— 这条边界在 `cache.ts:301-303` 已写在案。所以"门不在手边"是本档**结构上的合法态**,
  *     它的唯一出口是 `unjudged('integrity-gate-unavailable')`,而不是"自己再算一遍"(§0.6)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -147,7 +148,7 @@ export async function loadIntegrityGate(
     return {
       ok: false,
       reason: 'integrity-gate-unusable',
-      detail: e instanceof Error ? e.message : String(e),
+      detail: errorMessage(e),
     };
   }
   if (!file) {
@@ -167,7 +168,7 @@ export async function loadIntegrityGate(
       outcome = { ok: true, gate: { judgeRecord: mod.judgeRecord }, file };
     }
   } catch (e) {
-    outcome = { ok: false, reason: 'integrity-gate-unusable', detail: `${file} 载入失败:${e instanceof Error ? e.message : String(e)}` };
+    outcome = { ok: false, reason: 'integrity-gate-unusable', detail: `${file} 载入失败:${errorMessage(e)}` };
   }
   gateCache = { key: file, outcome };
   return gateCache.outcome;
@@ -208,7 +209,7 @@ async function judgeDirectoryAgainstLedger(
     const judgement = loaded.gate.judgeRecord(record, path.dirname(dirAbs));
     return { ok: true, judgement: { ...judgement, name } };
   } catch (e) {
-    return { ok: false, reason: 'integrity-gate-error', detail: e instanceof Error ? e.message : String(e) };
+    return { ok: false, reason: 'integrity-gate-error', detail: errorMessage(e) };
   }
 }
 
@@ -248,7 +249,7 @@ export function lsRemoteSha(url: string, ref: string, opts: GitSpawnOptions = {}
   try {
     return parseLsRemoteOutput(execGitCapped(['ls-remote', '--refs', '--', url, ref], opts), ref);
   } catch (e) {
-    return { ok: false, reason: 'remote-unreachable', detail: e instanceof Error ? e.message : String(e) };
+    return { ok: false, reason: 'remote-unreachable', detail: errorMessage(e) };
   }
 }
 
@@ -395,12 +396,12 @@ export const gitCandidateStager: CandidateStager = async ({ url, candidateSha, p
     try {
       execGitCapped(['clone', '--', url, repoDir], { timeoutMs: GIT_NETWORK_TIMEOUT_MS });
     } catch (e) {
-      return { ok: false, reason: 'candidate-staging-failed', detail: e instanceof Error ? e.message : String(e) };
+      return { ok: false, reason: 'candidate-staging-failed', detail: errorMessage(e) };
     }
     try {
       execGitCapped(['-c', 'advice.detachedHead=false', '-C', repoDir, 'checkout', '--detach', candidateSha]);
     } catch (e) {
-      return { ok: false, reason: 'candidate-checkout-failed', detail: e instanceof Error ? e.message : String(e) };
+      return { ok: false, reason: 'candidate-checkout-failed', detail: errorMessage(e) };
     }
     const stagedDir = pluginSubdir ? path.join(repoDir, pluginSubdir) : repoDir;
     const presence = classifyStagedSubtree(stagedDir);
@@ -446,7 +447,7 @@ function gitIn(repoDir: string, args: readonly string[]): GitRun {
   } catch (e) {
     // 只读结构码(status),不读错误文案(本仓纪律:流程判断不靠文案,守门 67/135 同族)
     const verdict = classifyGitFailure(e);
-    return { ok: false, detail: e instanceof Error ? e.message : String(e), status: verdict.status };
+    return { ok: false, detail: errorMessage(e), status: verdict.status };
   }
 }
 

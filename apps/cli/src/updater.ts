@@ -19,6 +19,7 @@
  *   - IHUI_NO_UPDATE_CHECK=1 / --no-update-check:禁用检查
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOrUnknown as cacheReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -209,7 +210,7 @@ function mergeWriteCache(cacheFile: string, patch: Record<string, unknown>): voi
     base = readRawCache(cacheFile) ?? {};
   } catch (error) {
     if (!(error instanceof CacheCorruptError)) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       process.stderr.write(`warning: ${message}\n`);
       return;
     }
@@ -226,7 +227,7 @@ function mergeWriteCache(cacheFile: string, patch: Record<string, unknown>): voi
   } catch (error) {
     // 写入失败不影响启动,也不影响本次结论;但必须留痕 —— 吞掉写失败会让缓存状态无从追问(DBG-48)。
     const code = error instanceof SymlinkTargetError ? error.code : (error as { code?: unknown })?.code;
-    const reason = typeof code === 'string' ? code : error instanceof Error ? error.message : String(error);
+    const reason = typeof code === 'string' ? code : errorMessage(error);
     console.warn(`[updater] 更新缓存写失败,已跳过(${cacheFile}): ${reason}`);
   }
 }
@@ -268,7 +269,7 @@ async function fetchRegistryInfo(
     const data = (await res.json()) as RegistryPackageMeta;
     return { latestVersion: data['dist-tags']?.latest };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
+    return { error: errorMessage(e) };
   } finally {
     clearTimeout(timer);
   }
@@ -618,7 +619,7 @@ export async function enforceServerMinimumVersion(deps: GateDeps = {}): Promise<
       currentVersion,
       requiredVersion: null,
       source: 'unreachable',
-      reason: `could not reach the server (${e instanceof Error ? e.message : String(e)}), failing open`,
+      reason: `could not reach the server (${errorMessage(e)}), failing open`,
     };
   }
   writeGateCache(cacheFile, result, now);
@@ -831,7 +832,7 @@ export function createUpdateCheckMachine(deps: UpdateCheckMachineDeps): UpdateCh
       const gen = generation; // 代数必须在发起时定格 —— 结算时重读就放进了迟到结果
       void deps.fetchLatest().then(
         (facts) => settle(gen, facts),
-        (e: unknown) => settle(gen, { error: e instanceof Error ? e.message : String(e) }),
+        (e: unknown) => settle(gen, { error: errorMessage(e) }),
       );
       return true;
     },

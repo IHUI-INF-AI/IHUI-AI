@@ -16,6 +16,7 @@
  * - 数据库口令经 PGPASSWORD 环境变量传子进程,不进 shell 字符串
  * - S3 远端上传留扩展点(backupDir 本地版完整可用,S3 凭据由运营配置后接入)
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -181,7 +182,7 @@ export async function runBackupNow(
     return (done as Awaited<ReturnType<typeof listBackupJobs>>[number]) ?? null
   } catch (e) {
     const durationMs = Date.now() - startedAt
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     await db
       .update(backupJobs)
       .set({ status: 'failed', error: msg.slice(0, 500), durationMs, updatedAt: new Date() })

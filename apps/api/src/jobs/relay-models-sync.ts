@@ -31,6 +31,7 @@
  *   RELAY_MODEL_SYNC_PROVIDERS 覆盖平台列表(逗号分隔)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 
 import { db, dbRead } from '../db/index.js'
@@ -384,7 +385,7 @@ async function persistModels(
       else if (outcome === 'exists') stats.exists++
     } catch (err) {
       stats.failed++
-      const reason = err instanceof Error ? err.message : String(err)
+      const reason = errorMessage(err)
       stats.errors.push(`${modelId.slice(0, 60)}: ${reason.slice(0, 160)}`)
       logger.warn(`[relay-models-sync] write failed: ${modelId}: ${reason}`)
     }
@@ -494,7 +495,7 @@ export async function syncRelayProviderModels(options: {
       logger.warn(`[relay-models-sync] ${providerCode}: ${fetchErr}`)
     }
   } catch (err) {
-    fetchErr = err instanceof Error ? err.message : String(err)
+    fetchErr = errorMessage(err)
     logger.warn(`[relay-models-sync] ${providerCode} fetch failed: ${fetchErr}`)
   }
   if (!fetchOk) return { ...empty(null), errors: [fetchErr ?? 'fetch failed'] }
@@ -651,7 +652,7 @@ export async function runRelayModelsSyncLoop(
     } catch (err) {
       result.providersSkipped += 1
       result.failed += 1
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = errorMessage(err)
       logger.error(`[relay-models-sync] ${providerCode} loop iteration failed: ${msg}`)
       result.perProvider.push({
         providerCode,

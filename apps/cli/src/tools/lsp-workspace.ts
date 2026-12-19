@@ -14,6 +14,7 @@
  *   - lsp_rename_symbol:符号重命名(预览 + 可选自动应用 edits)
  *   - lsp_code_actions:快速修复/重构建议
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { TextEdit, WorkspaceEdit, CodeAction, SymbolInformation } from 'vscode-languageserver-protocol';
@@ -77,7 +78,7 @@ function applyWorkspaceEdit(
         applied++;
       } catch (err) {
         skipped++;
-        errors.push(`${toRelPath(uri, workspacePath)}: ${err instanceof Error ? err.message : String(err)}`);
+        errors.push(`${toRelPath(uri, workspacePath)}: ${errorMessage(err)}`);
       }
     }
   }
@@ -95,7 +96,7 @@ function applyWorkspaceEdit(
           applied++;
         } catch (err) {
           skipped++;
-          errors.push(`${toRelPath(uri, workspacePath)}: ${err instanceof Error ? err.message : String(err)}`);
+          errors.push(`${toRelPath(uri, workspacePath)}: ${errorMessage(err)}`);
         }
       }
     }
@@ -220,7 +221,7 @@ export const lsp_workspace_symbol: Tool = {
       symbols = await client.workspaceSymbol(query);
     } catch (err) {
       // LSP server 不支持 workspace/symbol 时优雅降级
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       return {
         success: true,
         output: `LSP workspace/symbol 不可用(${msg})。该 LSP server 可能不支持全局符号搜索。`,
@@ -320,7 +321,7 @@ export const lsp_rename_symbol: Tool = {
     try {
       edit = await client.renameSymbol(fileCheck.filePath, line, character, newName);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       return {
         success: true,
         output: `LSP textDocument/rename 不可用(${msg})。该位置可能不支持 rename 或 LSP server 不支持此功能。`,
@@ -418,7 +419,7 @@ export const lsp_code_actions: Tool = {
     try {
       actions = await client.codeActions(fileCheck.filePath, line, character, kind);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       return {
         success: true,
         output: `LSP textDocument/codeAction 不可用(${msg})。该 LSP server 可能不支持 code action。`,

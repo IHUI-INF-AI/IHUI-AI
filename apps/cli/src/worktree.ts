@@ -15,6 +15,7 @@
  *   - 集成由主会话统一处理,本模块不修改 subagents/worktree.ts
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import * as os from 'node:os'
@@ -284,7 +285,7 @@ function saveCachedCowKind(kind: CowKind, cachePath: string): void {
   } catch (error) {
     // 持久化失败不抛异常,但必须留痕 —— 吞掉写失败会让 CoW 结论无从追问(DBG-49)。
     const code = error instanceof SymlinkTargetError ? error.code : (error as { code?: unknown })?.code
-    const reason = typeof code === 'string' ? code : error instanceof Error ? error.message : String(error)
+    const reason = typeof code === 'string' ? code : errorMessage(error)
     console.warn(`[worktree] CoW 缓存写失败,已跳过(${cachePath}): ${reason}`)
   }
 }

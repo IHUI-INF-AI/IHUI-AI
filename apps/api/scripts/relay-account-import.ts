@@ -30,6 +30,7 @@
  * 安全:任何输出都不包含令牌明文;cookies/token 只在内存与加密落库之间流动。
  * 退出码:0 成功 / 1 校验不通过或全部失败 / 2 参数/读取/环境未判定。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { toRows } from '../src/utils/sql-rows.js'
 import { config } from 'dotenv'
 import { resolve as resolvePath, dirname } from 'node:path'
@@ -347,7 +348,7 @@ async function main(argv: string[]): Promise<number> {
         text = readFileSync(resolvePath(file), 'utf8')
       } catch (e) {
         process.stderr.write(
-          `❌ 读取输入失败(未判定): ${file}: ${e instanceof Error ? e.message : String(e)}\n`,
+          `❌ 读取输入失败(未判定): ${file}: ${errorMessage(e)}\n`,
         )
         worst = Math.max(worst, 2)
         continue
@@ -367,7 +368,7 @@ async function main(argv: string[]): Promise<number> {
     }
     rawText = opts.stdin ? readStdin() : readFileSync(resolvePath(firstFile as string), 'utf8')
   } catch (e) {
-    process.stderr.write(`❌ 读取输入失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(`❌ 读取输入失败(未判定): ${errorMessage(e)}\n`)
     return 2
   }
   return importOne(opts, rawText)
@@ -552,7 +553,7 @@ async function importOne(opts: CliOptions, rawText: string): Promise<number> {
     raw = JSON.parse(rawText)
   } catch (e) {
     process.stderr.write(
-      `❌ JSON 解析失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`,
+      `❌ JSON 解析失败(未判定): ${errorMessage(e)}\n`,
     )
     return 2
   }
@@ -787,7 +788,7 @@ if (isDirectRun) {
   main(process.argv.slice(2))
     .then(finish)
     .catch(async (e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       await finish(2)
     })
 }

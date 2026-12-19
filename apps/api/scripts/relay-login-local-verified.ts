@@ -26,6 +26,7 @@
  * 凭证纪律:任何输出不含 token/refreshToken 明文(快照面零正文;loginAccountLocal 返回面零凭据)。
  * 退出码:0 continuity-ok 或 no-continuity-face / 1 continuity-broken(切号真丢了会话)/ 2 未判定。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { eq } from 'drizzle-orm'
@@ -294,7 +295,7 @@ export async function runVerifiedSwitch(opts: {
         notes.push(`豆包票有效性未判定[${ticketVerification.reason}]:继续写回,成败以写回自检为准`)
       }
     } catch (e) {
-      const reason = e instanceof Error ? e.message : String(e)
+      const reason = errorMessage(e)
       notes.push(`豆包票有效性核验异常:${reason};继续写回,成败以写回自检为准`)
       ticketVerification = { verdict: 'undetermined', reason, mobile: null }
     }
@@ -350,7 +351,7 @@ export async function runVerifiedSwitch(opts: {
       doubaoExport = {
         ok: false,
         code: 'export-threw',
-        note: `豆包对话导出异常:${e instanceof Error ? e.message : String(e)}`,
+        note: `豆包对话导出异常:${errorMessage(e)}`,
       }
       notes.push((doubaoExport as { note: string }).note)
     }
@@ -401,7 +402,7 @@ export async function runVerifiedSwitch(opts: {
           replay = {
             ok: false,
             code: 'migrate-threw',
-            note: `豆包对话迁移异常:${e instanceof Error ? e.message : String(e)}`,
+            note: `豆包对话迁移异常:${errorMessage(e)}`,
           }
           notes.push((replay as { note: string }).note)
         }
@@ -460,7 +461,7 @@ export async function runVerifiedSwitch(opts: {
     } catch (e) {
       const code = e && typeof e === 'object' && 'code' in e ? e.code : 'carry-failed'
       notes.push(
-        `对话随行失败[${code}]:${e instanceof Error ? e.message : String(e)}` +
+        `对话随行失败[${code}]:${errorMessage(e)}` +
           '(登录态已切好;可重跑本入口或用 node scripts/chat-carry.mjs --audit 复核)',
       )
     }

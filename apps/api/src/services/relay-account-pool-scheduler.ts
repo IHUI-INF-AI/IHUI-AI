@@ -27,6 +27,7 @@
  * 刷新连续失败 REFRESH_FAILURE_LIMIT 次 → tempUnschedulable=true(自动摘除,admin 可见原因)。
  * 与 relay-channel-router 的进程级熔断互补:这里是「账号凭证生命周期」,那里是「渠道调用质量」。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
@@ -1559,7 +1560,7 @@ async function refreshOneLocked(
     // 失败原因必须自己带出来:原先 catch 把异常整个吞掉,只有撞上限那一次才写一句
     // "连续 N 次刷新失败"—— 于是面板与台账上都看不出到底是 cookie 死了、票被顶掉还是代码错,
     // 机主只能盲猜(2026-10-23 实测就是这么绕了一圈)。
-    const reason = e instanceof Error ? e.message : String(e)
+    const reason = errorMessage(e)
     // 上游**明确拒收**凭据时才收敛到期列(结构化判定,不匹配错误文案);
     // 网络/5xx 等未判定失败绝不改写到期时刻。与失败计数、健康降级同一次写。
     const authRejected = adapter.isAuthError?.(e) === true
@@ -2135,7 +2136,7 @@ async function runSweepOnce(
       logger.warn('[relay-account-pool] 健康检查/落库异常', {
         accountId: row.id,
         providerCode: row.providerCode,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   })

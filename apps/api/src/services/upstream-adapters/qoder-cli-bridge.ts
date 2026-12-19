@@ -26,6 +26,7 @@
  * - CLI 单登录态 ⇒ 模块级互斥锁,同一时刻只允许一个在飞会话(等锁可被 signal 取消);
  * - generator 结束/abort/异常一律 kill 子进程(Windows 下 taskkill /T 整树防孤儿)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn as nodeSpawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -333,7 +334,7 @@ export function createBridgeStreamGuard(): BridgeStreamGuard {
     },
     fail(source, cause) {
       if (fatal === null) {
-        const detail = cause instanceof Error ? cause.message : String(cause)
+        const detail = errorMessage(cause)
         fatal = new QoderBridgeError(
           statusCodeForBridgeFailure(detail),
           `Qoder CLI 桥接: ${source}: ${detail}`,

@@ -22,6 +22,7 @@
  * 用法：
  *   node <tsx> apps/api/scripts/qoder-pool-balance.ts [--json] [--apply] [--threshold 30] [--concurrency 4]
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { dirname, resolve as resolvePath, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { config as dotenvConfig } from 'dotenv'
@@ -103,7 +104,7 @@ async function readBalance(row: typeof aiRelayAccountPool.$inferSelect): Promise
   try {
     credentials = decryptAccountCredentials(row)
   } catch (e) {
-    base.error = `凭据解密失败:${e instanceof Error ? e.message : String(e)}`
+    base.error = `凭据解密失败:${errorMessage(e)}`
     return base
   }
   try {
@@ -118,7 +119,7 @@ async function readBalance(row: typeof aiRelayAccountPool.$inferSelect): Promise
       base.error = (outcome.error ?? '余额查询未通过').slice(0, 200)
     }
   } catch (e) {
-    base.error = `余额查询异常:${e instanceof Error ? e.message : String(e)}`.slice(0, 200)
+    base.error = `余额查询异常:${errorMessage(e)}`.slice(0, 200)
   }
   return base
 }

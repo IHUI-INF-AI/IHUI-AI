@@ -20,6 +20,7 @@
  * 一族两值,两处必须同形(真源是 Python 侧,这里是对齐而非另立)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { fetchAiServiceJson } from '@ihui/api-client';
 import type { GoalHardCriterion, GoalVerification } from '@ihui/api-client';
 import { GOAL_VERIFICATION_MAX_CONSECUTIVE_FAILURES } from '@ihui/shared';
@@ -306,7 +307,7 @@ export async function runGoalVerification(
   try {
     return normalizeGoalVerdict(await request(req));
   } catch (err) {
-    return undetermined(`独立校验不可达: ${err instanceof Error ? err.message : String(err)}`);
+    return undetermined(`独立校验不可达: ${errorMessage(err)}`);
   }
 }
 

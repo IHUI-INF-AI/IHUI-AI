@@ -22,6 +22,7 @@
  * 验证依赖：python+pytest、node(>=20.6，--experimental-strip-types)、sh（POSIX shell，Windows 下经 Git Bash）。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -457,7 +458,7 @@ export async function runBenchmark(opts: RunOptions = {}): Promise<BenchSummary>
         passed: false,
         exitCode: null,
         outputTail: '',
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       });
     } finally {
       if (!opts.keepWorkspace) rmSync(ws, { recursive: true, force: true });

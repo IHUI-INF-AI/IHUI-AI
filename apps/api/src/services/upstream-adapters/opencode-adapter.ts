@@ -20,6 +20,7 @@
  * 凭证映射(服务端导入层负责,本文件只读):tokenEnc←auth.key 或 auth.access(按 type);
  * refreshTokenEnc←auth.refresh;secretsEnc←JSON{providerID, authType}。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import type {
   AdapterAccountContext,
@@ -171,7 +172,7 @@ async function checkHealth(
     return {
       ok: false,
       indeterminate: true,
-      error: `${e instanceof Error ? e.message : String(e)}(未判定)`,
+      error: `${errorMessage(e)}(未判定)`,
     }
   }
 }
@@ -306,7 +307,7 @@ async function listModelsDetailed(
     }
     return { ok: true, scope: 'upstream-account', models }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 

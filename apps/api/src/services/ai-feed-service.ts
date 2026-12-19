@@ -20,6 +20,7 @@
  * - 所有函数对调用方暴露明确返回类型，便于路由层直接序列化
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep } from '@ihui/shared/utils/async'
 import { env } from 'node:process'
 import { eq, and, desc, asc, ilike, sql, isNull, gte } from 'drizzle-orm'
@@ -1067,7 +1068,7 @@ export async function collectAllSources(): Promise<CollectResult> {
       // 采集失败:记录完整错误详情(含 URL/HTTP 状态),写入采集统计与源状态,
       // 便于线上定位;不再继续走下方 upsert 成功路径。
       status = 'error'
-      const errMsg = e instanceof Error ? e.message : String(e)
+      const errMsg = errorMessage(e)
       logger.warn(`collectAllSources: 采集 ${src.sourceCode} 失败: ${errMsg}`)
       details.push({ sourceCode: src.sourceCode, status, count: 0, error: errMsg })
       await db

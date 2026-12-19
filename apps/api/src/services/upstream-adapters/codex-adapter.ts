@@ -18,6 +18,7 @@
  * 凭证映射(服务端导入层负责,本文件只读):tokenEnc←tokens.access_token;
  * refreshTokenEnc←tokens.refresh_token;secretsEnc←JSON{accountId}(tokens.account_id)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import type {
   AdapterAccountContext,
@@ -296,7 +297,7 @@ async function listModelsDetailed(
       ? { ok: true, scope: 'upstream-account', models }
       : { ok: false, error: '目录 models 为空' }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, error: errorMessage(e) }
   }
 }
 
@@ -325,7 +326,7 @@ async function probeIdentity(
     }
     return { status: res.status, bodyKeys: keys }
   } catch (e) {
-    return { status: 0, bodyKeys: [], networkError: e instanceof Error ? e.message : String(e) }
+    return { status: 0, bodyKeys: [], networkError: errorMessage(e) }
   }
 }
 

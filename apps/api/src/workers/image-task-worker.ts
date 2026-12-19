@@ -17,6 +17,7 @@
  *
  * 计费:走 forwardToChannel 内置的既有计费链路(与同步端点一致,无额外逻辑)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { forwardToChannel } from '../services/relay-upstream-forwarder.js'
@@ -130,13 +131,13 @@ export async function processImageTasks(): Promise<{
         // 失败释放租约(仅令牌匹配才释放),任务不再卡在 processing,可被重新认领重试。
         const released = await failImageTask(
           task.id,
-          e instanceof Error ? e.message : String(e),
+          errorMessage(e),
           claimToken,
         ).catch(() => false)
         if (released) failed++
         else logger.warn('[image-worker] 失败写回被拒(租约已易主),结果丢弃', { taskId: task.id })
         logger.warn('[image-worker] 任务处理异常', {
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
     }
@@ -154,7 +155,7 @@ export function startImageTaskWorker(): void {
       try {
         await processImageTasks()
       } catch (e) {
-        logger.error('[image-worker] 扫描异常', { err: e instanceof Error ? e.message : String(e) })
+        logger.error('[image-worker] 扫描异常', { err: errorMessage(e) })
       }
     },
     { timezone: 'Asia/Shanghai' },

@@ -29,6 +29,7 @@
  *   转发层落到三件套如实抛"契约未实证"(2026-10-23 合并两个独立实现时定的唯一口径)。
  * 接入号池的账号可被调度器续期/健康检查;转发链路调 chat 时按上述两条路径如实得到结果或错误。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { isProductionGuard } from '../../config/index.js'
 import { redactCredentialText } from '../../utils/redact-credential-text.js'
@@ -564,7 +565,7 @@ export const qoderAdapter: RelayUpstreamAdapter = {
         }
       } catch (e) {
         if (e instanceof QoderUpstreamError) throw e
-        lastErr = e instanceof Error ? e.message : String(e)
+        lastErr = errorMessage(e)
         continue
       }
     }
@@ -599,7 +600,7 @@ export const qoderAdapter: RelayUpstreamAdapter = {
       return {
         ok: false,
         indeterminate: true,
-        error: `${e instanceof Error ? e.message : String(e)}(未判定)`,
+        error: `${errorMessage(e)}(未判定)`,
       }
     }
   },
@@ -632,7 +633,7 @@ export const qoderAdapter: RelayUpstreamAdapter = {
       }
       return { ok: true, quota: { remaining, unit: 'Qoder credits' } }
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) }
+      return { ok: false, error: errorMessage(e) }
     }
   },
 
@@ -722,7 +723,7 @@ export const qoderAdapter: RelayUpstreamAdapter = {
         }
         return { ok: true, scope: 'upstream-account', models }
       } catch (e) {
-        errors.push(`${base}: ${e instanceof Error ? e.message : String(e)}`)
+        errors.push(`${base}: ${errorMessage(e)}`)
       }
     }
     return { ok: false, error: `Qoder 云端模型目录取不到(${errors.join('; ')})` }

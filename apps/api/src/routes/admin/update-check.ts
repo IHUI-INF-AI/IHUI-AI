@@ -13,6 +13,7 @@
  * 取不到远端(未配 repo / 网络不通 / 无 release)一律交回 `determined:false`,
  * 由判据层给 `reason` —— 绝不把「没问到」说成「已是最新」。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { readFileSync } from 'node:fs'
 import type { FastifyPluginAsync } from 'fastify'
 import { requireAdmin } from '../../plugins/require-permission.js'
@@ -59,7 +60,7 @@ async function fetchLatestRelease(
   } catch (e) {
     return {
       release: null,
-      reason: `取 release 失败:${e instanceof Error ? e.message : String(e)}`,
+      reason: `取 release 失败:${errorMessage(e)}`,
     }
   } finally {
     clearTimeout(timer)

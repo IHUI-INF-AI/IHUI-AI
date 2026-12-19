@@ -15,6 +15,7 @@
  * 3. 失败重试：attempts 递增，超过阈值标记 failed
  */
 
+import { errorMessage as sharedErrorMessage } from '@ihui/shared/utils/error-messages'
 import { toRows } from './sql-rows.js'
 import { eq, asc, inArray, lt, sql, and } from 'drizzle-orm'
 import { db, type Database } from '../db/index.js'
@@ -193,7 +194,7 @@ export async function processOutbox(
     } catch (err) {
       // 未达阈值 → 退回 pending 等下一轮重新认领；attempts 同样用原子自增表达式
       const exhausted = event.attempts + 1 >= maxAttempts
-      const errorMessage = err instanceof Error ? err.message : String(err)
+      const errorMessage = sharedErrorMessage(err)
       const written = await db
         .update(outboxEvents)
         .set({

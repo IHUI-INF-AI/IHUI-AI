@@ -20,6 +20,7 @@
  * 安全敏感键与未知键/非法枚举值在该层被拒绝并点名,不静默。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 export * from './defaults.js'
 export * from './merge.js'
 export * from './env.js'
@@ -77,7 +78,7 @@ function describeJsonRoot(v: unknown): string {
 }
 
 function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
+  return errorMessage(e)
 }
 
 /**

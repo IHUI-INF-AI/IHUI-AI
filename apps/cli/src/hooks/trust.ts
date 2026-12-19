@@ -53,6 +53,7 @@
  * 照常放行,正是本条要禁的语义。"恢复成空清单"永远不是成功,只是留证后的一个事实。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { readFileSync, existsSync, renameSync, statSync } from 'node:fs'
 import { join, resolve, isAbsolute } from 'node:path'
 import { homedir } from 'node:os'
@@ -134,7 +135,7 @@ function atomicRewrite(target: string, buildContent: (current: string | null) =>
         reason = e.message
         continue
       }
-      reason = e instanceof Error ? e.message : String(e)
+      reason = errorMessage(e)
       break
     }
   }
@@ -203,7 +204,7 @@ function quarantineTrustFile(trustFilePath: string): { evidencePath: string | nu
       renameSync(trustFilePath, candidate)
       return { evidencePath: candidate, failed: '' }
     } catch (e) {
-      return { evidencePath: null, failed: e instanceof Error ? e.message : String(e) }
+      return { evidencePath: null, failed: errorMessage(e) }
     }
   }
   return { evidencePath: null, failed: '同一时刻的留证件已排满 10 份,未能移出现场' }
@@ -224,7 +225,7 @@ export function readTrustFileSnapshot(
   try {
     text = existsSync(trustFilePath) ? readFileSync(trustFilePath, 'utf-8') : null
   } catch (e) {
-    const reason = e instanceof Error ? e.message : String(e)
+    const reason = errorMessage(e)
     return {
       state: 'unreadable',
       records: [],

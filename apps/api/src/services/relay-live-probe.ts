@@ -23,6 +23,7 @@
  * 安全红线:凭证 JSON 只从环境变量读、只在内存里用;探针输出与错误信息
  * 一律不回显 token / AK / SK / DPoP 私钥(上游 body 截断透传,与转发层同口径)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { AiRelayAccountPool } from '@ihui/database'
 import {
   getRelayAdapter,
@@ -271,7 +272,7 @@ function errorToStep(ms: number, err: unknown, adapter?: RelayUpstreamAdapter): 
   if (err instanceof ProbeTimeoutError) return failStep(ms, 'timeout', err.message)
   const name = (err as { name?: unknown })?.name
   if (name === 'AbortError') return failStep(ms, 'timeout', '请求被超时中止(AbortError)')
-  const msg = err instanceof Error ? err.message : String(err)
+  const msg = errorMessage(err)
   // executeChat 路径抛出的鉴权异常(Trae 等)按契约 isAuthError 归入 auth,而非笼统 network
   if (adapter?.isAuthError?.(err)) return failStep(ms, 'auth', msg.slice(0, 300))
   return failStep(ms, 'network', msg.slice(0, 300))
@@ -464,7 +465,7 @@ async function chatViaSingleRequest(
   } catch (err) {
     throw new ProbeFailError(
       'parse',
-      `上游 JSON 解析失败: ${err instanceof Error ? err.message : String(err)}`,
+      `上游 JSON 解析失败: ${errorMessage(err)}`,
     )
   }
   return completionPreview(adapter.translateNonStream(ctx, json))
@@ -581,7 +582,7 @@ export async function probeProvider(
     ctx = buildAccountContext(provider, cred)
     model = resolveProbeModel(provider, cred)
   } catch (err) {
-    const step = failStep(0, 'request', err instanceof Error ? err.message : String(err))
+    const step = failStep(0, 'request', errorMessage(err))
     return { ...base, health: step, nonStream: step, stream: step }
   }
   const health = await probeHealth(adapter, ctx, timeoutMs)
@@ -618,7 +619,7 @@ export async function runLiveProbe(
       const cred = parseProbeCredential(raw, provider)
       results.push(await probeProvider(provider, cred, { timeoutMs }))
     } catch (err) {
-      const step = failStep(0, 'request', err instanceof Error ? err.message : String(err))
+      const step = failStep(0, 'request', errorMessage(err))
       results.push({
         provider,
         credEnv: PROBE_CRED_ENV[provider],

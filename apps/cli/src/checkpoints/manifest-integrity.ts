@@ -14,6 +14,7 @@
  *     不再被后续扫描命中),并通过 warn 钩子点名路径 —— 账面必须有名字,不允许静默。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { tryParseJson } from '../util/json.js';
@@ -94,7 +95,7 @@ export function readManifestChecked<T>(
       manifestPath,
       quarantinePath: quarantineManifest(manifestPath),
       reason: 'io-error',
-      detail: `manifest 读取失败: ${err instanceof Error ? err.message : String(err)}`,
+      detail: `manifest 读取失败: ${errorMessage(err)}`,
     };
     onCorrupt(entry);
     return { status: 'corrupt', entry };

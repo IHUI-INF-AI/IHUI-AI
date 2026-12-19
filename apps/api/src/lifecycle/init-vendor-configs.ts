@@ -12,6 +12,7 @@
  *
  * 启用方式：通过环境变量 ENABLE_VENDOR_INIT=false 可禁用（用于不需要此行为的实例）
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { db } from '../db/index.js'
 import { aiVendorConfigs } from '@ihui/database'
 import { FALLBACK_VENDORS } from '../services/ai-vendor-config-service.js'
@@ -51,7 +52,7 @@ export async function initVendorConfigs(log: FastifyBaseLogger): Promise<void> {
       }
     } catch (err) {
       failed++
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = errorMessage(err)
       // 第一次启动时如果表未迁移会失败（42P01 relation does not exist），
       // 这种情况下 caller service 会自动 fallback 到 FALLBACK_VENDORS，不影响业务
       log.warn({ vendor: vendor.vendorCode, err: msg }, '厂商配置插入失败（fallback 已就绪）')

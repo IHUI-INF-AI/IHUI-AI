@@ -22,6 +22,7 @@
  * 桥自身回执/错误语义由 HTTP 状态 + JSON 字段表达，适配器不替桥猜。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
 import { sleep } from '@ihui/shared/utils/async'
 import type {
@@ -774,7 +775,7 @@ export class BridgeAdapter implements WechatAdapter {
             await this.ctx?.onEvent(event)
           } catch (e) {
             await this.ctx?.logger.error(
-              { err: e instanceof Error ? e.message : String(e) },
+              { err: errorMessage(e) },
               '[wechat-hub/bridge] 入站消息入库失败',
             )
           }
@@ -783,7 +784,7 @@ export class BridgeAdapter implements WechatAdapter {
       } catch (e) {
         failures += 1
         await this.ctx?.logger.warn(
-          { err: e instanceof Error ? e.message : String(e), failures },
+          { err: errorMessage(e), failures },
           '[wechat-hub/bridge] 拉取增量失败',
         )
         if (failures >= 5) {

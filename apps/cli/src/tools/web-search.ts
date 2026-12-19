@@ -19,6 +19,7 @@
  *   - 重定向逐跳复校验(redirect:'manual'),响应体有字节闸(F-112)
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Tool, ToolResult } from './index.js';
 import { runPreToolCall, runPostToolCall } from '../hooks/index.js';
 import { assertSafeFetchUrl, formatSsrfRejection } from '@ihui/shared/utils/ssrf-guard';
@@ -285,7 +286,7 @@ export const web_search: Tool = {
       };
     } catch (err) {
       await runPostToolCall('web_search', { error: String(err) }, ctx.signal);
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       if (msg.includes('aborted')) {
         return {
           success: false,

@@ -24,6 +24,7 @@
  *
  * 安全红线:凭证/token 一律不进日志与抛错 message。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { config } from '../../config/index.js'
 import type {
@@ -657,7 +658,7 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
       if (!models) return { ok: false, error: 'workbuddy listModels 失败: models 结构非法' }
       return { ok: true, scope: 'upstream-account', models }
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) }
+      return { ok: false, error: errorMessage(e) }
     }
   },
 

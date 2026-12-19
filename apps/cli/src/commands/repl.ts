@@ -7,6 +7,7 @@
  * 支持 slash 命令 (/help /exit /clear /model /tools /init /mcp 等)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as path from 'node:path';
 import * as readline from 'node:readline';
 import { randomUUID } from 'node:crypto';
@@ -2527,7 +2528,7 @@ async function handleVoice(args: string[], state: ReplState): Promise<void> {
       console.info(chalk.yellow('转写结果为空,已跳过'));
     }
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = errorMessage(err);
     console.info(chalk.red(`✗ 语音输入失败: ${msg}`));
   }
 }
@@ -2728,7 +2729,7 @@ async function handleCheckpoint(state: ReplState, args: string[]): Promise<void>
     try {
       list = state.checkpoints.list();
     } catch (err) {
-      console.info(chalk.yellow(err instanceof Error ? err.message : String(err)));
+      console.info(chalk.yellow(errorMessage(err)));
       return;
     }
     if (list.length === 0) {
@@ -2750,7 +2751,7 @@ async function handleCheckpoint(state: ReplState, args: string[]): Promise<void>
     const meta = await state.checkpoints.snapshot(args, 'manual_repl');
     console.info(chalk.green(`✓ 已创建检查点: ${meta.id} (${Object.keys(meta.files).length} 文件)`));
   } catch (err) {
-    console.info(chalk.red(`✗ 快照失败: ${err instanceof Error ? err.message : String(err)}`));
+    console.info(chalk.red(`✗ 快照失败: ${errorMessage(err)}`));
   }
 }
 
@@ -2783,7 +2784,7 @@ async function handleRollback(state: ReplState, args: string[]): Promise<void> {
     }
     console.info(chalk.dim(`  恢复: ${result.restored.length} 个 / 移除: ${result.removed.length} 个`));
   } catch (err) {
-    console.info(chalk.red(`✗ 回滚失败: ${err instanceof Error ? err.message : String(err)}`));
+    console.info(chalk.red(`✗ 回滚失败: ${errorMessage(err)}`));
   }
 }
 
@@ -2796,7 +2797,7 @@ function handleDiff(state: ReplState, args: string[]): void {
   try {
     entries = state.checkpoints.diff(args[0]);
   } catch (err) {
-    console.info(chalk.yellow(err instanceof Error ? err.message : String(err)));
+    console.info(chalk.yellow(errorMessage(err)));
     return;
   }
   if (entries.length === 0) {
@@ -2971,7 +2972,7 @@ export function handleLease(state: ReplState, args: string[]): void {
       console.info(chalk.yellow(t('cliEntry.replLeaseDigestGranted')));
     }
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
+    const reason = errorMessage(err);
     console.info(chalk.yellow(t('cliEntry.replLeaseInvalid', { reason })));
   }
 }
@@ -3562,7 +3563,7 @@ async function sendToAgent(prompt: string, state: ReplState, depth = 0): Promise
   } catch (err) {
     // sendToAgent 整体失败的兜底错误卡片化
     if (!firstTokenReceived) waitingSpinner.stop();
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = errorMessage(err);
     const stack = err instanceof Error ? err.stack : undefined;
     const cardLines = renderErrorCard(msg, {
       title: '会话错误',

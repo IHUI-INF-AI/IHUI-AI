@@ -30,6 +30,7 @@
  *   ④ **重复 id**:同 id 两步会让依赖解析产生歧义,必须拒。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 export interface WorkflowStep {
   readonly id: string;
   /** 该步依赖哪些步必须**先完成**。空/缺省 = 无依赖,可立即执行。 */
@@ -180,7 +181,7 @@ export async function runWorkflow(
           // 抛错等同于 failed(非 optional)—— 不吞,转成结构化结果
           return {
             id,
-            res: { ok: false as const, error: e instanceof Error ? e.message : String(e) },
+            res: { ok: false as const, error: errorMessage(e) },
             durationMs: now() - started,
           };
         }

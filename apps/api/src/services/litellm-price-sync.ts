@@ -26,6 +26,7 @@
  * env AI_LITELLM_PRICE_SYNC_ENABLED(默认 'true')总开关。
  * 所有异常只 log.warn,不影响启动。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, desc, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { aiPricing } from '@ihui/database'
@@ -246,7 +247,7 @@ export async function syncLiteLLMPricing(): Promise<SyncStats> {
     )
     return { fetched, inserted, updated, skipped }
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = errorMessage(err)
     logger.warn('[litellm-price-sync] 同步失败:', { error: message })
     return { ...empty, error: message }
   }
@@ -293,7 +294,7 @@ export function startLiteLLMPriceSyncScheduler(): void {
       }
     } catch (err) {
       logger.warn(
-        `[model-price-sweep] 巡检异常: ${err instanceof Error ? err.message : String(err)}`,
+        `[model-price-sweep] 巡检异常: ${errorMessage(err)}`,
       )
     }
   }

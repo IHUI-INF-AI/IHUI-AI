@@ -22,6 +22,7 @@
  * - POST /runs/:id/artifacts    手动添加产物
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { success, error } from '../utils/response.js'
@@ -262,7 +263,7 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       send('error', {
         type: 'error',
-        content: e instanceof Error ? e.message : String(e),
+        content: errorMessage(e),
       })
     } finally {
       clearInterval(heartbeat)

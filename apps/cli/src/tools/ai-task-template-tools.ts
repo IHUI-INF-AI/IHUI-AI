@@ -15,6 +15,7 @@
  * 本文件**只声明工具数组**,不注册进 api-bridge / CLI 入口(接线由主 agent 完成)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { ToolContract } from '@ihui/types'
 import type { Tool, ToolParameter } from './index.js'
 import { invokeApi } from './route-tools.js'
@@ -97,7 +98,7 @@ export const AI_TASK_TEMPLATE_TOOLS: Tool[] = [
           output: typeof data === 'string' ? data : JSON.stringify(data, null, 2),
         }
       } catch (e) {
-        return { success: false, output: '', error: e instanceof Error ? e.message : String(e) }
+        return { success: false, output: '', error: errorMessage(e) }
       }
     },
   },
@@ -133,7 +134,7 @@ export const AI_TASK_TEMPLATE_TOOLS: Tool[] = [
           output: typeof data === 'string' ? data : JSON.stringify(data, null, 2),
         }
       } catch (e) {
-        return { success: false, output: '', error: e instanceof Error ? e.message : String(e) }
+        return { success: false, output: '', error: errorMessage(e) }
       }
     },
   },

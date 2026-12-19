@@ -22,6 +22,7 @@
  * 日常入口 = `node scripts/check-pool-isolation.mjs`(薄壳跑 tsx 与连库面);
  * 派发 = `scripts/git-guardian.mjs` 的 `sweepPoolIsolation()`(周期量,倒退才到人的邮箱)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { pathToFileURL } from 'node:url'
 
 const { sql } = await import('drizzle-orm')
@@ -471,7 +472,7 @@ if (isDirectRun) {
   main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n${e?.stack ?? ''}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n${e?.stack ?? ''}\n`)
       process.exit(2)
     })
 }

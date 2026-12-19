@@ -14,6 +14,7 @@
  *   - 缺失行:只登记不启用(enabled=false,isRelayPublic=false),沿用全收费闸门
  * 上游取不到 ⇒ 明确返回 ok=false,绝不拿推断值或本机旧缓存覆盖 DB。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { and, asc, eq } from 'drizzle-orm'
 
@@ -129,7 +130,7 @@ export async function readTraeUpstreamCatalogFromPool(options: {
       lists.push(result.entries)
       ok += 1
     } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err)
+      const reason = errorMessage(err)
       logger.debug(
         `[trae-upstream-catalog-sync] account ${row.uid} fetch failed: ${reason.slice(0, 160)}`,
       )
@@ -175,7 +176,7 @@ export async function syncTraeUpstreamCatalog(
       }
     }
   } catch (err) {
-    stats.errors.push(err instanceof Error ? err.message : String(err))
+    stats.errors.push(errorMessage(err))
     return stats
   }
   if (!entries || entries.length === 0) {
@@ -270,7 +271,7 @@ export async function syncTraeUpstreamCatalog(
       }
     } catch (err) {
       stats.failed++
-      const reason = err instanceof Error ? err.message : String(err)
+      const reason = errorMessage(err)
       stats.errors.push(`${entry.name}: ${reason.slice(0, 160)}`)
       logger.warn(`[trae-upstream-catalog-sync] ${entry.name} failed: ${reason}`)
     }

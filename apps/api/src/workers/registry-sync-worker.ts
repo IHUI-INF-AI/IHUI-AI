@@ -16,6 +16,7 @@
  * - d10:优雅关闭(SIGTERM/SIGINT,process.once 避免重复注册)+ 指标统计(挂到 server.registryWorkerStats)
  * - 性能优化:批量 upsert(2 次 DB 往返替代 2N 次)+ payload hash 复用(避免重复 SHA-256 计算)
  */
+import { errorMessage as sharedErrorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyInstance } from 'fastify'
 import { Worker } from 'bullmq'
 import { REGISTRY_SYNC_QUEUE_NAME, type RegistrySyncJobData } from '../plugins/registry-queue.js'
@@ -101,7 +102,7 @@ export function startRegistrySyncWorker(server: FastifyInstance): Worker {
         items = fetched.items
         fetchFailures = fetched.failures
       } catch (err) {
-        const errMsg = err instanceof Error ? err.message : String(err)
+        const errMsg = sharedErrorMessage(err)
         await insertSyncLog({
           sourceType: sourceType ?? 'mcp',
           sourceName: source ?? 'all',
@@ -175,7 +176,7 @@ export function startRegistrySyncWorker(server: FastifyInstance): Worker {
         // 批量失败兜底:全部计为 failed
         failed = items.length
         synced = 0
-        upsertErr = err instanceof Error ? err.message : String(err)
+        upsertErr = sharedErrorMessage(err)
         server.log.warn({ err: upsertErr }, 'registry-sync: 批量 upsert 失败')
       }
 
@@ -231,7 +232,7 @@ export function startRegistrySyncWorker(server: FastifyInstance): Worker {
           )
         } catch (err) {
           server.log.warn(
-            { triggerId, err: err instanceof Error ? err.message : String(err) },
+            { triggerId, err: sharedErrorMessage(err) },
             'registry-sync: 回写 webhook trigger processed 失败',
           )
         }
@@ -287,7 +288,7 @@ export function startRegistrySyncWorker(server: FastifyInstance): Worker {
     if (triggerId) {
       markWebhookTriggerProcessed(triggerId, 'failed', err.message).catch((e) => {
         server.log.warn(
-          { triggerId, err: e instanceof Error ? e.message : String(e) },
+          { triggerId, err: sharedErrorMessage(e) },
           'registry-sync: 回写 webhook trigger failed 失败',
         )
       })
@@ -302,7 +303,7 @@ export function startRegistrySyncWorker(server: FastifyInstance): Worker {
       server.log.info('registry-sync: worker 已优雅关闭')
     } catch (err) {
       server.log.error(
-        { err: err instanceof Error ? err.message : String(err) },
+        { err: sharedErrorMessage(err) },
         'registry-sync: worker 关闭失败',
       )
     }

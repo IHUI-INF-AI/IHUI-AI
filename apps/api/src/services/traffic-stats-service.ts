@@ -35,6 +35,7 @@
  * 指标面、告警面、面板面必须是同一把尺子),本文件不再抄第二份词表。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { apiLogs, visitLogs } from '@ihui/database'
@@ -230,7 +231,7 @@ export async function refreshTrafficGauges(): Promise<TrafficRefreshResult> {
           truncated: folded.truncated,
         })
       } catch (err) {
-        failures.push({ window, source, reason: err instanceof Error ? err.message : String(err) })
+        failures.push({ window, source, reason: errorMessage(err) })
       }
     }
   }

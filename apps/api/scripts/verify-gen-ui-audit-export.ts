@@ -12,6 +12,7 @@
  * 校验：结构 / total / exportHash / Ed25519 publicSignature。
  * 老包没有 publicSignature 时只能报“需要 HMAC 密钥”，不假装能公开验。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash, createPublicKey, verify as cryptoVerify } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
@@ -68,7 +69,7 @@ export async function verifyExportFile(
   } catch (error) {
     return {
       valid: false,
-      reason: `package_unreadable: ${error instanceof Error ? error.message : String(error)}`,
+      reason: `package_unreadable: ${errorMessage(error)}`,
       computedHash: null,
       keyId: null,
     }

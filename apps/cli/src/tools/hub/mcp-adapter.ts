@@ -18,6 +18,7 @@
  *   - 调用失败转 ToolResult.errorType='unknown',不抛异常(对齐 mcpToolToTool 行为)
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { callMcpServer, mcpToolName, type McpConnection, type McpToolDef } from '../mcp-runtime.js';
 import { createMcpSkillTools, mcpSkillToolName } from '../mcp-skills.js';
 import { wrapTool } from './adapter.js';
@@ -117,7 +118,7 @@ export function registerMcpToolsToHub(opts: RegisterMcpToolsOptions): number {
       count++;
     } catch (err) {
       // 单个 tool 注册失败不阻塞其他
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       console.warn(`[hub-mcp-adapter] 注册 MCP tool 失败: ${serverName}/${mcpTool.name}: ${msg}`);
     }
   }
@@ -142,7 +143,7 @@ export function registerMcpToolsToHub(opts: RegisterMcpToolsOptions): number {
         hub.register(handle);
         count++;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = errorMessage(err);
         console.warn(`[hub-mcp-adapter] 注册 MCP skill tool 失败: ${serverName}/${tool.name}: ${msg}`);
       }
     }
@@ -220,7 +221,7 @@ async function callMcpToolForResult(
     return {
       success: false,
       output: '',
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     };
   }
 }

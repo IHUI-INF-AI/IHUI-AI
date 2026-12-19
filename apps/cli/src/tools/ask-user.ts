@@ -24,6 +24,7 @@
  *   返回:{ "selected": ["蓝绿"] } 或 { "selected": ["蓝绿","滚动"], "custom": "..." }
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { randomUUID } from 'node:crypto';
 import chalk from 'chalk';
 import type { Tool, ToolContext, ToolResult } from './index.js';
@@ -312,7 +313,7 @@ export const ask_user_question: Tool = {
         workspacePath: ctx.workspacePath,
         elicitationId,
         action: 'cancel',
-        content: error instanceof Error ? error.message : String(error),
+        content: errorMessage(error),
       });
       throw error;
     }

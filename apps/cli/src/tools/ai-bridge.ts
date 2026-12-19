@@ -34,6 +34,7 @@
  *   · 不缓存响应 —— 工具结果会被预算层截断,缓存住的是截断后的副本,比没有更误导。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
   AI_ENDPOINT_LINE_COUNT,
   AI_ENDPOINTS_GENERATED_AT,
@@ -197,7 +198,7 @@ export const AI_BRIDGE_TOOLS: Tool[] = [
         const header = `命中 ${matched.length} 个,显示 ${offset + 1}-${offset + page.length}(共 ${all.length} 个在册端点):`
         return { success: true, output: [header, ...page.map((r, i) => oneLine(r, offset + i))].join('\n') }
       } catch (e) {
-        return { success: false, output: '', error: e instanceof Error ? e.message : String(e) }
+        return { success: false, output: '', error: errorMessage(e) }
       }
     },
   },
@@ -236,7 +237,7 @@ export const AI_BRIDGE_TOOLS: Tool[] = [
         }
         return { success: true, output: matches.map(detailOf).join('\n\n') }
       } catch (e) {
-        return { success: false, output: '', error: e instanceof Error ? e.message : String(e) }
+        return { success: false, output: '', error: errorMessage(e) }
       }
     },
   },

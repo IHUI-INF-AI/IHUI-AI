@@ -14,6 +14,7 @@
  * 设计：本服务只负责测试编排，不直接调用 AI 模型。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { aiCapabilities } from '@ihui/database'
@@ -139,7 +140,7 @@ export async function runTestCase(capabilityId: string, testCase: TestCase): Pro
       assertionResults.push({ description: '输出非空', passed: true })
     }
   } catch (err) {
-    error = err instanceof Error ? err.message : String(err)
+    error = errorMessage(err)
     passed = false
     assertionResults.push({ description: '执行未抛出异常', passed: false })
   }
@@ -196,7 +197,7 @@ export async function runBatchTests(
       out.push({
         capabilityId: id,
         report: null,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
   }

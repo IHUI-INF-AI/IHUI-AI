@@ -19,6 +19,7 @@
 // Windows Node 默认 verbatim DNS 顺序,api.aizhs.top 的 AAAA 记录若不可达会让
 // fetch 偶发 "fetch failed"(PowerShell/curl 走 IPv4 却正常)。统一 IPv4 优先:
 // 设备派单的认领/心跳/流式上报都走 fetch,一次解析踩空就是一条空任务。
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { setDefaultResultOrder } from 'node:dns'
 setDefaultResultOrder('ipv4first')
 
@@ -576,7 +577,7 @@ function resolveGoalCriteria(raw: unknown): GoalHardCriterion[] | undefined {
     console.error(
       t('cliEntry.goalCriteriaUnreadable', {
         file: raw,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       }),
     );
     process.exit(2);
@@ -1004,7 +1005,7 @@ async function runAgentAndExit(
       }
     } catch (err) {
       cloudStatus = 'error';
-      cloudOutput = err instanceof Error ? err.message : String(err);
+      cloudOutput = errorMessage(err);
       if (taskRun) {
         await abandonTaskOnToolHost(taskRun.id).catch(() => {});
         taskRun = null;
@@ -1076,7 +1077,7 @@ async function runAgentAndExit(
         // 排水自身异常不许静默 —— 它意味着"没等到结论就退了",比 timed-out 更响。
         console.error(
           `[background-drain] failed to obtain a drain conclusion: ${
-            drainErr instanceof Error ? drainErr.message : String(drainErr)
+            errorMessage(drainErr)
           }. Unsettled background work must be assumed at exit.`,
         );
         if (!process.exitCode) {
@@ -1425,7 +1426,7 @@ export function buildMcpAddCommand(parent: Command): Command {
           });
         } catch (error) {
           // F-014:缺 command/url 的配置在落盘前就被拒;文案走 stderr 并退非零(F-010 口径)。
-          errorExit(chalk.red(error instanceof Error ? error.message : String(error)));
+          errorExit(chalk.red(errorMessage(error)));
         }
         console.info(chalk.green(t('cliEntry.mcpAdded', { name: server.name })));
         // McpServer.transport 类型为 MCPTransport | undefined,而 t() 的 params 值是
@@ -1638,7 +1639,7 @@ goalCmd
     ).catch((e: unknown) => {
       // 判据非法是**用户输入错误**,不是崩溃 —— 不能让它冒泡到全局 crash handler
       // (那会打印 "Crash log: ... 请在 GitHub issue 附上",把参数写错说成程序 bug)。
-      errorExit(chalk.red(e instanceof Error ? e.message : String(e)));
+      errorExit(chalk.red(errorMessage(e)));
     });
 
     if (res.outcomeKind === 'achieved') process.exitCode = 0;

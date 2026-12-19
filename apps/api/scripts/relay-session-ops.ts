@@ -27,6 +27,7 @@
  * 退出码:0 成功 / 1 执行失败(现场保留)/ 2 参数错或输入不可判定。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
   existsSync,
   lstatSync,
@@ -821,7 +822,7 @@ function runRotate(rest: string[], paths: OpsPaths, now: Date): number {
     )
     return 0
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
+    const msg = errorMessage(err)
     console.error(`会话操作日志轮转失败: ${msg}`)
     return err instanceof UndeterminedInputError ? 2 : 1
   } finally {
@@ -866,7 +867,7 @@ export function main(
     console.log(USAGE)
     return 2
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
+    const msg = errorMessage(err)
     console.error(`会话操作日志运维失败: ${msg}`)
     return err instanceof UndeterminedInputError ? 2 : 1
   }

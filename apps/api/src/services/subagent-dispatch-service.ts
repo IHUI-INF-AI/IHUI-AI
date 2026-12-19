@@ -26,6 +26,7 @@
  *  - redisClient 通过 fastify.decorate 挂载,路由注册时调 setRedisClient 注入
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { nowIso } from '@ihui/shared/utils/date-utils'
 import { sleep } from '@ihui/shared/utils/async'
 import { randomBytes } from 'node:crypto'
@@ -1229,7 +1230,7 @@ async function callAiServiceEndpoint(
             .join('\n')
     return { ok: true, finalOutput, data }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     return {
       ok: false,
       reason: 'failed',
@@ -1535,7 +1536,7 @@ async function callAiServiceCritique(
       data,
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     return {
       ok: false,
       reason: 'failed',

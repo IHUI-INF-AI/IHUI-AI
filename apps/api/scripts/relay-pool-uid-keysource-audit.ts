@@ -27,6 +27,7 @@
  *   映射形如 [{providerCode,ownerUserId,fromUid,toUid}](ownerUserId 省略/null = 运营池)
  * 退出码:0 clean|planned|applied / 1 refused / 2 unjudged(映射文件坏、非 --apply 却要给写、备份失败)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -250,7 +251,7 @@ export async function applyPlan(
       state: 'unjudged',
       line: conclude('unjudged', plan, {
         stage: 'backup',
-        why: err instanceof Error ? err.message : String(err),
+        why: errorMessage(err),
       }),
       rc: 2,
     }
@@ -313,7 +314,7 @@ async function main(): Promise<number> {
       mappings = JSON.parse(readFileSync(resolve(mapPath), 'utf8')) as UidMapping[]
     } catch (err) {
       process.stderr.write(
-        `❌ 未判定:映射文件读不到/解析失败 ${mapPath}\n   ${err instanceof Error ? err.message : String(err)}\n`,
+        `❌ 未判定:映射文件读不到/解析失败 ${mapPath}\n   ${errorMessage(err)}\n`,
       )
       return 2
     }
@@ -378,7 +379,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     (rc) => process.exit(rc),
     (err) => {
       process.stderr.write(
-        `❌ 未判定(器物自身异常): ${err instanceof Error ? err.message : String(err)}\n`,
+        `❌ 未判定(器物自身异常): ${errorMessage(err)}\n`,
       )
       process.exit(2)
     },

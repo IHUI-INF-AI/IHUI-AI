@@ -56,6 +56,7 @@
  *     只住共享层一份)逐档写明,结算出口每笔都落,人为恢复由 PATCH 清空。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyRequest } from 'fastify'
 import { and, eq, gt, isNotNull, isNull, lt, lte, or } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
@@ -623,7 +624,7 @@ export async function consumeAgentStream(
       if (buffer.trim()) handleBlock(buffer)
       capture.streamFailed = true
       capture.errorMessage =
-        capture.errorMessage ?? (err instanceof Error ? err.message : String(err))
+        capture.errorMessage ?? (errorMessage(err))
       // 收尾:断 socket 并让挂起的 reader.read() 结束,不留悬挂读。
       try {
         await reader.cancel()

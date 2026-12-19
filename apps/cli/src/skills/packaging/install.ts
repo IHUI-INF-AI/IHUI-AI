@@ -14,6 +14,7 @@
  *     任一失败都清理 staging 并恢复旧目录 ⇒ 不会留下"半个技能"。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
@@ -160,7 +161,7 @@ export function installSkillPackage(packagePath: string, options: InstallOptions
       // 恢复失败也不能吞掉原始错误;rollback 详情进 detail 供报告点名
     }
     const stagingRemoved = isConfirmedAbsent(stagingDir, options.stat)
-    const cause = err instanceof Error ? err.message : String(err)
+    const cause = errorMessage(err)
     throw new SkillPackageError(
       'SKILL_PKG_INSTALL_COMMIT_FAILED',
       stagingRemoved

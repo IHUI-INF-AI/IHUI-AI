@@ -10,6 +10,7 @@
  * ENABLE_FIN_JOBS=false 禁用(默认开启)。幂等由 fin-filing-watch.ts 的
  * (任务,业务日) 通知键保证,当天重启不会重发。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { scanFilingDeadlines } from '../services/fin-filing-watch.js'
@@ -36,7 +37,7 @@ export function startFinFilingCronScheduler(): void {
         })
       } catch (e) {
         logger.error('[fin-jobs] 申报到期提醒异常', {
-          err: e instanceof Error ? e.message : String(e),
+          err: errorMessage(e),
         })
       }
     },

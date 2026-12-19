@@ -27,6 +27,7 @@
  *   属另一票(见 PROJECT_PLAN 登记),本票只把模型可控面拆掉。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { randomUUID } from 'node:crypto';
 import { loadConfig } from '../config/index.js';
 import {
@@ -182,7 +183,7 @@ async function memorySend<T>(
 }
 
 function memoryErrorResult(err: unknown): ToolResult {
-  const msg = err instanceof Error ? err.message : String(err);
+  const msg = errorMessage(err);
   if (msg.includes('aborted') || msg.toLowerCase().includes('timeout')) {
     return {
       success: false,

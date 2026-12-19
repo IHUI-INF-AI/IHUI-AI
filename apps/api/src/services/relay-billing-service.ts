@@ -20,6 +20,7 @@
  *
  * 读写分离:写用 db,读用 dbRead。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep as sleepMs } from '@ihui/shared/utils/async'
 import { eq, and, sql, desc, isNull, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
@@ -880,13 +881,13 @@ export async function calculateCost(
       pricingRow = cached.pricingRow
       logger.warn('[billing] 定价查询失败,使用 5min 内缓存兜底(计费不中断)', {
         model: dbModelId,
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
       })
     } else {
       pricingDegraded = true
       logger.error('[billing] 定价查询失败且无缓存,本次计费标记 unavailable(v1 侧 fail-closed)', {
         model: dbModelId,
-        err: e instanceof Error ? e.message : String(e),
+        err: errorMessage(e),
       })
     }
   }
@@ -1408,7 +1409,7 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
         logger.warn('[billing] share usage increment failed', {
           shareId,
           tokens: input.totalTokens,
-          error: err instanceof Error ? err.message : String(err),
+          error: errorMessage(err),
         })
       })
     }
@@ -1418,7 +1419,7 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
       apiKeyId: input.apiKeyId,
       userId: input.userId,
       model: input.model,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
     return { logId: '', costCents: 0, newTokenBalance: -1, newCostBalanceCents: -1 }
   }
@@ -1679,7 +1680,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
       .catch((err: unknown) => {
         logger.error('[billing] 统计累加失败(两段式)', {
           apiKeyId: input.apiKeyId,
-          error: err instanceof Error ? err.message : String(err),
+          error: errorMessage(err),
         })
       })
     // F-181:命中的 billableTokens=0 / 成本=0,结算把预扣全额退回,订阅窗口也不按缓存用量消费
@@ -1719,7 +1720,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
           logger.error('[billing] 待对账标记写入失败(仅日志可查)', {
             logId: logRow.id,
             apiKeyId: pre.apiKeyId,
-            error: markErr instanceof Error ? markErr.message : String(markErr),
+            error: errorMessage(markErr),
           })
         }
       }
@@ -1775,7 +1776,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
       // 扣减失败记录错误日志(原静默吞掉导致平台财务损失无法排查)
       logger.error('[billing] 组池余额扣减失败', {
         groupId: groupInfoForDeduct.groupId,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     }
     newTokenBalance = updatedGroup?.sharedTokenBalance ?? -1
@@ -1794,7 +1795,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
         // P1 修复:统计累加失败记录错误日志(原静默吞掉导致用量统计丢失无法排查)
         logger.error('[billing] 统计累加失败', {
           apiKeyId: input.apiKeyId,
-          error: err instanceof Error ? err.message : String(err),
+          error: errorMessage(err),
         })
       })
   } else {
@@ -1825,7 +1826,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
       // P1 修复:扣减失败记录错误日志(原静默吞掉导致平台财务损失无法排查)
       logger.error('[billing] 余额扣减失败', {
         apiKeyId: input.apiKeyId,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
         tokenCost: billableTokens,
         costCents: costCentsToDeduct,
       })
@@ -1848,7 +1849,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     void recordTpmUsage(input.apiKeyId, billableTokens).catch((err) => {
       logger.warn('[billing] TPM usage record failed', {
         apiKeyId: input.apiKeyId,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       })
     })
   }
@@ -1859,7 +1860,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
       (err) => {
         logger.warn('[billing] 订阅窗口用量累加失败(不影响计费)', {
           userId: input.userId,
-          error: err instanceof Error ? err.message : String(err),
+          error: errorMessage(err),
         })
       },
     )
@@ -2183,7 +2184,7 @@ export async function refundTaskCall(taskId: string): Promise<RefundTaskResult> 
       if (outcome.kind === 'no_log') return { refunded: false, refundedCents: 0, reason: 'no_log' }
       return { refunded: true, refundedCents: outcome.refundedCents, reason: 'ok' }
     } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err)
+      lastError = errorMessage(err)
       // 事务已回滚 ⇒ refunded 标记没落库,重试(或下一轮轮询)能再抢一次
       logger.warn('[billing] 多模态退款事务失败(整笔回滚,可重试)', {
         taskId,
@@ -2308,7 +2309,7 @@ async function markRefundPending(taskId: string, lastError: string): Promise<Ref
   } catch (err) {
     logger.error('[billing] 读取退款累计次数失败(按本轮 1 次计)', {
       taskId,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
   }
 
@@ -2333,7 +2334,7 @@ async function markRefundPending(taskId: string, lastError: string): Promise<Ref
     logger.error('[billing] 写退款待补偿标记失败(退款仍会在下次轮询重试)', {
       taskId,
       attempts,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
   }
   logger.error('[billing] 多模态任务失败退款未完成(已记待补偿)', {
@@ -2547,7 +2548,7 @@ export async function preDeductQuota(input: PreDeductInput): Promise<PreDeductio
     logger.error('[billing] preDeductQuota failed(降级为无预扣)', {
       apiKeyId: input.apiKeyId,
       model: input.model,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
     return null
   }
@@ -2648,7 +2649,7 @@ export async function settlePreDeductionStrict(
     // 窗口记账是附加约束,失败不阻断余额对账
     logger.warn('[billing] 订阅窗口用量累加失败(不影响结算)', {
       userId: pre.userId,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     })
   }
 
@@ -2671,7 +2672,7 @@ export async function settlePreDeductionStrict(
   return {
     ok: false,
     attempts: maxAttempts,
-    reason: lastError instanceof Error ? lastError.message : String(lastError),
+    reason: errorMessage(lastError),
   }
 }
 

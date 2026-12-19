@@ -15,6 +15,7 @@
  *  - POST /probe        探测 URL 是否可 iframe 嵌入
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { checkAuth } from '../plugins/auth.js'
@@ -96,7 +97,7 @@ export const browserRoutes: FastifyPluginAsync = async (server) => {
       }
       return reply.send(success(data))
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = errorMessage(err)
       return reply.status(502).send(error(502, `ai-service 连接失败: ${msg.slice(0, 200)}`))
     }
   })
@@ -134,7 +135,7 @@ export const browserRoutes: FastifyPluginAsync = async (server) => {
 
       return reply.send(success({ url: json.data.url, canEmbed: json.data.can_embed }))
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = errorMessage(err)
       return reply.status(502).send(error(502, `ai-service 连接失败: ${msg.slice(0, 200)}`))
     }
   })

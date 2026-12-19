@@ -8,6 +8,7 @@
  * node-cron 按 backup_settings.cronExpr 调度 runBackupCronTick(内部读 enabled)。
  * settings 更新后调用 restartBackupCron() 重载表达式;启停成对接入 src/index.ts。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { getBackupSettings, runBackupCronTick } from '../services/backup-jobs-service.js'
@@ -32,7 +33,7 @@ function scheduleWith(expr: string): ScheduledTask | null {
           const ok = await runBackupCronTick()
           if (!ok) logger.info('[backup] 定时 tick:未启用或执行失败(见日志)')
         } catch (e) {
-          logger.error('[backup] 定时 tick 异常', { err: e instanceof Error ? e.message : String(e) })
+          logger.error('[backup] 定时 tick 异常', { err: errorMessage(e) })
         }
       },
       { timezone: 'Asia/Shanghai' },
@@ -42,7 +43,7 @@ function scheduleWith(expr: string): ScheduledTask | null {
   } catch (e) {
     logger.error('[backup] cron 调度创建失败,保留既有调度', {
       cronExpr: expr,
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
     return null
   }
@@ -53,7 +54,7 @@ export async function startBackupCronScheduler(): Promise<void> {
   if (scheduledTask) return
   const settings = await getBackupSettings().catch((e) => {
     logger.error('[backup] 读取备份配置失败,调度器未启动', {
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
     return null
   })
@@ -77,7 +78,7 @@ export async function startBackupCronScheduler(): Promise<void> {
 export async function restartBackupCron(): Promise<void> {
   const settings = await getBackupSettings().catch((e) => {
     logger.error('[backup] 重载调度失败:读取备份配置异常,保留既有调度', {
-      err: e instanceof Error ? e.message : String(e),
+      err: errorMessage(e),
     })
     return null
   })

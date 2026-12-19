@@ -16,6 +16,7 @@
  * 不复制第二份枚举或阈值。输出永不回显凭据明文(只给 uid/剩余天数/形态标记)。
  * 退出码:0 全部可用 / 1 存在不可用或临期 / 2 参数或输入不可读(未判定)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { readFileSync, existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
@@ -291,7 +292,7 @@ export function main(argv: string[] = process.argv.slice(2)): number {
     return rows.some((r) => r.verdict !== 'usable' && r.verdict !== 'indeterminate') ? 1 : 0
   } catch (err) {
     process.stderr.write(
-      `❌ 读取/解析失败(未判定): ${err instanceof Error ? err.message : String(err)}\n`,
+      `❌ 读取/解析失败(未判定): ${errorMessage(err)}\n`,
     )
     return 2
   }

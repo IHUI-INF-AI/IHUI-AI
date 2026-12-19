@@ -14,6 +14,7 @@
  * `openapi:export`、ui-routes 两份登记与 README 能力行四条派生腿,而这份工具的能力本来就落在
  * "离线单件"上,与对侧形态一致。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Command } from 'commander';
@@ -183,7 +184,7 @@ export function registerReportCommand(program: Command): void {
         }
         if (opts.failOnFindings && high > 0) process.exitCode = 1;
       } catch (err) {
-        console.error(chalk.red(`report agent-trace 失败:${err instanceof Error ? err.message : String(err)}`));
+        console.error(chalk.red(`report agent-trace 失败:${errorMessage(err)}`));
         process.exitCode = 1;
       }
     });

@@ -15,6 +15,7 @@
  *  - `output` 恒空串:崩溃没有产出,不得拿错误文案冒充产出;
  *  - 文案保留原始 message:排障要原文,不得只写"执行失败"。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { ToolResult } from './index.js'
 
 /** 最小入参:只依赖工具名,不把整条 ParsedToolCall 绑进来(便于单测)。 */
@@ -27,7 +28,7 @@ export function toolCrashResult(
   call: ToolCrashCallRef,
   error: unknown,
 ): ToolResult {
-  const message = error instanceof Error ? error.message : String(error)
+  const message = errorMessage(error)
   return {
     success: false,
     output: '',

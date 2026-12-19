@@ -10,6 +10,7 @@
  * 灵感来源:参考行业 Agent 框架的 tools crate 设计(terminal/file edit/search)。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -1076,7 +1077,7 @@ function execJsWalkGrep(
   try {
     regex = new RegExp(pattern, 'i');
   } catch (err) {
-    return { state: 'failed', reason: `JS RegExp cannot compile this pattern: ${err instanceof Error ? err.message : String(err)}` };
+    return { state: 'failed', reason: `JS RegExp cannot compile this pattern: ${errorMessage(err)}` };
   }
   const results: string[] = [];
   let scanComplete = true;
@@ -1696,7 +1697,7 @@ export const run_command: Tool = {
           success: false,
           output: '',
           error: `tool-host 任务命令执行失败(未回落,避免重复副作用): ${
-            err instanceof Error ? err.message : String(err)
+            errorMessage(err)
           }`,
           errorType: 'tool_host_error',
         };
@@ -1738,7 +1739,7 @@ export const run_command: Tool = {
             success: false,
             output: '',
             error: `tool-host 执行失败(未回落,避免重复副作用): ${
-              err instanceof Error ? err.message : String(err)
+              errorMessage(err)
             }`,
             errorType: 'tool_host_error',
           };

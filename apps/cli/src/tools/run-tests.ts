@@ -14,6 +14,7 @@
  *   - 失败回退到原始 stdout(非 JSON 模式)
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -196,7 +197,7 @@ export const run_tests: Tool = {
       return {
         success: false,
         output: '',
-        error: `无法启动 npm test:${err instanceof Error ? err.message : String(err)}`,
+        error: `无法启动 npm test:${errorMessage(err)}`,
       };
     }
     const result = spawnSync(spawnPlan.command, spawnPlan.args, {

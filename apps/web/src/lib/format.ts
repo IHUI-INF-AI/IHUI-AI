@@ -416,6 +416,19 @@ export function formatDurationMinute(ms: number): string {
 }
 
 /**
+ * 剩余秒数转可读文本（下载预计剩余时间）：小于 1 分钟按秒，否则按分/时。
+ */
+export function formatDurationShort(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0s'
+  const total = Math.round(seconds)
+  if (total < 60) return `${total}s`
+  const minutes = Math.floor(total / 60)
+  if (minutes < 60) return `${minutes}m ${total % 60}s`
+  const hours = Math.floor(minutes / 60)
+  return `${hours}h ${minutes % 60}m`
+}
+
+/**
  * 中文日期时间(年/月/日 时:分)；空值或非法值回退为空或调用方给定占位。
  */
 export function formatZhDateTime(value: unknown, options: { empty?: string } = {}): string {

@@ -22,6 +22,7 @@
  * 活跃订阅定义:status='active' AND start_at <= now() AND end_at > now()。
  * 续费时新订阅 start_at 取上一个订阅的 end_at(顺延),因此任一时刻至多一个活跃订阅。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, lte, gt, sql, desc, inArray } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { apiSubscriptions, apiSubscriptionWindowUsage, type ApiSubscription } from '@ihui/database'
@@ -509,7 +510,7 @@ export async function createSubscriptionForOrder(
     console.error('[subscription-window] 创建订阅实例失败', {
       userId: input.userId,
       orderNo: input.orderNo ?? null,
-      err: err instanceof Error ? err.message : String(err),
+      err: errorMessage(err),
     })
     throw err
   }

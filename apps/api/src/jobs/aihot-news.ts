@@ -4,6 +4,7 @@
 
 // AIHOT v1 情报接入:精选/实时/热点/日报。旧 /api/public 已下线,本文件只使用 /api/v1。
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sql } from 'drizzle-orm'
 import { Agent, fetch as undiciFetch } from 'undici'
 import { db } from '../db/index.js'
@@ -230,20 +231,20 @@ export async function syncAihotIntelligence(): Promise<{
             await syncStoryToDb(item.value)
             storiesEnriched += 1
           } catch (err) {
-            errors.push(`story: ${err instanceof Error ? err.message : String(err)}`)
+            errors.push(`story: ${errorMessage(err)}`)
           }
         }
       }
     }
   } catch (err) {
-    errors.push(`hot-topics: ${err instanceof Error ? err.message : String(err)}`)
+    errors.push(`hot-topics: ${errorMessage(err)}`)
   }
   for (const kind of ['daily', 'weekly', 'monthly'] as const) {
     try {
       const report = await fetchAihotReport(kind)
       reports[kind] = await syncReportToDb(kind, report)
     } catch (err) {
-      errors.push(`${kind}: ${err instanceof Error ? err.message : String(err)}`)
+      errors.push(`${kind}: ${errorMessage(err)}`)
     }
   }
   return { hotTopics, storiesEnriched, reports, errors }
@@ -476,7 +477,7 @@ export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<Ai
         if (!data.hasMore || !data.nextCursor) break
         cursor = data.nextCursor
       } catch (err) {
-        errors.push(`${mode}/${window}: ${err instanceof Error ? err.message : String(err)}`)
+        errors.push(`${mode}/${window}: ${errorMessage(err)}`)
         break
       }
     }
@@ -562,7 +563,7 @@ export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<Ai
     articlesFailed = mirror.failed
     if (mirror.failed > 0) errors.push(`news_articles mirror failed: ${mirror.failed}`)
   } catch (err) {
-    errors.push(`news_articles mirror: ${err instanceof Error ? err.message : String(err)}`)
+    errors.push(`news_articles mirror: ${errorMessage(err)}`)
   }
 
   let hotTopics = 0
@@ -573,7 +574,7 @@ export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<Ai
     reportsSynced = Object.values(intel.reports).filter(Boolean).length
     errors.push(...intel.errors)
   } catch (err) {
-    errors.push(`intelligence: ${err instanceof Error ? err.message : String(err)}`)
+    errors.push(`intelligence: ${errorMessage(err)}`)
   }
 
   const latestAt =

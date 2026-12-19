@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { errorMessage as sharedErrorMessage } from '@ihui/shared/utils/error-messages'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 /**
@@ -170,13 +171,13 @@ async function sendPatrolWebhook(state: AuditPatrolState): Promise<void> {
     }
   } catch (error) {
     logger.warn('[gen-ui-audit-patrol] 告警 webhook 发送失败', {
-      err: error instanceof Error ? error.message : String(error),
+      err: sharedErrorMessage(error),
     })
   }
 }
 
 function errorMessage(error: unknown): string {
-  return (error instanceof Error ? error.message : String(error)).slice(0, 500)
+  return (sharedErrorMessage(error)).slice(0, 500)
 }
 
 /**
@@ -232,7 +233,7 @@ export async function runAuditPatrolOnce(
     await persistPatrolState(state)
   } catch (error) {
     logger.warn('[gen-ui-audit-patrol] 巡检结果落库失败', {
-      err: error instanceof Error ? error.message : String(error),
+      err: sharedErrorMessage(error),
     })
   }
 
@@ -272,7 +273,7 @@ export function startAuditPatrol(collect: AuditPatrolCollector): AuditPatrolHand
       await runAuditPatrolOnce(collect, 'scheduler')
     } catch (error) {
       logger.warn('[gen-ui-audit-patrol] 定时巡检异常', {
-        err: error instanceof Error ? error.message : String(error),
+        err: sharedErrorMessage(error),
       })
     } finally {
       inFlight = false

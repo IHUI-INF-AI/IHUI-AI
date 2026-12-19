@@ -13,6 +13,7 @@
  * 退出码:0 全部处理完(含 skip)/ 1 有行写入失败 / 2 参数·输入·环境未判定。
  * 任何输出面不得含凭据明文。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { readStdin } from './relay-stdin.js'
 import { createHash } from 'node:crypto'
 import { resolve as resolvePath, dirname } from 'node:path'
@@ -271,7 +272,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
             uid,
             decision: 'auto-import',
             applied: false,
-            error: `归属判据装载失败(未判定): ${(e instanceof Error ? e.message : String(e)).slice(0, 160)}`,
+            error: `归属判据装载失败(未判定): ${(errorMessage(e)).slice(0, 160)}`,
           })
           continue
         }
@@ -341,7 +342,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
         uid: uid ?? '(unknown)',
         decision: 'apply',
         applied: false,
-        error: (e instanceof Error ? e.message : String(e)).slice(0, 200),
+        error: (errorMessage(e)).slice(0, 200),
       })
     }
   }
@@ -359,7 +360,7 @@ export async function main(argv: string[]): Promise<number> {
   try {
     payloadText = await readStdin()
   } catch (e) {
-    process.stderr.write(`❌ 读 stdin 失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(`❌ 读 stdin 失败(未判定): ${errorMessage(e)}\n`)
     return 2
   }
   if (payloadText.trim() === '') {
@@ -370,7 +371,7 @@ export async function main(argv: string[]): Promise<number> {
   try {
     summary = await runSync(payloadText, options.dryRun)
   } catch (e) {
-    process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(`❌ ${errorMessage(e)}\n`)
     return 2
   }
   if (options.json) process.stdout.write(`${JSON.stringify(summary)}\n`)
@@ -394,7 +395,7 @@ if (isDirectRun) {
   main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((e) => {
-      process.stderr.write(`❌ ${e instanceof Error ? e.message : String(e)}\n`)
+      process.stderr.write(`❌ ${errorMessage(e)}\n`)
       process.exit(2)
     })
 }

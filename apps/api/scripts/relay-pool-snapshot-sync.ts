@@ -26,6 +26,7 @@
  *  - 安全:token 只在内存;快照文件与既有 .info 同敏感级(本地明文);输出永不回显 token/手机号明文。
  *  - 默认 dry-run;--apply 才写盘;库不可达 ⇒ exit 2 未判定,不冒绿(§0.3)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve as resolvePath } from 'node:path'
@@ -296,7 +297,7 @@ export async function syncMain(argv: string[], deps: SyncDeps = {}): Promise<num
     outcome = await syncPoolSnapshots({ ...deps, apply })
   } catch (e) {
     console.error(
-      `号池不可达/查询失败(未判定,本机快照不受影响): ${e instanceof Error ? e.message : String(e)}`,
+      `号池不可达/查询失败(未判定,本机快照不受影响): ${errorMessage(e)}`,
     )
     return 2
   }
@@ -328,7 +329,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   syncMain(process.argv.slice(2)).then(
     (rc) => process.exit(rc),
     (e) => {
-      console.error(`❌ ${e instanceof Error ? e.message : String(e)}`)
+      console.error(`❌ ${errorMessage(e)}`)
       process.exit(2)
     },
   )

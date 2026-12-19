@@ -54,6 +54,7 @@
  *
  * 永不抛错:一切异常折叠为 ForwardFailure/null,调用方继续回退 ai-service(双通道韧性)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
@@ -952,7 +953,7 @@ function classifyThrownError(adapter: RelayUpstreamAdapter, err: unknown): Failu
     const byCode = classifyFailure(adapter, 0, `code:${String(upstreamCode)}`)
     if (byCode !== 'client') return byCode
   }
-  const msg = err instanceof Error ? err.message : String(err)
+  const msg = errorMessage(err)
   if (statusCode > 0) return classifyFailure(adapter, statusCode, msg)
   const rich = (adapter as RelayUpstreamAdapter & FailureClassifiable).classifyUpstreamFailure
   if (rich) {
@@ -1127,7 +1128,7 @@ async function doRefreshRowInPlaceLocked(
   } catch (e) {
     // 失败也要落账:refreshFailureCount 是管理面「该补池了」的判据,不能永远为 0
     const failures = (row.refreshFailureCount ?? 0) + 1
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     // 上游明确拒收换票(401/403 等结构化判定)→ 到期列收敛到当下,与失败计数同一次写;
     // 网络/5xx 不确定失败不碰该列。
     const authRejected = adapter.isAuthError?.(e) === true
@@ -1745,7 +1746,7 @@ async function attemptSocketWithAccount(
   } catch (err) {
     logger.debug(
       `relay socket: ${adapter.providerCode} 构造长连接请求失败,回落 HTTP(${
-        err instanceof Error ? err.message : String(err)
+        errorMessage(err)
       })`,
     )
     return null
@@ -1770,7 +1771,7 @@ async function attemptSocketWithAccount(
   } catch (err) {
     logger.warn(
       `relay socket: ${adapter.providerCode} 建连失败,回落 HTTP(不罚号):${
-        err instanceof Error ? err.message : String(err)
+        errorMessage(err)
       }`,
       { provider: adapter.providerCode },
     )
@@ -1854,7 +1855,7 @@ async function attemptWithAccount(
       if (result.completion) return finish(Response.json(result.completion))
       return fail('server', 'executeChat 返回空结果')
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = errorMessage(err)
       // 上游超时与客户端断开必须区分:前者罚号/可 failover,后者立即终止
       if (timed.timedOut()) return fail('network', `上游响应超时(${UPSTREAM_TIMEOUT_MS}ms)`)
       if (adapter.isAuthError?.(err)) {
@@ -1922,7 +1923,7 @@ async function attemptWithAccount(
     ctx = { row, credentials: decryptAccountCredentials(row) }
     httpReq = adapter.buildChatRequest(ctx, normReq)
   } catch (err) {
-    return fail('client', `构造上游请求失败: ${err instanceof Error ? err.message : String(err)}`)
+    return fail('client', `构造上游请求失败: ${errorMessage(err)}`)
   }
 
   let resp: Response
@@ -1938,7 +1939,7 @@ async function attemptWithAccount(
   } catch (err) {
     if (timed.timedOut()) return fail('network', `上游响应超时(${UPSTREAM_TIMEOUT_MS}ms)`)
     if ((err as Error)?.name === 'AbortError') throw err // 客户端断开:上抛由主循环终止
-    return fail('network', `上游网络错误: ${err instanceof Error ? err.message : String(err)}`)
+    return fail('network', `上游网络错误: ${errorMessage(err)}`)
   } finally {
     timed.clear() // 响应头已到:正文流式阶段不再受超时约束
   }
@@ -2000,7 +2001,7 @@ async function attemptWithAccount(
           const thrownKind = classifyThrownError(adapter, err)
           return fail(
             thrownKind,
-            `刷新后重试异常: ${err instanceof Error ? err.message : String(err)}`,
+            `刷新后重试异常: ${errorMessage(err)}`,
             undefined,
             rateBackoffFor(thrownKind, headersOfThrown(err)),
           )
@@ -2061,7 +2062,7 @@ async function consumeUpstreamResponse(
       }
       return fail(
         'server',
-        `上游流聚合失败: ${err instanceof Error ? err.message : String(err)}`,
+        `上游流聚合失败: ${errorMessage(err)}`,
         resp.status,
       )
     }
@@ -2083,7 +2084,7 @@ async function consumeUpstreamResponse(
   } catch (err) {
     return fail(
       'server',
-      `响应翻译失败: ${err instanceof Error ? err.message : String(err)}`,
+      `响应翻译失败: ${errorMessage(err)}`,
       resp.status,
     )
   }
@@ -2250,7 +2251,7 @@ export async function forwardToAccountPool(
         attempt = {
           ok: false,
           kind: 'network',
-          reason: err instanceof Error ? err.message : String(err),
+          reason: errorMessage(err),
         }
       }
       if (attempt.ok && attempt.response) {

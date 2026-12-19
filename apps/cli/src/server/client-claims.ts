@@ -14,6 +14,7 @@
  *    没给就整体判 `unusable-unjudged`,**绝不用"TCP 能连"冒充"代次相符"**
  *    (把探测结果回填成记录里的 generation 是自证假绿,本仓明令禁止的那种)。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { existsSync, readdirSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
@@ -141,7 +142,7 @@ function readClaims(root: string): { claims: ServiceClaim[]; broken: Array<{ id:
     try {
       raw = JSON.parse(readFileSync(file, 'utf-8'));
     } catch (err) {
-      broken.push({ id: name, reason: `读取或解析失败:${err instanceof Error ? err.message : String(err)}` });
+      broken.push({ id: name, reason: `读取或解析失败:${errorMessage(err)}` });
       continue;
     }
     const parsed = parseServiceClaim(raw, name.slice(0, -'.json'.length));
@@ -189,7 +190,7 @@ export function pruneStaleClaims(
       rmSync(claimFileFor(claim.id, root), { force: true });
       removed.push({ id: claim.id, reason: `${fresh.reason ?? ''} 且进程已消亡` });
     } catch (err) {
-      kept.push({ id: claim.id, reason: `删除失败:${err instanceof Error ? err.message : String(err)}` });
+      kept.push({ id: claim.id, reason: `删除失败:${errorMessage(err)}` });
     }
   }
   for (const b of broken) {

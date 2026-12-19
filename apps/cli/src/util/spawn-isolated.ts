@@ -24,6 +24,7 @@
  *   - 新实现:超时后必 reap(同步 wait 最多 2s),再 reject
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { execFile, spawn, spawnSync, type ChildProcess, type StdioOptions } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -577,7 +578,7 @@ export async function killProcessTreeVerified(
       action: 'unverified-root-only',
       pid,
       detail:
-        `pid ${pid} 身份查询整体失败(${e instanceof Error ? e.message : String(e)})⇒ unverifiedRootOnly:` +
+        `pid ${pid} 身份查询整体失败(${errorMessage(e)})⇒ unverifiedRootOnly:` +
         `只观察原 ChildProcess,禁止向裸 PID 发 taskkill(waiter 报残留)`,
     }
   }

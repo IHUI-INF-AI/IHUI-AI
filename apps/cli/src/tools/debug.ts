@@ -15,6 +15,7 @@
  *
  * 协议参考: https://microsoft.github.io/debug-adapter-protocol/
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { type Tool, type ToolResult } from './index.js';
@@ -202,7 +203,7 @@ class DapClient {
       } catch (err) {
         clearTimeout(timer);
         this.pending.delete(seq);
-        reject(new Error(`写入 debug adapter stdin 失败: ${err instanceof Error ? err.message : String(err)}`));
+        reject(new Error(`写入 debug adapter stdin 失败: ${errorMessage(err)}`));
       }
     });
   }
@@ -321,7 +322,7 @@ async function spawnAdapter(language: string, cwd?: string): Promise<DapClient> 
         shell: true,
       });
     } catch (err) {
-      reject(new Error(`debug adapter 启动失败: ${err instanceof Error ? err.message : String(err)}`));
+      reject(new Error(`debug adapter 启动失败: ${errorMessage(err)}`));
       return;
     }
     // spawn 'error' 事件(binary 不存在时异步触发)
@@ -347,7 +348,7 @@ async function spawnAdapter(language: string, cwd?: string): Promise<DapClient> 
 }
 
 function debugUnavailableResult(err: unknown): ToolResult {
-  const msg = err instanceof Error ? err.message : String(err);
+  const msg = errorMessage(err);
   return {
     success: false,
     output: '',

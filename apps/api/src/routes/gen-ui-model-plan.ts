@@ -14,6 +14,7 @@
  * 任何一档都过退役守卫；同一模型只出现一次；最多 3 档（再多只是拖长失败路径）。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { env } from 'node:process'
 import {
   LAST_RESORT_MODEL_CHAIN,
@@ -169,7 +170,7 @@ export async function openGenUiStream(
       if (signal.aborted) {
         return { model: '', attempts, error: '客户端已取消' }
       }
-      const message = err instanceof Error ? err.message : String(err)
+      const message = errorMessage(err)
       attempts.push({ model, ok: false, error: message.slice(0, 200) })
       lastError = message
     }

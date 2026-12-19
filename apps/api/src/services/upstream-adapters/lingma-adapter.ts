@@ -22,6 +22,7 @@
  * {"code":"...","message":"...","request_id":"..."}(HTTP 200 也可能出现)或
  * {"error":{...}}(兼容模式),两形都识别为错误帧,不得当成功。
  */
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import type { RelayProviderCode } from '../relay-account-format.js'
@@ -214,7 +215,7 @@ async function checkHealth(
     }
     return { ok: true }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorMessage(e)
     const m = msg.match(/^HTTP\s+(\d{3})/)
     const status = m ? Number(m[1]) : 0
     if (status === 401 || status === 403) return { ok: false, authFailed: true, error: msg }
