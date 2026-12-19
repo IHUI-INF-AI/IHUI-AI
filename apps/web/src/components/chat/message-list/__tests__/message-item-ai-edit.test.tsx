@@ -68,35 +68,37 @@ describe('MessageItem · AI 消息编辑入口(票64)', () => {
     expect(screen.queryByTestId('message-ai-edit-s1')).toBeNull()
   })
 
-  it('点开 Dialog 预填原内容,内容未改时保存按钮禁用', () => {
+  it('点开 Dialog 预填原内容,内容未改时保存按钮禁用', async () => {
     seedMessage({ id: 'a2', role: 'assistant', content: '原回答', createdAt: NOW })
     openMore('a2')
     fireEvent.click(screen.getByTestId('message-ai-edit-a2'))
-    const textarea = screen.getByTestId('message-ai-edit-textarea-a2') as HTMLTextAreaElement
+    const textarea = (await screen.findByTestId(
+      'message-ai-edit-textarea-a2',
+    )) as HTMLTextAreaElement
     expect(textarea.value).toBe('原回答')
     const save = screen.getByTestId('message-ai-edit-save-a2') as HTMLButtonElement
     expect(save.disabled).toBe(true)
     expect(save.textContent).toBe('[message.saveAsNewVersion]')
   })
 
-  it('改内容后保存 → 派发 ihui:edit-ai-message,detail 带 messageId 与新内容', () => {
+  it('改内容后保存 → 派发 ihui:edit-ai-message,detail 带 messageId 与新内容', async () => {
     const seen = collectEditEvents()
     seedMessage({ id: 'a3', role: 'assistant', content: '原回答', createdAt: NOW })
     openMore('a3')
     fireEvent.click(screen.getByTestId('message-ai-edit-a3'))
-    fireEvent.change(screen.getByTestId('message-ai-edit-textarea-a3'), {
+    fireEvent.change(await screen.findByTestId('message-ai-edit-textarea-a3'), {
       target: { value: '改后的回答' },
     })
     screen.getByTestId('message-ai-edit-save-a3').click()
     expect(seen).toEqual([{ messageId: 'a3', content: '改后的回答', paneId: null }])
   })
 
-  it('只改空白 → 不派发(trim 后为空不落新版本)', () => {
+  it('只改空白 → 不派发(trim 后为空不落新版本)', async () => {
     const seen = collectEditEvents()
     seedMessage({ id: 'a4', role: 'assistant', content: '原回答', createdAt: NOW })
     openMore('a4')
     fireEvent.click(screen.getByTestId('message-ai-edit-a4'))
-    fireEvent.change(screen.getByTestId('message-ai-edit-textarea-a4'), {
+    fireEvent.change(await screen.findByTestId('message-ai-edit-textarea-a4'), {
       target: { value: '   ' },
     })
     expect((screen.getByTestId('message-ai-edit-save-a4') as HTMLButtonElement).disabled).toBe(true)
@@ -104,12 +106,12 @@ describe('MessageItem · AI 消息编辑入口(票64)', () => {
     expect(seen).toHaveLength(0)
   })
 
-  it('取消 → 不派发', () => {
+  it('取消 → 不派发', async () => {
     const seen = collectEditEvents()
     seedMessage({ id: 'a5', role: 'assistant', content: '原回答', createdAt: NOW })
     openMore('a5')
     fireEvent.click(screen.getByTestId('message-ai-edit-a5'))
-    fireEvent.change(screen.getByTestId('message-ai-edit-textarea-a5'), {
+    fireEvent.change(await screen.findByTestId('message-ai-edit-textarea-a5'), {
       target: { value: '改后的回答' },
     })
     screen.getByTestId('message-ai-edit-cancel-a5').click()

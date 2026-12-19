@@ -16,36 +16,22 @@ import { InputShellProvider } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
-import { SlashCommandPalette } from '@/components/ai/slash-command-palette'
-import { VoiceToolbar } from './voice-toolbar'
 import { RealtimeVoiceButton } from './realtime-voice-button'
 import { VoiceCompanion } from './voice-companion'
-import { VoiceNote } from './voice-note'
 
 import { ModelSelector } from '@/components/chat/model-selector'
-import { AgentPicker } from '@/components/chat/agent-picker'
 import { LaserHaloRing } from '@/components/chat/laser-halo-ring'
 import { AgentNoticeBar } from '@/components/chat/agent-notice-bar'
 import { BrowserCheckpointNotice } from '@/components/chat/browser-checkpoint-notice'
-import { ContextUsageRing } from '@/components/ai/context-usage-ring'
-import { FileMentionPopover } from '@/components/ai/file-mention-popover'
 
 import { ContextChipsRow } from '@/components/chat/context-chips-row'
 
 // D68 统一多源建议面板(2026-09-26):六源聚合 + 逐源来源标注 + 部分失败三句降级 +
 // 粘贴引用有效性预览;"旧三浮层入口不回归"为硬验收,FileMentionPopover /
 // ContextSelectorPopover / SlashCommandPalette 的挂载与触发一律原样保留。
-import { UnifiedSuggestionPanel } from '@/components/chat/unified-suggestion-panel'
-
 import { WebInputCore } from './web-input-core'
-import { PermissionModePopover } from '@/components/ai/permission-mode-popover'
-import { PermissionShortcutsModal } from '@/components/ai/permission-shortcuts-modal'
-import { PermissionModeInfoModal } from '@/components/ai/permission-mode-info-modal'
-import {
-  AgentProgressTrigger,
-  AgentProgressShortcutHost,
-} from '@/components/ai/agent-progress-trigger'
-import { SamplingParamsButton, SamplingParamsPanel } from '@/components/chat/sampling-params-panel'
+import { AgentProgressShortcutHost } from '@/components/ai/agent-progress-trigger'
+import { SamplingParamsButton } from '@/components/chat/sampling-params-panel'
 import { TaskCenterToggle, ToolsPanelToggle } from '@/components/chat/tools-panel-toggle'
 // D130(2026-09-30 立):推理强度第三轴 —— 输入区的档位控件。摘掉下面 JSX 里那一行挂载,
 // 档位就永远进不了请求(展示件、store、发送链全都还在,typecheck/lint 一路绿),
@@ -64,16 +50,12 @@ import { ReviewTargetSelector } from '@/components/chat/review-target-selector'
 import { TaskStatusBar } from '@/components/ai/task-status-bar'
 import { PendingCommandHint } from '@/components/chat/pending-command-hint'
 import { AddMenuPopover } from '@/components/chat/add-menu-popover'
-// D124(G-238):发送前位图标注 —— 图片附件可进 canvas 标注编辑器,结果回填为新附件
-import { ImageAnnotator } from '@/components/chat/image-annotator'
 import { INPUT_ATTACHMENT_BAR_CLASS } from '@/lib/nav-styles'
 
 import { CHAT_ATTACHMENT_ACCEPT } from '@/hooks/use-message-references'
 
 // V3 第 61 票:`@` 与 `#` 的「有哪些维度」与「触发符怎么解」都归到引擎那一份表,
 // 本组件不再自写触发正则、不再自持九类目表、也不再自持一份 # 侧 chip 局部 state。
-
-import { ContextSelectorPopover } from '@/components/ai/context-selector-popover'
 
 // D166 链接预览(承 V4 §9.4③):粘贴 http(s) 链接的发送前可达性提示卡
 
@@ -104,6 +86,73 @@ const ChatRevisionDialog = dynamic(
   () => import('@/components/chat/chat-revision-dialog').then((m) => m.ChatRevisionDialog),
   { ssr: false },
 )
+// 以下浮层/弹窗只在用户触发时出现，全部按需加载，避免把输入区低频依赖塞进全站首屏核心包。
+const SlashCommandPalette = dynamic(
+  () => import('@/components/ai/slash-command-palette').then((m) => m.SlashCommandPalette),
+  { ssr: false },
+)
+const FileMentionPopover = dynamic(
+  () => import('@/components/ai/file-mention-popover').then((m) => m.FileMentionPopover),
+  { ssr: false },
+)
+const ContextSelectorPopover = dynamic(
+  () => import('@/components/ai/context-selector-popover').then((m) => m.ContextSelectorPopover),
+  { ssr: false },
+)
+const UnifiedSuggestionPanel = dynamic(
+  () => import('@/components/chat/unified-suggestion-panel').then((m) => m.UnifiedSuggestionPanel),
+  { ssr: false },
+)
+const ImageAnnotator = dynamic(
+  () => import('@/components/chat/image-annotator').then((m) => m.ImageAnnotator),
+  { ssr: false },
+)
+const PermissionModePopover = dynamic(
+  () => import('@/components/ai/permission-mode-popover').then((m) => m.PermissionModePopover),
+  { ssr: false },
+)
+const PermissionShortcutsModal = dynamic(
+  () =>
+    import('@/components/ai/permission-shortcuts-modal').then((m) => m.PermissionShortcutsModal),
+  { ssr: false },
+)
+const PermissionModeInfoModal = dynamic(
+  () => import('@/components/ai/permission-mode-info-modal').then((m) => m.PermissionModeInfoModal),
+  { ssr: false },
+)
+const AgentPicker = dynamic(
+  () => import('@/components/chat/agent-picker').then((m) => m.AgentPicker),
+  { ssr: false },
+)
+const AgentProgressTrigger = dynamic(
+  () => import('@/components/ai/agent-progress-trigger').then((m) => m.AgentProgressTrigger),
+  { ssr: false },
+)
+const ContextUsageRing = dynamic(
+  () => import('@/components/ai/context-usage-ring').then((m) => m.ContextUsageRing),
+  { ssr: false },
+)
+const VoiceToolbar = dynamic(
+  () => import('./voice-toolbar').then((m) => m.VoiceToolbar),
+  { ssr: false },
+)
+const VoiceNote = dynamic(
+  () => import('./voice-note').then((m) => m.VoiceNote),
+  { ssr: false },
+)
+const SamplingParamsPanel = dynamic(
+  () => import('@/components/chat/sampling-params-panel').then((m) => m.SamplingParamsPanel),
+  { ssr: false },
+)
+const AiSkillInvokeDialog = dynamic(
+  () =>
+    import('@/components/chat/skill-library-dialogs').then((m) => m.AiSkillInvokeDialog),
+  { ssr: false },
+)
+const AiSkillResultDialog = dynamic(
+  () => import('@/components/chat/skill-library-dialogs').then((m) => m.AiSkillResultDialog),
+  { ssr: false },
+)
 
 // 连接器能力的虚拟 pluginId(2026-11-25 立,同日扩写):与 use-chat/tool-config.ts 的
 // PLUGIN_ID_TO_TOOLS['connectors-readonly'] 一一对应;挂载后 mergeAgentTools 会并入
@@ -112,7 +161,6 @@ const ChatRevisionDialog = dynamic(
 // 语义已含读写;改名须两处同步。
 
 import { InputStatusSlot } from './input-status-slot'
-import { AiSkillInvokeDialog, AiSkillResultDialog } from '@/components/chat/skill-library'
 import {
   CONNECTORS_TOOL_ID,
   PromptPolishEntry,
@@ -288,12 +336,14 @@ function MessageInputImpl(props: MessageInputProps) {
         />
         {/* D124:图片位图标注编辑器(全局单实例,open 由 annotateTarget 决定;
             标注结果经 handleApplyAnnotation 摘旧附件 + commitFileReference 回填) */}
-        <ImageAnnotator
-          open={annotateTarget !== null}
-          imageUrl={annotateTarget?.thumbnail ?? null}
-          onClose={() => setAnnotateTargetId(null)}
-          onApply={handleApplyAnnotation}
-        />
+        {annotateTarget !== null ? (
+          <ImageAnnotator
+            open
+            imageUrl={annotateTarget.thumbnail ?? null}
+            onClose={() => setAnnotateTargetId(null)}
+            onApply={handleApplyAnnotation}
+          />
+        ) : null}
         {/* 对话侧「AI 修订」对话框:附件卡点魔棒 → 带输入区正文自动出一版修订稿,
             双栏 diff / 逐处接受驳回 / 导出都复用文档中心那一份 AiRevisionPanel */}
         {chatRevisionRequest ? (
@@ -394,34 +444,40 @@ function MessageInputImpl(props: MessageInputProps) {
           data-testid="review-target-selector"
         />{' '}
         <div ref={inputAreaRef} className="relative">
-          <FileMentionPopover
-            files={mentionFiles}
-            open={mentionOpen}
-            anchorRef={inputAreaRef}
-            onSelect={mentionWiring.applyAtSelection}
-            onClose={() => setMentionOpen(false)}
-          />
+          {mentionOpen ? (
+            <FileMentionPopover
+              files={mentionFiles}
+              open
+              anchorRef={inputAreaRef}
+              onSelect={mentionWiring.applyAtSelection}
+              onClose={() => setMentionOpen(false)}
+            />
+          ) : null}
           {/* W20 九类 # 上下文选择器浮层(2026-09-14 立,对齐统一规范):键盘导航在 textarea 层 */}
-          <ContextSelectorPopover
-            open={contextSelector.open}
-            query={contextSelector.query}
-            filtered={contextSelector.filtered}
-            activeIndex={contextSelector.activeIndex}
-            anchorRef={inputAreaRef}
-            onHover={contextSelector.setActiveIndex}
-            onSelect={contextSelector.select}
-          />
+          {contextSelector.open ? (
+            <ContextSelectorPopover
+              open
+              query={contextSelector.query}
+              filtered={contextSelector.filtered}
+              activeIndex={contextSelector.activeIndex}
+              anchorRef={inputAreaRef}
+              onHover={contextSelector.setActiveIndex}
+              onSelect={contextSelector.select}
+            />
+          ) : null}
           {/* D68 统一多源建议面板:六源(任务/技能/插件/连接器/Agent/文件)聚合为单一建议面。
               上方 @ / # / 斜杠 三个旧浮层挂载一律保留(硬验收「旧三浮层入口不回归」)。 */}
-          <UnifiedSuggestionPanel
-            open={unifiedOpen}
-            anchorRef={inputAreaRef}
-            onClose={() => setUnifiedOpen(false)}
-            states={unifiedSuggestions.states}
-            onSelect={handleUnifiedSelect}
-            onRetry={unifiedSuggestions.retry}
-            capRejected={unifiedCapRejected}
-          />
+          {unifiedOpen ? (
+            <UnifiedSuggestionPanel
+              open
+              anchorRef={inputAreaRef}
+              onClose={() => setUnifiedOpen(false)}
+              states={unifiedSuggestions.states}
+              onSelect={handleUnifiedSelect}
+              onRetry={unifiedSuggestions.retry}
+              capRejected={unifiedCapRejected}
+            />
+          ) : null}
           {/* 极简风格输入容器:textarea 主区 + 底部工具栏。拖拽文件时高亮边框。
               2026-11-23 用户定档(三端统一):静息不画描边,只留填充底;聚焦才出现一圈
               1px 墨档(亮纯黑 / 暗纯白)。描边色由 .ai-input-shell* 语义类在 globals.css
@@ -698,27 +754,29 @@ function MessageInputImpl(props: MessageInputProps) {
                     · Ctrl+Shift+M  → global-shortcut:screenshot  → 触发 fileInputRef + 提示 Ctrl+V
                   SlashCommandPalette 仍挂载但换用隐藏 anchor:面板 PortalPanel 需要 anchor 定位,
                   这里挂一个 0 尺寸的绝对定位 span 锚定在工具栏左上角,视觉不占位。 */}
-              <SlashCommandPalette
-                commands={slashCommands}
-                onSelect={handleCommandSelect}
-                onSelectArgs={handleCommandArgsSelect}
-                open={slashOpen}
-                onOpenChange={setSlashOpen}
-              >
-                <span
-                  aria-hidden="true"
-                  tabIndex={-1}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: 0,
-                    height: 0,
-                    opacity: 0,
-                    pointerEvents: 'none',
-                  }}
-                />
-              </SlashCommandPalette>
+              {slashOpen ? (
+                <SlashCommandPalette
+                  commands={slashCommands}
+                  onSelect={handleCommandSelect}
+                  onSelectArgs={handleCommandArgsSelect}
+                  open
+                  onOpenChange={setSlashOpen}
+                >
+                  <span
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: 0,
+                      height: 0,
+                      opacity: 0,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                </SlashCommandPalette>
+              ) : null}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -788,7 +846,9 @@ function MessageInputImpl(props: MessageInputProps) {
                       }
                     />
                   )}
-                  <SamplingParamsPanel open={samplingOpen} onOpenChange={setSamplingOpen} />
+                  {samplingOpen ? (
+                    <SamplingParamsPanel open onOpenChange={setSamplingOpen} />
+                  ) : null}
                   {/* 语音转文字 / 语音笔记 / 任务进度 / 权限 / 模式 / Agent / 上下文环
                       已于 2026-11-04 移入「+ → 更多工具」抽屉(toolsMenuItems)。
                       底栏常驻锚点 = 状态芯片(仅活跃时) / + / 模型 / 发送·停止三动作。 */}
@@ -912,11 +972,13 @@ function MessageInputImpl(props: MessageInputProps) {
           - ? 键(Shift+/)全局唤起/关闭,由本组件内 useEffect 监听
           - 排除 textarea/input/contenteditable 内,用户打字不误触
           - 3 分组:模式切换 / 高风险护栏 / 撤销与审计 */}
-      <PermissionShortcutsModal open={shortcutsOpen} onClose={closeShortcuts} />
+      {shortcutsOpen ? (
+        <PermissionShortcutsModal open onClose={closeShortcuts} />
+      ) : null}
       {/* 权限模式详细说明 modal(2026-07-25 深化,可解释性增强):
           - 只在高风险模式(bypass-permissions)显示 ⓘ 按钮时唤起
           - 4 条该模式详细行为 bullet,底部"知道了"关闭 */}
-      <PermissionModeInfoModal mode={infoMode} onClose={() => setInfoMode(null)} />
+      {infoMode ? <PermissionModeInfoModal mode={infoMode} onClose={() => setInfoMode(null)} /> : null}
       {/* 斜杠命令选中技能时触发的内联调用对话框(2026-08-08 立) */}
       {skillInvokeSkill && !skillInvokeResult && (
         <div className="mx-auto mt-2 px-4" style={{ maxWidth: 'var(--chat-content-width, 48rem)' }}>
