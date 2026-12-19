@@ -24,11 +24,17 @@ const BASE = process.env.IHUI_EDGE_BUILD_BASE || 'http://127.0.0.1:8801'
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
 const ROUTES = [
   '/', '/pricing', '/plugins', '/agents', '/artifacts', '/community', '/about',
-  '/self-media/automation', '/company', '/news', '/ecosystem', '/all',
+  '/company', '/news', '/all',
   '/vip/enterprise', '/vip', '/vip/details', '/vip/license', '/vip/referral',
-  '/vip/refund', '/agreement', '/agreement/user-agreement', '/agreement/privacy-policy',
+  '/vip/refund', '/agreement/user-agreement', '/agreement/privacy-policy',
   '/models-pricing', '/login',
 ]
+// 2026-12-19：构建器同时支持 Turbopack 与 webpack 两种运行时。生产 Next 目前在 Turbopack
+// 构建不可用时回退 webpack（chunk 为 webpackChunk_N_E JSONP 注册、运行时文件叫 webpack-<hash>.js，
+// 且运行时天然排在 HTML 脚本序最后）。旧版只认 /turbopack-*.js 运行时，遇到 webpack 构建直接
+// throw「runtime chunk not found in core」，导致公开页单包停更 9 小时、退回 89 个独立脚本请求。
+const TURBO_RUNTIME_RE = /\/turbopack-[^/]+\.js$/
+const WEBPACK_RUNTIME_RE = /\/webpack-[0-9a-f]+\.js$/
 
 function request(_client, path, headers) {
   return new Promise((resolve, reject) => {
@@ -227,6 +233,11 @@ async function main() {
     return res.body
   }
 
+  const rIdx = core.findIndex((u) => TURBO_RUNTIME_RE.test(u) || WEBPACK_RUNTIME_RE.test(u))
+  if (rIdx < 0) throw new Error('runtime chunk not found in core (neither turbopack-*.js nor webpack-*.js)')
+  const isWebpack = WEBPACK_RUNTIME_RE.test(core[rIdx])
+  console.log(`RUNTIME ${isWebpack ? 'webpack' : 'turbopack'} chunk=${core[rIdx]} index=${rIdx}/${core.length}`)
+
   const outputs = new Map()
   function makeBundle(prefix, urls, tail) {
     const parts = []
@@ -236,12 +247,13 @@ async function main() {
       parts.push(wrapChunk(cached))
       // R26d：运行时 chunk 一装好就同步预注册全部核心 chunk 的加载 Promise，并放入 inert script 占位，
       // Turbopack 动态加载时不再发 70+ 个请求，也不会有等 chunk 造成的 React #412。
-      if (prefix === 'core' && /\/turbopack-[^/]+\.js$/.test(url)) parts.push(makeCoreStubRegistrar(urls))
+      // webpack 的 JSONP 运行时自己维护 installedChunks，续载异步 chunk 仍走 /_next/static/chunks/ 上游，不适用此桩。
+      if (!isWebpack && prefix === 'core' && TURBO_RUNTIME_RE.test(url)) parts.push(makeCoreStubRegistrar(urls))
     }
-    if (prefix === 'route') parts.push(makeCoreStubRegistrar(urls))
+    if (prefix === 'route' && !isWebpack) parts.push(makeCoreStubRegistrar(urls))
     // R26：Turbopack 动态按 chunk 路径拉取脚本时改走 /__edge/chunks/，避开浏览器里已缓存的
     // 旧 /_next/static/chunks 副本（否则会重复执行 React/Flight 客户端并触发 #412）。
-    const CHUNK_BASE_PREFIX = prefix === 'core' ? Buffer.from("(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n", 'utf8') : Buffer.alloc(0)
+    const CHUNK_BASE_PREFIX = prefix === 'core' && !isWebpack ? Buffer.from("(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n", 'utf8') : Buffer.alloc(0)
     const raw = Buffer.concat([...(CHUNK_BASE_PREFIX.length ? [CHUNK_BASE_PREFIX] : []), ...parts, ...(tail ? [tail] : [])])
     const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
     const name = `${prefix}-${hash}.js`
@@ -251,9 +263,7 @@ async function main() {
     return name
   }
 
-  const rIdx = core.findIndex((u) => /\/turbopack-[^/]+\.js$/.test(u))
-  if (rIdx < 0) throw new Error('runtime chunk not found in core')
-  const CHUNK_BASE_PREFIX = Buffer.from("(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n", 'utf8')
+  const CHUNK_BASE_PREFIX = isWebpack ? Buffer.alloc(0) : Buffer.from("(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n", 'utf8')
   function emitBundle(prefix, parts) {
     const raw = Buffer.concat(parts)
     const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
@@ -264,21 +274,23 @@ async function main() {
   // R39 修订：运行时 chunk 必须留在最后一段（tail 开头），让 head → route 独有包先排进 TURBOPACK 队列，
 // 由 tail 里的运行时统一接管后再触发入口模块；若运行时留在 head，head 结束后的微任务会抢在 route/tail
 // 模块工厂注册前启动水合，页面会卡在加载骨架。
+  // webpack 构建里 webpack-<hash>.js 本就排在 HTML 脚本序最后，rIdx 指向它：head 为其余共用 chunk、
+  // tail 仅含运行时，按 head → extra → tail 的 defer 顺序注入后与原 HTML 的注册顺序完全一致。
   function makeHeadBundle() {
-    const parts = [CHUNK_BASE_PREFIX, ...core.slice(0, rIdx).map((u) => wrapChunk(chunkCache.get(u)))]
+    const parts = [...(CHUNK_BASE_PREFIX.length ? [CHUNK_BASE_PREFIX] : []), ...core.slice(0, rIdx).map((u) => wrapChunk(chunkCache.get(u)))]
     return emitBundle('head', parts)
   }
   function makeTailBundle() {
     const parts = []
     for (let i = rIdx; i < core.length; i++) {
       parts.push(wrapChunk(chunkCache.get(core[i])))
-      if (i === rIdx) parts.push(makeCoreStubRegistrar(core))
+      if (i === rIdx && !isWebpack) parts.push(makeCoreStubRegistrar(core))
     }
     return emitBundle('tail', parts)
   }
   function makeExtraBundle(extras) {
     if (!extras.length) return null
-    const parts = [makeCoreStubRegistrar(extras), ...extras.map((u) => wrapChunk(chunkCache.get(u)))]
+    const parts = [...(isWebpack ? [] : [makeCoreStubRegistrar(extras)]), ...extras.map((u) => wrapChunk(chunkCache.get(u)))]
     return emitBundle('route', parts)
   }
 
