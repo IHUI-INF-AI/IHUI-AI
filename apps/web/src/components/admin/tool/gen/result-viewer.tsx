@@ -8,13 +8,14 @@ import * as React from 'react'
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Check, Copy, Download } from 'lucide-react'
 import type { GenResult } from '@ihui/api-client'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 interface GenResultViewerProps {
   result: GenResult
 }
 
 export function GenResultViewer({ result }: GenResultViewerProps) {
-  const [copied, setCopied] = React.useState(false)
+  const { copied, copy: copyText } = useCopyFeedback()
   const [activePath, setActivePath] = React.useState(result.files[0]?.path ?? '')
 
   React.useEffect(() => {
@@ -25,13 +26,7 @@ export function GenResultViewer({ result }: GenResultViewerProps) {
 
   async function copy() {
     if (!active) return
-    try {
-      await navigator.clipboard.writeText(active.content)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // ignore
-    }
+    await copyText(active.content)
   }
 
   function download() {

@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { X, ChevronDown, XCircle, Search, Pin, PinOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
 
 import { useNavigateWithProgress } from '@/stores/navigation'
@@ -139,7 +140,7 @@ export const TagsViewChevronButton = React.memo(function TagsViewChevronButton()
           onSelect: () => {
             // 复制当前 activePath 到剪贴板(SSR 安全:可选链 + catch 吞权限拒绝)
             if (activePath) {
-              navigator.clipboard?.writeText(activePath).catch(() => {})
+              void copyTextToClipboard(activePath)
             }
           },
         },

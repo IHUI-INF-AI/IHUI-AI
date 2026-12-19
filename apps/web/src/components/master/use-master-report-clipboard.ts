@@ -12,6 +12,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common/Toaster'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   buildReportBriefing,
   buildReportShareText,
@@ -30,15 +31,13 @@ export function useMasterReportClipboard() {
     execution: NonNullable<MasterReportsPayload['execution']> | null,
   ) => {
     if (copyingBriefing || items.length === 0) return
-    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-      toast.error(t('copyFailedTitle'), { description: t('clipboardUnsupported') })
-      return
-    }
     setCopyingBriefing(true)
     try {
-      await navigator.clipboard.writeText(
-        buildReportBriefing(items, new Date(), { execution, total }),
-      )
+      if (
+        !(await copyTextToClipboard(buildReportBriefing(items, new Date(), { execution, total })))
+      ) {
+        throw new Error(t('clipboardUnsupported'))
+      }
       toast.success(t('briefingCopiedTitle'), {
         description: t('briefingCopiedDesc'),
       })
@@ -52,12 +51,10 @@ export function useMasterReportClipboard() {
   }
 
   const copyReport = async (item: MasterReportItem) => {
-    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-      toast.error(t('copyFailedTitle'), { description: t('clipboardUnsupported') })
-      return
-    }
     try {
-      await navigator.clipboard.writeText(buildReportShareText(item))
+      if (!(await copyTextToClipboard(buildReportShareText(item)))) {
+        throw new Error(t('clipboardUnsupported'))
+      }
       toast.success(t('reportCopiedTitle'), {
         description: t('reportCopiedDesc'),
       })

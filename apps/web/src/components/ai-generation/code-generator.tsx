@@ -15,6 +15,7 @@ import { Button } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 
 import { GenerationFrame, PromptInput, OptionSelect, useGeneration } from './generation-base'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 /**
  * 代码块展示层(React.memo 包裹)。
@@ -36,10 +37,13 @@ function CodeBlockImpl({
 }): React.ReactElement {
   return (
     <div className="relative">
-      <Button size="icon" aria-label="复制代码"
+      <Button
+        size="icon"
+        aria-label="复制代码"
         onClick={onCopy}
         className="absolute right-2 top-2 z-10 bg-float-indicator-bg text-foreground hover:bg-muted"
-       variant="icon-muted">
+        variant="icon-muted"
+      >
         {copied ? <Check /> : <Copy />}
       </Button>
       <SyntaxHighlighter
@@ -93,7 +97,7 @@ export function CodeGenerator({ onGenerate }: CodeGeneratorProps) {
   const t = useTranslations('aiGeneration')
   const [prompt, setPrompt] = React.useState('')
   const [language, setLanguage] = React.useState<string>('typescript')
-  const [copied, setCopied] = React.useState(false)
+  const { copied, copy: copyText } = useCopyFeedback()
   const { result, start } = useGeneration<string>()
 
   const handleGenerate = () => {
@@ -103,13 +107,7 @@ export function CodeGenerator({ onGenerate }: CodeGeneratorProps) {
 
   const handleCopy = async () => {
     if (!result.data) return
-    try {
-      await navigator.clipboard.writeText(result.data)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // ignore
-    }
+    await copyText(result.data)
   }
 
   return (

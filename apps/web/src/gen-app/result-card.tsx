@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 type GenAppPlanPage = {
   title?: string
@@ -85,12 +86,12 @@ export function GenAppResultCard({ result }: { result: unknown }) {
     const absolute = publicPath.startsWith('http')
       ? publicPath
       : `${window.location.origin}${publicPath}`
-    try {
-      await navigator.clipboard.writeText(absolute)
+    const ok = await copyTextToClipboard(absolute)
+    if (ok) {
       setCopied(true)
       setCopyFallback('')
       window.setTimeout(() => setCopied(false), 1600)
-    } catch {
+    } else {
       setCopyFallback(absolute)
     }
   }
