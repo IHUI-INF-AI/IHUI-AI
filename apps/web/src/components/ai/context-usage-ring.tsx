@@ -58,8 +58,6 @@ import {
   PanelRing,
 } from './context-usage-ring-parts'
 
-;('use client')
-
 // G-404(2026-09-29):/compress 成功是结构化重置信号 ⇒ 向 budget 写点登记一次性例外阶段。
 // B 节(2026-09-30):ring 订阅同一枚 budget 帧,承接今日额度档位色(见 mergeBudgetLevel)。
 // 批次 3(2026-11-06):服务端七类账本（进入会话/每轮 usage 后查询；不可得时回退客户端归因）
