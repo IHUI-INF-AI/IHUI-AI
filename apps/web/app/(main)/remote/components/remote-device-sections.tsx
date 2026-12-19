@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Input } from '@ihui/ui-react'
 import { MonitorSmartphone, Power } from 'lucide-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
