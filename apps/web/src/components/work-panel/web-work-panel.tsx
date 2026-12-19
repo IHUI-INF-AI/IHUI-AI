@@ -1020,24 +1020,43 @@ export function WebWorkPanel() {
       }
       const current = dockTabs.map((t) => t.url)
       const missing = saved.filter((u) => !current.includes(u)).slice(0, 8)
-      if (missing.length > 0) {
-        void (async () => {
-          for (const u of missing) {
-            const err = await dockedBrowserNewTab(u)
-            if (err) break
-          }
-          // 用户点开工作区「浏览器」时先建的是 about:blank 占位标签；
-          // 补回上次会话后应把焦点给最后恢复的真实页面，而不是把用户晾在空白页。
-          // 新建标签本身已经是 active（非空白）时不做切换，避免把用户刚切到的
-          // 其他标签又抢回去。
-          const latest = await getDockedBrowserTabs()
-          const current = latest.find((t) => t.active)
-          if (!current || current.url === 'about:blank') {
-            const fallback = [...latest].reverse().find((t) => t.url && t.url !== 'about:blank')
-            if (fallback) await dockedBrowserSwitchTab(fallback.id)
-          }
-        })()
+      const placeholderIds = dockTabs
+        .filter((t) => !t.url || t.url === 'about:blank')
+        .map((t) => t.id)
+      if (missing.length === 0) {
+        // 首次打开工作区浏览器，原生侧先建 about:blank 占位标签；没有可恢复的会话时
+        // 不能把用户晾在黑屏空白页，直接落到设置里的主页（默认 aizhs.top）。
+        const active = dockTabs.find((t) => t.active)
+        if (active && (!active.url || active.url === 'about:blank')) {
+          void runDockAction(dockedBrowserHome)
+        }
+        return
       }
+      void (async () => {
+        for (const u of missing) {
+          const err = await dockedBrowserNewTab(u)
+          if (err) break
+        }
+        // 用户点开工作区「浏览器」时先建的是 about:blank 占位标签；
+        // 补回上次会话后应把焦点给最后恢复的真实页面，而不是把用户晾在空白页。
+        // 新建标签本身已经是 active（非空白）时不做切换，避免把用户刚切到的
+        // 其他标签又抢回去。
+        const latest = await getDockedBrowserTabs()
+        const current = latest.find((t) => t.active)
+        if (!current || !current.url || current.url === 'about:blank') {
+          const fallback = [...latest].reverse().find((t) => t.url && t.url !== 'about:blank')
+          if (fallback) await dockedBrowserSwitchTab(fallback.id)
+          else void runDockAction(dockedBrowserHome)
+        }
+        // 会话恢复成功后把占位空标签收掉，避免标签栏里永远多出一个 about:blank。
+        const after = await getDockedBrowserTabs()
+        const activeAfter = after.find((t) => t.active)
+        if (activeAfter && activeAfter.url && activeAfter.url !== 'about:blank') {
+          for (const id of placeholderIds) {
+            if (after.some((t) => t.id === id)) await dockedBrowserCloseTab(id)
+          }
+        }
+      })()
       return
     }
     try {
@@ -1046,7 +1065,7 @@ export function WebWorkPanel() {
     } catch {
       // 配额/隐私模式失败不影响浏览。
     }
-  }, [isDockedMode, dockTabs])
+  }, [isDockedMode, dockTabs, runDockAction])
 
   // 下载管理 / 站点权限面板（2026-12-11）。原生页是 OS 子 WebView，永远盖在
   // HTML 上面，所以打开面板时先把原生页临时隐藏，关闭后恢复，不销毁会话。
