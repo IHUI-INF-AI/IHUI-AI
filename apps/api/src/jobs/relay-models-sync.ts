@@ -31,6 +31,7 @@
  *   RELAY_MODEL_SYNC_PROVIDERS 覆盖平台列表(逗号分隔)。
  */
 
+import { stopScheduledTask } from './scheduled-task-control.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 
@@ -207,10 +208,7 @@ async function upsertRelayModel(
     })
     .from(aiModelConfigModels)
     .where(
-      and(
-        eq(aiModelConfigModels.configId, configId),
-        eq(aiModelConfigModels.modelId, modelId),
-      ),
+      and(eq(aiModelConfigModels.configId, configId), eq(aiModelConfigModels.modelId, modelId)),
     )
     .limit(1)
   if (!existing) return 'exists'
@@ -374,7 +372,13 @@ async function persistModels(
   configId: number,
   models: UpstreamModelDetail[],
   write: RelayModelWriter,
-): Promise<{ inserted: number; updated: number; exists: number; failed: number; errors: string[] }> {
+): Promise<{
+  inserted: number
+  updated: number
+  exists: number
+  failed: number
+  errors: string[]
+}> {
   const stats = { inserted: 0, updated: 0, exists: 0, failed: 0, errors: [] as string[] }
   for (const model of models) {
     const modelId = model.id
@@ -587,10 +591,7 @@ export async function runRelayModelsSyncLoop(
       .select({ providerCode: aiRelayAccountPool.providerCode })
       .from(aiRelayAccountPool)
       .where(
-        and(
-          eq(aiRelayAccountPool.isEnabled, true),
-          isNotNull(aiRelayAccountPool.providerCode),
-        ),
+        and(eq(aiRelayAccountPool.isEnabled, true), isNotNull(aiRelayAccountPool.providerCode)),
       )
     const set = new Set<string>()
     for (const row of accounts) {
@@ -716,9 +717,6 @@ export function startRelayModelsSyncScheduler(): void {
 }
 
 export function stopRelayModelsSyncScheduler(): void {
-  if (scheduledTask) {
-    scheduledTask.stop()
-    scheduledTask = null
-  }
+  scheduledTask = stopScheduledTask(scheduledTask)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

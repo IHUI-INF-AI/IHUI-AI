@@ -19,8 +19,9 @@
  * - HMAC 签名:用 node:crypto,X-IHUI-Signature 头传 sha256=<hex>
  * - 重试:指数退避(2^attempt 秒),最多 3 次,耗尽 → status='failed'
  */
+import { randomHex } from '../utils/crypto-random.js'
 import { toRows } from '../utils/sql-rows.js'
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { eq, and, sql } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { webhookSubscriptions, webhookDeliveryLogs, type RelayWebhookEvent } from '@ihui/database'
@@ -61,7 +62,7 @@ function signBody(body: string, secret: string): string {
 
 /** 生成新订阅的 secret(32 字节随机 → hex 64 字符) */
 export function generateWebhookSecret(): string {
-  return randomBytes(32).toString('hex')
+  return randomHex(32)
 }
 
 // =============================================================================
