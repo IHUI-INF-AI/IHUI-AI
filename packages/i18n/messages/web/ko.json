@@ -33182,7 +33182,9 @@
     "personaDialogAria": "소통 선호 설정",
     "personaTitle": "소통 선호",
     "closePersonaAria": "소통 선호 닫기",
-    "personaDesc": "표현 방식만 변경합니다: 답변 길이, 적극성, 호칭. 고정 인격과 승인 규율은 그대로입니다."
+    "personaDesc": "표현 방식만 변경합니다: 답변 길이, 적극성, 호칭. 고정 인격과 승인 규율은 그대로입니다.",
+    "personaGuestDesc": "로그인하면 커뮤니케이션 선호를 저장할 수 있습니다. 호칭, 적극성, 답변 스타일, 모델 등급이 계정을 따라갑니다.",
+    "personaGuestAction": "로그인 후 설정하기"
   },
   "agentBrief": {
     "statusSucceeded": "완료",

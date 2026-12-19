@@ -14,8 +14,10 @@
  * 留在驾驶舱里会把三栏骨架挤到 250 行之外，且这两个弹层跟栏位布局毫无关系。
  */
 import { useTranslations } from 'next-intl'
-import { X } from 'lucide-react'
+import { LogIn, X } from 'lucide-react'
 
+import { Button } from '@ihui/ui-react'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterMemoryPanel } from './MasterMemoryPanel'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
 
@@ -40,7 +42,12 @@ export function MasterMemoryDialog({ open, onClose }: MasterMemoryDialogProps) {
       <div className={`${PANEL} max-w-[460px]`}>
         <div className={HEAD}>
           <span className={TITLE}>{t('memoryTitle')}</span>
-          <button type="button" onClick={onClose} aria-label={t('closeMemoryAria')} className={CLOSE}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('closeMemoryAria')}
+            className={CLOSE}
+          >
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
@@ -55,10 +62,17 @@ export interface MasterPersonaDialogProps {
   onClose: () => void
   persona: MasterPersonaValue
   onSave: (patch: MasterPersonaValue) => Promise<MasterPersonaValue>
+  guest?: boolean
 }
 
 /** 沟通偏好：只改表达方式（长短/主动程度/称呼），固定人格与审批纪律不动。 */
-export function MasterPersonaDialog({ open, onClose, persona, onSave }: MasterPersonaDialogProps) {
+export function MasterPersonaDialog({
+  open,
+  onClose,
+  persona,
+  onSave,
+  guest = false,
+}: MasterPersonaDialogProps) {
   const t = useTranslations('masterCockpit')
   if (!open) return null
   return (
@@ -72,14 +86,29 @@ export function MasterPersonaDialog({ open, onClose, persona, onSave }: MasterPe
       <div className={`${PANEL} max-w-[420px]`} onClick={(event) => event.stopPropagation()}>
         <div className={HEAD}>
           <span className={TITLE}>{t('personaTitle')}</span>
-          <button type="button" onClick={onClose} aria-label={t('closePersonaAria')} className={CLOSE}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('closePersonaAria')}
+            className={CLOSE}
+          >
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
-        <p className="mb-2 px-1 text-size-caption text-master-ink-subtle">
-          {t('personaDesc')}
-        </p>
-        <MasterPersonaSettings value={persona} onSave={onSave} defaultOpen />
+        <p className="mb-2 px-1 text-size-caption text-master-ink-subtle">{t('personaDesc')}</p>
+        {guest ? (
+          <div className="rounded-lg bg-master-soft px-3 py-2.5">
+            <p className="text-size-label leading-5 text-master-ink-muted">
+              {t('personaGuestDesc')}
+            </p>
+            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
+              <LogIn className="h-3 w-3" aria-hidden />
+              {t('personaGuestAction')}
+            </Button>
+          </div>
+        ) : (
+          <MasterPersonaSettings value={persona} onSave={onSave} defaultOpen />
+        )}
       </div>
     </div>
   )

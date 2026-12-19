@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import type { MasterPersonaValue } from '@/components/master/MasterPersonaSettings'
 import { masterApi } from '@/components/master/master-api'
+import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
 const EMPTY: MasterPersonaValue = {
   style: null,
@@ -45,21 +46,43 @@ function toValue(view: PersonaProfileView): MasterPersonaValue {
 export function useMasterPersona() {
   const [persona, setPersona] = useState<MasterPersonaValue>(EMPTY)
   const [loaded, setLoaded] = useState(false)
+  const [guest, setGuest] = useState(false)
 
   useEffect(() => {
     let alive = true
-    void (async () => {
+    const load = async () => {
+      if (!isPollingLoggedIn()) {
+        if (alive) {
+          setGuest(true)
+          setPersona(EMPTY)
+          setLoaded(true)
+        }
+        return
+      }
+      if (alive) setGuest(false)
       try {
         const view = await masterApi<PersonaProfileView>('/api/master/profile')
         if (alive) setPersona(toValue(view ?? {}))
       } catch {
-        // 未登录/接口暂不可用：保持默认，不阻断对话。
+        // 接口暂不可用：保持默认，不阻断对话。
       } finally {
         if (alive) setLoaded(true)
       }
-    })()
+    }
+    void load()
+    const off = onPollingAuthChange((loggedIn) => {
+      if (loggedIn) {
+        setLoaded(false)
+        void load()
+      } else {
+        setGuest(true)
+        setPersona(EMPTY)
+        setLoaded(true)
+      }
+    })
     return () => {
       alive = false
+      off()
     }
   }, [])
 
@@ -94,7 +117,7 @@ export function useMasterPersona() {
     return saved
   }, [])
 
-  return { persona, loaded, save }
+  return { persona, loaded, guest, save }
 }
 
 export default useMasterPersona

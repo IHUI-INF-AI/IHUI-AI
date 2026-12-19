@@ -33183,7 +33183,9 @@
     "personaDialogAria": "コミュニケーション設定",
     "personaTitle": "コミュニケーション設定",
     "closePersonaAria": "コミュニケーション設定を閉じる",
-    "personaDesc": "表現方法のみ変更：回答の長さ、積極性、呼び方。固定人格と承認ルールは変わりません。"
+    "personaDesc": "表現方法のみ変更：回答の長さ、積極性、呼び方。固定人格と承認ルールは変わりません。",
+    "personaGuestDesc": "ログインするとコミュニケーション設定を保存できます。呼び方、積極性、返信スタイル、モデル段位はアカウントに紐づきます。",
+    "personaGuestAction": "ログインして設定する"
   },
   "agentBrief": {
     "statusSucceeded": "完了",

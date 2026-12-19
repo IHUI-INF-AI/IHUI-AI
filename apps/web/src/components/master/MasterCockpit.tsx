@@ -73,7 +73,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   }, [opsView])
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)
-  const { persona, save: savePersona } = useMasterPersona()
+  const { persona, save: savePersona, guest: personaGuest } = useMasterPersona()
   // 深链 ?view=schedule 直接弹「待办」，与动态栏里那颗待办按钮读同一份待确认计数。
   const pendingCount = useMasterPendingCount()
   // 只剩右栏可拖(2026-12-11):对话收进全局面板后,这一页是「智能体库 | 动态」两栏,
@@ -306,6 +306,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
         onClose={() => setPersonaOpen(false)}
         persona={persona}
         onSave={savePersona}
+        guest={personaGuest}
       />
     </div>
   )
