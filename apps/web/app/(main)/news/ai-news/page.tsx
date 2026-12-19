@@ -19,6 +19,7 @@ import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsHotDesk } from '../desks/NewsHotDesk'
 import { NewsDailyDesk } from '../desks/NewsDailyDesk'
 import { StoryClient } from '../StoryClient'
+import { NewsHashScroll } from './NewsHashScroll'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('aiNews')
@@ -118,6 +119,7 @@ export default async function AiNewsPage({
       >
         <h1 className="sr-only">{t('title')}</h1>
         <NewsDeskNav />
+        <NewsHashScroll />
         <NewsFeed />
         <section id="leaderboard" className="scroll-mt-4">
           <Leaderboard entries={leaderboardData} />
