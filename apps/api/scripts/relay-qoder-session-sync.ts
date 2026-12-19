@@ -28,6 +28,7 @@
  * 退出码:0 全部处理完(含 skip/自动入池)/ 1 有行写入失败 / 2 参数·输入·环境未判定。
  * 任何输出面不得含凭据明文。
  */
+import { readStdin } from './relay-stdin.js'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 自动入池的归属默认值(单源出口,内部委托工具层 scripts/lib/pool-owner.mjs;§0.6)
@@ -139,12 +140,6 @@ export interface QoderSyncSummary {
   /** 本轮写入的客户端心跳行数(永久保活档的让位依据;dry-run 按候选计数不落库) */
   heartbeat?: number
   rows: RowOutcome[]
-}
-
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = []
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
-  return Buffer.concat(chunks).toString('utf8')
 }
 
 export async function runSync(payloadText: string, dryRun: boolean): Promise<QoderSyncSummary> {

@@ -13,6 +13,7 @@
  * 退出码:0 全部处理完(含 skip)/ 1 有行写入失败 / 2 参数·输入·环境未判定。
  * 任何输出面不得含凭据明文。
  */
+import { readStdin } from './relay-stdin.js'
 import { createHash } from 'node:crypto'
 import { resolve as resolvePath, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -346,12 +347,6 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
   }
   if (summary.failed > 0) summary.ok = false
   return summary
-}
-
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = []
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
-  return Buffer.concat(chunks).toString('utf8')
 }
 
 export async function main(argv: string[]): Promise<number> {
