@@ -16,7 +16,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Activity, AlertTriangle, Clock, LogIn, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { fetchApi } from '@ihui/api-client'
 import { countTodaySchedules, type TodayScheduleLite } from '@ihui/shared'
@@ -25,6 +25,7 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { refreshMasterPendingCount, useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { isPollingLoggedIn } from '@/lib/auth-poll-guard'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
@@ -73,7 +74,8 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
     refreshMasterPendingCount()
   }, [loadSchedule])
 
-  const pulseLoading = pulse.settled === false
+  const guest = pulse.guest === true
+  const pulseLoading = !guest && pulse.settled === false
   const refreshing = pulseLoading || scheduleLoading
   const tiles = [
     {
@@ -123,47 +125,80 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
         <div className="min-w-0">
           <p className="text-size-label font-medium text-master-ink">{t('title')}</p>
           <p className="mt-0.5 text-size-caption leading-4 text-master-ink-subtle">
-            {t('subtitle')}
+            {guest ? t('guestSubtitle') : t('subtitle')}
           </p>
         </div>
-        <TapTarget
-          type="button"
-          onClick={refresh}
-          aria-label={t('refreshAria')}
-          aria-busy={refreshing}
-          className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
-        >
-          <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} aria-hidden />
-        </TapTarget>
+        {guest ? null : (
+          <TapTarget
+            type="button"
+            onClick={refresh}
+            aria-label={t('refreshAria')}
+            aria-busy={refreshing}
+            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+          >
+            <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} aria-hidden />
+          </TapTarget>
+        )}
       </div>
       <ul className="mt-2.5 grid grid-cols-2 gap-1.5">
         {tiles.map((tile) => {
-          const valueText = tile.value === null ? (tile.loading ? '…' : '—') : String(tile.value)
-          return (
-            <li key={tile.key}>
-              <Link
-                href={tile.href}
-                data-testid={`master-today-${tile.key}`}
-                aria-label={t('tileAria', { label: tile.label, value: valueText })}
-                className={`group relative flex h-full flex-col rounded-lg bg-master-soft-2 px-2.5 py-1.5 transition hover:bg-master-soft-3 focus-visible:bg-master-soft-3 ${MASTER_FOCUS_RING}`}
-              >
+          const valueText = guest
+            ? '—'
+            : tile.value === null
+              ? tile.loading
+                ? '…'
+                : '—'
+              : String(tile.value)
+          const tileBody = (
+            <>
+              {guest ? (
+                <LogIn
+                  className="absolute right-2 top-2 h-3 w-3 text-master-ink-faint opacity-50 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+                  aria-hidden
+                />
+              ) : (
                 <ArrowUpRight
                   className="absolute right-2 top-2 h-3 w-3 text-master-ink-faint opacity-40 transition group-hover:opacity-100 group-focus-visible:opacity-100"
                   aria-hidden
                 />
-                <span className="flex items-center gap-1 pr-3 text-size-caption leading-none text-master-ink-subtle">
-                  <tile.icon className={cn('h-3 w-3 shrink-0', tile.tone)} aria-hidden />
-                  {tile.label}
-                </span>
-                <span
-                  className={cn(
-                    'mt-1.5 text-base font-semibold leading-none tabular-nums',
-                    tile.tone,
-                  )}
+              )}
+              <span className="flex items-center gap-1 pr-3 text-size-caption leading-none text-master-ink-subtle">
+                <tile.icon className={cn('h-3 w-3 shrink-0', tile.tone)} aria-hidden />
+                {tile.label}
+              </span>
+              <span
+                className={cn(
+                  'mt-1.5 text-base font-semibold leading-none tabular-nums',
+                  tile.tone,
+                )}
+              >
+                {valueText}
+              </span>
+            </>
+          )
+          const tileClass = `group relative flex h-full flex-col rounded-lg bg-master-soft-2 px-2.5 py-1.5 text-left transition hover:bg-master-soft-3 focus-visible:bg-master-soft-3 ${MASTER_FOCUS_RING}`
+          return (
+            <li key={tile.key}>
+              {guest ? (
+                <button
+                  type="button"
+                  data-testid={`master-today-${tile.key}`}
+                  onClick={() => openLoginDialogOnce('/master')}
+                  aria-label={t('guestTileAria', { label: tile.label })}
+                  className={`${tileClass} w-full`}
                 >
-                  {valueText}
-                </span>
-              </Link>
+                  {tileBody}
+                </button>
+              ) : (
+                <Link
+                  href={tile.href}
+                  data-testid={`master-today-${tile.key}`}
+                  aria-label={t('tileAria', { label: tile.label, value: valueText })}
+                  className={tileClass}
+                >
+                  {tileBody}
+                </Link>
+              )}
             </li>
           )
         })}

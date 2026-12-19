@@ -34487,7 +34487,9 @@
     "tileSchedule": "今日定时",
     "tileFailed": "近 24 小时失败",
     "tileAria": "{label}：{value}，去查看",
-    "sectionAria": "今日总账"
+    "sectionAria": "今日总账",
+    "guestSubtitle": "登录后查看在跑、待确认、今日定时与近 24 小时失败。",
+    "guestTileAria": "登录后查看{label}"
   },
   "masterStatusBar": {
     "loadingTip": "正在读取任务状态，稍等一下",
