@@ -32,7 +32,7 @@
 - 17 宿主不可污染:禁虚拟硬盘/bcdedit 写/改分区盘符;系统验证走 CI 或云主机;违规四清并留证据。
 - 18 零 worktree/零整仓复制;并行实验走云主机或 isolated-git 私有索引;副本按内容判(≥2 仓库标志目录且 .git 缺失/失效)。
 - 19 **浏览器铁律(2026-12-15 机主三次纠正,最高优先级)**:禁新开 Chrome 窗口/测试窗口、禁新建或复制 Chrome 配置目录;**自动化、调试、验证同样禁止自起 Chromium/Playwright 自带内核**。要真浏览器内核只许两个载体:①项目桌面端(智汇AI)内置浏览器;②机主真实在用的浏览器窗口(日常默认豆包内置浏览器右侧工作区标签,禁独立弹窗、禁超容器、右缘下缘 0px 贴边)。需取网页会话时,读机主浏览器自己的 Cookie 库或走桌面端 cookie jar,**不得另起浏览器**。违反即视为严重错误,交付作废。
-- 20 **登录只走令牌(2026-12-15 李总定规)**:AI 登录一律用短期 JWT/SSO code/已保活会话,不向李总要密码或验证码,不猜解、不重置冻结密码;后端令牌走 benchmarks/tool-use/mint_e2e_token.mjs 现签,桌面走 SSO code;仅真机无令牌入口时经当次授权用 **DEV** 一次性注入,验收即删、不入库。
+- 20 **登录只走令牌(2026-12-15 李总定规)**:AI 登录一律用短期 JWT/SSO code/已保活会话,不向李总要密码或验证码,不猜解、不重置冻结密码;后端令牌走 benchmarks/tool-use/mint_e2e_token.mjs 现签,桌面走 SSO code;仅真机无令牌入口时经当次授权用 **DEV** 一次性注入,验收即删、不入库。豆包内置浏览器管理员自助登录标准流程见 §0d。
 - 21 **真机自动调试不动系统方向设置(2026-12-18 李总纠偏)**:自动验收/调试禁止用 `adb shell settings put system accelerometer_rotation`/`user_rotation` 改手机方向锁定后不还原,更不得收尾时写死 `1`(等于取消李总的「方向锁定」,屏幕随重力乱转);确需临时锁竖屏,先读原值存盘、结束原样写回(细则 §17c)。
 - 22 **交付眼见为实(2026-12-18 李总定规)**:每次改造/修复完成,先给李总看真机实拍或真实页面截图并说明改动,等李总确认后才算完成;禁止只口头汇报,禁止用示意图、模拟图或旧截图冒充当前结果。
 - 机器事实(盘符/gitdir/远端/代理/服务宿主/PowerShell 身份/TEMP)每次用时现测,本文不写死。
@@ -80,6 +80,16 @@
 - **唯一 WebView 例外(2026-12-15 李总拍板)**:手机远控电脑画面 `web /remote` 由 `RemoteControlScreen` → `WebViewScreen(fixedUrl)` 承载;它是实时画面承载,不是业务页门户,只许这一条固定地址,禁止扩到任何其他页面。`RemoteScreen` 设备列表必须是原生屏;新增/改造远控只许复用 `RemoteControlScreen`,不得新建第二个 WebView 屏。回归锁 `apps/mobile-rn/src/lib/__tests__/webview-portal.test.ts`:WebViewScreen 只有 RemoteControlScreen 一个消费方;直接使用 `react-native-webview` 只允许 WebViewScreen / LoginScreen(运营商一键登录)/ ArtifactPreviewScreen(产物沙箱)/ LiveVideoWebView(直播)四处,新增即红。
 - **有屏必有点得到的入口(强制,2026-12-14 第 23 批)**:「屏在但点不到」= 没交付。路由注册了、数据对了,但全仓没有任何导航指向它,用户走不进去,与没做等价。三张清单分工唯一源 = `@ihui/shared/data/function-catalog`:① `FUNCTION_CATALOG` 可无参进入的功能屏,一律在「全部功能」目录屏(设置 → 全部功能)挂可见入口;② `FUNCTION_CATALOG_DEEPLINK_ONLY` 必须带参才能渲染(分享落地/孩子子页/协议详情),入口只许由父屏或系统深链给,不得塞进目录(点进去必然空态);③ `FUNCTION_CATALOG_NON_MENU` 错误页/首次引导/内部组件验证页,不是功能入口。**判据**:`apps/mobile-rn/tests/gen-apps-native.test.ts` 的死屏集合必须 ⊆ 上述三张清单(口径:扫 `apps/mobile-rn/src` 全部 `.ts/.tsx`,排除 `RootNavigator.tsx`、`ui-routes.generated.ts`、`linking.screens.generated.ts` 三个"每条路由必出现"的文件,只认 `navigate/onNavigate/push/replace/navigateTo` 调用与 `route:/name:/key:` 字面量)——**只扫 `.tsx` 会漏掉 `drawer-nav.ts`/`profileMenuData.ts` 这类入口表,口径必须含 `.ts`;不排除三个生成文件则恒假绿**。新增路由忘了挂入口,单测直接点名那条路由。
 - 守门:`scripts/check-web-rn-sync-contract.mjs`(`--staged` 判索引面、默认 HEAD、`--worktree` 仅人工;自检 `--self-test`);判据复用 `check-web-rn-screen-parity.mjs` 的 `__test__`(零复算)。基线 `scripts/data/web-rn-sync-contract-baseline.json`。应急 `HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1`(须在提交信息写定向说明)。**已装车(2026-12-14)**:提交链 `scripts/lib/pre-commit-hook.js` 里跑 `--staged`(blocking),guardian 门 **348**(blocking,`stagedTriggers` 覆盖 `apps/web/app/`、`apps/mobile-rn/src/`、`packages/app/src/`、`packages/shared/src/data/`、台账与门户表),判面登记在 `scripts/data/gate-face-declarations.json`。
+## 0d. 管理员账号登录规范(强制,2026-12-20 李总定规)
+- **目标**:让李总本人的系统管理员账号在豆包内置浏览器稳定处于登录态,Agent 全程自助完成,**永不向李总要密码/验证码、不猜解、不重置密码,不把登录卡成待办**。
+- **第一步:先认当前登录态**:绑定豆包内置浏览器现有标签(`browserId: 'bib'`),读 `/chat` 页面;若侧栏与正文已是「系统管理员」/「早上好,系统管理员」,即判定已登录并直接交付,不刷新破坏会话、不重新登录。
+- **未登录时标准登录流程(全程不落盘)**:
+  1. 在仓库根现签 10 分钟短期管理员令牌:`node benchmarks/tool-use/mint_e2e_token.mjs --print --ttl-sec 600`(脚本按现有最高权限账号现签,不手输密码;不打印/不记录令牌)。
+  2. 用令牌向 `https://www.aizhs.top/api/auth/sso/code` 发 `POST`,请求头 `Authorization: Bearer <token>`,请求体 `{"clientId":"mobile-rn","redirectUri":"/chat"}`。`redirectUri` 必须用站内相对路径 `/chat`,写绝对地址会被服务端 400 拒绝。
+  3. 在豆包内置浏览器当前同源标签内兑换一次性 code:`POST /api/auth/sso/exchange`,请求体 `{"code":"<code>","clientId":"mobile-rn"}`,带 `credentials:'include'` 与 `X-Requested-With: XMLHttpRequest`;服务端自动写入 HttpOnly 登录 Cookie。优先直接在同源页面用 `fetch` 兑换,不依赖 `/sso/mobile-auth` 页面脚本渲染。code 90 秒有效且只能消费一次;过期就回第 1 步重新签发。
+  4. 重新打开/刷新 `https://www.aizhs.top/chat`,必须看到侧栏「系统管理员」与正文「早上好,系统管理员」才算完成并给李总看真实截图;仍显示未登录就按 1–3 重试,禁止转人工问密码。
+- **安全红线**:JWT、SSO code、Cookie、`JWT_SECRET` 一律不得写入仓库、日志、提交信息、截图或聊天回复;`apps/api/.env` 只许脚本读取。禁止为登录另开 Chrome 窗口/测试配置/Playwright(§0a 第 19 条),只许豆包内置浏览器现有标签。
+- **判据**:以 `/chat` 实际页面出现「系统管理员」为准;只看到接口 200 或令牌存在不算登录完成。
 ## 1. 任务计划文档规则(强制)
 - 唯一任务计划文档 = `PROJECT_PLAN.md`(根目录)。所有计划/进度/待办**只写**此文件,禁止在别处新建计划/TODO/ROADMAP 文件(唯一例外:`/goal` 模式的 `.ihui-agent/goal-runtime/STATE.md` + `loop-run-log.md`,以及 `.ihui-agent/skills/SKILL.md`)。
 - **完成即整行删除**(2026-10-28 起结清即删:`live-doc-edit` 把 `[ ]`→`[x]` 默认转成删行;回退 `LIVE_KEEP_CLOSED_ROW=1` 才写已勾形态);新增任务追加到对应优先级末尾;commit message 用 `feat/fix/docs/chore/test/refactor` 前缀。
