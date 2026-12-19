@@ -35,6 +35,7 @@ import { useServerLoginRegion } from '@/hooks/use-third-party-auth'
 import { verifyTwoFactorLogin } from '@ihui/api-client'
 import { QrCodeLogin } from './QrCodeLogin'
 import { useTurnstile } from './LoginWithTurnstile'
+import { waitForTurnstileToken } from './turnstile-token-wait'
 import { canSilentlyReLogin } from '@ihui/shared/auth/auto-login-policy'
 import { isSessionLoggedOut } from '@/lib/session-marker'
 
@@ -113,6 +114,9 @@ function TwoFactorPanel({
   )
 }
 
+/** 2026-12-20:点下登录时若人机验证票据还在路上，最多等这么久再发请求（等不到照旧无票放行）。 */
+const TURNSTILE_TOKEN_WAIT_MS = 8_000
+
 /**
  * 构造 web 端 LoginApiClient(2026-07-26 改用共享 LoginForm / 2026-07-31 接入 Turnstile)
  *
@@ -128,18 +132,31 @@ function TwoFactorPanel({
 function useWebLoginApiClient(
   request2faCode: (challengeToken: string) => Promise<string>,
 ): LoginApiClient {
-  const { token: turnstileToken, reset: resetTurnstile } = useTurnstile()
+  const { token: turnstileToken, reset: resetTurnstile, enabled: turnstileEnabled } = useTurnstile()
   const turnstileTokenRef = React.useRef(turnstileToken)
   turnstileTokenRef.current = turnstileToken
+  const turnstileEnabledRef = React.useRef(turnstileEnabled)
+  turnstileEnabledRef.current = turnstileEnabled
   // 2026-11-28 增:token 是一次性票据，登录请求一发出就被 siteverify 核销。
   // 失败（密码输错 / 验证码错 / 2FA 取消）后再拿同一枚 token 重试，会被后端判 403
   // 「人机验证失败,请重试」。这里在失败分支主动重置 widget，让重试拿到新票。
   const resetTurnstileRef = React.useRef(resetTurnstile)
   resetTurnstileRef.current = resetTurnstile
+  // 2026-12-20 增:Turnstile 渲染→出票要数秒；此前点下登录立刻发请求，票据还没到就撞
+  // 服务端 403「人机验证失败,请重试」。这里在控件可用时最多等 TURNSTILE_TOKEN_WAIT_MS
+  // 把票据等到再发（不拦提交，等不到仍无票放行，由服务端裁决）。
+  const acquireTurnstileToken = React.useCallback(
+    (): Promise<string | null> =>
+      waitForTurnstileToken({
+        read: () => turnstileTokenRef.current,
+        enabled: turnstileEnabledRef.current,
+        timeoutMs: TURNSTILE_TOKEN_WAIT_MS,
+      }),
+    [],
+  )
 
   return React.useMemo<LoginApiClient>(() => {
-    const buildLoginBody = (base: Record<string, string>): string => {
-      const tk = turnstileTokenRef.current
+    const buildLoginBody = (base: Record<string, string>, tk: string | null): string => {
       if (tk) base.turnstileToken = tk
       return JSON.stringify(base)
     }
@@ -172,10 +189,11 @@ function useWebLoginApiClient(
         const body: Record<string, string> = { account, password }
         if (captcha) body.captcha = captcha
         try {
+          const tk = await acquireTurnstileToken()
           return await with2fa(
             fetchApi<LoginResponseWith2fa>('/api/auth/login', {
               method: 'POST',
-              body: buildLoginBody(body),
+              body: buildLoginBody(body, tk),
             }),
           ).then(resetOnFailure)
         } catch (err) {
@@ -186,20 +204,24 @@ function useWebLoginApiClient(
           return { success: false, error: err instanceof Error ? err.message : '登录请求失败' }
         }
       },
-      loginByEmailCode: async (email, code) =>
-        with2fa(
+      loginByEmailCode: async (email, code) => {
+        const tk = await acquireTurnstileToken()
+        return with2fa(
           fetchApi<LoginResponseWith2fa>('/api/auth/login/email', {
             method: 'POST',
-            body: buildLoginBody({ email, code }),
+            body: buildLoginBody({ email, code }, tk),
           }),
-        ).then(resetOnFailure),
-      loginBySms: async (phone, code) =>
-        with2fa(
+        ).then(resetOnFailure)
+      },
+      loginBySms: async (phone, code) => {
+        const tk = await acquireTurnstileToken()
+        return with2fa(
           fetchApi<LoginResponseWith2fa>('/api/auth/login/sms', {
             method: 'POST',
-            body: buildLoginBody({ phone, code }),
+            body: buildLoginBody({ phone, code }, tk),
           }),
-        ).then(resetOnFailure),
+        ).then(resetOnFailure)
+      },
       sendEmailCode: async (email) =>
         fetchApi<{ sent: boolean }>('/api/auth/email/code', {
           method: 'POST',
@@ -223,7 +245,7 @@ function useWebLoginApiClient(
           body: JSON.stringify({ challengeId, response }),
         }),
     }
-  }, [request2faCode])
+  }, [request2faCode, acquireTurnstileToken])
 }
 
 /**
