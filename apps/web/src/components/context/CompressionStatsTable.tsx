@@ -7,6 +7,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ihui/ui-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import type { CompressionStats } from '@ihui/shared/context/index'
 
 interface CompressionStatsTableProps {
@@ -16,13 +17,11 @@ interface CompressionStatsTableProps {
 
 function fmtTime(ts: string, locale: string): string {
   try {
-    const d = new Date(ts)
-    return new Intl.DateTimeFormat(locale, {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(d)
+    return formatDateTimeFields(
+      ts,
+      { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+      { locale, empty: ts },
+    )
   } catch {
     return ts
   }

@@ -11,6 +11,7 @@ import { History, Loader2, ChevronRight } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { OverviewError } from './OverviewError'
 import { buildQs, type PageData } from '@/lib/edu'
@@ -37,14 +38,12 @@ export function LoginHistory() {
   const [error, setError] = React.useState(false)
   const { allow } = useAuthGate()
 
-  const dateFmt = React.useMemo(
-    () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }),
-    [locale],
-  )
   const fmtTime = (iso: string) => {
     const d = new Date(iso)
     // 解析不了就交原文,不编一个日期
-    return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d)
+    return Number.isNaN(d.getTime())
+      ? iso
+      : formatDateTime(d, { dateStyle: 'medium', timeStyle: 'short', locale })
   }
 
   const load = React.useCallback(() => {

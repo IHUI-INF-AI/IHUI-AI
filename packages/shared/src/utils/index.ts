@@ -11,6 +11,7 @@ export * from './agent-action-addressing'
 export * from './agent-avatar-identity'
 export * from './app-control-intent'
 export * from './async'
+export * from './clamp'
 // WebView 落点信任判定(跨端唯一实现:小程序与 RN 各自只注入自身信任域清单)
 export * from './webview-trust'
 export * from './base64'

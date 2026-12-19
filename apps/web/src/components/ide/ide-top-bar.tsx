@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatDateTimeFields } from '@/lib/format'
 import type { IDETabType } from '@ihui/types'
 import { TapTarget, Button } from '@ihui/ui-react'
 
@@ -39,12 +40,14 @@ function Clock() {
   const locale = useLocale()
   const [time, setTime] = React.useState('')
   React.useEffect(() => {
-    const fmt = new Intl.DateTimeFormat(locale, {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })
-    const update = () => setTime(fmt.format(new Date()))
+    const update = () =>
+      setTime(
+        formatDateTimeFields(
+          new Date(),
+          { hour: '2-digit', minute: '2-digit' },
+          { locale, hour12: false },
+        ),
+      )
     update()
     const id = setInterval(update, 30 * 1000)
     return () => clearInterval(id)
