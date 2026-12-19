@@ -27,6 +27,7 @@ import {
 } from '@ihui/ui-react'
 import { STORE_PLATFORMS } from '@ihui/shared/constants/store-platforms'
 import { fetchApi } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import type { StoreProbeReport, StoreProbeRow } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
@@ -247,12 +248,9 @@ export function StoreProbeDialog({
             variant="tertiary"
             onClick={async () => {
               if (!probe) return
-              try {
-                await navigator.clipboard.writeText(JSON.stringify(probe.report, null, 2))
-                toast.success('分析结果已复制')
-              } catch {
-                toast.error('复制失败')
-              }
+              const ok = await copyTextToClipboard(JSON.stringify(probe.report, null, 2))
+              if (ok) toast.success('分析结果已复制')
+              else toast.error('复制失败')
             }}
           >
             复制 JSON

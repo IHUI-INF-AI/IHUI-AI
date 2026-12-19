@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 
 type LangKey = 'curl' | 'node' | 'python'
@@ -38,16 +39,16 @@ export function CodeExamples(): React.JSX.Element {
     python: 'codePython',
   }
 
-  function copyCode(lang: LangKey) {
+  async function copyCode(lang: LangKey) {
     const code = t(codeKeys[lang])
-    navigator.clipboard?.writeText(code).then(
-      () => {
-        setCopied(lang)
-        toast.success(t('toastCopied'))
-        setTimeout(() => setCopied(null), 1500)
-      },
-      () => toast.error(t('toastCopyFailed')),
-    )
+    const ok = await copyTextToClipboard(code)
+    if (!ok) {
+      toast.error(t('toastCopyFailed'))
+      return
+    }
+    setCopied(lang)
+    toast.success(t('toastCopied'))
+    setTimeout(() => setCopied(null), 1500)
   }
 
   return (

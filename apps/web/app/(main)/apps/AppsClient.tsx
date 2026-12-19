@@ -18,6 +18,7 @@ import {
   type CapabilityAppSlot,
 } from '@ihui/types'
 import { cn } from '@/lib/utils'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { toast } from '@/components/common'
 import { useCapabilityApps } from '@/hooks/use-capability-apps'
 import { CapabilityAppIcon } from '@/components/capability-app/app-renderer'
@@ -158,12 +159,10 @@ export function AppsClient() {
     }
   }, [appId, json, resetForm, save, slot, t, title])
 
-  const copyPrompt = React.useCallback(() => {
-    if (typeof navigator === 'undefined' || !navigator.clipboard) return
-    void navigator.clipboard.writeText(AI_PROMPT).then(
-      () => toast.success(t('promptCopied')),
-      () => toast.error(t('copyFail')),
-    )
+  const copyPrompt = React.useCallback(async () => {
+    const ok = await copyTextToClipboard(AI_PROMPT)
+    if (ok) toast.success(t('promptCopied'))
+    else toast.error(t('copyFail'))
   }, [t])
 
   const handleDelete = React.useCallback(

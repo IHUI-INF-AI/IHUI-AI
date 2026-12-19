@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 import { Badge, Button } from '@ihui/ui-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -138,11 +139,10 @@ export default function RelayAuthSessionsPage() {
     onError: (e: Error) => toast.error(e.message || '撤销失败'),
   })
 
-  const copy = (text: string) => {
-    navigator.clipboard?.writeText(text).then(
-      () => toast.success('已复制'),
-      () => toast.error('复制失败'),
-    )
+  const copy = async (text: string) => {
+    const ok = await copyTextToClipboard(text)
+    if (ok) toast.success('已复制')
+    else toast.error('复制失败')
   }
 
   const onCreated = (s: CreatedSession) => {

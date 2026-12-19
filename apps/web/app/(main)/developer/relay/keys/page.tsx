@@ -23,6 +23,7 @@ import {
   Wifi,
 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   Button,
   Input,
@@ -258,11 +259,10 @@ export default function RelayKeysPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function copyKey(k: string) {
-    navigator.clipboard?.writeText(k).then(
-      () => toast.success(td('bootstrap.copied')),
-      () => toast.error(td('bootstrap.copyFailed')),
-    )
+  async function copyKey(k: string) {
+    const ok = await copyTextToClipboard(k)
+    if (ok) toast.success(td('bootstrap.copied'))
+    else toast.error(td('bootstrap.copyFailed'))
   }
   function toggleScope(s: string) {
     setScopes((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]))

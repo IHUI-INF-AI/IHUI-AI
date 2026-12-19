@@ -50,6 +50,7 @@ import {
   type ByokProviderEntry as WizardProvider,
 } from '@ihui/rn-app/features/llm-settings/byok-providers'
 import { cn } from '@/lib/utils'
+import { readTextFromClipboard } from '@/lib/clipboard'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 // =============================================================================
@@ -288,12 +289,12 @@ export function ByokWizard() {
                           <TapTarget
                             type="button"
                             onClick={async () => {
-                              try {
-                                const text = await navigator.clipboard.readText()
-                                setApiKey(text.trim())
-                              } catch {
+                              const text = await readTextFromClipboard()
+                              if (text === null) {
                                 toast.error(t('pasteFailed'))
+                                return
                               }
+                              setApiKey(text.trim())
                             }}
                             className="rounded-md p-1 text-muted-foreground hover:bg-accent"
                           >
