@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View, type FlatList, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
   deleteConversation,
@@ -55,7 +55,7 @@ import {
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
+import { navigateDrawerTab, navigateTabBar, type MainStackParamList } from '../navigation/tab-utils'
 import {
   ArticleListScreen as SharedArticleListScreen,
   BarHaloBlurTarget,
@@ -85,6 +85,15 @@ interface FloatBoxState {
 
 const FLOAT_BOX_DEFAULT: FloatBoxState = { visible: false, type: 'info', message: '' }
 
+const NEWS_DESK_VIEWS: readonly NewsDeskView[] = ['feed', 'hot', 'daily', 'favorites']
+
+/** 深链/通知可带 `?desk=daily|hot|feed|favorites` 直达情报台视图，非法值回落默认资讯流。 */
+function normalizeDeskView(value: unknown): NewsDeskView {
+  return typeof value === 'string' && (NEWS_DESK_VIEWS as readonly string[]).includes(value)
+    ? (value as NewsDeskView)
+    : 'feed'
+}
+
 /**
  * 资讯列表的搜索防抖(300ms)/分类筛选/参数构造/条目归一/置顶挑选/已读集合全部来自跨端共享层
  * (`@ihui/shared/hooks/use-news-feed` + `@ihui/shared/news`),与 Web `/news` 是同一份实现:
@@ -99,6 +108,7 @@ export default function NewsScreenWrapper() {
   const { user } = useAuth()
   const share = useShare()
   const navigation = useNavigation<NavigationProp>()
+  const route = useRoute<RouteProp<MainStackParamList, 'NewsMain'>>()
   const rootNav = navigation.getParent<RootNav>()
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
   const insets = useSafeAreaInsets()
@@ -113,7 +123,13 @@ export default function NewsScreenWrapper() {
   const feed = useNewsFeed()
   /** 资讯情报台(统计/热点/日报):跨端共享 Hook,Web /news 同一份取数与归一 */
   const intel = useNewsIntelligence()
-  const [deskView, setDeskView] = useState<NewsDeskView>('feed')
+  const [deskView, setDeskView] = useState<NewsDeskView>(() =>
+    normalizeDeskView(route.params?.desk),
+  )
+  /** 深链/通知带 ?desk=daily|hot|feed|favorites 直达对应视图；手动切视图后参数不变不会被拉回。 */
+  useEffect(() => {
+    setDeskView(normalizeDeskView(route.params?.desk))
+  }, [route.params?.desk])
   /** 已读/收藏 id(显式注入共享屏,屏内不碰存储;本端适配器落 AsyncStorage,与 Web 共用同一套共享 hook) */
   const { readIds, markRead } = useNewsReadIds(NEWS_LOCAL_STORAGE)
   const favorites = useNewsFavorites(NEWS_LOCAL_STORAGE, { accountId: user?.id ?? null })
