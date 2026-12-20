@@ -1395,15 +1395,16 @@
       "id": "pollinations/openai-fast",
       "name": "OpenAI Fast",
       "provider": "pollinations",
-      "context_length": 128000,
+      "context_length": 4096,
       "input_price": 0,
       "caps": {
         "supports_stream_usage": true,
         "supports_tools": true,
         "supports_vision": false,
-        "max_context": 128000,
+        "max_context": 4096,
         "protocol": "openai_chat"
-      }
+      },
+      "_note_2026_12_20": "免费 Classic API 实测硬限制 16,000 字符（约 4,000 tokens，messages+tools 合计），此前登记 128000 会让长提示词误选后 413；总管动态兜底也必须按真实窗口跳过它。"
     },
     {
       "id": "if/kimi-k2-thinking",

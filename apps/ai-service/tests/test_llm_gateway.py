@@ -1251,6 +1251,76 @@ async def test_dynamic_fallback_models_uses_available_catalog_only():
     assert set(picked) <= allowed
 
 
+async def test_dynamic_fallback_models_skips_small_window_and_tool_incapable():
+    """动态候选要按真实请求体量过滤:4K 免费档扛不住长提示词,也不能带 tools 落给不支持工具的模型。"""
+    from unittest.mock import patch
+
+    from app.core.llm_gateway import _dynamic_fallback_models
+    from app.services.model_availability import model_availability
+
+    allowed = {
+        "agnes/agnes-3.0-flash",
+        "pollinations/openai-fast",
+        "doubao-web/豆包",
+    }
+    with patch.object(
+        model_availability,
+        "is_model_available",
+        side_effect=lambda model_id: model_id in allowed,
+    ):
+        short = await _dynamic_fallback_models(
+            "workbuddy/deepseek-v4-flash",
+            limit=3,
+            required_tokens=1000,
+            requires_tools=True,
+        )
+        long = await _dynamic_fallback_models(
+            "workbuddy/deepseek-v4-flash",
+            limit=3,
+            required_tokens=6000,
+            requires_tools=True,
+        )
+
+    assert "agnes/agnes-3.0-flash" in short
+    assert "pollinations/openai-fast" in short
+    assert "doubao-web/豆包" not in short  # caps.supports_tools=false
+    assert "agnes/agnes-3.0-flash" in long
+    assert "pollinations/openai-fast" not in long  # 4096 窗口装不下 6000+512
+
+
+async def test_fallback_passes_request_budget_to_dynamic_candidates():
+    """complete_with_fallback 要把本次消息+工具的估算体量和工具需求交给动态候选筛选。"""
+    from unittest.mock import AsyncMock, patch
+
+    from app.core.llm_gateway import FallbackRouter
+
+    router = FallbackRouter()
+    router.set_default_fallbacks(["workbuddy/deepseek-v4-flash"])
+    dynamic = AsyncMock(return_value=[])
+    with patch("app.core.llm_gateway._dynamic_fallback_models", new=dynamic), patch(
+        "app.core.llm_gateway.llm_gateway.complete", new=AsyncMock()
+    ):
+        await router.complete_with_fallback(
+            [{"role": "user", "content": "hi"}],
+            "workbuddy/deepseek-v4-flash",
+            tools=[
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "demo",
+                        "description": "demo tool",
+                        "parameters": {"type": "object", "properties": {}},
+                    },
+                }
+            ],
+        )
+
+    assert dynamic.await_count == 1
+    kwargs = dynamic.await_args.kwargs
+    assert kwargs["requires_tools"] is True
+    assert kwargs["required_tokens"] > 0
+
+
 async def test_complete_with_fallback_exception_continues():
     """fallback provider 抛异常时继续尝试下一个(不中断)。"""
     router = FallbackRouter()

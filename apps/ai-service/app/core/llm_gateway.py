@@ -48,7 +48,7 @@ from ..middleware.llm_metrics import (
 )
 from ..services.tls_stealth import create_stealth_client
 from .config import settings
-from .context_compaction import estimate_messages_tokens
+from .context_compaction import estimate_messages_tokens, estimate_tokens
 from .db_pool import get_shared_pool
 from .model_pricing import estimate_cost_usd, is_model_price_known
 from .provider_caps import (
@@ -6157,8 +6157,36 @@ _MAX_FALLBACK_PROMPT_CHARS = 128_000
 _MAX_DYNAMIC_FALLBACK_CANDIDATES = 3
 
 
+def _catalog_context_capacity(model: dict[str, Any]) -> int | None:
+    """从目录条目读取上下文窗口(token);未知/非法返回 None(不臆测)。"""
+    raw = model.get("context_length")
+    if not isinstance(raw, (int, float)) or isinstance(raw, bool) or raw <= 0:
+        caps = model.get("caps")
+        raw = caps.get("max_context") if isinstance(caps, dict) else None
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
+        return int(raw)
+    return None
+
+
+def _catalog_is_non_chat(model: dict[str, Any]) -> bool:
+    """图像/视频/音频/向量类模型不能拿来当文本对话兜底。"""
+    category = str(model.get("category") or "chat").strip().lower()
+    if category and category != "chat":
+        return True
+    tags = model.get("tags")
+    if isinstance(tags, list):
+        lowered = {str(tag).strip().lower() for tag in tags}
+        if lowered & {"image", "video", "audio", "embedding", "rerank", "tts", "asr"}:
+            return True
+    return False
+
+
 async def _dynamic_fallback_models(
-    primary: str, *, limit: int = _MAX_DYNAMIC_FALLBACK_CANDIDATES
+    primary: str,
+    *,
+    limit: int = _MAX_DYNAMIC_FALLBACK_CANDIDATES,
+    required_tokens: int | None = None,
+    requires_tools: bool = False,
 ) -> list[str]:
     """静态兜底链用尽后,从当前可用模型目录里补一批跨厂商候选(零新增配置)。
 
@@ -6167,6 +6195,11 @@ async def _dynamic_fallback_models(
     目录里还有别的可用厂商也只能整单失败。这里复用 auto 路由同一份目录与
     可用性判据,按同一排序取前几个,排除 primary/本地模型;任何异常都只回空表,
     绝不让候选解析问题盖住原本的静态兜底链路。
+
+    2026-12-20 二次实测:动态候选 pollinations/openai-fast 被真实调用返回 413
+    「Prompt too long ... 16,000 characters max」——它是图像/短对话免费档,目录此前
+    误登 128K。兜底候选必须按请求真实体量过滤:带 tools 时跳过明确不支持工具的模型,
+    估算 token 超过目录窗口(预留 512 回复余量)的跳过,图像/视频/向量类也跳过。
     """
     try:
         from ..services.model_availability import model_availability
@@ -6181,6 +6214,7 @@ async def _dynamic_fallback_models(
             m for m in raw.get("models", [])
             if isinstance(m, dict) and m.get("id")
         ]
+        by_id = {str(m["id"]): m for m in all_models}
         available = [
             m for m in all_models
             if not any(str(m["id"]).startswith(p) for p in _LOCAL_PREFIXES)
@@ -6203,6 +6237,17 @@ async def _dynamic_fallback_models(
             if any(model_id.startswith(p) for p in _LOCAL_PREFIXES):
                 continue
             if not model_availability.is_model_available(model_id):
+                continue
+            meta = by_id.get(model_id)
+            if meta is None:
+                continue
+            if _catalog_is_non_chat(meta):
+                continue
+            caps = meta.get("caps")
+            if requires_tools and isinstance(caps, dict) and caps.get("supports_tools") is False:
+                continue
+            capacity = _catalog_context_capacity(meta)
+            if required_tokens and capacity is not None and capacity < required_tokens + 512:
                 continue
             picked.append(model_id)
             if len(picked) >= limit:
@@ -6354,6 +6399,14 @@ class FallbackRouter:
         # 元数据 supports_tool_call 不可信(上游可把工具调用写成文本),因此这里查
         # tool_call_empirical=true;未实证(null)一律跳过,宁可不换也不换成假工具端点。
         has_tools = bool(tools)
+        required_tokens = estimate_messages_tokens(messages)
+        if has_tools and tools:
+            try:
+                required_tokens += estimate_tokens(
+                    json.dumps(tools, ensure_ascii=False, default=str)
+                )
+            except (TypeError, ValueError):
+                pass
         verified_attempted = 0
 
         last_error: str | None = None
@@ -6367,7 +6420,11 @@ class FallbackRouter:
             if cursor >= len(candidates):
                 if not dynamic_loaded:
                     dynamic_loaded = True
-                    dynamic = await _dynamic_fallback_models(primary)
+                    dynamic = await _dynamic_fallback_models(
+                        primary,
+                        required_tokens=required_tokens,
+                        requires_tools=has_tools,
+                    )
                     dynamic = [
                         m for m in dynamic
                         if m != primary and m not in candidates and m not in attempted
