@@ -16,6 +16,7 @@
  *     **每一类都带原因与出路**;塌成一句"LSP 不可用"就是本票要消灭的形态
  *   - 与 codegraph(正则解析,离线兜底)互补:LSP 精准(类型系统),codegraph 无需二进制
  */
+import { sleep } from '@ihui/shared/utils/async'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess } from 'node:child_process';
 import { killProcessTreeSync } from '../util/spawn-isolated.js';
@@ -75,10 +76,6 @@ const DIAGNOSTICS_POLL_MS = 100;
 const DIAGNOSTICS_MAX_POLLS = 10;
 
 // ==================== Helpers ====================
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function withTimeout<T>(
   promise: Promise<T>,

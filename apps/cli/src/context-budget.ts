@@ -20,6 +20,7 @@
  * 字节换 token 用 3.2（中文为主的项目取偏保守值；比英文 4.0 更悲观，宁可高估）。
  */
 
+import { clampNumber } from '@ihui/shared/utils/clamp'
 import { DEFAULT_TARGET_RATIO, DEFAULT_TRIGGER_RATIO } from '@ihui/context-compaction'
 
 /** 分区份额（合计 1.0）。messages 实际值由调用方给，份额只用于判"是否超配"。 */
@@ -105,10 +106,6 @@ export interface ContextBudgetPlan {
   advice: string[];
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
 function normalizeInt(value: number): number {
   return Number.isFinite(value) ? Math.floor(value) : 0;
 }
@@ -150,7 +147,7 @@ export function planContextBudget(input: ContextBudgetInput): ContextBudgetPlan 
     typeof requestedReserve === 'number' && Number.isFinite(requestedReserve)
       ? Math.max(0, Math.floor(requestedReserve))
       : Math.floor(
-          clamp(windowTokens * OUTPUT_RESERVE_RATIO, MIN_OUTPUT_RESERVE_TOKENS, MAX_OUTPUT_RESERVE_TOKENS),
+          clampNumber(windowTokens * OUTPUT_RESERVE_RATIO, MIN_OUTPUT_RESERVE_TOKENS, MAX_OUTPUT_RESERVE_TOKENS),
         );
 
   const usableTokens = Math.max(1, windowTokens - outputReserveTokens);
@@ -184,7 +181,7 @@ export function planContextBudget(input: ContextBudgetInput): ContextBudgetPlan 
   else if (ratio >= PRESSURE_WARM_RATIO) pressure = 'warm';
   else pressure = 'calm';
 
-  const toolResultCapBytes = clamp(
+  const toolResultCapBytes = clampNumber(
     Math.floor(freeBytes / TYPICAL_TOOL_CALLS_PER_TURN),
     TOOL_RESULT_CAP_MIN_BYTES,
     TOOL_RESULT_CAP_MAX_BYTES,
