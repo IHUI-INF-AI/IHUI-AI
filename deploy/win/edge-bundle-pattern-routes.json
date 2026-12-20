@@ -1,5 +1,35 @@
 [
   {
+    "key": "/news/stories",
+    "regex": "^/news/stories/?$",
+    "sample": "/news/stories"
+  },
+  {
+    "key": "/news/hot",
+    "regex": "^/news/hot/?$",
+    "sample": "/news/hot"
+  },
+  {
+    "key": "/news/topics",
+    "regex": "^/news/topics/?$",
+    "sample": "/news/topics"
+  },
+  {
+    "key": "/news/daily",
+    "regex": "^/news/daily/?$",
+    "sample": "/news/daily"
+  },
+  {
+    "key": "/news/leaderboard",
+    "regex": "^/news/leaderboard/?$",
+    "sample": "/news/leaderboard"
+  },
+  {
+    "key": "/news/story/[id]",
+    "regex": "^/news/story/[^/]+$",
+    "sample": "/news/story/87122241-4422-4b9a-94a4-abdc10427e3f"
+  },
+  {
     "key": "/news/[id]",
     "regex": "^/news/[0-9a-fA-F-]{8,64}$",
     "sample": "/news/1a9b8d21-1ac9-4d2b-9bce-1ccf9340a9ff"
