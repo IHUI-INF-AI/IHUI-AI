@@ -27,6 +27,7 @@ import logging
 import os
 import re
 import time
+import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -37,6 +38,7 @@ from .mcp_server import mcp_server
 from .memory import memory_store
 from .stage_telemetry import StageRecord, StageRecorder
 from .tool_context_boundary import scan_and_frame_tool_result
+from .tool_display_names import TOOL_LABEL_TO_CODE
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +87,409 @@ _RETRYABLE_TOOLS: frozenset[str] = frozenset({
     "file_search", "search_codebase", "analyze_code", "parse_document",
     "generate_chart", "summarize_artifacts",
 })
+
+# 2026-12-21 真实评测（gemini/gemini-flash-lite-latest）：总管交付任务多次把工具
+# 调用写进正文而不是结构化 tool_calls：`<tool_call>` 包 JSON、Anthropic tool_use
+# 数组、裸/夹在正文里的 JSON、Qwen XML 标记、`[tool_call] 名字, k=v` 伪格式、
+# 中文「（调用 智能体管理 list）」。模型不调工具、用户却看到一串原始标记。
+# 这里只认明确的结构化形态：工具名必须映射到当前可见工具，参数必须能解析成
+# 对象；中文展示名用同一份 `TOOL_CODE_LABELS` 反向还原成内部工具码。
+_TOOL_CALL_BLOCK_RE = re.compile(
+    r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL | re.IGNORECASE
+)
+_FENCED_JSON_RE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL | re.IGNORECASE)
+_FENCED_ARTIFACT_BLOCK_RE = re.compile(
+    r"```(sheet|slides|json)\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE
+)
+_TOOL_XML_FUNCTION_RE = re.compile(
+    r"<function\s*=\s*[\"']?([^>\s\"']+)[\"']?\s*>(.*?)\x3c/function\x3e",
+    re.DOTALL | re.IGNORECASE,
+)
+_TOOL_XML_PARAM_RE = re.compile(
+    r"<parameter\s*=\s*[\"']?([A-Za-z0-9_]+)[\"']?\s*>\s*(.*?)\s*\x3c/parameter\x3e",
+    re.DOTALL | re.IGNORECASE,
+)
+_BRACKET_TOOL_CALL_RE = re.compile(
+    r"^\s*\[tool_call\]\s*([A-Za-z0-9_.:-]+)\s*(?:,\s*(.*))?$",
+    re.MULTILINE | re.IGNORECASE,
+)
+_PAREN_TOOL_CALL_RE = re.compile(
+    r"[（(]\s*(?:调用|call)\s*[:：]?\s*([^\s）)]+)\s+([A-Za-z_][A-Za-z0-9_]*)\s*[）)]",
+    re.IGNORECASE,
+)
+# 强工具场景（总管）零工具调用兜底：模型只写字却没走工具却声称「已经查过 /
+# 现在直接生成 / 调用工具」，下一轮强制 tool_choice=required 再给一次机会。
+_ZERO_TOOL_CLAIM_RE = re.compile(
+    r"(?:已经?(?:查|查过|查询|调取|读取|获取|生成|创建|保存|写好|整理|列出|拿到|确认|统计|完成)"
+    r"|现在(?:直接|就)?(?:生成|创建|保存|查询|查|整理|帮您生成|为你生成)"
+    r"|直接(?:生成|创建|保存)"
+    r"|正在(?:为|帮)?(?:你|您)?(?:生成|创建|整理|查询|查)"
+    r"|调用(?:工具|工具包|智能体|任务)"
+    r"|工具已(?:执行|调用)"
+    r"|实际调用"
+    r"|我先[^。\n]{0,16}(?:查|看|调|列|整理|生成))"
+)
+# 已经调过一次工具后，模型说「现在查详情」却没发 tool_call：视为待执行动作，
+# 同样给一次 required 重试（只认明确的下一步动作词，不误伤正常总结）。
+_ZERO_TOOL_PENDING_RE = re.compile(
+    r"(?:(?:现在|接下来|马上|这就)(?:去|来|开始)?"
+    r"|(?:我)?(?:再|继续|接着)(?:去)?)"
+    r"(?:查|查询|看|查看|调|调用|生成|创建|整理|列出)"
+)
+# 用户在总管里下达明确操作请求时，模型零工具就直接给答案（常见于凭空编造
+# 运行汇总/列表），即使正文没写「已查」也要给一次 required 重试。
+_OPERATIONAL_REQUEST_RE = re.compile(
+    r"(?:实际调用|调用工具|请(?:先|直接|实际)?(?:查|列|看|生成|创建|保存|整理|删除|预检|交付|统计|核对)"
+    r"|帮我|给我|列出|查出|查询|查看|整理成|生成(?:一份|一个|一张|表格|文档|交付物|演示|报告|sheet|slides|doc)"
+    r"|保存(?:交付物|为|成)|交付物|定时任务|运行记录|健康状态|工具包)"
+)
+
+def _visible_tool_names(tools: list[dict[str, Any]] | None) -> set[str]:
+    names: set[str] = set()
+    for tool in tools or []:
+        if not isinstance(tool, dict):
+            continue
+        fn = tool.get("function")
+        name = fn.get("name") if isinstance(fn, dict) else tool.get("name")
+        text = str(name or "").strip()
+        if text:
+            names.add(text)
+    return names
+
+
+def _resolve_tool_name(raw_name: str, visible: set[str]) -> str:
+    name = str(raw_name or "").strip().strip("`").strip()
+    if not name:
+        return ""
+    if name in visible:
+        return name
+    # `mcp__local__master_schedule` / `functions.master_schedule` 等前缀还原。
+    if name.startswith("mcp__") and "__" in name:
+        tail = name.rsplit("__", 1)[-1]
+        if tail in visible:
+            return tail
+    if "." in name:
+        tail = name.rsplit(".", 1)[-1]
+        if tail in visible:
+            return tail
+    label_to_code = TOOL_LABEL_TO_CODE
+    mapped = label_to_code.get(name, "")
+    if mapped in visible:
+        return mapped
+    return ""
+
+
+def _load_json_container(text: str) -> Any:
+    stripped = (text or "").strip()
+    if not stripped:
+        return None
+    fenced = _FENCED_JSON_RE.match(stripped)
+    if fenced:
+        stripped = fenced.group(1).strip()
+    if not stripped or stripped[0] not in "[{":
+        return None
+    try:
+        return json.loads(stripped)
+    except (json.JSONDecodeError, ValueError):
+        return None
+
+
+def _load_param_value(raw: str) -> Any:
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    if text[0] in "[{\"":
+        try:
+            return json.loads(text)
+        except (json.JSONDecodeError, ValueError):
+            return text
+    if text in ("true", "false"):
+        return text == "true"
+    if text == "null":
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        try:
+            return float(text)
+        except ValueError:
+            return text
+
+
+def _payload_items(parsed: Any) -> list[dict[str, Any]]:
+    """展开 `{tool_calls:[...]}` 包装或数组，只保留对象元素。"""
+    if isinstance(parsed, dict) and isinstance(parsed.get("tool_calls"), list):
+        return [item for item in parsed["tool_calls"] if isinstance(item, dict)]
+    if isinstance(parsed, dict):
+        return [parsed]
+    if isinstance(parsed, list):
+        return [item for item in parsed if isinstance(item, dict)]
+    return []
+
+
+def _extract_embedded_json_items(content: str) -> list[dict[str, Any]]:
+    """在夹带说明文字的正文里找完整的工具调用 JSON 对象（严格解码）。"""
+    decoder = json.JSONDecoder()
+    items: list[dict[str, Any]] = []
+    idx = 0
+    while True:
+        start = content.find("{", idx)
+        if start < 0:
+            break
+        try:
+            obj, end = decoder.raw_decode(content, start)
+        except (json.JSONDecodeError, ValueError):
+            idx = start + 1
+            continue
+        if isinstance(obj, dict):
+            if isinstance(obj.get("tool_calls"), list):
+                items.extend(_payload_items(obj))
+                idx = max(end, start + 1)
+                continue
+            fn = obj.get("function")
+            name = (
+                obj.get("name")
+                or obj.get("tool")
+                or obj.get("toolName")
+                or obj.get("tool_name")
+            )
+            if isinstance(fn, dict):
+                name = name or fn.get("name")
+            elif isinstance(fn, str):
+                name = name or fn
+            if name and (
+                "arguments" in obj
+                or "input" in obj
+                or "args" in obj
+                or "params" in obj
+                or isinstance(fn, dict)
+            ):
+                items.append(obj)
+        idx = max(end, start + 1)
+    return items
+
+
+def _text_tool_call_candidates(content: str) -> list[dict[str, Any]]:
+    """从模型正文里挑出可确定的文本化工具调用载荷。"""
+    text = content or ""
+    blocks = _TOOL_CALL_BLOCK_RE.findall(text)
+    if blocks:
+        strict: list[dict[str, Any]] = []
+        for block in blocks:
+            parsed = _load_json_container(block)
+            strict.extend(_payload_items(parsed))
+        if strict:
+            return strict
+    raw_items: list[dict[str, Any]] = []
+    for match in _TOOL_XML_FUNCTION_RE.finditer(text):
+        params: dict[str, Any] = {}
+        for pm in _TOOL_XML_PARAM_RE.finditer(match.group(2)):
+            params[pm.group(1)] = _load_param_value(pm.group(2))
+        xml_name = match.group(1)
+        if xml_name.lower() in {"call", "invoke", "tool_call", "function"}:
+            real_name = (
+                params.pop("tool_name", None)
+                or params.pop("name", None)
+                or params.pop("tool", None)
+            )
+            raw_args = params.pop("arguments", None)
+            if isinstance(raw_args, dict):
+                params = raw_args
+            elif isinstance(raw_args, str):
+                parsed_args = _load_json_container(raw_args)
+                params = parsed_args if isinstance(parsed_args, dict) else params
+            if real_name:
+                xml_name = str(real_name)
+        raw_items.append({"name": xml_name, "arguments": params})
+    for match in _BRACKET_TOOL_CALL_RE.finditer(text):
+        params = {}
+        rest = match.group(2) or ""
+        for part in re.split(r",\s*(?=[A-Za-z_][A-Za-z0-9_]*\s*=)", rest):
+            if "=" not in part:
+                continue
+            key, value = part.split("=", 1)
+            params[key.strip()] = _load_param_value(value.strip().strip("`"))
+        raw_items.append({"name": match.group(1), "arguments": params})
+    embedded = _extract_embedded_json_items(text)
+    if embedded:
+        raw_items.extend(embedded)
+    for match in _PAREN_TOOL_CALL_RE.finditer(text):
+        raw_items.append({
+            "name": match.group(1),
+            "arguments": {"action": match.group(2)},
+        })
+    return raw_items
+
+
+def _normalize_text_tool_call(
+    item: dict[str, Any],
+    visible: set[str],
+) -> dict[str, Any] | None:
+    """把文本化工具调用收成 OpenAI `tool_calls` 形状；不认识/不完整返回 None。"""
+    fn = item.get("function")
+    raw_name: Any
+    raw_args: Any
+    if isinstance(fn, dict):
+        raw_name = fn.get("name")
+        raw_args = fn.get("arguments")
+    elif isinstance(fn, str):
+        raw_name = fn
+        raw_args = item.get("arguments", item.get("input"))
+    else:
+        raw_name = (
+            item.get("name")
+            or item.get("tool")
+            or item.get("toolName")
+            or item.get("tool_name")
+        )
+        raw_args = next(
+            (item[key] for key in ("arguments", "input", "args", "params") if key in item),
+            None,
+        )
+    name = str(raw_name or "").strip().strip("`")
+    resolved = _resolve_tool_name(name, visible)
+    implied_action = ""
+    if not resolved:
+        for sep in (".", "=", ":"):
+            if sep not in name:
+                continue
+            head, tail = name.rsplit(sep, 1)
+            resolved = _resolve_tool_name(head, visible)
+            if resolved:
+                implied_action = tail.strip()
+                break
+    if not resolved:
+        return None
+    if isinstance(raw_args, str):
+        raw = raw_args.strip()
+        if not raw:
+            args: dict[str, Any] = {}
+        else:
+            parsed = _load_json_container(raw)
+            if isinstance(parsed, dict):
+                args = parsed
+            else:
+                try:
+                    loaded = json.loads(raw)
+                except (json.JSONDecodeError, ValueError):
+                    return None
+                if not isinstance(loaded, dict):
+                    return None
+                args = loaded
+    elif isinstance(raw_args, dict):
+        args = dict(raw_args)
+    elif raw_args is None:
+        args = {}
+    else:
+        return None
+    # 常见口误：模型把 action 写成 act（真实评测 read-agent-inspect 案例）。
+    if "action" not in args and "act" in args:
+        args["action"] = args.pop("act")
+    if "action" not in args and implied_action:
+        args["action"] = implied_action
+    return {
+        "id": f"textcall_{uuid.uuid4().hex[:12]}",
+        "type": "function",
+        "function": {
+            "name": resolved,
+            "arguments": json.dumps(args, ensure_ascii=False),
+        },
+    }
+
+
+def _recover_text_tool_calls(
+    content: str,
+    tools: list[dict[str, Any]] | None,
+) -> list[dict[str, Any]]:
+    visible = _visible_tool_names(tools)
+    if not visible:
+        return []
+    recovered: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for item in _text_tool_call_candidates(content):
+        normalized = _normalize_text_tool_call(item, visible)
+        if normalized is None:
+            continue
+        key = (
+            normalized["function"]["name"],
+            normalized["function"]["arguments"],
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        recovered.append(normalized)
+    if not recovered and "create_artifact" in visible:
+        for match in _FENCED_ARTIFACT_BLOCK_RE.finditer(content or ""):
+            obj = _load_json_container(match.group(2))
+            if not isinstance(obj, dict):
+                continue
+            lang = match.group(1).lower()
+            if lang == "sheet" or ("columns" in obj and "rows" in obj):
+                kind = "sheet"
+                payload = {"columns": obj.get("columns"), "rows": obj.get("rows")}
+                default_title = "表格交付物"
+            elif lang == "slides" or isinstance(obj.get("slides"), list):
+                kind = "slides"
+                payload = {"slides": obj.get("slides")}
+                default_title = "演示交付物"
+            else:
+                continue
+            candidate = {
+                "name": "create_artifact",
+                "arguments": {
+                    "kind": kind,
+                    "title": str(obj.get("title") or default_title).strip(),
+                    "content": json.dumps(payload, ensure_ascii=False),
+                },
+            }
+            normalized = _normalize_text_tool_call(candidate, visible)
+            if normalized:
+                recovered.append(normalized)
+                break
+    return recovered[:MAX_PARALLEL_TOOL_CALLS]
+
+
+def _normalize_tool_call_args(
+    tool_name: str,
+    args: Any,
+    visible: set[str] | None = None,
+) -> dict[str, Any]:
+    """统一入参归一内核：别名、展示名与常见漏填动作在真正执行前收口。"""
+    if not isinstance(args, dict):
+        return {}
+    normalized = dict(args)
+    if "action" not in normalized and "act" in normalized:
+        normalized["action"] = normalized.pop("act")
+    resolved = _resolve_tool_name(tool_name, visible) if visible else tool_name
+    if resolved == "tool_pack" and "action" not in normalized:
+        # 模型只带 tool/pack/arguments 漏写 action：按语义补全，而不是直接把
+        # INVALID_ARGUMENTS 回给用户。带 tool 多半是查参数说明。
+        if normalized.get("tool"):
+            normalized["action"] = "schema"
+        elif "arguments" in normalized:
+            normalized["action"] = "call"
+        else:
+            normalized["action"] = "list"
+    return normalized
+
+
+def _resolve_structured_tool_call(
+    tool_name: str,
+    args: Any,
+    visible: set[str] | None,
+) -> tuple[str, dict[str, Any]]:
+    """结构化 tool_calls 也做名称归一：`agent_ops.chat_list` → agent_ops + action。"""
+    raw_name = str(tool_name or "").strip()
+    normalized_args = dict(args) if isinstance(args, dict) else {}
+    names = visible or set()
+    resolved = _resolve_tool_name(raw_name, names) if names else raw_name
+    if not resolved and "." in raw_name:
+        head, tail = raw_name.rsplit(".", 1)
+        resolved = _resolve_tool_name(head, names) if names else ""
+        if resolved and "action" not in normalized_args:
+            normalized_args["action"] = tail.strip()
+    final_name = resolved or raw_name
+    return final_name, _normalize_tool_call_args(final_name, normalized_args, visible)
 
 # ---------------------------------------------------------------------------
 # 全模态自动路由(2026-09-08):媒体模态强信号正则 → 无条件注入对应工具
@@ -268,7 +673,7 @@ _UI_INTENT_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
     ),
     "web_ui_navigate": (
         re.compile(r"(打开|跳转|跳到|切到|切换到|进入|去|回到|导航到|带我到)(一下|下)?(我|你|这个|咱们的)?"
-                   r"(设置|偏好设置|个人中心|我的?订单|钱包|充值|提现|订阅|会员|积分|智汇值|团队|工作区|知识库|"
+                   r"(设置|偏好设置|个人中心|我的?订单|钱包|充值|提现|订阅|会员|积分|团队|工作区|知识库|"
                    r"后台|管理|控制台|会话|聊天|首页|市场|插件|技能|工作流|代理|智能体|文档|报表|数据|"
                    r"账单|发票|通知|消息|权限|安全|模型配置|网关|API ?Key|回收站|草稿|发布|日历|看板)"),
         re.compile(r"(打开|跳转到|切到|进入)(这|那)?(个)?(页面|菜单|标签页|栏目)"),
@@ -997,6 +1402,7 @@ class ConversationService:
         skip_intent: bool = False,
         on_event: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None,
         on_token: Callable[[str], Awaitable[None]] | None = None,
+        strict_tool_use: bool = False,
     ) -> ConversationResult:
         """完整对话流程:intent → tool select → LLM → tool exec → response。
 
@@ -1018,6 +1424,8 @@ class ConversationService:
             on_token: 逐字回调（2026-12-03）。默认 None ⇒ 仍走 complete()，
                 行为一字不变。传入时摘要腿改走 astream() 逐块推送；只影响
                 "产出给用户看的文本"的那一次 LLM 调用，工具决策轮不动。
+            strict_tool_use: 总管等强工具场景。模型没调工具却声称正在查/已生成时，
+                追加一次提醒并把下一轮 tool_choice 锁为 required（每轮对话最多一次）。
 
         Returns:
             ConversationResult 包含完整 trace + 最终回复。
@@ -1350,13 +1758,15 @@ class ConversationService:
             messages.append({"role": "user", "content": user_input})
 
             # 5. Tool loop
+            forced_tool_choice: Any = None
+            zero_tool_retries = 0
             for it in range(max_iterations):
                 iterations = it + 1
                 llm_clock = stages.clock()
                 call_kwargs: dict[str, Any] = {}
                 if tools:
                     call_kwargs["tools"] = tools
-                    call_kwargs["tool_choice"] = "auto"
+                    call_kwargs["tool_choice"] = forced_tool_choice or "auto"
                 if on_token is None:
                     result = await _complete_with_auto(messages, call_kwargs)
                 else:
@@ -1394,6 +1804,11 @@ class ConversationService:
 
                 content = str(result.get("content", "") or "")
                 tool_calls_raw = result.get("tool_calls") or []
+                if not tool_calls_raw and content:
+                    recovered_calls = _recover_text_tool_calls(content, tools)
+                    if recovered_calls:
+                        tool_calls_raw = recovered_calls
+                        content = ""
                 # G-815969:answer 文本已"到达本进程"⇒ 记入快照(取消时的唯一可落库
                 # 内容)。刻意只记文本:工具在飞时不记任何工具载荷,半截 result 归
                 # 第 5.3 回灌的终态路径处理(给工具写半截 result 会造出"调用无回复"
@@ -1416,6 +1831,34 @@ class ConversationService:
 
                 # 5.1 无 tool_call:最终回复
                 if not tool_calls_raw:
+                    if (
+                        strict_tool_use
+                        and tools
+                        and zero_tool_retries < 2
+                        and it < max_iterations - 1
+                        and (
+                            _ZERO_TOOL_PENDING_RE.search(content or "")
+                            or (
+                                not tool_calls
+                                and (
+                                    _ZERO_TOOL_CLAIM_RE.search(content or "")
+                                    or _OPERATIONAL_REQUEST_RE.search(user_input or "")
+                                )
+                            )
+                        )
+                    ):
+                        zero_tool_retries += 1
+                        forced_tool_choice = "required"
+                        messages.append({"role": "assistant", "content": content})
+                        messages.append({
+                            "role": "user",
+                            "content": (
+                                "上一轮没有产生任何工具调用（只有文字），任务尚未实际执行。"
+                                "不要用文字模拟工具调用或声称已完成；请立即输出结构化工具调用，"
+                                "拿到工具回执后再总结，不要先写解释。"
+                            ),
+                        })
+                        continue
                     final_response = content.strip() or _tool_receipt_summary(tool_calls) or content
                     break
 
@@ -1443,7 +1886,10 @@ class ConversationService:
                             args = {"_raw": raw_args}
                     else:
                         args = raw_args or {}
-                    parsed_calls.append((tc, tool_name, args))
+                    tool_name, args = _resolve_structured_tool_call(
+                    tool_name, args, _visible_tool_names(tools)
+                )
+                parsed_calls.append((tc, tool_name, args))
 
                 await _emit_event(
                     on_event,

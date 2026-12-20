@@ -14,6 +14,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from ..tool_display_names import TOOL_LABEL_TO_CODE
+
 DESCRIPTION = (
     "总管统一工具包。按 pack 选择高频能力，避免把全部工具 schema 塞进模型提示词。"
     "action=list 查看工具包；action=schema 查看某个工具的参数；"
@@ -359,6 +361,8 @@ class MasterToolPackTool:
         pack = str(arguments.get("pack") or "").strip()
         tool = str(arguments.get("tool") or "").strip()
         tool = _normalize_tool_alias(tool)
+        if tool not in _TOOL_TO_PACK:
+            tool = TOOL_LABEL_TO_CODE.get(tool, tool)
 
         if action == "list":
             packs = {
