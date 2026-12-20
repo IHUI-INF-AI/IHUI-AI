@@ -23,7 +23,7 @@ export function HomePersonas() {
         <p className="font-edix text-size-badge uppercase tracking-[0.25em] text-primary/70">
           {t('titleEn')}
         </p>
-        <h2 className="page-title mt-1 min-[640px]:text-3xl">{t('title')}</h2>
+        <h2 className="page-title mt-1 justify-center min-[640px]:text-3xl">{t('title')}</h2>
         <p className="mx-auto mt-2 max-w-2xl text-label text-muted-foreground min-[768px]:text-body">
           {t('subtitle')}
         </p>
