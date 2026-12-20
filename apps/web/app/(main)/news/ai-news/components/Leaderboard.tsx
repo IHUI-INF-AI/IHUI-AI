@@ -33,6 +33,7 @@ import type { LeaderboardEntry, LeaderboardCategory } from '@/lib/ai-news-api'
 import { ModelDetailDialog } from './ModelDetailDialog'
 import { ModelCompareBar } from './ModelCompareBar'
 import { ModelCompareDialog } from './ModelCompareDialog'
+import { LeaderboardFrontier } from './LeaderboardFrontier'
 import { parseNumeric, highlight } from './text-utils'
 // 向后兼容:旧导入 `import { parseNumeric } from './Leaderboard'` 仍可用
 export { parseNumeric } from './text-utils'
@@ -226,6 +227,7 @@ export function Leaderboard({ entries }: Props) {
   const t = useTranslations('aiNews')
   const [activeCategory, setActiveCategory] = React.useState<LeaderboardCategory>('overall')
   const [activeSubcat, setActiveSubcat] = React.useState<string>('general')
+  const [viewMode, setViewMode] = React.useState<'table' | 'frontier'>('table')
   const [selectedEntry, setSelectedEntry] = React.useState<LeaderboardEntry | null>(null)
   // 列排序:从 localStorage 恢复 overall 分类的偏好
   const [sortField, setSortField] = React.useState<SortField>(() => readSortPref('overall').field)
@@ -460,12 +462,34 @@ export function Leaderboard({ entries }: Props) {
       className="overflow-hidden rounded-lg bg-card shadow-elevation-sm"
     >
       {/* 头部 */}
-      <div className="flex items-center gap-2 bg-cta/5 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2 bg-cta/5 px-5 py-3">
         <Trophy className="h-4 w-4 text-primary" />
         <h2 className="section-title-sm">{t('leaderboard.title')}</h2>
-        <span className="ml-auto text-size-badge text-muted-foreground">
-          {t('leaderboard.subtitle')}
-        </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={t('leaderboard.viewSwitchLabel')}
+            className="flex items-center gap-0.5 rounded-lg bg-muted/50 p-0.5"
+          >
+            {(['table', 'frontier'] as const).map((mode) => (
+              <Button
+                key={mode}
+                variant="bare"
+                type="button"
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+                className={`h-auto rounded-md px-2.5 py-1 text-size-caption font-medium transition-colors ${
+                  viewMode === mode
+                    ? 'bg-cta text-cta-foreground'
+                    : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                }`}
+              >
+                {t(mode === 'table' ? 'leaderboard.viewTable' : 'leaderboard.viewFrontier')}
+              </Button>
+            ))}
+          </div>
+          <span className="text-size-badge text-muted-foreground">{t('leaderboard.subtitle')}</span>
+        </div>
       </div>
 
       {/* 分类 Tab */}
@@ -635,8 +659,12 @@ export function Leaderboard({ entries }: Props) {
         </div>
       </div>
 
+      {viewMode === 'frontier' ? (
+        <LeaderboardFrontier entries={filtered} onSelect={setSelectedEntry} />
+      ) : null}
+
       {/* 表格 — 竖向排列模型行,参数横向排列 */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" hidden={viewMode !== 'table'}>
         <table className="w-full min-w-[920px] border-collapse text-body">
           <thead>
             <tr className="bg-muted/30 text-size-badge uppercase tracking-wide text-muted-foreground">
@@ -824,7 +852,10 @@ export function Leaderboard({ entries }: Props) {
       </div>
 
       {/* 底部说明 */}
-      <div className="flex items-center gap-2 bg-muted/10 px-4 py-2 text-size-badge text-muted-foreground">
+      <div
+        className="flex items-center gap-2 bg-muted/10 px-4 py-2 text-size-badge text-muted-foreground"
+        hidden={viewMode !== 'table'}
+      >
         <span>{t('leaderboard.footerDataRef')}</span>
         <span className="ml-auto">
           {t('leaderboard.sortHint')} · {t('leaderboard.footerClickHint')}
