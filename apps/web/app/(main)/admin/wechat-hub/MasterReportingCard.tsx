@@ -133,9 +133,7 @@ export default function MasterReportingCard() {
 
         {query.isError && !draft ? (
           <div className="flex items-center gap-2 py-3 text-label text-destructive">
-            <span>
-              {query.error instanceof Error ? query.error.message : '加载总管汇报设置失败'}
-            </span>
+            <span>{errorMessageOr(query.error, '加载总管汇报设置失败')}</span>
             <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
               重试
             </Button>
@@ -149,9 +147,7 @@ export default function MasterReportingCard() {
           <>
             {query.isError ? (
               <div className="flex items-center gap-2 text-label text-destructive">
-                <span>
-                  {query.error instanceof Error ? query.error.message : '加载总管汇报设置失败'}
-                </span>
+                <span>{errorMessageOr(query.error, '加载总管汇报设置失败')}</span>
                 <Button
                   type="button"
                   variant="outline"

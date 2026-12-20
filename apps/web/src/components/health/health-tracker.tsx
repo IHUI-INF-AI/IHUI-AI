@@ -6,6 +6,7 @@
 
 // 健康板块 · 健康跟踪面板：指标概览、趋势图、手动录入、最近记录、设备同步说明与健康档案。
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Activity, HeartPulse, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
@@ -90,7 +91,7 @@ export function HealthTracker({
       toast.success(t('recordDeleted'))
       onReload()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('deleteFailed'))
+      toast.error(errorMessageOr(e, t('deleteFailed')))
     } finally {
       setDeletingId(null)
     }
