@@ -14,6 +14,7 @@
  * AGENTS.md §3:禁 any,精确类型
  */
 
+import { escapeHtmlLite } from '@ihui/shared/utils/escape-html'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -116,7 +117,7 @@ function htmlToMarkdown(html: string): string {
 
 /** Markdown → HTML(仅供富文本预览模式初始化用,覆盖常用语法) */
 function markdownToHtml(md: string): string {
-  const esc = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const esc = escapeHtmlLite(md)
   let s = esc
   s = s.replace(/^### (.+)$/gm, '<h3>$1</h3>')
   s = s.replace(/^## (.+)$/gm, '<h2>$1</h2>')
@@ -311,10 +312,7 @@ export function RichTextEditor({
         return
       case 'code': {
         const sel = window.getSelection()?.toString() ?? ''
-        const escd = (sel || 'code')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
+        const escd = escapeHtmlLite(sel || 'code')
         document.execCommand('insertHTML', false, `<code>${escd}</code>`)
         return
       }
