@@ -95,6 +95,40 @@ describe('资讯 N 日情报趋势共享模型', () => {
     expect(result.topSources[0]?.name).toBe('Google Blog')
   })
 
+  it('支持 14 日与 30 日周期，并把窗口外旧闻留在前一期或忽略', () => {
+    const candidates = [
+      ...CANDIDATES,
+      {
+        title: 'OpenAI 十二月中旬发布',
+        summary: '14 日周期内、7 日周期外',
+        authorName: 'OpenAI',
+        // 北京时间 2026-12-10 10:00
+        publishedAt: '2026-12-10T02:00:00.000Z',
+        aiScore: 75,
+        isSelected: false,
+        topicTags: ['openai'],
+      },
+    ]
+    const week = buildNewsTrends(candidates, { days: 7, nowMs: NOW })
+    const halfMonth = buildNewsTrends(candidates, { days: 14, nowMs: NOW })
+    const month = buildNewsTrends(candidates, { days: 30, nowMs: NOW })
+    expect(week.total).toBe(2)
+    expect(halfMonth.days).toBe(14)
+    expect(halfMonth.daily).toHaveLength(14)
+    expect(halfMonth.total).toBe(4)
+    expect(halfMonth.previousTotal).toBe(1)
+    expect(halfMonth.changePercent).toBe(300)
+    expect(halfMonth.topTopics.find((t) => t.slug === 'openai')).toMatchObject({
+      count: 3,
+      previousCount: 0,
+      delta: 3,
+    })
+    expect(month.days).toBe(30)
+    expect(month.daily).toHaveLength(30)
+    expect(month.total).toBe(5)
+    expect(month.changePercent).toBeNull()
+  })
+
   it('响应归一能吃脏数据并回落安全默认值', () => {
     const normalized = normalizeNewsTrends({
       days: 14,
