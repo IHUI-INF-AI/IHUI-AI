@@ -21,6 +21,7 @@ import { CourseFilter } from './CourseFilter'
 import { CourseTable } from './CourseTable'
 import { CourseDialog } from './CourseDialog'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { toggleAllSelectedIds, toggleSelectedId } from '@/lib/selection'
 
 export default function EduCoursePage() {
   const t = useTranslations('admin.edu.course.index')
@@ -125,10 +126,15 @@ export default function EduCoursePage() {
   const rows = data?.list ?? []
   const allChecked = rows.length > 0 && rows.every((r) => ids.includes(r.id))
   function toggleAll() {
-    setIds(allChecked ? [] : rows.map((r) => r.id))
+    setIds(
+      toggleAllSelectedIds(
+        allChecked,
+        rows.map((r) => r.id),
+      ),
+    )
   }
   function toggleOne(id: string) {
-    setIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+    setIds((s) => toggleSelectedId(s, id))
   }
 
   return (

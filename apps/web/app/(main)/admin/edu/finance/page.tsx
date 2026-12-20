@@ -22,6 +22,7 @@ import { PayLogTable } from './PayLogTable'
 import { PayLogDialog } from './PayLogDialog'
 import { PaymentRecordDialog } from './PaymentRecordDialog'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { toggleAllSelectedIds, toggleSelectedId } from '@/lib/selection'
 
 export default function EduFinancePage() {
   const t = useTranslations('admin.edu.finance.index')
@@ -128,10 +129,15 @@ export default function EduFinancePage() {
   const rows = data?.list ?? []
   const allChecked = rows.length > 0 && rows.every((r) => ids.includes(r.id))
   function toggleAll() {
-    setIds(allChecked ? [] : rows.map((r) => r.id))
+    setIds(
+      toggleAllSelectedIds(
+        allChecked,
+        rows.map((r) => r.id),
+      ),
+    )
   }
   function toggleOne(id: string) {
-    setIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+    setIds((s) => toggleSelectedId(s, id))
   }
 
   return (

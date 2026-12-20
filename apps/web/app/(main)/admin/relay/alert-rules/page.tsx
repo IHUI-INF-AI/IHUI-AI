@@ -39,6 +39,7 @@ import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
 import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
+import { finishMutationSave } from '@/lib/mutation-feedback'
 
 interface AlertRule {
   id: string
@@ -145,11 +146,15 @@ export default function AlertRulesPage() {
           })
       return unwrapApiResult(r)
     },
-    onSuccess: () => {
-      invalidate()
-      setDialogOpen(false)
-      toast.success(editing ? '规则已更新' : '规则已创建')
-    },
+    onSuccess: () =>
+      finishMutationSave({
+        invalidate,
+        close: () => setDialogOpen(false),
+        edited: Boolean(editing),
+        toast,
+        updatedText: '规则已更新',
+        createdText: '规则已创建',
+      }),
     onError: (e: Error) => toast.error(e.message),
   })
 
@@ -252,7 +257,6 @@ export default function AlertRulesPage() {
             <span>编辑</span>
           </Button>
           <Button
-            aria-label="删除告警规则"
             size="xs"
             variant="outline"
             disabled={busy}

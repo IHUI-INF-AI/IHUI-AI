@@ -21,6 +21,7 @@ import { RecordedDialog } from './RecordedDialog'
 import { PAGE_SIZE, API, EMPTY_FORM, videoToForm, LEVEL_KEY, AUDIT_KEY } from './helpers'
 import type { Video, CForm, RecordedSearch } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { toggleAllSelectedIds, toggleSelectedId } from '@/lib/selection'
 
 export default function EduLearnRecordedPage() {
   const t = useTranslations('admin.edu.learn.recorded')
@@ -174,10 +175,15 @@ export default function EduLearnRecordedPage() {
   const rows = data?.list ?? []
   const allChecked = rows.length > 0 && rows.every((r) => ids.includes(r.id))
   function toggleAll() {
-    setIds(allChecked ? [] : rows.map((r) => r.id))
+    setIds(
+      toggleAllSelectedIds(
+        allChecked,
+        rows.map((r) => r.id),
+      ),
+    )
   }
   function toggleOne(id: string) {
-    setIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+    setIds((s) => toggleSelectedId(s, id))
   }
 
   return (
