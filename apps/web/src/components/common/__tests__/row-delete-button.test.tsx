@@ -46,6 +46,18 @@ describe('RowDeleteButton', () => {
     expect(icon.getAttribute('data-testid')).toBe('row-delete-icon')
   })
 
+  it('loading 时用旋转图标替换垃圾桶图标并保留文案', () => {
+    const { container } = render(
+      <RowDeleteButton loading loadingIconClassName="h-3.5 w-3.5" iconClassName="h-4 w-4">
+        删除
+      </RowDeleteButton>,
+    )
+    const icon = container.querySelector('svg')!
+    expect(container.querySelector('button')?.textContent).toBe('删除')
+    expect(icon.classList.contains('animate-spin')).toBe(true)
+    expect(icon.classList.contains('h-3.5')).toBe(true)
+  })
+
   it('iconClassName 为 null 时不追加默认尺寸类', () => {
     const { container } = render(<RowDeleteButton aria-label="删除" iconClassName={null} />)
     const icon = container.querySelector('svg')!
