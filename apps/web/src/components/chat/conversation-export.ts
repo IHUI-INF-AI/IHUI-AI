@@ -28,6 +28,7 @@ import {
   SHARE_CARD_HEIGHT,
   SHARE_CARD_BRAND_COLOR,
 } from '@/components/chat/share-card-svg'
+import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
 
 export type ExportRole = 'user' | 'assistant'
 
@@ -366,14 +367,6 @@ export async function copyConversationShareLink(
   const shareUrl = `${SITE_ORIGIN}/chat/share/${r.data.token}`
   if (!(await copyTextToClipboard(shareUrl))) throw new Error(fallbackError)
   return shareUrl
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
 }
 
 /** D20(G-11):打印通道导出 PDF —— 隐藏 iframe 装载打印版 HTML,调起系统打印(用户选"另存为 PDF") */

@@ -30,6 +30,7 @@
  */
 
 import { fileExtOf } from '../utils/file-ext'
+import { escapeHtml } from '../utils/escape-html'
 
 // 会话级 handle 存储(内存快路径)
 const browserHandles = new Map<string, FileSystemDirectoryHandle>()
@@ -189,7 +190,13 @@ const PRIORITY_FILES = [
 const PRIORITY_FILES_SET = new Set<string>(PRIORITY_FILES)
 
 /** 无标准后缀但属于文本的精确文件名(2026-09-07 起:.env.example 等) */
-const EXACT_TEXT_FILE_NAMES = new Set(['.env.example', '.gitignore', 'Dockerfile', 'Makefile', 'Procfile'])
+const EXACT_TEXT_FILE_NAMES = new Set([
+  '.env.example',
+  '.gitignore',
+  'Dockerfile',
+  'Makefile',
+  'Procfile',
+])
 
 /** 判断路径是否为会被加载的文本文件(loader 与签名收集共用,避免两处判定漂移) */
 function isLoadableTextFile(path: string): boolean {
@@ -432,25 +439,6 @@ export async function loadWorkspaceContext(
 // =============================================================================
 // 内部工具
 // =============================================================================
-
-function escapeHtml(s: string): string {
-  return s.replace(/[<>&"']/g, (c) => {
-    switch (c) {
-      case '<':
-        return '&lt;'
-      case '>':
-        return '&gt;'
-      case '&':
-        return '&amp;'
-      case '"':
-        return '&quot;'
-      case "'":
-        return '&#39;'
-      default:
-        return c
-    }
-  })
-}
 
 /**
  * 递归遍历目录,对每个文件调用 callback。

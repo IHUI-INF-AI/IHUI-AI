@@ -20,6 +20,7 @@ import { sendSmsMessage } from './sms.js'
 import { sendWebhookNotification } from './webhook-notifier.js'
 import { sendImAppMessage, type ImAppProvider } from './im-app-notifier.js'
 import type { ChannelConfig } from '@ihui/types'
+import { escapeHtml } from '@ihui/shared/utils/escape-html'
 
 type NotifyRole = 'owner' | 'data_manager' | 'visitor'
 
@@ -48,15 +49,6 @@ function toList(value: unknown): string[] {
       .map((s) => s.trim())
   }
   return []
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
 }
 
 function normalizePhone(value: string): string {

@@ -26,6 +26,16 @@ export default function HotArticlesPage() {
   const locale = useLocale()
   const [page, setPage] = React.useState(1)
 
+  // 客户端热榜页补齐浏览器标题，避免继承工作区默认标题。
+  const hotTitle = t('hotTitle')
+  React.useEffect(() => {
+    const prev = document.title
+    document.title = `${hotTitle} — 智汇 AI`
+    return () => {
+      document.title = prev
+    }
+  }, [hotTitle])
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['articles', 'hot', page],
     queryFn: async () => {

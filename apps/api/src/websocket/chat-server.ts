@@ -23,6 +23,8 @@ import { recordLiveDanmaku } from '../plugins/business-metrics.js'
 // L05(2026-11-26):WS 消息类型也进通道注册表 —— 未知 type 不再"静默什么都不发生",
 // 而是被注册表拒绝、计数并回一帧 400(此前未知 type 直接落到函数末尾,客户端无感)。
 import { ChannelDispatcher, ChannelRegistry } from '@ihui/agent-sdk'
+import { escapeHtml } from '@ihui/shared/utils/escape-html'
+export { escapeHtml }
 
 /** 客户端消息类型 → 注册表通道名。新增类型必须在这里登记,否则运行期被拒。 */
 const CHAT_CHANNEL_BY_TYPE: Record<string, string> = {
@@ -76,15 +78,6 @@ const MESSAGE_RATE_WINDOW_MS = 60_000
 // 注意:仅转义 HTML 特殊字符,不删除/改写正常文本。
 // 2026-10-31 安全强化第 19 批(F2)导出:REST 弹幕腿(mobile-chat-routes)与
 // WS 腿共用同一实现,消除"WS 转义 / REST 原文"的双标存储型 XSS 口子。
-export function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
 export interface ChatMessage {
   id: number
   channelId: number

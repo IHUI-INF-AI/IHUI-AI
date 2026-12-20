@@ -32,6 +32,8 @@ import { basename, join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { findConversationFiles, resolveAccountId } from './relay-session-move.js'
 import { loadLedger } from './relay-session-links.js'
+import { escapeHtml } from '@ihui/shared/utils/escape-html'
+export { escapeHtml }
 
 /** 导出器全部路径面(默认本机真实面;测试注入临时目录,绝不碰真实会话库) */
 export interface ExportPaths {
@@ -156,23 +158,6 @@ export function parseTranscript(raw: string): ParsedTranscript {
 }
 
 /** HTML 转义(标题与每条消息都过这一道,防注入) */
-export function escapeHtml(input: string): string {
-  return input.replace(/[&<>"']/g, (ch) => {
-    switch (ch) {
-      case '&':
-        return '&amp;'
-      case '<':
-        return '&lt;'
-      case '>':
-        return '&gt;'
-      case '"':
-        return '&quot;'
-      default:
-        return '&#39;'
-    }
-  })
-}
-
 /** 导出形状(与官方会话报告对齐) */
 export interface ConversationExport {
   conversationId: string
@@ -468,7 +453,6 @@ const USAGE = [
   '源会话库只读:本器只 stat/read,绝不写/删/改任何会话路径',
   '退出码:0 成功 / 1 业务失败(如账号名下无会话) / 2 参数或输入不可判定',
 ].join('\n')
-
 
 export function main(argv: string[] = process.argv.slice(2), pathsOverride?: ExportPaths): number {
   const paths = pathsOverride ?? defaultExportPaths()
