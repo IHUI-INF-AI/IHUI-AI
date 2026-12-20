@@ -34,12 +34,14 @@ def _artifact_call(kind: str, content: str, *, ok: bool = True, artifact_id: str
     }
 
 
-def test_suite_file_loads_ten_unique_cases() -> None:
+def test_suite_file_loads_fifteen_unique_cases() -> None:
     cases = suite.load_cases(suite.DEFAULT_SUITE)
-    assert len(cases) == 10
-    assert len({case["id"] for case in cases}) == 10
+    assert len(cases) == 15
+    assert len({case["id"] for case in cases}) == 15
     kinds = [case["expect"].get("artifact_kind") for case in cases if case["expect"]["kind"] == "artifact"]
     assert {"doc", "sheet", "slides", "html_report"}.issubset(set(kinds))
+    ids = {case["id"] for case in cases}
+    assert {"read-agent-inspect", "read-master-health", "read-chat-list", "read-run-summary", "read-run-list"}.issubset(ids)
 
 
 def test_doc_artifact_pass_when_structure_and_keywords_ok() -> None:
@@ -154,6 +156,88 @@ def test_tool_only_case_requires_successful_expected_tool() -> None:
     assert ok_row["task_pass"] is True
 
 
+def test_required_calls_checks_action_args_and_result() -> None:
+    case = _case(kind="tool_only")
+    case["expect"]["required_calls"] = [
+        {"tool": "agent_registry", "args_contains": {"action": "list", "mine": True}, "result_contains": ["个人"]}
+    ]
+    wrong_action = {
+        "final_response": "我名下有 3 个智能体，都已列出。",
+        "tool_calls": [
+            {
+                "tool": "agent_registry",
+                "ok": True,
+                "arguments": {"action": "inspect", "mine": True},
+                "result": {"ok": True, "data": {"summary": "个人"}},
+            }
+        ],
+    }
+    row = suite.evaluate_case(case, wrong_action)
+    assert row["task_pass"] is False
+    assert any("缺少符合要求的工具调用" in err for err in row["errors"])
+    assert row["tool_calls"][0]["action"] == "inspect"
+
+    wrong_mine = {
+        "final_response": "我名下有 3 个智能体，都已列出。",
+        "tool_calls": [
+            {
+                "tool": "agent_registry",
+                "ok": True,
+                "arguments": {"action": "list"},
+                "result": {"ok": True, "data": {"summary": "个人"}},
+            }
+        ],
+    }
+    assert suite.evaluate_case(case, wrong_mine)["task_pass"] is False
+
+    missing_result_token = {
+        "final_response": "我名下有 3 个智能体，都已列出。",
+        "tool_calls": [
+            {
+                "tool": "agent_registry",
+                "ok": True,
+                "arguments": {"action": "list", "mine": True},
+                "result": {"ok": True, "data": {"summary": "团队"}},
+            }
+        ],
+    }
+    assert suite.evaluate_case(case, missing_result_token)["task_pass"] is False
+
+    ok_row = suite.evaluate_case(
+        case,
+        {
+            "final_response": "我名下有 3 个智能体，都已列出。",
+            "tool_calls": [
+                {
+                    "tool": "agent_registry",
+                    "ok": True,
+                    "arguments": {"action": "list", "mine": True},
+                    "result": {"ok": True, "data": {"summary": "个人"}},
+                }
+            ],
+        },
+    )
+    assert ok_row["task_pass"] is True
+    assert ok_row["tool_calls"][0]["action"] == "list"
+
+
+def test_required_call_rejects_failed_call_and_buckets_failure() -> None:
+    case = _case(kind="tool_only")
+    case["expect"]["required_calls"] = [{"tool": "agent_ops", "args_contains": {"action": "health"}}]
+    row = suite.evaluate_case(
+        case,
+        {
+            "final_response": "当前总管控制面状态已查询。",
+            "tool_calls": [
+                {"tool": "agent_ops", "ok": False, "arguments": {"action": "health"}, "result": {"ok": False}}
+            ],
+        },
+    )
+    assert row["task_pass"] is False
+    summary = suite.summarize([row])
+    assert summary["failure_reasons"]["工具调用动作或参数不符合要求"] == 1
+
+
 def test_infra_errors_are_excluded_from_valid_runs() -> None:
     case = _case()
     http_row = suite.evaluate_case(case, None, http_error="HTTP 429")
@@ -239,3 +323,4 @@ def test_summary_buckets_failure_reasons() -> None:
     assert summary["passed"] == 0
     assert summary["pass_rate"] == 0.0
     assert summary["failure_reasons"]["交付物篇幅不足"] == 1
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

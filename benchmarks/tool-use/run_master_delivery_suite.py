@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """总管任务交付评测（端到端真服务）。
 
 为什么要有它：总管不缺口头上的"已完成"，缺的是**产物能打开、内容真达标**的证据。
-这套 10 条真实办公任务直接打 `/api/v1/ai/master/chat`，对每条结果按产物结构、
-关键词、必需工具调用、是否只说不做（幻觉完成）做确定性判分，不依赖模型自评。
+这套 15 条真实办公任务直接打 `/api/v1/ai/master/chat`，对每条结果按产物结构、
+关键词、必需工具调用（含指定 action/参数/回执证据）、是否只说不做（幻觉完成）做确定性判分，不依赖模型自评。
 
 用法：
   node benchmarks/tool-use/mint_e2e_token.mjs
@@ -88,6 +89,17 @@ def load_cases(path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"case {case_id} must declare required_tools")
         if expect["kind"] == "artifact" and not expect.get("artifact_kind"):
             raise ValueError(f"case {case_id} artifact case must declare artifact_kind")
+        required_calls = expect.get("required_calls")
+        if required_calls is not None:
+            if not isinstance(required_calls, list):
+                raise ValueError(f"case {case_id} required_calls must be a list")
+            for index, spec in enumerate(required_calls):
+                if not isinstance(spec, dict) or not str(spec.get("tool") or "").strip():
+                    raise ValueError(f"case {case_id} required_calls[{index}] must declare tool")
+                if "args_contains" in spec and not isinstance(spec.get("args_contains"), dict):
+                    raise ValueError(f"case {case_id} required_calls[{index}].args_contains must be an object")
+                if "result_contains" in spec and not isinstance(spec.get("result_contains"), list):
+                    raise ValueError(f"case {case_id} required_calls[{index}].result_contains must be a list")
         seen.add(case_id)
         cases.append(item)
     if not cases:
@@ -280,6 +292,53 @@ def _tool_error_text(tc: dict[str, Any]) -> str:
     return ""
 
 
+def _result_text(call: dict[str, Any]) -> str:
+    result = call.get("result")
+    if isinstance(result, str):
+        text = result
+    elif result is None:
+        text = ""
+    else:
+        try:
+            text = json.dumps(result, ensure_ascii=False)
+        except (TypeError, ValueError):
+            text = str(result)
+    preview = call.get("result_preview")
+    if isinstance(preview, str):
+        text = f"{text}\n{preview}"
+    return text
+
+
+def _has_required_call(succeeded_by_tool: dict[str, list[dict[str, Any]]], spec: dict[str, Any]) -> bool:
+    tool = str(spec.get("tool") or "").strip()
+    if not tool:
+        return False
+    args_contains = spec.get("args_contains")
+    expected_args = args_contains if isinstance(args_contains, dict) else {}
+    result_contains = [str(item) for item in spec.get("result_contains") or [] if str(item)]
+    for call in succeeded_by_tool.get(tool, []):
+        args = _tool_args(call)
+        if any(args.get(key) != value for key, value in expected_args.items()):
+            continue
+        text = _result_text(call)
+        if any(token not in text for token in result_contains):
+            continue
+        return True
+    return False
+
+
+def _describe_required_call(spec: dict[str, Any]) -> str:
+    tool = str(spec.get("tool") or "")
+    args_contains = spec.get("args_contains")
+    parts = [tool]
+    if isinstance(args_contains, dict) and args_contains:
+        parts.append(json.dumps(args_contains, ensure_ascii=False, sort_keys=True))
+    result_contains = [str(item) for item in spec.get("result_contains") or [] if str(item)]
+    if result_contains:
+        parts.append(f"回执含{result_contains}")
+    return " ".join(parts)
+
+
 def evaluate_case(
     case: dict[str, Any],
     data: dict[str, Any] | None,
@@ -327,6 +386,9 @@ def evaluate_case(
             "ok": tool_call_succeeded(call),
             "duration_ms": call.get("duration_ms"),
         }
+        action = _tool_args(call).get("action")
+        if isinstance(action, str) and action.strip():
+            entry["action"] = action.strip()
         if not entry["ok"]:
             error_text = _tool_error_text(call)
             if error_text:
@@ -348,6 +410,9 @@ def evaluate_case(
     for tool in expected_tools:
         if not succeeded_by_tool.get(tool):
             errors.append(f"缺少成功的必需工具调用：{tool}")
+    for spec in expect.get("required_calls") or []:
+        if not _has_required_call(succeeded_by_tool, spec):
+            errors.append(f"缺少符合要求的工具调用：{_describe_required_call(spec)}")
 
     if not final_text:
         errors.append("最终答复为空")
@@ -409,6 +474,8 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 reasons["最终答复为空或过短"] += 1
             elif err.startswith("缺少成功的必需工具调用"):
                 reasons["缺少必需工具调用"] += 1
+            elif err.startswith("缺少符合要求的工具调用"):
+                reasons["工具调用动作或参数不符合要求"] += 1
             elif err.startswith("未成功创建"):
                 reasons["未创建交付物"] += 1
             elif err.startswith("只口头宣称完成"):
@@ -621,3 +688,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

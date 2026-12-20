@@ -249,7 +249,7 @@ apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/run_task_suite.py -
 
 ## 总管任务交付评测（2026-12-20，真服务）
 
-`run_master_delivery_suite.py` 与 `cases/master-delivery-suite.jsonl` 对总管 `/api/v1/ai/master/chat` 做 10 条真实办公任务端到端判分：覆盖 doc 文档、sheet 表格、slides 演示稿、html_report 报告，以及智能体盘点、定时任务清单、工具包发现三类只读工具任务。判分不靠模型自评，直接校验成功工具调用、产物结构（sheet 列行对齐、slides 页数与要点、HTML 文档结构）、用户点名关键词、篇幅，以及“只口头说已生成、没有真实产物”的幻觉完成；接口失败/模型额度耗尽归为 `infra_error`，不计入有效通过率分母。
+`run_master_delivery_suite.py` 与 `cases/master-delivery-suite.jsonl` 对总管 `/api/v1/ai/master/chat` 做 15 条真实办公任务端到端判分：覆盖 doc 文档、sheet 表格、slides 演示稿、html_report 报告，以及智能体盘点/详情、总管控制面健康、单聊会话列表、运行汇总/列表、定时任务清单、工具包发现等只读工具任务。判分不靠模型自评，直接校验成功工具调用（可要求具体 action、必要参数和回执证据）、产物结构（sheet 列行对齐、slides 页数与要点、HTML 文档结构）、用户点名关键词、篇幅，以及“只口头说已生成、没有真实产物”的幻觉完成；接口失败/模型额度耗尽归为 `infra_error`，不计入有效通过率分母。
 
 ```bash
 node benchmarks/tool-use/mint_e2e_token.mjs
