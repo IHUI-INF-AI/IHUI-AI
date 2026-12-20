@@ -117,7 +117,7 @@
       //     provider 与 sync-status **在役**(被 attendance-sync-job.ts 与 routes/hr-attendance.ts
       //     引用),但这两个文件自身零引用 ⇒ index.ts 是没接的 barrel、sync-cursor 是没接的游标模块。
       //   · src/routes/__tests__/helpers/drizzle-sql-strings.ts 已于 2026-12-07 删除(验收:全仓零 import);
-//     原文保留备查:测试辅助函数,全仓零 import,
+      //     原文保留备查:测试辅助函数,全仓零 import,
       //     即测试根本没用到它 ⇒ 真残留,到期未接即删(不要继续挂在白名单里)。
       // 到期复核 2027-01-31:路由两个要么挂进 server.ts(并删本条)、要么按产品定档删除;
       // attendance-sync 两个若确认并入 job 流程则删本条;helpers 一件到期直接删文件。
@@ -136,9 +136,7 @@
       //     产品侧确实零 import(src/lib/hunk-diff.ts:80 明确注释不与之合并)。
       //   · src/lib/import-analysis-catalog.generated.ts 已于 2026-11-19 随合并摘除
       //     (2026-10-03 下沉 packages/shared 的收尾):文件不在树里,ignore 条目同笔删掉。
-      "ignore": [
-        "src/lib/py-line-count.ts",
-      ],
+      "ignore": ["src/lib/py-line-count.ts"],
       // 2026-11-04(假债根因,实测 -599 项):entry 是 **override**,不是 merge ——
       // 只写 page/layout 就把 vitest/playwright 插件推断出的测试入口**全覆盖掉**了,
       // 于是 e2e/**(125) + tests/**(85) 连同它们 import 的 src 组件一起被判"未引用文件"。
@@ -338,8 +336,6 @@
         "src/pages/member/coupon-list.tsx",
         "src/pages/member/coupon.config.ts",
         "src/pages/member/coupon.tsx",
-        "src/pages/member/integral.config.ts",
-        "src/pages/member/integral.tsx",
         "src/pages/news/index.config.ts",
         "src/pages/news/index.tsx",
         "src/pages/plaza/index/index.config.ts",
@@ -575,8 +571,6 @@
         "src/pkg-mirror3/order-track/index.tsx",
         "src/pkg-mirror3/payment/index.tsx",
         "src/pkg-mirror3/point-rule/index.tsx",
-        "src/pkg-mirror3/points-record/index.tsx",
-        "src/pkg-mirror3/points/index.tsx",
         "src/pkg-mirror3/profile-edit/index.tsx",
         "src/pkg-mirror3/promote/index.tsx",
         "src/pkg-mirror3/promotion/index.tsx",
@@ -614,7 +608,6 @@
         "src/pkg-shop/pay/index.tsx",
         "src/pkg-shop/pay/result/index.config.ts",
         "src/pkg-shop/pay/result/index.tsx",
-        "src/pkg-shop/token/balance.tsx",
         "src/pkg-shop/vip/details.config.ts",
         "src/pkg-shop/vip/details.tsx",
         "src/pkg-shop/vip/index.config.ts",

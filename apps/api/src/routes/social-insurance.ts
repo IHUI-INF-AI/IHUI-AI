@@ -125,6 +125,7 @@ import {
   invokeOfficialApiRaw,
   officialApiBridgeStatus,
 } from '../services/official-channel/official-api-bridge.js'
+import { readOfficialApiCatalog } from '../services/official-channel/official-api-catalog.js'
 import { OFFICIAL_CHANNELS } from '../services/official-channel/official-domains.js'
 
 /**
@@ -506,7 +507,8 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           hrss: false,
           medical: false,
         }))
-        return reply.send(success({ items, bridgeReady }))
+        const discovered = await readOfficialApiCatalog().catch(() => [])
+        return reply.send(success({ items, bridgeReady, discovered }))
       } catch (err) {
         sendErr(err, reply)
       }

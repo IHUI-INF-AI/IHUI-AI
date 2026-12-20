@@ -120,6 +120,43 @@ describe('官方网厅数据接口清单', () => {
     })
   })
 
+  it('待遇分页、待遇参数、账户返还三类接口自动补齐身份与分页参数', () => {
+    const treatmentPage = buildOfficialApiPayload(
+      findOfficialDataApiDef('medical.treatment-page')!,
+      {},
+      TEST_CTX,
+    )
+    expect(treatmentPage).toMatchObject({
+      psnNo: 'TEST_PSN_001',
+      pageNum: 1,
+      pageSize: 10,
+    })
+    expect(String(treatmentPage.year)).toMatch(/^\d{4}$/)
+    const treatmentParams = buildOfficialApiPayload(
+      findOfficialDataApiDef('medical.treatment-params')!,
+      {},
+      TEST_CTX,
+    )
+    expect(treatmentParams).toMatchObject({
+      psnNo: 'TEST_PSN_001',
+      insutype: 'TEST_TYPE',
+      insuAdmdvs: 'TEST_ADMDVS',
+    })
+    expect(String(treatmentParams.begntime)).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    const accountReturn = buildOfficialApiPayload(
+      findOfficialDataApiDef('medical.account-return')!,
+      { year: '2025' },
+      TEST_CTX,
+    )
+    expect(accountReturn).toMatchObject({
+      year: '2025',
+      valiFlag: '1',
+      pageNum: 1,
+      pageSize: 10,
+      psnNo: 'TEST_PSN_001',
+    })
+  })
+
   it('基础信息接口使用官方要求的 data 包装体', () => {
     const def = findOfficialDataApiDef('medical.profile')
     expect(buildOfficialApiPayload(def!, {}, TEST_CTX)).toEqual({ data: {} })

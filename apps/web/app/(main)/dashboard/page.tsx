@@ -5,33 +5,28 @@
 'use client'
 
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useQuery } from '@tanstack/react-query'
-import { getAllStudyProgress } from '@ihui/api-client'
-import { HomeDashboardScreen, type HomeDashboardProgressItem } from '@ihui/rn-app/pilot'
-import { useTheme } from '@/hooks/use-theme'
+import { Megaphone } from 'lucide-react'
+import { CloseButton } from '@ihui/ui-react'
 import { useAuthStore } from '@/stores/auth'
 import { useLatestAnnouncement } from '@/hooks/use-announcements'
 import { HomeBanner } from '@/components/home/HomeBanner'
 import { MemberCard } from '@/components/home/MemberCard'
 import { HomeModules } from '@/components/home/HomeModules'
+import { LearningProgressCard } from '@/components/home/LearningProgressCard'
 
 const ANNOUNCEMENT_KEY = 'home-announcement-dismissed'
 
 /**
- * 工作台首页承载器:问候 / 公告 / 学习进度三段取数注入,渲染体走共享屏
- * HomeDashboardScreen;banner+会员卡与模块网格是 Web 专有实现,经 hero / modules
- * 两槽回填(移动端传自己的等价实现)。
+ * 工作台首页(Web 原生):问候 → 公告条 → banner+会员卡 → 学习进度 → 模块网格。
  *
- * 旧页 5 个组件里 HomeGreeting 的时段文案、AnnouncementBar 的 localStorage 关闭态、
- * LearningProgressCard 的取数都上移到了这一层,屏只负责渲染节奏与断点。
+ * 2026-12-20 按 Web 原生渲染红线改回 Web 原生实现:此前经 @ihui/rn-app/pilot 的
+ * HomeDashboardScreen + react-native-web 渲染,既把 RN 移动端样式带进桌面端,也让
+ * /chat、/dashboard 首屏被迫加载整条 RN-web 运行时与 pilot 桶。学习进度段复用既有
+ * Web 原生组件 LearningProgressCard,取数与移动端保持同源。
  */
 export default function DashboardPage() {
-  const router = useRouter()
   const t = useTranslations()
-  const { resolvedTheme } = useTheme()
-  const isAuthed = useAuthStore((s) => s.isAuthenticated)
   const user = useAuthStore((s) => s.user)
   const latestAnnouncement = useLatestAnnouncement()
   const [dismissedId, setDismissedId] = React.useState<string | null>(null)
@@ -66,60 +61,44 @@ export default function DashboardPage() {
     return t('home.greetingEvening')
   }, [t])
 
-  const { data: items = [], isLoading } = useQuery({
-    queryKey: ['home', 'learning-progress'],
-    queryFn: async () => {
-      const res = await getAllStudyProgress({ page: 1, pageSize: 3 })
-      if (!res.success) throw new Error(res.error)
-      return res.data.list
-    },
-    enabled: isAuthed,
-    retry: false,
-    staleTime: 60 * 1000,
-  })
-
-  const progressItems: HomeDashboardProgressItem[] = items.map((i) => ({
-    courseId: i.courseId,
-    courseTitle: i.courseTitle ?? '',
-    progress: i.progress ?? 0,
-    completedLessons: i.completedLessons ?? 0,
-    totalLessons: i.totalLessons ?? 0,
-  }))
-
+  const displayName = (user?.nickname || t('home.guest')).trim()
   const announcement =
-    latestAnnouncement && latestAnnouncement.id !== dismissedId
-      ? {
-          text: latestAnnouncement.title,
-          onClose: closeAnnouncement,
-        }
-      : null
+    latestAnnouncement && latestAnnouncement.id !== dismissedId ? latestAnnouncement : null
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 py-4">
-      <HomeDashboardScreen
-        t={t}
-        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-        greeting={greeting}
-        userName={user?.nickname ?? ''}
-        announcement={announcement}
-        hero={
-          <section className="overflow-hidden rounded-lg bg-card shadow-elevation-sm">
-            <div className="flex flex-col min-[768px]:flex-row">
-              <HomeBanner />
-              <MemberCard />
-            </div>
-          </section>
-        }
-        progress={{
-          loading: !isAuthed || isLoading,
-          items: progressItems,
-          emptyText: t('home.progressEmpty'),
-          onPressCourse: (id) => router.push(`/learn/${id}`),
-          onPressMore: () => router.push('/learn'),
-        }}
-        modules={<HomeModules />}
-      />
+    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-3 px-4 py-4">
+      <div className="flex flex-col gap-0.5">
+        <h1
+          suppressHydrationWarning
+          className="truncate text-heading font-bold leading-7 text-foreground"
+        >
+          {greeting}，{displayName}
+        </h1>
+        <p className="text-size-body-sm leading-[18px] text-muted-foreground">{t('home.welcome')}</p>
+      </div>
+
+      {announcement ? (
+        <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2">
+          <Megaphone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <p className="min-w-0 flex-1 truncate text-body text-foreground">{announcement.title}</p>
+          <CloseButton
+            aria-label={t('home.announcement.close')}
+            onClick={closeAnnouncement}
+            className="shrink-0"
+          />
+        </div>
+      ) : null}
+
+      <section className="overflow-hidden rounded-lg bg-card shadow-elevation-sm">
+        <div className="flex min-[768px]:flex-row flex-col">
+          <HomeBanner />
+          <MemberCard />
+        </div>
+      </section>
+
+      <LearningProgressCard />
+
+      <HomeModules />
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

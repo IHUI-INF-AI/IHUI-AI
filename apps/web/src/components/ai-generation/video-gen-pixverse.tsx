@@ -6,40 +6,36 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
-import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  Input,
   Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { toMediaStreamUrl } from '@/lib/media-proxy'
-import { AiDiagnosisCard } from '@/components/ai/ai-assist'
+import {
+  AiGenerateButton,
+  AiImageUrlField,
+  AiPromptField,
+  VideoGenTaskResult,
+} from './generation-ui'
 
 const DURATIONS = ['5', '8'] as const
 const RESOLUTIONS = ['360p', '540p', '720p', '1080p'] as const
 const ASPECT_RATIOS = ['16:9', '9:16', '1:1'] as const
 const MODELS = ['v4.5', 'v4', 'v3.5'] as const
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export function VideoGenPixverse() {
   const t = useTranslations('aiGeneration')
@@ -97,17 +93,7 @@ export function VideoGenPixverse() {
         <p className="text-body text-muted-foreground">{t('pixverseVideoSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="pixverse-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="pixverse-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="pixverse-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>{t('model')}</Label>
@@ -170,53 +156,10 @@ export function VideoGenPixverse() {
             </Select>
           </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="pixverse-image">{t('imageToVideo')}</Label>
-          <Input
-            id="pixverse-image"
-            value={image}
-            onChange={(e) => setImage(e.target.value)}
-            placeholder={t('imageUrlPlaceholder')}
-          />
-        </div>
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiImageUrlField id="pixverse-image" value={image} onChange={setImage} />
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {taskId && (
-          <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
-              {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
-            </div>
-            {task?.status === 'pending' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t('polling')}
-              </div>
-            ) : null}
-            {task?.status === 'failed' && task.error ? (
-              <div className="space-y-2">
-                <p className="text-body text-destructive">{task.error}</p>
-                <AiDiagnosisCard
-                  ctx={{
-                    channel: 'generic',
-                    errorCode: 'aiGen.task_failed',
-                    errorText: task.error,
-                  }}
-                />
-              </div>
-            ) : null}
-            {task?.status === 'succeeded' && videos.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noResult')}</p>
-            ) : null}
-            {videos.map((url) => (
-              <video key={url} src={toMediaStreamUrl(url)} controls className="w-full rounded-md">
-                <track kind="captions" />
-              </video>
-            ))}
-          </div>
-        )}
+        <VideoGenTaskResult taskId={taskId} task={task} videos={videos} showEmptyResult />
       </CardContent>
     </Card>
   )

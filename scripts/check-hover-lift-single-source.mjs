@@ -49,7 +49,7 @@ import { Undetermined, assertRepoRoot, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { readSources, sourceCandidates } from './lib/face-scan.mjs'
 import { readAllowlistLedger } from './lib/allowlist-ledger.mjs'
-const readAllowlist = (x) => readAllowlistLedger(x)
+const readAllowlist = (top) => readAllowlistLedger(top, LEDGER_REL)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -175,7 +175,8 @@ export async function run({ staged, worktree, selfTest = false } = {}) {
   }
 
   const rot = [...verdict.expired.map((x) => `到期:${x}`), ...verdict.stale]
-  for (const v of verdict.violations) console.log(`${C.red}❌ 浮起散写(数值源应走 --lift-*):${v}${C.reset}`)
+  for (const v of verdict.violations)
+    console.log(`${C.red}❌ 浮起散写(数值源应走 --lift-*):${v}${C.reset}`)
   for (const r of rot) console.log(`${C.red}❌ 豁免台账腐烂/到期:${r}${C.reset}`)
   if (skippedMissing.length > 0) {
     console.log(
@@ -202,14 +203,20 @@ export function selfTestRun() {
   const clean = `
 const cls = "flex items-center rounded-lg border bg-card p-3 transition-all ui-lift hover:border-primary/40 hover:bg-accent/40 shadow-sm"
 `
-  ok('① 干净容器(位移阴影走 ui-lift 源,bg/border/静态 shadow 合法)⇒ 0 命中', judgeLiftLiterals(clean).length === 0)
+  ok(
+    '① 干净容器(位移阴影走 ui-lift 源,bg/border/静态 shadow 合法)⇒ 0 命中',
+    judgeLiftLiterals(clean).length === 0,
+  )
 
   const strayTranslate = `const c = "transition-all duration-300 hover:-translate-y-1 hover:border-primary/30"`
   ok('② hover:-translate-y 散写 ⇒ 1 命中', judgeLiftLiterals(strayTranslate).length === 1)
 
   const strayShadow = `const c = "transition-all hover:shadow-xl hover:shadow-primary/5"`
   const r2 = judgeLiftLiterals(strayShadow)
-  ok('③ hover:shadow 散写(含色档)⇒ 按枚计数(2)', r2.length === 2 && r2.every((h) => h.dim === 'shadow'))
+  ok(
+    '③ hover:shadow 散写(含色档)⇒ 按枚计数(2)',
+    r2.length === 2 && r2.every((h) => h.dim === 'shadow'),
+  )
 
   const groupHover = `const c = "animate-pulse-glow-light group-hover:-translate-y-2 group-hover:shadow-xl"`
   ok('④ group-hover 变体链同样命中(substring 语义)', judgeLiftLiterals(groupHover).length === 2)
@@ -222,31 +229,51 @@ const cls = "flex items-center rounded-lg border bg-card p-3 transition-all ui-l
 /* hover:shadow-xl 也不该算 */
 const keep = true
 `
-  ok('⑥ 注释里提及 ⇒ 0 命中(maskComments 生效,判字面量的门只遮注释)', judgeLiftLiterals(commented).length === 0)
+  ok(
+    '⑥ 注释里提及 ⇒ 0 命中(maskComments 生效,判字面量的门只遮注释)',
+    judgeLiftLiterals(commented).length === 0,
+  )
 
   const imgPush = `const c = "object-cover transition-transform duration-500 group-hover:scale-105"`
   ok('⑦ 图片 hover 推开(scale 族)⇒ 不在射程(维度边界 ①)', judgeLiftLiterals(imgPush).length === 0)
 
   const staticShadow = `const c = "rounded-lg border bg-card p-3 shadow-lg shadow-primary/20 animate-pulse"`
-  ok('⑧ 静态(常驻)shadow ⇒ 无 hover 段,0 命中(维度边界 ②)', judgeLiftLiterals(staticShadow).length === 0)
+  ok(
+    '⑧ 静态(常驻)shadow ⇒ 无 hover 段,0 命中(维度边界 ②)',
+    judgeLiftLiterals(staticShadow).length === 0,
+  )
 
   // 变异自证:同一行摘掉 hover: 前缀(改成常驻),命中必须归零 —— 证明判的是 hover 语义段。
   const mutated = strayShadow.replace(/hover:/g, '')
   ok('⑨ 变异:摘掉 hover: 段 ⇒ 同串翻零(牙在语义段上)', judgeLiftLiterals(mutated).length === 0)
   // 变异自证:把 -translate-y 换成 translate-x(不在射程),原命中消失 —— 尺子指哪打哪。
   const axisSwap = strayTranslate.replace('-translate-y-1', '-translate-x-1')
-  ok('⑩ 变异:translate-y → translate-x ⇒ 放行(边界如实,不假装全覆盖)', judgeLiftLiterals(axisSwap).length === 0)
+  ok(
+    '⑩ 变异:translate-y → translate-x ⇒ 放行(边界如实,不假装全覆盖)',
+    judgeLiftLiterals(axisSwap).length === 0,
+  )
 
   const perFile = new Map([
     ['a.tsx', [{ line: 3, dim: 'shadow', snippet: 'x' }]],
     ['c.tsx', [{ line: 9, dim: 'translate-y', snippet: 'z' }]],
   ])
   const entries = [
-    { file: 'a.tsx', liftCalls: 1, reason: '按钮档 CTA 浮起是交互层级,不是容器', until: '2099-01-01' },
+    {
+      file: 'a.tsx',
+      liftCalls: 1,
+      reason: '按钮档 CTA 浮起是交互层级,不是容器',
+      until: '2099-01-01',
+    },
   ]
   const v = judgeAgainstAllowlist(perFile, entries, { today: '2026-11-03' })
-  ok('⑪ 台账命中且份数配平 ⇒ 该文件零违规', v.violations.every((x) => !x.startsWith('a.tsx')))
-  ok('⑫ 未登记的散写文件 ⇒ 判红点名', v.violations.length === 1 && v.violations[0].startsWith('c.tsx'))
+  ok(
+    '⑪ 台账命中且份数配平 ⇒ 该文件零违规',
+    v.violations.every((x) => !x.startsWith('a.tsx')),
+  )
+  ok(
+    '⑫ 未登记的散写文件 ⇒ 判红点名',
+    v.violations.length === 1 && v.violations[0].startsWith('c.tsx'),
+  )
 
   const perFilePlus = new Map([
     [
@@ -264,7 +291,8 @@ const keep = true
 
   ok(
     '⑭ 变异:豁免不再命中 ⇒ 清单腐烂',
-    judgeAgainstAllowlist(new Map([['a.tsx', []]]), entries, { today: '2026-11-03' }).stale.length >= 1,
+    judgeAgainstAllowlist(new Map([['a.tsx', []]]), entries, { today: '2026-11-03' }).stale
+      .length >= 1,
   )
   ok(
     '⑮ 登记文件整体不在扫描集 ⇒ 也算清单腐烂(豁免不许比判据活得久)',
@@ -272,20 +300,29 @@ const keep = true
   )
   ok(
     '⑯ 到期条目 ⇒ 顶红(exempt 归零)',
-    judgeAgainstAllowlist(perFile, [{ ...entries[0], until: '2020-01-01' }], { today: '2026-11-03' })
-      .expired.length === 1,
+    judgeAgainstAllowlist(perFile, [{ ...entries[0], until: '2020-01-01' }], {
+      today: '2026-11-03',
+    }).expired.length === 1,
   )
   ok(
     '⑰ 缺 until ⇒ 未判定(malformed)',
-    !!judgeAgainstAllowlist(perFile, [{ file: 'a.tsx', liftCalls: 1, reason: '足够长的原因说明文字' }], {
-      today: '2026-11-03',
-    }).malformed,
+    !!judgeAgainstAllowlist(
+      perFile,
+      [{ file: 'a.tsx', liftCalls: 1, reason: '足够长的原因说明文字' }],
+      {
+        today: '2026-11-03',
+      },
+    ).malformed,
   )
   ok(
     '⑱ reason 短于 10 字 ⇒ 未判定(malformed)',
-    !!judgeAgainstAllowlist(perFile, [{ file: 'a.tsx', liftCalls: 1, reason: '太短', until: '2099-01-01' }], {
-      today: '2026-11-03',
-    }).malformed,
+    !!judgeAgainstAllowlist(
+      perFile,
+      [{ file: 'a.tsx', liftCalls: 1, reason: '太短', until: '2099-01-01' }],
+      {
+        today: '2026-11-03',
+      },
+    ).malformed,
   )
 
   let rc = 0
@@ -299,8 +336,7 @@ const keep = true
   return rc
 }
 
-const isDirectRun =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
   const argv = process.argv.slice(2)
   run({

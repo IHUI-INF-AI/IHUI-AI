@@ -233,6 +233,13 @@ export const OUT_OF_SCOPE = [
     re: /^apps\/desktop\/src-tauri\/offline\//,
     why: '桌面端离线壳的产物层(非源码):index.html 由 apps/desktop/scripts/build-offline-page.mjs 生成(1.4MB 模板+内联 CSS),shell.css 由 apps/desktop/scripts/sync-offline-shell.mjs 抓取线上站点当时加载的 CSS 拼接而成(重抓即覆盖,来源见同目录 source/meta.json 的 sourceUrl/capturedAt),圆角是编译/抓取结果,随重生成即收敛;门该审的是源码不是产物。登记于 2026-12-16(shell.css 2 处胶囊 + index.html 与 shell.css 圆角取用全落此目录);本条在 check-radius-role-conformance 与 check-radius-single-source 两门逐字同源,改一条必须同步另一条',
   },
+  {
+    // 2026-12-20 根治推送门 150 号 229 秒超时与机械假红:该目录是前端构建产出的边缘节点
+    // js-bundles/css-bundles(约 33MB 压缩后 CSS/JS),圆角是编译/压缩后的产物值,不是源码。
+    // 同口径登记进 check-radius-single-source,避免同一份产物被一台尺子放行、另一台判红。
+    re: /^deploy\/win\/public-edge\//,
+    why: '边缘节点静态构建产物(js-bundles/css-bundles),由前端构建生成并随部署覆盖,不是 UI 源码;角色档判据只审源码,构建产物圆角随源码重生成即收敛',
+  },
 ]
 
 /** 角色词元表 ↔ 档位表 的对账(名单类判据必须能被自己发现腐烂)。 */
@@ -2751,36 +2758,52 @@ export default function P() {
   )
   // 95-98:锚点收紧(G-621 最后一格)。缝隙本体是"台账是冻结的":一处清完后旧锚还写着 3,
   // 于是同一文件里新加的 1 处被读成 `n(1) <= cap(3)` 的存量 —— 功能提交顺手写回旧挡位就藏在这里。
-  t('95 台账留旧锚(3)而该文件 HEAD 自身是 0 ⇒ 收紧到 0,新写回的那 1 处判红', (() => {
-    const a = tightenAnchors({ 'x.tsx|control': 3 }, [{ file: 'x.tsx', counts: {} }])
-    const red = applyRatchet({ 'x.tsx|control': 1 }, a.anchors)
-    return (
-      a.tightened.length === 1 &&
-      a.tightened[0].now === 0 &&
-      red.length === 1 &&
-      red[0].key === 'x.tsx|control'
-    )
-  })())
-  t('96 反向不放宽:该文件 HEAD 自己就有 2 处 ⇒ 锚点仍是 2,存量不误判成新增', (() => {
-    const a = tightenAnchors({ 'y.tsx|card': 2 }, [{ file: 'y.tsx', counts: { 'y.tsx|card': 2 } }])
-    return (
-      a.tightened.length === 0 &&
-      a.anchors['y.tsx|card'] === 2 &&
-      applyRatchet({ 'y.tsx|card': 2 }, a.anchors).length === 0
-    )
-  })())
-  t('97 没改的文件一律不动锚(只作用于本次改动面,否则把别人存量顶成新增红 = §12e)', (() => {
-    const a = tightenAnchors({ 'z.tsx|panel': 5 }, [{ file: 'w.tsx', counts: {} }])
-    return a.tightened.length === 0 && a.anchors['z.tsx|panel'] === 5
-  })())
-  t('98 同文件多角色各自算账:另一角色的锚同样受该文件 HEAD 计数约束(不因收紧漏掉)', (() => {
-    const a = tightenAnchors({ 'x.tsx|control': 3, 'x.tsx|panel': 1 }, [
-      { file: 'x.tsx', counts: { 'x.tsx|panel': 1 } },
-    ])
-    return (
-      a.anchors['x.tsx|control'] === 0 && a.anchors['x.tsx|panel'] === 1 && a.tightened.length === 1
-    )
-  })())
+  t(
+    '95 台账留旧锚(3)而该文件 HEAD 自身是 0 ⇒ 收紧到 0,新写回的那 1 处判红',
+    (() => {
+      const a = tightenAnchors({ 'x.tsx|control': 3 }, [{ file: 'x.tsx', counts: {} }])
+      const red = applyRatchet({ 'x.tsx|control': 1 }, a.anchors)
+      return (
+        a.tightened.length === 1 &&
+        a.tightened[0].now === 0 &&
+        red.length === 1 &&
+        red[0].key === 'x.tsx|control'
+      )
+    })(),
+  )
+  t(
+    '96 反向不放宽:该文件 HEAD 自己就有 2 处 ⇒ 锚点仍是 2,存量不误判成新增',
+    (() => {
+      const a = tightenAnchors({ 'y.tsx|card': 2 }, [
+        { file: 'y.tsx', counts: { 'y.tsx|card': 2 } },
+      ])
+      return (
+        a.tightened.length === 0 &&
+        a.anchors['y.tsx|card'] === 2 &&
+        applyRatchet({ 'y.tsx|card': 2 }, a.anchors).length === 0
+      )
+    })(),
+  )
+  t(
+    '97 没改的文件一律不动锚(只作用于本次改动面,否则把别人存量顶成新增红 = §12e)',
+    (() => {
+      const a = tightenAnchors({ 'z.tsx|panel': 5 }, [{ file: 'w.tsx', counts: {} }])
+      return a.tightened.length === 0 && a.anchors['z.tsx|panel'] === 5
+    })(),
+  )
+  t(
+    '98 同文件多角色各自算账:另一角色的锚同样受该文件 HEAD 计数约束(不因收紧漏掉)',
+    (() => {
+      const a = tightenAnchors({ 'x.tsx|control': 3, 'x.tsx|panel': 1 }, [
+        { file: 'x.tsx', counts: { 'x.tsx|panel': 1 } },
+      ])
+      return (
+        a.anchors['x.tsx|control'] === 0 &&
+        a.anchors['x.tsx|panel'] === 1 &&
+        a.tightened.length === 1
+      )
+    })(),
+  )
   // 117:属性表达式里的 JSX 必须建元素并归属到它自己 —— 这是 2026-11-11 用户实拍
   // "删除弹窗按钮圆角过大"能长期漏网的盲区本体:`footer={<button className="h-7 rounded-xl"/>}`
   // 的按钮行原先被归到外层 `Modal`(panel)的开标签区间,`rounded-xl` 按 panel 档判成合规放行。
