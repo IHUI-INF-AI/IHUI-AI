@@ -185,7 +185,9 @@ export default function AssetsPage() {
   return (
     <div
       className={
-        isPaperTrading ? 'flex min-h-0 flex-1 flex-col p-1.5' : 'mx-auto w-full max-w-5xl px-4 py-8'
+        isPaperTrading
+          ? 'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-1.5'
+          : 'mx-auto w-full max-w-5xl px-4 py-8'
       }
     >
       {!isPaperTrading && tab === 'overview' ? (
