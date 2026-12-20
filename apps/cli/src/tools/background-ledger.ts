@@ -35,33 +35,38 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import * as crypto from 'node:crypto';
-import * as fs from 'node:fs';
-import * as os from 'node:os';
-import * as path from 'node:path';
-import { redactCrashText } from '@ihui/shared/utils/redact';
-import { getIhuiRoot } from '../plugins/paths.js';
-import { captureWriteBaseline, commitAtomicWrite, WriteConflictError } from '../util/atomic-write.js';
-import { isRecord, tryParseJson } from '../util/json.js';
+import * as crypto from 'node:crypto'
+import * as fs from 'node:fs'
+import * as os from 'node:os'
+import * as path from 'node:path'
+import { redactCrashText } from '@ihui/shared/utils/redact'
+import { getIhuiRoot } from '../plugins/paths.js'
+import {
+  captureWriteBaseline,
+  commitAtomicWrite,
+  WriteConflictError,
+} from '../util/atomic-write.js'
+import { isRecord, tryParseJson } from '../util/json.js'
+import { rawErrorCodeOf as errCode } from '@ihui/shared/utils/error-code'
 
 /** 台账文件名(同目录唯一)。派生判断都取这个名字,不得在别处再抄一遍。 */
-export const LEDGER_FILE_NAME = 'background-tasks.jsonl';
+export const LEDGER_FILE_NAME = 'background-tasks.jsonl'
 
 /** 规模闸:超限即**拒绝自动清理并点名**,不得静默截断(§5c"单次缺口 >200 拒绝自动回写"同一条设计)。 */
-export const LEDGER_MAX_LINES = 2000;
-export const LEDGER_MAX_BYTES = 1024 * 1024;
+export const LEDGER_MAX_LINES = 2000
+export const LEDGER_MAX_BYTES = 1024 * 1024
 
 /** 心跳节流:一次输出数据就重写整文件是不负责任的 IO,30s 一档足够判"最近还在动"。 */
-export const LEDGER_HEARTBEAT_MIN_MS = 30_000;
+export const LEDGER_HEARTBEAT_MIN_MS = 30_000
 
 /** 落盘文本的长度闸(码点,不是字节 —— 中文按码点截才不会切在半截)。 */
-const KIND_MAX_CODEPOINTS = 60;
-const NOTE_MAX_CODEPOINTS = 160;
+const KIND_MAX_CODEPOINTS = 60
+const NOTE_MAX_CODEPOINTS = 160
 
 /** 写冲突的有界重试次数(每次重取基线再追加)。 */
-const APPEND_RETRY_LIMIT = 4;
+const APPEND_RETRY_LIMIT = 4
 
-export type LedgerRecordedTerminal = 'succeeded' | 'failed' | 'cancelled' | 'ended-unknown';
+export type LedgerRecordedTerminal = 'succeeded' | 'failed' | 'cancelled' | 'ended-unknown'
 
 /**
  * 呈现态。前四档是**已记到的终态**(其中 `ended-unknown` = 进程确认结束了但结果无从判定,
@@ -72,109 +77,120 @@ export type LedgerRecordedTerminal = 'succeeded' | 'failed' | 'cancelled' | 'end
  *  - `running-here`       没记到终态 ∧ 就在本进程的注册表里
  * 这七档里除了 `succeeded`,任何一档都**不得**被渲染成"完成"(§30)。
  */
-export type LedgerTerminalState = LedgerRecordedTerminal | 'detached-unknown';
-export type LedgerUnsettledState = 'detached-unknown' | 'outcome-unknown' | 'owned-elsewhere' | 'running-here';
-export type LedgerDisplayState = LedgerTerminalState | LedgerUnsettledState;
+export type LedgerTerminalState = LedgerRecordedTerminal | 'detached-unknown'
+export type LedgerUnsettledState =
+  'detached-unknown' | 'outcome-unknown' | 'owned-elsewhere' | 'running-here'
+export type LedgerDisplayState = LedgerTerminalState | LedgerUnsettledState
 
 export interface BackgroundLedgerRecord {
-  readonly id: string;
+  readonly id: string
   /**
    * G-1058645 —— 世代身份(记录折叠键):同 id 复用(`pruneCompleted()` 之后是真路径)时,
    * 每一代各持一枚,折叠按它进行 —— 上一代迟到的结算不得盖到新一代那条账上。
    * 空串 = 旧格式记录(盘上无此字段):读时迁移按 id 派生占位值补齐(`legacy:<id>`,
    * 与注册表 `genIdentity()` 的 `gen_` 形态永不相撞)。
    */
-  readonly identity: string;
+  readonly identity: string
   /** 脱敏后的程序名(命令的第一个词),**不是**完整命令行。 */
-  readonly kind: string;
+  readonly kind: string
   /** 完整命令行的 sha-256 十六进制前 16 位(不可逆,只用于人对照"大概是哪条命令")。 */
-  readonly commandDigest: string;
-  readonly startedAt: string;
+  readonly commandDigest: string
+  readonly startedAt: string
   /** 最后一次更新(创建 / 心跳 / 终态)的时刻。 */
-  readonly lastSeenAt: string;
+  readonly lastSeenAt: string
   /** null = 终态没记到 —— 这一格就是 §30 说的"没有终态"。 */
-  readonly terminal: LedgerRecordedTerminal | null;
+  readonly terminal: LedgerRecordedTerminal | null
   /** 拿得到才写;拿不到是 null,并且**不得**据此推断成败。 */
-  readonly exitCode: number | null;
-  readonly host: string;
+  readonly exitCode: number | null
+  readonly host: string
   /** 写入这条记录的 CLI 进程 pid(判"脱离"用的就是它)。 */
-  readonly ownerPid: number;
-  readonly childPid: number | null;
+  readonly ownerPid: number
+  readonly childPid: number | null
   /** 脱敏 + 截断后的说明(失败原因一类)。 */
-  readonly note: string;
+  readonly note: string
 }
 
 export interface LedgerOversizeInfo {
-  readonly lines: number;
-  readonly bytes: number;
-  readonly maxLines: number;
-  readonly maxBytes: number;
+  readonly lines: number
+  readonly bytes: number
+  readonly maxLines: number
+  readonly maxBytes: number
 }
 
-export type LedgerWriteCode = 'written' | 'oversized' | 'write-conflict' | 'io-error';
+export type LedgerWriteCode = 'written' | 'oversized' | 'write-conflict' | 'io-error'
 
 export interface LedgerWriteResult {
-  readonly ok: boolean;
-  readonly code: LedgerWriteCode;
-  readonly path: string;
-  readonly oversize: LedgerOversizeInfo | null;
-  readonly message: string;
+  readonly ok: boolean
+  readonly code: LedgerWriteCode
+  readonly path: string
+  readonly oversize: LedgerOversizeInfo | null
+  readonly message: string
 }
 
 export interface LedgerEntryView {
-  readonly record: BackgroundLedgerRecord;
-  readonly state: LedgerDisplayState;
+  readonly record: BackgroundLedgerRecord
+  readonly state: LedgerDisplayState
   /** `state === 'detached-unknown'` 时给判定依据;其余为 null。 */
-  readonly basis: string | null;
+  readonly basis: string | null
 }
 
 export interface LedgerSummary {
-  readonly path: string;
-  readonly total: number;
-  readonly counts: Readonly<Record<LedgerDisplayState, number>>;
-  readonly entries: readonly LedgerEntryView[];
+  readonly path: string
+  readonly total: number
+  readonly counts: Readonly<Record<LedgerDisplayState, number>>
+  readonly entries: readonly LedgerEntryView[]
   /** 逐条点名的"没终态"清单(detached-unknown / outcome-unknown / owned-elsewhere / running-here)。 */
-  readonly unsettled: readonly LedgerEntryView[];
-  readonly malformedLines: number;
-  readonly oversize: LedgerOversizeInfo | null;
+  readonly unsettled: readonly LedgerEntryView[]
+  readonly malformedLines: number
+  readonly oversize: LedgerOversizeInfo | null
 }
 
 export type PruneResult =
-  | { readonly ok: true; readonly archived: number; readonly retained: number; readonly archivePath: string; readonly message: string }
-  | { readonly ok: false; readonly code: 'not-confirmed' | 'nothing-to-prune' | 'oversized' | 'io-error'; readonly message: string };
+  | {
+      readonly ok: true
+      readonly archived: number
+      readonly retained: number
+      readonly archivePath: string
+      readonly message: string
+    }
+  | {
+      readonly ok: false
+      readonly code: 'not-confirmed' | 'nothing-to-prune' | 'oversized' | 'io-error'
+      readonly message: string
+    }
 
 /** 台账写失败与规模闸的**待播告警**(只报不恢复,但绝不能静默)。 */
-const alerts: string[] = [];
-const ALERT_QUEUE_MAX = 20;
-const heartbeatsAt = new Map<string, number>();
+const alerts: string[] = []
+const ALERT_QUEUE_MAX = 20
+const heartbeatsAt = new Map<string, number>()
 
 function pushAlert(text: string): void {
-  alerts.push(text);
-  if (alerts.length > ALERT_QUEUE_MAX) alerts.splice(0, alerts.length - ALERT_QUEUE_MAX);
+  alerts.push(text)
+  if (alerts.length > ALERT_QUEUE_MAX) alerts.splice(0, alerts.length - ALERT_QUEUE_MAX)
 }
 
 /** 取走并清空待播告警(repl 的呈现点调用它,把"没记上账"这件事喊出来)。 */
 export function drainLedgerAlerts(): string[] {
-  const out = alerts.slice();
-  alerts.length = 0;
-  return out;
+  const out = alerts.slice()
+  alerts.length = 0
+  return out
 }
 
 export function ledgerFilePath(): string {
-  return path.join(getIhuiRoot(), LEDGER_FILE_NAME);
+  return path.join(getIhuiRoot(), LEDGER_FILE_NAME)
 }
 
 /** 按码点截断并**留下被截掉多少**:静默变短等于伪造完整性(AGENTS §30)。 */
 function capCodepoints(text: string, max: number): string {
-  const cps = Array.from(text);
-  if (cps.length <= max) return text;
-  return `${cps.slice(0, max).join('')}…[+${cps.length - max}]`;
+  const cps = Array.from(text)
+  if (cps.length <= max) return text
+  return `${cps.slice(0, max).join('')}…[+${cps.length - max}]`
 }
 
 /** 一切进台账的文本都先过唯一脱敏出口,再按码点截断。 */
 function sanitizeForLedger(text: string, max: number): string {
-  const redacted = redactCrashText(text ?? '');
-  return capCodepoints(redacted.replace(/[\u0000-\u001f\u007f]/g, ' ').trim(), max);
+  const redacted = redactCrashText(text ?? '')
+  return capCodepoints(redacted.replace(/[\u0000-\u001f\u007f]/g, ' ').trim(), max)
 }
 
 /**
@@ -182,57 +198,79 @@ function sanitizeForLedger(text: string, max: number): string {
  * 刻意不保留参数 —— 参数是凭据的主要载体,而摘要已经够人回溯"大概是哪条"。
  */
 export function deriveLedgerKind(command: string): string {
-  const first = command.trim().split(/\s+/)[0] ?? '';
-  return sanitizeForLedger(first, KIND_MAX_CODEPOINTS) || 'unknown';
+  const first = command.trim().split(/\s+/)[0] ?? ''
+  return sanitizeForLedger(first, KIND_MAX_CODEPOINTS) || 'unknown'
 }
 
 export function deriveCommandDigest(command: string): string {
   // 先脱敏再哈希:不把原文留在内存里更久,也保证同一命令的摘要稳定可比
-  return crypto.createHash('sha256').update(sanitizeForLedger(command, NOTE_MAX_CODEPOINTS * 8)).digest('hex').slice(0, 16);
+  return crypto
+    .createHash('sha256')
+    .update(sanitizeForLedger(command, NOTE_MAX_CODEPOINTS * 8))
+    .digest('hex')
+    .slice(0, 16)
 }
 
 function nowIso(): string {
-  return new Date().toISOString();
+  return new Date().toISOString()
 }
 
 function readLedgerText(): string | null {
   try {
-    return fs.readFileSync(ledgerFilePath(), 'utf-8');
+    return fs.readFileSync(ledgerFilePath(), 'utf-8')
   } catch (e) {
-    const code = errCode(e);
-    if (code === 'ENOENT') return null;
-    pushAlert(`[bg-ledger] failed to read the ledger (${String(code ?? (e instanceof Error ? e.message : e))}): ${ledgerFilePath()}`);
-    return null;
+    const code = errCode(e)
+    if (code === 'ENOENT') return null
+    pushAlert(
+      `[bg-ledger] failed to read the ledger (${String(code ?? (e instanceof Error ? e.message : e))}): ${ledgerFilePath()}`,
+    )
+    return null
   }
 }
 
-function errCode(e: unknown): string | undefined {
-  return typeof e === 'object' && e !== null && 'code' in e ? String((e as { code: unknown }).code) : undefined;
-}
-
 function isNonEmptyString(v: unknown): v is string {
-  return typeof v === 'string' && v.length > 0;
+  return typeof v === 'string' && v.length > 0
 }
 
 /** 逐字段验形:坏行**跳过并计数**,不得半收下(收下一个残缺记录就等于替它编状态)。 */
 function parseLedgerRecord(raw: unknown): BackgroundLedgerRecord | null {
-  if (!isRecord(raw)) return null;
-  const { id, identity, kind, commandDigest, startedAt, lastSeenAt, terminal, exitCode, host, ownerPid, childPid, note } = raw;
-  if (!isNonEmptyString(id) || !isNonEmptyString(startedAt) || !isNonEmptyString(lastSeenAt)) return null;
-  if (!isNonEmptyString(kind)) return null;
-  if (!isNonEmptyString(host)) return null;
-  if (typeof ownerPid !== 'number' || !Number.isInteger(ownerPid)) return null;
+  if (!isRecord(raw)) return null
+  const {
+    id,
+    identity,
+    kind,
+    commandDigest,
+    startedAt,
+    lastSeenAt,
+    terminal,
+    exitCode,
+    host,
+    ownerPid,
+    childPid,
+    note,
+  } = raw
+  if (!isNonEmptyString(id) || !isNonEmptyString(startedAt) || !isNonEmptyString(lastSeenAt))
+    return null
+  if (!isNonEmptyString(kind)) return null
+  if (!isNonEmptyString(host)) return null
+  if (typeof ownerPid !== 'number' || !Number.isInteger(ownerPid)) return null
   const terminalOk =
     terminal === null ||
     terminal === 'succeeded' ||
     terminal === 'failed' ||
     terminal === 'cancelled' ||
-    terminal === 'ended-unknown';
-  if (!terminalOk) return null;
-  const exitOk = exitCode === null || exitCode === undefined || (typeof exitCode === 'number' && Number.isInteger(exitCode));
-  if (!exitOk) return null;
-  const childOk = childPid === null || childPid === undefined || (typeof childPid === 'number' && Number.isInteger(childPid));
-  if (!childOk) return null;
+    terminal === 'ended-unknown'
+  if (!terminalOk) return null
+  const exitOk =
+    exitCode === null ||
+    exitCode === undefined ||
+    (typeof exitCode === 'number' && Number.isInteger(exitCode))
+  if (!exitOk) return null
+  const childOk =
+    childPid === null ||
+    childPid === undefined ||
+    (typeof childPid === 'number' && Number.isInteger(childPid))
+  if (!childOk) return null
   return {
     id,
     identity: typeof identity === 'string' ? identity : '',
@@ -246,21 +284,21 @@ function parseLedgerRecord(raw: unknown): BackgroundLedgerRecord | null {
     ownerPid,
     childPid: typeof childPid === 'number' ? childPid : null,
     note: typeof note === 'string' ? note : '',
-  };
+  }
 }
 
 function measure(text: string | null): LedgerOversizeInfo {
-  const body = text ?? '';
+  const body = text ?? ''
   return {
     lines: body.length === 0 ? 0 : body.split('\n').filter((l) => l.trim().length > 0).length,
     bytes: Buffer.byteLength(body, 'utf-8'),
     maxLines: LEDGER_MAX_LINES,
     maxBytes: LEDGER_MAX_BYTES,
-  };
+  }
 }
 
 function oversizeOf(info: LedgerOversizeInfo): LedgerOversizeInfo | null {
-  return info.lines > LEDGER_MAX_LINES || info.bytes > LEDGER_MAX_BYTES ? info : null;
+  return info.lines > LEDGER_MAX_LINES || info.bytes > LEDGER_MAX_BYTES ? info : null
 }
 
 /**
@@ -269,12 +307,12 @@ function oversizeOf(info: LedgerOversizeInfo): LedgerOversizeInfo | null {
  * (与"按 id 折叠"的旧视图逐条一致),带真世代号的新一代记录绝不与之相混。
  */
 function legacyIdentityOf(id: string): string {
-  return `legacy:${id}`;
+  return `legacy:${id}`
 }
 
 /** 折叠键:有世代号用世代号;旧格式行按 id 现场派生占位值(迁移写回前后折叠视图不变)。 */
 function foldIdentityOf(record: BackgroundLedgerRecord): string {
-  return record.identity !== '' ? record.identity : legacyIdentityOf(record.id);
+  return record.identity !== '' ? record.identity : legacyIdentityOf(record.id)
 }
 
 /**
@@ -283,15 +321,15 @@ function foldIdentityOf(record: BackgroundLedgerRecord): string {
  * 返回 null = 没有需要迁移的行。
  */
 function migrateLegacyIdentities(text: string): string | null {
-  let changed = false;
+  let changed = false
   const lines = text.split('\n').map((line) => {
-    if (line.trim().length === 0) return line;
-    const parsed = parseLedgerRecord(tryParseJson(line));
-    if (!parsed || parsed.identity !== '') return line;
-    changed = true;
-    return JSON.stringify({ ...parsed, identity: legacyIdentityOf(parsed.id) });
-  });
-  return changed ? lines.join('\n') : null;
+    if (line.trim().length === 0) return line
+    const parsed = parseLedgerRecord(tryParseJson(line))
+    if (!parsed || parsed.identity !== '') return line
+    changed = true
+    return JSON.stringify({ ...parsed, identity: legacyIdentityOf(parsed.id) })
+  })
+  return changed ? lines.join('\n') : null
 }
 
 /**
@@ -302,17 +340,17 @@ function migrateLegacyIdentities(text: string): string | null {
  * 超限文件一个字节不动(与 appendRecord 同一口径 —— 迁移不得成为绕过规模闸的写路径)。
  */
 function readLedgerTextMigrated(): string | null {
-  const text = readLedgerText();
-  if (text === null) return null;
-  const migrated = migrateLegacyIdentities(text);
-  if (migrated === null) return text;
-  if (oversizeOf(measure(migrated)) !== null) return text;
+  const text = readLedgerText()
+  if (text === null) return null
+  const migrated = migrateLegacyIdentities(text)
+  if (migrated === null) return text
+  if (oversizeOf(measure(migrated)) !== null) return text
   try {
-    commitAtomicWrite(captureWriteBaseline(ledgerFilePath()), migrated);
+    commitAtomicWrite(captureWriteBaseline(ledgerFilePath()), migrated)
   } catch {
     /* 尽力而为:见上 —— 视图不依赖写回成败。 */
   }
-  return migrated;
+  return migrated
 }
 
 /**
@@ -321,24 +359,32 @@ function readLedgerTextMigrated(): string | null {
  * 结算会盖掉新一代那条账;现在按世代身份折叠,同 id 不同世代互不覆盖(旧格式行先按
  * `legacyIdentityOf` 归位,旧文件的折叠视图与旧版逐条一致)。
  */
-function foldRecords(text: string | null): { records: BackgroundLedgerRecord[]; malformed: number } {
-  const byIdentity = new Map<string, BackgroundLedgerRecord>();
-  let malformed = 0;
-  if (!text) return { records: [], malformed };
+function foldRecords(text: string | null): {
+  records: BackgroundLedgerRecord[]
+  malformed: number
+} {
+  const byIdentity = new Map<string, BackgroundLedgerRecord>()
+  let malformed = 0
+  if (!text) return { records: [], malformed }
   for (const line of text.split('\n')) {
-    if (line.trim().length === 0) continue;
-    const parsed = parseLedgerRecord(tryParseJson(line));
+    if (line.trim().length === 0) continue
+    const parsed = parseLedgerRecord(tryParseJson(line))
     if (!parsed) {
-      malformed += 1;
-      continue;
+      malformed += 1
+      continue
     }
-    byIdentity.set(foldIdentityOf(parsed), parsed);
+    byIdentity.set(foldIdentityOf(parsed), parsed)
   }
-  return { records: [...byIdentity.values()], malformed };
+  return { records: [...byIdentity.values()], malformed }
 }
 
-function writeResult(ok: boolean, code: LedgerWriteCode, message: string, oversize: LedgerOversizeInfo | null = null): LedgerWriteResult {
-  return { ok, code, path: ledgerFilePath(), oversize, message };
+function writeResult(
+  ok: boolean,
+  code: LedgerWriteCode,
+  message: string,
+  oversize: LedgerOversizeInfo | null = null,
+): LedgerWriteResult {
+  return { ok, code, path: ledgerFilePath(), oversize, message }
 }
 
 /**
@@ -346,41 +392,41 @@ function writeResult(ok: boolean, code: LedgerWriteCode, message: string, oversi
  * 重取基线再试(有界),仍失败就**点名告警**,不覆盖、不静默。
  */
 function appendRecord(record: BackgroundLedgerRecord): LedgerWriteResult {
-  const file = ledgerFilePath();
-  const line = `${JSON.stringify(record)}\n`;
-  let lastConflict = '';
+  const file = ledgerFilePath()
+  const line = `${JSON.stringify(record)}\n`
+  let lastConflict = ''
   for (let attempt = 0; attempt < APPEND_RETRY_LIMIT; attempt++) {
-    const current = readLedgerText();
+    const current = readLedgerText()
     // G-1058645 追加即迁移:盘上若还有旧格式(无 identity)行,随这次原子写一并补齐占位世代 ——
     // 迁移与追加是同一次替换落盘,不留"迁移到一半"的中间态;冲突重试时重读重来。
-    const content = current === null ? null : (migrateLegacyIdentities(current) ?? current);
-    const oversize = oversizeOf(measure(content));
+    const content = current === null ? null : (migrateLegacyIdentities(current) ?? current)
+    const oversize = oversizeOf(measure(content))
     if (oversize) {
       // 规模闸:拒绝自动清理,也拒绝继续把文件撑大。清理只有 pruneLedger({confirm:true})。
       const msg =
         `[bg-ledger] ledger exceeded its size gate — AUTO-CLEAN REFUSED, nothing written: ${file} ` +
         `has ${oversize.lines} lines / ${oversize.bytes} B (limits ${oversize.maxLines} lines / ${oversize.maxBytes} B). ` +
-        `To clean it up, run pruneLedger({ confirm: true }) by hand.`;
-      pushAlert(msg);
-      return writeResult(false, 'oversized', msg, oversize);
+        `To clean it up, run pruneLedger({ confirm: true }) by hand.`
+      pushAlert(msg)
+      return writeResult(false, 'oversized', msg, oversize)
     }
     try {
-      const baseline = captureWriteBaseline(file);
-      commitAtomicWrite(baseline, `${content ?? ''}${line}`);
-      return writeResult(true, 'written', `recorded: ${record.id}`);
+      const baseline = captureWriteBaseline(file)
+      commitAtomicWrite(baseline, `${content ?? ''}${line}`)
+      return writeResult(true, 'written', `recorded: ${record.id}`)
     } catch (e) {
       if (e instanceof WriteConflictError) {
-        lastConflict = e.message;
-        continue; // 别的会话刚写过:重读再追加,绝不整块盖掉它
+        lastConflict = e.message
+        continue // 别的会话刚写过:重读再追加,绝不整块盖掉它
       }
-      const msg = `[bg-ledger] ledger write failed: ${file} — ${errorMessage(e)}`;
-      pushAlert(msg);
-      return writeResult(false, 'io-error', msg);
+      const msg = `[bg-ledger] ledger write failed: ${file} — ${errorMessage(e)}`
+      pushAlert(msg)
+      return writeResult(false, 'io-error', msg)
     }
   }
-  const msg = `[bg-ledger] ${APPEND_RETRY_LIMIT} consecutive write conflicts — this record WAS NOT RECORDED: ${file} — ${lastConflict}`;
-  pushAlert(msg);
-  return writeResult(false, 'write-conflict', msg);
+  const msg = `[bg-ledger] ${APPEND_RETRY_LIMIT} consecutive write conflicts — this record WAS NOT RECORDED: ${file} — ${lastConflict}`
+  pushAlert(msg)
+  return writeResult(false, 'write-conflict', msg)
 }
 
 function baseRecord(
@@ -403,7 +449,7 @@ function baseRecord(
     ownerPid,
     childPid,
     note: '',
-  };
+  }
 }
 
 /**
@@ -413,16 +459,22 @@ function baseRecord(
  * 它做成可选是因为测试要能造出"写账进程已经不在"的真实现场(而不是靠改判据凑)。
  */
 export function recordTaskStart(input: {
-  id: string;
+  id: string
   /** G-1058645:世代身份;缺省按 id 派生占位值(旧调用方与既有测试行为不变)。 */
-  identity?: string;
-  command: string;
-  childPid: number | null;
-  ownerPid?: number;
+  identity?: string
+  command: string
+  childPid: number | null
+  ownerPid?: number
 }): LedgerWriteResult {
   return appendRecord(
-    baseRecord(input.id, input.command, input.childPid, input.ownerPid, input.identity ?? legacyIdentityOf(input.id)),
-  );
+    baseRecord(
+      input.id,
+      input.command,
+      input.childPid,
+      input.ownerPid,
+      input.identity ?? legacyIdentityOf(input.id),
+    ),
+  )
 }
 
 /**
@@ -433,19 +485,19 @@ export function recordTaskStart(input: {
  * 结算找不到新一代的账;没传按旧口径(id 派生占位世代)找,旧调用方行为不变。
  */
 export function recordTaskSettle(input: {
-  id: string;
-  identity?: string;
-  terminal: LedgerRecordedTerminal;
-  exitCode: number | null;
-  note?: string;
-  command?: string;
-  childPid?: number | null;
+  id: string
+  identity?: string
+  terminal: LedgerRecordedTerminal
+  exitCode: number | null
+  note?: string
+  command?: string
+  childPid?: number | null
 }): LedgerWriteResult {
-  const wanted = input.identity ?? legacyIdentityOf(input.id);
+  const wanted = input.identity ?? legacyIdentityOf(input.id)
   const existing = foldRecords(readLedgerTextMigrated()).records.find(
     (r) => r.id === input.id && foldIdentityOf(r) === wanted,
-  );
-  const stamp = nowIso();
+  )
+  const stamp = nowIso()
   const record: BackgroundLedgerRecord = existing
     ? {
         ...existing,
@@ -461,23 +513,23 @@ export function recordTaskSettle(input: {
         terminal: input.terminal,
         exitCode: input.exitCode,
         note: sanitizeForLedger(input.note ?? '', NOTE_MAX_CODEPOINTS),
-      };
-  return appendRecord(record);
+      }
+  return appendRecord(record)
 }
 
 /** 心跳(按 id 节流)。没记上账不影响任务本身,但会在告警队列里留痕。
  *  G-1058645:找账按**世代**找 —— 同 id 复用后,旧世代迟到的心跳摸不到新一代的账。 */
 export function recordHeartbeat(id: string, identity?: string): LedgerWriteResult | 'throttled' {
-  const now = Date.now();
-  const prev = heartbeatsAt.get(id);
-  if (prev !== undefined && now - prev < LEDGER_HEARTBEAT_MIN_MS) return 'throttled';
-  heartbeatsAt.set(id, now);
-  const wanted = identity ?? legacyIdentityOf(id);
+  const now = Date.now()
+  const prev = heartbeatsAt.get(id)
+  if (prev !== undefined && now - prev < LEDGER_HEARTBEAT_MIN_MS) return 'throttled'
+  heartbeatsAt.set(id, now)
+  const wanted = identity ?? legacyIdentityOf(id)
   const existing = foldRecords(readLedgerTextMigrated()).records.find(
     (r) => r.id === id && foldIdentityOf(r) === wanted,
-  );
-  if (!existing || existing.terminal !== null) return 'throttled';
-  return appendRecord({ ...existing, identity: wanted, lastSeenAt: nowIso() });
+  )
+  if (!existing || existing.terminal !== null) return 'throttled'
+  return appendRecord({ ...existing, identity: wanted, lastSeenAt: nowIso() })
 }
 
 /**
@@ -494,18 +546,18 @@ export function recordHeartbeat(id: string, identity?: string): LedgerWriteResul
  * `rootDir: "src"` 使端内运行时无法 import 工具层(TS6059),需要另开一票把它做成共享运行时。
  */
 export function probeOwnerAlive(record: BackgroundLedgerRecord): boolean | null {
-  if (record.host !== os.hostname()) return null; // 跨机器记录:本机无从探测
-  const pid = record.ownerPid;
-  if (!Number.isInteger(pid) || pid <= 0) return null;
-  if (pid === process.pid) return true; // 本进程自己写的
+  if (record.host !== os.hostname()) return null // 跨机器记录:本机无从探测
+  const pid = record.ownerPid
+  if (!Number.isInteger(pid) || pid <= 0) return null
+  if (pid === process.pid) return true // 本进程自己写的
   try {
-    process.kill(pid, 0);
-    return true;
+    process.kill(pid, 0)
+    return true
   } catch (e) {
-    const code = errCode(e);
-    if (code === 'ESRCH') return false;
-    if (code === 'EPERM') return true; // 存在但无权探测
-    return null;
+    const code = errCode(e)
+    if (code === 'ESRCH') return false
+    if (code === 'EPERM') return true // 存在但无权探测
+    return null
   }
 }
 
@@ -517,43 +569,43 @@ export function classifyLedgerRecord(
   record: BackgroundLedgerRecord,
   ctx: { liveIds?: ReadonlySet<string> } = {},
 ): { state: LedgerDisplayState; basis: string | null } {
-  if (record.terminal !== null) return { state: record.terminal, basis: null };
-  if (ctx.liveIds?.has(record.id)) return { state: 'running-here', basis: null };
-  const alive = probeOwnerAlive(record);
+  if (record.terminal !== null) return { state: record.terminal, basis: null }
+  if (ctx.liveIds?.has(record.id)) return { state: 'running-here', basis: null }
+  const alive = probeOwnerAlive(record)
   if (alive === true) {
-    return { state: 'owned-elsewhere', basis: null };
+    return { state: 'owned-elsewhere', basis: null }
   }
   if (alive === false) {
     return {
       state: 'detached-unknown',
       basis: `owner process pid=${record.ownerPid}@${record.host} is gone and the ledger holds no terminal (outcome unknowable)`,
-    };
+    }
   }
   return {
     state: 'outcome-unknown',
     basis: `cannot tell whether the owner process is still alive (host=${record.host || '(empty)'}, pid=${record.ownerPid}); ledger has no terminal`,
-  };
+  }
 }
 
 /** 呈现文案:已记到的终态与"没有记到终态"各说各话,除 succeeded 外一律带上"不等于完成"。 */
 export function ledgerStateLabel(state: LedgerDisplayState): string {
   switch (state) {
     case 'succeeded':
-      return 'succeeded';
+      return 'succeeded'
     case 'failed':
-      return 'failed';
+      return 'failed'
     case 'cancelled':
-      return 'cancelled';
+      return 'cancelled'
     case 'ended-unknown':
-      return 'ended-unknown (process confirmed gone, exit outcome not recorded — NOT completed)';
+      return 'ended-unknown (process confirmed gone, exit outcome not recorded — NOT completed)'
     case 'detached-unknown':
-      return 'detached-unknown (no terminal recorded, owner process gone — NOT completed)';
+      return 'detached-unknown (no terminal recorded, owner process gone — NOT completed)'
     case 'outcome-unknown':
-      return 'outcome-unknown (no terminal recorded, liveness undetermined — NOT completed)';
+      return 'outcome-unknown (no terminal recorded, liveness undetermined — NOT completed)'
     case 'owned-elsewhere':
-      return 'owned-elsewhere (owner process still alive in another session — NOT completed)';
+      return 'owned-elsewhere (owner process still alive in another session — NOT completed)'
     case 'running-here':
-      return 'running-here';
+      return 'running-here'
   }
 }
 
@@ -567,7 +619,7 @@ function emptyCounts(): Record<LedgerDisplayState, number> {
     'outcome-unknown': 0,
     'owned-elsewhere': 0,
     'running-here': 0,
-  };
+  }
 }
 
 /**
@@ -575,20 +627,20 @@ function emptyCounts(): Record<LedgerDisplayState, number> {
  * 它们进 `unsettled`,被逐条点名,而不是只在一个总数里飘着。
  */
 export function isOutcomeEstablished(state: LedgerDisplayState): boolean {
-  return state === 'succeeded' || state === 'failed' || state === 'cancelled';
+  return state === 'succeeded' || state === 'failed' || state === 'cancelled'
 }
 
 /** 读台账并出摘要。不删、不派生;唯一会碰盘的是读到旧格式记录时的一次性格式迁移
  *  (G-1058645:补 identity 原子写回,不增删记录、不改字段值)。 */
 export function summarizeLedger(ctx: { liveIds?: Iterable<string> } = {}): LedgerSummary {
-  const text = readLedgerTextMigrated();
-  const { records, malformed } = foldRecords(text);
-  const liveIds: ReadonlySet<string> = new Set(ctx.liveIds ?? []);
+  const text = readLedgerTextMigrated()
+  const { records, malformed } = foldRecords(text)
+  const liveIds: ReadonlySet<string> = new Set(ctx.liveIds ?? [])
   const entries: LedgerEntryView[] = records
     .map((record) => ({ record, ...classifyLedgerRecord(record, { liveIds }) }))
-    .sort((a, b) => b.record.startedAt.localeCompare(a.record.startedAt));
-  const counts = emptyCounts();
-  for (const e of entries) counts[e.state] += 1;
+    .sort((a, b) => b.record.startedAt.localeCompare(a.record.startedAt))
+  const counts = emptyCounts()
+  for (const e of entries) counts[e.state] += 1
   return {
     path: ledgerFilePath(),
     total: entries.length,
@@ -597,7 +649,7 @@ export function summarizeLedger(ctx: { liveIds?: Iterable<string> } = {}): Ledge
     unsettled: entries.filter((e) => !isOutcomeEstablished(e.state)),
     malformedLines: malformed,
     oversize: oversizeOf(measure(text)),
-  };
+  }
 }
 
 /**
@@ -613,36 +665,45 @@ export function pruneLedger(opts: { confirm?: boolean } = {}): PruneResult {
       message:
         'pruneLedger does not touch anything by default: ledger cleanup is a manual action, pass { confirm: true } to run it. ' +
         'Records without a terminal state are never removed even then (they are the only trace of where a task went).',
-    };
+    }
   }
-  const file = ledgerFilePath();
-  const text = readLedgerTextMigrated();
-  const { records } = foldRecords(text);
-  const terminal = records.filter((r) => r.terminal !== null);
-  const retained = records.filter((r) => r.terminal === null);
+  const file = ledgerFilePath()
+  const text = readLedgerTextMigrated()
+  const { records } = foldRecords(text)
+  const terminal = records.filter((r) => r.terminal !== null)
+  const retained = records.filter((r) => r.terminal === null)
   if (terminal.length === 0) {
-    return { ok: false, code: 'nothing-to-prune', message: `no settled record to prune: ${file}` };
+    return { ok: false, code: 'nothing-to-prune', message: `no settled record to prune: ${file}` }
   }
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const archivePath = path.join(path.dirname(file), `${path.basename(file, '.jsonl')}.archive-${stamp}.jsonl`);
-  const archiveBody = `${terminal.map((r) => `${JSON.stringify(r)}\n`).join('')}`;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  const archivePath = path.join(
+    path.dirname(file),
+    `${path.basename(file, '.jsonl')}.archive-${stamp}.jsonl`,
+  )
+  const archiveBody = `${terminal.map((r) => `${JSON.stringify(r)}\n`).join('')}`
   try {
-    commitAtomicWrite(captureWriteBaseline(archivePath), archiveBody);
+    commitAtomicWrite(captureWriteBaseline(archivePath), archiveBody)
   } catch (e) {
-    const msg = `[bg-ledger] archive write failed, ledger left untouched: ${archivePath} — ${errorMessage(e)}`;
-    pushAlert(msg);
-    return { ok: false, code: 'io-error', message: msg };
+    const msg = `[bg-ledger] archive write failed, ledger left untouched: ${archivePath} — ${errorMessage(e)}`
+    pushAlert(msg)
+    return { ok: false, code: 'io-error', message: msg }
   }
-  const kept = `${retained.map((r) => `${JSON.stringify(r)}\n`).join('')}`;
+  const kept = `${retained.map((r) => `${JSON.stringify(r)}\n`).join('')}`
   try {
-    commitAtomicWrite(captureWriteBaseline(file), kept);
+    commitAtomicWrite(captureWriteBaseline(file), kept)
   } catch (e) {
-    const msg = `[bg-ledger] ledger rewrite failed (archive already at ${archivePath}, ledger NOT emptied): ${errorMessage(e)}`;
-    pushAlert(msg);
-    return { ok: false, code: 'io-error', message: msg };
+    const msg = `[bg-ledger] ledger rewrite failed (archive already at ${archivePath}, ledger NOT emptied): ${errorMessage(e)}`
+    pushAlert(msg)
+    return { ok: false, code: 'io-error', message: msg }
   }
-  const msg = `pruned ${terminal.length} settled record(s) into ${archivePath}, retained ${retained.length} unsettled record(s).`;
-  pushAlert(`[bg-ledger] manual prune: ${msg}`);
-  return { ok: true, archived: terminal.length, retained: retained.length, archivePath, message: msg };
+  const msg = `pruned ${terminal.length} settled record(s) into ${archivePath}, retained ${retained.length} unsettled record(s).`
+  pushAlert(`[bg-ledger] manual prune: ${msg}`)
+  return {
+    ok: true,
+    archived: terminal.length,
+    retained: retained.length,
+    archivePath,
+    message: msg,
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

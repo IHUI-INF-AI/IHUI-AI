@@ -20,3 +20,10 @@ export function errorCodeOrUnknown(error: unknown, options?: { nonEmpty?: boolea
   if (typeof code === 'string' && (!options?.nonEmpty || code !== '')) return code
   return 'unknown'
 }
+
+/** 宽松读取错误 code 字段并转成字符串（属性存在即返回 String 结果）。 */
+export function rawErrorCodeOf(error: unknown): string | undefined {
+  return error !== null && typeof error === 'object' && 'code' in error
+    ? String((error as { code: unknown }).code)
+    : undefined
+}

@@ -165,8 +165,10 @@ describe('真钱账户与 AI 模拟盘 · 结构守护', () => {
     expect(liveFloor).toContain('/api/paper-trading/market')
     expect(liveFloor).toContain('window.setInterval(() => void load(), 4000)')
     const screen = read('apps/web/src/features/assets/views/paper-trading/big-screen.tsx')
-    expect(screen).toContain('自动托管运行中')
-    expect(screen).toContain('后台自动托管 · 每分钟自动判断')
+    expect(screen).toContain('展开详细数据与记录')
+    expect(screen).not.toContain('可点击上方「全屏展示」投屏')
+    expect(view).toContain('停止托管')
+    expect(view).not.toContain('使用真实公共 1 小时 K 线回放')
   })
 })
 

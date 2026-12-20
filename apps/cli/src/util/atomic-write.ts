@@ -30,88 +30,90 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+import { rawErrorCodeOf as errCode } from '@ihui/shared/utils/error-code'
 
 /** 同一进程内的 tmp 序号(与 pid 拼起来保证并发写入不撞同一个 tmp 名) */
-let tmpSeq = 0;
+let tmpSeq = 0
 
 /** rename 撞 Windows EPERM 时的重试退避(毫秒);总等待上限 ≈ 315ms,远小于一次工具调用的预算 */
-const RENAME_BACKOFF_MS = [5, 10, 20, 40, 60, 80, 95] as const;
+const RENAME_BACKOFF_MS = [5, 10, 20, 40, 60, 80, 95] as const
 
 /** rename 在 Windows 上"目标被占用"的可重试错误码(实测 EPERM;EBUSY/EACCES 同族) */
-const RETRYABLE_RENAME_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+const RETRYABLE_RENAME_CODES = new Set(['EPERM', 'EBUSY', 'EACCES'])
 
 /** 捕获到的磁盘基线:落盘前必须仍然成立,否则拒绝写。 */
 export interface WriteBaseline {
-  readonly absPath: string;
+  readonly absPath: string
   /** 捕获时该路径的内容;捕获时不存在 ⇒ null(此后必须仍然不存在,被人建了也算冲突) */
-  readonly content: string | null;
+  readonly content: string | null
 }
 
 /** 冲突的具体形态 —— 写进错误文案,让模型知道下一步该做什么。 */
-export type WriteConflictKind = 'modified' | 'created' | 'deleted';
+export type WriteConflictKind = 'modified' | 'created' | 'deleted'
 
 export class WriteConflictError extends Error {
-  readonly code = 'write_conflict';
-  readonly kind: WriteConflictKind;
-  readonly absPath: string;
+  readonly code = 'write_conflict'
+  readonly kind: WriteConflictKind
+  readonly absPath: string
 
-  constructor(kind: WriteConflictKind, absPath: string, expected: string | null, actual: string | null) {
+  constructor(
+    kind: WriteConflictKind,
+    absPath: string,
+    expected: string | null,
+    actual: string | null,
+  ) {
     const detail =
       kind === 'created'
         ? '捕获时该文件不存在,但现在磁盘上已经有了(别的进程/会话刚创建了它)'
         : kind === 'deleted'
           ? '捕获时该文件存在,但现在已被删除(别的进程/会话删掉了它)'
-          : `捕获后磁盘内容已被改动:捕获 ${expected === null ? 'n/a' : `${expected.length} 字节`} → 当前 ${actual === null ? 'n/a' : `${actual.length} 字节`}`;
-    super(`写入冲突:${absPath} ${detail}。请先重新读取该文件,再基于最新内容重发这次编辑。`);
-    this.name = 'WriteConflictError';
-    this.kind = kind;
-    this.absPath = absPath;
+          : `捕获后磁盘内容已被改动:捕获 ${expected === null ? 'n/a' : `${expected.length} 字节`} → 当前 ${actual === null ? 'n/a' : `${actual.length} 字节`}`
+    super(`写入冲突:${absPath} ${detail}。请先重新读取该文件,再基于最新内容重发这次编辑。`)
+    this.name = 'WriteConflictError'
+    this.kind = kind
+    this.absPath = absPath
   }
 }
 
 /** 目标本身是符号链接/重解析点 ⇒ 拒绝(绝不穿透链接去改链接指向的内容)。 */
 export class SymlinkTargetError extends Error {
-  readonly code = 'symlink_target';
-  readonly absPath: string;
-  readonly target: string;
+  readonly code = 'symlink_target'
+  readonly absPath: string
+  readonly target: string
 
   constructor(absPath: string, target: string) {
     super(
       `拒绝写入符号链接:${absPath} 是指向 ${target} 的重解析点。` +
         '本工具的写盘刻意不跟随链接(穿透会把链接指向的真实文件改掉却报告写的是链接)。' +
         '确实要改那个内容,请直接用它的真实路径。',
-    );
-    this.name = 'SymlinkTargetError';
-    this.absPath = absPath;
-    this.target = target;
+    )
+    this.name = 'SymlinkTargetError'
+    this.absPath = absPath
+    this.target = target
   }
 }
 
 /** tmp 已经写出但 rename 反复失败(句柄长期被占用等)—— 附带已重试次数。 */
 export class AtomicReplaceFailedError extends Error {
-  readonly code = 'atomic_replace_failed';
-  readonly absPath: string;
-  readonly attempts: number;
+  readonly code = 'atomic_replace_failed'
+  readonly absPath: string
+  readonly attempts: number
 
   constructor(absPath: string, attempts: number, cause: unknown) {
-    const reason = errorMessage(cause);
-    super(`原子替换失败(已重试 ${attempts} 次):${reason}`);
-    this.name = 'AtomicReplaceFailedError';
-    this.absPath = absPath;
-    this.attempts = attempts;
+    const reason = errorMessage(cause)
+    super(`原子替换失败(已重试 ${attempts} 次):${reason}`)
+    this.name = 'AtomicReplaceFailedError'
+    this.absPath = absPath
+    this.attempts = attempts
   }
-}
-
-function errCode(e: unknown): string | undefined {
-  return typeof e === 'object' && e !== null && 'code' in e ? String((e as { code: unknown }).code) : undefined;
 }
 
 /** 同步退避:本模块的调用方(handler)本就是同步落盘,不引入 async 以免改签名扩散。
  *  b75-3#3 起导出:plugins/cache.ts 的 copyFileGuarded 复用同一形态,不另抄一份 Atomics 套路。 */
 export function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 
 /**
@@ -119,34 +121,34 @@ export function sleepSync(ms: number): void {
  * 目录级 junction(§26 的改道机制)不在射程内:那是我们**故意**让写入落到 D 盘的通道。
  */
 function assertNotReparsePoint(absPath: string): void {
-  let st: fs.Stats;
+  let st: fs.Stats
   try {
-    st = fs.lstatSync(absPath);
+    st = fs.lstatSync(absPath)
   } catch (e) {
-    if (errCode(e) === 'ENOENT') return; // 还不存在 = 无链接可穿
-    throw e;
+    if (errCode(e) === 'ENOENT') return // 还不存在 = 无链接可穿
+    throw e
   }
   if (st.isSymbolicLink()) {
-    let real = '';
+    let real = ''
     try {
-      real = fs.realpathSync(absPath);
+      real = fs.realpathSync(absPath)
     } catch {
-      real = '(链接目标当前不可解析)';
+      real = '(链接目标当前不可解析)'
     }
-    throw new SymlinkTargetError(absPath, real);
+    throw new SymlinkTargetError(absPath, real)
   }
   if (st.isDirectory()) {
-    throw new Error(`写入目标是一个目录,不是文件:${absPath}`);
+    throw new Error(`写入目标是一个目录,不是文件:${absPath}`)
   }
 }
 
 /** 读磁盘当前内容;不存在返回 null。与 captureWriteBaseline 同一份实现 ⇒ 两侧算法必相同。 */
 function readOrNull(absPath: string): string | null {
   try {
-    return fs.readFileSync(absPath, 'utf-8');
+    return fs.readFileSync(absPath, 'utf-8')
   } catch (e) {
-    if (errCode(e) === 'ENOENT') return null;
-    throw e;
+    if (errCode(e) === 'ENOENT') return null
+    throw e
   }
 }
 
@@ -156,16 +158,16 @@ function readOrNull(absPath: string): string | null {
  * 为什么不提供一个"跳过校验"的出口:那样这一格就又变成"记不记得传参"的问题(本仓最高频失效型)。
  */
 export function captureWriteBaseline(absPath: string): WriteBaseline {
-  assertNotReparsePoint(absPath);
-  return { absPath, content: readOrNull(absPath) };
+  assertNotReparsePoint(absPath)
+  return { absPath, content: readOrNull(absPath) }
 }
 
 /** 同目录 tmp 名:点前缀 + pid + 序号,并发写不互相覆盖,且不会跨卷(rename 会 EXDEV)。 */
 function tmpPathFor(absPath: string): string {
-  tmpSeq += 1;
-  const dir = path.dirname(absPath);
-  const base = path.basename(absPath);
-  return path.join(dir, `.${base}.tmp-${process.pid}-${tmpSeq}`);
+  tmpSeq += 1
+  const dir = path.dirname(absPath)
+  const base = path.basename(absPath)
+  return path.join(dir, `.${base}.tmp-${process.pid}-${tmpSeq}`)
 }
 
 /**
@@ -177,7 +179,7 @@ function tmpPathFor(absPath: string): string {
  *  mode 显式给 0o666(与裸 'w' 的默认一致,umask 照常生效):POSIX 已有文件在 rename 前由
  *  chmodSync 保 mode,新文件权限不得因本守卫被收紧。
  */
-const O_NOFOLLOW_FLAG = typeof fs.constants.O_NOFOLLOW === 'number' ? fs.constants.O_NOFOLLOW : 0;
+const O_NOFOLLOW_FLAG = typeof fs.constants.O_NOFOLLOW === 'number' ? fs.constants.O_NOFOLLOW : 0
 
 function openTmpExclusive(tmp: string): number {
   // POSIX 实测(2026-10-04 CI/Linux):「tmp 分量是符号链接且指向存在目标」时,
@@ -187,10 +189,10 @@ function openTmpExclusive(tmp: string): number {
   // (这也正是注释里承诺的 Windows 兜底口径 —— 该平台 Node 未暴露 O_NOFOLLOW。)
   try {
     if (fs.lstatSync(tmp).isSymbolicLink()) {
-      throw new SymlinkTargetError(tmp, '(tmp 分量当前是重解析点)');
+      throw new SymlinkTargetError(tmp, '(tmp 分量当前是重解析点)')
     }
   } catch (e) {
-    if (e instanceof SymlinkTargetError) throw e;
+    if (e instanceof SymlinkTargetError) throw e
     // lstat 失败(多半 ENOENT)= 常规路径,继续走 O_EXCL 独占创建
   }
   try {
@@ -198,18 +200,18 @@ function openTmpExclusive(tmp: string): number {
       tmp,
       fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | O_NOFOLLOW_FLAG,
       0o666,
-    );
+    )
   } catch (e) {
     if (errCode(e) === 'ELOOP') {
-      throw new SymlinkTargetError(tmp, '(tmp 分量当前是重解析点)');
+      throw new SymlinkTargetError(tmp, '(tmp 分量当前是重解析点)')
     }
-    throw e;
+    throw e
   }
 }
 
 function removeQuietly(p: string): void {
   try {
-    fs.rmSync(p, { force: true, maxRetries: 5, retryDelay: 50 });
+    fs.rmSync(p, { force: true, maxRetries: 5, retryDelay: 50 })
   } catch {
     // 清 tmp 失败不改判据结论:主错误已在上游抛出
   }
@@ -218,25 +220,25 @@ function removeQuietly(p: string): void {
 /** 原子整文件替换的注入面(生产不传,测试用它证 rename 失败分支)。 */
 export interface AtomicWriteOptions {
   /** rename 退避表(毫秒);默认 RENAME_BACKOFF_MS,测试可传 [] 关掉重试 */
-  readonly backoffMs?: readonly number[];
+  readonly backoffMs?: readonly number[]
   /** 退避睡眠;默认 sleepSync(测试可替换成空实现,避免真等) */
-  readonly sleep?: (ms: number) => void;
+  readonly sleep?: (ms: number) => void
   /** rename 原语;默认 fs.renameSync(测试注入 EPERM/EBUSY 以证失败分支) */
-  readonly rename?: (tmp: string, absPath: string) => void;
+  readonly rename?: (tmp: string, absPath: string) => void
   /**
    * 目标权限位(POSIX)。显式给出时覆盖"沿用原文件/默认 0666"的旧路径 ——
    * 凭据/状态类文件必须能钉成 0600,否则 umask 0644 会把内容暴露给同机其他用户。
    */
-  readonly mode?: number;
+  readonly mode?: number
 }
 
 /** 目标存在时取权限位;不存在/Windows 返回 null(与 commitAtomicWrite 原取舍一致)。 */
 function existingMode(absPath: string): number | null {
-  if (process.platform === 'win32') return null;
+  if (process.platform === 'win32') return null
   try {
-    return fs.statSync(absPath).mode & 0o7777;
+    return fs.statSync(absPath).mode & 0o7777
   } catch {
-    return null;
+    return null
   }
 }
 
@@ -250,45 +252,45 @@ function writeTempAndRename(
   mode: number | null,
   opts: AtomicWriteOptions,
 ): void {
-  const backoff = opts.backoffMs ?? RENAME_BACKOFF_MS;
-  const tmp = tmpPathFor(absPath);
-  let fd: number | null = null;
+  const backoff = opts.backoffMs ?? RENAME_BACKOFF_MS
+  const tmp = tmpPathFor(absPath)
+  let fd: number | null = null
   try {
-    fd = openTmpExclusive(tmp);
-    const wantBytes = Buffer.byteLength(content, 'utf-8');
-    const written = fs.writeSync(fd, content, 0, 'utf-8');
+    fd = openTmpExclusive(tmp)
+    const wantBytes = Buffer.byteLength(content, 'utf-8')
+    const written = fs.writeSync(fd, content, 0, 'utf-8')
     // 短写(partial write)本身就是"半截文件"的另一条路 —— 宁可失败也不让 rename 把它换上去
     if (written !== wantBytes) {
-      throw new Error(`写入不完整:${absPath} 期望 ${wantBytes} 字节,实得 ${written} 字节`);
+      throw new Error(`写入不完整:${absPath} 期望 ${wantBytes} 字节,实得 ${written} 字节`)
     }
     try {
-      fs.fsyncSync(fd); // 数据先落盘,再让 rename 生效 —— 否则"原子"只保并发不保崩溃
+      fs.fsyncSync(fd) // 数据先落盘,再让 rename 生效 —— 否则"原子"只保并发不保崩溃
     } catch {
       // 某些文件系统不支持 fsync:退化为依赖 rename 的原子性,不因此判失败
     }
-    fs.closeSync(fd);
-    fd = null;
+    fs.closeSync(fd)
+    fd = null
     if (mode !== null) {
       try {
-        fs.chmodSync(tmp, mode);
+        fs.chmodSync(tmp, mode)
       } catch {
         // 权限位拿不到不影响写入正确性
       }
     }
-    renameWithRetry(tmp, absPath, backoff, opts);
+    renameWithRetry(tmp, absPath, backoff, opts)
   } catch (e) {
     // 写/关失败时 fd 可能仍开着:先关再删,否则 Windows 上 rmSync 会因句柄占用而清不掉 tmp
     if (fd !== null) {
       try {
-        fs.closeSync(fd);
+        fs.closeSync(fd)
       } catch {
         // 关闭失败不得掩盖主错误
       }
     }
-    removeQuietly(tmp);
-    const code = errCode(e);
-    if (code === undefined || !RETRYABLE_RENAME_CODES.has(code)) throw e;
-    throw new AtomicReplaceFailedError(absPath, backoff.length + 1, e);
+    removeQuietly(tmp)
+    const code = errCode(e)
+    if (code === undefined || !RETRYABLE_RENAME_CODES.has(code)) throw e
+    throw new AtomicReplaceFailedError(absPath, backoff.length + 1, e)
   }
 }
 
@@ -306,9 +308,9 @@ export function writeFileAtomicSync(
   content: string,
   opts: AtomicWriteOptions = {},
 ): void {
-  assertNotReparsePoint(absPath);
-  fs.mkdirSync(path.dirname(absPath), { recursive: true });
-  writeTempAndRename(absPath, content, opts.mode ?? existingMode(absPath), opts);
+  assertNotReparsePoint(absPath)
+  fs.mkdirSync(path.dirname(absPath), { recursive: true })
+  writeTempAndRename(absPath, content, opts.mode ?? existingMode(absPath), opts)
 }
 
 /**
@@ -316,20 +318,20 @@ export function writeFileAtomicSync(
  * ② 同目录 tmp + fsync;③ rename 替换,Windows EPERM 族错误带退避重试;④ 任何失败都不留 tmp、不截目标。
  */
 export function commitAtomicWrite(baseline: WriteBaseline, content: string): void {
-  const { absPath } = baseline;
+  const { absPath } = baseline
   // 链接可能在捕获之后才出现(capture 与 commit 之间被人换了)⇒ 两侧都要判,同一份实现
-  assertNotReparsePoint(absPath);
-  const now = readOrNull(absPath);
+  assertNotReparsePoint(absPath)
+  const now = readOrNull(absPath)
   if (now !== baseline.content) {
     const kind: WriteConflictKind =
-      baseline.content === null ? 'created' : now === null ? 'deleted' : 'modified';
-    throw new WriteConflictError(kind, absPath, baseline.content, now);
+      baseline.content === null ? 'created' : now === null ? 'deleted' : 'modified'
+    throw new WriteConflictError(kind, absPath, baseline.content, now)
   }
 
-  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fs.mkdirSync(path.dirname(absPath), { recursive: true })
   // POSIX 下保住原文件权限位(rename 会把 tmp 的 0o644 带过去,可执行文件会被改坏)
-  const mode = now !== null ? existingMode(absPath) : null;
-  writeTempAndRename(absPath, content, mode, {});
+  const mode = now !== null ? existingMode(absPath) : null
+  writeTempAndRename(absPath, content, mode, {})
 }
 
 /** rename 到"已存在但被别的句柄打开"的目标:Windows 实测 EPERM,故短退避重试后仍失败才抛。 */
@@ -339,26 +341,26 @@ function renameWithRetry(
   backoff: readonly number[],
   opts: AtomicWriteOptions,
 ): void {
-  const rename = opts.rename ?? ((from: string, to: string) => fs.renameSync(from, to));
-  const sleep = opts.sleep ?? sleepSync;
-  let lastErr: unknown = null;
+  const rename = opts.rename ?? ((from: string, to: string) => fs.renameSync(from, to))
+  const sleep = opts.sleep ?? sleepSync
+  let lastErr: unknown = null
   for (let i = 0; i <= backoff.length; i++) {
     try {
-      rename(tmp, absPath);
-      return;
+      rename(tmp, absPath)
+      return
     } catch (e) {
-      lastErr = e;
-      const code = errCode(e);
-      if (!code || !RETRYABLE_RENAME_CODES.has(code)) throw e;
-      if (i < backoff.length) sleep(backoff[i] ?? 0);
+      lastErr = e
+      const code = errCode(e)
+      if (!code || !RETRYABLE_RENAME_CODES.has(code)) throw e
+      if (i < backoff.length) sleep(backoff[i] ?? 0)
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error(`rename 失败:${absPath}`);
+  throw lastErr instanceof Error ? lastErr : new Error(`rename 失败:${absPath}`)
 }
 
 /** 测试缝:tmp 独占创建的 EEXIST/O_EXCL 判据要有直接断言面(仿 path-safety.ts 的 __test__ 先例)。 */
 export const __test__ = {
   tmpPathFor,
   openTmpExclusive,
-};
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
