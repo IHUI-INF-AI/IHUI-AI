@@ -32,6 +32,7 @@ import {
 
 import { Button, Card, Input } from '@ihui/ui-react'
 import type { TFunction } from '@ihui/types'
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 
 import {
   fetchAiWorld,
@@ -444,28 +445,15 @@ export function SharedAiWorldPage() {
 
       <HotAppsCard hotApps={hotApps} onNavigate={handleHotAppNavigate} />
 
-      <div className="flex flex-wrap items-center gap-1 rounded-xl bg-muted/50 p-1">
-        {TABS.map((key) => {
-          const Icon = TAB_ICON[key]
-          const active = tab === key
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => handleSwitchTab(key)}
-              aria-current={active ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body transition ${
-                active
-                  ? 'bg-card font-medium text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {t(`aiWorld.${key}`)}
-            </button>
-          )
-        })}
-      </div>
+      <CategoryTabBar
+        items={TABS.map((key) => ({
+          key,
+          label: t(`aiWorld.${key}`),
+          icon: TAB_ICON[key],
+          active: tab === key,
+          onClick: () => handleSwitchTab(key),
+        }))}
+      />
 
       {tab === 'benchmark' ? (
         <div className="space-y-4">

@@ -11,8 +11,8 @@ import { usePathname } from 'next/navigation'
 
 import { useTranslations } from 'next-intl'
 
+import { PageTabBar, pageTabItemClass } from '@ihui/ui-react'
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
-import { cn } from '@/lib/utils'
 
 export interface AdminWorkspaceTab {
   href: string
@@ -386,10 +386,6 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
 /** 页签超过该数量时折叠：直显前 N 项，其余收进「更多」下拉，避免 20+ 项横向长条滚动找不着北。 */
 const MAX_VISIBLE_TABS = 9
 
-const TAB_CLASS = 'rounded-md px-3 py-1.5 text-label transition-colors'
-const TAB_ACTIVE_CLASS = 'bg-cta text-cta-foreground'
-const TAB_IDLE_CLASS = 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
   const rawT = useTranslations('adminWorkspace')
   const t = rawT as unknown as (key: string, values?: Record<string, string | number>) => string
@@ -411,13 +407,11 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
     }
   }
 
-  // 工作区页签条随主容器滚动吸顶:底色必须与工作区卡片同面(bg-shell-panel),不能写全站页面灰底 bg-background,否则露出灰条。
+  // 工作区页签条随主容器滚动吸顶:底色与工作区卡片同面(bg-shell-panel),禁止底部分割线。
+  // 2026-12-20 全站统一：页签条复用 PageTabBar / pageTabItemClass 同一视觉真相源。
   return (
-    <nav
-      aria-label={t('workspaceNav')}
-      className="border-line-container bg-shell-panel sticky top-0 z-20 -mx-4 mb-4 overflow-x-auto border-b px-4"
-    >
-      <div className="flex min-w-max items-center gap-1 py-2">
+    <nav aria-label={t('workspaceNav')} className="bg-shell-panel sticky top-0 z-20 -mx-4 mb-4 px-4 pt-4">
+      <PageTabBar>
         {visible.map((item) => {
           const active = pathname === item.href
           return (
@@ -425,7 +419,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
               key={item.href}
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              className={cn(TAB_CLASS, active ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS)}
+              className={pageTabItemClass(active)}
             >
               {t(item.labelKey)}
             </Link>
@@ -437,10 +431,10 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
               <button
                 type="button"
                 aria-label={t('moreAria', { count: hidden.length })}
-                className={cn(TAB_CLASS, TAB_IDLE_CLASS, 'inline-flex items-center gap-1')}
+                className={pageTabItemClass(false)}
               >
                 {t('more')}
-                <ChevronDown className="size-3.5" aria-hidden />
+                <ChevronDown className="size-4" aria-hidden />
               </button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
@@ -464,7 +458,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
         )}
-      </div>
+      </PageTabBar>
     </nav>
   )
 }
