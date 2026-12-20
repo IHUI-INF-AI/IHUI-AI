@@ -23,9 +23,15 @@ import {
 } from 'lucide-react'
 import { type MessageMoreMenuItem } from './message-more-menu'
 import { useTranslations } from 'next-intl'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, ShareGlyph } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  ShareGlyph,
+} from '@ihui/ui-react'
 import type { ChatMessage } from '@/stores/chat'
-import type { InlineDiffInfo } from '@/components/ai/types'
 import { resolveRegistryInspectTarget } from '@/components/ai/tool-call-card'
 import { MasterAgentLinks } from './master-agent-links'
 import { CommunityPublishDialog } from '@/components/chat/community-publish-dialog'
@@ -40,7 +46,7 @@ import { openWorkspaceFileInIde } from '@/lib/workspace-file-open'
 // D129:用户气泡的正文渲染器(附件拍平形态的止血;详见该文件头注)
 import { messageStyleVars, useAppearanceScopeStore } from '@/stores/appearance-scope'
 import { UserMessageBody } from './user-message-body'
-import { type MessageVersionEntry } from './message-version-menu'
+import { SURVEY_ASKABLE_CONTEXT, type MessageItemProps } from './message-item-types'
 import { SelectionActions } from './message-item-selection-actions'
 import { MessageMetadata } from './message-item-metadata'
 import { MessageStepSections } from './message-item-step-sections'
@@ -55,11 +61,7 @@ import { HandoffPackageCard } from '@/components/ai/handoff-package-card'
 // O60i(2026-09-25):失败卡两份实现合一 —— 本文件的内联卡已删,唯一出口是这张组件卡
 import { MessageErrorCard } from '@/components/chat/message-list/MessageErrorCard'
 import { StreamGroup } from '@/components/chat/stream/stream-ui'
-import {
-  describeToolCall,
-  humanizeToolText,
-  summarizeToolActivity,
-} from '@ihui/shared/chat'
+import { describeToolCall, humanizeToolText, summarizeToolActivity } from '@ihui/shared/chat'
 import {
   resolveViewFailure,
   VIEW_FAILURE_NAMESPACE,
@@ -136,67 +138,6 @@ import { MessageCommentPanel } from './MessageCommentPanel'
 // 交付时 14/14 导出零消费(hook 挂了界面上完全不存在),本件补的就是那个渲染位。
 // 渲染门由卡片自己把住(`records` 为空 ⇒ 返回 null),本文件只负责把数据递进去。
 import { HookFailureCard, hookFailureRecordsFromMeta } from './hook-failure-card'
-
-// D64 ⑤:点踩触发的问卷是用户显式动作,免打扰三反例(已答/已问过/失败轮次)恒不成立;
-// 失败消息在渲染位另行拦截(m.error 不挂卡),不在此造第二套判定。
-const SURVEY_ASKABLE_CONTEXT = {
-  alreadyAnswered: false,
-  alreadyAskedInSession: false,
-  turnFailed: false,
-} as const
-
-interface MessageItemProps {
-  message: ChatMessage
-  isLast: boolean
-  isStreaming: boolean
-  assistantLabel: string
-  onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
-  onRejectDiff?: (messageId: string, toolCallId: string) => void
-  /** W5(2026-09-18 立):hunk 级部分应用回调,newContent 为已接受 hunk 重组后的最终内容 */
-  onApplyPartialDiff?: (
-    messageId: string,
-    toolCallId: string,
-    diffInfo: InlineDiffInfo,
-    newContent: string,
-  ) => Promise<void>
-  /** #14 批量 Accept 回调(2026-09-13 立):消息内全部待决 diff 卡逐文件顺序应用 */
-  onApplyAllDiffs?: (messageId: string) => Promise<void>
-  /** #14 批量 Reject 回调(2026-09-13 立):消息内全部待决 diff 卡整体标记 rejected */
-  onRejectAllDiffs?: (messageId: string) => void
-  isHighlighted?: boolean
-  isFocused?: boolean
-  onContextMenu?: (e: React.MouseEvent) => void
-  linkedPlanStepId?: string | null
-  onMessageHover?: (messageId: string, planStepId: string | null) => void
-  /** Phase 23: 搜索匹配的消息(ring-1 ring-yellow-400/40) */
-  isSearchMatch?: boolean
-  /** Phase 23: 搜索当前定位的消息(ring-2 ring-yellow-400) */
-  isSearchCurrent?: boolean
-  /** 代码块默认折叠行数,<=0 表示不折叠 */
-  codeCollapseLines?: number
-  /** 票59 2/3(2026-10-22 立):该消息的版本族位置。缺省 = 不在版本族 / 族内单版本
-   *  ⇒ 不渲染版本切换器(1/1 没有可切的东西)。由 MessageList 按
-   *  `versionFamilyPosition` 统一算出后透传,本组件不二次判族。 */
-  versionInfo?: {
-    rootId: string
-    index: number
-    total: number
-    entries: MessageVersionEntry[]
-  }
-  /** 票59 2/3:切换版本族激活版本(rootId + 目标消息 id),由宿主转交 store */
-  onSelectMessageVersion?: (rootId: string, messageId: string) => void
-  /** 差距⑤(2026-10-30):该消息所属轮次序号(1 起,服务端 createMessage 口径)。
-   *  由 MessageList 按 `projectTurnOrdinals` 统一算出后透传;null = 序号不可推导
-   *  (窗口/截断页),此时不渲染「分享此回合」入口 —— 宁可无入口,不猜号。 */
-  turnOrdinal?: number | null
-  /** 差距⑥(2026-10-30 立):该消息是否为回合内的**过程叙述文本段**
-   *  (thinkingAgent 容器非末条,判据 `presentation-units.blockIsProcessNarration`,
-   *  由 MessageList 透传)。缺省 false ⇒ 折叠策略差距⑥类目不触发,渲染与接入前逐格一致。 */
-  isProcessText?: boolean
-  /** 差距⑥:该回合终态是否已确认(流收口 ∧ 本轮无正在流式的消息,既有 store 事实投影)。
-   *  仅 `isProcessText` 为真时被类目读取;缺省 false ⇒ 进行中语义(不折叠)。 */
-  turnFinalTextConfirmed?: boolean
-}
 
 /**
  * 2026-12-12：总管查看完某个智能体后，在答复正文下方常驻「打开完整配置」。
@@ -298,7 +239,10 @@ const MessageItem = React.memo(function MessageItem({
   const longMessageCollapse = useAppearanceStore((s) => s.longMessageCollapse)
   const collapseLines = useAppearanceStore((s) => s.collapseLines)
   const [messageExpanded, setMessageExpanded] = React.useState(false)
-  const toggleMessageExpanded = React.useCallback(() => setMessageExpanded((previous) => !previous), [])
+  const toggleMessageExpanded = React.useCallback(
+    () => setMessageExpanded((previous) => !previous),
+    [],
+  )
   // 外观 v3:单条消息样式覆盖(只产出 --message-* 增量变量)
   const messageOverride = useAppearanceScopeStore((s) => s.messages[m.id])
   const messageVars = React.useMemo(() => messageStyleVars(messageOverride), [messageOverride])
@@ -840,130 +784,131 @@ const MessageItem = React.memo(function MessageItem({
   )
 
   // 操作栏不可见时不构造菜单项闭包,避免流式每帧白做。
-  const actionBarVisible = !streamingThis && m.content.length > 0 && (showTimestamps || showUsage || showActions)
+  const actionBarVisible =
+    !streamingThis && m.content.length > 0 && (showTimestamps || showUsage || showActions)
   const moreItems: MessageMoreMenuItem[] = []
   if (actionBarVisible) {
-  if (!isSystem) {
-    moreItems.push({
-      key: 'pin',
-      // 2026-11-28:aria-pressed 常驻开关真值态画开启态图标(与下方 bookmark 的 BookmarkCheck 同型);
-      // 原写法已钉画 PinOff,"已开启+高亮"读成未开启(§4 toggle 图标语义)。
-      icon: m.pinnedAt ? Pin : PinOff,
-      label: m.pinnedAt ? t('message.unpin') : t('message.pin'),
-      onSelect: () => void handleToggleFlag('pinned'),
-      testId: `message-pin-${m.id}`,
-      pressed: !!m.pinnedAt,
-      disabled: flagPending,
-    })
-    moreItems.push({
-      key: 'bookmark',
-      icon: m.bookmarkedAt ? BookmarkCheck : Bookmark,
-      label: m.bookmarkedAt ? t('message.unbookmark') : t('message.bookmark'),
-      onSelect: () => void handleToggleFlag('bookmarked'),
-      testId: `message-bookmark-${m.id}`,
-      pressed: !!m.bookmarkedAt,
-      disabled: flagPending,
-    })
-  }
-  if (!isUser) {
-    moreItems.push({
-      key: 'readAloud',
-      icon: speaking ? Square : Volume2,
-      label: speaking ? t('message.stopReadAloud') : t('message.readAloud'),
-      onSelect: () => (speaking ? stop() : void speak(m.content)),
-      testId: `message-read-aloud-${m.id}`,
-      disabled: streamingThis,
-    })
-  }
-  if (!isUser && messageImages.length > 0) {
-    moreItems.push({
-      key: 'download',
-      icon: Download,
-      label: t('message.downloadImages'),
-      onSelect: handleDownloadImages,
-      testId: `message-download-${m.id}`,
-    })
-  }
-  if (!isUser) {
-    moreItems.push({
-      key: 'share',
-      icon: ShareGlyph,
-      label: t('message.share'),
-      onSelect: () => void handleShare(),
-      testId: `message-share-${m.id}`,
-    })
-    if (typeof turnOrdinal === 'number') {
+    if (!isSystem) {
       moreItems.push({
-        key: 'shareTurn',
-        icon: Link2,
-        label: t('message.shareTurn'),
-        onSelect: () => void handleShareTurn(),
-        testId: `message-share-turn-${m.id}`,
+        key: 'pin',
+        // 2026-11-28:aria-pressed 常驻开关真值态画开启态图标(与下方 bookmark 的 BookmarkCheck 同型);
+        // 原写法已钉画 PinOff,"已开启+高亮"读成未开启(§4 toggle 图标语义)。
+        icon: m.pinnedAt ? Pin : PinOff,
+        label: m.pinnedAt ? t('message.unpin') : t('message.pin'),
+        onSelect: () => void handleToggleFlag('pinned'),
+        testId: `message-pin-${m.id}`,
+        pressed: !!m.pinnedAt,
+        disabled: flagPending,
+      })
+      moreItems.push({
+        key: 'bookmark',
+        icon: m.bookmarkedAt ? BookmarkCheck : Bookmark,
+        label: m.bookmarkedAt ? t('message.unbookmark') : t('message.bookmark'),
+        onSelect: () => void handleToggleFlag('bookmarked'),
+        testId: `message-bookmark-${m.id}`,
+        pressed: !!m.bookmarkedAt,
+        disabled: flagPending,
       })
     }
-    if (hasMetadata) {
+    if (!isUser) {
       moreItems.push({
-        key: 'metadata',
-        icon: Code,
-        label: t('message.toggleMetadata'),
-        onSelect: handleToggleMetadata,
-        testId: `message-metadata-${m.id}`,
-        pressed: metadataExpanded,
+        key: 'readAloud',
+        icon: speaking ? Square : Volume2,
+        label: speaking ? t('message.stopReadAloud') : t('message.readAloud'),
+        onSelect: () => (speaking ? stop() : void speak(m.content)),
+        testId: `message-read-aloud-${m.id}`,
+        disabled: streamingThis,
+      })
+    }
+    if (!isUser && messageImages.length > 0) {
+      moreItems.push({
+        key: 'download',
+        icon: Download,
+        label: t('message.downloadImages'),
+        onSelect: handleDownloadImages,
+        testId: `message-download-${m.id}`,
+      })
+    }
+    if (!isUser) {
+      moreItems.push({
+        key: 'share',
+        icon: ShareGlyph,
+        label: t('message.share'),
+        onSelect: () => void handleShare(),
+        testId: `message-share-${m.id}`,
+      })
+      if (typeof turnOrdinal === 'number') {
+        moreItems.push({
+          key: 'shareTurn',
+          icon: Link2,
+          label: t('message.shareTurn'),
+          onSelect: () => void handleShareTurn(),
+          testId: `message-share-turn-${m.id}`,
+        })
+      }
+      if (hasMetadata) {
+        moreItems.push({
+          key: 'metadata',
+          icon: Code,
+          label: t('message.toggleMetadata'),
+          onSelect: handleToggleMetadata,
+          testId: `message-metadata-${m.id}`,
+          pressed: metadataExpanded,
+        })
+      }
+      moreItems.push({
+        key: 'rewind',
+        icon: RotateCcw,
+        label: tAiChat('checkpoint.rewindHere'),
+        onSelect: () => setRewindDialogOpen(true),
+        testId: `message-rewind-${m.id}`,
+        disabled: !conversationId,
+      })
+      moreItems.push({
+        key: 'publish',
+        icon: Megaphone,
+        label: t('message.publishToCommunity'),
+        onSelect: () => setPublishDialogOpen(true),
+        testId: `message-publish-${m.id}`,
+      })
+    }
+    // 用户「编辑」保留在工具栏(高频),不进下拉,避免重复入口。
+    if (!isUser && !isSystem) {
+      moreItems.push({
+        key: 'aiEdit',
+        icon: Pencil,
+        label: t('message.editAiReply'),
+        onSelect: handleAiEdit,
+        testId: `message-ai-edit-${m.id}`,
+        disabled: isStreaming,
       })
     }
     moreItems.push({
-      key: 'rewind',
-      icon: RotateCcw,
-      label: tAiChat('checkpoint.rewindHere'),
-      onSelect: () => setRewindDialogOpen(true),
-      testId: `message-rewind-${m.id}`,
+      key: 'reply',
+      icon: MessageCircle,
+      label: t('message.reply'),
+      onSelect: handleReply,
+      testId: `message-reply-${m.id}`,
+    })
+    moreItems.push({
+      key: 'comments',
+      icon: MessagesSquare,
+      label: tComments('title'),
+      onSelect: () => setCommentsOpen((v) => !v),
+      testId: `message-comments-toggle-${m.id}`,
+      pressed: commentsOpen,
       disabled: !conversationId,
     })
-    moreItems.push({
-      key: 'publish',
-      icon: Megaphone,
-      label: t('message.publishToCommunity'),
-      onSelect: () => setPublishDialogOpen(true),
-      testId: `message-publish-${m.id}`,
-    })
-  }
-  // 用户「编辑」保留在工具栏(高频),不进下拉,避免重复入口。
-  if (!isUser && !isSystem) {
-    moreItems.push({
-      key: 'aiEdit',
-      icon: Pencil,
-      label: t('message.editAiReply'),
-      onSelect: handleAiEdit,
-      testId: `message-ai-edit-${m.id}`,
-      disabled: isStreaming,
-    })
-  }
-  moreItems.push({
-    key: 'reply',
-    icon: MessageCircle,
-    label: t('message.reply'),
-    onSelect: handleReply,
-    testId: `message-reply-${m.id}`,
-  })
-  moreItems.push({
-    key: 'comments',
-    icon: MessagesSquare,
-    label: tComments('title'),
-    onSelect: () => setCommentsOpen((v) => !v),
-    testId: `message-comments-toggle-${m.id}`,
-    pressed: commentsOpen,
-    disabled: !conversationId,
-  })
-  if (isUser) {
-    moreItems.push({
-      key: 'delete',
-      icon: Trash2,
-      label: t('message.delete'),
-      onSelect: handleDelete,
-      testId: `message-delete-${m.id}`,
-      danger: true,
-    })
-  }
+    if (isUser) {
+      moreItems.push({
+        key: 'delete',
+        icon: Trash2,
+        label: t('message.delete'),
+        onSelect: handleDelete,
+        testId: `message-delete-${m.id}`,
+        danger: true,
+      })
+    }
   }
 
   return (
