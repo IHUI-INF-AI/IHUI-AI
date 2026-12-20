@@ -6,6 +6,7 @@
  * 资讯多流订阅中心路由。
  *
  * GET /api/news/feeds                 订阅目录（默认 JSON，?format=markdown 返回 Markdown）
+ * GET /api/news/feeds.opml            OPML 2.0 全量订阅包（?format=atom|rss|json，默认 atom）
  * GET /api/news/feeds/:file           内容流（selected/all/full/daily/weekly/monthly 的 .xml/.rss/.json）
  * GET /api/news/feeds/topic/:file     主题流（topic/<slug>.xml/.rss/.json）
  *
@@ -29,8 +30,10 @@ import {
 import { error } from '../utils/response.js'
 import {
   NEWS_FEEDS_API_VERSION,
+  NEWS_FEEDS_OPML_CONTENT_TYPE,
   buildNewsAtomFeed,
   buildNewsFeedsDirectory,
+  buildNewsFeedsOpml,
   buildNewsJsonFeed,
   buildNewsRssFeed,
   getNewsFeedFormatMeta,
@@ -38,6 +41,7 @@ import {
   newsFeedFormatContentType,
   parseNewsFeedFile,
   parseNewsFeedTopicFile,
+  parseNewsFeedsOpmlFormat,
   renderNewsFeedsDirectoryMarkdown,
   toFeedPlainText,
   type NewsFeedDocument,
@@ -284,6 +288,28 @@ export const newsFeedsRoutes: FastifyPluginAsync = async (server) => {
       reply,
       body: JSON.stringify(directory),
       contentType: 'application/json; charset=utf-8',
+      cacheControl: 'public, s-maxage=300, stale-while-revalidate=120',
+    })
+  })
+
+  server.get('/news/feeds.opml', async (request, reply) => {
+    const query =
+      request.query && typeof request.query === 'object'
+        ? (request.query as Record<string, unknown>)
+        : {}
+    const formatCheck = parseNewsFeedsOpmlFormat(query.format)
+    if (!formatCheck.ok) {
+      return reply.status(400).send(error(400, formatCheck.message))
+    }
+    const body = buildNewsFeedsOpml({
+      baseUrl: webBaseUrl(),
+      format: formatCheck.format,
+    })
+    return sendConditionalText({
+      request,
+      reply,
+      body,
+      contentType: NEWS_FEEDS_OPML_CONTENT_TYPE,
       cacheControl: 'public, s-maxage=300, stale-while-revalidate=120',
     })
   })
