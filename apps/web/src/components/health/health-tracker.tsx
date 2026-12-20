@@ -20,6 +20,7 @@ import {
 } from '@ihui/shared/health'
 import { cn } from '@/lib/utils'
 import { MetricTrend } from './metric-trend'
+import { HealthReportCard } from './health-report-card'
 import { QuickRecordForm } from './quick-record-form'
 import { ProfileForm } from './profile-form'
 
@@ -147,6 +148,8 @@ export function HealthTracker({
           </Button>
         </div>
       ) : null}
+
+      <HealthReportCard reports={data?.reports ?? []} />
 
       {data && data.summary.alerts.length ? (
         <div className="font-[weight:inherit] space-y-1 rounded-lg bg-warning/10 px-3 py-2 text-label text-warning">

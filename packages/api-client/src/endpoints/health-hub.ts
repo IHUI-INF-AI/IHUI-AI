@@ -26,12 +26,7 @@ export type HealthMetricKey =
   | 'symptom'
 
 export type HealthRecordSource =
-  | 'manual'
-  | 'ai_chat'
-  | 'health_connect'
-  | 'healthkit'
-  | 'wearable'
-  | 'import'
+  'manual' | 'ai_chat' | 'health_connect' | 'healthkit' | 'wearable' | 'import'
 
 export type HealthMetricStatus = 'low' | 'normal' | 'high' | 'unknown'
 
@@ -86,8 +81,39 @@ export interface HealthOverviewResult {
   profile: HealthProfile
   records: HealthRecord[]
   summary: HealthSummary
+  reports?: HealthReport[]
   historyRecordCount: number
   days: number
+}
+
+export interface HealthReportMetricSnapshot {
+  metric: HealthMetricKey
+  value: number
+  unit: string
+  status: HealthMetricStatus
+  measuredAt: string
+}
+
+export interface HealthReportSymptomItem {
+  text: string
+  measuredAt: string
+  source: HealthRecordSource
+}
+
+export interface HealthReport {
+  id: string
+  createdAt: string
+  version: 1
+  kind: 'ai' | 'local'
+  question: string
+  answer: string
+  model: string | null
+  structureName: string | null
+  alerts: string[]
+  symptoms: HealthReportSymptomItem[]
+  metrics: HealthReportMetricSnapshot[]
+  profileNotes: string[]
+  advice: string[]
 }
 
 export interface HealthRecordInput {
@@ -121,6 +147,8 @@ export interface HealthChatResult {
   model: string
   autoRecorded?: boolean
   autoRecordId?: string
+  autoReported?: boolean
+  reportId?: string
 }
 
 export interface HealthBatchResult {
@@ -169,6 +197,20 @@ export async function batchHealthRecords(input: {
 /** 删除一条健康记录 — DELETE /api/health/records/:id */
 export async function deleteHealthRecord(id: string): Promise<ApiResult<{ deleted: true }>> {
   return fetchApi<{ deleted: true }>(`/api/health/records/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
+/** 获取最近 AI 健康报告 — GET /api/health/reports?limit=20 */
+export async function getHealthReports(limit = 20): Promise<ApiResult<{ list: HealthReport[] }>> {
+  return fetchApi<{ list: HealthReport[] }>(
+    `/api/health/reports?limit=${encodeURIComponent(String(limit))}`,
+  )
+}
+
+/** 删除一份 AI 健康报告 — DELETE /api/health/reports/:id */
+export async function deleteHealthReport(id: string): Promise<ApiResult<{ deleted: true }>> {
+  return fetchApi<{ deleted: true }>(`/api/health/reports/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
 }

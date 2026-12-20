@@ -11,10 +11,14 @@ import {
   HEALTH_METRICS,
   MERIDIANS,
   buildHealthFallbackReply,
+  buildHealthReportContent,
   buildMetricsContext,
   buildStructureChatSystemPrompt,
   computeBmi,
+  extractHealthReportAdvice,
   isAutoRecordableHealthMessage,
+  parseHealthReportContent,
+  serializeHealthReportContent,
   isTransientHealthChatError,
   resolveStructureBrief,
   summarizeHealthRecords,
@@ -116,6 +120,72 @@ describe('health shared metrics', () => {
     expect(context).toContain('左侧小腿外侧发紧伴肉跳')
     expect(context).toContain('走路后脚底发空')
     expect(context).toContain('AI对话自动记录')
+  })
+})
+
+describe('health report auto generation', () => {
+  it('把本次问答、症状、指标与档案整理为结构化报告，并可序列化回读', () => {
+    const rows = [
+      rec({ metric: 'blood_glucose', value: 7.8, unit: 'mmol/L' }),
+      rec({
+        metric: 'symptom',
+        value: null,
+        valueText: '走路后脚底发空',
+        source: 'ai_chat',
+        measuredAt: '2026-12-19T09:00:00+08:00',
+      }),
+    ]
+    const summary = summarizeHealthRecords(rows, NOW)
+    const content = buildHealthReportContent({
+      question: '最近左侧发紧还伴着肉跳',
+      answer: '建议先记录发作时间与诱因。\n注意避免长时间保持同一姿势，必要时及时就医复查。',
+      model: 'test-model',
+      structureName: '肝',
+      profile: {
+        heightCm: 175,
+        birthYear: 1990,
+        sex: 'male',
+        bloodType: null,
+        chronicConditions: '躯体化神经官能症',
+        medications: '度洛西汀',
+        allergies: null,
+        familyHistory: null,
+        updatedAt: NOW.toISOString(),
+      },
+      summary,
+      records: rows,
+      currentSymptom: { text: '最近左侧发紧还伴着肉跳', measuredAt: NOW.toISOString() },
+    })
+    expect(content.version).toBe(1)
+    expect(content.kind).toBe('ai')
+    expect(content.structureName).toBe('肝')
+    expect(content.alerts.some((a) => a.includes('血糖'))).toBe(true)
+    expect(content.symptoms[0]?.text).toBe('最近左侧发紧还伴着肉跳')
+    expect(content.symptoms.some((s) => s.text === '走路后脚底发空')).toBe(true)
+    expect(content.metrics.find((m) => m.metric === 'blood_glucose')?.status).toBe('high')
+    expect(content.profileNotes.join('')).toContain('度洛西汀')
+    expect(content.advice.join('')).toContain('记录发作时间')
+    expect(content.advice.some((a) => a.includes('就医') || a.includes('复查'))).toBe(true)
+
+    const parsed = parseHealthReportContent(serializeHealthReportContent(content))
+    expect(parsed).toEqual(content)
+    expect(parseHealthReportContent('not-json')).toBeNull()
+    expect(parseHealthReportContent('{"version":999}')).toBeNull()
+  })
+
+  it('模型不可用时标记为本地健康摘要，并确保有可执行建议', () => {
+    const content = buildHealthReportContent({
+      question: '最近睡眠不好',
+      answer: '健康智能体当前较忙，以下为本地结构知识。',
+      model: 'health-knowledge',
+      fallback: true,
+      summary: summarizeHealthRecords([], NOW),
+      records: [],
+    })
+    expect(content.kind).toBe('local')
+    expect(content.advice.length).toBeGreaterThan(0)
+    expect(content.advice.some((a) => a.includes('及时') || a.includes('就医'))).toBe(true)
+    expect(extractHealthReportAdvice('这是一段普通闲聊内容。')).toEqual([])
   })
 })
 

@@ -25,6 +25,7 @@ import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { HealthBodyPanel } from './HealthBodyPanel'
 import { HealthChatPanel, type HealthChatMessage } from './HealthChatPanel'
 import type { DeviceHealthNative } from './health-device-sync'
+import { HealthReportCard } from './HealthReportCard'
 import { HealthTrackPanel } from './HealthTrackPanel'
 import { createStyles } from './health-styles'
 
@@ -113,8 +114,8 @@ export function HealthScreen({
           return
         }
         setMessages((prev) => [...prev, { role: 'assistant', content: res.data.content }])
-        if (res.data.autoRecorded) {
-          onToast?.(t('health.autoSaved'))
+        if (res.data.autoRecorded || res.data.autoReported) {
+          onToast?.(t(res.data.autoReported ? 'health.autoSavedReport' : 'health.autoSaved'))
           void load()
         }
       } catch (err) {
@@ -180,16 +181,24 @@ export function HealthScreen({
 
         {tab === 'track' ? (
           overview ? (
-            <HealthTrackPanel
-              t={t}
-              styles={styles}
-              locale={locale}
-              overview={overview}
-              deviceHealthNative={deviceHealthNative}
-              onReload={load}
-              onToast={onToast}
-              onConfirm={onConfirm}
-            />
+            <>
+              <HealthReportCard
+                t={t}
+                styles={styles}
+                locale={locale}
+                reports={overview.reports ?? []}
+              />
+              <HealthTrackPanel
+                t={t}
+                styles={styles}
+                locale={locale}
+                overview={overview}
+                deviceHealthNative={deviceHealthNative}
+                onReload={load}
+                onToast={onToast}
+                onConfirm={onConfirm}
+              />
+            </>
           ) : loading ? (
             <View style={styles.card}>
               <Text style={styles.muted}>{t('health.loading')}</Text>

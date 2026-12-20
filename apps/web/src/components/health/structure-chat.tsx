@@ -124,8 +124,8 @@ export function StructureChat({
         return
       }
       setMessages((prev) => [...prev, { role: 'assistant', content: res.data.content }])
-      if (res.data.autoRecorded) {
-        toast.success(t('autoSaved'))
+      if (res.data.autoRecorded || res.data.autoReported) {
+        toast.success(t(res.data.autoReported ? 'autoSavedReport' : 'autoSaved'))
         onSaved?.()
       }
     } catch (e) {
