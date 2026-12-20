@@ -4,6 +4,14 @@
 
 """商汤小浣熊(Raccoon Work)签到引擎 — 第六平台(2026-11-11 立,同日二次取证改真领取)。
 
+**2026-12-20 改版对齐**:上游 2026-12-09 起把每日 300 从「登录发放自动发」改为
+「客户端/网页点领取 + 阿里云滑块验证」:权威态在 `GET /api/web/office/v3/setting_info`
+的 `data.daily_point_claim`(`claimable`/`claimed`),旧 `desktop grant` 固定回
+`granted=false`(不再代表已领)。引擎现先读 setting_info:
+  - `claimable` ⇒ `ok=True/status="claimable"/action="claim_required"`(不误报已领);
+  - `claimed`   ⇒ 走旧 grant 面只补桌面端一次性奖励,无新增记 already;
+  - 字段缺失/未启用 ⇒ 回落旧 grant 面(兼容老账号与历史测试)。
+
 **2026-11-11 15:27 更正**:当天首版曾判「本平台没有领取接口」,该结论已被推翻。
 桌面端 bundle(`app.asar`,344MB)静态取证 + 真弹复核,发放面共两条:
 
@@ -56,6 +64,7 @@ logger = get_logger(__name__)
 RACCOON_HOST: Final = (os.getenv("IHUI_RACCOON_HOST") or "https://xiaohuanxiong.com").rstrip("/")
 PATH_BALANCE: Final = "/api/web/points/v1/balance"
 PATH_TASKS: Final = "/api/web/points/v1/tasks"
+PATH_SETTING_INFO: Final = "/api/web/office/v3/setting_info"
 PATH_GRANT_DESKTOP: Final = "/api/web/desktop/v1/login/points/grant"
 PATH_GRANT_MOBILE: Final = "/api/web/mobile/v1/login/points/grant"
 
@@ -275,6 +284,55 @@ def parse_tasks(body: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def parse_daily_point_claim(body: dict[str, Any] | None) -> dict[str, Any]:
+    """setting_info.daily_point_claim → 每日积分手动领取态(2026-12-09 上游改版)。
+
+    上游把每日 300 从「登录发放接口自动发」改为「设置/弹窗点领取 + 阿里云验证码」:
+      GET /api/web/office/v3/setting_info → data.daily_point_claim
+      {enabled: bool, status: "claimable"|"claimed", points: int, business_date_timestamp: ms}
+
+    返回 {available, enabled, status, points, business_date_timestamp, code, message}。
+    `available=False` 表示响应缺该字段(老账号或旧版上游) ⇒ 调用方回落到旧 grant 面。
+    status 只认白名单字符串,其余记 None(不猜已领/未领)。
+    """
+    empty = {
+        "available": False,
+        "enabled": None,
+        "status": None,
+        "points": None,
+        "business_date_timestamp": None,
+        "code": None,
+        "message": "",
+    }
+    if not isinstance(body, dict):
+        empty["message"] = "响应非 JSON"
+        return empty
+    code = body.get("code")
+    empty["code"] = code if isinstance(code, int) and not isinstance(code, bool) else None
+    empty["message"] = str(body.get("message") or body.get("msg") or "")
+    data = body.get("data")
+    if not isinstance(data, dict):
+        return empty
+    raw = data.get("daily_point_claim")
+    if not isinstance(raw, dict):
+        return empty
+
+    def _int(v: Any) -> int | None:
+        return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+    status = raw.get("status")
+    enabled = raw.get("enabled")
+    return {
+        "available": True,
+        "enabled": enabled if isinstance(enabled, bool) else None,
+        "status": status if status in ("claimable", "claimed") else None,
+        "points": _int(raw.get("points")),
+        "business_date_timestamp": _int(raw.get("business_date_timestamp")),
+        "code": empty["code"],
+        "message": empty["message"],
+    }
+
+
 def _classify(http_status: int | None, code: int | None) -> dict[str, Any] | None:
     """HTTP/业务码 → classified_error(契约同其它平台)。"""
     if http_status in (401, 403):
@@ -391,7 +449,35 @@ async def raccoon_checkin_account(
 
     result["credits"] = baseline["available"]
 
-    # 2) 领取每日额度(desktop grant:每日 300 + 桌面端登录一次性奖励)
+    # 1.5) 每日积分领取态(2026-12-09 上游改版后的权威面)
+    # setting_info.daily_point_claim 是客户端弹窗「领取积分」的开关;旧 desktop grant
+    # 在改版后固定回 granted=false(不再代表今日已领),只按它会误报 already。
+    s_status, s_body = await _api_get(PATH_SETTING_INFO, token, timeout=timeout, client=client)
+    daily_claim = parse_daily_point_claim(s_body if isinstance(s_body, dict) else None)
+    result["dailyClaim"] = daily_claim
+    if s_status in (401, 403):
+        result["classified_error"] = {"type": "SessionDead", "cooldown_seconds": -1}
+        result["message"] = f"设置接口会话失效(HTTP {s_status}),请重新登录后重采 auth.json"
+        return result
+    if (
+        s_status == 200
+        and daily_claim["available"]
+        and daily_claim["enabled"] is True
+        and daily_claim["status"] == "claimable"
+    ):
+        result.update(
+            ok=True,
+            status="claimable",
+            action="claim_required",
+            credits_delta=0,
+            message=(
+                "今日每日积分待领取:2026-12-09 起上游改为手动领取并需完成安全验证,"
+                "请用浏览器打开 https://xiaohuanxiong.com/work 点击「领取积分」完成验证"
+            ),
+        )
+        return result
+
+    # 2) 领取每日额度(desktop grant:旧版含每日 300 + 桌面端登录一次性奖励)
     grant = await raccoon_grant_login_reward(token, "desktop", timeout=timeout, client=client)
     g_status = grant["http_status"]
     if g_status in (401, 403):
@@ -426,12 +512,17 @@ async def raccoon_checkin_account(
             ),
         )
     else:
+        already_msg = (
+            "setting_info 确认今日每日积分已领取(status=claimed)"
+            if daily_claim["available"] and daily_claim["status"] == "claimed"
+            else "今日额度已发放(幂等 granted=false)"
+        )
         result.update(
             ok=True,
             status="already",
             action="skip_already",
             credits_delta=0,
-            message=f"今日额度已发放(幂等 granted=false),当前可用 {baseline['available']}",
+            message=f"{already_msg};当前可用 {baseline['available']}",
         )
 
     # 3) 一次性新手奖励(默认关;显式开启才动账号级权益)
@@ -513,6 +604,28 @@ async def raccoon_probe_status(
         return False, None, None, f"balance code={parsed['code']} {parsed['message']}".strip()
     if parsed["available"] is None:
         return False, None, None, "balance 形状不符(available_points 非整数)⇒ 未判定"
+    # 2026-12-09 起每日积分改为 setting_info.daily_point_claim 手动领取态;
+    # 只有该面没有/未启用时才回落到旧 balance.daily_points 判定。
+    s_status, s_body = await _api_get(PATH_SETTING_INFO, token, timeout=timeout, client=client)
+    if s_status in (401, 403):
+        return False, None, None, f"设置接口会话失效(HTTP {s_status})"
+    daily_claim = parse_daily_point_claim(s_body if isinstance(s_body, dict) else None)
+    if s_status == 200 and daily_claim["available"] and daily_claim["enabled"] is True:
+        if daily_claim["status"] == "claimed":
+            return (
+                True,
+                True,
+                parsed["available"],
+                f"每日积分已领取(status=claimed,可用={parsed['available']})",
+            )
+        if daily_claim["status"] == "claimable":
+            return (
+                True,
+                False,
+                parsed["available"],
+                f"每日积分待领取(status=claimable,可用={parsed['available']};需浏览器点击领取并完成安全验证)",
+            )
+        return True, None, parsed["available"], "setting_info.daily_point_claim 缺合法 status ⇒ 未判定"
     daily = parsed["daily"]
     if daily is None:
         return True, None, parsed["available"], "daily_points 缺失 ⇒ 今日到账未判定"

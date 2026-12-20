@@ -15,14 +15,20 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { __test__ } from '../raccoon-pool-tasks.mjs'
 
-const { judgeGrant, judgeBills, judgeBalance, judgeTasks, suggestNext } = __test__
+const { judgeGrant, judgeDailyClaim, judgeBills, judgeBalance, judgeTasks, suggestNext } = __test__
 
 const okRes = (body) => ({ status: 200, body, text: JSON.stringify(body) })
 const errRes = (status, body = null) => ({ status, body, text: body ? JSON.stringify(body) : '' })
 
 test('grant: granted=true 才算到账,取 popup 金额与来源', () => {
   const r = judgeGrant(
-    okRes({ code: 0, data: { granted: true, popup: { source: 'mobile_login', display_name: '移动端登录奖励', points: 3000 } } })
+    okRes({
+      code: 0,
+      data: {
+        granted: true,
+        popup: { source: 'mobile_login', display_name: '移动端登录奖励', points: 3000 },
+      },
+    }),
   )
   assert.equal(r.verdict, 'ok')
   assert.equal(r.granted, true)
@@ -64,11 +70,21 @@ test('bills: 逐条取 biz_type/event_name/points', () => {
       code: 0,
       data: {
         items: [
-          { created_at: '2026-11-11T15:27:40+08:00', biz_type: 'reward_grant', event_name: '移动端登录奖励', points: 3000 },
-          { created_at: '2026-11-11T12:54:44+08:00', biz_type: 'daily_grant', event_name: '每日积分发放', points: 300 },
+          {
+            created_at: '2026-11-11T15:27:40+08:00',
+            biz_type: 'reward_grant',
+            event_name: '移动端登录奖励',
+            points: 3000,
+          },
+          {
+            created_at: '2026-11-11T12:54:44+08:00',
+            biz_type: 'daily_grant',
+            event_name: '每日积分发放',
+            points: 300,
+          },
         ],
       },
-    })
+    }),
   )
   assert.equal(r.verdict, 'ok')
   assert.equal(r.items.length, 2)
@@ -87,27 +103,115 @@ test('bills: 形状不符一律未判定(空 items 不等于"没有流水")', ()
 })
 
 test('balance/tasks: 正常面与失效面', () => {
-  const b = judgeBalance(okRes({ code: 0, data: { available_points: 9300, daily_points: 300, reward_points: 9000, topup_points: 0, owner_id: 7 } }))
+  const b = judgeBalance(
+    okRes({
+      code: 0,
+      data: {
+        available_points: 9300,
+        daily_points: 300,
+        reward_points: 9000,
+        topup_points: 0,
+        owner_id: 7,
+      },
+    }),
+  )
   assert.equal(b.verdict, 'ok')
   assert.equal(b.availablePoints, 9300)
   assert.equal(b.dailyPoints, 300)
   assert.equal(judgeBalance(errRes(401)).code, 'AUTH_EXPIRED')
 
   const t = judgeTasks(
-    okRes({ code: 0, data: { new_user_task_states: [{ key: 'mobile_login', status: 'completed' }] } })
+    okRes({
+      code: 0,
+      data: { new_user_task_states: [{ key: 'mobile_login', status: 'completed' }] },
+    }),
   )
   assert.equal(t.verdict, 'ok')
   assert.equal(t.newUserTasks.mobile_login, 'completed')
 })
 
 test('suggest: 未完成任务指到具体命令;已领不提示领取', () => {
-  const bal = { verdict: 'ok', availablePoints: 9300, dailyPoints: 300, rewardPoints: 9000, topupPoints: 0 }
+  const bal = {
+    verdict: 'ok',
+    availablePoints: 9300,
+    dailyPoints: 300,
+    rewardPoints: 9000,
+    topupPoints: 0,
+  }
   const tasks = { verdict: 'ok', newUserTasks: { mobile_login: 'unfinished' } }
   const out = suggestNext(bal, tasks, { verdict: 'ok', granted: false, points: 0 })
-  assert.ok(out.some((s) => s.includes('--claim-new-user')), out.join('\n'))
-  assert.ok(out.some((s) => s.includes('granted=false')), out.join('\n'))
+  assert.ok(
+    out.some((s) => s.includes('--claim-new-user')),
+    out.join('\n'),
+  )
+  assert.ok(
+    out.some((s) => s.includes('granted=false')),
+    out.join('\n'),
+  )
 
-  const done = suggestNext(bal, { verdict: 'ok', newUserTasks: { mobile_login: 'completed' } }, null)
+  const done = suggestNext(
+    bal,
+    { verdict: 'ok', newUserTasks: { mobile_login: 'completed' } },
+    null,
+  )
   assert.ok(!done.some((s) => s.includes('--claim-new-user')))
+})
+
+test('dailyClaim: claimable/claimed 以 setting_info 为准,缺字段回落 absent', () => {
+  const claimable = judgeDailyClaim(
+    okRes({
+      code: 0,
+      data: { daily_point_claim: { enabled: true, status: 'claimable', points: 300 } },
+    }),
+  )
+  assert.deepEqual(claimable, { verdict: 'ok', enabled: true, status: 'claimable', points: 300 })
+
+  const claimed = judgeDailyClaim(
+    okRes({
+      code: 0,
+      data: { daily_point_claim: { enabled: true, status: 'claimed', points: 300 } },
+    }),
+  )
+  assert.equal(claimed.status, 'claimed')
+  assert.equal(judgeDailyClaim(okRes({ code: 0, data: {} })).verdict, 'absent')
+  assert.equal(judgeDailyClaim(errRes(401)).verdict, 'finding')
+  assert.equal(
+    judgeDailyClaim(
+      okRes({ code: 0, data: { daily_point_claim: { enabled: true, status: 'weird' } } }),
+    ).verdict,
+    'undetermined',
+  )
+})
+
+test('suggest: claimable 明确指向浏览器领取,不把它说成已领', () => {
+  const bal = {
+    verdict: 'ok',
+    availablePoints: 1000,
+    dailyPoints: 0,
+    rewardPoints: 1000,
+    topupPoints: 0,
+  }
+  const tasks = { verdict: 'ok', newUserTasks: {} }
+  const out = suggestNext(bal, tasks, null, {
+    verdict: 'ok',
+    enabled: true,
+    status: 'claimable',
+    points: 300,
+  })
+  assert.ok(
+    out.some((s) => s.includes('claimable') && s.includes('领取积分')),
+    out.join('\n'),
+  )
+
+  const claimedOut = suggestNext(bal, tasks, null, {
+    verdict: 'ok',
+    enabled: true,
+    status: 'claimed',
+    points: 300,
+  })
+  assert.ok(
+    claimedOut.some((s) => s.includes('已领')),
+    claimedOut.join('\n'),
+  )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

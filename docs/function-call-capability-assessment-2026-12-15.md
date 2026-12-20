@@ -1291,3 +1291,33 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   - 短路修复后首次 live：`trae-base2-skiptouch-20261220.json` 报告显示 4 个模型调用含 `touch` 被标记“未执行”，实际运行世界未产生根目录文件；当时判分器仍按原始 4 调用重放，故报告记 0/5；现已按有效执行调用对齐回放口径并离线复核首回合 `valid: True`。
   - 再用最新代码 live 复跑：`trae-base2-skiptouch2-20261220.json` **turnsPass=3/5 = 60.00%，fullPass=0/1，infraTurns=0，耗时 529.3s**；turn0（cd 目录 + touch）、turn1（echo 写入）、turn2（diff 比对）通过；turn3 失败为 `multi_turn:execution_response_mismatch`——模型采用 `cp TeamNotes -> IdeasArchive` 再 `mv IdeasArchive -> Archived` 的等价替代路径，BFCL 判分器按标准答案 `cp TeamNotes -> Archived / cd Archived / mv TeamNotes -> IdeasArchive` 逐条比对执行回执，模型路径不同但最终状态等价，属模型决策路径偏差而非运行时护栏；turn4 因此未继续执行。**不把 3/5 冒充全量 200 题读数，本轮只验证 base2 单题定向提升与护栏有效性。**
 - **⑦ 本轮仍未闭合的边界（如实记录）**：Trae 供给仍存在高比例 300s 读超时/空回合（本轮首跑曾自动切换到 8802 兜底，第二跑走 8805）；Raccoon 仍 502 积分不足；Agentic web_search 零成本检索源质量与 1000 条办公隐藏集 live 分母仍未取得有效全量读数；上游元数据遗留（Trae 4 个小写模型被定价准入触发器拦截、Minimax 401、Zcode 无项目 api-key、Codex 无启用账号）本轮未改。
+
+## 13.40 账号池渠道句柄补齐、Trae base0/1 复测与 Raccoon 每日领取态（2026-12-20 18:40 现读）
+
+- **① 定位并修复账号池路由漏登记（程序侧确定性修复）**：`apps/ai-service/app/core/account_pool_route.py` 的 `_OFFICIAL_VENDOR_PREFIXES` 原缺 `trae/`、`qoder/`、`codearts/`、`opencode/`、`minimax/`、`codex/`、`lingma/`、`grokbot/`，导致这些句柄落到 ai-service 时 `gateway_model_of()` 返回 `None`、掉入默认 openai 路由并在 API 侧 60s 超时后才回落。现已补齐，并新增回归测试 `test_every_relay_provider_prefix_routes_to_account_pool`：直接读取 `apps/api/src/services/relay-account-format.ts` 的 `RELAY_PROVIDERS` 单一真相源，任意渠道漏登记即红。
+- **② 修复后实测**：
+  - `trae/Doubao-Seed-2.1-Pro` 直连 ai-service `/api/llm/complete`：**23.6s 返回 200**（此前 30s/60s 超时）。
+  - 经 8802 完整网关 `/v1/chat/completions`：**24.3s 返回 200**，正文「你好」。
+  - `pytest tests/test_account_pool_route.py tests/test_checkin_raccoon.py -q`：**70 passed**（含新增用例）。
+- **③ Trae BFCL `multi_turn_base_0` + `multi_turn_base_1` 定向重跑（`trae-base01-rerun-20261220.json`，--base-url auto 选 8805，--max-iterations 8，--disable-guidance，耗时 846.4s）**：
+  - 总体：**items=2，turnsPass=3/8（37.50%），fullPass=0/2，infraTurns=2，effective turnsPass=1/6**。
+  - `multi_turn_base_0`：**passed=1/2 turns**；turn0 通过；turn1 失败为 `execution_response_mismatch`，模型单回合重复输出 3 条完全相同 `grep(final_report.pdf, budget analysis)`，执行回执多出 2 条，**不再是 TimeoutError**。
+  - `multi_turn_base_1`：**passed=2/4 turns**（turn0、turn1 均通过；turn1 模型带 `touch` 冗余操作仍通过）；turn2 仍 `TimeoutError` 空回合（infraTurns=1），说明渠道前缀修复消除了 base0 的读超时，但 Trae 上游长耗时请求仍可能把单回合拖过 300s 客户端上限，属于供给稳定性边界，不归因为程序能力。
+  - 日志显示 Trae 适配器存在 `[trae] tool JSON 解析失败`（模型用自然语言而非 JSON 发起 fs 工具），及 `[b04] 工具账派发被拒:主体不是 UUID(user_id='', ...)`；这两项是本轮暴露的后续确定性护栏候选，尚未改动。
+- **④ Raccoon 每日积分领取态（已修复并实测）**：
+  - 上游 2026-12-09 改版后每日 300 分改为手动领取 + 阿里云滑块验证，权威态在 `GET /api/web/office/v3/setting_info` 的 `data.daily_point_claim`（`claimable`/`claimed`）；旧 desktop grant 固定 `granted=false`。
+  - 已通过内置浏览器对账号 3614 手动领取成功（余额 1003→1303）、账号 3660 成功（余额 98→398），`setting_info` 回读 `claimed`。
+  - `checkin_raccoon.py` 已实现 `PATH_SETTING_INFO`/`parse_daily_point_claim()`：`claimable` 返回 `ok=True/status="claimable"/action="claim_required"` 不再误报已领；`claimed` 才调用旧 grant 补领一次性奖励；字段缺失回落旧逻辑。`tests/test_checkin_raccoon.py` 已覆盖。
+  - `scripts/raccoon-pool-tasks.mjs` 同步接入 `judgeDailyClaim()` 与 claimable 提示，`node --test scripts/tests/raccoon-pool-tasks.test.mjs` 通过；实跑本机授权文件：`dailyClaim={enabled:true,status:"claimed",points:300}`、`grant.granted=false`，余额 1302，建议明确输出「今日每日积分已领」。
+  - 自动化领取在 `claimable` 时仍只做提示与 `claim_required` 上报，未实现无头过阿里云滑块；按「禁自起 Chromium/Playwright、真浏览器只用内置浏览器」约束，暂不能无人值守过滑块，需浏览器接管。
+- **⑤ Agentic 零成本检索实测补充**：用同一批福布斯/超级碗/诺奖查询对照头条与 Bing RSS——中文和英文 query 下头条均返回相关正文，Bing RSS 在中文 query 返回通用「2025年_百度百科」，质量更差；因此默认仍保留头条优先，不切换默认后端。Agentic 100 题 live 全量读数与 1000 条办公隐藏集全量读数本轮仍未完成。
+- **⑥ 仍未闭合**：Trae 长尾 300s 超时（base1 turn2）；Trae tool JSON 自然语言解析与工具账 `user_id=''` 拒派发；1000 条办公隐藏集 live 分母；Agentic 100 题全量；上游元数据遗留（Trae 定价触发器、Minimax 401、Zcode 无 api-key、Codex 无启用账号）。
+
+## 13.41 同批重复调用去重、Trae 自然语言工具调用兜底与隐藏集供给实测（2026-12-20 19:00 现读）
+
+- **① 同批完全重复工具调用统一去重（程序侧确定性修复）**：`apps/ai-service/app/services/agent_loop_v2.py` 新增 `dedupe_identical_tool_calls()`，在解析模型本轮 `tool_calls` 后、各领域归一化/执行前统一去掉同批中工具名与参数完全相同的重复项（参数按键排序后规范化比较，键顺序不同也判同参），日志记录丢弃条数。根因是 Trae 在 `multi_turn_base_0` turn1 单回合重复输出 3 条完全相同的 `grep(final_report.pdf, budget analysis)`，执行回执多出 2 条被 BFCL 判为 `execution_response_mismatch`。新增单测 `apps/ai-service/tests/test_dedupe_identical_tool_calls.py`；与 `test_account_pool_route.py`、`test_checkin_raccoon.py` 合跑 **72 passed**。
+- **② Trae 适配器自然语言工具调用兜底与协议层去重**：`apps/api/src/services/upstream-adapters/trae-tool-protocol.ts` 在 JSON 解析失败后新增函数调用式语法识别：仅当工具名在允许清单内、括号内是合法 JSON 对象或全部为 `key=字面量` 时转换为标准 `tool_calls`（支持单双引号、布尔/数字字面量、前后说明文字；无参调用要求整段文本就是该条调用）；同时对解析结果按「工具名+规范化参数」去重。`apps/api/tests/trae-tool-protocol.test.ts` 新增 4 条用例，**16 passed**。
+- **③ 评测 harness 工具账主体补齐**：`fc-bench/enterprise/agentloop_multiturn_bench.py` 构造 `AgentLoopV2` 时固定注入评测用 UUID 主体（`00000000-0000-4000-8000-000000000001`）和按用例生成的非空会话号 `fc-bench-<caseId>`，不再让真实工具账护栏以 `[b04] 主体不是 UUID(user_id='')` 拒派发；账本校验本身未放宽。`py_compile` 通过。
+- **④ 1000 条办公隐藏集全量跑批供给实测（未形成有效全量分母，如实记录）**：用当前响应最快的免费号 `raccoon/sn-sensenova-6-8-flash-lite` 启动全量 1000 条（日志 `logs/fc-office-hidden-1000-raccoon-20261220.log`）。前 10 条中 **9 条 PASS、1 条 FAIL**（`fc-office-004`：调了 `read_file/sheet_formula_eval` 等，未命中 `workbook_open/workbook_read_range/parse_document/document_tables` 工具判据）；第 11 条起网关连续 502，查明 Raccoon 池：`6644ca5b` 被上游 429 code 200109「检测到异常调用或非官方客户端访问，账号已临时限制使用」临时限制，`a3fe21ca` 上游 400 code 1000007「积分余额不足」；全量已停止，不把该 10 条样本冒充全量读数。换 `trae/step-3.7-flash` 跑 5 条 pilot 为 **0/5**，多条直接 HTTP 429，同样不作为模型能力读数。
+- **⑤ base_0 去重修复后定向复跑（真实落盘，2026-12-20 19:03 完成）**：`trae/Doubao-Seed-2.1-Pro`、`--base-url auto` 选 8805、`--max-iterations 8`、`--disable-guidance`，报告 `fc-bench/bfcl-data/full200/trae-base0-dedupe-20261220.json`，耗时 397.2s：**turnsPass=4/4（100.00%），fullPass=1/1（100.00%），infraTurns=0**。四回合逐条：turn0 `cd → mkdir → mv`；turn1 `cd(temp) → grep(final_report.pdf, budget analysis)`（仅 1 条 grep，重复调用已消除）；turn2 `sort`；turn3 `cd(..) → mv(previous_report.pdf) → cd(temp) → diff`。与修复前 `trae-base01-rerun-20261220.json` 的 base_0 「passed=1/2、turn1 因 3 条重复 grep 判 execution_response_mismatch」对照，本次同题已全通过；不把单题 4/4 冒充 200 题全量读数。
+- **⑥ 仍未闭合**：Trae 长尾 300s 超时（base1 turn2）；Agentic 100 题 live 全量；1000 条办公隐藏集有效全量（受零免费供给制约：WorkBuddy 429 额度耗尽、Raccoon 一号被临时限制且另一号积分不足、Trae step-3.7 429、Loomy 有 402 风险、Doubao 空回包）；上游元数据遗留（Trae 4 个小写新模型被定价准入触发器拦截、Minimax 401、Zcode 无 api-key、Codex 无启用账号）；`relay-models-sync` 对未定价新模型写入仍被数据库准入触发器拒绝（属全收费闸门既定策略，未改策略）。

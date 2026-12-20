@@ -11,11 +11,15 @@
 import { CANVAS_MAX_ZOOM, CANVAS_MIN_ZOOM } from './constants'
 import type { CanvasDocument, CanvasEdge, CanvasNode, CanvasViewport } from './types'
 
+export type CanvasAiNodeChangeKind = 'added' | 'updated' | 'completed' | 'failed'
+
 export interface CanvasAiDocumentChanges {
   /** 新增或内容发生变化的节点 id(供画布做短时高亮) */
   changedNodeIds: string[]
   /** 新增的连线 id(供画布做短时高亮) */
   changedEdgeIds: string[]
+  /** 节点变化类型:画布用它区分「刚新增 / 刚修改 / 生成完成 / 生成失败」徽标 */
+  nodeChangeKinds: Record<string, CanvasAiNodeChangeKind>
   /** 给用户看的中文操作摘要,按发生顺序排列 */
   summaries: string[]
 }
@@ -88,12 +92,49 @@ function mediaKindLabel(node: CanvasNode): string {
   return '内容'
 }
 
-function summarizeApplyIntent(args: Record<string, unknown> | null | undefined): string {
+function rawApplyOperations(args: Record<string, unknown> | null | undefined): Record<string, unknown>[] {
   const raw = Array.isArray(args?.operations) ? args.operations : []
-  const operations = raw.filter(
+  return raw.filter(
     (item): item is Record<string, unknown> =>
       Boolean(item) && typeof item === 'object' && !Array.isArray(item),
   )
+}
+
+function collectIdsFromValues(values: readonly unknown[], limit = 16): string[] {
+  const ids: string[] = []
+  const seen = new Set<string>()
+  for (const value of values) {
+    if (typeof value !== 'string') continue
+    const id = value.trim()
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    ids.push(id)
+    if (ids.length >= limit) break
+  }
+  return ids
+}
+
+function operationNodeIds(op: Record<string, unknown>): string[] {
+  const values: unknown[] = [op.nodeId]
+  if (Array.isArray(op.nodeIds)) values.push(...op.nodeIds)
+  return collectIdsFromValues(values)
+}
+
+function operationTargetIds(op: Record<string, unknown>): string[] {
+  return collectIdsFromValues([op.nodeId, ...(Array.isArray(op.nodeIds) ? op.nodeIds : []), op.sourceId, op.targetId])
+}
+
+function resolveNodeTitle(id: unknown, nodeById?: Map<string, CanvasNode>): string {
+  if (typeof id !== 'string' || !nodeById) return ''
+  const node = nodeById.get(id.trim())
+  return node?.title.trim() ?? ''
+}
+
+function summarizeApplyIntent(
+  args: Record<string, unknown> | null | undefined,
+  nodeById?: Map<string, CanvasNode>,
+): string {
+  const operations = rawApplyOperations(args)
   if (operations.length === 0) return 'AI 正在更新画布…'
   if (operations.length === 1) {
     const op = operations[0]
@@ -104,8 +145,46 @@ function summarizeApplyIntent(args: Record<string, unknown> | null | undefined):
       const label = nodeTypeLabel(typeof op.type === 'string' ? op.type : '')
       return title ? `AI 正在新增${label}「${title}」…` : `AI 正在新增${label}…`
     }
-    if (opName === 'update_node' && title) return `AI 正在修改节点「${title}」…`
-    return `AI 正在${CANVAS_AI_OP_LABELS[opName] ?? '更新画布'}…`
+    const opLabel = CANVAS_AI_OP_LABELS[opName] ?? '更新画布'
+    if (opName === 'update_node') {
+      const resolved = title || resolveNodeTitle(op.nodeId, nodeById)
+      return resolved ? `AI 正在修改节点「${resolved}」…` : `AI 正在${opLabel}…`
+    }
+    if (opName === 'set_node_data') {
+      const resolved = title || resolveNodeTitle(op.nodeId, nodeById)
+      return resolved ? `AI 正在修改节点「${resolved}」的内容…` : `AI 正在${opLabel}…`
+    }
+    if (opName === 'delete_node' || opName === 'duplicate_node') {
+      const ids = operationNodeIds(op)
+      const titles = ids.map((id) => resolveNodeTitle(id, nodeById)).filter(Boolean)
+      if (ids.length === 1 && titles.length === 1) return `AI 正在${opLabel}「${titles[0]}」…`
+      if (ids.length > 1) {
+        const verb = opName === 'delete_node' ? '删除' : '复制'
+        return `AI 正在${verb} ${ids.length} 个节点…`
+      }
+      return `AI 正在${opLabel}…`
+    }
+    if (opName === 'connect' || opName === 'disconnect') {
+      const sourceTitle = resolveNodeTitle(op.sourceId, nodeById)
+      const targetTitle = resolveNodeTitle(op.targetId, nodeById)
+      if (sourceTitle && targetTitle) {
+        return opName === 'connect'
+          ? `AI 正在连接「${sourceTitle}」→「${targetTitle}」…`
+          : `AI 正在断开「${sourceTitle}」→「${targetTitle}」…`
+      }
+      return `AI 正在${opLabel}…`
+    }
+    const countVerbs: Record<string, string> = {
+      auto_layout: '自动排版',
+      align: '对齐',
+      distribute: '分布',
+    }
+    const countVerb = countVerbs[opName]
+    if (countVerb) {
+      const count = operationNodeIds(op).length
+      return count > 1 ? `AI 正在${countVerb} ${count} 个节点…` : `AI 正在${countVerb}…`
+    }
+    return `AI 正在${opLabel}…`
   }
   const counts = new Map<string, number>()
   for (const op of operations) {
@@ -127,45 +206,96 @@ function summarizeApplyIntent(args: Record<string, unknown> | null | undefined):
   return `AI 正在${detail}（共 ${operations.length} 项）…`
 }
 
-/** 把聊天流的画布工具活动事件翻译成一句正在执行的中文动作。 */
-export function describeCanvasAiActivity(detail: CanvasAiActivityDetail): string {
+/**
+ * 把聊天流的画布工具活动事件翻译成一句正在执行的中文动作。
+ * 传入当前画布节点时,会用节点标题把「修改节点/连接节点/删除节点」等泛化动作说得更具体。
+ */
+export function describeCanvasAiActivity(
+  detail: CanvasAiActivityDetail,
+  nodes?: readonly CanvasNode[],
+): string {
   if (detail.phase === 'thinking') return 'AI 正在理解指令…'
   const action = typeof detail.args?.action === 'string' ? detail.args.action : ''
+  const nodeById = nodes && nodes.length > 0 ? new Map(nodes.map((node) => [node.id, node])) : undefined
   if (action === 'generate_media') {
     const kind = detail.args?.mediaType === 'video' ? '视频' : '图片'
-    const title = typeof detail.args?.title === 'string' ? detail.args.title.trim() : ''
+    const title =
+      (typeof detail.args?.title === 'string' ? detail.args.title.trim() : '') ||
+      resolveNodeTitle(detail.args?.nodeId, nodeById)
     return title ? `AI 正在生成${kind}「${title}」…` : `AI 正在生成${kind}…`
   }
-  if (action === 'apply') return summarizeApplyIntent(detail.args)
+  if (action === 'apply') return summarizeApplyIntent(detail.args, nodeById)
   return `AI 正在${CANVAS_AI_ACTION_LABELS[action] ?? '操作画布'}…`
 }
 
 /** 从画布工具入参里解析本次操作直接涉及的已有节点 id,用于工具刚开始时就预高亮与预对焦。 */
 export function canvasAiActivityTargetNodeIds(detail: CanvasAiActivityDetail): string[] {
   const action = typeof detail.args?.action === 'string' ? detail.args.action : ''
-  if (action !== 'apply') return []
-  const raw = Array.isArray(detail.args?.operations) ? detail.args.operations : []
-  const ids: string[] = []
-  const seen = new Set<string>()
-  const push = (value: unknown) => {
-    if (typeof value !== 'string') return
-    const id = value.trim()
-    if (!id || seen.has(id)) return
-    seen.add(id)
-    ids.push(id)
-  }
-  for (const item of raw) {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
-    const op = item as Record<string, unknown>
-    push(op.nodeId)
-    if (Array.isArray(op.nodeIds)) {
-      for (const id of op.nodeIds) push(id)
+  const values: unknown[] = []
+  if (action === 'generate_media') {
+    values.push(detail.args?.nodeId)
+  } else if (action === 'apply') {
+    for (const op of rawApplyOperations(detail.args)) {
+      values.push(op.nodeId, ...(Array.isArray(op.nodeIds) ? op.nodeIds : []), op.sourceId, op.targetId)
+      if (values.length >= 64) break
     }
-    push(op.sourceId)
-    push(op.targetId)
-    if (ids.length >= 16) break
+  } else {
+    return []
   }
-  return ids
+  return collectIdsFromValues(values)
+}
+
+/**
+ * 每个被 AI 操作的目标节点当前正在发生什么,生成节点标题栏上的实时动作徽标。
+ * 例如「AI 修改中 / AI 删除中 / AI 复制中 / AI 连线中 / AI 生成中」。
+ */
+export function canvasAiActivityNodeBadges(detail: CanvasAiActivityDetail): Record<string, string> {
+  const badges: Record<string, string> = {}
+  const assign = (id: unknown, label: string) => {
+    if (typeof id !== 'string') return
+    const key = id.trim()
+    if (!key || badges[key]) return
+    if (Object.keys(badges).length >= 16) return
+    badges[key] = label
+  }
+  const action = typeof detail.args?.action === 'string' ? detail.args.action : ''
+  if (action === 'generate_media') {
+    assign(detail.args?.nodeId, 'AI 生成中')
+    return badges
+  }
+  if (action !== 'apply') return badges
+  for (const op of rawApplyOperations(detail.args)) {
+    const opName = typeof op.op === 'string' ? op.op : ''
+    if (opName === 'update_node' || opName === 'set_node_data') {
+      assign(op.nodeId, 'AI 修改中')
+      for (const id of Array.isArray(op.nodeIds) ? op.nodeIds : []) assign(id, 'AI 修改中')
+      continue
+    }
+    if (opName === 'delete_node') {
+      for (const id of operationNodeIds(op)) assign(id, 'AI 删除中')
+      continue
+    }
+    if (opName === 'duplicate_node') {
+      for (const id of operationNodeIds(op)) assign(id, 'AI 复制中')
+      continue
+    }
+    if (opName === 'connect') {
+      assign(op.sourceId, 'AI 连线中')
+      assign(op.targetId, 'AI 连线中')
+      continue
+    }
+    if (opName === 'disconnect') {
+      assign(op.sourceId, 'AI 断开中')
+      assign(op.targetId, 'AI 断开中')
+      continue
+    }
+    if (opName === 'auto_layout' || opName === 'align' || opName === 'distribute') {
+      for (const id of operationNodeIds(op)) assign(id, 'AI 调整中')
+      continue
+    }
+    for (const id of operationTargetIds(op)) assign(id, 'AI 操作中')
+  }
+  return badges
 }
 
 /** 画布里还有媒体节点处于生成中时,返回可展示的持续状态与开始时间。 */
@@ -260,7 +390,7 @@ function describeNodeUpdate(before: CanvasNode, after: CanvasNode): string {
 }
 
 function emptyChanges(): CanvasAiDocumentChanges {
-  return { changedNodeIds: [], changedEdgeIds: [], summaries: [] }
+  return { changedNodeIds: [], changedEdgeIds: [], nodeChangeKinds: {}, summaries: [] }
 }
 
 export function summarizeCanvasAiChanges(
@@ -279,6 +409,7 @@ export function summarizeCanvasAiChanges(
     return {
       changedNodeIds: [],
       changedEdgeIds: [],
+      nodeChangeKinds: {},
       summaries: [
         `已切换到画布「${next.title.trim() || '未命名画布'}」（共 ${next.nodes.length} 个节点）`,
       ],
@@ -287,6 +418,7 @@ export function summarizeCanvasAiChanges(
 
   const changedNodeIds: string[] = []
   const changedEdgeIds: string[] = []
+  const nodeChangeKinds: Record<string, CanvasAiNodeChangeKind> = {}
   const summaries: string[] = []
 
   if (previous.title !== next.title) {
@@ -300,11 +432,17 @@ export function summarizeCanvasAiChanges(
     if (!before) {
       addedNodes.push(node)
       changedNodeIds.push(node.id)
+      nodeChangeKinds[node.id] = 'added'
       continue
     }
     if (nodeSignature(before) !== nodeSignature(node)) {
       updatedNodes.push({ before, after: node })
       changedNodeIds.push(node.id)
+      const beforeStatus = String(before.data?.status ?? '')
+      const afterStatus = String(node.data?.status ?? '')
+      if (afterStatus === 'done' && beforeStatus !== 'done') nodeChangeKinds[node.id] = 'completed'
+      else if (afterStatus === 'failed' && beforeStatus !== 'failed') nodeChangeKinds[node.id] = 'failed'
+      else nodeChangeKinds[node.id] = 'updated'
     }
   }
   const removedNodes = previous.nodes.filter((node) => !nextNodes.has(node.id))
@@ -375,6 +513,7 @@ export function summarizeCanvasAiChanges(
   return {
     changedNodeIds,
     changedEdgeIds,
+    nodeChangeKinds,
     summaries: summaries.slice(0, 8),
   }
 }

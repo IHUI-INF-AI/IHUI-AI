@@ -28,6 +28,7 @@ import {
   CanvasSyncController,
   autoLayoutGridTargets,
   canvasEdgeToneHexes,
+  canvasAiActivityNodeBadges,
   canvasAiActivityTargetNodeIds,
   canvasToneHexOfNode,
   chooseAutoLayoutColumns,
@@ -49,7 +50,7 @@ import {
   type CanvasAiActivityDetail,
   type CanvasNode,
 } from '@ihui/shared/canvas'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Loader2, MousePointer2, Sparkles } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -72,6 +73,7 @@ interface RfNodeCacheEntry {
   node: CanvasNode
   selected: boolean
   aiActive: boolean
+  aiBadge: string | null
   rf: CanvasFlowNode
 }
 
@@ -79,6 +81,7 @@ interface CanvasAiActivityState {
   label: string
   startedAt: number
   targetNodeIds: string[]
+  nodeBadges: Record<string, string>
 }
 
 interface CanvasAiLogEntry {
@@ -96,7 +99,12 @@ function formatElapsedLabel(ms: number): string {
   return minutes > 0 ? `${minutes} 分 ${String(seconds).padStart(2, '0')} 秒` : `${seconds} 秒`
 }
 
-function buildFlowNode(node: CanvasNode, selected: boolean, aiActive: boolean): CanvasFlowNode {
+function buildFlowNode(
+  node: CanvasNode,
+  selected: boolean,
+  aiActive: boolean,
+  aiBadge: string | null,
+): CanvasFlowNode {
   return {
     id: node.id,
     type: 'ihuiCanvasNode',
@@ -104,7 +112,7 @@ function buildFlowNode(node: CanvasNode, selected: boolean, aiActive: boolean): 
     width: node.width,
     height: node.height,
     style: { width: node.width, height: node.height },
-    data: { node, aiActive },
+    data: { node, aiActive, ...(aiBadge ? { aiBadge } : {}) },
     selected,
     zIndex: node.z,
     draggable: !node.locked,
@@ -136,6 +144,7 @@ export function InfiniteCanvasWorkbench() {
   const [aiFlashNodeIds, setAiFlashNodeIds] = React.useState<ReadonlySet<string>>(
     () => new Set<string>(),
   )
+  const [aiFlashNodeBadges, setAiFlashNodeBadges] = React.useState<Record<string, string>>({})
   const [aiFlashEdgeIds, setAiFlashEdgeIds] = React.useState<ReadonlySet<string>>(
     () => new Set<string>(),
   )
@@ -237,25 +246,39 @@ export function InfiniteCanvasWorkbench() {
     const result = doc.nodes.map((node) => {
       alive.add(node.id)
       const selected = selectedNodeIds.includes(node.id)
-      const aiActive = aiFlashNodeIds.has(node.id) || aiActiveNodeIdSet.has(node.id)
+      const generating = String(node.data?.status ?? '') === 'generating'
+      const activeBadge = generating
+        ? 'AI 生成中'
+        : (aiActivity?.nodeBadges[node.id] ??
+          (aiActiveNodeIdSet.has(node.id) ? 'AI 操作中' : null))
+      const aiBadge = activeBadge ?? aiFlashNodeBadges[node.id] ?? null
+      const aiActive = aiBadge !== null || aiFlashNodeIds.has(node.id)
       const cached = cache.get(node.id)
       if (
         cached &&
         cached.node === node &&
         cached.selected === selected &&
-        cached.aiActive === aiActive
+        cached.aiActive === aiActive &&
+        cached.aiBadge === aiBadge
       ) {
         return cached.rf
       }
-      const rf = buildFlowNode(node, selected, aiActive)
-      cache.set(node.id, { node, selected, aiActive, rf })
+      const rf = buildFlowNode(node, selected, aiActive, aiBadge)
+      cache.set(node.id, { node, selected, aiActive, aiBadge, rf })
       return rf
     })
     for (const key of cache.keys()) {
       if (!alive.has(key)) cache.delete(key)
     }
     return result
-  }, [doc.nodes, selectedNodeIds, aiFlashNodeIds, aiActiveNodeIdSet])
+  }, [
+    doc.nodes,
+    selectedNodeIds,
+    aiFlashNodeIds,
+    aiFlashNodeBadges,
+    aiActiveNodeIdSet,
+    aiActivity,
+  ])
 
   const rfEdges = React.useMemo<Edge[]>(() => {
     const nodeById = new Map(doc.nodes.map((node) => [node.id, node]))
@@ -571,6 +594,17 @@ export function InfiniteCanvasWorkbench() {
   )
 
   const syncInFlightRef = React.useRef(false)
+  // 高频实时同步只拉当前画布版本,不再每 400ms 额外请求一次「当前画布 id」,
+  // 避免两倍请求量拖慢单次刷新;活动切换由工具结束事件与 4 秒常规对齐负责。
+  const refreshCurrentProject = React.useCallback(async () => {
+    if (syncInFlightRef.current) return
+    syncInFlightRef.current = true
+    try {
+      await controller.handleFocus()
+    } finally {
+      syncInFlightRef.current = false
+    }
+  }, [controller])
   const syncFromServer = React.useCallback(async () => {
     if (syncInFlightRef.current) return
     syncInFlightRef.current = true
@@ -607,13 +641,15 @@ export function InfiniteCanvasWorkbench() {
           aiActivityStartedAtRef.current = Date.now()
         }
         aiActivityRef.current = true
+        const currentNodes = store.getState().doc.nodes
         const targetNodeIds = canvasAiActivityTargetNodeIds(detail)
+        const nodeBadges = canvasAiActivityNodeBadges(detail)
         // 工具刚开始就点名了已有节点:先把镜头带过去并预高亮,不用等远端改动回来才看见 AI 动了谁。
         if (targetNodeIds.length > 0) {
           const el = containerRef.current
           if (el && el.clientWidth > 0 && el.clientHeight > 0) {
             const targetSet = new Set(targetNodeIds)
-            const targetNodes = store.getState().doc.nodes.filter((node) => targetSet.has(node.id))
+            const targetNodes = currentNodes.filter((node) => targetSet.has(node.id))
             const nextViewport = computeCanvasAiFollowViewport(
               store.getState().doc.viewport,
               targetNodes,
@@ -624,9 +660,10 @@ export function InfiniteCanvasWorkbench() {
           }
         }
         setAiActivity({
-          label: describeCanvasAiActivity(detail),
+          label: describeCanvasAiActivity(detail, currentNodes),
           startedAt: aiActivityStartedAtRef.current ?? Date.now(),
           targetNodeIds,
+          nodeBadges,
         })
         return
       }
@@ -664,12 +701,12 @@ export function InfiniteCanvasWorkbench() {
   // 占位节点、逐步新增的节点/连线、生成完成回填都会在半秒内出现在画布上。
   React.useEffect(() => {
     if (!aiPolling) return
-    void syncFromServer()
+    void refreshCurrentProject()
     const timer = window.setInterval(() => {
-      void syncFromServer()
+      void refreshCurrentProject()
     }, 400)
     return () => window.clearInterval(timer)
-  }, [aiPolling, syncFromServer])
+  }, [aiPolling, refreshCurrentProject])
 
   // 文档变化差异 → 高亮刚被 AI 改动的节点/连线 + 记录「AI 实时操作」日志
   React.useEffect(() => {
@@ -703,7 +740,21 @@ export function InfiniteCanvasWorkbench() {
       return
     }
     aiRecentAtRef.current = Date.now()
-    if (changes.changedNodeIds.length > 0) setAiFlashNodeIds(new Set(changes.changedNodeIds))
+    if (changes.changedNodeIds.length > 0) {
+      setAiFlashNodeIds(new Set(changes.changedNodeIds))
+      const flashBadges: Record<string, string> = {}
+      for (const [id, kind] of Object.entries(changes.nodeChangeKinds)) {
+        flashBadges[id] =
+          kind === 'added'
+            ? 'AI 刚新增'
+            : kind === 'completed'
+              ? 'AI 生成完成'
+              : kind === 'failed'
+                ? 'AI 生成失败'
+                : 'AI 刚修改'
+      }
+      setAiFlashNodeBadges(flashBadges)
+    }
     if (changes.changedEdgeIds.length > 0) setAiFlashEdgeIds(new Set(changes.changedEdgeIds))
     // AI 刚同步来的节点若在视口外(或当前缩放过小看不清),自动把镜头移过去,
     // 用户不用手动缩放拖拽也能第一时间看到 AI 正在做的节点。新增连线时跟随连线两端节点。
@@ -739,6 +790,7 @@ export function InfiniteCanvasWorkbench() {
       aiFlashTimerRef.current = window.setTimeout(() => {
         aiFlashTimerRef.current = null
         setAiFlashNodeIds(new Set<string>())
+        setAiFlashNodeBadges({})
         setAiFlashEdgeIds(new Set<string>())
       }, 2600)
     }
@@ -761,6 +813,7 @@ export function InfiniteCanvasWorkbench() {
         aiLogClearTimerRef.current = null
         setAiLog([])
         setAiFlashNodeIds(new Set<string>())
+        setAiFlashNodeBadges({})
         setAiFlashEdgeIds(new Set<string>())
       }, 30000)
     }
@@ -799,6 +852,21 @@ export function InfiniteCanvasWorkbench() {
     else toast.info('AI 面板组件已经全部在画布中')
   }, [store])
 
+  const aiCursorNode = React.useMemo(() => {
+    const targetIds = aiActivity?.targetNodeIds ?? []
+    if (targetIds.length > 0) {
+      const targetSet = new Set(targetIds)
+      const target = doc.nodes.find((node) => targetSet.has(node.id))
+      if (target) return target
+    }
+    return doc.nodes.find((node) => String(node.data?.status ?? '') === 'generating') ?? null
+  }, [aiActivity, doc.nodes])
+  const aiCursorPoint = aiCursorNode
+    ? {
+        left: aiCursorNode.x * doc.viewport.zoom + doc.viewport.x + 10,
+        top: aiCursorNode.y * doc.viewport.zoom + doc.viewport.y + 10,
+      }
+    : null
   const selectedNode =
     selectedNodeIds.length === 1
       ? (doc.nodes.find((node) => node.id === selectedNodeIds[0]) ?? null)
@@ -909,6 +977,15 @@ export function InfiniteCanvasWorkbench() {
               maskColor="rgba(127,127,127,0.12)"
             />
           </ReactFlow>
+
+          {aiCursorPoint && (
+            <MousePointer2
+              data-testid="canvas-ai-cursor"
+              aria-hidden="true"
+              className="pointer-events-none absolute z-20 h-4 w-4 fill-primary text-primary drop-shadow-sm transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
+              style={aiCursorPoint}
+            />
+          )}
 
           {(activeLabel || aiLog.length > 0 || generatingSummary) && (
             <div

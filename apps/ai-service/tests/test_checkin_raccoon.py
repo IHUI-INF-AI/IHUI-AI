@@ -22,10 +22,12 @@ from app.services.checkin_raccoon import (
     PATH_BALANCE,
     PATH_GRANT_DESKTOP,
     PATH_GRANT_MOBILE,
+    PATH_SETTING_INFO,
     PATH_TASKS,
     _classify,
     _validate_token,
     parse_balance,
+    parse_daily_point_claim,
     parse_grant,
     parse_tasks,
     raccoon_checkin_account,
@@ -88,12 +90,29 @@ def _tasks(states: dict[str, str]) -> dict[str, Any]:
     }
 
 
+def _setting(status: str, *, enabled: bool = True, points: int = 300) -> dict[str, Any]:
+    """2026-12-09 改版后的 setting_info.daily_point_claim 形状。"""
+    return {
+        "code": 0,
+        "message": "success",
+        "data": {
+            "daily_point_claim": {
+                "enabled": enabled,
+                "status": status,
+                "points": points,
+                "business_date_timestamp": 1797696000000,
+            }
+        },
+    }
+
+
 def _handler(
     *,
     balance: dict[str, Any] | None = None,
     desktop: dict[str, Any] | None = None,
     mobile: dict[str, Any] | None = None,
     tasks: dict[str, Any] | None = None,
+    setting: dict[str, Any] | None = None,
     seen: list[tuple[str, str, str]] | None = None,
 ):
     """按路径分发;`seen` 收集 (method, path, X-Client-Platform) 供断言。"""
@@ -107,6 +126,8 @@ def _handler(
             return httpx.Response(200, json=balance if balance is not None else _balance())
         if path == PATH_TASKS:
             return httpx.Response(200, json=tasks if tasks is not None else _tasks({}))
+        if path == PATH_SETTING_INFO and setting is not None:
+            return httpx.Response(200, json=setting)
         if path == PATH_GRANT_DESKTOP:
             assert request.method == "POST"
             return httpx.Response(200, json=desktop if desktop is not None else _grant(True))
@@ -175,6 +196,26 @@ class TestParseTasks:
         assert NEW_USER_TASKS == ("register_pack", "desktop_login", "mobile_login")
 
 
+class TestParseDailyPointClaim:
+    def test_claimable(self) -> None:
+        p = parse_daily_point_claim(_setting("claimable"))
+        assert p["available"] is True
+        assert p["enabled"] is True and p["status"] == "claimable" and p["points"] == 300
+
+    def test_claimed(self) -> None:
+        p = parse_daily_point_claim(_setting("claimed"))
+        assert p["available"] is True and p["status"] == "claimed"
+
+    def test_unknown_status_not_guessed(self) -> None:
+        p = parse_daily_point_claim(_setting("whatever"))
+        assert p["available"] is True and p["status"] is None
+
+    def test_missing_field_falls_back(self) -> None:
+        for body in ({"code": 0, "data": {}}, None, "oops"):
+            p = parse_daily_point_claim(body)  # type: ignore[arg-type]
+            assert p["available"] is False and p["status"] is None
+
+
 class TestClassify:
     def test_session_dead(self) -> None:
         for status in (401, 403):
@@ -229,8 +270,14 @@ class TestCheckinFlow:
         assert result["credits_delta"] == 300
         assert result["credits"] == 6600  # 基线 6300 + 300
         assert result["code"] == 0
-        # 顺序:读基线 → 领取 → 回读余额校准(popup 只报一笔,同批可能多笔)→ 任务态
-        assert [s[1] for s in seen] == [PATH_BALANCE, PATH_GRANT_DESKTOP, PATH_BALANCE, PATH_TASKS]
+        # 顺序:读基线 → 读每日领取态(setting_info) → 领取 → 回读余额校准 → 任务态
+        assert [s[1] for s in seen] == [
+            PATH_BALANCE,
+            PATH_SETTING_INFO,
+            PATH_GRANT_DESKTOP,
+            PATH_BALANCE,
+            PATH_TASKS,
+        ]
         assert ("POST", PATH_GRANT_DESKTOP, "desktop-windows") in seen
 
     @pytest.mark.asyncio
@@ -243,6 +290,59 @@ class TestCheckinFlow:
         assert result["action"] == "skip_already"
         assert result["credits_delta"] == 0
         assert result["credits"] == 6300
+
+    @pytest.mark.asyncio
+    async def test_setting_claimable_is_claim_required_not_already(self) -> None:
+        """2026-12-09 改版:setting_info 说可领时不得再误报「今日已领」。"""
+        seen: list[tuple[str, str, str]] = []
+        result = await raccoon_checkin_account(
+            "rc-1",
+            TOKEN,
+            {"uid": "pu-1"},
+            client=make_client(
+                _handler(balance=_balance(98, 0), setting=_setting("claimable"), seen=seen)
+            ),
+        )
+        assert result["ok"] is True
+        assert result["status"] == "claimable"
+        assert result["action"] == "claim_required"
+        assert result["credits_delta"] == 0
+        assert result["credits"] == 98
+        assert result["dailyClaim"]["status"] == "claimable"
+        assert "领取积分" in result["message"]
+        assert all(s[1] != PATH_GRANT_DESKTOP for s in seen), "可领态不该再去撞已废弃的旧 grant 口"
+
+    @pytest.mark.asyncio
+    async def test_setting_claimed_message_is_explicit(self) -> None:
+        result = await raccoon_checkin_account(
+            "rc-1",
+            TOKEN,
+            {"uid": "pu-1"},
+            client=make_client(
+                _handler(
+                    balance=_balance(1303, 300),
+                    setting=_setting("claimed"),
+                    desktop=_grant(False),
+                )
+            ),
+        )
+        assert result["ok"] is True and result["status"] == "already"
+        assert result["dailyClaim"]["status"] == "claimed"
+        assert "setting_info 确认今日每日积分已领取" in result["message"]
+
+    @pytest.mark.asyncio
+    async def test_setting_401_is_session_dead(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if path == PATH_BALANCE:
+                return httpx.Response(200, json=_balance())
+            if path == PATH_SETTING_INFO:
+                return httpx.Response(401, json={"code": 401, "message": "AUTH_EXPIRED"})
+            return httpx.Response(404, json={"code": 404})
+
+        result = await raccoon_checkin_account("rc-1", TOKEN, {"uid": "pu-1"}, client=make_client(handler))
+        assert result["ok"] is False
+        assert result["classified_error"]["type"] == "SessionDead"
 
     @pytest.mark.asyncio
     async def test_claim_new_user_mobile_grant(self) -> None:
@@ -346,6 +446,29 @@ class TestProbe:
             "rc-1", TOKEN, {"uid": "pu-1"}, client=make_client(_handler(balance=_balance(6000, 0)))
         )
         assert (ok, checked, credits) == (True, False, 6000)
+
+    @pytest.mark.asyncio
+    async def test_setting_claimable_is_not_checked(self) -> None:
+        ok, checked, credits, msg = await raccoon_probe_status(
+            "rc-1",
+            TOKEN,
+            {"uid": "pu-1"},
+            client=make_client(_handler(balance=_balance(98, 0), setting=_setting("claimable"))),
+        )
+        assert (ok, checked, credits) == (True, False, 98)
+        assert "claimable" in msg
+
+    @pytest.mark.asyncio
+    async def test_setting_claimed_is_checked_even_daily_zero(self) -> None:
+        """已领但当日积分已花完(daily_points=0)时,仍须判已领,不按旧 balance 误判。"""
+        ok, checked, credits, msg = await raccoon_probe_status(
+            "rc-1",
+            TOKEN,
+            {"uid": "pu-1"},
+            client=make_client(_handler(balance=_balance(1303, 0), setting=_setting("claimed"))),
+        )
+        assert (ok, checked, credits) == (True, True, 1303)
+        assert "claimed" in msg
 
     @pytest.mark.asyncio
     async def test_daily_missing_is_undetermined(self) -> None:

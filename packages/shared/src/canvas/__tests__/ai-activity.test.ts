@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CANVAS_SCHEMA_VERSION,
+  canvasAiActivityNodeBadges,
   canvasAiActivityTargetNodeIds,
   computeCanvasAiFollowViewport,
   describeCanvasAiActivity,
@@ -59,6 +60,7 @@ describe('summarizeCanvasAiChanges(AI 实时操作差异摘要)', () => {
     const changes = summarizeCanvasAiChanges(previous, next)
     expect(changes.changedNodeIds).toEqual(['n1', 'n2'])
     expect(changes.changedEdgeIds).toEqual(['e1'])
+    expect(changes.nodeChangeKinds).toEqual({ n1: 'added', n2: 'added' })
     expect(changes.summaries).toEqual([
       '新增文本「提示词」',
       '「橘猫」开始生成图片',
@@ -85,7 +87,35 @@ describe('summarizeCanvasAiChanges(AI 实时操作差异摘要)', () => {
     })
     const changes = summarizeCanvasAiChanges(previous, next)
     expect(changes.changedNodeIds).toEqual(['img'])
+    expect(changes.nodeChangeKinds).toEqual({ img: 'completed' })
     expect(changes.summaries).toEqual(['「赛博朋克 Logo」图片生成完成'])
+  })
+
+  it('节点生成失败与普通修改分别给出对应的变化类型', () => {
+    const base = {
+      id: 'img',
+      type: 'image',
+      title: '海边橘猫',
+      x: 0,
+      y: 0,
+      width: 280,
+      height: 260,
+      z: 1,
+    }
+    const generating = makeDoc({
+      nodes: [{ ...base, data: { status: 'generating', prompt: 'cat' } }],
+    })
+    const failed = makeDoc({
+      nodes: [{ ...base, data: { status: 'failed', prompt: 'cat', error: '超时' } }],
+    })
+    expect(summarizeCanvasAiChanges(generating, failed).nodeChangeKinds).toEqual({
+      img: 'failed',
+    })
+    const before = makeDoc({ nodes: [{ ...base, data: { text: '旧内容' } }] })
+    const after = makeDoc({ nodes: [{ ...base, data: { text: '新内容' } }] })
+    expect(summarizeCanvasAiChanges(before, after).nodeChangeKinds).toEqual({
+      img: 'updated',
+    })
   })
 
   it('切换到另一张画布时只报一句切换说明,不逐节点高亮', () => {
@@ -268,6 +298,96 @@ describe('describeCanvasAiActivity(AI 正在做什么)', () => {
       }),
     ).toBe('AI 正在新增 2 个节点、连接 1 条连线（共 3 项）…')
   })
+
+  it('结合当前画布节点时把泛化动作补全成具体节点标题与连线方向', () => {
+    const nodes: CanvasNode[] = [
+      {
+        id: 'a',
+        type: 'text',
+        title: '提示词',
+        x: 0,
+        y: 0,
+        width: 240,
+        height: 140,
+        z: 1,
+        data: {},
+      },
+      {
+        id: 'b',
+        type: 'image',
+        title: '结果图',
+        x: 320,
+        y: 0,
+        width: 280,
+        height: 260,
+        z: 2,
+        data: { status: 'generating' },
+      },
+    ]
+    expect(
+      describeCanvasAiActivity(
+        { args: { action: 'apply', operations: [{ op: 'update_node', nodeId: 'a' }] } },
+        nodes,
+      ),
+    ).toBe('AI 正在修改节点「提示词」…')
+    expect(
+      describeCanvasAiActivity(
+        { args: { action: 'apply', operations: [{ op: 'connect', sourceId: 'a', targetId: 'b' }] } },
+        nodes,
+      ),
+    ).toBe('AI 正在连接「提示词」→「结果图」…')
+    expect(
+      describeCanvasAiActivity(
+        { args: { action: 'apply', operations: [{ op: 'delete_node', nodeIds: ['a', 'b'] }] } },
+        nodes,
+      ),
+    ).toBe('AI 正在删除 2 个节点…')
+    expect(
+      describeCanvasAiActivity(
+        { args: { action: 'generate_media', mediaType: 'image', nodeId: 'b' } },
+        nodes,
+      ),
+    ).toBe('AI 正在生成图片「结果图」…')
+  })
+})
+
+describe('canvasAiActivityNodeBadges(节点级实时动作徽标)', () => {
+  it('按操作类型给出修改/删除/连线/调整与生成中徽标', () => {
+    expect(
+      canvasAiActivityNodeBadges({
+        args: {
+          action: 'apply',
+          operations: [
+            { op: 'update_node', nodeId: 'n1' },
+            { op: 'delete_node', nodeIds: ['n2'] },
+            { op: 'connect', sourceId: 'n3', targetId: 'n4' },
+            { op: 'auto_layout', nodeIds: ['n5', 'n6'] },
+          ],
+        },
+      }),
+    ).toEqual({
+      n1: 'AI 修改中',
+      n2: 'AI 删除中',
+      n3: 'AI 连线中',
+      n4: 'AI 连线中',
+      n5: 'AI 调整中',
+      n6: 'AI 调整中',
+    })
+    expect(
+      canvasAiActivityNodeBadges({
+        args: { action: 'generate_media', mediaType: 'video', nodeId: 'v1' },
+      }),
+    ).toEqual({ v1: 'AI 生成中' })
+  })
+
+  it('思考阶段与无目标的动作不产生节点徽标', () => {
+    expect(canvasAiActivityNodeBadges({ phase: 'thinking' })).toEqual({})
+    expect(
+      canvasAiActivityNodeBadges({
+        args: { action: 'apply', operations: [{ op: 'add_node', type: 'text', title: '新文本' }] },
+      }),
+    ).toEqual({})
+  })
 })
 
 describe('canvasAiActivityTargetNodeIds(工具开始时预高亮目标)', () => {
@@ -284,6 +404,14 @@ describe('canvasAiActivityTargetNodeIds(工具开始时预高亮目标)', () => 
         },
       }),
     ).toEqual(['n1', 'n2', 'n3', 'n4'])
+  })
+
+  it('generate_media 写入已有节点时也把该节点作为预高亮目标', () => {
+    expect(
+      canvasAiActivityTargetNodeIds({
+        args: { action: 'generate_media', mediaType: 'image', nodeId: 'n9' },
+      }),
+    ).toEqual(['n9'])
   })
 
   it('非 apply 动作、空入参与非法条目返回空数组', () => {
