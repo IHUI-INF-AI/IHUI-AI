@@ -42,6 +42,10 @@ try {
 } catch { $EnsureMutex = $null }
 if ($EnsureMutex -and -not $EnsureHeld) { exit 0 }
 
+# 任务每分钟写一行；启动时超 20MB 轮转，保留一份旧档，避免自愈日志无界增长。
+. (Join-Path $PSScriptRoot '_log-rotation.ps1')
+[void](Rotate-LogFileIfLarge -Path $Log -MaxBytes 20MB -Keep 1)
+
 function Write-Log([string]$Message) {
   Add-Content -LiteralPath $Log -Value ("{0:o} {1}" -f (Get-Date), $Message) -Encoding UTF8
 }

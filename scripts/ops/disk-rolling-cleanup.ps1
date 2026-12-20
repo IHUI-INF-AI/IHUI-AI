@@ -21,6 +21,7 @@ param(
     [switch]$DryRun,
     [int]$KeepNext = 3,
     [int]$TempDays = 7,
+    [int]$RuntimeLogRetentionDays = 30,
     [int]$LogDays = 2,
     [int]$LogHours = 6
 )
@@ -119,6 +120,24 @@ if (Test-Path $sdkLog) {
         $totalFreed += $sz
     }
     Write-Log ("豆包 SDK 日志：清理超过 {0} 小时的文件" -f $LogHours)
+}
+
+# 5. 项目运行日志：只清超过保留期未更新的 *.log / *.log.*，活跃日志 (mtime 新) 不动
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$runtimeLogRoot = Join-Path $repoRoot 'logs'
+if (Test-Path -LiteralPath $runtimeLogRoot) {
+    $cut = $now.AddDays(-$RuntimeLogRetentionDays)
+    $oldLogs = @(Get-ChildItem -LiteralPath $runtimeLogRoot -File -Force |
+        Where-Object { ($_.Name -like '*.log' -or $_.Name -like '*.log.*') -and $_.LastWriteTime -lt $cut })
+    $freedBytes = 0
+    foreach ($f in $oldLogs) {
+        $freedBytes += $f.Length
+        if (-not $DryRun) {
+            Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
+        }
+    }
+    $totalFreed += $freedBytes
+    Write-Log ("项目运行日志：清理超过 {0} 天的旧日志 {1} 个（{2:N2} MB）" -f $RuntimeLogRetentionDays, $oldLogs.Count, ($freedBytes / 1MB))
 }
 
 $tail = if ($DryRun) { "预演完成，预计可释放 {0:N2} GB" } else { "清理完成，共释放 {0:N2} GB" }

@@ -374,4 +374,64 @@ describe('archiveDailyData · chat_messages / conversation_message_archives 365 
     expect(rowsOf('chat_messages')).toHaveLength(3)
   })
 })
+
+describe('archiveDailyData · 资讯/快照表保留期清理', () => {
+  it('ai_feed_snapshot:超过 90 天被删,未超保留', async () => {
+    store['ai_feed_snapshot'] = [
+      { id: 'snap-old', created_at: daysAgo(91) },
+      { id: 'snap-fresh', created_at: daysAgo(89) },
+    ]
+
+    const r = await archiveDailyData()
+
+    expect(r.feedSnapshotsPurged).toBe(1)
+    expect(has('ai_feed_snapshot', 'snap-old')).toBe(false)
+    expect(has('ai_feed_snapshot', 'snap-fresh')).toBe(true)
+  })
+
+  it('ai_feed_hot_item:超过 30 天未再出现被删', async () => {
+    store['ai_feed_hot_item'] = [
+      { id: 'hot-old', last_seen_at: daysAgo(31) },
+      { id: 'hot-fresh', last_seen_at: daysAgo(29) },
+    ]
+
+    const r = await archiveDailyData()
+
+    expect(r.feedHotItemsPurged).toBe(1)
+    expect(has('ai_feed_hot_item', 'hot-old')).toBe(false)
+    expect(has('ai_feed_hot_item', 'hot-fresh')).toBe(true)
+  })
+
+  it('news_crawler_articles / news_articles / ai_world_items 按各自保留期清理', async () => {
+    store['news_crawler_articles'] = [
+      { id: 'crawl-old', created_at: daysAgo(91) },
+      { id: 'crawl-fresh', created_at: daysAgo(89) },
+    ]
+    store['news_articles'] = [
+      { id: 'article-old', created_at: daysAgo(366) },
+      { id: 'article-fresh', created_at: daysAgo(364) },
+    ]
+    store['ai_world_items'] = [
+      { id: 'ai-news-old', created_at: daysAgo(181), kind: 'news' },
+      { id: 'ai-paper-old', created_at: daysAgo(181), kind: 'paper' },
+      { id: 'ai-tool-old', created_at: daysAgo(500), kind: 'tool' },
+      { id: 'ai-news-fresh', created_at: daysAgo(179), kind: 'news' },
+    ]
+
+    const r = await archiveDailyData()
+
+    expect(r.crawlerArticlesPurged).toBe(1)
+    expect(r.newsArticlesPurged).toBe(1)
+    expect(r.aiWorldNewsPurged).toBe(2)
+    expect(has('news_crawler_articles', 'crawl-old')).toBe(false)
+    expect(has('news_crawler_articles', 'crawl-fresh')).toBe(true)
+    expect(has('news_articles', 'article-old')).toBe(false)
+    expect(has('news_articles', 'article-fresh')).toBe(true)
+    expect(has('ai_world_items', 'ai-news-old')).toBe(false)
+    expect(has('ai_world_items', 'ai-paper-old')).toBe(false)
+    expect(has('ai_world_items', 'ai-tool-old')).toBe(true)
+    expect(has('ai_world_items', 'ai-news-fresh')).toBe(true)
+    expect(r.errors).toEqual([])
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

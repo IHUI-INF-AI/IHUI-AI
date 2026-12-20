@@ -88,6 +88,11 @@ if ($owners.Count -gt 0) {
 
 $out = Join-Path $LogDir 'ai-prod.out.log'
 $err = Join-Path $LogDir 'ai-prod.err.log'
+# 启动时轮转：uvicorn 进程退出后旧句柄释放，超 50MB 挪成 .1 保留上一轮，
+# 避免 ai-prod.out/err 常年只追加不封顶。
+. (Join-Path $PSScriptRoot '_log-rotation.ps1')
+[void](Rotate-LogFileIfLarge -Path $out -MaxBytes 50MB -Keep 1)
+[void](Rotate-LogFileIfLarge -Path $err -MaxBytes 50MB -Keep 1)
 # 2026-12-16: 固定名被上一次 uvicorn 的 stdout 句柄占着时，cmd 的 `1>>` 打开句柄就失败，
 # 整条命令不执行、服务起不来，而 pid 已经消失 —— 表现成「重启后一直 DOWN，日志什么都没有」。
 # 与 run-web-prod-auth.ps1 同法兜底：占用就退到带时间戳的名字。

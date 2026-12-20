@@ -9,13 +9,10 @@ $env:IHUI_API_PORT = '8805'
 $logDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'logs'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir 'api-8805.out.log'
-# 启动时轮转（2026-12-15 立）：*>> 只追加不轮转，2026-12-15 实测 3 小时涨到 228MB
-# （webhook 503 重投 + 高频轮询，每请求 3 行 info）。单文件超 100MB 就挪成 .1 保留上一轮。
-if ((Test-Path -LiteralPath $log) -and ((Get-Item -LiteralPath $log).Length -gt 100MB)) {
-  $bak = "$log.1"
-  Remove-Item -LiteralPath $bak -Force -ErrorAction SilentlyContinue
-  Move-Item -LiteralPath $log -Destination $bak -Force -ErrorAction SilentlyContinue
-}
+# 启动时轮转（2026-12-15 立，2026-12-20 统一走 _log-rotation.ps1）：*>> 只追加不轮转。
+# 单文件超 50MB 就挪成 .1 保留上一轮，避免重启间隔内继续堆到几百 MB。
+. (Join-Path $PSScriptRoot '_log-rotation.ps1')
+[void](Rotate-LogFileIfLarge -Path $log -MaxBytes 50MB -Keep 1)
 & (Join-Path $PSScriptRoot 'run-api-prod.ps1') *>> $log
 exit $LASTEXITCODE
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

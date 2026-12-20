@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyInstance } from 'fastify'
 import type { Worker } from 'bullmq'
 import type { Redis } from 'ioredis'
@@ -58,6 +57,7 @@ import {
 } from '../services/ai-feed-service.js'
 import { checkBudgetAlerts } from '../services/budget-alert-service.js'
 import { syncAihotNews } from '../jobs/aihot-news.js'
+import { runNewsEngineIngest } from '../services/news-engine.js'
 import {
   externalDeliveryMissed,
   parseRemindChannels,
@@ -305,7 +305,7 @@ export function jobErrorsStatus(result: { errors: readonly unknown[] }): 'succes
  * 截断只作用于单行字段,避免上游原文整块进日志。
  */
 function jobErrorSummary(err: unknown): string {
-  const text = errorMessage(err)
+  const text = err instanceof Error ? err.message : String(err)
   return (text || 'unknown error').slice(0, 300)
 }
 
@@ -484,6 +484,11 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
                 auditLogs: result.auditLogsArchived,
                 messages: result.messagesArchived,
                 notifications: result.notificationsArchived,
+                feedSnapshots: result.feedSnapshotsPurged,
+                feedHotItems: result.feedHotItemsPurged,
+                crawlerArticles: result.crawlerArticlesPurged,
+                newsArticles: result.newsArticlesPurged,
+                aiWorldNews: result.aiWorldNewsPurged,
                 errors: result.errors.length,
               },
               'daily data archive done',
@@ -959,6 +964,45 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
               return result
             } finally {
               await locker.release(aihotLock.name, aihotLock.token).catch(() => false)
+            }
+          }
+          case 'news-engine-ingest': {
+            // 自有信源雷达：公开信源直连采集、去重入库，页面按独立来源实时聚簇与算热度。
+            const locker = new DistributedLock(server.redis)
+            const engineLock = await locker.tryLock(
+              'news-engine-ingest:mutex',
+              'scheduler-worker',
+              { ttlMs: 10 * 60 * 1000 },
+            )
+            if (!engineLock) {
+              server.log.info(
+                { jobId: job.id, jobName: name },
+                'news-engine-ingest skipped: another ingest running',
+              )
+              return { skipped: true, reason: 'another-ingest-running' }
+            }
+            try {
+              const result = await runNewsEngineIngest()
+              await server.redis
+                .set('news-engine-ingest:last-success', String(Date.now()), 'PX', 7 * 24 * 3600 * 1000)
+                .catch(() => undefined)
+              server.log.info(
+                {
+                  sources: result.sources,
+                  fetched: result.fetched,
+                  inserted: result.inserted,
+                  failed: result.failed,
+                },
+                'news engine ingested',
+              )
+              try {
+                server.recordJobExecution(name, result.failed > 0 ? 'failed' : 'success')
+              } catch {
+                /* 指标采集失败不影响业务 */
+              }
+              return result
+            } finally {
+              await locker.release(engineLock.name, engineLock.token).catch(() => false)
             }
           }
           case 'budget-alert-check': {

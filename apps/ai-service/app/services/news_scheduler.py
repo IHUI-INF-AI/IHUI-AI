@@ -109,6 +109,7 @@ class NewsScheduler:
         self._last_run_date: str | None = None
         self._last_success_date: str | None = None
         self._last_attempt_at: datetime | None = None
+        self._last_brief_date: str | None = None
         self._history: list[HistoryEntry] = []
         self._running: bool = False
         # 持有 create_task 引用,防止 CPython GC 回收未完成的 task
@@ -154,6 +155,7 @@ class NewsScheduler:
         while True:
             try:
                 now = datetime.now(_CN_TZ)
+                triggered_refresh = False
                 if should_trigger_daily(
                     now,
                     last_success_date=self._last_success_date,
@@ -162,6 +164,14 @@ class NewsScheduler:
                     self._last_attempt_at = now
                     self._last_run_date = now.strftime("%Y-%m-%d")
                     self._spawn_task(self._run_daily_refresh())
+                    triggered_refresh = True
+                # 每日秘书简报独立于资讯刷新成功与否：刷新结束(成功/失败)后即可推，
+                # 当天只触发一次；新任务启动的那个轮询先跳过，避免和刷新抢跑。
+                if not triggered_refresh and now.hour >= 8 and not self._running:
+                    label = now.strftime("%Y-%m-%d")
+                    if self._last_brief_date != label:
+                        self._last_brief_date = label
+                        self._spawn_task(self._run_daily_brief(label))
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -212,13 +222,6 @@ class NewsScheduler:
                 logger.warning("[news_scheduler] 存量补图失败(不影响本次发布): %s", e)
 
             entry.status = "success"
-            # 每日资讯摘要推给绑定了总管的用户（微信私人秘书「每日资讯」入口，2026-12-20 立）。
-            # 推送失败只回报，不回滚今天的刷新结果。
-            try:
-                digest_result = await push_daily_news_digest(today)
-            except Exception as e:  # noqa: BLE001 -- 摘要推送是可选腿
-                digest_result = {"ok": False, "error": f"{type(e).__name__}: {e}"}
-                logger.warning("[news_scheduler] 每日资讯摘要推送失败(不影响刷新): %s", e)
             entry.extra = {
                 "generated": gen_result.get("generated", 0),
                 "inserted": gen_result.get("inserted", 0),
@@ -227,7 +230,7 @@ class NewsScheduler:
                 "source": gen_result.get("source", "aihot"),
                 "dailyQuotaReached": bool(gen_result.get("dailyQuotaReached", False)),
                 "backfilled": backfill.get("backfilled", 0),
-                "digest": digest_result,
+                "digest": "handled_by_secretary_brief_scheduler",
             }
             self._last_success_date = today
             self._last_run_date = today
@@ -239,6 +242,17 @@ class NewsScheduler:
             elapsed = int((datetime.now(UTC) - started_at).total_seconds() * 1000)
             entry.duration_ms = elapsed
             self._running = False
+
+    async def _run_daily_brief(self, label: str) -> None:
+        """推送每日总管秘书简报；失败只记日志，下一轮轮询/重启由去重键决定是否重试。"""
+        try:
+            from .secretary_brief import push_daily_secretary_brief  # noqa: PLC0415
+
+            result = await push_daily_secretary_brief(label)
+            logger.info("[news_scheduler] 每日秘书简报结果: %s", result)
+        except Exception as e:  # noqa: BLE001 -- 简报是可选腿，不能拖垮资讯刷新
+            self._last_brief_date = None
+            logger.warning("[news_scheduler] 每日秘书简报推送失败: %s: %s", type(e).__name__, e)
 
     async def _publish_recent(self, hours: int = 24) -> dict[str, Any]:
         """把最近 N 小时内 status=0 (draft) 的 article 批量发布。"""

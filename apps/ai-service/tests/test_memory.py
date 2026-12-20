@@ -8,6 +8,8 @@
 测试环境无 Redis,强制使用内存模式。
 """
 
+import json
+
 import pytest
 
 from app.services.memory import MemoryStore
@@ -155,4 +157,78 @@ async def test_get_redis_returns_none_in_memory_mode(store):
     """内存模式下 _get_redis 返回 None。"""
     assert await store._get_redis() is None
     assert store._use_redis is False
+
+
+async def test_in_memory_store_trims_oldest_messages(store):
+    """内存模式超过上限时裁掉最旧消息,只保留最近 N 条。"""
+    store.max_messages = 3
+    for i in range(5):
+        await store.add("s1", "user", f"m{i}")
+    msgs = await store.get("s1", limit=10)
+    assert [m["content"] for m in msgs] == ["m2", "m3", "m4"]
+
+
+class _FakePipeline:
+    def __init__(self, redis):
+        self.redis = redis
+        self.ops = []
+
+    def rpush(self, key, value):
+        self.ops.append(("rpush", key, value))
+
+    def ltrim(self, key, start, end):
+        self.ops.append(("ltrim", key, start, end))
+
+    def expire(self, key, seconds):
+        self.ops.append(("expire", key, seconds))
+
+    async def execute(self):
+        for op in self.ops:
+            await getattr(self.redis, op[0])(*op[1:])
+        return []
+
+
+class _FakeRedis:
+    def __init__(self):
+        self.lists = {}
+        self.ttl = {}
+
+    def pipeline(self):
+        return _FakePipeline(self)
+
+    async def rpush(self, key, value):
+        self.lists.setdefault(key, []).append(value)
+
+    async def ltrim(self, key, start, end):
+        items = self.lists.get(key, [])
+        if start < 0:
+            start = max(0, len(items) + start)
+        self.lists[key] = items[start:] if end == -1 else items[start : end + 1]
+
+    async def expire(self, key, seconds):
+        self.ttl[key] = seconds
+
+    async def lrange(self, key, start, end):
+        items = self.lists.get(key, [])
+        if end == -1:
+            return items[start:]
+        return items[start : end + 1]
+
+
+async def test_redis_add_trims_and_sets_ttl():
+    """Redis 模式用流水线裁剪旧消息并给会话续期。"""
+    m = MemoryStore()
+    fake = _FakeRedis()
+    m._redis = fake
+    m._use_redis = True
+    m.max_messages = 2
+    m.ttl_seconds = 3600
+
+    await m.add("s1", "user", "a")
+    await m.add("s1", "user", "b")
+    await m.add("s1", "user", "c")
+
+    raw = await fake.lrange("memory:s1", 0, -1)
+    assert [json.loads(x)["content"] for x in raw] == ["b", "c"]
+    assert fake.ttl["memory:s1"] == 3600
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

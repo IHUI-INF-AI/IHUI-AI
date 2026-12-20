@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     # 时是严重隐患。改为空字符串,使用处(数据库/Redis 连接)在空值时明确报错而非连本地。
     database_url: str = ""
     redis_url: str = ""
+    # 短期会话记忆上限(Redis list 裁剪条数与过期秒数):防止 memory:{user}:{session} 无限增长。
+    # 默认保留最近 500 条、30 天无新消息自动过期;可由环境变量覆盖。
+    memory_session_max_messages: int = 500
+    memory_session_ttl_seconds: int = 30 * 24 * 3600
 
     # 定时任务调度(schedule_task 工具,遵循统一工程规范)
     # schedule_enabled=False 时 ai-service 启动不挂载 BackgroundScheduler
