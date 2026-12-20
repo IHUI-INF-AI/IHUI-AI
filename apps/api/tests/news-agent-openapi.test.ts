@@ -29,7 +29,7 @@ describe('news-agent-openapi', () => {
     expect(spec.info.version).toBe('3.4.0')
   })
 
-  it('覆盖统一入口、13 条专用短地址、镜像同步、OpenAPI、公开 MCP 与订阅源共 19 条路径', () => {
+  it('覆盖统一入口、13 条专用短地址、镜像同步、OpenAPI、多流订阅矩阵、公开 MCP 与旧订阅源共 22 条路径', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/api/news/agent',
       '/api/news/agent/guide',
@@ -48,6 +48,9 @@ describe('news-agent-openapi', () => {
       '/api/news/agent/snapshot',
       '/api/news/agent/ledger',
       '/api/news/agent/openapi',
+      '/api/news/feeds',
+      '/api/news/feeds/{file}',
+      '/api/news/feeds/topic/{file}',
       '/api/news/feed.xml',
       '/api/news/mcp',
     ])
@@ -83,6 +86,19 @@ describe('news-agent-openapi', () => {
     )
     expect(paramsOf('/api/news/agent/ledger')).toEqual(
       expect.arrayContaining(['limit', 'cursor', 'fields', 'scope']),
+    )
+    expect(paramsOf('/api/news/feeds')).toEqual(['format'])
+    expect(paramsOf('/api/news/feeds/{file}')).toEqual(expect.arrayContaining(['file', 'limit']))
+    expect(paramsOf('/api/news/feeds/topic/{file}')).toEqual(
+      expect.arrayContaining(['file', 'limit']),
+    )
+    for (const path of ['/api/news/feeds/{file}', '/api/news/feeds/topic/{file}']) {
+      expect(Object.keys(spec.paths[path]?.get?.responses ?? {})).toEqual(
+        expect.arrayContaining(['200', '304', '400', '404']),
+      )
+    }
+    expect(Object.keys(spec.paths['/api/news/feeds']?.get?.responses ?? {})).toEqual(
+      expect.arrayContaining(['200', '304', '400']),
     )
     expect(spec.paths['/api/news/mcp']?.get?.responses).toBeDefined()
     expect(spec.paths['/api/news/mcp']?.post?.operationId).toBe('postNewsMcp')

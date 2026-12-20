@@ -18,6 +18,7 @@ import { PageShell } from '../../components/PageShell'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { HealthBodyPanel } from './HealthBodyPanel'
 import { HealthChatPanel, type HealthChatMessage } from './HealthChatPanel'
+import type { DeviceHealthNative } from './health-device-sync'
 import { HealthTrackPanel } from './HealthTrackPanel'
 import { createStyles } from './health-styles'
 
@@ -28,6 +29,8 @@ export interface HealthScreenProps {
   onBack?: () => void
   onToast?: OnToast
   onConfirm?: (title: string, message: string, confirmText: string) => Promise<boolean>
+  /** 宿主注入的设备健康数据桥；不传或无原生模块时手动录入仍可用。 */
+  deviceHealthNative?: DeviceHealthNative | null
 }
 
 type HealthTab = 'track' | 'body' | 'chat'
@@ -39,6 +42,7 @@ export function HealthScreen({
   onBack,
   onToast,
   onConfirm,
+  deviceHealthNative,
 }: HealthScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -155,6 +159,7 @@ export function HealthScreen({
               styles={styles}
               locale={locale}
               overview={overview}
+              deviceHealthNative={deviceHealthNative}
               onReload={load}
               onToast={onToast}
               onConfirm={onConfirm}
