@@ -12,7 +12,7 @@ import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc
 import { cn } from '../lib/utils'
 
 // 2026-09-16:与 dialog.tsx 同款安全降级(见 dialog.tsx 注释),游离 DrawerTrigger 降级为纯 children。
-import { InDialogContext } from './dialog'
+import { InDialogContext, SafeDialogTrigger } from './dialog'
 
 const Drawer = ({
   children,
@@ -22,14 +22,7 @@ const Drawer = ({
     <DialogPrimitive.Root {...props}>{children}</DialogPrimitive.Root>
   </InDialogContext.Provider>
 )
-const DrawerTrigger = ({
-  children,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Trigger>) => {
-  const inDialog = React.useContext(InDialogContext)
-  if (!inDialog) return <>{children}</>
-  return <DialogPrimitive.Trigger {...props}>{children}</DialogPrimitive.Trigger>
-}
+const DrawerTrigger = SafeDialogTrigger
 const DrawerClose = DialogPrimitive.Close
 
 const drawerSideVariants = cva(

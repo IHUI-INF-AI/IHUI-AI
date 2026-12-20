@@ -31,7 +31,7 @@ const Dialog = ({
   </InDialogContext.Provider>
 )
 
-const DialogTrigger = ({
+const SafeDialogTrigger = ({
   children,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Trigger>) => {
@@ -39,6 +39,8 @@ const DialogTrigger = ({
   if (!inDialog) return <>{children}</>
   return <DialogPrimitive.Trigger {...props}>{children}</DialogPrimitive.Trigger>
 }
+const DialogTrigger = SafeDialogTrigger
+export { SafeDialogTrigger }
 const DialogClose = DialogPrimitive.Close
 
 const DialogContent = React.forwardRef<

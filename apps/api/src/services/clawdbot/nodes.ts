@@ -82,7 +82,7 @@ export class NodeExecutor extends EventEmitter {
         // 2026-07-21 安全审计加固:传递完整 context(含 inputs/outputs/...)，
         // 让 condition 能用 `outputs.x > 5` / `inputs.y === 1` 形式引用字段
         const matched = node.branches?.find((b) =>
-          this.evaluateCondition(b.condition, context as unknown as Record<string, unknown>),
+          evaluateSafeCondition(b.condition, context as unknown as Record<string, unknown>),
         )
         nextNodes = matched ? [matched.next] : (node.next ?? [])
         break
@@ -113,11 +113,6 @@ export class NodeExecutor extends EventEmitter {
     const result: NodeExecutionResult = { nodeId: id, success: true, output, nextNodes }
     this.emit('executed', result)
     return result
-  }
-
-  private evaluateCondition(condition: string, context: Record<string, unknown>): boolean {
-    // 2026-07-21 安全审计加固:用 safe-condition 替代 new Function 防止 RCE
-    return evaluateSafeCondition(condition, context)
   }
 
   getStats() {

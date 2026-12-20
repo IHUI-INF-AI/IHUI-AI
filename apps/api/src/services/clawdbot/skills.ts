@@ -86,7 +86,7 @@ export class SkillManager extends EventEmitter {
     const toolExecutor = getToolExecutor()
 
     for (const step of skill.steps) {
-      if (step.condition && !this.evaluateCondition(step.condition, outputs)) {
+      if (step.condition && !evaluateSafeCondition(step.condition, outputs)) {
         stepResults.push({ stepId: step.id, success: true, output: 'skipped' })
         continue
       }
@@ -132,11 +132,6 @@ export class SkillManager extends EventEmitter {
       duration: sample.elapsedMs ?? sample.perfMs,
       latencyTrusted: sample.trustworthy,
     }
-  }
-
-  private evaluateCondition(condition: string, context: Record<string, unknown>): boolean {
-    // 2026-07-21 安全审计加固:用 safe-condition 替代 new Function 防止 RCE
-    return evaluateSafeCondition(condition, context)
   }
 
   private resolveParams(

@@ -11,7 +11,7 @@
  * 本文件成为唯一事实来源；各域页面退化为一行配置，类型/表单/确认框不再各写一份。
  */
 
-import { closeFormDialog, submitRequiredForm } from '@/lib/form-dialog'
+import { closeFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -427,15 +427,12 @@ export function AdminCategoryPage({
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
 
-  function submit(e: React.FormEvent) {
-    submitRequiredForm({
-      event: e,
-      setErr,
-      requiredValue: form.name,
-      requiredMessage: t('nameRequired'),
-      onSubmit: () => saveMut.mutate(),
-    })
-  }
+  const submit = createRequiredFormSubmit({
+    setErr,
+    requiredValue: form.name,
+    requiredMessage: t('nameRequired'),
+    onSubmit: () => saveMut.mutate(),
+  })
 
   return (
     <PageShell adminSurface back={!(backHref && backLabel)} className="space-y-4">

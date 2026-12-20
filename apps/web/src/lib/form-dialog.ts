@@ -41,6 +41,13 @@ export interface FormSubmitOptions {
   onSubmit: () => void
 }
 
+/** 生成必填表单提交处理器，把页面内重复的提交包装收敛到共享工厂。 */
+export function createRequiredFormSubmit(
+  options: Omit<FormSubmitOptions, 'event'>,
+): (event: FormSubmitOptions['event']) => void {
+  return (event) => submitRequiredForm({ ...options, event })
+}
+
 /** 提交表单：阻止默认提交、清空错误、校验必填文本，通过后触发保存。 */
 export function submitRequiredForm(options: FormSubmitOptions): void {
   options.event.preventDefault()

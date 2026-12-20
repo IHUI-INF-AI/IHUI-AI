@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, submitRequiredForm } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import Link from 'next/link'
@@ -112,15 +112,12 @@ export default function AdminMemberCompaniesPage() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
 
-  function submit(e: React.FormEvent) {
-    submitRequiredForm({
-      event: e,
-      setErr,
-      requiredValue: form.name,
-      requiredMessage: t('nameRequired'),
-      onSubmit: () => saveMut.mutate(),
-    })
-  }
+  const submit = createRequiredFormSubmit({
+    setErr,
+    requiredValue: form.name,
+    requiredMessage: t('nameRequired'),
+    onSubmit: () => saveMut.mutate(),
+  })
 
   function handleDelete(company: Company) {
     confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(company.id))

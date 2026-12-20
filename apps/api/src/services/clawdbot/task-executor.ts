@@ -167,7 +167,7 @@ export class TaskExecutor extends EventEmitter {
       if (!step) continue
 
       if (step.type === 'condition' && step.condition) {
-        const matched = this.evaluateCondition(step.condition, outputs)
+        const matched = evaluateSafeCondition(step.condition, outputs)
         stepResults.push({ stepId: step.id, success: true, output: matched })
         if (!matched) continue
       }
@@ -281,11 +281,6 @@ export class TaskExecutor extends EventEmitter {
       }
       overflow--
     }
-  }
-
-  private evaluateCondition(condition: string, context: Record<string, unknown>): boolean {
-    // 2026-07-21 安全审计加固:用 safe-condition 替代 new Function 防止 RCE
-    return evaluateSafeCondition(condition, context)
   }
 
   private resolveParams(

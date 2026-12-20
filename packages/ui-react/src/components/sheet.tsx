@@ -27,7 +27,7 @@ const DURATION_CLASS: Record<number, string> = { 300: 'duration-300' }
 // 2026-09-16:与 dialog.tsx 同款安全降级——SheetTrigger 即 DialogPrimitive.Trigger,
 // 游离(无 Root)时预渲染会抛 "`DialogTrigger` must be used within `Dialog`" 导致整页导出失败,
 // 降级为纯 children 渲染(HTML 一致,不 hydration mismatch)。
-import { InDialogContext } from './dialog'
+import { InDialogContext, SafeDialogTrigger } from './dialog'
 
 const Sheet = ({
   children,
@@ -37,14 +37,7 @@ const Sheet = ({
     <DialogPrimitive.Root {...props}>{children}</DialogPrimitive.Root>
   </InDialogContext.Provider>
 )
-const SheetTrigger = ({
-  children,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Trigger>) => {
-  const inDialog = React.useContext(InDialogContext)
-  if (!inDialog) return <>{children}</>
-  return <DialogPrimitive.Trigger {...props}>{children}</DialogPrimitive.Trigger>
-}
+const SheetTrigger = SafeDialogTrigger
 const SheetClose = DialogPrimitive.Close
 
 const sheetSideVariants = cva(
