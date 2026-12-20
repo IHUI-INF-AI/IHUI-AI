@@ -129,6 +129,7 @@ DESCRIPTION = (
     "批量治理（一次停用/启用/修改/删除多只）用 batch：items 每项一个动作、最多 20 项，逐项返回回执"
     "（done 已办 / pending_approval 待用户确认 / failed 失败）；batch 里 delete 没带 precheckToken 会先自动预检，"
     "能删的逐只生成审批，有阻断项或失败的逐项点名，不跳过确认。"
+    "模型只给 id 或中文名、漏 ifVersion 时，工具会自动解析目标并补当前版本再提交，不必先手动查版本。"
     "同族分工：工作区里的智能体（对话式创建、可挂工具、按工作区隔离）走 workspace_agents；"
     "给已有智能体派活/试跑/看运行记录走 agent_ops；把多个智能体编成固定团队走 agent_teams；"
     "一次临时并行多角色写作/评审走 orchestrate_agents。本工具只管「定义」本身。"
@@ -145,8 +146,11 @@ _SINGLE_ACTION_ARGS = _ALLOWED_ARGS - {"items"}
 # 这些动作模型经常只给中文名/机器名（「把打卡小助手停用」），API 却只认 id。
 # 先在工具层用 inspect 把名字换成 id；delete 还得顺手补 ifVersion。
 _NAME_LOOKUP_ACTIONS = frozenset(
-    ("disable", "enable", "delete", "precheck_delete", "restore", "update")
+    ("disable", "enable", "delete", "precheck_delete", "restore", "update", "rollback")
 )
+# 注册表这几个动作必须带 ifVersion；模型只给 id 时补查一次当前版本，
+# 避免「有 id 却没版本号」被 API 直接判参数缺失。
+_VERSION_REQUIRED_ACTIONS = frozenset(("disable", "enable", "update", "rollback"))
 
 
 def build_action_payload(
@@ -563,7 +567,26 @@ class AgentRegistryTool:
     async def _fill_identity(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
         """把「停用打卡小助手」这类只有名字的请求补成 id 和当前版本。"""
         action = str(payload.get("action") or "")
-        if action not in _NAME_LOOKUP_ACTIONS or payload.get("id"):
+        if action not in _NAME_LOOKUP_ACTIONS:
+            return payload
+        if payload.get("id"):
+            # 已经给了 id，但需要版本号的动作漏了 ifVersion：按 id 查一次当前版本。
+            if action not in _VERSION_REQUIRED_ACTIONS or payload.get("ifVersion"):
+                return payload
+            try:
+                raw = await self._post_ops(
+                    {"action": "inspect", "id": str(payload["id"])}, user_id=user_id
+                )
+            except MasterToolError as error:
+                if error.code == "AGENT_NOT_FOUND":
+                    return payload
+                raise
+            definition = raw.get("definition") if isinstance(raw, dict) else None
+            if not isinstance(definition, dict):
+                definition = raw if isinstance(raw, dict) else {}
+            version = definition.get("version")
+            if version is not None:
+                return {**payload, "ifVersion": version}
             return payload
         display_name = str(payload.get("displayName") or "").strip()
         name = str(payload.get("name") or "").strip()

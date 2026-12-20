@@ -264,6 +264,11 @@ async def test_enable_retries_by_name_when_model_sends_bogus_id() -> None:
         body = json.loads(request.content)
         calls.append(body)
         if body["action"] == "inspect":
+            if body.get("id") == "c22acb85-2771-406e-9ac5-5c7da8c6a831":
+                return httpx.Response(
+                    404,
+                    json={"code": 404, "message": "智能体定义不存在", "errorCode": "AGENT_NOT_FOUND"},
+                )
             return httpx.Response(
                 200,
                 json={
@@ -298,10 +303,45 @@ async def test_enable_retries_by_name_when_model_sends_bogus_id() -> None:
     )
 
     assert envelope["ok"] is True
-    assert calls[0]["action"] == "enable"
-    assert calls[0]["id"] == "c22acb85-2771-406e-9ac5-5c7da8c6a831"
-    assert calls[1] == {"action": "inspect", "displayName": "会议纪要助手"}
-    assert calls[2] == {"action": "enable", "id": real_id, "ifVersion": 2}
+    assert calls[0] == {"action": "inspect", "id": "c22acb85-2771-406e-9ac5-5c7da8c6a831"}
+    assert calls[1]["action"] == "enable"
+    assert calls[1]["id"] == "c22acb85-2771-406e-9ac5-5c7da8c6a831"
+    assert calls[2] == {"action": "inspect", "displayName": "会议纪要助手"}
+    assert calls[3] == {"action": "enable", "id": real_id, "ifVersion": 2}
+
+
+@pytest.mark.asyncio
+async def test_disable_fills_if_version_when_model_gives_id_only() -> None:
+    calls: list[dict[str, Any]] = []
+    real_id = "be609cc3-abb2-4e22-941f-0e3b5a89024c"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "inspect":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {"result": {"id": real_id, "displayName": "打卡小助手", "version": 5}},
+                },
+            )
+        if body["action"] == "disable":
+            assert body["ifVersion"] == 5
+            return httpx.Response(
+                200,
+                json={"code": 0, "data": {"result": {"id": real_id, "status": "disabled", "version": 6}}},
+            )
+        raise AssertionError(f"意外动作 {body['action']}")
+
+    envelope = await _tool(handler).handle({"action": "disable", "id": real_id}, user_id="user-1")
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["statusLabel"] == "已停用"
+    assert calls == [
+        {"action": "inspect", "id": real_id},
+        {"action": "disable", "id": real_id, "ifVersion": 5},
+    ]
 
 
 @pytest.mark.asyncio
