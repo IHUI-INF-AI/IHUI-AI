@@ -175,6 +175,7 @@ describe('官方网厅登录会话自动保存', () => {
   it('账号名识别只认页面明确标注的经办人/姓名，不胡猜', () => {
     expect(extractOfficialAccountLabel('经办人：李春川 您好')).toBe('李春川')
     expect(extractOfficialAccountLabel('参保人姓名: 王五')).toBe('王五')
+    expect(extractOfficialAccountLabel('您好！ 李春川 登录类型：个人用户')).toBe('李春川')
     expect(extractOfficialAccountLabel('欢迎使用吉林省社会保险公共服务平台')).toBe('')
   })
 })
