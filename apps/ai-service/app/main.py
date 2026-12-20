@@ -360,6 +360,16 @@ async def lifespan(app: FastAPI) -> Any:
         _redaction_installed,
     )
 
+    # R56：尽早后台预热 /api/llm/providers/health 的预检缓存，与后续启动初始化并行，
+    # 服务对外就绪后首访直接命中缓存，不再等不可达厂商超时 5 秒（不影响启动时长）。
+    if os.environ.get("IHUI_DISABLE_BACKGROUND_SERVICES") != "1":
+        try:
+            from app.routers.llm import warm_provider_health_cache
+
+            _provider_health_warm_task = asyncio.create_task(warm_provider_health_cache())
+        except Exception as e:  # noqa: BLE001 - 预热失败不得阻断启动
+            logger.warning("[llm] provider 健康预检预热启动失败(忽略): %s", e)
+
     try:
         result = await check_schema()
         log_report(result)
