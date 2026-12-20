@@ -59,7 +59,49 @@ if [ "$IS_MAIN_PUSH" -eq 1 ] && [ "${IHUI_PUSH_QUEUE_RUN:-0}" != "1" ] && [ -f .
   fi
 fi
 
-# ─── 2026-12-03 推送串行化 + 快进前置(根治“5 分钟门跑完才被 non-FF 拒绝”)───
+# ─── 2026-12-20 双远端快速预检(先于写锁与推送门)─────────────────────────────
+# 立因:旧预检只认 github.com 远端,推 Gitee(本地中继)不 fetch 真远端;一旦另一条腿
+# 把真远端推进(或 killed 的推送留下中继裸仓陈旧 ref),本机仍会跑完 10~16 分钟推送门,
+# 最后才在接收端被 non-FF 拒绝,期间还因 oldrev 陈旧把整段历史当本次改动重审。
+# 现改为拿锁前先 fetch 双远端真实 main:本地待推 commit 不包含任一远端头 ⇒ 数秒内退出
+# 并给同步指令;本地与双远端同 SHA ⇒ 空推直接放行,不跑推送门。
+if [ "$IS_MAIN_PUSH" -eq 1 ] && [ -n "$PUSH_REFS" ]; then
+  _pf_local=$(printf '%s\n' "$PUSH_REFS" | awk 'NF>=2 && ($1=="refs/heads/main" || $3=="refs/heads/main"){print ($1=="refs/heads/main"?$2:$4); exit}')
+  [ -z "$_pf_local" ] && _pf_local=$(git rev-parse HEAD 2>/dev/null || true)
+  if [ -n "$_pf_local" ]; then
+    _pf_fetch_timeout="${IHUI_PUSH_FETCH_TIMEOUT:-25}"
+    _pf_origin_ok=0; _pf_github_ok=0
+    if timeout "$_pf_fetch_timeout" git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" >/dev/null 2>&1; then _pf_origin_ok=1; fi
+    if timeout "$_pf_fetch_timeout" git fetch --no-tags github "+refs/heads/main:refs/remotes/github/main" >/dev/null 2>&1; then _pf_github_ok=1; fi
+    if [ "$_pf_origin_ok" -eq 0 ] && [ "$_pf_github_ok" -eq 0 ]; then
+      printf '%s\n' "❌ 推送前置失败:双远端 main 都取不到(出网不可达或代理异常)。本轮不跑推送门,先修出网。" >&2
+      exit 1
+    fi
+    for _pf_remote in origin github; do
+      if [ "$_pf_remote" = "origin" ]; then _pf_ok=$_pf_origin_ok; else _pf_ok=$_pf_github_ok; fi
+      if [ "$_pf_ok" -ne 1 ]; then
+        printf '%s\n' "⚠️  $_pf_remote 远端暂不可达,跳过它的快进预检(接收端仍会复核)" >&2
+        continue
+      fi
+      _pf_head=$(git rev-parse -q --verify "refs/remotes/$_pf_remote/main" 2>/dev/null || true)
+      [ -n "$_pf_head" ] || continue
+      if ! git merge-base --is-ancestor "$_pf_head" "$_pf_local"; then
+        printf '%s\n' "❌ 本地待推 main($_pf_local) 落后/分叉于 $_pf_remote main($_pf_head):先跑 node scripts/git-sync-converge.mjs 收敛再推;禁止在陈旧 HEAD 上白跑长时间推送门。" >&2
+        exit 1
+      fi
+    done
+    if [ "$_pf_origin_ok" -eq 1 ] && [ "$_pf_github_ok" -eq 1 ]; then
+      _pf_o=$(git rev-parse -q --verify refs/remotes/origin/main 2>/dev/null || true)
+      _pf_g=$(git rev-parse -q --verify refs/remotes/github/main 2>/dev/null || true)
+      if [ "$_pf_local" = "$_pf_o" ] && [ "$_pf_local" = "$_pf_g" ]; then
+        printf '%s\n' "✅ 本地 main 与双远端同 SHA($_pf_local),本次为空推,直接放行(不跑推送门)" >&2
+        exit 0
+      fi
+    fi
+  fi
+fi
+
+# ─── 2026-12-03 推送串行化(根治“5 分钟门跑完才被 non-FF 拒绝”)───
 # 背景:多 agent 并发 push 时,每个 push 都要跑完整 push 门(约 5 分钟),远端在这段时间
 # 持续前移;等门跑完再推,必然 non-FF,现场被误读成“TLS/网络问题”。
 # 这里先拿仓库写锁(与 commit/gc 同一把),串行化本机推送;再对 GitHub main 做一次
@@ -90,36 +132,39 @@ if [ -f scripts/check-worktree-runtime.mjs ]; then
   "${IHUI_NODE}" scripts/check-worktree-runtime.mjs --reap-clean || exit 1
 fi
 
-# 仅对 GitHub 的 main 推送做快进前置;推新分支/tag/Gitee 不拦。
-# 2026-12-11 加固:这里的 git fetch 原来没有超时 —— 出网一慢(实测代理偶发假死)整个 push 就
-# 永久挂住,钩子被杀后又会留下"pid 已退出"的串行锁,后续每推一次都要等满 stale 期才回收,
-# 多席并发下推送队列永远清不空(本席连续 12 轮收敛全废、6 枚 push 进程挂死 5~20 分钟的直接根因)。
-# 现给网络步骤加硬超时:超时按"出网不可达"同一出口处理(exit 1),绝不无声挂死。
-if [ "$IS_MAIN_PUSH" -eq 1 ]; then
-  case "${2:-}" in
-    *github.com*)
-      if ! FETCH_OUT=$(timeout "${IHUI_PUSH_FETCH_TIMEOUT:-90}" git fetch --no-tags origin main 2>&1); then
-        printf '%s\n' "❌ 推送前置失败:GitHub 出网不可达或取远端超时(上限 ${IHUI_PUSH_FETCH_TIMEOUT:-90}s;代理 127.0.0.1:7897 未通/连接被重置)。本轮不跑 5 分钟推送门,先修出网。" >&2
-        printf '%s\n' "$FETCH_OUT" | tail -n 3 >&2
-        exit 1
-      fi
-      if ! git merge-base --is-ancestor origin/main HEAD; then
-        printf '%s\n' "❌ 本地 main 落后或已分叉:先跑 node scripts/git-sync-converge.mjs 收敛,再推送;禁止在 stale HEAD 上跑 5 分钟门。" >&2
-        exit 1
-      fi
-      # ─── 2026-12-11 无改动推送直接放行 ───
-      # 单写者推送腿(push-queue)会持续把 origin/main 推到与本地同 SHA;此后任何会话再 push
-      # 都是空推。旧行为是空推也照样跑完整个 5 分钟门(实测白烧 CPU,还和真推送抢机器)。
-      # 只在「本次只推 refs/heads/main 这一条、且本地 SHA 与远端完全相同」时短路。
-      if [ -n "$PUSH_REFS" ] && [ "$(printf '%s\n' "$PUSH_REFS" | awk 'NF>=4' | wc -l | tr -d ' ')" = "1" ]; then
-        _local_sha=$(printf '%s\n' "$PUSH_REFS" | awk 'NF>=2{print $2; exit}')
-        if [ -n "$_local_sha" ] && [ "$_local_sha" = "$(git rev-parse origin/main 2>/dev/null || true)" ]; then
-          printf '%s\n' "✅ 本地 main 与 origin/main 同 SHA($_local_sha),本次为空推,直接放行(不跑推送门)" >&2
-          exit 0
+# ─── 2026-12-20 本地中继裸仓镜像自愈(Gitee/GitHub 双端)────────────────────
+# 立因:推送门接收端按 bare 仓里的 oldrev..newrev 计算改动面。若真远端已被另一条腿推进、
+# 或上一次推送进程在转发成功后被中断导致 bare ref 未更新,后续推送会拿陈旧 oldrev 把
+# 数百个历史文件当成本次改动,既让门禁审错面,又让接收端语法门跑数百秒。
+# 这里拿锁后对比真远端(刚 fetch 的 remote-tracking ref)与本地中继 bare ref;不一致就把
+# 真远端头快进同步进 bare 并结束本次推送,提示重试。下一次推送 oldrev 正确,门禁只审
+# 真正的新增改动;绝不带着陈旧 oldrev 进入推送门。
+if [ "$IS_MAIN_PUSH" -eq 1 ] && [ -n "$PUSH_REFS" ]; then
+  _mirror_repaired=0
+  _repo_top=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+  for _mr in origin github; do
+    _push_url=$(git remote get-url --push "$_mr" 2>/dev/null || true)
+    case "$_push_url" in
+      *.git)
+        if [ -d "$_push_url" ]; then
+          _real=$(git rev-parse -q --verify "refs/remotes/$_mr/main" 2>/dev/null || true)
+          _bare=$(git --git-dir="$_push_url" rev-parse -q --verify refs/heads/main 2>/dev/null || true)
+          if [ -n "$_real" ] && [ -n "$_bare" ] && [ "$_real" != "$_bare" ]; then
+            if git --git-dir="$_push_url" fetch --no-tags "$_repo_top" "+refs/remotes/$_mr/main:refs/heads/main" >/dev/null 2>&1; then
+              printf '%s\n' "🔧 本地中继镜像 $_mr 与真远端不一致(裸仓 $(printf '%s' "$_bare" | cut -c1-10) / 真远端 $(printf '%s' "$_real" | cut -c1-10)):已快进同步裸仓,请重新执行本次推送(下一次 oldrev 正确,门禁只审新增改动)。" >&2
+              _mirror_repaired=1
+            else
+              printf '%s\n' "❌ 本地中继镜像 $_mr 与真远端不一致且自动同步失败,请先修复中继裸仓再重试。" >&2
+              exit 1
+            fi
+          fi
         fi
-      fi
-      ;;
-  esac
+        ;;
+    esac
+  done
+  if [ "$_mirror_repaired" = "1" ]; then
+    exit 1
+  fi
 fi
 
 # ─── 2026-12-11 推送门结果复用(单写者推送腿)───
