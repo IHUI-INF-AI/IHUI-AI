@@ -35,7 +35,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-HELPER_VERSION = "1.0.0"
+HELPER_VERSION = "1.0.1"
 CN_TZ = timezone(timedelta(hours=8))
 DEFAULT_INTERVAL_SECONDS = 600
 MIN_INTERVAL_SECONDS = 60
@@ -134,6 +134,8 @@ def _request_json(
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
     headers = {
         "Accept": "application/json",
+        # Cloudflare 会拦截 Python-urllib 默认 UA（Error 1010），必须显式标识为 IHUI 小助手。
+        "User-Agent": f"IHUI-PersonalWechatHelper/{HELPER_VERSION}",
         "X-Personal-Wechat-Token": token,
         "X-Helper-Version": HELPER_VERSION,
     }
