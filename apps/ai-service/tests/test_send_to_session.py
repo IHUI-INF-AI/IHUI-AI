@@ -27,7 +27,12 @@ import pytest
 
 from app.services import mcp_server
 from app.services.agent_comm import AgentMessageBus
-from app.services.mcp_server import _TOOL_HANDLERS, _TOOLS, _tool_send_to_session
+from app.services.mcp_server import (
+    _INTERNAL_TOOL_HANDLER_NAMES,
+    _TOOL_HANDLERS,
+    _TOOLS,
+    _tool_send_to_session,
+)
 from app.services.run_ownership import clear_all, record_ownership
 
 S1 = "sess-a"
@@ -222,9 +227,13 @@ async def test_not_queued_is_not_reported_as_delivered(
 
 
 def test_tool_registered_in_both_tables() -> None:
-    assert "send_to_session" in {t.name for t in _TOOLS}
+    names = {t.name for t in _TOOLS}
+    handlers = set(_TOOL_HANDLERS)
+    assert "send_to_session" in names
     assert _TOOL_HANDLERS.get("send_to_session") is _tool_send_to_session
-    assert len(_TOOLS) == len(_TOOL_HANDLERS)
+    # 定时调度回调等隐藏 handler 按设计只挂处理器表不进 _TOOLS，其余必须双射。
+    assert names <= handlers
+    assert handlers - names <= set(_INTERNAL_TOOL_HANDLER_NAMES)
 
 
 def test_schema_carries_only_model_fillable_fields() -> None:

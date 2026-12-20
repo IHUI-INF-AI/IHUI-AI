@@ -25,7 +25,11 @@ from fastapi.testclient import TestClient
 
 from app.routers import llm as llm_mod
 from app.services import ask_user_question as aq
-from app.services.mcp_server import _TOOL_HANDLERS, _TOOLS
+from app.services.mcp_server import (
+    _INTERNAL_TOOL_HANDLER_NAMES,
+    _TOOL_HANDLERS,
+    _TOOLS,
+)
 
 _SESSION = "sess-ask-1"
 _USER = "user-ask-1"
@@ -205,9 +209,12 @@ def test_create_question_validation_returns_structured_error() -> None:
 
 def test_tool_registry_bijection_includes_ask_user_question() -> None:
     names = {tool.name for tool in _TOOLS}
+    handlers = set(_TOOL_HANDLERS)
     assert "ask_user_question" in names
-    assert "ask_user_question" in _TOOL_HANDLERS
-    assert len(_TOOLS) == len(_TOOL_HANDLERS)
+    assert "ask_user_question" in handlers
+    # 定时调度回调等隐藏 handler 按设计只挂处理器表不进 _TOOLS，其余必须双射。
+    assert names <= handlers
+    assert handlers - names <= set(_INTERNAL_TOOL_HANDLER_NAMES)
 
 
 @pytest.mark.asyncio
