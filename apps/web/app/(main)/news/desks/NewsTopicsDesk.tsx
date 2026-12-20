@@ -124,7 +124,7 @@ export function NewsTopicsDesk() {
                   className={cn(
                     'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
                     active
-                      ? 'bg-card text-foreground shadow-sm'
+                      ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
