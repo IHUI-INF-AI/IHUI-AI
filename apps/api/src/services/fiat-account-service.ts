@@ -19,7 +19,8 @@ import {
 } from '@ihui/database'
 import { db } from '../db/index.js'
 import { generateOrderNumber } from '../utils/crypto-random.js'
-import { bizDayKey } from '../utils/biz-day.js'
+import { ensureDailyCreditRow } from '../db/gamification-queries.js'
+import { availableOf } from './daily-credits.js'
 import { listStoredBankCards } from './bank-card-store.js'
 import { computeRechargeRefundable, planPrincipalAllocation } from './fiat-account-math.js'
 export { computeRechargeRefundable, planPrincipalAllocation } from './fiat-account-math.js'
@@ -229,19 +230,8 @@ function publicAccount(row: FiatAccount) {
 
 export async function getFiatAccountSummary(userId: string) {
   const [account] = await db.select().from(fiatAccounts).where(eq(fiatAccounts.userId, userId)).limit(1)
-  const [zhihui] = await db
-    .select({
-      balanceCents: zhihuiValueAccounts.balanceCents,
-      dailyCents: zhihuiValueAccounts.dailyCents,
-      dailyDate: zhihuiValueAccounts.dailyDate,
-      reservedCents: zhihuiValueAccounts.reservedCents,
-      frozenCents: zhihuiValueAccounts.frozenCents,
-    })
-    .from(zhihuiValueAccounts)
-    .where(eq(zhihuiValueAccounts.userId, userId))
-    .limit(1)
-  const today = bizDayKey(new Date())
-  const dailyCents = zhihui?.dailyDate === today ? (zhihui?.dailyCents ?? 0) : 0
+  // 跨日首次读取也必须先对齐今日赠送，避免与 /account、统计页出现两套可用值。
+  const credit = await ensureDailyCreditRow(userId)
   return {
     account: account
       ? publicAccount(account)
@@ -257,13 +247,10 @@ export async function getFiatAccountSummary(userId: string) {
           updatedAt: null,
         },
     zhihuiValue: {
-      balanceCents: zhihui?.balanceCents ?? 0,
-      dailyCents,
-      reservedCents: zhihui?.reservedCents ?? 0,
-      availableCents: Math.max(
-        0,
-        (zhihui?.balanceCents ?? 0) + dailyCents - (zhihui?.reservedCents ?? 0),
-      ),
+      balanceCents: credit.points,
+      dailyCents: credit.dailyPoints,
+      reservedCents: credit.reservedPoints ?? 0,
+      availableCents: availableOf(credit),
     },
     exchangeRate: 1,
     minExchangeCents: FIAT_EXCHANGE_MIN_CENTS,
@@ -1554,3 +1541,4 @@ export async function reviewFiatWithdrawal(input: {
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
