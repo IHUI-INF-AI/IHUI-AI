@@ -6,17 +6,17 @@
 
 import * as React from 'react'
 
-/** 与 Web 端系统鼠标一致的标准箭头轮廓；遮罩与前景共用同一份几何。 */
-const CURSOR_PATH = 'M5.5 3.2 L5.5 20.8 L10.1 16.2 L13.2 22.75 L15.8 21.5 L12.7 14.9 L19.3 14.9 Z'
-const CURSOR_VIEW_BOX = '5.5 3.2 14 19.6'
-const CURSOR_STROKE_WIDTH = 0.8
+/** 与 Web 端系统鼠标一致的修长标准箭头轮廓；遮罩与前景共用同一份几何。 */
+const CURSOR_PATH = 'M5.5 2.8 L5.5 20.4 L9.3 16.6 L12.1 22.6 L14.8 21.35 L12 15.35 L17.2 15.35 Z'
+const CURSOR_VIEW_BOX = '5.1 2.4 12.5 20.6'
+const CURSOR_STROKE_WIDTH = 0.6
 const CURSOR_TEXT = {
-  x: 7.35,
-  y: 15.55,
-  fontSize: 6.9,
+  x: 7.78,
+  y: 13,
+  fontSize: 4.1,
   fontWeight: 800,
   fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif",
-  letterSpacing: -0.35,
+  letterSpacing: -0.05,
 } as const
 
 export interface CanvasAiCursorProps {
@@ -35,7 +35,7 @@ export function CanvasAiCursor({ point }: CanvasAiCursorProps) {
       data-testid="canvas-ai-cursor"
       aria-hidden="true"
       viewBox={CURSOR_VIEW_BOX}
-      className="pointer-events-none absolute z-20 h-11 w-8 shrink-0 overflow-visible text-primary drop-shadow-sm transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
+      className="pointer-events-none absolute z-20 h-9 w-[22px] shrink-0 overflow-visible text-primary drop-shadow-sm transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
       style={point}
     >
       <defs>
@@ -43,10 +43,10 @@ export function CanvasAiCursor({ point }: CanvasAiCursorProps) {
         <mask
           id={maskId}
           maskUnits="userSpaceOnUse"
-          x="5.5"
-          y="3.2"
-          width="14"
-          height="19.6"
+          x="5.1"
+          y="2.4"
+          width="12.5"
+          height="20.6"
         >
           <use
             href={`#${shapeId}`}
