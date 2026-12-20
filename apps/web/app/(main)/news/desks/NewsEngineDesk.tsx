@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Radar, RefreshCw } from 'lucide-react'
 import { useNewsEngine } from '@ihui/shared/hooks/use-news-engine'
 import { PageShell } from '@/components/common'

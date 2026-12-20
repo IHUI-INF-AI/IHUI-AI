@@ -147,7 +147,7 @@ function sampleOverview(): NewsEngineOverview {
         firstSeenAt: '2026-12-19T10:00:00.000Z',
         latestAt: '2026-12-19T10:00:00.000Z',
         sources: ['OpenAI News'],
-        items: [items[1]],
+        items: [items[1]!],
       },
     ],
     latest: items,

@@ -15,6 +15,7 @@
 #   .\install-local-edge.ps1 -Uninstall
 param(
   [switch]$Uninstall,
+  [switch]$ForceCert,
   [string]$NodeExe = '',
   [string]$ServiceName = 'IHUI-LOCAL-EDGE',
   [string]$UpstreamService = 'IHUI-WEB-ROUTER'
@@ -45,10 +46,29 @@ function Assert-Admin {
   }
 }
 
+function Write-HostsText([string]$text) {
+  # hosts 常被杀软/系统瞬时占用：直接 Set-Content 会先把目标截断成 0 字节，占锁时整份丢失。
+  # 改为写临时文件后整份覆盖，并带重试。
+  $lastErr = $null
+  for ($i = 0; $i -lt 30; $i++) {
+    try {
+      $tmp = Join-Path $env:TEMP ('ihui-hosts-' + [guid]::NewGuid().ToString('N') + '.tmp')
+      [IO.File]::WriteAllText($tmp, $text, [Text.Encoding]::ASCII)
+      Copy-Item -LiteralPath $tmp -Destination $hosts -Force -ErrorAction Stop
+      Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+      ipconfig /flushdns | Out-Null
+      return
+    } catch {
+      $lastErr = $_
+      Start-Sleep -Milliseconds 400
+    }
+  }
+  throw "hosts 写入失败：$($lastErr.Exception.Message)"
+}
+
 function Remove-HostsBlock {
-  $lines = Get-Content -LiteralPath $hosts | Where-Object { $_ -notmatch 'IHUI-LOCAL-EDGE' }
-  Set-Content -LiteralPath $hosts -Value $lines -Encoding ascii
-  ipconfig /flushdns | Out-Null
+  $lines = @(Get-Content -LiteralPath $hosts -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch 'IHUI-LOCAL-EDGE' })
+  Write-HostsText (($lines -join "`r`n") + "`r`n")
 }
 
 if ($Uninstall) {
@@ -70,6 +90,12 @@ $leafCrt = Join-Path $edgeDir 'leaf.cert.pem'
 $leafKey = Join-Path $edgeDir 'leaf.key.pem'
 $pfx = Join-Path $edgeDir 'local-edge.pfx'
 $passFile = Join-Path $edgeDir 'local-edge.pfx.pass'
+
+if ($ForceCert) {
+  foreach ($f in @($pfx, $rootCrt, $leafCrt, $leafKey)) {
+    if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+  }
+}
 
 if (-not (Test-Path $pfx)) {
   if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) {
@@ -104,7 +130,7 @@ CN=www.aizhs.top
 basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:www.aizhs.top
+subjectAltName=DNS:www.aizhs.top,DNS:api.aizhs.top
 subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid,issuer
 '@ | Set-Content -LiteralPath 'leaf.cnf' -Encoding ascii
@@ -119,6 +145,8 @@ authorityKeyIdentifier=keyid,issuer
     openssl pkcs12 -export -out local-edge.pfx -inkey leaf.key.pem -in leaf.cert.pem -certfile root.cert.pem -passout "file:local-edge.pfx.pass" 2>$null
   } finally { Pop-Location; $ErrorActionPreference = $prevEap }
   if (-not (Test-Path -LiteralPath $pfx)) { throw 'openssl 生成本机证书失败（未产出 local-edge.pfx）。' }
+  # 重新签发时先清掉旧根证书（同名 CN），避免本机信任库里残留多张旧根。
+  Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -eq 'CN=IHUI Local Edge Root' } | Remove-Item -Force -ErrorAction SilentlyContinue
   certutil -addstore -f Root $rootCrt | Out-Null
   icacls $edgeDir /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' | Out-Null
 }
@@ -137,8 +165,9 @@ sc.exe config $ServiceName depend= $UpstreamService | Out-Null
 $ErrorActionPreference = 'Stop'
 
 Remove-HostsBlock
-Add-Content -LiteralPath $hosts -Value "`r`n127.0.0.1 www.aizhs.top # IHUI-LOCAL-EDGE`r`n::1 www.aizhs.top # IHUI-LOCAL-EDGE" -Encoding ascii
-ipconfig /flushdns | Out-Null
+$hostLines = @(Get-Content -LiteralPath $hosts -ErrorAction SilentlyContinue)
+$hostLines += @('', '127.0.0.1 www.aizhs.top # IHUI-LOCAL-EDGE', '::1 www.aizhs.top # IHUI-LOCAL-EDGE', '127.0.0.1 api.aizhs.top # IHUI-LOCAL-EDGE', '::1 api.aizhs.top # IHUI-LOCAL-EDGE')
+Write-HostsText (($hostLines -join "`r`n") + "`r`n")
 & $nssm start $ServiceName
 Start-Sleep -Seconds 2
 try {
