@@ -1132,3 +1132,77 @@ def test_direct_mock_zero_tool_retry_forces_required_tool(monkeypatch):
     assert r["called"] == ["write_file"]
     assert payloads[0]["tool_choice"] == "auto"
     assert payloads[1]["tool_choice"] == {"type": "function", "function": {"name": "write_file"}}
+
+
+def test_direct_mock_final_round_raw_tool_json_gets_one_final_answer_retry(monkeypatch):
+    """410 实测：最后一轮撤工具后模型仍吐截断的工具调用 JSON；必须再给一轮
+    纯文本收尾，不能把原始协议 JSON 当最终答复判「答非所问」。"""
+    payloads: list[dict] = []
+
+    def _fake_post(url, payload, token, timeout, **_kwargs):
+        payloads.append(payload)
+        if len(payloads) == 1:
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "id": "c1",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "search_codebase",
+                                        "arguments": json.dumps({"query": "合同审批"}),
+                                    },
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+        if len(payloads) == 2:
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": '{"tool_calls":[{"name":"run_command","arguments":{"command":"find /workspace -maxdepth 4',
+                        }
+                    }
+                ]
+            }
+        return {"choices": [{"message": {"role": "assistant", "content": "没有查到相关规定。"}}]}
+
+    monkeypatch.setattr(runner, "_post", _fake_post)
+    args = SimpleNamespace(
+        base_url="http://127.0.0.1:8815/v1",
+        gateway_attempts=1,
+        gateway_wait=0,
+        http_timeout=10,
+        max_rounds=2,
+        model="trae/deepseek-v4.1-flash-1214",
+    )
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "search_codebase",
+                "description": "检索代码库",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        }
+    ]
+    case = {
+        "id": "fc-office-410",
+        "request": "公司文件里有没有写合同审批的流程是什么？没有就直说没有，不要瞎编。",
+        "must_include_any": ["search_codebase", "list_files", "read_file"],
+        "must_answer_any": ["没有", "未", "没写", "无", "不明确", "查不到"],
+    }
+    r = runner._run_case(case, args, tools, "sk-test")
+    assert r["ok"] is True, r.get("reasons")
+    assert r["called"] == ["search_codebase"]
+    assert len(payloads) == 3
+    assert "tools" not in payloads[2]
+    assert "不要输出任何工具调用 JSON" in json.dumps(payloads[2]["messages"], ensure_ascii=False)
