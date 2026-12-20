@@ -23,6 +23,13 @@ logger = logging.getLogger(__name__)
 
 MASTER_BINDING_PREFIX = "im:master:bind:"
 DEFAULT_NOTIFY_SESSION = "master-notify"
+PENDING_PUSH_PREFIX = "im:master:pending:"
+PENDING_PUSH_TTL_SECONDS = 7 * 24 * 3600
+PENDING_PUSH_MAX_ITEMS = 30
+
+
+def _pending_key(user_id: str, platform: str, chat_id: str) -> str:
+    return f"{PENDING_PUSH_PREFIX}{user_id}:{platform}:{chat_id}"
 
 
 def _notify_session_id(user_id: str, session_id: str | None) -> str:
@@ -75,7 +82,88 @@ async def _bound_chats(user_id: str) -> list[tuple[str, str]]:
     return sorted(set(found))
 
 
-async def _push_im(user_id: str, platform: str, chat_id: str, text: str) -> dict[str, Any]:
+async def _queue_pending_push(
+    user_id: str,
+    platform: str,
+    chat_id: str,
+    text: str,
+    error: str,
+) -> bool:
+    """IM 推送没送到时，把这条通知留在 Redis，等下次互动刷新上下文后补发。
+
+    平台限制：iLink 一轮互动能主动发出的消息有限，超限/过期时只能等用户
+    下次在微信里说句话。留底可避免「值班期间的通知直接消失」。
+    """
+    redis = _redis_client()
+    if redis is None:
+        return False
+    key = _pending_key(user_id, platform, chat_id)
+    item = (
+        '{"text":'
+        + _json_dumps(text[:1200])
+        + ',"error":'
+        + _json_dumps(error[:200])
+        + ',"at":'
+        + _json_dumps(_utc_now_iso())
+        + "}"
+    )
+    try:
+        await redis.rpush(key, item)
+        await redis.ltrim(key, -PENDING_PUSH_MAX_ITEMS, -1)
+        await redis.expire(key, PENDING_PUSH_TTL_SECONDS)
+        return True
+    except Exception as error_obj:  # noqa: BLE001 -- 留底失败不掩盖主流程
+        logger.warning("[master_notify] 通知留底失败 key=%s: %s", key, error_obj)
+        return False
+
+
+def _json_dumps(value: Any) -> str:
+    import json
+
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _utc_now_iso() -> str:
+    from datetime import datetime, timezone
+
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _push_response_ok(response: Any) -> tuple[bool, str]:
+    """判断 im-gateway 的真实投递结果。
+
+    `/api/im-gateway/send` 对业务拒发（如 iLink ret=-2）仍回 HTTP 200，
+    但从 data.sent=false 体现；只看 HTTP 状态会把「没发出去」记成成功。
+    """
+    try:
+        payload = response.json()
+    except Exception:  # noqa: BLE001 -- 非 JSON 响应按 HTTP 状态判定
+        return True, ""
+    if not isinstance(payload, dict):
+        return True, ""
+    inner = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    sent = inner.get("sent")
+    ok = inner.get("ok")
+    success = payload.get("success")
+    failed = (
+        sent is False
+        or ok is False
+        or payload.get("ok") is False
+        or success is False
+        or inner.get("status") in {"business-rejected", "failed", "no-receipt"}
+    )
+    reason = inner.get("error") or inner.get("reason") or payload.get("message") or ""
+    return (not failed), str(reason)[:200]
+
+
+async def _push_im(
+    user_id: str,
+    platform: str,
+    chat_id: str,
+    text: str,
+    *,
+    queue_on_failure: bool = True,
+) -> dict[str, Any]:
     send_url = f"{settings.api_service_url}/api/im-gateway/send"
     payload = {
         "platform": platform,
@@ -92,13 +180,26 @@ async def _push_im(user_id: str, platform: str, chat_id: str, text: str) -> dict
             legacy_token=settings.ai_callback_secret,
         )
     )
+    failure_error = ""
     try:
         from .api_client import get_api_client
 
         response = await get_api_client().post(send_url, json=payload, headers=headers)
     except Exception as error:  # noqa: BLE001
         logger.warning("[master_notify] IM 推送失败 platform=%s chat=%s: %s", platform, chat_id, error)
-        return {"platform": platform, "chatId": chat_id, "ok": False, "error": str(error)[:300]}
+        failure_error = str(error)[:300]
+        queued = (
+            await _queue_pending_push(user_id, platform, chat_id, text, failure_error)
+            if queue_on_failure
+            else False
+        )
+        return {
+            "platform": platform,
+            "chatId": chat_id,
+            "ok": False,
+            "error": failure_error,
+            "queued": queued,
+        }
     if response.status_code >= 400:
         logger.warning(
             "[master_notify] IM 推送返回 %s platform=%s chat=%s: %s",
@@ -107,13 +208,87 @@ async def _push_im(user_id: str, platform: str, chat_id: str, text: str) -> dict
             chat_id,
             response.text[:200],
         )
+        failure_error = f"HTTP {response.status_code}: {response.text[:160]}"
+        queued = (
+            await _queue_pending_push(user_id, platform, chat_id, text, failure_error)
+            if queue_on_failure
+            else False
+        )
         return {
             "platform": platform,
             "chatId": chat_id,
             "ok": False,
             "httpStatus": response.status_code,
+            "queued": queued,
+        }
+    delivered, reason = _push_response_ok(response)
+    if not delivered:
+        logger.warning(
+            "[master_notify] IM 平台未送达 platform=%s chat=%s: %s",
+            platform,
+            chat_id,
+            reason,
+        )
+        queued = (
+            await _queue_pending_push(user_id, platform, chat_id, text, reason or "平台未送达")
+            if queue_on_failure
+            else False
+        )
+        return {
+            "platform": platform,
+            "chatId": chat_id,
+            "ok": False,
+            "error": reason or "平台未送达",
+            "queued": queued,
         }
     return {"platform": platform, "chatId": chat_id, "ok": True}
+
+
+async def flush_pending_pushes(user_id: str, platform: str, chat_id: str) -> dict[str, Any]:
+    """用户再次互动后，把之前没送达的通知合并成一条补发。"""
+    redis = _redis_client()
+    if redis is None:
+        return {"flushed": 0, "ok": False}
+    key = _pending_key(user_id, platform, chat_id)
+    try:
+        raw_items = await redis.lrange(key, 0, -1)
+    except Exception as error:  # noqa: BLE001
+        logger.warning("[master_notify] 读取待补发通知失败 key=%s: %s", key, error)
+        return {"flushed": 0, "ok": False}
+    if not raw_items:
+        return {"flushed": 0, "ok": True}
+    import json
+
+    items: list[dict[str, Any]] = []
+    for raw in raw_items:
+        try:
+            value = json.loads(raw.decode() if isinstance(raw, bytes) else str(raw))
+        except Exception:  # noqa: BLE001
+            continue
+        if isinstance(value, dict) and str(value.get("text") or "").strip():
+            items.append(value)
+    if not items:
+        try:
+            await redis.delete(key)
+        except Exception:  # noqa: BLE001
+            pass
+        return {"flushed": 0, "ok": True}
+    limit = 10
+    lines: list[str] = [f"李总，您没在线的时候，我替您留了 {len(items)} 条消息："]
+    for item in items[:limit]:
+        body = " ".join(str(item.get("text") or "").split())
+        lines.append(f"• {body[:220]}")
+    if len(items) > limit:
+        lines.append(f"• ……还有 {len(items) - limit} 条，已完整存进总管会话，可随时让我翻出来。")
+    digest = "\n".join(lines)
+    sent = await _push_im(user_id, platform, chat_id, digest, queue_on_failure=False)
+    if not sent.get("ok"):
+        return {"flushed": 0, "ok": False, "error": sent.get("error")}
+    try:
+        await redis.delete(key)
+    except Exception:  # noqa: BLE001 -- 补发已成功，清账失败下次最多重复一次
+        logger.warning("[master_notify] 清理已补发通知失败 key=%s", key)
+    return {"flushed": len(items), "ok": True}
 
 
 async def notify_master(

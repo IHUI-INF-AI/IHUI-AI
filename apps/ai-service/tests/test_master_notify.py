@@ -150,6 +150,56 @@ async def test_notify_retries_transient_session_write_failure(monkeypatch) -> No
     assert written == [{"sessionId": "master-notify", "userId": "user-1"}]
 
 
+@pytest.mark.asyncio
+async def test_push_response_detects_business_rejection_with_http_200() -> None:
+    class Resp:
+        def json(self) -> dict[str, Any]:
+            return {"success": True, "data": {"sent": False, "status": "business-rejected", "error": "prepare failed"}}
+
+    ok, reason = master_notify._push_response_ok(Resp())
+
+    assert ok is False
+    assert "prepare failed" in reason
+
+
+@pytest.mark.asyncio
+async def test_flush_pending_pushes_merges_into_one_message_and_clears_queue(monkeypatch) -> None:
+    import json
+
+    class PendingRedis:
+        def __init__(self) -> None:
+            self.items = [
+                json.dumps({"text": "第一条通知"}, ensure_ascii=False).encode(),
+                json.dumps({"text": "第二条通知"}, ensure_ascii=False).encode(),
+            ]
+            self.deleted: list[str] = []
+
+        async def lrange(self, key: str, start: int, end: int) -> list[bytes]:
+            return list(self.items)
+
+        async def delete(self, key: str) -> None:
+            self.deleted.append(key)
+            self.items.clear()
+
+    redis = PendingRedis()
+    pushes: list[str] = []
+
+    async def fake_push(user_id: str, platform: str, chat_id: str, text: str, **kwargs: Any) -> dict[str, Any]:
+        pushes.append(text)
+        return {"ok": True}
+
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+    monkeypatch.setattr(master_notify, "_push_im", fake_push)
+
+    result = await master_notify.flush_pending_pushes("user-1", "wechat_hub", "chat-1")
+
+    assert result == {"flushed": 2, "ok": True}
+    assert len(pushes) == 1
+    assert "2 条消息" in pushes[0]
+    assert "第一条通知" in pushes[0] and "第二条通知" in pushes[0]
+    assert redis.deleted == ["im:master:pending:user-1:wechat_hub:chat-1"]
+
+
 async def _bound(platform: str, chat_id: str) -> list[tuple[str, str]]:
     return [(platform, chat_id)]
 
