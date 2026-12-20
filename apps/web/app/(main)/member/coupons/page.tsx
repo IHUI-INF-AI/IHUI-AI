@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Ticket, Loader2 } from 'lucide-react'
@@ -62,11 +63,6 @@ export default function MemberCouponsPage() {
   })
 
   const coupons = data ?? []
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
   const currencyFmt = new Intl.NumberFormat('zh-CN', {
     style: 'currency',
     currency: 'CNY',
@@ -139,7 +135,7 @@ export default function MemberCouponsPage() {
                   {t('minSpend', { amount: currencyFmt.format(c.minSpend) })}
                 </p>
                 <p className="mt-1 whitespace-nowrap tabular-nums text-label text-muted-foreground">
-                  {t('validUntil', { date: dateFmt.format(new Date(c.expiresAt)) })}
+                  {t('validUntil', { date: formatShortDateWithYear(c.expiresAt, locale) })}
                 </p>
                 <Tooltip content={c.code}>
                   <p className="truncate font-mono text-label text-muted-foreground">

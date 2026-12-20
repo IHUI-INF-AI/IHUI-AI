@@ -5,6 +5,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, ClipboardList } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
@@ -58,12 +59,6 @@ export default function UserSignUpPage() {
     queryFn: () => fetchSignUps(user!.id),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-
   const items = data ?? []
 
   return (
@@ -105,7 +100,9 @@ export default function UserSignUpPage() {
                     {s.targetType ? (
                       <span className="rounded-md bg-muted px-2 py-0.5">{s.targetType}</span>
                     ) : null}
-                    {s.createdAt ? <span>{dateFmt.format(new Date(s.createdAt))}</span> : null}
+                    {s.createdAt ? (
+                      <span>{formatShortDateWithYear(s.createdAt, locale)}</span>
+                    ) : null}
                   </div>
                 </div>
               </div>

@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -24,12 +25,6 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
   const tc = useTranslations('common')
   const td = useTranslations('docs')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-
   const { data: detail, isLoading } = useQuery({
     queryKey: ['doc-detail', slug],
     queryFn: () => apiOrThrow<DocDetail>(`/api/docs/${encodeURIComponent(slug)}`),
@@ -61,7 +56,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
             <span className="inline-flex rounded-md bg-muted px-2 py-0.5 font-medium">
               {doc.category}
             </span>
-            {doc.updatedAt && <span>{dateFmt.format(new Date(doc.updatedAt))}</span>}
+            {doc.updatedAt && <span>{formatShortDateWithYear(doc.updatedAt, locale)}</span>}
           </div>
         )}
       </header>
