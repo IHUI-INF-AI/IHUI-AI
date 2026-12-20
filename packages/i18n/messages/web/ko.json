@@ -11011,7 +11011,13 @@
       "stable": "안정",
       "voteCount": "투표수",
       "winRate": "승률",
-      "close": "닫기"
+      "close": "닫기",
+      "tagLongContext": "긴 컨텍스트",
+      "tagLargeOutput": "대용량 출력",
+      "tagLowCost": "저가",
+      "tagHighWinRate": "높은 승률",
+      "tagTopTier": "최상위권",
+      "tagMultimodal": "멀티모달"
     },
     "feed": {
       "categoryAll": "전체",
