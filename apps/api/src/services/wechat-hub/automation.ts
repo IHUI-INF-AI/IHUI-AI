@@ -30,6 +30,7 @@ import { assertAccountForUser } from './guards.js'
 import { isContactBlocked } from './contacts.js'
 import { knowledgeReply } from './knowledge.js'
 import type { WechatInboundEvent } from './types.js'
+import { asRecord } from '@ihui/types'
 
 const MATCH_TYPES: WechatAutoReplyMatchType[] = ['contains', 'exact', 'prefix', 'agent']
 const SCOPES: WechatAutoReplyScope[] = ['all', 'private', 'group']
@@ -288,7 +289,9 @@ export async function runAutoReply(
     if (claimed.length === 0) continue
     let replyText = rule.replyText
     if (rule.matchType === 'agent') {
-      replyText = await generateAgentReply(userId, accountId, event, rule, { model: options?.model })
+      replyText = await generateAgentReply(userId, accountId, event, rule, {
+        model: options?.model,
+      })
       if (replyText.length === 0) continue
     } else if (replyText.includes('{{knowledge}}')) {
       const knowledge = await knowledgeReply(userId, accountId, event.content, 3).catch(() => '')
@@ -304,12 +307,6 @@ export async function runAutoReply(
     return { rule: { ...rule, lastTriggeredAt: new Date().toISOString() }, result }
   }
   return null
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null
 }
 
 /** 兼容 OpenAI choices / 自定义 content / 多段 content。 */

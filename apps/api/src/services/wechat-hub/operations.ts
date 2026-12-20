@@ -57,14 +57,9 @@ import {
   listMomentsArchive,
   upsertMoments,
 } from './moments-store.js'
+import { asRecord } from '@ihui/types'
 
 type JsonRecord = Record<string, unknown>
-
-function asRecord(value: unknown): JsonRecord | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : null
-}
 
 function asStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return []
@@ -503,7 +498,7 @@ export async function previewGroupAction(
 ): Promise<WechatGroupActionPlan> {
   const account = await assertAccountForUser(userId, accountId)
   // create 还没有会话，路径/body 里即便带了占位 conversationId 也不归进预览单。
-  const conversationId = input.action === 'create' ? null : input.conversationId ?? null
+  const conversationId = input.action === 'create' ? null : (input.conversationId ?? null)
   let conversationTitle = ''
   if (input.action !== 'create') {
     if (!conversationId) {
@@ -579,7 +574,10 @@ export async function runGroupAction(
   }
   const recordOutcome = async (ok: boolean, status: string | null): Promise<void> => {
     try {
-      await persistGroupWriteRuntime(accountId, nextGroupWriteRuntime(runtime, { ...auditBase, ok, status }))
+      await persistGroupWriteRuntime(
+        accountId,
+        nextGroupWriteRuntime(runtime, { ...auditBase, ok, status }),
+      )
     } catch (error) {
       // 审计写不进去不能反过来影响动作结果，只留痕。
       logger.warn('[wechat-hub] 群写审计落库失败', {

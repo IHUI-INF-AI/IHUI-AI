@@ -28,6 +28,7 @@ import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { formatLocaleDateTime as dateText } from '../lib/format-date'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -61,11 +62,6 @@ function extractVideoUrl(result?: string | null): string | null {
   } catch {
     return /^https?:\/\//i.test(result) ? result : null
   }
-}
-
-function dateText(value: string): string {
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('zh-CN')
 }
 
 export function VideoTasksScreen() {
