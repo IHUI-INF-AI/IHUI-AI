@@ -16,19 +16,19 @@ const CURSOR_PATH =
 const CURSOR_VIEW_BOX = '0 0 64 64'
 const CURSOR_RIM_WIDTH = 3
 const CURSOR_TEXT = {
-  x: 18.4,
-  y: 33.6,
-  fontSize: 13.2,
+  x: 39.5,
+  y: 55.9,
+  fontSize: 10.6,
   fontWeight: 900,
   fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif",
-  letterSpacing: -0.6,
+  letterSpacing: 0.1,
 } as const
 
 export interface CanvasAiCursorProps {
   point: { left: number; top: number } | null
 }
 
-/** 无限画布里的 AI 操作光标：冷光飞镖轮廓 + 中央 AI 标识，带呼吸光晕和流光扫过动效。 */
+/** 无限画布里的 AI 操作光标：冷光飞镖轮廓 + 尾部 AI 能量标签，带呼吸光晕和流光扫过动效。 */
 export function CanvasAiCursor({ point }: CanvasAiCursorProps) {
   const uid = React.useId().replace(/:/g, '')
   if (!point) return null
@@ -37,6 +37,7 @@ export function CanvasAiCursor({ point }: CanvasAiCursorProps) {
   const sheenId = `canvas-ai-cursor-sheen-${uid}`
   const shineId = `canvas-ai-cursor-shine-${uid}`
   const glowId = `canvas-ai-cursor-glow-${uid}`
+  const pillGlowId = `canvas-ai-cursor-pill-glow-${uid}`
   const clipId = `canvas-ai-cursor-clip-${uid}`
   const pulseClass = `cac-pulse-${uid}`
   const sheenClass = `cac-sheen-${uid}`
@@ -46,7 +47,7 @@ export function CanvasAiCursor({ point }: CanvasAiCursorProps) {
       data-testid="canvas-ai-cursor"
       aria-hidden="true"
       viewBox={CURSOR_VIEW_BOX}
-      className="pointer-events-none absolute z-20 h-12 w-12 shrink-0 overflow-visible drop-shadow-[0_2px_5px_rgba(15,23,42,0.28)] transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
+      className="pointer-events-none absolute z-20 h-[52px] w-[52px] shrink-0 overflow-visible drop-shadow-[0_2px_5px_rgba(15,23,42,0.28)] transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
       style={point}
     >
       <style>{`
@@ -84,6 +85,13 @@ export function CanvasAiCursor({ point }: CanvasAiCursorProps) {
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <filter id={pillGlowId} x="-80%" y="-80%" width="260%" height="260%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur stdDeviation="2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
         <clipPath id={clipId}>
           <use href={`#${shapeId}`} />
         </clipPath>
@@ -102,16 +110,22 @@ export function CanvasAiCursor({ point }: CanvasAiCursorProps) {
       <g clipPath={`url(#${clipId})`}>
         <rect className={sheenClass} x="-6" y="-10" width="10" height="86" fill={`url(#${shineId})`} />
       </g>
-      <text
-        {...CURSOR_TEXT}
-        fill="#ffffff"
-        stroke="#1e3a8a"
-        strokeWidth="1.1"
-        paintOrder="stroke"
-        strokeLinejoin="round"
-      >
-        AI
-      </text>
+      <g filter={`url(#${pillGlowId})`}>
+        <rect
+          x="24.5"
+          y="44"
+          width="30"
+          height="16.5"
+          rx="8.25"
+          fill="#0b1b3d"
+          fillOpacity="0.97"
+          stroke={`url(#${bodyId})`}
+          strokeWidth="2.2"
+        />
+        <text {...CURSOR_TEXT} textAnchor="middle" fill="#ffffff">
+          AI
+        </text>
+      </g>
     </svg>
   )
 }
