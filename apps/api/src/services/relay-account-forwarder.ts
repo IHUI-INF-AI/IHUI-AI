@@ -89,6 +89,7 @@ import {
   getSessionAffinity,
   setAccountCooldown,
   setSessionAffinity,
+  tryAcquireAccountInflight,
   tryAcquireGlobalInflight,
   tryAcquireSharedLock,
   type GlobalInflightHandle,
@@ -265,21 +266,6 @@ type FailureKind =
 
 /** 账号级连续失败计数(进程级启发式;冷却到期本身走 shared-state 跨实例共享) */
 const failureCounts = new Map<string, number>()
-/** 账号级在途请求计数(进程级;多实例各自限流,叠加后仍显著低于上游耐受线) */
-const inflightByAccount = new Map<string, number>()
-
-function tryAcquireAccount(id: string): boolean {
-  const cur = inflightByAccount.get(id) ?? 0
-  if (cur >= ACCOUNT_MAX_INFLIGHT) return false
-  inflightByAccount.set(id, cur + 1)
-  return true
-}
-
-function releaseAccount(id: string): void {
-  const cur = inflightByAccount.get(id) ?? 0
-  if (cur <= 1) inflightByAccount.delete(id)
-  else inflightByAccount.set(id, cur - 1)
-}
 /** 一个可调度的号池端口;upstreamModel = 该端口自己的真实上游模型名 */
 interface ResolvedPoolProvider {
   providerCode: RelayProviderCode
@@ -493,6 +479,7 @@ function affinityKeyOf(req: UpstreamForwardRequest, rawModel: string): string | 
   const base = req.affinityKey ?? req.userId
   return base ? `${base}|${rawModel}` : null
 }
+
 
 /**
  * 选号用的「区意图」判据(2026-11-17 立,单一真相源)。
@@ -2213,8 +2200,12 @@ export async function forwardToAccountPool(
         upstreamModelByProvider.get(row.providerCode) ??
         stripPoolProviderPrefix(row.providerCode, rawModel)
       // 账号级并发闸:超限直接换下一候选,绝不把同一账号打满(上游风控的首要触发面)
-      if (!tryAcquireAccount(row.id)) {
-        lastError = `账号 ${row.name} 并发已达上限(${ACCOUNT_MAX_INFLIGHT})`
+      // 平台自声明的每号并发上限优先(如 Trae=2),否则用全局默认;计数走 Redis 共享,
+      // 多 API 实例叠加也不会把同一账号的并行额度打爆。
+      const accountInflightLimit = adapter.maxInflightPerAccount ?? ACCOUNT_MAX_INFLIGHT
+      const accountHandle = await tryAcquireAccountInflight(row.id, accountInflightLimit)
+      if (!accountHandle) {
+        lastError = `账号 ${row.name} 并发已达上限(${accountInflightLimit})`
         continue
       }
       // 全局在途闸(O93,pool.max_in_flight_global 对标):达上限像冷却一样跳过该候选,
@@ -2224,7 +2215,7 @@ export async function forwardToAccountPool(
       if (policy.maxInFlightGlobal > 0) {
         globalHandle = await tryAcquireGlobalInflight(policy.maxInFlightGlobal)
         if (!globalHandle) {
-          releaseAccount(row.id)
+          void accountHandle.release()
           lastError = `号池全局并发已达上限(${policy.maxInFlightGlobal})`
           continue
         }
@@ -2233,7 +2224,7 @@ export async function forwardToAccountPool(
       const releaseOnce = (): void => {
         if (released) return
         released = true
-        releaseAccount(row.id)
+        void accountHandle.release()
         if (globalHandle) void globalHandle.release()
       }
       const proxy = await pickProxyForAccount({ id: row.id, proxyUrl: row.proxyUrl })

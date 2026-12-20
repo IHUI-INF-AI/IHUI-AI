@@ -732,6 +732,9 @@ async function probeTraeModelNames(
 
 export const traeAdapter: RelayUpstreamAdapter = {
   providerCode: 'trae',
+  // 2026-12-20 实测:Trae 每号并行硬限 2 路,第 3 路并发会被上游 429
+  // solo_agent_parallel_limit 打回。默认 3 路会在并发跑评测时把号打进冷却。
+  maxInflightPerAccount: 2,
 
   buildChatRequest(_ctx: AdapterAccountContext, _req: NormalizedChatRequest): UpstreamHttpRequest {
     throw new Error(MULTI_PATH_MSG)

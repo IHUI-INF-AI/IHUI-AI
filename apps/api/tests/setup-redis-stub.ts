@@ -143,7 +143,8 @@ vi.mock('ioredis', () => {
      * 只复刻本项目实际在用的三条 Lua:
      *   ① 验证码原子消费(code-store):GET + cjson 校验 + DEL ⇒ 1/0;
      *   ② 分布式锁释放(relay-account-shared-state):GET 比对 token + DEL ⇒ 1/0;
-     *   ③ 登录失败自增(account-lockout):INCR + 首次 EXPIRE ⇒ 计数。
+     *   ③ 登录失败自增(account-lockout):INCR + 首次 EXPIRE ⇒ 计数;
+     *   ④ 在途并发闸占用/释放(relay-account-shared-state):INCR+PEXPIRE(+超限回滚)。
      * 其它脚本一律返回 0(调用方按"不命中"处理),不猜语义。
      */
     async eval(script: string, numKeys: number, ...rest: unknown[]): Promise<number> {
@@ -163,6 +164,18 @@ vi.mock('ioredis', () => {
         }
         store.delete(key)
         return 1
+      }
+      // 在途并发闸占用脚本(relay-account-shared-state):INCR 超上限当场 DECR 回滚,
+      // 成功则 PEXPIRE;语义必须与生产 Lua 一致(否则并发闸测试会被洗成永远放行)。
+      if (lower.includes("tonumber(argv[2])") && lower.includes("'incr'")) {
+        const key = keys[0] ?? ''
+        const ttlMs = Number(argv[0] ?? 0)
+        const cap = Number(argv[1] ?? 0)
+        const prev = alive(key)
+        const next = Number(prev?.value ?? '0') + 1
+        if (next > cap) return 0
+        store.set(key, { value: String(next), expiresAt: Date.now() + ttlMs })
+        return next
       }
       // 退款脚本(window-counter.refundWindows):逐键 GET + DECR。
       if (lower.includes('decr')) {
