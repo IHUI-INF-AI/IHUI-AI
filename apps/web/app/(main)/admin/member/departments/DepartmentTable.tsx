@@ -5,8 +5,7 @@
 'use client'
 
 import { Network } from 'lucide-react'
-import { HasPermi } from '@/components/auth/HasPermi'
-import { DataTable, type Column } from '@/components/data/DataTable'
+import { PermissionItemTable } from '@/components/admin/permission-item-table'
 import { ALL_KEYS, LABELS, PERM } from './helpers'
 import type { Department } from './types'
 
@@ -18,46 +17,17 @@ interface Props {
 }
 
 export function DepartmentTable({ list, isLoading, onEdit, onDelete }: Props) {
-  const columns: Column<Department>[] = [
-    {
-      key: 'id',
-      title: 'ID',
-      render: (item) => String(item.id),
-    },
-    ...ALL_KEYS.map((k) => ({
-      key: k,
-      title: LABELS[k],
-      render: (item: Department) => String(item[k] ?? '-'),
-    })),
-    {
-      key: 'actions',
-      title: '操作',
-      render: (item) => (
-        <div className="space-x-2">
-          <HasPermi code={`${PERM}:edit`}>
-            <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
-              编辑
-            </button>
-          </HasPermi>
-          <HasPermi code={`${PERM}:remove`}>
-            <button
-              className="text-destructive hover:underline"
-              onClick={() => onDelete(String(item.id))}
-            >
-              删除
-            </button>
-          </HasPermi>
-        </div>
-      ),
-    },
-  ]
-
   return (
-    <DataTable
-      columns={columns}
-      data={list}
-      rowKey={(item) => String(item.id)}
-      loading={isLoading}
+    <PermissionItemTable
+      list={list}
+      isLoading={isLoading}
+      onEdit={onEdit}
+      onDelete={onDelete}
+      allKeys={ALL_KEYS}
+      labels={LABELS}
+      perm={PERM}
+      emptyIcon={Network}
+      actionClassName="space-x-2"
       emptyState={
         <span className="inline-flex items-center gap-2">
           <Network className="h-4 w-4 opacity-60" />
@@ -67,4 +37,3 @@ export function DepartmentTable({ list, isLoading, onEdit, onDelete }: Props) {
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

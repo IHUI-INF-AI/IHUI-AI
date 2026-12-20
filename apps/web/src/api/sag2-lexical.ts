@@ -78,12 +78,6 @@ export function sag2RemoveDocument(path: string): Promise<Sag2RemoveOutcome> {
   })
 }
 
-export interface Sag2SearchOptions {
-  filters?: Sag2SearchFilters
-  /** 不传则用后端默认（true）；显式 false 可省掉高亮计算。 */
-  highlight?: boolean
-}
-
 export function sag2Search(
   query: string,
   page = 1,

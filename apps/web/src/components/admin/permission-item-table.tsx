@@ -4,6 +4,7 @@
 
 'use client'
 
+import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Empty } from '@/components/common'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -23,6 +24,8 @@ interface PermissionItemTableProps<T extends PermissionItem> {
   labels: Record<string, string>
   perm: string
   emptyIcon: LucideIcon
+  actionClassName?: string
+  emptyState?: ReactNode
 }
 
 /** 后台权限资源列表共用的数据表格：ID、全部字段、编辑/删除操作与空态。 */
@@ -35,6 +38,8 @@ export function PermissionItemTable<T extends PermissionItem>({
   labels,
   perm,
   emptyIcon,
+  actionClassName = 'flex items-center gap-3',
+  emptyState,
 }: PermissionItemTableProps<T>) {
   const columns: Column<T>[] = [
     { key: 'id', title: 'ID', render: (item) => String(item.id) },
@@ -47,7 +52,7 @@ export function PermissionItemTable<T extends PermissionItem>({
       key: 'actions',
       title: '操作',
       render: (item) => (
-        <div className="flex items-center gap-3">
+        <div className={actionClassName}>
           <HasPermi code={perm + ':edit'}>
             <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
               编辑
@@ -71,7 +76,7 @@ export function PermissionItemTable<T extends PermissionItem>({
       data={list}
       rowKey={(item) => String(item.id)}
       loading={isLoading}
-      emptyState={<Empty variant="bare" icon={emptyIcon} title="暂无数据" />}
+      emptyState={emptyState ?? <Empty variant="bare" icon={emptyIcon} title="暂无数据" />}
     />
   )
 }
