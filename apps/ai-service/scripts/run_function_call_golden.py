@@ -1549,6 +1549,21 @@ def _normalize_numeric_commas(text: str) -> str:
     return _NUMERIC_THOUSANDS_SEP_RE.sub("", text)
 
 
+# 模型常把型号/字母编号写成「C 款」「A 款」，与判据里的「C款」只差一个中英文
+# 间距；2026-12-21 fc-office-832 实测：答案「其中金额最大的是 **C 款**，金额为
+# **5600**」被判「回复里没有 C款」。只折叠中英文/数字与汉字之间的空白，不动
+# 其他词内或句内空格。
+_CJK_ASCII_GAP_RE = re.compile(
+    r"(?<=[A-Za-z0-9])[ \t\u3000]+(?=[\u4e00-\u9fff])"
+    r"|(?<=[\u4e00-\u9fff])[ \t\u3000]+(?=[A-Za-z0-9])"
+)
+
+
+def _normalize_answer_text(text: str) -> str:
+    """答案子串比较前的统一归一：千分位逗号 + 中英文之间的排版空格。"""
+    return _CJK_ASCII_GAP_RE.sub("", _normalize_numeric_commas(text))
+
+
 def _judge(
     case: dict,
     *,
@@ -1627,12 +1642,12 @@ def _judge(
     # 被判成假 PASS。网关错误一律按供给失败记,不参加能力判据。
     if not error and _answer.lstrip().startswith("[error]"):
         error = _answer.strip()[:200]
-    _answer_norm = _normalize_numeric_commas(_answer)
+    _answer_norm = _normalize_answer_text(_answer)
     hit_answer_any = (not ans_any) or any(
-        _normalize_numeric_commas(s) in _answer_norm for s in ans_any
+        _normalize_answer_text(s) in _answer_norm for s in ans_any
     )
     missing_answer = [
-        s for s in ans_all if _normalize_numeric_commas(s) not in _answer_norm
+        s for s in ans_all if _normalize_answer_text(s) not in _answer_norm
     ]
     # 「工具 OR 文字」二选一(2026-12-15 立,036 暴露):有些用例的合法出路有两条 ——
     # 调 ask_user_question 问清,或者直接文字反问;把 must_include_any 当硬门槛会
