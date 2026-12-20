@@ -719,7 +719,7 @@ export function MasterTeamsPanel({
                         type="checkbox"
                         checked={msgDispatch}
                         onChange={(event) => setMsgDispatch(event.target.checked)}
-                        className="h-3.5 w-3.5 rounded-xs border border-master-line"
+                        className="h-3.5 w-3.5 rounded-md border border-master-line"
                         style={{ accentColor: 'var(--color-master-gold)' }}
                       />
                       让 TA 立刻执行这句话
