@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import type { UserStatResponse } from './types'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { createNumberFormatter } from '@/lib/format'
 
 const FALLBACK: UserStatResponse = {
   overview: {
@@ -43,7 +44,7 @@ export default function UserStatPage() {
     },
     retry: false,
   })
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
   const stats = data ?? FALLBACK
   const peak = Math.max(1, ...stats.growth.map((p) => p.newUsers))
   const totalRegion = stats.byRegion.reduce((s, r) => s + r.count, 0) || 1

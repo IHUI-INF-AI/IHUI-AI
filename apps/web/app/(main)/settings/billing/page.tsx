@@ -59,7 +59,7 @@ import { PAGE_SIZE } from './helpers'
 import type { InvoiceApplication } from './types'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { createCurrencyFormatter } from '@/lib/format'
+import { createCurrencyFormatter, createNumberFormatter } from '@/lib/format'
 import { createDateFormatter } from '@/lib/date-format'
 
 /** 计费模式 → i18n 字面量键(禁模板拼接 `t(\`billing.mode_${mode}\`)`;四档与 ai_pricing.billing_mode 对齐) */
@@ -111,7 +111,7 @@ export default function BillingPage() {
   const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
   // 基础价:最多 6 位小数(basePrice 存分口径,尾零由 Intl 自动裁)
   const priceFmt = React.useMemo(
-    () => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }),
+    () => createNumberFormatter(locale, { maximumFractionDigits: 6 }),
     [locale],
   )
   const dayFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDay'), [locale])

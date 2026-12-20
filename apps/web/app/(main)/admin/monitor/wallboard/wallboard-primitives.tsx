@@ -9,7 +9,7 @@ import type { useTranslations } from 'next-intl'
 import { Unplug } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { formatBytes, formatPercentValue } from '@/lib/format'
+import { formatBytes, formatPercentValue, createNumberFormatter } from '@/lib/format'
 import type { StatusTone } from './unknown-state'
 import { DATA_TZ, tzParts } from './data-time'
 
@@ -60,7 +60,7 @@ export function makeFmt(locale: string, t: WallboardT) {
     fmtCompact(n: number | null | undefined): string {
       if (typeof n !== 'number' || !Number.isFinite(n)) return '—'
       const abs = Math.abs(n)
-      if (abs >= 1e4) return new Intl.NumberFormat(locale, { notation: 'compact' }).format(n)
+      if (abs >= 1e4) return createNumberFormatter(locale, { notation: 'compact' }).format(n)
       return Math.round(n).toLocaleString(locale)
     },
     fmtRate(bytesPerSec: number | null | undefined): string {

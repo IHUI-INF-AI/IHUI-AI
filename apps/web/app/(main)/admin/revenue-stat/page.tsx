@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import type { RevenueStatResponse } from './types'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { createNumberFormatter } from '@/lib/format'
 
 const FALLBACK: RevenueStatResponse = {
   overview: {
@@ -45,12 +46,12 @@ export default function RevenueStatPage() {
     },
     retry: false,
   })
-  const curFmt = new Intl.NumberFormat(locale, {
+  const curFmt = createNumberFormatter(locale, {
     style: 'currency',
     currency: 'CNY',
     maximumFractionDigits: 0,
   })
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
   const stats = data ?? FALLBACK
   const peak = Math.max(1, ...stats.trend.map((p) => p.gross))
   const totalChannel = stats.byChannel.reduce((s, c) => s + c.amount, 0) || 1

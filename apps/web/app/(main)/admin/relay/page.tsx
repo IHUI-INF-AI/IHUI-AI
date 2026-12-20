@@ -43,6 +43,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { createNumberFormatter } from '@/lib/format'
 
 interface ProviderDist {
   providerCode: string
@@ -196,7 +197,7 @@ export default function AdminRelayOverviewPage() {
     updateCommission.mutate({ providerCode: editTarget.providerCode, rate: pct / 100 })
   }
 
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
   const stats = data ?? {
     totalModels: 0,
     publicModels: 0,

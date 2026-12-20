@@ -1,3 +1,4 @@
+import { createNumberFormatter } from '@/lib/format'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -12,18 +13,18 @@
 export function formatRate(value: number, locale: string): string {
   if (!Number.isFinite(value) || value <= 0) return '0'
   const digits = value >= 100 ? 1 : value >= 1 ? 2 : 3
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value)
+  return createNumberFormatter(locale, { maximumFractionDigits: digits }).format(value)
 }
 
 export function formatPercent(rate: number | null, locale: string): string {
   if (rate === null) return '—'
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(rate * 100)}%`
+  return `${createNumberFormatter(locale, { maximumFractionDigits: 1 }).format(rate * 100)}%`
 }
 
 export function formatLatency(ms: number | null, locale: string): string | null {
   if (ms === null) return null
   if (ms < 1000) return `${Math.round(ms)}ms`
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(ms / 1000)}s`
+  return `${createNumberFormatter(locale, { maximumFractionDigits: 2 }).format(ms / 1000)}s`
 }
 
 export function formatClock(value: number | string, locale: string): string {
@@ -76,7 +77,7 @@ export function formatCost(cents: number | null | undefined, locale: string): st
   // cost_cents 是"分"且可为小数(上游按厘/更细粒度计价);固定两位会把
   // 1 次调用的 ¥0.002 永久显示成 ¥0.00,管理员误以为免费。小额保留 3-4 位。
   const value = cents / 100
-  return new Intl.NumberFormat(locale, {
+  return createNumberFormatter(locale, {
     style: 'currency',
     currency: 'CNY',
     minimumFractionDigits: 2,

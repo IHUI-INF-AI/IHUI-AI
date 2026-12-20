@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { fetchApi } from '@/lib/api'
 import { CyberCrystalIcon, CyberGlobeIcon } from './cyber-icons'
+import { createNumberFormatter } from '@/lib/format'
 
 type MarketKey = 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'uk' | 'de' | 'otc'
 
@@ -79,7 +80,7 @@ function fmtPrice(quote: GlobalQuote): string {
   if (!Number.isFinite(quote.price) || quote.price <= 0) return '—'
   const abs = Math.abs(quote.price)
   const fractionDigits = abs >= 100 ? 2 : abs >= 1 ? 2 : 4
-  const text = new Intl.NumberFormat('zh-CN', {
+  const text = createNumberFormatter('zh-CN', {
     minimumFractionDigits: abs >= 100 ? 0 : 2,
     maximumFractionDigits: fractionDigits,
   }).format(quote.price)
@@ -93,7 +94,7 @@ function fmtPct(value: number): string {
 
 function fmtIndexValue(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '—'
-  return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(value)
+  return createNumberFormatter('zh-CN', { maximumFractionDigits: 2 }).format(value)
 }
 
 function SearchGlyph({ className }: { className?: string }) {

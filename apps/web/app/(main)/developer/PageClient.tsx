@@ -36,7 +36,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchUserSubscriptionStatus } from '@/lib/api-client-subscriptions'
 import { ErrorState } from '@/components/common/ErrorState'
-import { createCurrencyFormatter } from '@/lib/format'
+import { createCurrencyFormatter, createNumberFormatter } from '@/lib/format'
 
 interface DevSummary {
   callCount?: number
@@ -81,7 +81,7 @@ export default function DeveloperHomePageClient() {
 
   const summary = summaryQ.data ?? {}
   const currencyFmt = createCurrencyFormatter(locale)
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
 
   const tDash = useTranslations('developer')
 

@@ -9,9 +9,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Code, MessageCircle, Star } from 'lucide-react'
 import { withBasePath } from '@/config/base-path'
+import { createNumberFormatter } from '@/lib/format'
 
 /** 星标数按千分位展示真实数字,不缩写(缩写会让"真实数字"失真)。 */
-const STAR_FORMATTER = new Intl.NumberFormat('zh-CN')
+const STAR_FORMATTER = createNumberFormatter('zh-CN')
 
 /** 客户端刷新间隔:与服务端 /github-stars.json 的 5 分钟缓存同档。 */
 const STAR_REFRESH_INTERVAL_MS = 5 * 60 * 1000

@@ -24,6 +24,7 @@ import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createNumberFormatter } from '@/lib/format'
 
 // ===================== 既有基础用量展示(保留) =====================
 
@@ -157,15 +158,15 @@ export default function RelayUsagePage() {
   const t = useTranslations('developer')
   const tu = useTranslations('developer.relayUsage')
   const tc = useTranslations('common')
-  const num = new Intl.NumberFormat(locale)
+  const num = createNumberFormatter(locale)
   // 金额走 Intl,币种符号由 locale 决定(不把符号焊进文案)
-  const money = new Intl.NumberFormat(locale, {
+  const money = createNumberFormatter(locale, {
     style: 'currency',
     currency: 'CNY',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
-  const money4 = new Intl.NumberFormat(locale, {
+  const money4 = createNumberFormatter(locale, {
     style: 'currency',
     currency: 'CNY',
     minimumFractionDigits: 4,
@@ -317,7 +318,7 @@ export default function RelayUsagePage() {
         </Button>
       </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Select value={mode} onValueChange={(v) => setMode(v as ModeFilter)}>
           <SelectTrigger className="w-32" aria-label={tu('callMode')}>
             <SelectValue />

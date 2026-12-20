@@ -22,6 +22,7 @@ import type { RecentBlock, ThreatDashboardData, WatchedIp } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { createNumberFormatter } from '@/lib/format'
 
 const FB: ThreatDashboardData = {
   totalChecks: 0,
@@ -41,7 +42,7 @@ export default function ThreatDashboardPage() {
   })
 
   const d = data ?? FB
-  const nf = new Intl.NumberFormat('zh-CN')
+  const nf = createNumberFormatter('zh-CN')
   const hasData = d.watchedIps.length > 0 || d.recentBlocks.length > 0
 
   const scoreCell = (score: number) => (

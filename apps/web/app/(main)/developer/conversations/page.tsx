@@ -21,6 +21,7 @@ import { ListPager, PageShell } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { createDateFormatter } from '@/lib/date-format'
+import { createNumberFormatter } from '@/lib/format'
 
 // --- 类型定义(与后端 schema 对齐,JSON 序列化后 Date → string) ---
 interface Conversation {
@@ -82,7 +83,7 @@ export default function ConversationsPage() {
   }, [editingId])
 
   const dateFmt = createDateFormatter(locale, 'shortDateTime')
-  const num = new Intl.NumberFormat(locale)
+  const num = createNumberFormatter(locale)
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['developer', 'conversations', page],

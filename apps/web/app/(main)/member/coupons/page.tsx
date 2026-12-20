@@ -18,6 +18,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { TapTarget } from '@ihui/ui-react'
+import { createNumberFormatter } from '@/lib/format'
 
 type CouponStatus = 'unused' | 'used' | 'expired'
 
@@ -63,7 +64,7 @@ export default function MemberCouponsPage() {
   })
 
   const coupons = data ?? []
-  const currencyFmt = new Intl.NumberFormat('zh-CN', {
+  const currencyFmt = createNumberFormatter('zh-CN', {
     style: 'currency',
     currency: 'CNY',
   })

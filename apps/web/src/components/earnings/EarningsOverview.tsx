@@ -14,6 +14,7 @@ import { Wallet, TrendingUp, Users, Percent } from 'lucide-react'
 import { StatCard } from '@/components/data'
 import { formatCny } from '@/lib/display-currency'
 import type { EarningsOverview as EarningsOverviewData } from '@/hooks/use-earnings'
+import { createNumberFormatter } from '@/lib/format'
 
 interface Props {
   data: EarningsOverviewData | null
@@ -23,7 +24,7 @@ interface Props {
 export function EarningsOverview({ data, loading }: Props) {
   const t = useTranslations('earnings')
   const locale = useLocale()
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
 
   // BUG-91:后端可能返回非 null 却缺字段的对象,旧 `data ?? {…}` 只兜底 data===null,
   // 缺字段时 conversionRate 为 undefined → 裸 .toFixed 抛 TypeError 整块白屏。

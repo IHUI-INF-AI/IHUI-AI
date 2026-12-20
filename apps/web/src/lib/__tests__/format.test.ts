@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   createCurrencyFormatter,
+  createNumberFormatter,
   formatBytes,
   formatDate,
   formatDateTime,
@@ -190,3 +191,17 @@ describe('formatDateTimeFields / formatMonthDayTime', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('createNumberFormatter', () => {
+  it('保留原生最多三位小数与千分位行为', () => {
+    expect(createNumberFormatter('zh-CN').format(1234.5678)).toBe('1,234.568')
+    expect(createNumberFormatter('zh-CN').format(12)).toBe('12')
+  })
+
+  it('透传自定义选项与空语言', () => {
+    expect(createNumberFormatter('zh-CN', { maximumFractionDigits: 1 }).format(12.34)).toBe('12.3')
+    expect(createNumberFormatter(null, { style: 'percent' }).format(0.5)).toBe(
+      new Intl.NumberFormat(undefined, { style: 'percent' }).format(0.5),
+    )
+  })
+})

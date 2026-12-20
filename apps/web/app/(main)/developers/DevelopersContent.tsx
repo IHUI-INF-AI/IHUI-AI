@@ -22,6 +22,7 @@ import { fetchApi } from '@/lib/api'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
+import { createNumberFormatter } from '@/lib/format'
 
 interface RateLimit {
   qps: number
@@ -73,7 +74,7 @@ const TIER_LABELS: Array<{ key: keyof DeveloperInfo['rateLimits']; label: string
   { key: 'enterprise', label: '企业' },
 ]
 
-const numFmt = new Intl.NumberFormat('zh-CN')
+const numFmt = createNumberFormatter('zh-CN')
 
 export function DevelopersContent(): React.JSX.Element {
   const tc = useTranslations('common')
