@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -24,20 +25,12 @@ export default function AdminMembersPage() {
   const t = useTranslations('admin.members')
 
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [page, setPage] = React.useState(1)
   const [open, setOpen] = React.useState(false)
   const [importOpen, setImportOpen] = React.useState(false)
   const [resetTarget, setResetTarget] = React.useState<Member | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data: levelsData } = useQuery({
     queryKey: ['admin', 'members', 'levels', 'all'],
     queryFn: () =>

@@ -6,6 +6,7 @@
 
 import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -25,21 +26,13 @@ export default function AdminCategoriesPage() {
   const qc = useQueryClient()
 
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [page, setPage] = React.useState(1)
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Category | null>(null)
   const [form, setForm] = React.useState<CategoryForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'agents', 'categories', debounced, page],
     queryFn: () => fetchCategories({ page, keyword: debounced }),

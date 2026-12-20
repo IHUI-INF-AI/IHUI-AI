@@ -6,6 +6,7 @@
 
 import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -26,7 +27,6 @@ export function useNewsArticles() {
   const qc = useQueryClient()
 
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
   const [status, setStatus] = React.useState('all')
   const [page, setPage] = React.useState(1)
@@ -36,14 +36,7 @@ export function useNewsArticles() {
   const [form, setForm] = React.useState<ArticleForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   React.useEffect(() => {
     setPage(1)
   }, [categoryId, status])

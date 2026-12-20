@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
@@ -38,16 +39,7 @@ const PAGE_SIZE = 10
 export default function EduReportsMemberStudyPage() {
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
-
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'reports', 'memberstudy', debounced, page],
     queryFn: () =>

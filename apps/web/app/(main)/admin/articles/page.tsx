@@ -6,6 +6,7 @@
 
 import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -26,7 +27,6 @@ import {
 export default function AdminArticlesPage() {
   const qc = useQueryClient()
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [status, setStatus] = React.useState<'all' | ArticleStatus>('all')
   const [page, setPage] = React.useState(1)
   const [open, setOpen] = React.useState(false)
@@ -34,14 +34,7 @@ export default function AdminArticlesPage() {
   const [form, setForm] = React.useState<ArticleForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'articles', debounced, status, page],
     queryFn: () => fetchArticles({ page, search: debounced, status }),

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
@@ -102,7 +103,6 @@ export default function AdminUsersPage() {
     invalidateUsers,
   } = useUserMutations()
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [role, setRole] = React.useState('all')
   const [status, setStatus] = React.useState('all')
   const [page, setPage] = React.useState(1)
@@ -122,14 +122,7 @@ export default function AdminUsersPage() {
     setStoredOrder(loadStoredOrder())
   }, [])
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'users', debounced, role, status, page, selectedDeptId, pageSize],
     queryFn: () => {

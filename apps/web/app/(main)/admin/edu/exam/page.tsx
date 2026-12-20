@@ -6,6 +6,7 @@
 
 import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -26,21 +27,13 @@ export default function EduExamPage() {
   const t = useTranslations('admin.edu.exam.index')
   const qc = useQueryClient()
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [page, setPage] = React.useState(1)
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Paper | null>(null)
   const [form, setForm] = React.useState<PaperForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'exam', 'papers', debounced, page],
     queryFn: () =>

@@ -6,6 +6,7 @@
 
 import { openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { NativeSelect } from '@ihui/ui-react'
 
 import { confirmDialog, confirmDeleteAction } from '@/components/feedback'
@@ -52,20 +53,12 @@ export default function AdminAsksPage() {
   const qc = useQueryClient()
 
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [page, setPage] = React.useState(1)
   const [pageSize, setPageSize] = React.useState(PAGE_SIZE)
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<AskItem | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'asks', debounced, page, pageSize],
     queryFn: () => fetchAsks({ page, pageSize, search: debounced }),

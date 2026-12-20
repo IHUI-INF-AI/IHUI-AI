@@ -6,6 +6,7 @@
 
 import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -27,7 +28,6 @@ export default function EduLearnPage() {
   const t = useTranslations('admin.edu.learn.index')
   const qc = useQueryClient()
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
   const [page, setPage] = React.useState(1)
   const [open, setOpen] = React.useState(false)
@@ -35,13 +35,7 @@ export default function EduLearnPage() {
   const [form, setForm] = React.useState<LForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   React.useEffect(() => {
     setPage(1)
   }, [categoryId])

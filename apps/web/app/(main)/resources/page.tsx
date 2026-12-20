@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
@@ -14,7 +15,17 @@ import { BookOpen, FileText, Loader2, Eye, Download } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'
 import { ListPager } from '@/components/common'
-import { Card, CardContent, CardHeader, CardTitle, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 interface Category {
   id: string
@@ -55,18 +66,10 @@ export default function ResourcesPage() {
   const t = useTranslations('resources')
 
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
   const [page, setPage] = React.useState(1)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data: categories } = useQuery({
     queryKey: ['resources', 'categories'],
     queryFn: () =>
