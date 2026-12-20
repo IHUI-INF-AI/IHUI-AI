@@ -283,7 +283,12 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         // 卡住的 refs/remotes/origin/main;确认对象可解引用后才原子替换本地 main,再重试整轮。
         const ls = tryGit(['ls-remote', remote, 'refs/heads/main'])
         const rt0 = ls.ok ? ls.out.split(/\s+/)[0] : ''
-        if (rt0 && /^[0-9a-f]{40}$/.test(rt0) && rt0 !== commit) {
+        // 只有远端确实前进到本提交之外（rt0 不是本提交祖先）才值得对齐重试。
+        // 若 rt0 已在本提交祖先链里（常见于静态门/双远端门拒绝），push 失败与远端无关，
+        // 继续"对齐重试"只会把同一内容反复重建 12 轮，白烧几十秒并制造空转。
+        const remoteMovedAhead = rt0 && /^[0-9a-f]{40}$/.test(rt0) && rt0 !== commit
+          && !tryGit(['merge-base', '--is-ancestor', rt0, commit]).ok
+        if (remoteMovedAhead) {
           const tmpRef = `refs/ihui-land/${process.pid}`
           const fetched = tryGit(['fetch', '--no-tags', remote, `refs/heads/main:${tmpRef}`])
           const rt = fetched.ok ? tryGit(['rev-parse', tmpRef]).out : ''
@@ -327,13 +332,7 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         const tip = tipOut.ok ? tipOut.out.split(/\s+/)[0] : ''
         console.log(`  ↑ 已推送 ${remote}/main @ ${commit.slice(0, 10)}${tip === commit ? '(回读一致)' : `(回读 ${tip.slice(0, 10) || '?'})`}`)
       }
-      // AGENTS「双远端逐 sha 同源」：origin 落地成功后顺带把 gitee 也快进推一次；
-      // gitee 若与主线分叉则留给 git-push-converge 合并，不在这里强推、更不阻断 origin 落地。
-      if (pushed.ok && process.env.IHUI_LAND_NO_GITEE !== '1') {
-        const gp = tryGit(['push', 'gitee', `${commit}:refs/heads/main`, '--no-verify'])
-        if (gp.ok) console.log('  ↑ 已推送 gitee/main')
-        else console.error(`gitee 待收敛（不影响 origin 落地）: ${String(gp.out).split('\n').filter(Boolean).slice(-1).join(' ')}`)
-      }
+      // origin 推送门已在接收端统一转发 Gitee/GitHub 双远端；这里禁止再直推第二远端绕过门禁制造分叉。
     }
     console.log(`${ok ? 'OK' : 'FAIL'} ${commit.slice(0, 10)} ${message}`)
     for (const e of entries) console.log(`  ${e.mode === null ? 'D' : 'M'} ${e.rel}`)
