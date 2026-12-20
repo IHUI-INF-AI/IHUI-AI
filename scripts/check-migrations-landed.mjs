@@ -192,8 +192,48 @@ export function readJournalAtRef(ref) {
   return journalEntriesOf(text, `git:${ref}`).entries
 }
 
+/**
+ * 一次性取 ref 面全部迁移 SQL（单次 `git archive` + 内存解析 tar）。
+ * 旧实现每枚迁移各 spawn 一次 `git show`（Windows 上实测 28~41s/次部署）；
+ * 同一份提交面内容一字不变，只是从 N 次进程启动收成 1 次。
+ */
+function sqlTextsAtRef(ref) {
+  let r
+  try {
+    r = spawnSync('git', ['-C', ROOT, 'archive', '--format=tar', ref, 'packages/database/drizzle'], {
+      encoding: 'buffer',
+      maxBuffer: 256 * 1024 * 1024,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+  } catch {
+    r = null
+  }
+  if (!r || r.status !== 0 || !Buffer.isBuffer(r.stdout)) {
+    // 保底逐枚读，行为与旧实现一致（缺文件 ⇒ null ⇒ when 弱兜底）
+    return { get: (tag) => gitShowText(ref, `packages/database/drizzle/${tag}.sql`) }
+  }
+  const texts = new Map()
+  const buf = r.stdout
+  let off = 0
+  while (off + 512 <= buf.length) {
+    const rawName = buf.subarray(off, off + 100).toString('utf8').replace(/\0.*$/, '')
+    if (!rawName) break
+    const sizeRaw = buf.subarray(off + 124, off + 136).toString('ascii').replace(/\0.*$/, '').trim()
+    const size = parseInt(sizeRaw || '0', 8)
+    if (!Number.isFinite(size) || size < 0) break
+    const prefix = buf.subarray(off + 345, off + 500).toString('utf8').replace(/\0.*$/, '')
+    const full = (prefix ? `${prefix}/${rawName}` : rawName).replace(/^\.\//, '')
+    const m = /^packages\/database\/drizzle\/([^/]+)\.sql$/.exec(full)
+    if (m && size > 0) texts.set(m[1], buf.subarray(off + 512, off + 512 + size).toString('utf8'))
+    off += 512 + Math.ceil(size / 512) * 512
+  }
+  return { get: (tag) => texts.get(tag) ?? null }
+}
+
 export function sqlTextOfRef(ref) {
-  return (tag) => gitShowText(ref, `packages/database/drizzle/${tag}.sql`)
+  const texts = sqlTextsAtRef(ref)
+  return (tag) => texts.get(tag)
 }
 
 /** 真查询(仅部署机使用;测试一律走注入替身,绝不连库)。 */
