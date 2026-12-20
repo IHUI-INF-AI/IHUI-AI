@@ -29,6 +29,7 @@ import {
   MENU_ITEM_ICON_CLASS,
   MENU_ITEM_SECTION_CLASS,
 } from '@/lib/menu-item'
+import { useFloatingPanelTracking } from '@/hooks/use-floating-panel-tracking'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
@@ -157,7 +158,6 @@ export function AddMenuPopover(props: {
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
   const panelRef = React.useRef<HTMLDivElement | null>(null)
   const [coords, setCoords] = React.useState<{ top: number; left: number } | null>(null)
-  const rafRef = React.useRef<number | null>(null)
 
   const updateCoords = React.useCallback(() => {
     if (!triggerRef.current || !panelRef.current) return
@@ -192,34 +192,7 @@ export function AddMenuPopover(props: {
     return () => window.cancelAnimationFrame(id)
   }, [open, updateCoords])
 
-  React.useEffect(() => {
-    if (!open) return
-    const throttledUpdate = () => {
-      if (rafRef.current !== null) return
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = null
-        updateCoords()
-      })
-    }
-
-    window.addEventListener('scroll', throttledUpdate, { capture: true, passive: true })
-    window.addEventListener('resize', throttledUpdate, { passive: true })
-
-    const roTrigger =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCoords) : null
-    if (roTrigger && triggerRef.current) roTrigger.observe(triggerRef.current)
-
-    const roPanel = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCoords) : null
-    if (roPanel && panelRef.current) roPanel.observe(panelRef.current)
-
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
-      window.removeEventListener('scroll', throttledUpdate, true)
-      window.removeEventListener('resize', throttledUpdate)
-      roTrigger?.disconnect()
-      roPanel?.disconnect()
-    }
-  }, [open, updateCoords])
+  useFloatingPanelTracking({ active: open, updateCoords, triggerRef, panelRef })
 
   React.useEffect(() => {
     if (!open) return

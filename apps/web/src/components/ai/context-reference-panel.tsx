@@ -64,12 +64,6 @@ export function ContextReferencePanel({
   const td = useTranslations('docs.projectFiles')
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set())
 
-  const toggle = (id: string) => {
-    setExpanded((prev) => {
-      return toggleSetValue(prev, id)
-    })
-  }
-
   return (
     <div className="rounded-xl bg-card">
       <div className="bg-muted/40 px-4 py-2.5">
@@ -111,7 +105,9 @@ export function ContextReferencePanel({
                   )}
                   <button
                     type="button"
-                    onClick={() => hasPreview && toggle(ref.id)}
+                    onClick={() =>
+                      hasPreview && setExpanded((prev) => toggleSetValue(prev, ref.id))
+                    }
                     className={cn(
                       'min-w-0 flex-1 text-left text-body',
                       hasPreview && 'cursor-pointer hover:text-primary',

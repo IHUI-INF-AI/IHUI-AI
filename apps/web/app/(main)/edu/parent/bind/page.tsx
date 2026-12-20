@@ -12,7 +12,6 @@ import { Loader2, CheckCircle2, XCircle, UserPlus, Link as LinkIcon } from 'luci
 
 import {
   eduParentBindingConfirm,
-  eduParentBindingCreate,
   eduParentBindingDelete,
   eduParentBindingRecords,
   eduParentBindingReject,
@@ -33,6 +32,7 @@ import { Input } from '@/components/form'
 import { Badge } from '@/components/data'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { useParentBindingForm } from '../use-parent-binding-form'
 
 interface BindingRecord {
   id: string
@@ -74,8 +74,6 @@ export default function ParentBindPage() {
   const tc = useTranslations('common')
   const queryClient = useQueryClient()
 
-  const [studentId, setStudentId] = React.useState('')
-  const [relationship, setRelationship] = React.useState('father')
   const [showDeleteId, setShowDeleteId] = React.useState<string | null>(null)
 
   // 2026-09-30 登录态门
@@ -92,18 +90,8 @@ export default function ParentBindPage() {
 
   const bindings = data?.list ?? []
 
-  const createMutation = useMutation({
-    mutationFn: async (body: { parentId: string; studentId: string; relationship: string }) => {
-      const r = await eduParentBindingCreate(body)
-      return unwrapApiResult(r)
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })
-      queryClient.invalidateQueries({ queryKey: ['parent', 'children'] })
-      setStudentId('')
-      setRelationship('father')
-    },
-  })
+  const { studentId, setStudentId, relationship, setRelationship, createMutation, handleCreate } =
+    useParentBindingForm()
 
   const confirmMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -137,12 +125,6 @@ export default function ParentBindPage() {
       setShowDeleteId(null)
     },
   })
-
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!studentId.trim()) return
-    createMutation.mutate({ parentId: '', studentId: studentId.trim(), relationship })
-  }
 
   return (
     <PageShell className="space-y-4">

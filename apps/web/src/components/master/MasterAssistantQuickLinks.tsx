@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { Gauge, ScrollText } from 'lucide-react'
 
 import { MASTER_FOCUS_RING } from './master-form-fields'
-import { moveMenuFocus } from './menu-arrow-keys'
+import { useMenuArrowKeyNavigation } from './use-menu-arrow-keys'
 import { modelTierLabel } from './master-persona-options'
 import { MasterAssistantMoreMenu } from './MasterAssistantMoreMenu'
 import type { MasterPersonaValue } from './MasterPersonaSettings'
@@ -106,6 +106,7 @@ export function MasterAssistantQuickLinks({
     setMoreOpen(false)
     moreButtonRef.current?.focus()
   })
+  useMenuArrowKeyNavigation(moreOpen, moreRef, moreMenuRef)
   useEffect(() => {
     if (!moreOpen) return
     const onPointerDown = (event: PointerEvent) => {
@@ -115,16 +116,9 @@ export function MasterAssistantQuickLinks({
       setMoreOpen(false)
       if (hadFocus) moreButtonRef.current?.focus()
     }
-    const onKeyDown = (event: KeyboardEvent) => {
-      // 菜单打开后焦点可能已 Tab 到别处，方向键不该被这个菜单截走。
-      if (!moreRef.current?.contains(document.activeElement)) return
-      if (moveMenuFocus(moreMenuRef.current, event.key)) event.preventDefault()
-    }
     document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
     }
   }, [moreOpen])
 

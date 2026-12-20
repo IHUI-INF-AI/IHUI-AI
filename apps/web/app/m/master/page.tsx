@@ -18,7 +18,7 @@ import {
   MASTER_QUICK_LINKS,
   type MasterQuickLinkDef,
 } from '@/components/master/master-quick-links'
-import { moveMenuFocus } from '@/components/master/menu-arrow-keys'
+import { useMenuArrowKeyNavigation } from '@/components/master/use-menu-arrow-keys'
 import { MASTER_FOCUS_RING } from '@/components/master/master-form-fields'
 import { useMasterHealth } from '@/hooks/use-master-health'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
@@ -89,22 +89,16 @@ export default function MobileMasterPage() {
     setMoreOpen(false)
     moreButtonRef.current?.focus()
   })
+  useMenuArrowKeyNavigation(moreOpen, moreRef, moreMenuRef)
   useEffect(() => {
     if (!moreOpen) return
     const onPointerDown = (event: PointerEvent) => {
       if (moreRef.current?.contains(event.target as Node)) return
       setMoreOpen(false)
     }
-    const onKeyDown = (event: KeyboardEvent) => {
-      // 菜单打开后焦点在别处时，方向键不归这个菜单管。
-      if (!moreRef.current?.contains(document.activeElement)) return
-      if (moveMenuFocus(moreMenuRef.current, event.key)) event.preventDefault()
-    }
     document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
     }
   }, [moreOpen])
 

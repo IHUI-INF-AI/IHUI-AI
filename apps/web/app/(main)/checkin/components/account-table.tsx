@@ -28,6 +28,7 @@ import {
 import type { CheckinAccount } from '@ihui/api-client'
 import { formatIsoDateTimeText } from '@ihui/shared/utils/date-utils'
 import { TruncatedText } from '@/components/common/TruncatedText'
+import { useCheckinResultLabel } from './use-checkin-result-label'
 import { Tooltip } from '@/components/feedback'
 import { toggleSetValue } from '@/lib/toggle-set'
 
@@ -148,8 +149,7 @@ export function AccountTable({
     )
   }
 
-  const renderResult = (ok: boolean | null) =>
-    ok === true ? t('resultOk') : ok === false ? t('resultFail') : t('resultUnknown')
+  const renderResult = useCheckinResultLabel()
 
   // 平台徽章(品牌名不进 i18n):qoder 紫 / trae 橙 / workbuddy 绿 / minimax 青
   const renderPlatformBadge = (platform: string | undefined) => (

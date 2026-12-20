@@ -41,12 +41,6 @@ export function CheckpointHistoryPanel({
     scope: CheckpointScope
   } | null>(null)
 
-  const toggle = (id: string) => {
-    setExpanded((prev) => {
-      return toggleSetValue(prev, id)
-    })
-  }
-
   return (
     <div className="rounded-lg bg-card">
       <div className="flex items-center gap-2 px-4 py-2.5">
@@ -105,7 +99,9 @@ export function CheckpointHistoryPanel({
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
-                        onClick={() => hasDiff && toggle(cp.id)}
+                        onClick={() =>
+                          hasDiff && setExpanded((prev) => toggleSetValue(prev, cp.id))
+                        }
                         className={cn(
                           'flex min-w-0 items-center gap-1 text-left text-body font-medium',
                           hasDiff && 'cursor-pointer hover:text-primary',
