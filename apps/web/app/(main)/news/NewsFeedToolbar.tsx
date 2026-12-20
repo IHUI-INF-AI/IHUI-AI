@@ -20,6 +20,10 @@ interface Props {
   onSortChange: (next: 'latest' | 'score') => void
   topic: string
   onTopicChange: (slug: string | null) => void
+  /** 只看未读（可选：不传时保持旧调用方行为不变） */
+  onlyUnread?: boolean
+  onOnlyUnreadChange?: (next: boolean) => void
+  unreadCount?: number
 }
 
 /**
@@ -35,6 +39,9 @@ export function NewsFeedToolbar({
   onSortChange,
   topic,
   onTopicChange,
+  onlyUnread = false,
+  onOnlyUnreadChange,
+  unreadCount = 0,
 }: Props) {
   const t = useTranslations('newsDesk')
   const views: Array<{ id: NewsDeskView; label: string }> = [
@@ -70,6 +77,22 @@ export function NewsFeedToolbar({
 
       {view === 'feed' && (
         <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
+          {onOnlyUnreadChange && (
+            <button
+              type="button"
+              aria-pressed={onlyUnread}
+              onClick={() => onOnlyUnreadChange(!onlyUnread)}
+              className={cn(
+                'rounded-md px-2 py-1 text-caption transition-colors',
+                onlyUnread
+                  ? 'bg-foreground font-medium text-background'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+              )}
+            >
+              {t('onlyUnread')}
+              {unreadCount > 0 ? ` ${unreadCount}` : ''}
+            </button>
+          )}
           <div
             role="group"
             aria-label={t('scopeLabel')}

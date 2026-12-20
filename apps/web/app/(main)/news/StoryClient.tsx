@@ -65,6 +65,15 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
   })
   const story = storyQ.data
 
+  React.useEffect(() => {
+    if (!story?.title) return
+    const previous = document.title
+    document.title = `${story.title} — AI 热点事件 — 智汇 AI`
+    return () => {
+      if (document.title !== previous) document.title = previous
+    }
+  }, [story?.title])
+
   const copyLink = async () => {
     try {
       const shareUrl = buildSiteShareUrl(

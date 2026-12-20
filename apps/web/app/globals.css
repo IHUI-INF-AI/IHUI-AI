@@ -2570,6 +2570,24 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   width: 10rem;
   height: 6rem;
 }
+/* 资讯详情页（2026-12-20）：窄容器（右侧停靠栏/分屏）不提前切两栏，
+ * 避免「相关阅读/热门资讯」被挤成 ~130px 竖排标题；内容区 >=900px 才给侧栏 280px。 */
+.news-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+@container news-desk (max-width: 899px) {
+  .news-detail-aside .sticky {
+    position: static;
+  }
+}
+@container news-desk (min-width: 900px) {
+  .news-detail-layout {
+    grid-template-columns: minmax(0, 1fr) var(--news-aside-w, 280px);
+  }
+}
 @container news-desk (max-width: 479px) {
   .news-article-row {
     flex-direction: column;
