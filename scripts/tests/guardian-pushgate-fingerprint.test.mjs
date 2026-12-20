@@ -130,14 +130,19 @@ test('PF5 工作区改了根配置 package.json(未提交)⇒ 指纹必变(DG-02
   }
 })
 
-test('PF6 脏条目超过 400 ⇒ 指纹返回 null(缓存 fail-closed 弃用),不许截断冒充全量', () => {
+test('PF6 脏条目超过 400 仍给出全量内容指纹(不再因共享工作树脏即弃用缓存),且任一脏文件改动必变', () => {
   const dir = makeRepo()
   try {
     for (let i = 0; i < 401; i++) {
       writeFileSync(join(dir, 'apps', `dirty-${i}.txt`), `v${i}\n`)
     }
-    const fp = fingerprintOf(dir, "47\u0000check-watermark-coverage.mjs\u0000[]")
-    assert.equal(fp, 'null', '超限仍给出指纹 ⇒ 截断的"部分工作树"会被当成全量而假命中')
+    const specs = "47\u0000check-watermark-coverage.mjs\u0000[]"
+    const a = fingerprintOf(dir, specs)
+    assert.notEqual(a, 'null', '超过 400 条脏文件就打不开缓存 ⇒ 共享工作树下每个并发推送都重跑全套门禁')
+    assert.match(a, /^[0-9a-f]{40}$/, '应返回完整的全量内容指纹')
+    writeFileSync(join(dir, 'apps', 'dirty-400.txt'), 'changed\n')
+    const b = fingerprintOf(dir, specs)
+    assert.notEqual(a, b, '任一脏文件内容变化指纹必变(全量内容哈希,无截断)')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

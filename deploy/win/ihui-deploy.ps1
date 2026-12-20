@@ -2947,54 +2947,6 @@ function Build-Web {
     } finally {
         Pop-Location
     }
-    # 2026-12-18 提速:非阻塞 dist 包(shared/auth/ui-react,web 按 src 消费)转入后台,与 next build/tsc 并行。
-    $distBgProc = $null; $distBgCfg = ''; $distBgLog = ''; $distBgStdout = ''; $distBgStderr = ''
-    $distAsyncPkgsActual = @($script:DistBuildOrder | Where-Object { $_ -in $script:DistAsyncPkgs })
-    if ($distAsyncPkgsActual.Count -gt 0) {
-        try {
-            $distBgScript = Join-Path $PSScriptRoot 'ihui-dist-async.mjs'
-            $distBgNode = Resolve-NodeExe
-            if ((Test-Path -LiteralPath $distBgScript) -and $distBgNode) {
-                $bgCacheDir = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache'
-                if (-not (Test-Path -LiteralPath $bgCacheDir)) { New-Item -ItemType Directory -Path $bgCacheDir -Force | Out-Null }
-                $bgGuid = [guid]::NewGuid().ToString('N')
-                $distBgCfg = Join-Path $bgCacheDir ('.dist-async-' + $bgGuid + '.json')
-                $distBgLog = Join-Path $env:TEMP ('ihui-dist-async-' + $PID + '-' + $bgGuid + '.log')
-                $distBgStdout = Join-Path $env:TEMP ('ihui-dist-async-' + $PID + '-' + $bgGuid + '.out')
-                $distBgStderr = Join-Path $env:TEMP ('ihui-dist-async-' + $PID + '-' + $bgGuid + '.err')
-                Remove-Item -LiteralPath $distBgLog, $distBgStdout, $distBgStderr -Force -ErrorAction SilentlyContinue
-                $bgItems = @()
-                foreach ($pkg in $distAsyncPkgsActual) {
-                    $bgItems += @{ pkg = $pkg; rel = $script:DistPkgToPath[$pkg]; stamp = [string]$stampTable[$pkg] }
-                }
-                $bgCfgObj = @{
-                    root = $Root
-                    wt = $wtRoot
-                    pnpm = (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd')
-                    outLog = $distBgLog
-                    packages = $bgItems
-                }
-                Set-Content -LiteralPath $distBgCfg -Value ($bgCfgObj | ConvertTo-Json -Depth 5) -Encoding utf8 -ErrorAction Stop
-                $distBgProc = Start-Process -FilePath $distBgNode -ArgumentList @($distBgScript, '--config', ('"' + $distBgCfg + '"')) `
-                    -WorkingDirectory $wtRoot -WindowStyle Hidden -PassThru `
-                    -RedirectStandardOutput $distBgStdout -RedirectStandardError $distBgStderr
-                Log ("[DIST-ASYNC] 已后台启动非阻塞 dist 重建:{0}(与 next build/类型检查并行)" -f ($distAsyncPkgsActual -join ','))
-            } else {
-                Log '[DIST-ASYNC] WARN 找不到后台助手或 node ⇒ 同步回退重建非阻塞包(仅影响速度)'
-                foreach ($pkg in $distAsyncPkgsActual) {
-                    $rel = $script:DistPkgToPath[$pkg]; $stamp = $stampTable[$pkg]
-                    $mainDist = Join-Path $Root (Join-Path $rel 'dist'); $cleanDist = Join-Path $wtRoot (Join-Path $rel 'dist')
-                    if (-not ($stamp -and (Test-Path -LiteralPath $mainDist) -and ((Get-DistStampOf -DistDir $mainDist) -eq $stamp) -and (Copy-DistDirTree -From $mainDist -To $cleanDist))) {
-                        & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') --filter $pkg run build
-                        if ($LASTEXITCODE -ne 0) { throw "workspace 包 $pkg dist 重建失败(exit $LASTEXITCODE)" }
-                    }
-                    if ($stamp) { Set-DistStampOf -DistDir $cleanDist -Stamp $stamp }
-                }
-            }
-        } catch {
-            Log "[DIST-ASYNC] WARN 后台启动异常(不阻断构建,后续健康门禁会兜底):$_"
-        }
-    }
     # 2026-09-07 可靠性加固(实测):Tailwind v4 展开成 ~271KB 单行 CSS,Next 前端 CSS
     # 管线(lightningcss,与 Turbopack/webpack 无关)偶发在此巨行上报假性
     # "Parsing CSS failed / Unexpected token Delim('\u{1a}')" 中断构建;成功可达但概率失败。
@@ -3048,7 +3000,11 @@ function Build-Web {
     $memGateGb = 5
     if ($env:IHUI_DEPLOY_MEM_GATE_GB -match '^\d+$') { $memGateGb = [int]$env:IHUI_DEPLOY_MEM_GATE_GB }
     if ($memGateGb -gt 0) {
-        $gateDeadline = (Get-Date).AddMinutes(15)
+        # 2026-12-20 根治:原固定等 15 分钟,实测 09:14 部署被并发 push 门压到 1GB 后白等 419s;
+        # 改为默认最多等 3 分钟(可用 IHUI_DEPLOY_MEM_GATE_WAIT_MIN 调),到时照常构建并 WARN。
+        $memGateWaitMin = 3
+        if ($env:IHUI_DEPLOY_MEM_GATE_WAIT_MIN -match '^\d+$') { $memGateWaitMin = [int]$env:IHUI_DEPLOY_MEM_GATE_WAIT_MIN }
+        $gateDeadline = (Get-Date).AddMinutes($memGateWaitMin)
         $gateWaited = $false
         $gateStart = Get-Date
         while ((Get-Date) -lt $gateDeadline) {
@@ -3058,16 +3014,64 @@ function Build-Web {
                 break
             }
             if (-not $gateWaited) {
-                Log "[MEM-GATE] 可用内存 ${availGb}GB < 阈值 ${memGateGb}GB ⇒ 先等(最多 15 分钟)。并发 next build 会把构建与 API/AI 一起拖进 OOM"
+                Log "[MEM-GATE] 可用内存 ${availGb}GB < 阈值 ${memGateGb}GB ⇒ 先等(最多 ${memGateWaitMin} 分钟)。并发 next build 会把构建与 API/AI 一起拖进 OOM"
                 $gateWaited = $true
             }
             Update-DeployLockHeartbeat
             Start-Sleep -Seconds 10
         }
         if ($gateWaited -and (Get-Date) -ge $gateDeadline) {
-            Log "[MEM-GATE] WARN 等满 15 分钟内存仍紧,照常构建(不把内存紧变成永久不部署)"
+            Log "[MEM-GATE] WARN 等满 ${memGateWaitMin} 分钟内存仍紧,照常构建(不把内存紧变成永久不部署)"
         }
         if ($gateWaited) { Update-DeployLockHeartbeat }
+    }
+    # 2026-12-18 提速:非阻塞 dist 包(shared/auth/ui-react,web 按 src 消费)转入后台,与 next build/tsc 并行。
+    $distBgProc = $null; $distBgCfg = ''; $distBgLog = ''; $distBgStdout = ''; $distBgStderr = ''
+    $distAsyncPkgsActual = @($script:DistBuildOrder | Where-Object { $_ -in $script:DistAsyncPkgs })
+    if ($distAsyncPkgsActual.Count -gt 0) {
+        try {
+            $distBgScript = Join-Path $PSScriptRoot 'ihui-dist-async.mjs'
+            $distBgNode = Resolve-NodeExe
+            if ((Test-Path -LiteralPath $distBgScript) -and $distBgNode) {
+                $bgCacheDir = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache'
+                if (-not (Test-Path -LiteralPath $bgCacheDir)) { New-Item -ItemType Directory -Path $bgCacheDir -Force | Out-Null }
+                $bgGuid = [guid]::NewGuid().ToString('N')
+                $distBgCfg = Join-Path $bgCacheDir ('.dist-async-' + $bgGuid + '.json')
+                $distBgLog = Join-Path $env:TEMP ('ihui-dist-async-' + $PID + '-' + $bgGuid + '.log')
+                $distBgStdout = Join-Path $env:TEMP ('ihui-dist-async-' + $PID + '-' + $bgGuid + '.out')
+                $distBgStderr = Join-Path $env:TEMP ('ihui-dist-async-' + $PID + '-' + $bgGuid + '.err')
+                Remove-Item -LiteralPath $distBgLog, $distBgStdout, $distBgStderr -Force -ErrorAction SilentlyContinue
+                $bgItems = @()
+                foreach ($pkg in $distAsyncPkgsActual) {
+                    $bgItems += @{ pkg = $pkg; rel = $script:DistPkgToPath[$pkg]; stamp = [string]$stampTable[$pkg] }
+                }
+                $bgCfgObj = @{
+                    root = $Root
+                    wt = $wtRoot
+                    pnpm = (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd')
+                    outLog = $distBgLog
+                    packages = $bgItems
+                }
+                Set-Content -LiteralPath $distBgCfg -Value ($bgCfgObj | ConvertTo-Json -Depth 5) -Encoding utf8 -ErrorAction Stop
+                $distBgProc = Start-Process -FilePath $distBgNode -ArgumentList @($distBgScript, '--config', ('"' + $distBgCfg + '"')) `
+                    -WorkingDirectory $wtRoot -WindowStyle Hidden -PassThru `
+                    -RedirectStandardOutput $distBgStdout -RedirectStandardError $distBgStderr
+                Log ("[DIST-ASYNC] 已后台启动非阻塞 dist 重建:{0}(与 next build/类型检查并行)" -f ($distAsyncPkgsActual -join ','))
+            } else {
+                Log '[DIST-ASYNC] WARN 找不到后台助手或 node ⇒ 同步回退重建非阻塞包(仅影响速度)'
+                foreach ($pkg in $distAsyncPkgsActual) {
+                    $rel = $script:DistPkgToPath[$pkg]; $stamp = $stampTable[$pkg]
+                    $mainDist = Join-Path $Root (Join-Path $rel 'dist'); $cleanDist = Join-Path $wtRoot (Join-Path $rel 'dist')
+                    if (-not ($stamp -and (Test-Path -LiteralPath $mainDist) -and ((Get-DistStampOf -DistDir $mainDist) -eq $stamp) -and (Copy-DistDirTree -From $mainDist -To $cleanDist))) {
+                        & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') --filter $pkg run build
+                        if ($LASTEXITCODE -ne 0) { throw "workspace 包 $pkg dist 重建失败(exit $LASTEXITCODE)" }
+                    }
+                    if ($stamp) { Set-DistStampOf -DistDir $cleanDist -Stamp $stamp }
+                }
+            }
+        } catch {
+            Log "[DIST-ASYNC] WARN 后台启动异常(不阻断构建,后续健康门禁会兜底):$_"
+        }
     }
     try {
         $__staleCleanupStarted = $false

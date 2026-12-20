@@ -8,8 +8,8 @@
 // 语义不变量:命中早退在本函数内 process.exit(0)(与拆分前同位)、写入段含 mkdirSync
 // 与「failed === 0 才写」守卫、TTL 10 分钟、指纹 = HEAD:apps/packages 树 hash + 脏文件内容 hash。
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, writeFileSync, mkdirSync, openSync, closeSync, unlinkSync } from 'node:fs'
+import { resolve, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
 
 import { gitRaw } from './face-reader.mjs'
@@ -60,15 +60,23 @@ export function computeGateFingerprint({ gateSpecs } = {}) {
     h.update('\0push-gate-specs\0')
     h.update(gateSpecs ?? '')
     const tokens = statusRaw.split('\0').filter(Boolean)
-    // 超过 400 条脏条目 ⇒ 缓存整体弃用(返回 null)。截断只会把"部分工作树"哈希成"全量",
-    // 正是 DG-02 要堵的假命中;宁可不缓存,也不给出一个可能骗过判据的指纹。
-    if (tokens.length > 400) return null
+    // 2026-12-20 根治:共享工作树常有上千个未跟踪产物(本轮实测 1642 条),旧逻辑一超过 400 条
+    // 就返回 null ⇒ push 门缓存永久失效,每个并发推送都重跑全套门禁、吃掉 15GB+ 内存并把部署
+    // 环的可用内存压到 1GB 以下白等 15 分钟。现改为对全部脏文件内容做流式哈希(内容变了指纹
+    // 必变,不丢正确性);只有极端规模(>20000 条或累计 >1GB)才 fail-closed 放弃缓存。
+    if (tokens.length > 20000) return null
+    let hashedBytes = 0
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i]
       if (tok.length <= 3 || tok[2] !== ' ') continue
       const xy = tok.slice(0, 2)
       try {
-        h.update(readFileSync(resolve(process.cwd(), tok.slice(3))))
+        const buf = readFileSync(resolve(process.cwd(), tok.slice(3)))
+        hashedBytes += buf.length
+        if (hashedBytes > 1024 * 1024 * 1024) return null
+        h.update(tok.slice(3))
+        h.update('\0')
+        h.update(buf)
       } catch {
         /* 删除态/瞬时不可读文件跳过,不影响指纹整体有效性 */
       }
@@ -102,6 +110,83 @@ export function pushGateCacheEarlyExit({ pushGate, cliArgs, C, checks }) {
       console.info(`${C.dim}   (内容一致复用结果;强制重跑:HUSKY_SKIP_PUSHGATE_CACHE=1)${C.reset}`)
       process.exit(0)
     }
+  }
+}
+
+const PUSHGATE_FLIGHT_LOCK = resolve(process.cwd(), '.ihui-agent/state/push-gate-flight.lock')
+const PUSHGATE_FLIGHT_STALE_MS = 45 * 60 * 1000
+
+function pidLooksAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (e) {
+    // Windows 上跨用户(如 SYSTEM)进程会返回 EPERM:权限不足只说明进程存在,不能当死锁回收。
+    return e?.code === 'EPERM'
+  }
+}
+
+/**
+ * push 门单飞锁(2026-12-20 立):同一 checkout 只允许一条 push 门批处理在跑。
+ * 立因:实测 09:07~09:15 同时有 4 条 push 门并发,每条都跑全量 typecheck,合计吃掉 15GB+
+ * 内存,把部署环内存闸压到 1GB 以下白等 15 分钟。等待者先看缓存:持有者通过并写缓存后
+ * 等待者直接命中缓存退出;持有者失败则等锁释放后自己再跑(不跳过任何门)。
+ * 逃生舱 HUSKY_SKIP_PUSHGATE_SINGLEFLIGHT=1 仅限排障使用。
+ */
+export function acquirePushGateSingleFlight({ pushGate, cliArgs, C, checks }) {
+  if (!pushGate || process.env.HUSKY_SKIP_PUSHGATE_SINGLEFLIGHT === '1') return
+  mkdirSync(dirname(PUSHGATE_FLIGHT_LOCK), { recursive: true })
+  let announced = false
+  for (;;) {
+    // 先看缓存:排在后面的等待者在持有者通过后可直接复用结果,不重复跑门。
+    pushGateCacheEarlyExit({ pushGate, cliArgs, C, checks })
+    try {
+      const fd = openSync(PUSHGATE_FLIGHT_LOCK, 'wx')
+      try {
+        writeFileSync(
+          fd,
+          JSON.stringify({ pid: process.pid, startedAt: Date.now(), cwd: process.cwd() }),
+        )
+      } finally {
+        closeSync(fd)
+      }
+      process.once('exit', () => {
+        try {
+          const cur = JSON.parse(readFileSync(PUSHGATE_FLIGHT_LOCK, 'utf8'))
+          if (cur && cur.pid === process.pid) unlinkSync(PUSHGATE_FLIGHT_LOCK)
+        } catch {
+          /* 锁已被回收/清掉时静默 */
+        }
+      })
+      if (announced) {
+        console.info(`${C.dim}⚡ [push-gate] 已轮到本进程执行 push 门${C.reset}`)
+      }
+      return
+    } catch (e) {
+      if (e?.code !== 'EEXIST') return // 锁文件无法创建时不阻断推送门本身
+    }
+    let rec = null
+    try {
+      rec = JSON.parse(readFileSync(PUSHGATE_FLIGHT_LOCK, 'utf8'))
+    } catch {
+      /* 锁文件正在被写入/已消失,下一轮重试 */
+    }
+    if (rec && (!pidLooksAlive(rec.pid) || Date.now() - Number(rec.startedAt || 0) > PUSHGATE_FLIGHT_STALE_MS)) {
+      try {
+        unlinkSync(PUSHGATE_FLIGHT_LOCK)
+      } catch {
+        /* 可能已被其他等待者回收 */
+      }
+      continue
+    }
+    if (!announced) {
+      announced = true
+      console.info(
+        `${C.dim}⏳ [push-gate] 另一条 push 门正在运行(pid=${rec?.pid ?? '?'}),排队等待其完成并复用结果${C.reset}`,
+      )
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000)
   }
 }
 
