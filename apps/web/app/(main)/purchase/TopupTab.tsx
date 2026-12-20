@@ -12,6 +12,7 @@
  * 本 Tab 的价值在于把"快捷金额档位 + 金额校验 + 支付方式 + 到账说明"
  * 集中到购买中枢,用户不必在充值页/订阅页之间来回找。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import {
   TOPUP_QUICK_AMOUNTS as QUICK_AMOUNTS,
@@ -104,7 +105,7 @@ export function TopupTab() {
       saveRechargeQr(r.data.outTradeNo, { codeUrl: r.data.codeUrl, payUrl: r.data.payUrl })
       router.push(`/assets/recharge/success?orderNo=${encodeURIComponent(r.data.outTradeNo)}`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('submitFailed'))
+      toast.error(errorMessageOr(err, t('submitFailed')))
     } finally {
       setSubmitting(false)
     }

@@ -16,6 +16,7 @@
  * API 文档是静态端点清单，直接内置（与 Web 同源同文，不打网络）。
  * 手机端提供各分节的查询、Webhook 增删与密钥台账查看，常用操作均在 App 内完成。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRoute, useNavigation } from '@react-navigation/native'
 import type { RouteProp } from '@react-navigation/native'
@@ -317,7 +318,7 @@ export function DeveloperConsoleScreen() {
         setSandbox(res.data ?? null)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -344,7 +345,7 @@ export function DeveloperConsoleScreen() {
       setNotice('已新增订阅')
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '新增失败')
+      setError(errorMessageOr(e, '新增失败'))
     }
   }, [newHookUrl, load])
 
@@ -359,7 +360,7 @@ export function DeveloperConsoleScreen() {
         setNotice('已删除订阅')
         await load()
       } catch (e) {
-        setError(e instanceof Error ? e.message : '删除失败')
+        setError(errorMessageOr(e, '删除失败'))
       }
     },
     [load],
@@ -389,7 +390,7 @@ export function DeveloperConsoleScreen() {
       setNotice('已创建密钥，明文只显示这一次，请立即复制保存')
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '创建密钥失败')
+      setError(errorMessageOr(e, '创建密钥失败'))
     }
   }, [newKeyName, load])
 
@@ -436,7 +437,7 @@ export function DeveloperConsoleScreen() {
         )
         await load()
       } catch (e) {
-        setError(e instanceof Error ? e.message : '操作失败')
+        setError(errorMessageOr(e, '操作失败'))
       }
     },
     [load],
@@ -834,8 +835,7 @@ export function DeveloperConsoleScreen() {
             <Text style={caption}>沙箱展示后端真实状态；密钥与 Webhook 可在对应分节直接管理。</Text>
           </>
         ) : null}
-
-        </ScrollView>
+      </ScrollView>
     </PageShell>
   )
 }

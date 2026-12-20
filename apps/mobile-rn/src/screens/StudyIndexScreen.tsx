@@ -13,6 +13,7 @@
  * 路由与入口：RootNavigator.tsx:680/1247（默认导出），drawer-nav.ts:244/903-904。
  * 端口口径：共享屏全部 props 逐项真实接线；不回落空函数，不造 noop。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -89,7 +90,7 @@ export function StudyIndexScreen() {
           data: { list: res.data.list ?? [], total: res.data.total ?? 0 },
         }
       } catch (e: unknown) {
-        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+        const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
         return {
           success: false as const,
           error: detail.trim() ? toUserFriendlyMessage(e) : '加载失败,请下拉刷新重试',

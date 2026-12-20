@@ -8,6 +8,7 @@
  * 调 @ihui/api-client 的 6 个 IM 端点函数(AGENTS.md §3 禁止端内直接 fetch)。
  * 本文件做薄包装:统一 try/catch + Error 归一化,供 useQuery / useMutation 直接消费。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import {
   fetchImAdapters,
   fetchImMessages,
@@ -31,7 +32,7 @@ async function call<T>(fn: () => Promise<T>, fallbackMsg: string): Promise<T> {
   try {
     return await fn()
   } catch (err) {
-    const msg = err instanceof Error ? err.message : fallbackMsg
+    const msg = errorMessageOr(err, fallbackMsg)
     throw new Error(msg)
   }
 }

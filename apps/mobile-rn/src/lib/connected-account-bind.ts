@@ -16,6 +16,7 @@
  * 平台特有:依赖 expo-web-browser 与 RN 平台 API,不进共享层。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { fetchApi } from '@ihui/api-client'
 import { WebBrowser } from '@/platform/linking'
 import { WEB_BASE_URL } from './config'
@@ -52,7 +53,7 @@ export async function bindConnectedAccount(
   } catch (e) {
     return {
       success: false,
-      error: e instanceof Error ? e.message : '无法发起账号绑定，请稍后重试',
+      error: errorMessageOr(e, '无法发起账号绑定，请稍后重试'),
     }
   }
 
@@ -60,7 +61,7 @@ export async function bindConnectedAccount(
   try {
     session = await WebBrowser.openAuthSessionAsync(authUrl, OAUTH_APP_RETURN_URI)
   } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : '授权页打开失败' }
+    return { success: false, error: errorMessageOr(e, '授权页打开失败') }
   }
   if (session.type !== 'success') {
     return { success: false, cancelled: true }
@@ -83,7 +84,7 @@ export async function bindConnectedAccount(
     }
     return { success: true, alreadyBound: done.data.alreadyBound === true }
   } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : '绑定失败，请稍后重试' }
+    return { success: false, error: errorMessageOr(e, '绑定失败，请稍后重试') }
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

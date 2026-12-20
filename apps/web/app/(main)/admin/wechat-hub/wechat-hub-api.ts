@@ -8,6 +8,7 @@
  * 复用 @ihui/api-client 的 wechat-hub 端点(AGENTS.md §3 禁止端内直接 fetch)，
  * 这里只做错误归一化，方便 useQuery / useMutation 直接消费。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import {
   ApiError,
   analyzeWechat,
@@ -144,7 +145,7 @@ async function call<T>(fn: () => Promise<T>, fallback: string): Promise<T> {
   try {
     return await fn()
   } catch (e) {
-    throw new Error(e instanceof Error ? e.message : fallback)
+    throw new Error(errorMessageOr(e, fallback))
   }
 }
 
@@ -157,7 +158,7 @@ async function callKept<T>(fn: () => Promise<T>, fallback: string): Promise<T> {
     return await fn()
   } catch (e) {
     if (e instanceof ApiError) throw e
-    throw new Error(e instanceof Error ? e.message : fallback)
+    throw new Error(errorMessageOr(e, fallback))
   }
 }
 

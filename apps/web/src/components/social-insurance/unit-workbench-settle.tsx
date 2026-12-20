@@ -9,6 +9,7 @@
  * 从 unit-workbench.tsx 拆出:单文件行数门要求新增文件小于 800 行。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from 'sonner'
 import { RefreshCw } from 'lucide-react'
@@ -58,7 +59,7 @@ export function DeclarePanel({
       }
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '重算失败')
+      toast.error(errorMessageOr(err, '重算失败'))
     } finally {
       setBusy(false)
     }
@@ -73,7 +74,7 @@ export function DeclarePanel({
       toast.success('已登记官方受理编号')
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '登记失败')
+      toast.error(errorMessageOr(err, '登记失败'))
     }
   }
 
@@ -87,7 +88,7 @@ export function DeclarePanel({
       toast.success('已生成缴款单，缴款完成后回填流水号')
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '缴款单创建失败')
+      toast.error(errorMessageOr(err, '缴款单创建失败'))
     }
   }
 
@@ -106,7 +107,7 @@ export function DeclarePanel({
       setPendingPayId(null)
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '登记失败')
+      toast.error(errorMessageOr(err, '登记失败'))
     }
   }
 
@@ -119,7 +120,7 @@ export function DeclarePanel({
       toast.success('已作废')
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '作废失败')
+      toast.error(errorMessageOr(err, '作废失败'))
     }
   }
 
@@ -250,7 +251,7 @@ export function VoucherPanel({
     try {
       setAgreements(await api<AgreementRow[]>(`${BASE}/agreements`))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '三方协议加载失败')
+      toast.error(errorMessageOr(err, '三方协议加载失败'))
     }
   }, [])
 
@@ -270,7 +271,7 @@ export function VoucherPanel({
       await loadAgreements()
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '登记失败')
+      toast.error(errorMessageOr(err, '登记失败'))
     }
   }
 
@@ -283,7 +284,7 @@ export function VoucherPanel({
       await loadAgreements()
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '更新失败')
+      toast.error(errorMessageOr(err, '更新失败'))
     }
   }
 

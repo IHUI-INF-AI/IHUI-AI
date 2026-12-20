@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -115,7 +116,7 @@ export default function AdminAiWorldSitesPage() {
       {isError && (
         <ErrorState
           message="AI 资讯站点加载失败"
-          hint={error instanceof Error ? error.message : undefined}
+          hint={errorMessageOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel="重试"
         />

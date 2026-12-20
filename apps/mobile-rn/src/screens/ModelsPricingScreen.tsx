@@ -9,6 +9,7 @@
  * 数据仍走同一公开端点 `GET /ai-pricing`（与 web 完全同源）。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -88,7 +89,7 @@ export function ModelsPricingScreen() {
       setTotal(typeof res.data.total === 'number' ? res.data.total : res.data.list.length)
       setPage(targetPage)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '价目表加载失败')
+      setError(errorMessageOr(e, '价目表加载失败'))
       if (replace) setRows([])
     } finally {
       setLoading(false)

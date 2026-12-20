@@ -12,6 +12,7 @@
  * - 顶部「整理」按共享自动排版算法把画布节点排成网格并适配视野
  * - 云端项目列表/自动保存/冲突处理/轮询同步;旧 DAG 整图运行保留为次级面板
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -645,7 +646,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
       if (!res.data?.runId) throw new Error('服务端没有返回 runId')
       setDagRunId(res.data.runId)
     } catch (error) {
-      setDagError(error instanceof Error ? error.message : '运行失败')
+      setDagError(errorMessageOr(error, '运行失败'))
     } finally {
       setDagBusy(false)
     }

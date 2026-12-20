@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, Loader2 } from 'lucide-react'
@@ -74,7 +75,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         setPdfUrl(objectUrl)
       } catch (err) {
         if (controller.signal.aborted) return
-        setError(err instanceof Error ? err.message : '文档转换失败')
+        setError(errorMessageOr(err, '文档转换失败'))
       } finally {
         if (!controller.signal.aborted) setLoading(false)
       }

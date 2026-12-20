@@ -6,6 +6,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -92,7 +93,7 @@ export function AppSquareAuthorPage() {
         if (!cancelled) setData(result)
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : '作者主页加载失败')
+        if (!cancelled) setError(errorMessageOr(err, '作者主页加载失败'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

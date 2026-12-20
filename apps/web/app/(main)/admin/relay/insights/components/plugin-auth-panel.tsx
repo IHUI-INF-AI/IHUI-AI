@@ -3,17 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
-import {
-  PluginAuthRow,
-  type AuthProviderView,
-  type PendingView,
-} from './plugin-auth-row'
+import { PluginAuthRow, type AuthProviderView, type PendingView } from './plugin-auth-row'
 
 const LIST_KEY = ['admin', 'relay', 'plugin-auth-providers'] as const
 const BASE = '/api/admin/relay/plugin-auth'
@@ -35,7 +32,11 @@ export function PluginAuthPanel() {
     },
   })
 
-  const post = async <T,>(action: string, path: string, body: Record<string, unknown>): Promise<T | null> => {
+  const post = async <T,>(
+    action: string,
+    path: string,
+    body: Record<string, unknown>,
+  ): Promise<T | null> => {
     setBusy(action)
     setErr('')
     try {
@@ -43,7 +44,7 @@ export function PluginAuthPanel() {
       if (!r.success) throw apiFailureToError(r)
       return r.data
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errorMessageOr(e, String(e)))
       return null
     } finally {
       setBusy('')
@@ -57,7 +58,13 @@ export function PluginAuthPanel() {
     const rk = rowKey(row)
     const data = await post<
       | { status: 'signed-in' }
-      | { status: 'pending'; url: string; instructions?: string; requiresCode: boolean; plugin: string }
+      | {
+          status: 'pending'
+          url: string
+          instructions?: string
+          requiresCode: boolean
+          plugin: string
+        }
     >(`start:${rk}`, 'start', {
       provider: row.provider,
       plugin: row.plugin,
@@ -100,19 +107,29 @@ export function PluginAuthPanel() {
             <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden />
             插件登录态
             <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
-              {q.isLoading ? '加载中' : `${list.filter((x) => x.serves && x.signedIn).length} 个已登录`}
+              {q.isLoading
+                ? '加载中'
+                : `${list.filter((x) => x.serves && x.signedIn).length} 个已登录`}
             </span>
           </div>
-          <Button size="sm" variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void q.refetch()}
+            disabled={q.isFetching}
+          >
             刷新登录状态
           </Button>
         </div>
 
-        {q.error ? <p className="text-label text-destructive">{(q.error as Error).message}</p> : null}
+        {q.error ? (
+          <p className="text-label text-destructive">{(q.error as Error).message}</p>
+        ) : null}
         {err ? <p className="text-label text-destructive">{err}</p> : null}
         {!q.isLoading && list.length === 0 ? (
           <p className="text-label text-muted-foreground">
-            插件目录里还没有声明 auth hook 的插件。支持 api 方式登录，以及返回授权链接 + 回调 code 的 OAuth 方式。
+            插件目录里还没有声明 auth hook 的插件。支持 api 方式登录，以及返回授权链接 + 回调 code
+            的 OAuth 方式。
           </p>
         ) : null}
 
@@ -133,8 +150,12 @@ export function PluginAuthPanel() {
                 onInput={(key, value) =>
                   setInputs((prev) => ({ ...prev, [rk]: { ...(prev[rk] ?? {}), [key]: value } }))
                 }
-                onUse={() => void post(`use:${rk}`, 'use', { provider: row.provider, plugin: row.plugin })}
-                onLogout={() => void post(`logout:${row.provider}`, 'logout', { provider: row.provider })}
+                onUse={() =>
+                  void post(`use:${rk}`, 'use', { provider: row.provider, plugin: row.plugin })
+                }
+                onLogout={() =>
+                  void post(`logout:${row.provider}`, 'logout', { provider: row.provider })
+                }
                 onStart={() => void startLogin(row)}
                 onCode={(value) => setCodes((prev) => ({ ...prev, [row.provider]: value }))}
                 onComplete={() => void completeLogin(row.provider)}

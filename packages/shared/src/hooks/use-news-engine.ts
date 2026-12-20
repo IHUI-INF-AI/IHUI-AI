@@ -7,6 +7,7 @@
  *
  * 只负责调用 `GET /news/engine` + 归一，页面 UI 由各端原生组件承担。
  */
+import { errorMessageOr } from '../utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getNewsEngineOverview } from '@ihui/api-client'
 
@@ -45,7 +46,7 @@ export function useNewsEngine(): UseNewsEngineResult {
         if (!normalized) throw new Error('信源雷达格式异常')
         if (!cancelled) setData(normalized)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : '信源雷达加载失败')
+        if (!cancelled) setError(errorMessageOr(err, '信源雷达加载失败'))
       } finally {
         if (!cancelled) setIsLoading(false)
       }

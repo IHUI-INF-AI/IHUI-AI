@@ -15,6 +15,7 @@
  *
  * 数据面与 web 同契约;失败一律可重试,不做"半成品假装完成"(加载失败给重试按钮)。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import { BrandHero } from '@ihui/rn-app'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -96,7 +97,7 @@ export function SubagentDispatchDetailScreen() {
         setMessages(msg.messages ?? [])
       } catch (e) {
         if (!aliveRef.current) return
-        if (!silent) setError(e instanceof Error ? e.message : String(e))
+        if (!silent) setError(errorMessageOr(e, String(e)))
       } finally {
         if (aliveRef.current) {
           setLoading(false)

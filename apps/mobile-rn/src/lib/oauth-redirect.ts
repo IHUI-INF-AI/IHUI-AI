@@ -15,6 +15,7 @@
  *        苹果 iOS(用 expo-apple-authentication 原生 SDK,见 apple.ts)。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { WebBrowser } from '@/platform/linking'
 import {
   dingtalkLogin,
@@ -118,7 +119,7 @@ export async function callOAuthCallback(
     }
     return { success: false, error: res.error ?? 'OAuth 登录失败' }
   } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : 'OAuth 登录失败' }
+    return { success: false, error: errorMessageOr(e, 'OAuth 登录失败') }
   }
 }
 
@@ -175,7 +176,7 @@ export async function openOAuthAndLogin(
     } catch (e) {
       return {
         success: false,
-        error: e instanceof Error ? e.message : '记录第三方登录协议同意失败',
+        error: errorMessageOr(e, '记录第三方登录协议同意失败'),
       }
     }
   }
@@ -184,7 +185,7 @@ export async function openOAuthAndLogin(
   try {
     result = await WebBrowser.openAuthSessionAsync(urlWithState, OAUTH_APP_RETURN_URI)
   } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : '浏览器打开失败' }
+    return { success: false, error: errorMessageOr(e, '浏览器打开失败') }
   }
 
   // result.type !== 'success' → 用户取消 / 关闭浏览器(cancel / dismiss)
@@ -269,7 +270,7 @@ export async function loginByDingtalkRedirect(): Promise<OAuthRedirectResult> {
       }
       return { success: false, error: res.error ?? '钉钉登录失败' }
     } catch (e) {
-      return { success: false, error: e instanceof Error ? e.message : '钉钉登录失败' }
+      return { success: false, error: errorMessageOr(e, '钉钉登录失败') }
     }
   })
 }
@@ -302,7 +303,7 @@ export async function loginByWecomRedirect(): Promise<OAuthRedirectResult> {
       }
       return { success: false, error: res.error ?? '企微登录失败' }
     } catch (e) {
-      return { success: false, error: e instanceof Error ? e.message : '企微登录失败' }
+      return { success: false, error: errorMessageOr(e, '企微登录失败') }
     }
   })
 }

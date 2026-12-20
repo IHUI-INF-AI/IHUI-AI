@@ -4,6 +4,7 @@
 
 // 远程控制台共享契约:阶段/设备/画质/监视器类型,画质档位与纯工具函数。
 // 从 remote/page.tsx 抽出,供页面、设备选择器与后续拆出的面板共用。
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { isFastDirectWindow } from '@/lib/direct-route'
 
 export type Phase = 'idle' | 'connecting' | 'waiting' | 'streaming' | 'error'
@@ -63,10 +64,42 @@ export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPrese
   // 2026-12-13 生产实测：公网经 Cloudflare Tunnel 的 WS 单连接实际吞吐约 0.7~1.2Mbps，
   // 旧默认「超清 20Mbps / 原画 1440p」实测只有 1fps，用户看到的是冻屏。默认改走
   // 960x540/1.2Mbps（同一台 2560x1440 被控端实测 25.9fps、1.04Mbps），局域网再手动升档。
-  smooth: { label: '流畅', labelKey: 'qualitySmooth', fps: 30, bitrateMbps: 1.2, width: 960, hint: '弱网 / 手机流量', hintKey: 'qualitySmoothHint' },
-  hd: { label: '高清', labelKey: 'qualityHd', fps: 30, bitrateMbps: 3, width: 1280, hint: '日常办公', hintKey: 'qualityHdHint' },
-  uhd: { label: '超清', labelKey: 'qualityUhd', fps: 30, bitrateMbps: 8, width: 1920, hint: '局域网 / 看代码', hintKey: 'qualityUhdHint' },
-  origin: { label: '原画', labelKey: 'qualityOrigin', fps: 60, bitrateMbps: 30, width: 0, hint: '局域网 / 大屏', hintKey: 'qualityOriginHint' },
+  smooth: {
+    label: '流畅',
+    labelKey: 'qualitySmooth',
+    fps: 30,
+    bitrateMbps: 1.2,
+    width: 960,
+    hint: '弱网 / 手机流量',
+    hintKey: 'qualitySmoothHint',
+  },
+  hd: {
+    label: '高清',
+    labelKey: 'qualityHd',
+    fps: 30,
+    bitrateMbps: 3,
+    width: 1280,
+    hint: '日常办公',
+    hintKey: 'qualityHdHint',
+  },
+  uhd: {
+    label: '超清',
+    labelKey: 'qualityUhd',
+    fps: 30,
+    bitrateMbps: 8,
+    width: 1920,
+    hint: '局域网 / 看代码',
+    hintKey: 'qualityUhdHint',
+  },
+  origin: {
+    label: '原画',
+    labelKey: 'qualityOrigin',
+    fps: 60,
+    bitrateMbps: 30,
+    width: 0,
+    hint: '局域网 / 大屏',
+    hintKey: 'qualityOriginHint',
+  },
 }
 
 export interface MonitorInfo {
@@ -81,7 +114,11 @@ export interface MonitorInfo {
 export type TouchMode = 'direct' | 'trackpad' | 'vpointer'
 
 /** 两处入口（PC 底栏、手机悬浮面板）共用同一套文案，避免同一功能两种叫法。 */
-export const TOUCH_MODE_OPTIONS: ReadonlyArray<{ value: TouchMode; label: string; labelKey: string }> = [
+export const TOUCH_MODE_OPTIONS: ReadonlyArray<{
+  value: TouchMode
+  label: string
+  labelKey: string
+}> = [
   { value: 'direct', label: '触控', labelKey: 'touchDirect' },
   { value: 'trackpad', label: '触控板', labelKey: 'touchTrackpad' },
   { value: 'vpointer', label: '虚拟鼠标', labelKey: 'touchVpointer' },
@@ -96,7 +133,7 @@ export const WOL_CACHE_KEY = 'ihui.remote.wol.devices'
  * 连不上时人只需要知道「现在连不上，等会儿自动重试」。
  */
 export function friendlyError(raw: unknown): string {
-  const text = raw instanceof Error ? raw.message : String(raw ?? '')
+  const text = errorMessageOr(raw, String(raw ?? ''))
   const t = text.trim()
   if (!t) return '连接失败，请稍后重试'
   if (

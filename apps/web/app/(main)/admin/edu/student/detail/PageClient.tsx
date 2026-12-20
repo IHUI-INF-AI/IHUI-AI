@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -132,7 +133,7 @@ export default function EduStudentDetailPage() {
         </Button>
         <ErrorState
           message={t('loadFailed')}
-          hint={error instanceof Error ? error.message : undefined}
+          hint={errorMessageOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel="重试"
         />

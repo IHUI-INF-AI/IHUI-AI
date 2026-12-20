@@ -9,6 +9,7 @@
  * （付费专题），两段分区展示；原 TopicList 是社区话题，语义不同，故单独建屏。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
   STROKE_WIDTH,
@@ -94,7 +95,7 @@ export function LearnTopicsScreen() {
         throw new Error(lesson.error || premium.error || '专题加载失败')
       setItems(mapped)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '专题加载失败')
+      setError(errorMessageOr(e, '专题加载失败'))
     } finally {
       setLoading(false)
     }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Download, Image as ImageIcon, Loader2, Music, Sparkles, Upload, Video } from 'lucide-react'
 import { toast } from 'sonner'
@@ -237,7 +238,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
       })
       toast.success(`已上传 ${res.data.name}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '素材上传失败')
+      toast.error(errorMessageOr(error, '素材上传失败'))
     } finally {
       setBusy(null)
     }
@@ -263,7 +264,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
       })
       toast.success('图片已生成并填入节点')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'AI 生图失败')
+      toast.error(errorMessageOr(error, 'AI 生图失败'))
     } finally {
       setBusy(null)
     }
@@ -310,7 +311,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
       toast.success('视频已生成并填入节点')
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      toast.error(error instanceof Error ? error.message : 'AI 生视频失败')
+      toast.error(errorMessageOr(error, 'AI 生视频失败'))
     } finally {
       videoAbortRef.current = null
       setGenerateNote('')
@@ -344,7 +345,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '下载失败')
+      toast.error(errorMessageOr(error, '下载失败'))
     } finally {
       setBusy(null)
     }

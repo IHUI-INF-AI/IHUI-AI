@@ -9,6 +9,7 @@
  * 只做导入，不触发自动回复/出站 webhook；iLink 等不支持的后端会明确提示原因。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { History, Loader2 } from 'lucide-react'
@@ -37,7 +38,7 @@ export default function HistorySyncButton({ accountId }: { accountId: string }) 
       setTimeout(() => setNotice(null), 10_000)
     },
     onError: (error) => {
-      setNotice(error instanceof Error ? error.message : '自动回填失败')
+      setNotice(errorMessageOr(error, '自动回填失败'))
       setTimeout(() => setNotice(null), 10_000)
     },
   })
@@ -57,7 +58,9 @@ export default function HistorySyncButton({ accountId }: { accountId: string }) 
         )}
         自动回填
       </Button>
-      {notice ? <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span> : null}
+      {notice ? (
+        <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span>
+      ) : null}
     </div>
   )
 }

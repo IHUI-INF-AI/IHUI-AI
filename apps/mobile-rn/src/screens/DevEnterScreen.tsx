@@ -20,6 +20,7 @@
  * 数据源:getAgents({ userId, status, keyword, page, pageSize })(api-client 已有封装,
  * AgentStatus 枚举 draft/pending/published/rejected/offline 与 Uniapp headTypes/tabbarList 一一对应)
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useState } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
@@ -136,7 +137,7 @@ export default function DevEnterScreen() {
               : rows,
         }
       } catch (e: unknown) {
-        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+        const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
         const msg = detail.trim() ? toUserFriendlyMessage(e) : t('devEnter.loadFailNet')
         appAlert(t('common.hint'), msg)
         return { success: false as const, error: msg }
@@ -168,7 +169,7 @@ export default function DevEnterScreen() {
         appAlert(t('common.hint'), res.error || t('devEnter.offlineFailRetry'))
       }
     } catch (e: unknown) {
-      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
       appAlert(
         t('common.hint'),
         detail.trim() ? toUserFriendlyMessage(e) : t('devEnter.offlineFailNet'),

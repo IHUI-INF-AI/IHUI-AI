@@ -9,6 +9,7 @@
  * 五个入口（API / 智能体 / 文档 / 模型 / SDK）逐项进入原生列表屏。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -99,7 +100,7 @@ export function FeatureCenterScreen() {
       if (!res.success) throw new Error(res.error || '功能统计加载失败')
       setStats(res.data as FeatureStats)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '功能统计加载失败')
+      setError(errorMessageOr(e, '功能统计加载失败'))
     } finally {
       setLoading(false)
     }

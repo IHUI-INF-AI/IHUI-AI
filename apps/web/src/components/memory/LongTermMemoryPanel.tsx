@@ -13,6 +13,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Brain, CircleX, Loader2, Plus, Search, Sparkles, XCircle } from 'lucide-react'
@@ -90,7 +91,7 @@ export default function LongTermMemoryPanel() {
       setActionError('')
       refresh()
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : t('opFailed'))
+      setActionError(errorMessageOr(e, t('opFailed')))
     } finally {
       setBusyId('')
     }
@@ -105,7 +106,7 @@ export default function LongTermMemoryPanel() {
       setNewOpen(false)
       refresh()
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : t('addFailed'))
+      setActionError(errorMessageOr(e, t('addFailed')))
     }
   }
 
@@ -124,7 +125,7 @@ export default function LongTermMemoryPanel() {
       )
       refresh()
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : t('extractFailed'))
+      setActionError(errorMessageOr(e, t('extractFailed')))
     } finally {
       setExtracting(false)
     }

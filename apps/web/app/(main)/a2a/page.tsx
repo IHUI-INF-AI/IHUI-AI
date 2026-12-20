@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -116,7 +117,7 @@ function parseTaskInput(raw: string): Record<string, unknown> | undefined {
   try {
     parsed = JSON.parse(trimmed)
   } catch (e) {
-    throw new Error(e instanceof Error ? e.message : 'JSON 解析失败')
+    throw new Error(errorMessageOr(e, 'JSON 解析失败'))
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new Error('JSON 必须为对象')

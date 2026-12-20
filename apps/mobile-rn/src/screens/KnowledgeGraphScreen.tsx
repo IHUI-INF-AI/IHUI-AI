@@ -10,6 +10,7 @@
  * 数据与操作完全一致（构建、清空、频次与权重展示）。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
   STROKE_WIDTH,
@@ -77,7 +78,7 @@ export function KnowledgeGraphScreen() {
       if (res.success && res.data) setGraph(res.data)
       else if (!res.success) throw new Error(res.error || '知识图谱加载失败')
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : '知识图谱加载失败')
+      setMessage(errorMessageOr(e, '知识图谱加载失败'))
     } finally {
       setLoading(false)
     }
@@ -108,7 +109,7 @@ export function KnowledgeGraphScreen() {
       setText('')
       await load()
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : '构建失败')
+      setMessage(errorMessageOr(e, '构建失败'))
     } finally {
       setBuilding(false)
     }
@@ -131,7 +132,7 @@ export function KnowledgeGraphScreen() {
               })
               setMessage('已清空知识图谱')
             })
-            .catch((e) => setMessage(e instanceof Error ? e.message : '清空失败'))
+            .catch((e) => setMessage(errorMessageOr(e, '清空失败')))
         },
       },
     ])

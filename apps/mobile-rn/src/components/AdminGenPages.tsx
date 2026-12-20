@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 生成式页面（gen-ui AI / 预览 / spec 运行页）与工具代码生成器（tool/gen）的原生实现。 */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { apiJson } from './admin-api-json.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
@@ -229,7 +230,7 @@ export function GenSpecRunner({
       setSpec(parsed)
     } catch (e) {
       setSpec(null)
-      setError(e instanceof Error ? e.message : '加载 spec 失败')
+      setError(errorMessageOr(e, '加载 spec 失败'))
     } finally {
       setLoading(false)
     }
@@ -252,7 +253,7 @@ export function GenSpecRunner({
       const data = await apiJson<unknown>(url)
       setRows(rowsAtPath(data, current.list?.itemsPath))
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载数据失败')
+      setError(errorMessageOr(e, '加载数据失败'))
       setRows([])
     } finally {
       setLoading(false)
@@ -340,7 +341,7 @@ export function GenSpecRunner({
       resetForm()
       await loadRows(spec)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '新建失败')
+      setError(errorMessageOr(e, '新建失败'))
     } finally {
       setBusy('')
     }
@@ -362,7 +363,7 @@ export function GenSpecRunner({
       resetForm()
       await loadRows(spec)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '更新失败')
+      setError(errorMessageOr(e, '更新失败'))
     } finally {
       setBusy('')
     }
@@ -379,7 +380,7 @@ export function GenSpecRunner({
       setOkText('已删除')
       await loadRows(spec)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '删除失败')
+      setError(errorMessageOr(e, '删除失败'))
     } finally {
       setBusy('')
     }
@@ -542,7 +543,7 @@ export function AdminGenUiPreview({ colorScheme, params, query }: AdminPageProps
       setSpecs(list)
       setSpecId((prev) => prev || list[0]?.id || '')
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载 spec 列表失败')
+      setError(errorMessageOr(e, '加载 spec 列表失败'))
     } finally {
       setLoading(false)
     }
@@ -665,7 +666,7 @@ export function AdminGenUiAi({ colorScheme }: AdminPageProps) {
     try {
       setRows(await listConfigs())
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载配置失败')
+      setError(errorMessageOr(e, '加载配置失败'))
     } finally {
       setLoading(false)
     }
@@ -717,7 +718,7 @@ export function AdminGenUiAi({ colorScheme }: AdminPageProps) {
       setGeneratedModel(data.model ?? '')
       setOkText(`已生成 spec：${id}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'AI 生成失败')
+      setError(errorMessageOr(e, 'AI 生成失败'))
     } finally {
       setBusy('')
     }
@@ -731,7 +732,7 @@ export function AdminGenUiAi({ colorScheme }: AdminPageProps) {
       normalized = JSON.stringify(parseSpecText(specText), null, 2)
       setSpecText(normalized)
     } catch (e) {
-      return setError(e instanceof Error ? e.message : 'spec 格式不合法')
+      return setError(errorMessageOr(e, 'spec 格式不合法'))
     }
     setBusy(draft ? 'draft' : 'publish')
     setError('')
@@ -743,7 +744,7 @@ export function AdminGenUiAi({ colorScheme }: AdminPageProps) {
       setRows(await listConfigs())
       setOkText(draft ? '草稿已保存' : '已发布为线上版本')
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存失败')
+      setError(errorMessageOr(e, '保存失败'))
     } finally {
       setBusy('')
     }
@@ -766,7 +767,7 @@ export function AdminGenUiAi({ colorScheme }: AdminPageProps) {
       setSpecText('')
       setOkText('该 spec 的线上与草稿版本已删除')
     } catch (e) {
-      setError(e instanceof Error ? e.message : '删除失败')
+      setError(errorMessageOr(e, '删除失败'))
     } finally {
       setBusy('')
     }
@@ -908,7 +909,7 @@ export function AdminToolGen({ colorScheme }: AdminPageProps) {
         setFieldsText(JSON.stringify(list[0]?.defaultFields ?? [], null, 2))
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载元信息失败')
+      setError(errorMessageOr(e, '加载元信息失败'))
     } finally {
       setLoading(false)
     }
@@ -947,7 +948,7 @@ export function AdminToolGen({ colorScheme }: AdminPageProps) {
       if (!res.success) throw new Error(res.error || '生成失败')
       setResult((res.data ?? null) as typeof result)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '生成失败')
+      setError(errorMessageOr(e, '生成失败'))
     } finally {
       setBusy('')
     }

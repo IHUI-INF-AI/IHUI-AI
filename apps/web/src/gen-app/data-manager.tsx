@@ -6,6 +6,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import {
   ArrowLeft,
@@ -98,7 +99,7 @@ export function AppDataManager({
       })
       setRecords(result.items)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '加载失败')
+      setError(errorMessageOr(err, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -145,7 +146,7 @@ export function AppDataManager({
       setRecords((current) => current.map((item) => (item.id === updated.id ? updated : item)))
       setNotice(next === 'approved' ? '已通过' : '已驳回')
     } catch (err) {
-      setError(err instanceof Error ? err.message : '审核失败')
+      setError(errorMessageOr(err, '审核失败'))
     } finally {
       setBusy(null)
     }
@@ -176,7 +177,7 @@ export function AppDataManager({
       setNotice(`导入完成：成功 ${result.imported} 条，跳过 ${result.skipped} 条`)
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '导入失败')
+      setError(errorMessageOr(err, '导入失败'))
     } finally {
       setImporting(false)
     }

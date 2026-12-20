@@ -10,6 +10,7 @@
  * 取数、路由、tab 状态、分页与筛选保持原样；界面改为 @ihui/ui-react 与 Web 原生元素，
  * 不再经 react-native-web 转出 RN 共享屏。权威跑分表与热门应用卡继续由本层注入。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -213,8 +214,14 @@ function EntryCard({
 
   const body = (
     <Card className="h-full p-4 transition hover:bg-muted/40">
-      <div className={layout === 'list' ? 'flex flex-col gap-3 min-[640px]:flex-row' : 'flex flex-col gap-3'}>
-        {cover ? <div className={layout === 'list' ? 'w-full shrink-0 min-[640px]:w-56' : ''}>{cover}</div> : null}
+      <div
+        className={
+          layout === 'list' ? 'flex flex-col gap-3 min-[640px]:flex-row' : 'flex flex-col gap-3'
+        }
+      >
+        {cover ? (
+          <div className={layout === 'list' ? 'w-full shrink-0 min-[640px]:w-56' : ''}>{cover}</div>
+        ) : null}
         <div className="min-w-0 flex-1 space-y-1.5">
           <h3 className="line-clamp-2 text-body font-semibold">{item.title}</h3>
           {item.summary ? (
@@ -323,7 +330,7 @@ export function SharedAiWorldPage() {
         setTotal(res.total)
       } catch (e) {
         if (seq !== reqSeq.current) return
-        setError(e instanceof Error ? e.message : '加载失败')
+        setError(errorMessageOr(e, '加载失败'))
         if (nextOffset === 0) setItems([])
       } finally {
         if (seq === reqSeq.current) {
@@ -400,7 +407,7 @@ export function SharedAiWorldPage() {
         )
       } catch (e) {
         if (!alive) return
-        setRankError(e instanceof Error ? e.message : '加载失败')
+        setRankError(errorMessageOr(e, '加载失败'))
         setRankings([])
       } finally {
         if (alive) setRankLoading(false)
@@ -583,7 +590,10 @@ export function SharedAiWorldPage() {
               }}
               disabled={refreshing}
             >
-              <RefreshCw className={refreshing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} aria-hidden="true" />
+              <RefreshCw
+                className={refreshing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'}
+                aria-hidden="true"
+              />
             </Button>
           </div>
 
@@ -618,7 +628,11 @@ export function SharedAiWorldPage() {
 
           {loading || (filterLoading && items.length === 0) ? (
             <div
-              className={layout === 'grid' ? 'grid gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3' : 'space-y-3'}
+              className={
+                layout === 'grid'
+                  ? 'grid gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3'
+                  : 'space-y-3'
+              }
               aria-busy="true"
             >
               {[0, 1, 2, 3, 4, 5].map((i) => (

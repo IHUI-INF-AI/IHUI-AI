@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import {
@@ -53,7 +54,7 @@ export default function PaperTradingView() {
   React.useEffect(() => {
     setLoading(true)
     load()
-      .catch((e) => toast.error(e instanceof Error ? e.message : '加载模拟盘失败'))
+      .catch((e) => toast.error(errorMessageOr(e, '加载模拟盘失败')))
       .finally(() => setLoading(false))
   }, [load])
 
@@ -95,7 +96,7 @@ export default function PaperTradingView() {
       if (okMsg) toast.success(okMsg)
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : '操作失败，请稍后重试')
+      toast.error(errorMessageOr(e, '操作失败，请稍后重试'))
     } finally {
       setBusy('')
     }

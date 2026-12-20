@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Shield, Plus, Loader2 } from 'lucide-react'
@@ -46,7 +47,7 @@ export function IpWhitelist() {
       }
       setIps(res.data)
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : t('ip.loadFailed'))
+      setLoadError(errorMessageOr(e, t('ip.loadFailed')))
     } finally {
       setLoading(false)
     }

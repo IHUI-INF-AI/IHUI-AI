@@ -20,6 +20,7 @@
  *   (useCameraPermissions + 进入即申请 + 被拒给「去设置」),扫到后 POST check-in,
  *   成功以服务端回读为准 —— 列表刷新交给调用侧(EduMyAttendanceScreen 的 focus 腿)。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
@@ -119,7 +120,7 @@ export function EduAttendanceQrScreen() {
     } catch (e) {
       appAlert(
         t('eduAttendanceQr.title'),
-        `${t('eduAttendanceQr.classLoadFailed')}:${e instanceof Error ? e.message : '-'}`,
+        `${t('eduAttendanceQr.classLoadFailed')}:${errorMessageOr(e, '-')}`,
       )
     } finally {
       setLoadingClasses(false)
@@ -344,7 +345,7 @@ export function EduAttendanceScanScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.qrPanelTitle'),
-          `${t('eduAttendanceQr.scanFailed')}:${e instanceof Error ? e.message : '-'}`,
+          `${t('eduAttendanceQr.scanFailed')}:${errorMessageOr(e, '-')}`,
         )
         busyRef.current = false
       } finally {

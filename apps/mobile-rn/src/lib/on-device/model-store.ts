@@ -14,6 +14,7 @@
  * 缺失的 API 在这里必须降级成“未知/不可用”,不能让读取文件把聊天链路带崩。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { File, LegacyFs, Paths } from '@/platform/fs'
 import { DEFAULT_ON_DEVICE_MODEL } from './model-catalog'
 import { MODEL_DIR_NAME } from './policy'
@@ -81,7 +82,7 @@ export async function downloadModel(
     return {
       ok: false,
       path: target,
-      error: err instanceof Error ? err.message : 'download_failed',
+      error: errorMessageOr(err, 'download_failed'),
     }
   }
 }
@@ -102,7 +103,7 @@ export async function importModelFromUri(
   try {
     log.warn('[on-device] import source', uri, 'exists', source.exists, 'size', source.size)
   } catch (err) {
-    log.warn('[on-device] import source probe failed', err instanceof Error ? err.message : err)
+    log.warn('[on-device] import source probe failed', errorMessageOr(err, err))
   }
   const hasBytes = (): boolean => {
     const bytes = getModelBytes(spec)
@@ -123,14 +124,14 @@ export async function importModelFromUri(
     ;(source as unknown as { copy: (to: File) => void }).copy(new File(target))
     if (hasBytes()) return true
   } catch (err) {
-    log.warn('[on-device] File.copy failed', err instanceof Error ? err.message : err)
+    log.warn('[on-device] File.copy failed', errorMessageOr(err, err))
   }
   clearTarget()
   try {
     await LegacyFs.copyAsync({ from: uri, to: target })
     if (hasBytes()) return true
   } catch (err) {
-    log.warn('[on-device] copyAsync failed', err instanceof Error ? err.message : err)
+    log.warn('[on-device] copyAsync failed', errorMessageOr(err, err))
   }
   clearTarget()
   return false

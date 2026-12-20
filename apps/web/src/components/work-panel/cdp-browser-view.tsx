@@ -21,6 +21,7 @@
  * - 右键菜单:Back/Forward/Reload/Copy URL/Open External(对齐 Chrome 右键菜单)
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -411,7 +412,7 @@ export function CdpBrowserView({
     try {
       ws = new WebSocket(wsUrl)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : t('wsCreateFailed')
+      const msg = errorMessageOr(e, t('wsCreateFailed'))
       setError(msg)
       cbRefs.current.onFailed?.(msg)
       return

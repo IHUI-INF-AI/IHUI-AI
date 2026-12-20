@@ -15,6 +15,7 @@
  * 闸门在服务端：步骤未校准不执行；官方凭据只认官方域名下的真实 PDF。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from 'sonner'
 import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
@@ -161,7 +162,7 @@ export function UnitOfficialPanel({
       setEmployees(employeeRes)
     } catch (err) {
       if (id !== requestId.current) return
-      setError(err instanceof Error ? err.message : '读取官方代办状态失败')
+      setError(errorMessageOr(err, '读取官方代办状态失败'))
     } finally {
       if (id === requestId.current) setLoading(false)
     }
@@ -199,7 +200,7 @@ export function UnitOfficialPanel({
       await load()
       await onChanged?.()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '停保没有完成')
+      toast.error(errorMessageOr(err, '停保没有完成'))
       await load()
       await onChanged?.()
     } finally {
@@ -223,7 +224,7 @@ export function UnitOfficialPanel({
       await load()
       await onChanged?.()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '代办没有完成')
+      toast.error(errorMessageOr(err, '代办没有完成'))
       await load()
       await onChanged?.()
     } finally {
@@ -257,7 +258,7 @@ export function UnitOfficialPanel({
       }
       await load()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '回查办理结果失败')
+      toast.error(errorMessageOr(err, '回查办理结果失败'))
     } finally {
       setBusyKey(null)
     }

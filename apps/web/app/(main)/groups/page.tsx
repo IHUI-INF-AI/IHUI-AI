@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
@@ -213,7 +214,7 @@ function EditGroupDialog({ group, open, onOpenChange, onSave }: EditGroupDialogP
       await onSave({ name: name.trim(), description: description.trim() || undefined })
       onOpenChange(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorMessageOr(err, String(err)))
     } finally {
       setSaving(false)
     }

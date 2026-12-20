@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, Send } from 'lucide-react'
 import { toast } from 'sonner'
@@ -111,7 +112,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
       toast.success(`${platform.displayName} 适配器已保存`)
       onSaved()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存失败')
+      toast.error(errorMessageOr(err, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -132,7 +133,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
         toast.error(`测试发送失败:${result.error ?? '未知错误'}`)
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '测试发送失败')
+      toast.error(errorMessageOr(err, '测试发送失败'))
     } finally {
       setTesting(false)
     }

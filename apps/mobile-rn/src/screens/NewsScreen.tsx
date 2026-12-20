@@ -9,6 +9,7 @@
  * 全部消费 @ihui/shared 跨端共享实现(Web 资讯页同一份)
  * 主 UI 委托给 @ihui/rn-app SquareScreen 共享组件
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View, type FlatList, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -334,7 +335,7 @@ export default function NewsScreenWrapper() {
         )
         return { success: true as const, data: rows }
       } catch (e: unknown) {
-        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+        const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
         return {
           success: false as const,
           error: detail.trim() ? toUserFriendlyMessage(e) : t('news.netFail'),

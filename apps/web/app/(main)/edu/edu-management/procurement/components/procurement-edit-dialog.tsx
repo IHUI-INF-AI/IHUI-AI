@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -177,7 +178,7 @@ export function ProcurementEditDialog({
       qc.invalidateQueries({ queryKey: [PROC_KEY] })
       onOpenChange(false)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('toast.saveFailed'))
+      toast.error(errorMessageOr(e, t('toast.saveFailed')))
     } finally {
       setSaving(false)
     }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -47,7 +48,7 @@ export default function ModelsPageClient() {
    * 所以这里不再出现"需要登录才能看"的文案 —— 浏览不需要账号,只有「立即体验 / 获取 API Key」
    * 这类动作才引导登录。失败态统一按"真故障"给重试。
    */
-  const errText = error instanceof Error ? error.message : String(error ?? '')
+  const errText = errorMessageOr(error, String(error ?? ''))
 
   // 分时(高峰/低谷)定价规则(2026-09-16 立):独立 queryKey,失败降级空数组不阻塞模型列表
   const { data: peakWindows = [] } = useQuery({

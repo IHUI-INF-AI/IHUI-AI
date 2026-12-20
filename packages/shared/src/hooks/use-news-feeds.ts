@@ -7,6 +7,7 @@
  *
  * 只负责调用 `GET /news/feeds` + 归一，订阅页 UI 由各端原生组件承担。
  */
+import { errorMessageOr } from '../utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getNewsFeeds } from '@ihui/api-client'
 
@@ -45,7 +46,7 @@ export function useNewsFeeds(): UseNewsFeedsResult {
         if (!normalized) throw new Error('订阅目录格式异常')
         if (!cancelled) setData(normalized)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : '订阅目录加载失败')
+        if (!cancelled) setError(errorMessageOr(err, '订阅目录加载失败'))
       } finally {
         if (!cancelled) setIsLoading(false)
       }

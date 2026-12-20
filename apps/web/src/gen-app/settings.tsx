@@ -15,6 +15,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import {
   BarChart3,
@@ -248,7 +249,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
         if (key === 'network') setExternalRequests(await listExternalRequests(app.id))
         if (key === 'code') setCodeBlocks(await listCodeBlocks(app.id))
       } catch (err) {
-        setError(err instanceof Error ? err.message : '加载失败')
+        setError(errorMessageOr(err, '加载失败'))
       } finally {
         setBusy(null)
       }
@@ -269,7 +270,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
       setNotice('已保存')
       if (options?.refresh !== false) onRefresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '操作失败')
+      setError(errorMessageOr(err, '操作失败'))
     } finally {
       setBusy(null)
     }

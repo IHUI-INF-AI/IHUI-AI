@@ -9,6 +9,7 @@
  * 只写本地库，不触发出站 webhook / 自动回复。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Upload } from 'lucide-react'
@@ -42,7 +43,7 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
       setTimeout(() => setNotice(null), 8_000)
     },
     onError: (error) => {
-      setNotice(error instanceof Error ? error.message : '导入失败')
+      setNotice(errorMessageOr(error, '导入失败'))
       setTimeout(() => setNotice(null), 8_000)
     },
   })
@@ -55,7 +56,7 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
     try {
       importMutation.mutate(parseHistoryRows(await file.text()))
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : '文件解析失败')
+      setNotice(errorMessageOr(error, '文件解析失败'))
     }
   }
 
@@ -85,7 +86,9 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
         )}
         导入历史
       </Button>
-      {notice ? <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span> : null}
+      {notice ? (
+        <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span>
+      ) : null}
     </div>
   )
 }

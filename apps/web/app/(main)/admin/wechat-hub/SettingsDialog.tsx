@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import {
@@ -99,7 +100,7 @@ export default function SettingsDialog({
       onSaved()
       onClose()
     },
-    onError: (e) => setError(e instanceof Error ? e.message : '保存失败'),
+    onError: (e) => setError(errorMessageOr(e, '保存失败')),
   })
 
   const testMutation = useMutation({
@@ -110,7 +111,7 @@ export default function SettingsDialog({
       setTimeout(() => setTestNotice(null), 4_000)
     },
     onError: (e) => {
-      setTestNotice(e instanceof Error ? e.message : '测试失败')
+      setTestNotice(errorMessageOr(e, '测试失败'))
       setTimeout(() => setTestNotice(null), 4_000)
     },
   })

@@ -16,6 +16,7 @@
  * 本页只做管理,不代替发布。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -172,7 +173,7 @@ export default function AccountPoolPage() {
       if (!r.success) throw new Error(r.error || t('loadFailed'))
       setPools(r.data?.items ?? [])
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('loadFailed'))
+      toast.error(errorMessageOr(e, t('loadFailed')))
     } finally {
       setLoading(false)
     }
@@ -193,7 +194,7 @@ export default function AccountPoolPage() {
       setPools(r.data?.items ?? [])
       toast.success(t('bootstrapDone'))
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('bootstrapFailed'))
+      toast.error(errorMessageOr(e, t('bootstrapFailed')))
     } finally {
       setBusy(null)
     }
@@ -209,7 +210,7 @@ export default function AccountPoolPage() {
       if (!r.success) throw new Error(r.error || t('loadGenericFailed'))
       setExpanded((prev) => ({ ...prev, [pool.poolId]: r.data ?? null }))
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('loadGenericFailed'))
+      toast.error(errorMessageOr(e, t('loadGenericFailed')))
     }
   }
 
@@ -229,7 +230,7 @@ export default function AccountPoolPage() {
         if (d.success) setExpanded((prev) => ({ ...prev, [pool.poolId]: d.data ?? null }))
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('probeFailed'))
+      toast.error(errorMessageOr(e, t('probeFailed')))
     } finally {
       setBusy(null)
     }
@@ -245,7 +246,7 @@ export default function AccountPoolPage() {
       else toast.error(`${member.displayName}:${data?.message || t('expired')}`)
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('probeFailed'))
+      toast.error(errorMessageOr(e, t('probeFailed')))
     } finally {
       setBusy(null)
     }

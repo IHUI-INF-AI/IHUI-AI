@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, Plus } from 'lucide-react'
 import {
@@ -74,7 +75,7 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
       reset()
       onCreated()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '创建失败')
+      setError(errorMessageOr(e, '创建失败'))
     } finally {
       setPending(false)
     }
@@ -100,9 +101,7 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          {error ? (
-            <ErrorState message="创建失败" hint={error} dense />
-          ) : null}
+          {error ? <ErrorState message="创建失败" hint={error} dense /> : null}
           <div className="space-y-1">
             <Label htmlFor="wechat-label">账号名称</Label>
             <Input

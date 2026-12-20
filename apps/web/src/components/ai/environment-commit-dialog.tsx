@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -90,7 +91,7 @@ export function EnvironmentCommitDialog() {
       closeCommitDialog()
       void fetchStatus(workspacePath)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('commitFail'))
+      toast.error(errorMessageOr(e, t('commitFail')))
     } finally {
       setBusy(null)
     }

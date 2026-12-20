@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw, Route } from 'lucide-react'
@@ -15,7 +16,12 @@ interface QuotaOverview {
   accounts: Array<{
     providerCode: string
     accounts: { total: number; enabled: number; schedulable: number }
-    credit: { known: number; unknown: number; remainingTotal: number | null; minRemaining: number | null }
+    credit: {
+      known: number
+      unknown: number
+      remainingTotal: number | null
+      minRemaining: number | null
+    }
     expiringIn24h: number
   }>
   keyPool: {
@@ -56,7 +62,13 @@ interface RoutingGroupRow {
   strategy: string
   remark?: string | null
   enabled?: boolean
-  members?: Array<{ id?: string; model: string; priority?: number; weight?: number; enabled?: boolean }>
+  members?: Array<{
+    id?: string
+    model: string
+    priority?: number
+    weight?: number
+    enabled?: boolean
+  }>
 }
 
 interface PlanPreview {
@@ -134,7 +146,7 @@ export function RelayInsightsPanel() {
       if (!r.success) throw apiFailureToError(r)
       setPlan(r.data)
     } catch (e) {
-      setPlanErr(e instanceof Error ? e.message : String(e))
+      setPlanErr(errorMessageOr(e, String(e)))
     } finally {
       setPlanBusy('')
     }
@@ -172,7 +184,8 @@ export function RelayInsightsPanel() {
           </div>
           {quotaQ.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />加载中...
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              加载中...
             </div>
           ) : quotaQ.error ? (
             <p className="text-label text-destructive">{(quotaQ.error as Error).message}</p>
@@ -186,13 +199,20 @@ export function RelayInsightsPanel() {
                     <div key={a.providerCode} className="rounded-md bg-muted/40 p-2">
                       <div className="font-medium">{a.providerCode}</div>
                       <div className="text-muted-foreground">
-                        账号 {a.accounts.total} · 启用 {a.accounts.enabled} · 可调度 {a.accounts.schedulable}
+                        账号 {a.accounts.total} · 启用 {a.accounts.enabled} · 可调度{' '}
+                        {a.accounts.schedulable}
                       </div>
                       <div className="text-muted-foreground">
                         积分：已知 {a.credit.known} / 未知 {a.credit.unknown} · 合计{' '}
                         {a.credit.remainingTotal ?? '—'} · 最低 {a.credit.minRemaining ?? '—'}
                       </div>
-                      <div className={a.expiringIn24h > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}>
+                      <div
+                        className={
+                          a.expiringIn24h > 0
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-muted-foreground'
+                        }
+                      >
                         24 小时内到期 {a.expiringIn24h} 个
                       </div>
                     </div>
@@ -201,8 +221,10 @@ export function RelayInsightsPanel() {
               </div>
               <div className="rounded-md bg-muted/40 p-2">
                 <span className="font-medium">API Key 池：</span>
-                已知余额 {quota?.keyPool.balance.known ?? 0} · 不限额度 {quota?.keyPool.balance.unlimited ?? 0} · 合计余额（分）
-                {quota?.keyPool.balance.totalCents ?? '—'} · Provider 数 {quota?.keyPool.providers.length ?? 0}
+                已知余额 {quota?.keyPool.balance.known ?? 0} · 不限额度{' '}
+                {quota?.keyPool.balance.unlimited ?? 0} · 合计余额（分）
+                {quota?.keyPool.balance.totalCents ?? '—'} · Provider 数{' '}
+                {quota?.keyPool.providers.length ?? 0}
               </div>
             </div>
           )}
@@ -223,7 +245,8 @@ export function RelayInsightsPanel() {
           />
           {groupsQ.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />加载中...
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              加载中...
             </div>
           ) : groupsQ.error ? (
             <p className="text-label text-destructive">{(groupsQ.error as Error).message}</p>
@@ -235,8 +258,17 @@ export function RelayInsightsPanel() {
                 <div key={g.id} className="rounded-md bg-muted/40 p-2 text-label">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{g.displayName || g.slug}</span>
-                    <Button size="sm" variant="outline" disabled={!!planBusy} onClick={() => void runPlan(g.slug)}>
-                      {planBusy === g.slug ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Route className="h-3.5 w-3.5" aria-hidden />}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={!!planBusy}
+                      onClick={() => void runPlan(g.slug)}
+                    >
+                      {planBusy === g.slug ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                      ) : (
+                        <Route className="h-3.5 w-3.5" aria-hidden />
+                      )}
                       实时预览
                     </Button>
                   </div>
@@ -258,11 +290,19 @@ export function RelayInsightsPanel() {
                   : ''}
               </div>
               {plan.intent?.signals?.length ? (
-                <div className="text-muted-foreground">判定依据：{plan.intent.signals.join('、')}</div>
+                <div className="text-muted-foreground">
+                  判定依据：{plan.intent.signals.join('、')}
+                </div>
               ) : null}
-              <div>尝试顺序：{plan.ordered.length ? plan.ordered.map((m, i) => `${i + 1}. ${m.model}`).join(' → ') : '无可调度成员'}</div>
+              <div>
+                尝试顺序：
+                {plan.ordered.length
+                  ? plan.ordered.map((m, i) => `${i + 1}. ${m.model}`).join(' → ')
+                  : '无可调度成员'}
+              </div>
               <div className="text-muted-foreground">
-                成员打分：{plan.members.map((m) => `${m.model}=${m.score ?? '—'}`).join('；') || '—'}
+                成员打分：
+                {plan.members.map((m) => `${m.model}=${m.score ?? '—'}`).join('；') || '—'}
               </div>
             </div>
           ) : null}
@@ -281,7 +321,8 @@ export function RelayInsightsPanel() {
                   {pool.policy?.strategy ?? '—'}
                 </span>
                 <span className="text-label text-muted-foreground">
-                  偏离默认 {pool.deviatedKnobs} 项{pool.invalidEnvKnobs > 0 ? ` · 脏值回落 ${pool.invalidEnvKnobs} 项` : ''}
+                  偏离默认 {pool.deviatedKnobs} 项
+                  {pool.invalidEnvKnobs > 0 ? ` · 脏值回落 ${pool.invalidEnvKnobs} 项` : ''}
                 </span>
               </>
             ) : null}
@@ -292,7 +333,8 @@ export function RelayInsightsPanel() {
             <>
               {!pool.registryComplete ? (
                 <p className="text-label text-amber-600 dark:text-amber-400">
-                  策略登记不完整：缺 {pool.missingKnobs.join('、') || '无'}；多余 {pool.orphanKnobs.join('、') || '无'}
+                  策略登记不完整：缺 {pool.missingKnobs.join('、') || '无'}；多余{' '}
+                  {pool.orphanKnobs.join('、') || '无'}
                 </p>
               ) : null}
               <div className="grid gap-2 text-label md:grid-cols-2 xl:grid-cols-3">
@@ -301,9 +343,13 @@ export function RelayInsightsPanel() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium">{k.envKey}</span>
                       {k.invalidEnv ? (
-                        <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-red-600 dark:text-red-400">脏值回落</span>
+                        <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-red-600 dark:text-red-400">
+                          脏值回落
+                        </span>
                       ) : k.differsFromDefault ? (
-                        <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-sky-600 dark:text-sky-400">已改</span>
+                        <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-sky-600 dark:text-sky-400">
+                          已改
+                        </span>
                       ) : null}
                     </div>
                     <div>

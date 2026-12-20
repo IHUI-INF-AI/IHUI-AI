@@ -12,6 +12,7 @@
  * 以 AdminConsoleScreen 的 page 段内嵌面板形态呈现（不新开路由、不内嵌网页）；
  * 读/写端点、请求体与 Web 详情页逐项同源。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -145,7 +146,7 @@ function LegacyAdminActionDetail({
         setRecords(res.data.auditRecords ?? [])
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       setRow(null)
     } finally {
       setLoading(false)
@@ -173,7 +174,7 @@ function LegacyAdminActionDetail({
         await load()
         onChanged?.()
       } catch (e) {
-        setActionError(e instanceof Error ? e.message : '操作失败')
+        setActionError(errorMessageOr(e, '操作失败'))
       } finally {
         setBusy('')
       }
@@ -194,7 +195,7 @@ function LegacyAdminActionDetail({
       onChanged?.()
       onBack()
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : '删除失败')
+      setActionError(errorMessageOr(e, '删除失败'))
     } finally {
       setBusy('')
     }

@@ -8,6 +8,7 @@
  * 输入已生效的搜索词(Web 的 feed.search / RN 的 feed.search 同一来源),向 `GET /news/ask`
  * 取回带原文引用的直答;失败保留错误与重试入口,不阻断下方普通资讯列表。
  */
+import { errorMessageOr } from '../utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getNewsAsk } from '@ihui/api-client'
 
@@ -54,7 +55,7 @@ export function useNewsAsk(query: string, options?: { limit?: number }): UseNews
       } catch (err) {
         if (seq !== requestSeq.current) return
         setData(null)
-        setError(err instanceof Error ? err.message : '情报直答加载失败')
+        setError(errorMessageOr(err, '情报直答加载失败'))
       } finally {
         if (seq === requestSeq.current) setIsLoading(false)
       }

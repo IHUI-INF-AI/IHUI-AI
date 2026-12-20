@@ -5,21 +5,52 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Loader2, Sparkles, Circle } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { reviewDocumentBlocks, saveAiFindings, type AiReviewBlock, type AiReviewFinding, type PreviewAnnotationPin } from '@/lib/document-annotations'
+import {
+  reviewDocumentBlocks,
+  saveAiFindings,
+  type AiReviewBlock,
+  type AiReviewFinding,
+  type PreviewAnnotationPin,
+} from '@/lib/document-annotations'
 import { toast } from '@/components/common'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
-import { PreviewSourceText, PreviewViewSwitch, PREVIEW_SOURCE_MAX_CHARS, truncationDisclosed, type PreviewSourceAvailability, type PreviewViewMode } from './preview-view-switch'
+import {
+  PreviewSourceText,
+  PreviewViewSwitch,
+  PREVIEW_SOURCE_MAX_CHARS,
+  truncationDisclosed,
+  type PreviewSourceAvailability,
+  type PreviewViewMode,
+} from './preview-view-switch'
 import { PptxPreview } from './pptx-visual'
 import type { WorkBook } from 'xlsx'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { HoverPreviewCard } from '@/components/ai/progress-sections/hover-preview-card'
-import { OFFICE_LAZY_THRESHOLD, OFFICE_HARD_MAX, XLSX_PREVIEW_MAX_ROWS, SUPPORTED_EXTS, type OfficePreviewStatus, officeSourceAvailability, extractOfficeSourceText, xlsxColumnRef, buildDocxReviewBlocks, type XlsxReviewSheet, buildXlsxWorkbookReviewBlocks, officeReviewLabel, xlsxCellCss, xlsxColumnWidths, xlsxMergeMaps, loadXlsx } from './office-preview-helpers'
+import {
+  OFFICE_LAZY_THRESHOLD,
+  OFFICE_HARD_MAX,
+  XLSX_PREVIEW_MAX_ROWS,
+  SUPPORTED_EXTS,
+  type OfficePreviewStatus,
+  officeSourceAvailability,
+  extractOfficeSourceText,
+  xlsxColumnRef,
+  buildDocxReviewBlocks,
+  type XlsxReviewSheet,
+  buildXlsxWorkbookReviewBlocks,
+  officeReviewLabel,
+  xlsxCellCss,
+  xlsxColumnWidths,
+  xlsxMergeMaps,
+  loadXlsx,
+} from './office-preview-helpers'
 
 export {
   OFFICE_LAZY_THRESHOLD,
@@ -809,7 +840,7 @@ export function OfficePreview({
           : 'AI 已通读全文：同一位置的意见已存在',
       )
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'AI 全文预审失败，请稍后重试')
+      toast.error(errorMessageOr(error, 'AI 全文预审失败，请稍后重试'))
     } finally {
       setAiReviewBusy(false)
     }
@@ -948,4 +979,3 @@ export function OfficePreview({
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

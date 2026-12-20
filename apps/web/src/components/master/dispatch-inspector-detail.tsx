@@ -5,6 +5,7 @@
 /** 总管 · 单条派单详情（DAG / 配额 / 消息）（2026-12-10 O76 第十六刀），从抽屉原样抽出。 */
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { Clock, Gauge, GitBranch, Loader2, MessagesSquare } from 'lucide-react'
 
@@ -123,7 +124,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       const result = await fetchDispatchMessages(dispatch.id)
       setMessages(result.messages ?? [])
     } catch (err) {
-      setMsgsError(err instanceof Error ? err.message : '消息读取失败')
+      setMsgsError(errorMessageOr(err, '消息读取失败'))
     }
   }, [dispatch.id])
 

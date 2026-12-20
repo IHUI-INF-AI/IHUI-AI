@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import {
@@ -262,7 +263,7 @@ export function AiRevisionPanel({
         if (controller === abortRef.current) setError(t('reviseAborted'))
         return
       }
-      const message = err instanceof Error ? err.message : ''
+      const message = errorMessageOr(err, '')
       setError(message && !message.startsWith('REVISE_HTTP_') ? message : t('reviseError'))
     } finally {
       if (timerRef.current !== null) {

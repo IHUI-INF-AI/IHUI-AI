@@ -10,6 +10,7 @@
  * （口径与 clamp 单一出口由服务端保证）。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import { fetchApi } from '@/lib/api'
@@ -88,7 +89,7 @@ export function useContextLedger(
       } catch (err) {
         if (disposed || controller.signal.aborted) return
         setItems([])
-        setError(err instanceof Error ? err.message : '账本查询失败')
+        setError(errorMessageOr(err, '账本查询失败'))
       } finally {
         if (!disposed && !controller.signal.aborted) setLoading(false)
       }

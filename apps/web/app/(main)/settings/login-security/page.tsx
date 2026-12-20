@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
@@ -403,7 +404,7 @@ export default function LoginSecurityPage() {
       setPasskeyPassword('')
       await loadPasskeys()
     } catch (e) {
-      setPasskeyError(e instanceof Error ? e.message : String(e))
+      setPasskeyError(errorMessageOr(e, String(e)))
     } finally {
       setPasskeyBusy(false)
     }
@@ -425,7 +426,7 @@ export default function LoginSecurityPage() {
       setPasskeys((prev) => prev.filter((item) => item.id !== id))
       sonnerToast.success(s('passkeyRemoved'))
     } catch (e) {
-      setPasskeyError(e instanceof Error ? e.message : String(e))
+      setPasskeyError(errorMessageOr(e, String(e)))
     } finally {
       setRevokingPasskeyId(null)
     }

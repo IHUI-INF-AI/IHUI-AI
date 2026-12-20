@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from 'sonner'
 import { apiOrThrow as api } from '@/lib/api'
@@ -115,7 +116,7 @@ export function useOfficialScript(
       )
       setScript(res.script)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '读取步骤脚本失败')
+      toast.error(errorMessageOr(err, '读取步骤脚本失败'))
     } finally {
       setScriptLoading(false)
     }
@@ -147,7 +148,7 @@ export function useOfficialScript(
       )
       setScript(latest.script)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '官方页面预检未通过')
+      toast.error(errorMessageOr(err, '官方页面预检未通过'))
     } finally {
       setBusyKey(null)
     }
@@ -176,7 +177,7 @@ export function useOfficialScript(
       closeScript()
       await reload()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存校准失败')
+      toast.error(errorMessageOr(err, '保存校准失败'))
     }
   }
 

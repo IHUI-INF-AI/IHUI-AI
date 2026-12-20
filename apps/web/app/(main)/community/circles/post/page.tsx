@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -88,7 +89,7 @@ export default function CirclePostPage() {
           setImages((prev) => (prev.length >= 9 ? prev : [...prev, { key: url, uri: url }]))
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : t('uploadFailed'))
+        setError(errorMessageOr(err, t('uploadFailed')))
       } finally {
         setUploading(false)
       }

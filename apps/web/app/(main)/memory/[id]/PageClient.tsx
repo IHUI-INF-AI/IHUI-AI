@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useId, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -56,7 +57,7 @@ export default function MemoryDetailPage() {
           setEditText(found.text)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : '加载失败')
+        if (!cancelled) setError(errorMessageOr(err, '加载失败'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -81,7 +82,7 @@ export default function MemoryDetailPage() {
       })
       router.push('/memory')
     } catch (err) {
-      setError(err instanceof Error ? err.message : '保存失败')
+      setError(errorMessageOr(err, '保存失败'))
       setSaving(false)
     }
   }
@@ -93,7 +94,7 @@ export default function MemoryDetailPage() {
       await deleteMemory(entry.id)
       router.push('/memory')
     } catch (err) {
-      setError(err instanceof Error ? err.message : '删除失败')
+      setError(errorMessageOr(err, '删除失败'))
       setDeleting(false)
     }
   }

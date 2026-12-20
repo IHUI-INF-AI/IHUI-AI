@@ -23,6 +23,7 @@
  * 三屏(教师/本人/孩子)共用的 attendanceBizDay / attendanceStatusTone / attendanceStatusLabel
  * 单源在 ../components/attendance-status(本文件 re-export 保持既有 import 路径不变)。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -160,10 +161,7 @@ function EduAttendanceScreen() {
         }
         settle(res.data ?? null, '')
       } catch (e) {
-        settle(
-          null,
-          `${t('eduAttendance.loadStatsFailed')}:${e instanceof Error ? e.message : '-'}`,
-        )
+        settle(null, `${t('eduAttendance.loadStatsFailed')}:${errorMessageOr(e, '-')}`)
       }
     },
     [t],
@@ -267,7 +265,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.title'),
-          `${t('eduAttendance.actionFailed')}:${e instanceof Error ? e.message : '-'}`,
+          `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
         )
       } finally {
         setBusy(false)
@@ -322,7 +320,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.batchTitle'),
-          `${t('eduAttendance.actionFailed')}:${e instanceof Error ? e.message : '-'}`,
+          `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
         )
       } finally {
         setBusy(false)
@@ -367,7 +365,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.exportTitle'),
-          `${t('eduAttendance.exportFailed')}:${e instanceof Error ? e.message : '-'}`,
+          `${t('eduAttendance.exportFailed')}:${errorMessageOr(e, '-')}`,
         )
       }
     },
@@ -399,7 +397,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.ruleTitle'),
-          `${t('eduAttendance.actionFailed')}:${e instanceof Error ? e.message : '-'}`,
+          `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
         )
       }
     },
@@ -432,7 +430,7 @@ function EduAttendanceScreen() {
     } catch (e) {
       appAlert(
         t('eduAttendance.ruleSaveFailed'),
-        e instanceof Error ? e.message : t('eduAttendance.ruleSaveFailed'),
+        errorMessageOr(e, t('eduAttendance.ruleSaveFailed')),
       )
     } finally {
       setRuleSaving(false)
@@ -512,7 +510,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.ruleTitle'),
-          `${t('eduAttendance.actionFailed')}:${e instanceof Error ? e.message : '-'}`,
+          `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
         )
       }
     },

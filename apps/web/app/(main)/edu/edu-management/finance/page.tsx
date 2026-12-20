@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -354,7 +355,7 @@ export default function FinancePage() {
     } catch (err) {
       // 后端 400 的文案本身就在教操作者怎么补救(例如"请重新选择期次"),
       // 必须原样递到脸上 —— 否则表现是"点了没反应",而这一格此前正是这样坏掉的。
-      toast.error(err instanceof Error ? err.message : t('paymentAddFailed'))
+      toast.error(errorMessageOr(err, t('paymentAddFailed')))
       throw err
     }
   }
@@ -381,7 +382,7 @@ export default function FinancePage() {
       toast.success(t('voidSuccess'))
       if (res.unattributed) toast.warning(t('voidUnattributed'))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('voidFailed'))
+      toast.error(errorMessageOr(err, t('voidFailed')))
     }
   }
 

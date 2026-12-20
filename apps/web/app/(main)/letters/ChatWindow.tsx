@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -89,7 +90,7 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
       await queryClient.invalidateQueries({ queryKey: ['private-letters', 'list', memberId] })
       await queryClient.invalidateQueries({ queryKey: ['private-letters', 'members'] })
     } catch (e) {
-      setSendError(e instanceof Error ? e.message : t('error'))
+      setSendError(errorMessageOr(e, t('error')))
     } finally {
       setSending(false)
     }
@@ -113,7 +114,7 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
       await queryClient.invalidateQueries({ queryKey: ['private-letters', 'members'] })
       setDeleteTarget(null)
     } catch (e) {
-      setSendError(e instanceof Error ? e.message : t('error'))
+      setSendError(errorMessageOr(e, t('error')))
       setDeleteTarget(null)
     } finally {
       setDeletingId(null)

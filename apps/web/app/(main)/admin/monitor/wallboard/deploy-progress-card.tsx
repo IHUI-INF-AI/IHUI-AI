@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, Clock3, Rocket } from 'lucide-react'
 
@@ -105,7 +106,7 @@ export function DeployProgressCard() {
             <div>
               <p className="font-medium">部署状态读不到</p>
               <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                {error instanceof Error ? error.message : d?.readError || '后端未返回部署状态文件'}
+                {errorMessageOr(error, d?.readError || '后端未返回部署状态文件')}
               </p>
             </div>
           </div>

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Cpu } from 'lucide-react'
@@ -39,7 +40,11 @@ export function PluginPiPanel() {
     },
   })
 
-  const post = async <T,>(action: string, path: string, body: Record<string, unknown> = {}): Promise<T | null> => {
+  const post = async <T,>(
+    action: string,
+    path: string,
+    body: Record<string, unknown> = {},
+  ): Promise<T | null> => {
     setBusy(action)
     setErr('')
     setNotice('')
@@ -48,7 +53,7 @@ export function PluginPiPanel() {
       if (!r.success) throw apiFailureToError(r)
       return r.data
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errorMessageOr(e, String(e)))
       return null
     } finally {
       setBusy('')
@@ -56,7 +61,10 @@ export function PluginPiPanel() {
   }
 
   const start = async (id: string) => {
-    const snap = await post<PiLoginSnapshot>(`start:${id}`, `/${encodeURIComponent(id)}/login/start`)
+    const snap = await post<PiLoginSnapshot>(
+      `start:${id}`,
+      `/${encodeURIComponent(id)}/login/start`,
+    )
     if (!snap) return
     setLogins((prev) => ({ ...prev, [id]: snap }))
     if (snap.status === 'done') void q.refetch()
@@ -65,7 +73,11 @@ export function PluginPiPanel() {
   const answer = async (id: string) => {
     const value = (answers[id] ?? '').trim()
     if (!value) return
-    const snap = await post<PiLoginSnapshot>(`answer:${id}`, `/${encodeURIComponent(id)}/login/answer`, { value })
+    const snap = await post<PiLoginSnapshot>(
+      `answer:${id}`,
+      `/${encodeURIComponent(id)}/login/answer`,
+      { value },
+    )
     if (!snap) return
     setLogins((prev) => ({ ...prev, [id]: snap }))
     setAnswers((prev) => ({ ...prev, [id]: '' }))
@@ -80,7 +92,10 @@ export function PluginPiPanel() {
   }
 
   const refreshModels = async (id: string) => {
-    const data = await post<{ models: PiModelView[] }>(`models:${id}`, `/${encodeURIComponent(id)}/models/refresh`)
+    const data = await post<{ models: PiModelView[] }>(
+      `models:${id}`,
+      `/${encodeURIComponent(id)}/models/refresh`,
+    )
     if (!data) return
     setNotice(`已刷新 ${id} 模型列表（${data.models.length} 个）`)
     await q.refetch()
@@ -92,7 +107,8 @@ export function PluginPiPanel() {
       `/${encodeURIComponent(id)}/test`,
       { prompt: 'ping' },
     )
-    if (res) setNotice(`${id} 测试请求返回 HTTP ${res.status}：${JSON.stringify(res.body).slice(0, 160)}`)
+    if (res)
+      setNotice(`${id} 测试请求返回 HTTP ${res.status}：${JSON.stringify(res.body).slice(0, 160)}`)
   }
 
   const providers = q.data?.providers ?? []
@@ -123,7 +139,9 @@ export function PluginPiPanel() {
 
         {err ? <p className="text-label text-destructive">{err}</p> : null}
         {notice ? <p className="text-label text-muted-foreground">{notice}</p> : null}
-        {q.error ? <p className="text-label text-destructive">{(q.error as Error).message}</p> : null}
+        {q.error ? (
+          <p className="text-label text-destructive">{(q.error as Error).message}</p>
+        ) : null}
         {errors.map((item) => (
           <p key={`${item.plugin}:${item.error}`} className="text-label text-muted-foreground">
             插件 {item.plugin} 加载警告：{item.error}
@@ -131,7 +149,8 @@ export function PluginPiPanel() {
         ))}
         {!q.isLoading && providers.length === 0 ? (
           <p className="text-label text-muted-foreground">
-            插件目录里还没有 pi 包（package.json 带 pi 清单、pi-package 关键词或依赖 @earendil-works/pi-coding-agent）。
+            插件目录里还没有 pi 包（package.json 带 pi 清单、pi-package 关键词或依赖
+            @earendil-works/pi-coding-agent）。
           </p>
         ) : null}
 

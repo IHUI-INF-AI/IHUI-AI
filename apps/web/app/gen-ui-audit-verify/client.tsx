@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '@ihui/ui-react'
 
@@ -74,7 +75,7 @@ export function VerifyClient() {
       }
       setResult(result.data)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '验签失败')
+      setError(errorMessageOr(err, '验签失败'))
     } finally {
       setBusy(false)
     }

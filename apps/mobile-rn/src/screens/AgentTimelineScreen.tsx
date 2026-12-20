@@ -8,6 +8,7 @@
  * 对应 Web `/agent-timeline`:输入 session_id → `GET /api/timeline`(经 api 透传 ai-service),
  * 一次拿五类活动(step / compaction / checkpoint / cost / injection),按时间序原生列表呈现。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -93,7 +94,7 @@ export function AgentTimelineScreen() {
       setData(res.data ?? { events: [], summary: {} })
     } catch (e) {
       setData(null)
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }

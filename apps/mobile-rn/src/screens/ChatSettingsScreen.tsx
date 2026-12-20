@@ -9,6 +9,7 @@
  * 模型、温度、最大 token、系统提示词，保存后聊天按同一份后端配置执行。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
   STROKE_WIDTH,
@@ -69,7 +70,7 @@ export function ChatSettingsScreen() {
         systemPrompt: data.systemPrompt ?? '',
       })
     } catch (e) {
-      setToastError(e instanceof Error ? e.message : '聊天设置加载失败')
+      setToastError(errorMessageOr(e, '聊天设置加载失败'))
     } finally {
       setLoading(false)
     }
@@ -108,7 +109,7 @@ export function ChatSettingsScreen() {
       setSaved(true)
       navigation.goBack()
     } catch (e) {
-      setToastError(e instanceof Error ? e.message : '保存失败')
+      setToastError(errorMessageOr(e, '保存失败'))
     } finally {
       setSaving(false)
     }

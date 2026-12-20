@@ -10,6 +10,7 @@
  * 提交时前端把表单态拼成 rrule / scheduledAt,调 createAutomation / updateAutomation。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
@@ -186,7 +187,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
       onOpenChange(false)
       onSaved()
     } catch (err) {
-      const message = err instanceof Error ? err.message : t('toast.saveFailed')
+      const message = errorMessageOr(err, t('toast.saveFailed'))
       setFormErr(message)
       toast.error(t('toast.saveFailed'), message)
     } finally {

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Store } from 'lucide-react'
@@ -25,7 +26,10 @@ interface MarketItem {
 
 interface MarketSearchData {
   items: MarketItem[]
-  sources: { github: { ok: boolean; count: number; error?: string }; npm: { ok: boolean; count: number; error?: string } }
+  sources: {
+    github: { ok: boolean; count: number; error?: string }
+    npm: { ok: boolean; count: number; error?: string }
+  }
   cached: boolean
   fetchedAt: string
 }
@@ -61,16 +65,23 @@ export function PluginMarketPanel() {
     },
   })
 
-  const post = async (action: string, path: string, body: Record<string, unknown>): Promise<boolean> => {
+  const post = async (
+    action: string,
+    path: string,
+    body: Record<string, unknown>,
+  ): Promise<boolean> => {
     setBusy(action)
     setErr('')
     setNotice('')
     try {
-      const r = await fetchApi<unknown>(`${BASE}/${path}`, { method: 'POST', body: JSON.stringify(body) })
+      const r = await fetchApi<unknown>(`${BASE}/${path}`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
       if (!r.success) throw apiFailureToError(r)
       return true
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errorMessageOr(e, String(e)))
       return false
     } finally {
       setBusy('')
@@ -118,7 +129,7 @@ export function PluginMarketPanel() {
       setNotice(`已刷新社区插件列表（${r.data.items.length} 个）`)
       await market.refetch()
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errorMessageOr(e, String(e)))
     } finally {
       setBusy('')
     }
@@ -138,17 +149,24 @@ export function PluginMarketPanel() {
               {market.isLoading ? '加载中' : `${items.length} 个社区插件`}
             </span>
           </div>
-          <Button size="sm" variant="outline" onClick={() => void refresh()} disabled={busy === 'refresh'}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void refresh()}
+            disabled={busy === 'refresh'}
+          >
             刷新社区列表
           </Button>
         </div>
         {err ? <p className="text-label text-destructive">{err}</p> : null}
         {notice ? <p className="text-label text-muted-foreground">{notice}</p> : null}
-        {market.error ? <p className="text-label text-destructive">{(market.error as Error).message}</p> : null}
+        {market.error ? (
+          <p className="text-label text-destructive">{(market.error as Error).message}</p>
+        ) : null}
         {sources && (!sources.github.ok || !sources.npm.ok) ? (
           <p className="text-label text-muted-foreground">
-            部分来源暂不可用：GitHub {sources.github.ok ? '正常' : sources.github.error ?? '失败'}，npm{' '}
-            {sources.npm.ok ? '正常' : sources.npm.error ?? '失败'}
+            部分来源暂不可用：GitHub {sources.github.ok ? '正常' : (sources.github.error ?? '失败')}
+            ，npm {sources.npm.ok ? '正常' : (sources.npm.error ?? '失败')}
           </p>
         ) : null}
 
@@ -186,19 +204,33 @@ export function PluginMarketPanel() {
         </div>
         <div className="space-y-2">
           {items.map((item) => (
-            <div key={item.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-surface-muted p-2">
+            <div
+              key={item.id}
+              className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-surface-muted p-2"
+            >
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2 text-label font-medium">
-                  <a href={item.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline-offset-2 hover:underline"
+                  >
                     {item.name}
                   </a>
                   <span className="rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
                     {item.source === 'github' ? 'GitHub' : 'npm'}
                   </span>
-                  {item.stars !== undefined ? <span className="text-muted-foreground">★ {item.stars}</span> : null}
-                  {item.version ? <span className="text-muted-foreground">v{item.version}</span> : null}
+                  {item.stars !== undefined ? (
+                    <span className="text-muted-foreground">★ {item.stars}</span>
+                  ) : null}
+                  {item.version ? (
+                    <span className="text-muted-foreground">v{item.version}</span>
+                  ) : null}
                 </div>
-                {item.description ? <p className="text-label text-muted-foreground">{item.description}</p> : null}
+                {item.description ? (
+                  <p className="text-label text-muted-foreground">{item.description}</p>
+                ) : null}
                 <code className="text-caption text-muted-foreground">{item.installSpec}</code>
               </div>
               <Button
@@ -213,7 +245,9 @@ export function PluginMarketPanel() {
           ))}
           {!market.isLoading && items.length === 0 ? (
             <p className="text-label text-muted-foreground">
-              {submitted ? '没有匹配的社区插件。' : '社区目前还没有主题标注为 magpie-plugin 的插件。'}
+              {submitted
+                ? '没有匹配的社区插件。'
+                : '社区目前还没有主题标注为 magpie-plugin 的插件。'}
             </p>
           ) : null}
         </div>
@@ -222,7 +256,9 @@ export function PluginMarketPanel() {
           <div className="text-label font-medium text-muted-foreground">
             已安装插件（{installed.isLoading ? '加载中' : installedList.length}）
           </div>
-          {installed.error ? <p className="text-label text-destructive">{(installed.error as Error).message}</p> : null}
+          {installed.error ? (
+            <p className="text-label text-destructive">{(installed.error as Error).message}</p>
+          ) : null}
           {installedList.map((item) => (
             <PluginInstalledRow
               key={item.path}

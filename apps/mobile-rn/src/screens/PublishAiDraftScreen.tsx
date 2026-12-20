@@ -10,6 +10,7 @@
  * 产物只落发布草稿，不在本屏直接发布（人工闸门与 Web 一致）。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
   STROKE_WIDTH,
@@ -136,7 +137,7 @@ export function PublishAiDraftScreen() {
       setResult(res.data)
       if (!res.data.ok) setToastError(res.data.message ?? '出稿未通过，请按提示调整')
     } catch (e) {
-      setToastError(e instanceof Error ? e.message : '出稿失败')
+      setToastError(errorMessageOr(e, '出稿失败'))
     } finally {
       setGenerating(false)
     }

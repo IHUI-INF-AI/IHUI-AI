@@ -8,6 +8,7 @@
 // /remote 页（WebView 承载）：手势、缩放、软键盘、键鼠回传只有一份实现，三端不会漂。
 // 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
@@ -161,7 +162,7 @@ export function RemoteScreen() {
         }
       }
     } catch (e) {
-      setHostText(e instanceof Error ? e.message : '开启失败，稍后重试')
+      setHostText(errorMessageOr(e, '开启失败，稍后重试'))
     } finally {
       setHostBusy(false)
     }

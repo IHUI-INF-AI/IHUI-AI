@@ -425,6 +425,11 @@ export function apiFailureToText(
 }
 
 /** 任意 unknown 错误转为可展示文本（Error 取 message，其余转字符串）。 */
+/** 取 Error.message，否则返回调用方兜底文案（保持原有 `instanceof Error` 语义）。 */
+export function errorMessageOr<TFallback>(error: unknown, fallback: TFallback): string | TFallback {
+  return error instanceof Error ? error.message : fallback
+}
+
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }

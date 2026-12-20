@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react'
@@ -47,7 +48,9 @@ const ACTION_LABEL: Record<string, string> = {
 }
 
 export function PrivacyMaskPanel() {
-  const [sample, setSample] = React.useState('我叫张三，住在北京市朝阳区建国路88号，手机 13800138000，密码是 Secret12345')
+  const [sample, setSample] = React.useState(
+    '我叫张三，住在北京市朝阳区建国路88号，手机 13800138000，密码是 Secret12345',
+  )
   const [preview, setPreview] = React.useState<PreviewResult | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [err, setErr] = React.useState('')
@@ -72,7 +75,7 @@ export function PrivacyMaskPanel() {
       if (!r.success) throw apiFailureToError(r)
       setPreview(r.data)
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errorMessageOr(e, String(e)))
     } finally {
       setBusy(false)
     }
@@ -100,7 +103,12 @@ export function PrivacyMaskPanel() {
               {q.isLoading ? '加载中' : s?.enabled ? '已开启' : '未开启'}
             </span>
           </div>
-          <Button size="sm" variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void q.refetch()}
+            disabled={q.isFetching}
+          >
             刷新状态
           </Button>
         </div>
@@ -112,9 +120,12 @@ export function PrivacyMaskPanel() {
             <div className="rounded-xs bg-muted/40 p-2">
               <div className="font-medium">内置上下文模型</div>
               <div className="text-muted-foreground">
-                {s.builtinModel.enabled ? '已启用' : '已关闭'} · {s.builtinModel.version} · 阈值 {s.builtinModel.threshold}
+                {s.builtinModel.enabled ? '已启用' : '已关闭'} · {s.builtinModel.version} · 阈值{' '}
+                {s.builtinModel.threshold}
               </div>
-              <div className="text-muted-foreground">覆盖：{s.builtinModel.featureKinds.join(' / ') || '—'}</div>
+              <div className="text-muted-foreground">
+                覆盖：{s.builtinModel.featureKinds.join(' / ') || '—'}
+              </div>
             </div>
             <div className="rounded-xs bg-muted/40 p-2">
               <div className="font-medium">外部本机模型</div>
@@ -131,9 +142,9 @@ export function PrivacyMaskPanel() {
               <div className="font-medium">脱敏策略</div>
               {s.policy ? (
                 <div className="text-muted-foreground">
-                  默认动作：{ACTION_LABEL[s.policy.defaultAction] ?? s.policy.defaultAction} · 自定义规则{' '}
-                  {s.policy.customRuleTags.length} 条 · 白名单字面量 {s.policy.neverLiteralCount} · 白名单正则{' '}
-                  {s.policy.neverRegexCount}
+                  默认动作：{ACTION_LABEL[s.policy.defaultAction] ?? s.policy.defaultAction} ·
+                  自定义规则 {s.policy.customRuleTags.length} 条 · 白名单字面量{' '}
+                  {s.policy.neverLiteralCount} · 白名单正则 {s.policy.neverRegexCount}
                   <div className="mt-1 break-all">
                     分类动作：
                     {Object.entries(s.policy.actions)
