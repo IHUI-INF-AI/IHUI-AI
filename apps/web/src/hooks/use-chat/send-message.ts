@@ -46,7 +46,7 @@ import {
 } from '@ihui/api-client'
 // V3 #58(2026-09-26 立):审批请求桥接到全局 ToolApprovalDialog(channel 标记让
 // 弹窗把决策回传到主聊天流端点,而非 agent 任务流端点 —— 两套注册表互不相通)
-import { dispatchToolApprovalRequest } from '@/components/ai/tool-approval-dialog'
+import { dispatchToolApprovalRequest } from '@/components/ai/tool-approval-helpers'
 // D131:主对话流连接状态位的信号出口(仅异常态上屏;由 onReconnect 置位、运行结束清账)
 import {
   clearStreamConnection,
