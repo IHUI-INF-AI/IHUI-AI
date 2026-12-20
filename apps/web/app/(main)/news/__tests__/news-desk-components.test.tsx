@@ -4,13 +4,51 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { NewsHotTopic } from '@ihui/shared/news'
 import { NewsRichDigest } from '../NewsRichDigest'
 import { HotTopicsList } from '../HotTopicsList'
 import { NewsHotBoard } from '../NewsHotBoard'
+import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsTopicsDesk } from '../desks/NewsTopicsDesk'
 import { AiNewsCard } from '../ai-world/AiNewsCard'
 import type { AiWorldItem } from '../ai-world/types'
+
+const hookState = vi.hoisted(() => ({ days: 30 }))
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/news/topics',
+}))
+vi.mock('@ihui/shared/hooks/use-news-trends', () => ({
+  useNewsTrends: (days: number) => {
+    hookState.days = days
+    return {
+      data: {
+        total: 12,
+        changePercent: 20,
+        topicCatalog: [
+          {
+            slug: 'openai',
+            label: 'OpenAI',
+            count: 5,
+            previousCount: 2,
+            delta: 3,
+            groupId: 'companies',
+            groupLabel: '公司与模型',
+            latest: {
+              title: 'OpenAI 发布新模型',
+              sourceName: 'OpenAI',
+              publishedAt: '2026-12-20T00:00:00.000Z',
+            },
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+      refresh: vi.fn(),
+    }
+  },
+}))
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, vars?: Record<string, unknown>) =>
@@ -67,9 +105,35 @@ const item: AiWorldItem = {
   trendingUpdatedAt: null,
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  hookState.days = 30
+})
 
 describe('资讯板块组件', () => {
+  it('NewsDeskNav 提供主题入口且当前路径高亮', () => {
+    render(<NewsDeskNav />)
+    const link = screen.getByRole('link', { name: '主题' })
+    expect(link.getAttribute('href')).toBe('/news/topics')
+    expect(link.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('NewsTopicsDesk 支持 7/14/30 天范围切换并展示主题卡', () => {
+    render(<NewsTopicsDesk />)
+    expect(screen.getByRole('heading', { name: 'AI 主题' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /OpenAI/ }).getAttribute('href')).toBe(
+      '/news?topic=openai',
+    )
+    fireEvent.click(screen.getByRole('button', { name: '近 7 天' }))
+    expect(hookState.days).toBe(7)
+    expect(screen.getByRole('button', { name: '近 7 天' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    expect(screen.getByRole('button', { name: '近 30 天' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    )
+  })
+
   it('NewsRichDigest 解析 Markdown 标题、加粗、列表与段落', () => {
     const { container } = render(
       <NewsRichDigest

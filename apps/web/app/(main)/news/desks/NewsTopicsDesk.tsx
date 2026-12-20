@@ -13,12 +13,14 @@ import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsTopicCard } from './NewsTopicCard'
 import { cn } from '@/lib/utils'
 
-const RANGE_DAYS = 30 as const
+const RANGE_OPTIONS = [7, 14, 30] as const
+type TopicRangeDays = (typeof RANGE_OPTIONS)[number]
 
 export function NewsTopicsDesk() {
   const [groupFilter, setGroupFilter] = React.useState('all')
   const [query, setQuery] = React.useState('')
-  const { data, isLoading, error, refresh } = useNewsTrends(RANGE_DAYS)
+  const [rangeDays, setRangeDays] = React.useState<TopicRangeDays>(30)
+  const { data, isLoading, error, refresh } = useNewsTrends(rangeDays)
 
   const catalogBySlug = React.useMemo(
     () => new Map(data.topicCatalog.map((topic) => [topic.slug, topic])),
@@ -75,7 +77,7 @@ export function NewsTopicsDesk() {
             <h1 className="text-title font-semibold tracking-tight">AI 主题</h1>
             <p className="text-caption text-muted-foreground">
               按公司与模型、技术方向、内容类型追踪 {data.topicCatalog.length} 个主题 · 近{' '}
-              {RANGE_DAYS} 天资讯量与升温趋势
+              {rangeDays} 天资讯量与升温趋势
             </p>
           </div>
         </div>
@@ -105,25 +107,52 @@ export function NewsTopicsDesk() {
             )
           })}
         </div>
-        <label className="relative inline-flex items-center">
-          <Search
-            className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索主题 / 关键词"
-            aria-label="搜索主题"
-            className="h-8 w-52 rounded-md bg-card pl-8 pr-3 text-caption text-foreground shadow-elevation-sm outline-none placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
-          />
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="统计时间范围"
+            className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
+          >
+            {RANGE_OPTIONS.map((days) => {
+              const active = rangeDays === days
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setRangeDays(days)}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                    active
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  近 {days} 天
+                </button>
+              )
+            })}
+          </div>
+          <label className="relative inline-flex items-center">
+            <Search
+              className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="搜索主题 / 关键词"
+              aria-label="搜索主题"
+              className="h-8 w-52 rounded-md bg-card pl-8 pr-3 text-caption text-foreground shadow-elevation-sm outline-none placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
+            />
+          </label>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
         <span>
-          近 {RANGE_DAYS} 天入库{' '}
+          近 {rangeDays} 天入库{' '}
           <span className="font-semibold text-foreground tabular-nums">{data.total}</span> 条
         </span>
         <span>
@@ -138,7 +167,7 @@ export function NewsTopicsDesk() {
         </span>
         {data.changePercent !== null && (
           <span>
-            入库量较前 {RANGE_DAYS} 天{' '}
+            入库量较前 {rangeDays} 天{' '}
             <span
               className={cn(
                 'font-semibold tabular-nums',
@@ -198,7 +227,7 @@ export function NewsTopicsDesk() {
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {group.topics.map((topic) => (
-                  <NewsTopicCard key={topic.slug} topic={topic} days={RANGE_DAYS} />
+                  <NewsTopicCard key={topic.slug} topic={topic} days={rangeDays} />
                 ))}
               </div>
             </section>
