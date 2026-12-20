@@ -17,6 +17,7 @@ import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import type { MasterRunLogItem, MasterRunView } from './master-types'
 import { describeMasterError } from './master-error-text'
 import { stripInternalIds } from './master-utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 const POLL_MS = 8_000
 export const ACTIVE_STATUSES: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
@@ -49,7 +50,7 @@ async function api<T>(path: string, init: RequestInit | undefined, t: SessionTas
 export function clockOf(value: string, locale = 'zh-CN'): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date)
+  return createDateFormatter(locale, 'hourMinute').format(date)
 }
 
 export function titleOf(run: MasterRunView, t: SessionTasksT): string {

@@ -4,6 +4,7 @@
 
 // 汇率工具共享类型与格式化助手(2026-12-19 页面治理：自 page.tsx 拆出)
 import type { useTranslations } from 'next-intl'
+import { createDateFormatter } from '@/lib/date-format'
 
 export interface FxCurrencyMeta {
   code: string
@@ -94,15 +95,7 @@ export function formatDateTime(iso: string | null | undefined, locale: string): 
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.replace(/-/g, '/')
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return new Intl.DateTimeFormat(locale, {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(d)
+  return createDateFormatter(locale, 'yearMonthDayTime24', { timeZone: 'Asia/Shanghai' }).format(d)
 }
 
 export function formatRate(value: number | null | undefined, locale: string): string {
@@ -112,7 +105,11 @@ export function formatRate(value: number | null | undefined, locale: string): st
   return value.toFixed(6)
 }
 
-export function formatAmount(value: number | null | undefined, decimals: number, locale: string): string {
+export function formatAmount(
+  value: number | null | undefined,
+  decimals: number,
+  locale: string,
+): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
   return value.toLocaleString(locale, {
     minimumFractionDigits: Math.min(2, Math.max(0, decimals)),
@@ -126,10 +123,14 @@ export function statusLine(
   t: RatesTranslate,
 ): string {
   if (quote?.stale && quote.staleReasons?.length) {
-    return quote.staleReasons.map((r) => (REASON_KEYS[r] ? t(REASON_KEYS[r]!) : t('dataStatusError'))).join('；')
+    return quote.staleReasons
+      .map((r) => (REASON_KEYS[r] ? t(REASON_KEYS[r]!) : t('dataStatusError')))
+      .join('；')
   }
   if (live?.stale && live.staleReasons?.length) {
-    return live.staleReasons.map((r) => (REASON_KEYS[r] ? t(REASON_KEYS[r]!) : t('dataStatusError'))).join('；')
+    return live.staleReasons
+      .map((r) => (REASON_KEYS[r] ? t(REASON_KEYS[r]!) : t('dataStatusError')))
+      .join('；')
   }
   return t(STATUS_KEYS[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? 'statusReference')
 }

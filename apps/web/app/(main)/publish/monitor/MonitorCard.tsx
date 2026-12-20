@@ -32,6 +32,7 @@ import { CenteredText } from '@/components/common/CenteredText'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { PLATFORM_KEY } from '../helpers'
+import { createDateFormatter } from '@/lib/date-format'
 
 export interface StyleCheck {
   readonly checked_at: string
@@ -75,14 +76,7 @@ const STATUS_STYLE: Record<string, string> = {
   skipped: 'bg-muted text-muted-foreground',
 }
 
-const TIME_FMT = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-  timeZone: 'Asia/Shanghai',
-})
+const TIME_FMT = createDateFormatter('zh-CN', 'monthDayTime24', { timeZone: 'Asia/Shanghai' })
 
 function fmtTime(s?: string | null): string {
   if (!s) return '-'
@@ -122,9 +116,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col">
-      <span className="section-title tabular-nums leading-none">
-        {value.toLocaleString()}
-      </span>
+      <span className="section-title tabular-nums leading-none">{value.toLocaleString()}</span>
       <span className="mt-1 text-label text-muted-foreground">{label}</span>
     </div>
   )

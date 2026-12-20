@@ -18,6 +18,7 @@ import { PageShell } from '@/components/common'
 import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsRichDigest } from '../NewsRichDigest'
 import { cn } from '@/lib/utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 const KINDS: NewsReportKind[] = ['daily', 'weekly', 'monthly']
 
@@ -26,19 +27,11 @@ function formatDate(iso: string | null | undefined): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(d)
+    return createDateFormatter('zh-CN', 'yearMonthLongDayTime24').format(d)
   } catch {
     return iso
   }
 }
-
 
 export function NewsDailyDesk() {
   const [kind, setKind] = React.useState<NewsReportKind>('daily')
@@ -196,7 +189,10 @@ export function NewsDailyDesk() {
               )}
 
               {report.sections.map((section) => (
-                <section key={section.label} className="rounded-2xl bg-card p-5 shadow-elevation-sm">
+                <section
+                  key={section.label}
+                  className="rounded-2xl bg-card p-5 shadow-elevation-sm"
+                >
                   <h2 className="text-title font-semibold tracking-tight">{section.label}</h2>
                   <ul className="mt-3 space-y-2">
                     {section.items.map((item, index) => {

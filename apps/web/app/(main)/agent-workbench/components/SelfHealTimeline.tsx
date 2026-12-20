@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import type { SelfHealEvent } from '@/hooks/use-agent-runtime'
+import { createDateFormatter } from '@/lib/date-format'
 
 /**
  * 自愈时间线(2-3 第四批 2026-09-12):
@@ -21,11 +22,7 @@ interface Props {
   events: SelfHealEvent[]
 }
 
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-})
+const timeFmt = createDateFormatter('zh-CN', 'hourMinuteSecond')
 
 function HealItem({ evt, isLast }: { evt: SelfHealEvent; isLast: boolean }) {
   const t = useTranslations('agentWorkbench.selfHealTimeline')

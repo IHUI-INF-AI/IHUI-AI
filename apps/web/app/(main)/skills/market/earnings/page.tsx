@@ -30,11 +30,7 @@ import { formatPrice } from '@ihui/shared/utils'
 import { createDateFormatter } from '@/lib/date-format'
 
 function shanghaiMonth(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-  }).format(new Date())
+  return createDateFormatter('en-CA', 'yearMonth', { timeZone: 'Asia/Shanghai' }).format(new Date())
 }
 
 export default function SkillEarningsPage() {

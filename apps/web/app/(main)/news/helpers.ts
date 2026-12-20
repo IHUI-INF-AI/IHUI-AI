@@ -4,6 +4,7 @@
 
 import type { ApiResult } from '@ihui/types'
 import { formatDateOnly } from '@/lib/date-utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 分页大小/请求参数/归一规则统一来自 `@ihui/shared/news`,本文件只留日期格式化与结果解包。 */
 
@@ -17,13 +18,7 @@ export function formatNewsDateTime(iso: string | null | undefined): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
+    return createDateFormatter('zh-CN', 'monthLongDayTime24').format(date)
   } catch {
     return iso
   }
@@ -35,13 +30,7 @@ export function formatNewsCompactDateTime(iso: string | null | undefined): strin
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
+    return createDateFormatter('zh-CN', 'monthNumericDayTime24').format(date)
   } catch {
     return iso
   }
@@ -53,11 +42,7 @@ export function formatNewsClock(iso: string | null | undefined): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
+    return createDateFormatter('zh-CN', 'hourMinute24').format(date)
   } catch {
     return date.toLocaleTimeString()
   }

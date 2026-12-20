@@ -63,6 +63,7 @@ import { CanvasSelectionBar } from './canvas-selection-bar'
 import { CanvasToolbar } from './canvas-toolbar'
 import { webCanvasSyncAdapter } from './web-canvas-adapter'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { createDateFormatter } from '@/lib/date-format'
 
 const nodeTypes: NodeTypes = { ihuiCanvasNode: CanvasNodeCard }
 const edgeTypes: EdgeTypes = { canvasEdge: CanvasEdge }
@@ -89,12 +90,7 @@ interface CanvasAiLogEntry {
   time: number
 }
 
-const AI_LOG_TIME_FORMAT = new Intl.DateTimeFormat('zh-CN', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-})
+const AI_LOG_TIME_FORMAT = createDateFormatter('zh-CN', 'hourMinuteSecond24')
 
 function formatElapsedLabel(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000))

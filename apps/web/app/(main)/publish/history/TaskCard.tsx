@@ -24,6 +24,7 @@ import { PLATFORM_KEY } from '../helpers'
 import { TaskProgressBar } from '@/components/publish/TaskProgressBar'
 import { buildConfirmBody, toLocalDateTimeInputValue } from './confirm-helpers'
 import { formatScheduledDistance } from './schedule-helpers'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Target {
   readonly platform: string
@@ -91,14 +92,7 @@ const STATUS_STYLE: Record<string, string> = {
   skipped: 'bg-muted text-muted-foreground',
 }
 
-const TIME_FMT = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-  timeZone: 'Asia/Shanghai',
-})
+const TIME_FMT = createDateFormatter('zh-CN', 'monthDayTime24', { timeZone: 'Asia/Shanghai' })
 
 const TERMINAL_STATUSES = new Set(['success', 'failed', 'skipped'])
 

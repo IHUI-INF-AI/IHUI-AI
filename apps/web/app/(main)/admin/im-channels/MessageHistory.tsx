@@ -25,21 +25,14 @@ import type {
   ImPlatformMeta,
 } from '@ihui/types'
 import type { MessageHistoryFilter } from './types'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface MessageHistoryProps {
   platforms: ImPlatformMeta[]
 }
 
 const PAGE_SIZE = 20
-const TIME_FMT = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-})
+const TIME_FMT = createDateFormatter('zh-CN', 'yearMonthDayTimeSeconds24')
 
 const DIRECTION_BADGE: Record<ImMessageDirection, { label: string; className: string }> = {
   inbound: {

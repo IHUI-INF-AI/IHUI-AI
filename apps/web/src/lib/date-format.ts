@@ -17,6 +17,29 @@ export type DateFormatterPreset =
   | 'yearMonthShortDay'
   | 'monthLongDayTime'
   | 'yearMonthLongDayTime'
+  | 'default'
+  | 'hourMinute'
+  | 'hourMinute24'
+  | 'hourMinuteSecond'
+  | 'hourMinuteSecond24'
+  | 'monthNumericDay'
+  | 'monthNumericDayTime'
+  | 'monthNumericDayTime24'
+  | 'monthDayTime24'
+  | 'monthDayTimeSeconds24'
+  | 'shortYearMonthDayTime'
+  | 'yearMonthDayTime24'
+  | 'yearMonthDayTimeSeconds24'
+  | 'yearMonth'
+  | 'monthLongDay'
+  | 'monthLongDayWeekdayLong'
+  | 'monthLongDayWeekdayShort'
+  | 'monthLongDayTime24'
+  | 'yearMonthLongDayTime24'
+  | 'monthDayHour24'
+  | 'monthDayWeekdayShortTime'
+  | 'dateStyleMedium'
+  | 'shortDateMediumTime'
 
 const DATE_FORMATTER_PRESETS: Record<DateFormatterPreset, Intl.DateTimeFormatOptions> = {
   yearMonthDayTime: {
@@ -57,14 +80,103 @@ const DATE_FORMATTER_PRESETS: Record<DateFormatterPreset, Intl.DateTimeFormatOpt
     hour: '2-digit',
     minute: '2-digit',
   },
+  default: {},
+  hourMinute: { hour: '2-digit', minute: '2-digit' },
+  hourMinute24: { hour: '2-digit', minute: '2-digit', hour12: false },
+  hourMinuteSecond: { hour: '2-digit', minute: '2-digit', second: '2-digit' },
+  hourMinuteSecond24: { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false },
+  monthNumericDay: { month: 'numeric', day: 'numeric' },
+  monthNumericDayTime: { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+  monthNumericDayTime24: {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  },
+  monthDayTime24: {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  },
+  monthDayTimeSeconds24: {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  },
+  shortYearMonthDayTime: {
+    year: '2-digit',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  },
+  yearMonthDayTime24: {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  },
+  yearMonthDayTimeSeconds24: {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  },
+  yearMonth: { year: 'numeric', month: '2-digit' },
+  monthLongDay: { month: 'long', day: 'numeric' },
+  monthLongDayWeekdayLong: { month: 'long', day: 'numeric', weekday: 'long' },
+  monthLongDayWeekdayShort: { month: 'long', day: 'numeric', weekday: 'short' },
+  monthLongDayTime24: {
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  },
+  yearMonthLongDayTime24: {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  },
+  monthDayHour24: { month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false },
+  monthDayWeekdayShortTime: {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    weekday: 'short',
+  },
+  dateStyleMedium: { dateStyle: 'medium' },
+  shortDateMediumTime: { dateStyle: 'short', timeStyle: 'medium' },
 }
+
+/** 预设之外只允许覆盖时区，避免各页面再自建一套格式配置。 */
+export type DateFormatterOverrides = Readonly<Pick<Intl.DateTimeFormatOptions, 'timeZone'>>
 
 /** 按预设构造日期格式化器，空 locale 交回运行环境默认语言。 */
 export function createDateFormatter(
   locale: string | null | undefined,
   preset: DateFormatterPreset,
+  overrides?: DateFormatterOverrides,
 ): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(locale ?? undefined, DATE_FORMATTER_PRESETS[preset])
+  const options = overrides?.timeZone
+    ? { ...DATE_FORMATTER_PRESETS[preset], timeZone: overrides.timeZone }
+    : DATE_FORMATTER_PRESETS[preset]
+  return new Intl.DateTimeFormat(locale ?? undefined, options)
 }
 
 /** 用调用方给定的 Intl.DateTimeFormat 格式化日期，空值或非法日期回退 empty。 */

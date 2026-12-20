@@ -8,13 +8,14 @@ import Link from 'next/link'
 import { RefreshCw, Search, Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsAsk } from '@ihui/shared/hooks/use-news-ask'
+import { createDateFormatter } from '@/lib/date-format'
 
 function formatSourceDate(iso: string | null): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' }).format(date)
+    return createDateFormatter('zh-CN', 'monthNumericDay').format(date)
   } catch {
     return iso.slice(0, 10)
   }

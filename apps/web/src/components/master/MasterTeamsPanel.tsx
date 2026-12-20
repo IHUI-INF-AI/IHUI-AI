@@ -51,13 +51,9 @@ import { masterApi } from './master-api'
 // 这样测试 mock 掉 HTTP 模块时判据仍是真实实现,也不会被端内复制第二份。
 import { isDispatchFailed, isOwnUnread } from '@ihui/shared/agent-teams'
 import { createClientId } from '@/lib/client-id'
+import { createDateFormatter } from '@/lib/date-format'
 
-const TIME_FORMAT = new Intl.DateTimeFormat('zh-CN', {
-  month: 'numeric',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const TIME_FORMAT = createDateFormatter('zh-CN', 'monthNumericDayTime')
 
 function formatTime(value: string): string {
   const date = new Date(value)

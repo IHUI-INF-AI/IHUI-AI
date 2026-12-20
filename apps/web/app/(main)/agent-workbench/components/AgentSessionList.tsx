@@ -54,11 +54,7 @@ const SESSION_STATUS: Record<Session['status'], { label: string; className: stri
 
 const dateFmt = createDateFormatter('zh-CN', 'monthDayTime')
 
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-})
+const timeFmt = createDateFormatter('zh-CN', 'hourMinuteSecond')
 
 export function AgentSessionList({ agentId }: Props) {
   const [sessions, setSessions] = React.useState<Session[]>([])

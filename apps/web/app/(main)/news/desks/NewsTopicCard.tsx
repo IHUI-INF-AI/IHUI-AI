@@ -8,13 +8,14 @@ import Link from 'next/link'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import type { NewsTrendCatalogTopic } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 function shortDate(iso: string | null): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' }).format(date)
+    return createDateFormatter('zh-CN', 'monthNumericDay').format(date)
   } catch {
     return ''
   }

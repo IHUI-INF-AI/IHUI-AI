@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { CountBadge } from './capability-badges'
 import { KeyUsagePanel } from './key-usage-panel'
 import { ScopeChip, classifyScope } from './scope-status'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 该 key 上「机器凭据必然 403」的 scope 数量(平台面 / 不对第三方开放 / 未登记)。 */
 function blockedCount(apiKey: DeveloperApiKeyWithQuota): number {
@@ -29,7 +30,7 @@ type KeysState =
   | { phase: 'ready'; list: DeveloperApiKeyWithQuota[] }
 
 function formatExpiry(value: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value))
+  return createDateFormatter(locale, 'dateStyleMedium').format(new Date(value))
 }
 
 /**

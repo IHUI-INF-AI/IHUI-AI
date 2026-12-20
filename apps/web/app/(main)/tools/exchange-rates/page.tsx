@@ -55,6 +55,7 @@ import {
 } from './helpers'
 import { HistoryChart } from './history-chart'
 import { Tooltip } from '@/components/feedback'
+import { createDateFormatter } from '@/lib/date-format'
 
 /**
  * 汇率参考与换算（2026-12-12 立）。
@@ -322,11 +323,8 @@ export default function ExchangeRatesToolPage() {
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
-    const stamp = new Intl.DateTimeFormat('en-CA', {
+    const stamp = createDateFormatter('en-CA', 'yearMonthDay', {
       timeZone: 'Asia/Shanghai',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
     }).format(new Date())
     anchor.download = t('csvFileName', { stamp })
     document.body.appendChild(anchor)

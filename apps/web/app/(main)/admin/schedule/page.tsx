@@ -17,6 +17,7 @@ import { getNextRuns, describeCron } from '@/components/cron/cron-parser'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface ScheduleTask {
   id: string
@@ -49,17 +50,7 @@ export default function AdminSchedulePage() {
     },
   })
 
-  const dtf = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        weekday: 'short',
-      }),
-    [locale],
-  )
+  const dtf = React.useMemo(() => createDateFormatter(locale, 'monthDayWeekdayShortTime'), [locale])
   const runs = React.useMemo(() => getNextRuns(cron, 5), [cron])
 
   function startEdit(t: ScheduleTask) {

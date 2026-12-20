@@ -56,6 +56,7 @@ import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
 import { Button, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { formatYuanFromCents as fmtYuan } from './format'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 筛选维度。 */
 type Filter = 'all' | FreeTokenCadence
@@ -77,12 +78,7 @@ const CADENCE_ORDER: FreeTokenCadence[] = ['once', 'daily', 'weekly', 'monthly']
  * 必须按北京时区取，不能直接 toISOString().slice(0, 10)：那是 UTC 日期，
  * 北京时间 0 点到 8 点之间会整整差一天，截止日期会显示成昨天。
  */
-const DAY_FMT = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Shanghai',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
+const DAY_FMT = createDateFormatter('en-CA', 'yearMonthDay', { timeZone: 'Asia/Shanghai' })
 
 function fmtDay(iso: string | null): string {
   if (!iso) return ''
