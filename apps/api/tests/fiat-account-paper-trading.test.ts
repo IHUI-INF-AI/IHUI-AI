@@ -169,6 +169,12 @@ describe('真钱账户与 AI 模拟盘 · 结构守护', () => {
     expect(screen).not.toContain('可点击上方「全屏展示」投屏')
     expect(view).toContain('停止托管')
     expect(view).not.toContain('使用真实公共 1 小时 K 线回放')
+    expect(view).toContain('返回资产总览')
+    const assetsPage = read('apps/web/app/(main)/assets/page.tsx')
+    expect(assetsPage).toContain("tab === 'paper-trading'")
+    expect(assetsPage).toContain('flex min-h-0 flex-1 flex-col p-1.5')
+    const familyNav = read('apps/web/src/components/layout/FamilyNavBar.tsx')
+    expect(familyNav).toContain("pathname === '/assets'")
   })
 })
 

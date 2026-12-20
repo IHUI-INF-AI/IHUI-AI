@@ -138,6 +138,12 @@ describe('FamilyNavBar', () => {
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('充值')
   })
 
+  it('/assets 由页内完整页签承载,不再重复挂一条钱包导航占高度', () => {
+    mockPathname.value = '/assets'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')).toBeNull()
+  })
+
   it('/settings/api-keys 不属于任何族:不渲染导航条,不占内容区高度', () => {
     mockPathname.value = '/settings/api-keys'
     const { container } = render(<FamilyNavBar />)

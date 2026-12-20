@@ -114,7 +114,7 @@ const FAMILIES: Family[] = [
       { href: '/team-knowledge', labelKey: 'teamKnowledge' },
     ],
   },
-    // 2026-12-18 社区频道收口：/community 布局已挂统一频道页签条(社区/广场/社区问答/学习圈)，
+  // 2026-12-18 社区频道收口：/community 布局已挂统一频道页签条(社区/广场/社区问答/学习圈)，
   // 社区导航这条旧二级标签条不再重复渲染。
   // 2026-12-18 资讯频道收口：/news 布局已挂统一频道页签条(行业资讯/AI 情报台/技术文章/
   // 技术博客/AI 世界/公告)，资讯导航与内容导航两族不再重复渲染第二层标签条。
@@ -259,6 +259,10 @@ export function FamilyNavBar() {
       scroller.scrollLeft = Math.max(0, target)
     }
   }, [pathname, hiddenTiers])
+
+  // 资产页自身已有完整页签（资产 / 智汇值 / 真钱账户 / AI 模拟盘 / 充值 / 银行卡），
+  // 不再在顶部重复挂第二条钱包导航，避免白占一整行高度。
+  if (pathname === '/assets') return null
 
   const family = findFamily(pathname)
   if (!family) return null
