@@ -49,12 +49,10 @@ export function StudyProgressScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('studyProgress.title')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('studyProgress.title')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

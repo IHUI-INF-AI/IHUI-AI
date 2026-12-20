@@ -13,7 +13,6 @@ import type {
 } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
@@ -118,13 +117,11 @@ export function StudyRecordScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{t('studyRecord.title')}</Text>
-          <Text>{t('studyRecord.subtitle', { name: userNickname })}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('studyRecord.title')}
+      subtitle={t('studyRecord.subtitle', { name: userNickname })}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

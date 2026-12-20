@@ -2,11 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { type ReactNode } from 'react'
+import { cloneElement, isValidElement, type ReactNode } from 'react'
 import { Text } from 'react-native'
+import type { AppIcon } from '@ihui/types'
 import { BackChevron } from './BackChevron'
 import { PageFrame, type PageFrameProps } from './PageFrame'
-import { PageHeader, HeaderSurface } from './PageHeader'
+import { PageHeader, HeaderSurface, PageHeaderTitle } from './PageHeader'
 import { useAppColorScheme } from '../theme/color-scheme'
 import type { AppThemeMode } from '../theme/tokens'
 
@@ -27,8 +28,16 @@ export interface PageShellProps extends Omit<PageFrameProps, 'header'> {
   header?: ReactNode | null
   /** 标准页头标题;只在没有传 header 时生效。 */
   title?: ReactNode
-  /** 标准页头副标题;只在没有传 header 时生效。 */
+  /** 标准页头标题前的装饰图标(如二维码/文档图标);只在没有传 header 时生效。 */
+  titleIcon?: AppIcon
+  /** 标准页头标题前的前导元素(如头像);只在没有传 header 时生效。 */
+  titleLeading?: ReactNode
+  /** 标准页头标题行数上限;只在没有传 header 时生效。 */
+  titleNumberOfLines?: number
+  /** 标准页头副标题;可传单个节点或节点数组(多行副标题);只在没有传 header 时生效。 */
   subtitle?: ReactNode
+  /** 标准页头副标题默认行数上限;只在没有传 header 时生效。 */
+  subtitleNumberOfLines?: number
   /** 标准页头返回键;只在没有传 header 时生效。 */
   onBack?: () => void
   /** 返回键无障碍文案;标准页头使用。 */
@@ -39,6 +48,34 @@ export interface PageShellProps extends Omit<PageFrameProps, 'header'> {
   actions?: ReactNode
   /** 显式隐藏页头,等价于 header={null}。 */
   hideHeader?: boolean
+}
+
+function normalizeHeaderSlot(node: ReactNode, suffix: string): ReactNode {
+  if (Array.isArray(node)) {
+    return node.map((item, index) =>
+      isValidElement(item)
+        ? cloneElement(item, { key: item.key ?? `page-shell-${suffix}-${index}` })
+        : item,
+    )
+  }
+  return node
+}
+
+function subtitleChildren(node: ReactNode, numberOfLines?: number): ReactNode {
+  const list = Array.isArray(node) ? node : [node]
+  return list
+    .filter((item) => item !== undefined && item !== null && item !== false && item !== true)
+    .map((item, index) =>
+      typeof item === 'string' || typeof item === 'number' ? (
+        <Text key={`page-shell-subtitle-${index}`} numberOfLines={numberOfLines}>
+          {item}
+        </Text>
+      ) : isValidElement(item) ? (
+        cloneElement(item, { key: item.key ?? `page-shell-subtitle-${index}` })
+      ) : (
+        item
+      ),
+    )
 }
 
 function hasStandardHeader({
@@ -55,7 +92,11 @@ function hasStandardHeader({
 function PageShellRoot({
   header,
   title,
+  titleIcon,
+  titleLeading,
+  titleNumberOfLines,
   subtitle,
+  subtitleNumberOfLines,
   onBack,
   backLabel,
   colorScheme,
@@ -72,9 +113,15 @@ function PageShellRoot({
   ) : standardHeader ? (
     <PageHeader colorScheme={scheme}>
       {onBack ? <BackChevron onPress={onBack} label={backLabel} colorScheme={scheme} /> : null}
-      {title !== undefined ? <Text>{title}</Text> : null}
-      {subtitle !== undefined ? <Text>{subtitle}</Text> : null}
-      {actions}
+      {title !== undefined && (titleIcon || titleLeading) ? (
+        <PageHeaderTitle icon={titleIcon} leading={titleLeading} colorScheme={scheme}>
+          {title}
+        </PageHeaderTitle>
+      ) : title !== undefined ? (
+        <Text numberOfLines={titleNumberOfLines}>{title}</Text>
+      ) : null}
+      {subtitle !== undefined ? subtitleChildren(subtitle, subtitleNumberOfLines) : null}
+      {normalizeHeaderSlot(actions, 'action')}
     </PageHeader>
   ) : null
 

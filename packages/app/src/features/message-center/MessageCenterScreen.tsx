@@ -25,7 +25,6 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -120,20 +119,20 @@ export function MessageCenterScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('messageCenter.title')}</Text>
-          {onPressSettings ? (
-            <HeaderIconButton
-              icon={Settings}
-              onPress={onPressSettings}
-              accessibilityLabel={t('messageCenter.settings')}
-              colorScheme={colorScheme}
-            />
-          ) : null}
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('messageCenter.title')}
+      actions={
+        onPressSettings ? (
+          <HeaderIconButton
+            icon={Settings}
+            onPress={onPressSettings}
+            accessibilityLabel={t('messageCenter.settings')}
+            colorScheme={colorScheme}
+          />
+        ) : null
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

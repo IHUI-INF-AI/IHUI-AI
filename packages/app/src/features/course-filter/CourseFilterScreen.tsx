@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseFilterScreenProps } from '../../types'
 
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -72,18 +71,11 @@ export function CourseFilterScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron
-            onPress={onBack}
-            label={t('common.back')}
-            colorScheme={colorScheme}
-            style={styles.backBtn}
-          />
-          <Text style={styles.title}>{t('courseFilter.title')}</Text>
-          <Text style={styles.subtitle}>{t('courseFilter.subtitle')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('courseFilter.title')}
+      subtitle={t('courseFilter.subtitle')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

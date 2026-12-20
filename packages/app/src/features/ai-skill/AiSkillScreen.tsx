@@ -9,7 +9,6 @@ import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Upload } from 'lucide-react-native'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import {
   EmptyState,
@@ -88,24 +87,24 @@ export function AiSkillScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{t('aiSkill.title')}</Text>
-          {onImport ? (
-            <HeaderIconButton
-              icon={Upload}
-              onPress={onImport}
-              disabled={importing}
-              accessibilityLabel={importing ? t('aiSkill.importing') : t('aiSkill.importButton')}
-              accessibilityState={{ disabled: importing, busy: importing }}
-              colorScheme={colorScheme}
-            />
-          ) : (
-            <View style={styles.headerSidePlaceholder} />
-          )}
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('aiSkill.title')}
+      actions={
+        onImport ? (
+          <HeaderIconButton
+            icon={Upload}
+            onPress={onImport}
+            disabled={importing}
+            accessibilityLabel={importing ? t('aiSkill.importing') : t('aiSkill.importButton')}
+            accessibilityState={{ disabled: importing, busy: importing }}
+            colorScheme={colorScheme}
+          />
+        ) : (
+          <View style={styles.headerSidePlaceholder} />
+        )
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

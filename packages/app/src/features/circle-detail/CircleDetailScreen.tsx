@@ -8,13 +8,7 @@ import { MessageSquare } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '../../types'
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -75,12 +69,10 @@ export function CircleDetailScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{item.name}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={item.name}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

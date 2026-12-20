@@ -28,7 +28,6 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { formatYuanOrFree } from '@ihui/shared/utils/format'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Button, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
@@ -161,13 +160,11 @@ export function MoreCourseScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>更多课程</Text>
-          {total > 0 ? <Text style={styles.countText}>{`共${total}门`}</Text> : null}
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={'更多课程'}
+      subtitle={total > 0 ? <Text style={styles.countText}>{`共${total}门`}</Text> : null}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

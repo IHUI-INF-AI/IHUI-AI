@@ -15,7 +15,6 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -109,12 +108,10 @@ export function SettingsHubScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('settingsHub.title')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('settingsHub.title')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

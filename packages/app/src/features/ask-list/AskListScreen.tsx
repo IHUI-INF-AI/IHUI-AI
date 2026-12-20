@@ -18,7 +18,6 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { BrandHero } from '../../components/BrandHero'
 import {
@@ -71,12 +70,10 @@ export function AskListScreen({
     return (
       <PageShell
         style={styles.container}
-        header={
-          <PageShell.Header inset={0}>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{t('askList.title')}</Text>
-          </PageShell.Header>
-        }
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('askList.title')}
+        colorScheme={colorScheme}
       >
         {hero}
         <ErrorState
@@ -92,18 +89,18 @@ export function AskListScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('askList.title')}</Text>
-          <HeaderIconButton
-            icon={Plus}
-            onPress={onCreate}
-            accessibilityLabel={t('common.add')}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('askList.title')}
+      actions={
+        <HeaderIconButton
+          icon={Plus}
+          onPress={onCreate}
+          accessibilityLabel={t('common.add')}
+          colorScheme={colorScheme}
+        />
       }
+      colorScheme={colorScheme}
     >
       {hero}
       <FlatList

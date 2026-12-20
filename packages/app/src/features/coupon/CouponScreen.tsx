@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
@@ -60,17 +59,10 @@ export function CouponScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron
-            onPress={onBack}
-            label={t('common.back')}
-            colorScheme={colorScheme}
-            style={styles.backBtn}
-          />
-          <Text style={styles.title}>{t('coupon.title')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('coupon.title')}
+      colorScheme={colorScheme}
     >
       <View style={styles.heroWrap}>
         <BrandHero

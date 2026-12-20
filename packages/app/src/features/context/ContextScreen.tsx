@@ -17,7 +17,6 @@ import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } fr
 import { SearchInput } from '../../components/SearchInput'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -124,18 +123,18 @@ export function ContextScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.titleText}>{t('context.title')}</Text>
-          <HeaderIconButton
-            icon={RefreshCw}
-            onPress={onRetry}
-            accessibilityLabel={t('common.retry')}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('context.title')}
+      actions={
+        <HeaderIconButton
+          icon={RefreshCw}
+          onPress={onRetry}
+          accessibilityLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

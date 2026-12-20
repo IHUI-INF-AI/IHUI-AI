@@ -14,7 +14,6 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Switch } from '@ihui/ui-native'
 
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
@@ -91,13 +90,11 @@ export function MemberSettingsScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('memberSettings.title')}</Text>
-          {saving ? <Text style={styles.saving}>{t('memberSettings.saving')}</Text> : null}
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('memberSettings.title')}
+      subtitle={saving ? <Text style={styles.saving}>{t('memberSettings.saving')}</Text> : null}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

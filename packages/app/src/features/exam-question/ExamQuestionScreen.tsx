@@ -22,7 +22,6 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Button, Input, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
@@ -113,24 +112,22 @@ export function ExamQuestionScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title} numberOfLines={1}>
-            {exam.title}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={exam.title}
+      subtitle={
+        timerText ? (
+          <Text
+            style={[
+              styles.timer,
+              typeof leftSec === 'number' && leftSec <= 60 && styles.timerUrgent,
+            ]}
+          >
+            {timerText}
           </Text>
-          {timerText ? (
-            <Text
-              style={[
-                styles.timer,
-                typeof leftSec === 'number' && leftSec <= 60 && styles.timerUrgent,
-              ]}
-            >
-              {timerText}
-            </Text>
-          ) : null}
-        </PageShell.Header>
+        ) : null
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

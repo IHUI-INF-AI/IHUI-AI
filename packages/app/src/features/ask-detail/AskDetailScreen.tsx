@@ -57,12 +57,10 @@ export function AskDetailScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{item.title}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={item.title}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

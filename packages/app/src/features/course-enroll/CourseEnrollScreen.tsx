@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseEnrollItem, CourseEnrollScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
@@ -47,14 +46,14 @@ export function CourseEnrollScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('courseEnroll.title')}</Text>
-          <Text style={styles.subtitle}>{t('courseEnroll.subtitle')}</Text>
-          {userNickname ? <Text style={styles.userText}>{userNickname}</Text> : null}
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('courseEnroll.title')}
+      subtitle={[
+        t('courseEnroll.subtitle'),
+        userNickname ? <Text style={styles.userText}>{userNickname}</Text> : null,
+      ]}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

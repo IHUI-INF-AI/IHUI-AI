@@ -10,7 +10,6 @@ import { LiveQuickActions } from './LiveQuickActions'
 
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
-import { BackChevron } from '../../components/BackChevron'
 import {
   EmptyState,
   ErrorState,
@@ -87,18 +86,11 @@ export function LiveListScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron
-            onPress={onBack}
-            label={t('common.back')}
-            colorScheme={colorScheme}
-            style={styles.backBtn}
-          />
-          <Text style={styles.title}>{t('liveList.title')}</Text>
-          <Text style={styles.subtitle}>{t('liveList.subtitle')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('liveList.title')}
+      subtitle={t('liveList.subtitle')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

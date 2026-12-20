@@ -6,7 +6,6 @@ import { useMemo, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Clock, Gift, Users } from 'lucide-react-native'
 import {
-
   ICON_SIZES,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -17,7 +16,6 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -95,16 +93,10 @@ export function InvitationsScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron
-            onPress={onBack}
-            label={t('invitationsPage.back')}
-            colorScheme={colorScheme}
-          />
-          <Text style={styles.title}>{t('invitationsPage.title')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('invitationsPage.back')}
+      title={t('invitationsPage.title')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

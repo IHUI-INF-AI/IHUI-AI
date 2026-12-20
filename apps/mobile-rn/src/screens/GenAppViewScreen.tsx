@@ -16,7 +16,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Button, Loading, OptionChip } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -136,32 +136,25 @@ export function GenAppViewScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={params.title || payload?.name || '应用'}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={1}>
-            {payload?.name || params.title || '应用'}
+      onBack={() => navigation.goBack()}
+      backLabel={params.title || payload?.name || '应用'}
+      title={payload?.name || params.title || '应用'}
+      subtitle={[
+        payload?.description ? (
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]} numberOfLines={2}>
+            {payload.description}
           </Text>
-          {payload?.description ? (
-            <Text style={[styles.subtitle, { color: tk.text.secondary }]} numberOfLines={2}>
-              {payload.description}
-            </Text>
-          ) : null}
-          {role ? (
-            <Text style={[styles.role, { color: tk.text.secondary }]}>
-              {role === 'owner'
-                ? '你是应用所有者'
-                : role === 'data_manager'
-                  ? '你是数据管理员'
-                  : '访客视图'}
-            </Text>
-          ) : null}
-        </PageShell.Header>
-      }
+        ) : null,
+        role ? (
+          <Text style={[styles.role, { color: tk.text.secondary }]}>
+            {role === 'owner'
+              ? '你是应用所有者'
+              : role === 'data_manager'
+                ? '你是数据管理员'
+                : '访客视图'}
+          </Text>
+        ) : null,
+      ]}
     >
       {loading ? (
         <View style={styles.center}>

@@ -19,7 +19,6 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -321,18 +320,18 @@ export function MemoryScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{t('memory.title')}</Text>
-          <HeaderIconButton
-            icon={Plus}
-            onPress={onOpenCreate}
-            accessibilityLabel={t('memory.create')}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('memory.title')}
+      actions={
+        <HeaderIconButton
+          icon={Plus}
+          onPress={onOpenCreate}
+          accessibilityLabel={t('memory.create')}
+          colorScheme={colorScheme}
+        />
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

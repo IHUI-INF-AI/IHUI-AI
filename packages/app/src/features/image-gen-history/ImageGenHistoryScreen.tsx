@@ -17,7 +17,6 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -153,18 +152,18 @@ export function ImageGenHistoryScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('imageGen.title')}</Text>
-          <HeaderIconButton
-            icon={Plus}
-            onPress={onCreate}
-            accessibilityLabel={t('imageGen.create')}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('imageGen.title')}
+      actions={
+        <HeaderIconButton
+          icon={Plus}
+          onPress={onCreate}
+          accessibilityLabel={t('imageGen.create')}
+          colorScheme={colorScheme}
+        />
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

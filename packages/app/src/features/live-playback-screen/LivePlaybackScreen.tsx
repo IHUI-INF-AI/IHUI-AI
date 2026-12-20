@@ -19,7 +19,6 @@ import {
   FONT_WEIGHTS,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -63,14 +62,14 @@ export function LivePlaybackScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('livePlayback.title')}</Text>
-          <Text style={styles.subtitle}>{t('livePlayback.subtitle')}</Text>
-          {userName ? <Text style={styles.userText}>{userName}</Text> : null}
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('livePlayback.title')}
+      subtitle={[
+        t('livePlayback.subtitle'),
+        userName ? <Text style={styles.userText}>{userName}</Text> : null,
+      ]}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

@@ -17,7 +17,6 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { History, RefreshCw, Trash2 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
@@ -82,28 +81,28 @@ export function HistoryScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('history.title')}</Text>
-          {onClear ? (
-            <HeaderIconButton
-              icon={Trash2}
-              onPress={onClear}
-              disabled={clearing}
-              accessibilityLabel={t('history.clear')}
-              accessibilityState={{ disabled: clearing }}
-              colorScheme={colorScheme}
-            />
-          ) : null}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('history.title')}
+      actions={[
+        onClear ? (
           <HeaderIconButton
-            icon={RefreshCw}
-            onPress={onRefresh}
-            accessibilityLabel={t('history.refresh')}
+            icon={Trash2}
+            onPress={onClear}
+            disabled={clearing}
+            accessibilityLabel={t('history.clear')}
+            accessibilityState={{ disabled: clearing }}
             colorScheme={colorScheme}
           />
-        </PageShell.Header>
-      }
+        ) : null,
+        <HeaderIconButton
+          icon={RefreshCw}
+          onPress={onRefresh}
+          accessibilityLabel={t('history.refresh')}
+          colorScheme={colorScheme}
+        />,
+      ]}
+      colorScheme={colorScheme}
     >
       <ErrorToast message={error} />
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}

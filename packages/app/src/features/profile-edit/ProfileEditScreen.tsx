@@ -20,7 +20,6 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
@@ -267,17 +266,10 @@ export function ProfileEditScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header>
-          <BackChevron
-            onPress={onBack}
-            label={t('common.back')}
-            colorScheme={colorScheme}
-            style={styles.backBtn}
-          />
-          <Text style={styles.title}>{t('profileEdit.title')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('profileEdit.title')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

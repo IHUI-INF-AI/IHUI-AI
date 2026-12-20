@@ -13,7 +13,6 @@ import type {
 } from '../../types'
 
 import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
@@ -74,18 +73,11 @@ export function PromoteScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header>
-          <BackChevron
-            onPress={onBack}
-            label={t('common.back')}
-            colorScheme={colorScheme}
-            style={styles.backBtn}
-          />
-          <Text style={styles.title}>{t('promote.title')}</Text>
-          <Text style={styles.subtitle}>{t('promote.subtitle')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('promote.title')}
+      subtitle={t('promote.subtitle')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

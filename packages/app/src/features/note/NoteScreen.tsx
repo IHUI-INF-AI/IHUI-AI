@@ -16,7 +16,6 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -78,14 +77,14 @@ export function NoteScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('note.title')}</Text>
-          <Text style={styles.subtitle}>{t('note.subtitle')}</Text>
-          {userLabel ? <Text style={styles.userText}>{userLabel}</Text> : null}
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('note.title')}
+      subtitle={[
+        t('note.subtitle'),
+        userLabel ? <Text style={styles.userText}>{userLabel}</Text> : null,
+      ]}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

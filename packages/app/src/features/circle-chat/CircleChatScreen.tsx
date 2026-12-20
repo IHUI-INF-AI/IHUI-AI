@@ -72,14 +72,10 @@ export function CircleChatScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

@@ -10,7 +10,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Heart, NotebookPen, Plus } from 'lucide-react-native'
 import { BrandHero } from '../../components/BrandHero'
 import type { NoteListItem, NoteListScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -46,20 +45,20 @@ export function NoteListScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('noteList.title')}</Text>
-          {onCreate ? (
-            <HeaderIconButton
-              icon={Plus}
-              onPress={onCreate}
-              accessibilityLabel={t('common.add')}
-              colorScheme={colorScheme}
-            />
-          ) : null}
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('noteList.title')}
+      actions={
+        onCreate ? (
+          <HeaderIconButton
+            icon={Plus}
+            onPress={onCreate}
+            accessibilityLabel={t('common.add')}
+            colorScheme={colorScheme}
+          />
+        ) : null
       }
+      colorScheme={colorScheme}
     >
       <View style={styles.heroWrap}>
         <BrandHero

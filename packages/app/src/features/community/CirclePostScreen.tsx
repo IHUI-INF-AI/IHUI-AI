@@ -16,7 +16,6 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
@@ -90,16 +89,10 @@ export function CirclePostScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron
-            onPress={onBack}
-            label={t('circlePostPage.back')}
-            colorScheme={colorScheme}
-          />
-          <Text style={styles.title}>{t('circlePostPage.title')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('circlePostPage.back')}
+      title={t('circlePostPage.title')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

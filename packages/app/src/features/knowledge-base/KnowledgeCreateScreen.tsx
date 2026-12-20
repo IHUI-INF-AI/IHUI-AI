@@ -17,7 +17,6 @@ import { ScrollView, StyleSheet, Text, type TextStyle, type ViewStyle } from 're
 import { TextField } from '../../components/TextField'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -72,20 +71,20 @@ export function KnowledgeCreateScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
-          <HeaderIconButton
-            icon={Check}
-            onPress={onSubmit}
-            disabled={submitting}
-            accessibilityLabel={t('knowledgeCreate.submit')}
-            accessibilityState={{ disabled: submitting }}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('knowledgeCreate.title')}
+      actions={
+        <HeaderIconButton
+          icon={Check}
+          onPress={onSubmit}
+          disabled={submitting}
+          accessibilityLabel={t('knowledgeCreate.submit')}
+          accessibilityState={{ disabled: submitting }}
+          colorScheme={colorScheme}
+        />
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

@@ -9,7 +9,6 @@ import { MessageSquarePlus } from 'lucide-react-native'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseQAListItem, CourseQAListScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -45,20 +44,20 @@ export function CourseQAListScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('courseQAList.title')}</Text>
-          {onAsk ? (
-            <HeaderIconButton
-              icon={MessageSquarePlus}
-              onPress={onAsk}
-              accessibilityLabel={t('edu.qa.askBtn')}
-              colorScheme={colorScheme}
-            />
-          ) : null}
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('courseQAList.title')}
+      actions={
+        onAsk ? (
+          <HeaderIconButton
+            icon={MessageSquarePlus}
+            onPress={onAsk}
+            accessibilityLabel={t('edu.qa.askBtn')}
+            colorScheme={colorScheme}
+          />
+        ) : null
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

@@ -38,7 +38,6 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ErrorState } from '../../components/ScreenStates'
-import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -204,13 +203,11 @@ export function ModelRecordScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{title ?? t('modelRecord.title')}</Text>
-          <Text numberOfLines={1}>{subtitle ?? t('modelRecord.desc')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title ?? t('modelRecord.title')}
+      subtitle={<Text numberOfLines={1}>{subtitle ?? t('modelRecord.desc')}</Text>}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -493,13 +490,7 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
         <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} />
       </Button>
 
-      <Dialog
-        visible={open}
-        onClose={close}
-        title={label}
-        maxWidth={360}
-        padding={20}
-      >
+      <Dialog visible={open} onClose={close} title={label} maxWidth={360} padding={20}>
         <ScrollView style={styles.sheetList} showsVerticalScrollIndicator={false}>
           {options.map((opt) => {
             const selected = opt.value === value

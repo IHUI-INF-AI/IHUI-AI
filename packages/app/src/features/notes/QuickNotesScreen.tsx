@@ -22,7 +22,6 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
@@ -90,18 +89,18 @@ export function QuickNotesScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('quickNotes.title')}</Text>
-          <HeaderIconButton
-            icon={Plus}
-            onPress={onStartCreate}
-            accessibilityLabel={t('quickNotes.new')}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('quickNotes.title')}
+      actions={
+        <HeaderIconButton
+          icon={Plus}
+          onPress={onStartCreate}
+          accessibilityLabel={t('quickNotes.new')}
+          colorScheme={colorScheme}
+        />
       }
+      colorScheme={colorScheme}
     >
       <View style={styles.heroWrap}>
         <BrandHero

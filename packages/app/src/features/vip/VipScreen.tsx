@@ -28,7 +28,6 @@ import {
   rnType,
   rnCssLight,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { MoneyCtaButton } from '../../components/MoneyCtaButton'
 import { SectionHeader } from '../../components/SectionHeader'
@@ -125,16 +124,14 @@ export function VipScreen({
   return (
     <PageShell
       style={styles.root}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('vip.title')}</Text>
-          <Text style={styles.subtitle}>{t('vip.subtitle')}</Text>
-          {headerPrice !== undefined ? (
-            <Text style={styles.headerPrice}>¥{headerPrice}</Text>
-          ) : null}
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('vip.title')}
+      subtitle={[
+        t('vip.subtitle'),
+        headerPrice !== undefined ? <Text style={styles.headerPrice}>¥{headerPrice}</Text> : null,
+      ]}
+      colorScheme={colorScheme}
     >
       <ScrollView
         style={styles.container}
@@ -158,12 +155,7 @@ export function VipScreen({
               eyebrow={t('vip.currentLevel')}
               title={membership.levelName}
               subtitle={`${t('vip.expireAt')}:${membership.expireTime} · ${t('vip.daysRemaining', { count: membership.daysRemaining })}`}
-              icon={
-                <Crown
-                  size={ICON_SIZES['2xl']}
-                  color={tk.vip.goldText}
-                />
-              }
+              icon={<Crown size={ICON_SIZES['2xl']} color={tk.vip.goldText} />}
               colorScheme={colorScheme}
               testID="vip-membership-hero"
             />

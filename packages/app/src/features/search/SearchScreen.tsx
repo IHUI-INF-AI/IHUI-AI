@@ -16,7 +16,6 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { SearchInput } from '../../components/SearchInput'
@@ -92,19 +91,19 @@ export function SearchScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('common.search')}</Text>
-          <HeaderIconButton
-            icon={searchOpened ? X : Search}
-            accessibilityLabel={searchOpened ? t('common.close') : t('common.search')}
-            accessibilityState={{ expanded: searchOpened }}
-            onPress={toggleSearch}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('common.search')}
+      actions={
+        <HeaderIconButton
+          icon={searchOpened ? X : Search}
+          accessibilityLabel={searchOpened ? t('common.close') : t('common.search')}
+          accessibilityState={{ expanded: searchOpened }}
+          onPress={toggleSearch}
+          colorScheme={colorScheme}
+        />
       }
+      colorScheme={colorScheme}
     >
       <View style={styles.container}>
         {searchMounted ? (

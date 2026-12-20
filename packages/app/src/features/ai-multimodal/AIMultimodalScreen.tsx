@@ -17,7 +17,6 @@ import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AIMultimodalScreenProps, AiMultimodalMode } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -65,14 +64,14 @@ export function AIMultimodalScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('aiMultimodal.title')}</Text>
-          <Text style={styles.subtitle}>{t('aiMultimodal.subtitle')}</Text>
-          {userName ? <Text style={styles.userText}>{userName}</Text> : null}
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('aiMultimodal.title')}
+      subtitle={[
+        t('aiMultimodal.subtitle'),
+        userName ? <Text style={styles.userText}>{userName}</Text> : null,
+      ]}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

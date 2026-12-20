@@ -9,7 +9,6 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { MessageDetailData, MessageDetailScreenProps } from '@ihui/types'
 
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -42,20 +41,20 @@ export function MessageDetailScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('messageDetail.title')}</Text>
-          <HeaderIconButton
-            icon={Reply}
-            onPress={onReply}
-            disabled={loading || !!error || !message}
-            accessibilityLabel={t('messageDetail.reply')}
-            accessibilityState={{ disabled: loading || !!error || !message }}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('messageDetail.title')}
+      actions={
+        <HeaderIconButton
+          icon={Reply}
+          onPress={onReply}
+          disabled={loading || !!error || !message}
+          accessibilityLabel={t('messageDetail.reply')}
+          accessibilityState={{ disabled: loading || !!error || !message }}
+          colorScheme={colorScheme}
+        />
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

@@ -29,7 +29,6 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -111,21 +110,21 @@ export function PersonalHubScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{t('hub.title')}</Text>
-          <Text>{t('hub.subtitle')}</Text>
-          <HeaderIconButton
-            icon={RefreshCw}
-            onPress={onSync}
-            disabled={syncing}
-            accessibilityLabel={t('hub.sync')}
-            accessibilityState={{ disabled: syncing, busy: syncing }}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('hub.title')}
+      subtitle={t('hub.subtitle')}
+      actions={
+        <HeaderIconButton
+          icon={RefreshCw}
+          onPress={onSync}
+          disabled={syncing}
+          accessibilityLabel={t('hub.sync')}
+          accessibilityState={{ disabled: syncing, busy: syncing }}
+          colorScheme={colorScheme}
+        />
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

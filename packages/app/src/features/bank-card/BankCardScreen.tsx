@@ -19,7 +19,6 @@ import {
   rnRadiusFor,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -143,22 +142,22 @@ export function BankCardScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('bankCard.title')}</Text>
-          {onAddCard ? (
-            <HeaderIconButton
-              icon={adding ? X : Plus}
-              onPress={() => (adding ? resetForm() : setAdding(true))}
-              disabled={formBusy}
-              accessibilityLabel={adding ? t('common.cancel') : t('bankCard.add')}
-              testID="bank-card-add"
-              colorScheme={colorScheme}
-            />
-          ) : null}
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('bankCard.title')}
+      actions={
+        onAddCard ? (
+          <HeaderIconButton
+            icon={adding ? X : Plus}
+            onPress={() => (adding ? resetForm() : setAdding(true))}
+            disabled={formBusy}
+            accessibilityLabel={adding ? t('common.cancel') : t('bankCard.add')}
+            testID="bank-card-add"
+            colorScheme={colorScheme}
+          />
+        ) : null
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}
