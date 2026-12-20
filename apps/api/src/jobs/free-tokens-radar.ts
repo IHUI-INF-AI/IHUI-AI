@@ -40,6 +40,7 @@ import {
   type Category,
 } from '../services/free-tokens/rules.js'
 import { promoteWoolCandidates } from './free-tokens-watch.js'
+import { stopScheduledTask } from './scheduled-task-control'
 
 /** 单轮最多调多少次模型，防止某轮信源集中刷新把预算打穿。 */
 const MAX_LLM_CALLS_PER_RUN = 30
@@ -495,7 +496,7 @@ export async function syncFreeTokenRadar(
           lastFetchedAt: new Date(),
           lastStatus: 'fail',
           failCount,
-          lastError: (errorMessage(err)).slice(0, 500),
+          lastError: errorMessage(err).slice(0, 500),
           ...(shouldDisable ? { enabled: false } : {}),
           updatedAt: new Date(),
         })
@@ -598,9 +599,6 @@ export function startFreeTokenRadarScheduler(): ScheduledTask | null {
 }
 
 export function stopFreeTokenRadarScheduler(): void {
-  if (radarTask) {
-    radarTask.stop()
-    radarTask = null
-  }
+  radarTask = stopScheduledTask(radarTask)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

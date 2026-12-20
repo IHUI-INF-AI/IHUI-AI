@@ -24,6 +24,7 @@ import {
   DEEP_SYNTHESIS_BATCH_SEEDS,
   DEEP_SYNTHESIS_DISCOVERY_URL,
 } from './algorithm-record-seeds.js'
+import { clearSchedulerInterval } from '../jobs/scheduled-task-control'
 
 export const ALGORITHM_RECOMMEND_KIND = 'algorithm_recommend'
 export const DEEP_SYNTHESIS_KIND = 'deep_synthesis'
@@ -417,10 +418,7 @@ export function startAlgorithmRecordScheduler(): void {
 }
 
 export function stopAlgorithmRecordScheduler(): void {
-  if (syncTimer) {
-    clearInterval(syncTimer)
-    syncTimer = null
-  }
+  syncTimer = clearSchedulerInterval(syncTimer)
 }
 
 // =============================================================================

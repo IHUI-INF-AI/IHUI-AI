@@ -60,6 +60,7 @@ import {
   type FixResultInput,
 } from './github-app/pr-creator.js'
 import type { GithubAppInstallationRow } from './github-app/store.js'
+import { clearSchedulerInterval } from '../jobs/scheduled-task-control'
 
 // ---------------------------------------------------------------------------
 // 互斥认领锁(复用既有 DistributedLock;接口化以便测试注入 fake)
@@ -179,7 +180,6 @@ export interface RepairTaskStore {
 interface StoreFileShape {
   tasks: Record<string, RepairTaskRecord>
 }
-
 
 /** 由当前记录推导迁移后的记录(纯函数;文件存储与共享权威源共用同一份规则)。 */
 function applyTransition(
@@ -1077,9 +1077,6 @@ export function startRepairCycleScheduler(
 }
 
 export function stopRepairCycleScheduler(): void {
-  if (repairTimer) {
-    clearInterval(repairTimer)
-    repairTimer = null
-  }
+  repairTimer = clearSchedulerInterval(repairTimer)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

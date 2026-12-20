@@ -23,6 +23,7 @@ import {
   fetchAuthoritativeSources,
 } from '../services/authoritative-leaderboard.js'
 import { fetchExtraBoards, type ExtraBoardsResult } from '../services/authoritative-extra-boards.js'
+import { clearSchedulerTimeout, stopScheduledTaskWithLog } from './scheduled-task-control'
 
 const SNAPSHOT_KEY = 'ihui:ai-world:authoritative:v1'
 const STATE_KEY = 'ihui:ai-world:authoritative:state:v1'
@@ -70,7 +71,6 @@ let scheduledTask: ScheduledTask | null = null
 let startupTimer: NodeJS.Timeout | null = null
 let inProcessRunning = false
 let fallbackCache: AiWorldAuthoritativeLeaderboard | null | undefined
-
 
 function isFresh(lastSuccessAt: string | null | undefined): boolean {
   if (!lastSuccessAt) return false
@@ -434,14 +434,9 @@ export function startAuthoritativeLeaderboardScheduler(
 }
 
 export function stopAuthoritativeLeaderboardScheduler(): void {
-  if (startupTimer) {
-    clearTimeout(startupTimer)
-    startupTimer = null
-  }
-  if (scheduledTask) {
-    scheduledTask.stop()
-    scheduledTask = null
-    logger.info('[authoritative-leaderboard] 自动刷新调度已停止')
-  }
+  startupTimer = clearSchedulerTimeout(startupTimer)
+  scheduledTask = stopScheduledTaskWithLog(scheduledTask, () =>
+    logger.info('[authoritative-leaderboard] 自动刷新调度已停止'),
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

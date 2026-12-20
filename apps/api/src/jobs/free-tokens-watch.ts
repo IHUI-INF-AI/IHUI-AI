@@ -54,6 +54,7 @@ import {
   parseAmountCny,
   prefilter,
 } from '../services/free-tokens/rules.js'
+import { stopScheduledTask } from './scheduled-task-control'
 
 /** 单轮上架最多处理多少条线索。 */
 const MAX_PROMOTE_PER_RUN = 20
@@ -267,10 +268,7 @@ export async function countSourcesBySlug(now = new Date()): Promise<Map<string, 
     .where(
       and(
         eq(freeTokenCandidates.llmVerdict, 'wool'),
-        or(
-          eq(freeTokenCandidates.status, 'promoted'),
-          eq(freeTokenCandidates.status, 'published'),
-        ),
+        or(eq(freeTokenCandidates.status, 'promoted'), eq(freeTokenCandidates.status, 'published')),
         gte(freeTokenCandidates.discoveredAt, cutoff),
       ),
     )
@@ -280,11 +278,7 @@ export async function countSourcesBySlug(now = new Date()): Promise<Map<string, 
   for (const row of rows) {
     const key = row.sourceId ?? 'unknown'
     for (const wool of woolOffersOf(row.payload)) {
-      const slug = offerSlug(
-        wool.provider,
-        wool.cadence,
-        amountKey(wool.amountText) ?? wool.title,
-      )
+      const slug = offerSlug(wool.provider, wool.cadence, amountKey(wool.amountText) ?? wool.title)
       const set = map.get(slug) ?? new Set<string>()
       set.add(key)
       map.set(slug, set)
@@ -344,12 +338,7 @@ export async function promoteWoolCandidates(
   const existingByActivity = new Map<string, { slug: string }>()
   for (const row of existingRows) {
     if (!row.verifyUrl) continue
-    const key = activityFingerprint(
-      row.provider,
-      row.verifyUrl,
-      row.amountText,
-      row.title,
-    )
+    const key = activityFingerprint(row.provider, row.verifyUrl, row.amountText, row.title)
     if (!existingByActivity.has(key)) existingByActivity.set(key, { slug: row.slug })
   }
 
@@ -487,9 +476,7 @@ export async function promoteWoolCandidates(
             ...(downloadUrl ? { downloadUrl } : {}),
             // 只有这次真抓到原话才覆盖。抓取失败或抽不到对应句子时把旧原话写成空，
             // 巡查就失去唯一判据，下一次页面出现「活动结束」字样便把好条目误杀。
-            ...(quote
-              ? { quoteSnapshot: quote, quoteHash: hashText(quote), verifyStatus }
-              : {}),
+            ...(quote ? { quoteSnapshot: quote, quoteHash: hashText(quote), verifyStatus } : {}),
             baseLevel: baseLevelFor(offer.cadence, amount.cents),
             lastSeenAt: now,
             missCount: 0,
@@ -875,10 +862,7 @@ export async function pruneOldCandidates(now = new Date()): Promise<number> {
   const deleted = await db
     .delete(freeTokenCandidates)
     .where(
-      and(
-        eq(freeTokenCandidates.status, 'rejected'),
-        lt(freeTokenCandidates.discoveredAt, cutoff),
-      ),
+      and(eq(freeTokenCandidates.status, 'rejected'), lt(freeTokenCandidates.discoveredAt, cutoff)),
     )
     .returning({ id: freeTokenCandidates.id })
   if (deleted.length > 0) logger.info('free-token: 候选清理', { pruned: deleted.length })
@@ -959,7 +943,11 @@ export async function runRecipeProbe(
       const root = process.env.IHUI_PROD_ROOT ?? process.cwd()
       const stateDir = join(root, '.tmp')
       mkdirSync(stateDir, { recursive: true })
-      writeFileSync(join(stateDir, 'free-token-recipe-probe.json'), JSON.stringify(summary, null, 2), 'utf8')
+      writeFileSync(
+        join(stateDir, 'free-token-recipe-probe.json'),
+        JSON.stringify(summary, null, 2),
+        'utf8',
+      )
     } catch (err) {
       logger.warn('free-token: 体检结论落盘失败（不影响本轮）', { err: String(err) })
     }
@@ -1028,9 +1016,6 @@ export function startFreeTokenWatchScheduler(): ScheduledTask | null {
 }
 
 export function stopFreeTokenWatchScheduler(): void {
-  if (watchTask) {
-    watchTask.stop()
-    watchTask = null
-  }
+  watchTask = stopScheduledTask(watchTask)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

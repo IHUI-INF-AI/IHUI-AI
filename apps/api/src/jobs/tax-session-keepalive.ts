@@ -32,6 +32,7 @@ import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { taxSessionVault } from '../services/tax-session-tables.js'
 import { probeTaxSession } from '../services/tax-session-vault.js'
+import { stopScheduledTask } from './scheduled-task-control'
 
 let task: ScheduledTask | null = null
 let running = false
@@ -97,9 +98,7 @@ export async function runTaxSessionKeepaliveOnce(): Promise<{
     const due = await db
       .select({ accountKey: taxSessionVault.accountKey })
       .from(taxSessionVault)
-      .where(
-        or(isNull(taxSessionVault.nextProbeAt), lte(taxSessionVault.nextProbeAt, now)),
-      )
+      .where(or(isNull(taxSessionVault.nextProbeAt), lte(taxSessionVault.nextProbeAt, now)))
       .limit(20)
 
     let probed = 0
@@ -153,9 +152,6 @@ export function startTaxSessionKeepaliveScheduler(): void {
 }
 
 export function stopTaxSessionKeepaliveScheduler(): void {
-  if (task) {
-    task.stop()
-    task = null
-  }
+  task = stopScheduledTask(task)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
