@@ -2346,6 +2346,62 @@ def test_definition_ref_falls_back_to_name_on_placeholder_uuid() -> None:
     assert ops_module._definition_ref({"definitionId": "None", "name": "None"}) == ""
 
 
+@pytest.mark.asyncio
+async def test_run_list_and_summary_forward_session_scope() -> None:
+    """运行列表/汇总必须把会话范围原样送到 api，currentSession 换成当前总管会话 id。"""
+    seen: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen.append(body)
+        action = body["action"]
+        result = {"items": [], "total": 0} if action == "run_list" else {"days": body.get("days", 7)}
+        return httpx.Response(200, json={"code": 0, "data": {"action": action, "result": result}})
+
+    tool = _tool(handler)
+
+    listed = await tool.handle(
+        {"action": "run_list", "currentSession": True},
+        user_id="user-1",
+        master_session_id="master-abc",
+    )
+    assert listed["ok"] is True
+    assert seen[-1] == {"action": "run_list", "sessionId": "master-abc"}
+
+    summary = await tool.handle(
+        {"action": "run_summary", "days": 14, "sessionId": "master-explicit"},
+        user_id="user-1",
+    )
+    assert summary["ok"] is True
+    assert seen[-1] == {"action": "run_summary", "days": 14, "sessionId": "master-explicit"}
+
+    current = await tool.handle(
+        {"action": "run_summary", "days": 7, "currentSession": True},
+        user_id="user-1",
+        master_session_id="master-abc",
+    )
+    assert current["ok"] is True
+    assert seen[-1] == {"action": "run_summary", "days": 7, "sessionId": "master-abc"}
+
+
+@pytest.mark.asyncio
+async def test_current_session_requires_master_context() -> None:
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        return httpx.Response(200, json={"code": 0, "data": {"action": "run_list", "result": {}}})
+
+    tool = _tool(handler)
+    envelope = await tool.handle(
+        {"action": "run_list", "currentSession": True}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "AGENT_SESSION_REQUIRED"
+    assert calls == []
+
+
 def test_build_payload_drops_args_owned_by_other_actions() -> None:
     """按 action 收口:查账本时带上 dispatch 的键必须就地丢掉(2026-12-15 实测)。
 

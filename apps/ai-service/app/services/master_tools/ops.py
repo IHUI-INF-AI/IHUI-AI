@@ -300,9 +300,18 @@ INPUT_SCHEMA: dict[str, Any] = {
             "type": "string",
             "maxLength": 200,
             "description": (
-                "单聊会话 id（chat_history/chat_delete/chat_rename 必填；chat_send 可选，传了就在原对话里接着说、"
-                "不传则新开一段。形如 agent-<definitionId>-<时间戳>，先用 chat_list 原样查回再传）；"
-                "其它 action 不需要这个字段。"
+                "会话 id。单聊：chat_history/chat_delete/chat_rename 必填；chat_send 可选，传了就在原对话里接着说、"
+                "不传则新开一段。形如 agent-<definitionId>-<时间戳>，先用 chat_list 原样查回再传。"
+                "运行列表/汇总：run_list / run_summary 可选，按某次总管对话收口；一般不用手传，"
+                "要只看当前这轮对话就用 currentSession=true。其它 action 不需要这个字段。"
+            ),
+        },
+        "currentSession": {
+            "type": "boolean",
+            "default": False,
+            "description": (
+                "只对 run_list / run_summary 生效：true 时只看当前这轮总管对话派出的任务或成绩，"
+                "用户说「这次对话」「刚才这几件」时传 true；跨会话总览不要传。"
             ),
         },
         "title": {
@@ -427,7 +436,7 @@ _ACTION_ARGS: dict[str, frozenset[str]] = {
             "delivery",
         }
     ),
-    "run_list": frozenset({"definitionId", "runStatus", "limit", "cursor"}),
+    "run_list": frozenset({"definitionId", "runStatus", "limit", "cursor", "sessionId", "currentSession"}),
     "run_get": frozenset({"runId"}),
     "run_logs": frozenset({"runId", "afterSeq", "limit"}),
     "run_history": frozenset({"runId", "limit"}),
@@ -438,7 +447,7 @@ _ACTION_ARGS: dict[str, frozenset[str]] = {
     "chat_rename": frozenset({"definitionId", "name", "sessionId", "title"}),
     "run_artifacts": frozenset({"runId"}),
     "run_stats": frozenset({"runId"}),
-    "run_summary": frozenset({"days", "definitionId"}),
+    "run_summary": frozenset({"days", "definitionId", "sessionId", "currentSession"}),
     "run_talk": frozenset({"runId", "message", "delivery"}),
     "run_pause": frozenset({"runId"}),
     "run_resume": frozenset({"runId"}),
@@ -1032,6 +1041,18 @@ class AgentOpsTool:
 
         try:
             payload = self._build_payload(arguments)
+            if payload["action"] in {"run_list", "run_summary"}:
+                # currentSession 是工具入口的语义开关，api 的 strict 校验不认它；
+                # 在这里换成当前总管会话 id，模型不用知道、也不该把内部 id 说出来。
+                wants_current = bool(payload.pop("currentSession", False))
+                if wants_current:
+                    if not master_session_id:
+                        raise OpsToolError(
+                            "AGENT_SESSION_REQUIRED",
+                            "currentSession 只能在总管对话里使用",
+                            suggestion="去掉 currentSession，或改传具体 sessionId",
+                        )
+                    payload["sessionId"] = master_session_id
             if payload["action"] in _LOCAL_ACTIONS:
                 result = await self._local_action(
                     payload,
