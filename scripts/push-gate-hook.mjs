@@ -130,8 +130,9 @@ function pushTo(url, refspec, extraArgs = [], timeoutMs = 120000) {
     env: {
       ...process.env,
       GIT_CONFIG_GLOBAL: fs.existsSync(EMPTY_GITCONFIG) ? EMPTY_GITCONFIG : process.env.GIT_CONFIG_GLOBAL,
+      GIT_CONFIG_NOSYSTEM: '1',
       GIT_TERMINAL_PROMPT: '0',
-      GIT_PUSH_GATE_FORWARDED: '1',
+      IHUI_PUSH_GATE_FORWARDED: '1',
       GIT_ASKPASS: process.env.GIT_ASKPASS || '',
     },
     encoding: 'utf8',
@@ -146,7 +147,7 @@ function pushTo(url, refspec, extraArgs = [], timeoutMs = 120000) {
 }
 
 function forward(update) {
-  if (process.env.IHUI_PUSH_GATE_FORWARDED === '1') {
+  if (process.env.IHUI_PUSH_GATE_FORWARDED === '1' || process.env.GIT_PUSH_GATE_FORWARDED === '1') {
     return { ok: false, error: '转发保护触发：门禁转发不允许再次进入门禁' };
   }
   const url = process.env.IHUI_PUSH_GATE_FORWARD_URL || gitCwd(['config', '--get', 'ihui.forwardUrl']);
@@ -213,6 +214,15 @@ function forward(update) {
 }
 
 const input = readStdin();
+// 转发腿使用 GIT_CONFIG_GLOBAL=空 直连真实远端；若本仓 .git/config 又写入 pushInsteadOf，
+// git 会把转发 URL 改回中继仓，再次触发整轮门禁并超时堆积（2026-12-20 实测 69 个挂起进程）。
+// 这里在进门前就识别并拒绝，宁可明确报错也不空转烧资源。
+if (process.env.IHUI_PUSH_GATE_FORWARDED === '1' || process.env.GIT_PUSH_GATE_FORWARDED === '1') {
+  const head = input.trim().replace(/\s+/g, ' ');
+  log(`REJECT-FORWARD-LOOP ${head.slice(0, 200)}`);
+  process.stderr.write('\n[主干推送门] 检测到转发再次命中本地中继（pushInsteadOf 配置回环），已立即拦截；请检查本仓 .git/config 的 url.*.pushInsteadOf。\n\n');
+  process.exit(1);
+}
 const started = Date.now();
 const result = await runPreReceive({
   cwd: process.cwd(),

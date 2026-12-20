@@ -125,14 +125,16 @@ function install() {
     const sync = syncRelayBaseline(dir, t.name);
     console.log(`[gate] 中继仓已就绪: ${dir} -> ${t.url}（${sync.note}）`);
   }
-  // 最后一步才改主仓 url 重写，避免门禁半成品就接管推送。
-  // 依次写本仓/全局/系统三档：系统级让同机其他用户、服务身份、临时克隆也统一走中继门。
+  // 只写全局/系统级 pushInsteadOf，本仓不写：
+  // 本仓 origin/github 的 pushurl 已指向中继仓；本仓再写 url.*.pushInsteadOf 会让
+  // GIT_CONFIG_GLOBAL=空 的直连转发/补推工人（push-gate-hook / push-peer-sync）仍被
+  // 本仓 .git/config 改写回中继仓，形成“转发又进中继”的回环，超时后留下大批孤儿进程。
   for (const t of targets) {
     const dir = posix(gateDirOf(t.name));
+    const key = `url.${dir}.pushInsteadOf`;
+    unsetAll(key, '--local');
     const prefixes = new Set([t.url, t.url.replace(/\.git$/, '')]);
     for (const prefix of prefixes) {
-      const key = `url.${dir}.pushInsteadOf`;
-      if (!listConfig(key, '--local').includes(prefix)) git(['config', '--local', '--add', key, prefix]);
       if (!listConfig(key, '--global').includes(prefix)) git(['config', '--global', '--add', key, prefix]);
       const sys = withScope('--system', () => {
         if (!listConfig(key, '--system').includes(prefix)) git(['config', '--system', '--add', key, prefix]);
@@ -141,8 +143,8 @@ function install() {
     }
   }
   // 显示新增配置
-  const all = git(['config', '--local', '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true }).out;
-  console.log('[gate] 已启用推送重写(本仓 + 全局 + 系统可用时):\n' + all);
+  const all = git(['config', '--global', '--get-regexp', '^url\\..*pushinsteadof$'], { allowFail: true }).out;
+  console.log('[gate] 已启用推送重写(全局 + 系统可用时；本仓不再重复写入):\n' + all);
   console.log('[gate] 说明：只影响 git push，不影响 git fetch/pull；检查逻辑在 scripts/lib/push-gate-check.mjs');
 }
 

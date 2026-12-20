@@ -1092,12 +1092,16 @@ function externalizeFlightHtml(raw, live = false, routePath = '') {
   // 原先 tag 留在 body 原位置，85 个 async 分片会抢在 100KB+ 外置 flight 之前执行，
   // React 客户端把空流提前关闭（#412），页面永远停在骨架屏。把 preload 与阻塞脚本
   // 一起提升到 <head> 最前面，并从 body 原位置移除，兼顾外置体积优化与确定性水合。
-  // R46：外置 flight 必须保持同步阻塞脚本，不能写 defer。
-  // 构建刚切换、单包清单尚未重建时边缘会退回原始 Next async 分片；async 分片一旦先执行并关闭 React 流，
-  // 排在其后的 defer flight 再写入就会触发 React #412、整页无法水合。阻塞加载确保 flight 总是先于任一分片执行。
-  // R45：登录后动态应用页（/student、/chat 等）也外置 flight：HTML 从 ~140KB 降到 ~20KB，
-  // 拆出的 flight 走独立缓存（内容哈希 URL + 只读浏览器的 private immutable），解析不再被 379KB 内联数据卡住。
-  const tag = `<script src="${assetPath}" data-ihui-flight="1"></script>`
+  // 当合并包已生效（HTML 只剩 flight + head/route/tail 三个 defer 包，无任何上游 async 分片）时，
+  // flight 也改为 defer：浏览器先解析并绘制服务端直出的 HTML/CSS，再按文档顺序执行
+  // flight → head → route → tail，首屏可见时间不再被 100KB+ 的外置流式数据阻塞。
+  // 单包未生效或回退原始 Next async 分片时仍保持同步阻塞，避免 React #412。
+  let bundleShell = false
+  try {
+    const routeKey = routePath && jsBundleManifest ? resolveBundleRouteKey(routePath) : null
+    bundleShell = Boolean(routeKey && jsBundleManifest.routes[routeKey] && /<script\b[^>]*src="\/__edge\/js\/(?:head|tail)-[0-9a-f]{12}\.js"[^>]*>/i.test(html) && !/<script\b[^>]*src="\/_next\/static\/chunks\/[^"]+\.js"[^>]*>/i.test(html))
+  } catch {}
+  const tag = `<script src="${assetPath}" data-ihui-flight="1"${bundleShell ? ' defer' : ''}></script>`
   let next = html.slice(0, pair.index) + html.slice(pair.index + pair[0].length)
   const preload = `<link rel="preload" href="${assetPath}" as="script"/>`
   if (/<head[^>]*>/i.test(next)) next = next.replace(/<head[^>]*>/i, (head) => head + preload + tag)
