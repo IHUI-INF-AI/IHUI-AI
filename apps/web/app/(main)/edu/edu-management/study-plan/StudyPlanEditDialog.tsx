@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Trash2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import {
   Dialog,
@@ -32,6 +32,7 @@ import {
   emptyPlanForm,
 } from './types'
 import { runDialogDelete } from '@/lib/form-dialog'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function StudyPlanEditDialog({
   open,
@@ -194,14 +195,18 @@ export function StudyPlanEditDialog({
         </div>
         <DialogFooter>
           {initial && onDelete && (
-            <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleting}>
-              {deleting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4" />
-              )}
+            <RowDeleteButton
+              variant="destructive"
+              size="sm"
+              tone="default"
+              onClick={handleDelete}
+              disabled={deleting}
+              loading={deleting}
+              iconClassName="h-4 w-4"
+              loadingIconClassName="h-4 w-4"
+            >
               {t('delete')}
-            </Button>
+            </RowDeleteButton>
           )}
           <Button
             onClick={handleSave}
