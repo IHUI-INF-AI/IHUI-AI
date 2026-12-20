@@ -13,6 +13,7 @@
  * 移动端不做拖拽改期:按日期分组展示,详情弹层里用「本地时间文本 + 快捷档」改期。
  * taskId 必须是字符串 pub-xxx(列表里的 taskId),数字 id 传给改期接口会 404。
  */
+import { padNumber } from '@ihui/shared/utils/pad'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -70,16 +71,12 @@ const STATUS_KEY: Record<string, string> = {
 
 const RESCHEDULABLE = new Set(['pending', 'scheduled'])
 
-function pad(n: number): string {
-  return String(n).padStart(2, '0')
-}
-
 /* datetime-exempt: 表单值必须按设备本地时区格式化 —— 出口统一走 Asia/Shanghai,拿去做 <input> 初值会偏时间 */
 /** 本地时间 → `YYYY-MM-DD HH:mm`(与输入框同形) */
 function toLocalInput(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(
+  return `${d.getFullYear()}-${padNumber(d.getMonth() + 1)}-${padNumber(d.getDate())} ${padNumber(
     d.getHours(),
-  )}:${pad(d.getMinutes())}`
+  )}:${padNumber(d.getMinutes())}`
 }
 
 /** `YYYY-MM-DD HH:mm`(本地) → Date;越界(如 2 月 31 日)按非法处理 */

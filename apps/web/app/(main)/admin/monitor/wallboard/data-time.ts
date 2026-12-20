@@ -1,7 +1,9 @@
-import { createDateFormatter } from '@/lib/date-format' // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { createDateFormatter } from '@/lib/date-format'
+import { padNumber } from '@ihui/shared/utils/pad'
 /**
  * 大屏的时间口径:所有读数按**数据侧时区**(生产机 Asia/Shanghai)显示与判定。
  *
@@ -29,10 +31,9 @@ export function tzParts(d: Date): DataTimeParts {
   const p: Record<string, string> = {}
   for (const s of TZ_PARTS.formatToParts(d)) if (s.type !== 'literal') p[s.type] = s.value
   const hour = (Number(p.hour) || 0) % 24
-  const pad = (n: number) => String(n).padStart(2, '0')
   return {
     dateKey: `${p.year}-${p.month}-${p.day}`,
-    hms: `${pad(hour)}:${p.minute ?? '00'}:${p.second ?? '00'}`,
+    hms: `${padNumber(hour)}:${p.minute ?? '00'}:${p.second ?? '00'}`,
     hour,
   }
 }

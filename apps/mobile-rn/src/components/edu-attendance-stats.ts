@@ -22,6 +22,7 @@
 //     文案仍走 `eduAttendance.status.<码>`,色档仍走 tone 四档(AGENTS §0.6);
 //  3. 算式与 web 同一条:桶聚合 → 时段升序 → total = 桶内和 → 出勤率 = present ÷ total
 //     (先 ×10000 取整再 ÷100 ⇒ 恒两位小数,与后端 /attendance/stats 的全局口径同一算式)。
+import { padNumber } from '@ihui/shared/utils/pad'
 import { attendanceStatusTone, type AttendanceBadgeTone } from './attendance-status'
 
 /** 考勤状态协议码(与后端 eduAttendanceRecord.status 逐字一致;新增码归 other,不在此列)。 */
@@ -253,8 +254,7 @@ export function shiftAttendanceDayKey(date: string, deltaDays: number): string |
   const shifted = new Date(base + deltaDays * 86_400_000)
   if (!Number.isFinite(shifted.getTime())) return null
   /* datetime-exempt: 出勤统计的日期键按服务端 UTC+8 口径算,不是给用户看的文案;走用户时区会串天 */
-  const pad = (n: number, len: number): string => String(n).padStart(len, '0')
-  return `${pad(shifted.getUTCFullYear(), 4)}-${pad(shifted.getUTCMonth() + 1, 2)}-${pad(
+  return `${padNumber(shifted.getUTCFullYear(), 4)}-${padNumber(shifted.getUTCMonth() + 1, 2)}-${padNumber(
     shifted.getUTCDate(),
     2,
   )}`
