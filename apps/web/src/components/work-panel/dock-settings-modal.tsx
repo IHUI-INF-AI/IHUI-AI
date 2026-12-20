@@ -3,7 +3,7 @@
 'use client'
 
 import * as React from 'react'
-import { Settings, X, FolderOpen, RotateCcw } from 'lucide-react'
+import { Settings, X, FolderOpen, RotateCcw, Eraser } from 'lucide-react'
 import { Button, Input, InputShell, NativeSelect, Switch } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
@@ -47,6 +47,7 @@ export interface DockSettingsModalProps {
   onPickDownloadDir: () => Promise<string | null>
   onRepair: () => void
   onClearSiteData: () => void
+  onClearAutofill: () => void
   onClearHistory: () => void
   onClearSitePermissions: () => void
   onClose: () => void
@@ -62,6 +63,7 @@ export function DockSettingsModal({
   onPickDownloadDir,
   onRepair,
   onClearSiteData,
+  onClearAutofill,
   onClearHistory,
   onClearSitePermissions,
   onClose,
@@ -358,10 +360,23 @@ export function DockSettingsModal({
               <Button type="button" size="2xs" variant="tertiary" onClick={onClearSitePermissions}>
                 {t('settingsClearPermissions')}
               </Button>
+              <Button
+                type="button"
+                size="2xs"
+                variant="tertiary"
+                onClick={onClearAutofill}
+                className="gap-1"
+              >
+                <Eraser aria-hidden="true" className="h-3.5 w-3.5" />
+                {t('settingsClearAutofill')}
+              </Button>
             </div>
             <div className="mt-1 text-[10px] text-muted-foreground">{t('settingsRepairHint')}</div>
             <div className="mt-0.5 text-[10px] text-muted-foreground">
               {t('settingsClearSiteDataHint')}
+            </div>
+            <div className="mt-0.5 text-[10px] text-muted-foreground">
+              {t('settingsClearAutofillHint')}
             </div>
           </div>
         </div>
