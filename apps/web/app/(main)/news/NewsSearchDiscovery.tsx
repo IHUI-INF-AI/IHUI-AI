@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import Link from 'next/link'
 import { Clock, Flame, Hash, Search, TrendingUp, X } from 'lucide-react'
 import { buildNewsTopicHref, type NewsSearchDiscovery as DiscoveryData } from '@ihui/shared/news'
