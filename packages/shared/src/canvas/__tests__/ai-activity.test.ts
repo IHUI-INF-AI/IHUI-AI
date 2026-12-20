@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest'
 import {
   CANVAS_SCHEMA_VERSION,
   computeCanvasAiFollowViewport,
+  describeCanvasAiActivity,
   summarizeCanvasAiChanges,
+  summarizeCanvasGeneratingNodes,
   type CanvasDocument,
   type CanvasNode,
   type CanvasViewport,
@@ -58,7 +60,7 @@ describe('summarizeCanvasAiChanges(AI 实时操作差异摘要)', () => {
     expect(changes.changedEdgeIds).toEqual(['e1'])
     expect(changes.summaries).toEqual([
       '新增文本「提示词」',
-      '新增图片「橘猫」',
+      '「橘猫」开始生成图片',
       '连线 「提示词」→「橘猫」',
     ])
   })
@@ -143,6 +145,37 @@ describe('summarizeCanvasAiChanges(AI 实时操作差异摘要)', () => {
     const renameChanges = summarizeCanvasAiChanges(previous, renamed)
     expect(renameChanges.summaries).toContain('画布标题改为「新画布名」')
   })
+
+  it('生成中节点只补充任务号或后台字段时不刷无意义的更新日志', () => {
+    const base = {
+      id: 'img',
+      type: 'image',
+      title: '海边橘猫',
+      x: 0,
+      y: 0,
+      width: 280,
+      height: 260,
+      z: 1,
+    }
+    const generating = makeDoc({
+      nodes: [{ ...base, data: { status: 'generating', prompt: 'cat' } }],
+    })
+    const submitted = makeDoc({
+      nodes: [{ ...base, data: { status: 'generating', prompt: 'cat', taskId: 'task-1' } }],
+    })
+    expect(summarizeCanvasAiChanges(generating, submitted).summaries).toEqual([
+      '「海边橘猫」已提交生成任务',
+    ])
+    const heartbeat = makeDoc({
+      nodes: [
+        {
+          ...base,
+          data: { status: 'generating', prompt: 'cat', taskId: 'task-1', startedAt: 123 },
+        },
+      ],
+    })
+    expect(summarizeCanvasAiChanges(submitted, heartbeat).summaries).toEqual([])
+  })
 })
 
 describe('computeCanvasAiFollowViewport(AI 操作镜头跟随)', () => {
@@ -185,6 +218,126 @@ describe('computeCanvasAiFollowViewport(AI 操作镜头跟随)', () => {
   it('空节点或无效容器尺寸时返回 null', () => {
     expect(computeCanvasAiFollowViewport({ x: 0, y: 0, zoom: 1 }, [], 720, 520)).toBeNull()
     expect(computeCanvasAiFollowViewport({ x: 0, y: 0, zoom: 1 }, [node], 0, 520)).toBeNull()
+  })
+
+  it('多个改动节点相距很远时仍保持至少 45% 可读缩放并居中包围盒', () => {
+    const farNode: CanvasNode = { ...node, id: 'n2', x: -2800, y: 1800 }
+    const next = computeCanvasAiFollowViewport({ x: 0, y: 0, zoom: 0.2 }, [node, farNode], 720, 520)
+    expect(next).not.toBeNull()
+    expect(next!.zoom).toBeGreaterThanOrEqual(0.45)
+    const centerX = (node.x + node.width / 2 + farNode.x + farNode.width / 2) / 2
+    const centerY = (node.y + node.height / 2 + farNode.y + farNode.height / 2) / 2
+    expect(next!.x + centerX * next!.zoom).toBeCloseTo(360, 5)
+    expect(next!.y + centerY * next!.zoom).toBeCloseTo(260, 5)
+  })
+})
+
+describe('describeCanvasAiActivity(AI 正在做什么)', () => {
+  it('思考阶段与生图生视频显示明确动作', () => {
+    expect(describeCanvasAiActivity({ phase: 'thinking' })).toBe('AI 正在理解指令…')
+    expect(
+      describeCanvasAiActivity({
+        args: { action: 'generate_media', mediaType: 'image', title: '橘猫雪地' },
+      }),
+    ).toBe('AI 正在生成图片「橘猫雪地」…')
+    expect(
+      describeCanvasAiActivity({ args: { action: 'generate_media', mediaType: 'video' } }),
+    ).toBe('AI 正在生成视频…')
+  })
+
+  it('批量画布操作按类型汇总,单步操作点名标题', () => {
+    expect(
+      describeCanvasAiActivity({
+        args: {
+          action: 'apply',
+          operations: [{ op: 'add_node', type: 'image', title: '赛博朋克 Logo' }],
+        },
+      }),
+    ).toBe('AI 正在新增图片「赛博朋克 Logo」…')
+    expect(
+      describeCanvasAiActivity({
+        args: {
+          action: 'apply',
+          operations: [
+            { op: 'add_node', type: 'text', title: '提示词' },
+            { op: 'add_node', type: 'image', title: '结果图' },
+            { op: 'connect' },
+          ],
+        },
+      }),
+    ).toBe('AI 正在新增 2 个节点、连接 1 条连线（共 3 项）…')
+  })
+})
+
+describe('summarizeCanvasGeneratingNodes(后台生成中的持续状态)', () => {
+  const base = {
+    x: 0,
+    y: 0,
+    width: 280,
+    height: 260,
+    z: 1,
+  }
+  it('单个生成任务给出标题与开始时间', () => {
+    const summary = summarizeCanvasGeneratingNodes([
+      {
+        ...base,
+        id: 'v1',
+        type: 'video',
+        title: '海边橘猫',
+        data: { status: 'generating', startedAt: 1000 },
+      },
+    ])
+    expect(summary).toEqual({
+      count: 1,
+      label: 'AI 正在生成视频「海边橘猫」…',
+      startedAt: 1000,
+    })
+  })
+
+  it('多个生成任务汇总数量并取最早开始时间', () => {
+    const summary = summarizeCanvasGeneratingNodes([
+      {
+        ...base,
+        id: 'i1',
+        type: 'image',
+        title: '图一',
+        data: { status: 'generating', startedAt: 2000 },
+      },
+      {
+        ...base,
+        id: 'i2',
+        type: 'image',
+        title: '图二',
+        data: { status: 'generating', startedAt: 5000 },
+      },
+      {
+        ...base,
+        id: 'v1',
+        type: 'video',
+        title: '视频',
+        data: { status: 'generating', startedAt: 3000 },
+      },
+      {
+        ...base,
+        id: 'done',
+        type: 'image',
+        title: '完成图',
+        data: { status: 'done', startedAt: 500 },
+      },
+    ])
+    expect(summary).toEqual({
+      count: 3,
+      label: 'AI 正在生成 3 个素材（2 个图片、1 个视频）…',
+      startedAt: 2000,
+    })
+  })
+
+  it('没有生成中节点时返回 null', () => {
+    expect(
+      summarizeCanvasGeneratingNodes([
+        { ...base, id: 'done', type: 'image', title: '完成图', data: { status: 'done' } },
+      ]),
+    ).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

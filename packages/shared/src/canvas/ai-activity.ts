@@ -20,6 +20,19 @@ export interface CanvasAiDocumentChanges {
   summaries: string[]
 }
 
+export interface CanvasAiActivityDetail {
+  active?: boolean
+  phase?: string
+  toolName?: string
+  args?: Record<string, unknown> | null
+}
+
+export interface CanvasAiGeneratingSummary {
+  count: number
+  label: string
+  startedAt: number | null
+}
+
 const MEDIA_TYPE_LABELS: Record<string, string> = {
   image: '图片',
   video: '视频',
@@ -28,11 +41,139 @@ const MEDIA_TYPE_LABELS: Record<string, string> = {
   script: '脚本',
 }
 
+const CANVAS_AI_ACTION_LABELS: Record<string, string> = {
+  catalog: '读取画布能力清单',
+  list: '查看画布列表',
+  get: '读取当前画布',
+  create: '新建画布',
+  rename: '修改画布标题',
+  duplicate: '复制画布',
+  delete: '删除画布',
+  set_active: '切换当前画布',
+  undo: '撤销上一步修改',
+  import_ai_panels: '导入 AI 面板组件',
+}
+
+const CANVAS_AI_OP_LABELS: Record<string, string> = {
+  add_node: '新增节点',
+  update_node: '修改节点',
+  set_node_data: '修改节点内容',
+  delete_node: '删除节点',
+  duplicate_node: '复制节点',
+  connect: '连接节点',
+  disconnect: '断开连线',
+  auto_layout: '自动排版',
+  align: '对齐节点',
+  distribute: '分布节点',
+  set_locked: '锁定或解锁节点',
+  import_ai_panels: '导入 AI 面板组件',
+  set_title: '重命名画布',
+  set_viewport: '调整画布视角',
+  clear_canvas: '清空画布',
+}
+
+function nodeTypeLabel(type: string): string {
+  if (type.startsWith('ai-panel:')) return 'AI 面板组件'
+  return MEDIA_TYPE_LABELS[type] ?? '节点'
+}
+
 function nodeLabel(node: CanvasNode): string {
   const title = node.title.trim() || '未命名'
-  if (node.type.startsWith('ai-panel:')) return `AI 面板组件「${title}」`
-  const typeLabel = MEDIA_TYPE_LABELS[node.type]
-  return typeLabel ? `${typeLabel}「${title}」` : `节点「${title}」`
+  return `${nodeTypeLabel(node.type)}「${title}」`
+}
+
+function mediaKindLabel(node: CanvasNode): string {
+  if (node.type === 'video') return '视频'
+  if (node.type === 'image') return '图片'
+  return '内容'
+}
+
+function summarizeApplyIntent(args: Record<string, unknown> | null | undefined): string {
+  const raw = Array.isArray(args?.operations) ? args.operations : []
+  const operations = raw.filter(
+    (item): item is Record<string, unknown> =>
+      Boolean(item) && typeof item === 'object' && !Array.isArray(item),
+  )
+  if (operations.length === 0) return 'AI 正在更新画布…'
+  if (operations.length === 1) {
+    const op = operations[0]
+    const opName = typeof op.op === 'string' ? op.op : ''
+    const title = typeof op.title === 'string' ? op.title.trim() : ''
+    if (opName === 'add_node') {
+      const label = nodeTypeLabel(typeof op.type === 'string' ? op.type : '')
+      return title ? `AI 正在新增${label}「${title}」…` : `AI 正在新增${label}…`
+    }
+    if (opName === 'update_node' && title) return `AI 正在修改节点「${title}」…`
+    return `AI 正在${CANVAS_AI_OP_LABELS[opName] ?? '更新画布'}…`
+  }
+  const counts = new Map<string, number>()
+  for (const op of operations) {
+    const name = typeof op.op === 'string' ? op.op : ''
+    if (!name) continue
+    counts.set(name, (counts.get(name) ?? 0) + 1)
+  }
+  const parts = Array.from(counts.entries())
+    .slice(0, 3)
+    .map(([name, count]) => {
+      if (name === 'add_node') return `新增 ${count} 个节点`
+      if (name === 'update_node' || name === 'set_node_data') return `修改 ${count} 个节点`
+      if (name === 'delete_node') return `删除 ${count} 个节点`
+      if (name === 'connect') return `连接 ${count} 条连线`
+      if (name === 'disconnect') return `断开 ${count} 条连线`
+      return `${CANVAS_AI_OP_LABELS[name] ?? '画布操作'} ${count} 项`
+    })
+  const detail = parts.length > 0 ? parts.join('、') : '更新画布'
+  return `AI 正在${detail}（共 ${operations.length} 项）…`
+}
+
+/** 把聊天流的画布工具活动事件翻译成一句正在执行的中文动作。 */
+export function describeCanvasAiActivity(detail: CanvasAiActivityDetail): string {
+  if (detail.phase === 'thinking') return 'AI 正在理解指令…'
+  const action = typeof detail.args?.action === 'string' ? detail.args.action : ''
+  if (action === 'generate_media') {
+    const kind = detail.args?.mediaType === 'video' ? '视频' : '图片'
+    const title = typeof detail.args?.title === 'string' ? detail.args.title.trim() : ''
+    return title ? `AI 正在生成${kind}「${title}」…` : `AI 正在生成${kind}…`
+  }
+  if (action === 'apply') return summarizeApplyIntent(detail.args)
+  return `AI 正在${CANVAS_AI_ACTION_LABELS[action] ?? '操作画布'}…`
+}
+
+/** 画布里还有媒体节点处于生成中时,返回可展示的持续状态与开始时间。 */
+export function summarizeCanvasGeneratingNodes(
+  nodes: readonly CanvasNode[],
+): CanvasAiGeneratingSummary | null {
+  const generating = nodes.filter((node) => String(node.data?.status ?? '') === 'generating')
+  if (generating.length === 0) return null
+  let startedAt: number | null = null
+  for (const node of generating) {
+    const started = node.data?.startedAt
+    if (typeof started === 'number' && Number.isFinite(started) && started > 0) {
+      startedAt = startedAt === null ? started : Math.min(startedAt, started)
+    }
+  }
+  if (generating.length === 1) {
+    const node = generating[0]
+    const kind = node.type === 'video' ? '视频' : node.type === 'image' ? '图片' : '素材'
+    const title = node.title.trim()
+    return {
+      count: 1,
+      label: title ? `AI 正在生成${kind}「${title}」…` : `AI 正在生成${kind}…`,
+      startedAt,
+    }
+  }
+  const images = generating.filter((node) => node.type === 'image').length
+  const videos = generating.filter((node) => node.type === 'video').length
+  const kindParts = [
+    images > 0 ? `${images} 个图片` : '',
+    videos > 0 ? `${videos} 个视频` : '',
+  ].filter(Boolean)
+  const suffix = kindParts.length > 0 ? `（${kindParts.join('、')}）` : ''
+  return {
+    count: generating.length,
+    label: `AI 正在生成 ${generating.length} 个素材${suffix}…`,
+    startedAt,
+  }
 }
 
 function nodeSignature(node: CanvasNode): string {
@@ -56,14 +197,24 @@ function describeNodeUpdate(before: CanvasNode, after: CanvasNode): string {
   const afterStatus = String(after.data?.status ?? '')
   const label = nodeLabel(after)
   if (afterStatus === 'generating' && beforeStatus !== 'generating') {
-    return after.type === 'video'
-      ? `${nodeTitle(after)}开始生成视频`
-      : `${nodeTitle(after)}开始生成图片`
+    return `${nodeTitle(after)}开始生成${mediaKindLabel(after)}`
+  }
+  if (afterStatus === 'generating' && beforeStatus === 'generating') {
+    const hadTask = Boolean(before.data?.taskId)
+    const hasTask = Boolean(after.data?.taskId)
+    if (!hadTask && hasTask) return `${nodeTitle(after)}已提交生成任务`
+    if (
+      before.title === after.title &&
+      before.x === after.x &&
+      before.y === after.y &&
+      before.width === after.width &&
+      before.height === after.height
+    ) {
+      return ''
+    }
   }
   if (afterStatus === 'done' && beforeStatus !== 'done') {
-    return after.type === 'video'
-      ? `${nodeTitle(after)}视频生成完成`
-      : `${nodeTitle(after)}图片生成完成`
+    return `${nodeTitle(after)}${mediaKindLabel(after)}生成完成`
   }
   if (afterStatus === 'failed' && beforeStatus !== 'failed') return `${nodeTitle(after)}生成失败`
   if (before.title !== after.title) return `${nodeLabel(after)}已重命名`
@@ -133,7 +284,16 @@ export function summarizeCanvasAiChanges(
       `新增 ${addedNodes.length} 个节点：${addedNodes.slice(0, 3).map(nodeLabel).join('、')} 等`,
     )
   } else {
-    for (const node of addedNodes) summaries.push(`新增${nodeLabel(node)}`)
+    for (const node of addedNodes) {
+      const status = String(node.data?.status ?? '')
+      if (status === 'generating') {
+        summaries.push(`${nodeTitle(node)}开始生成${mediaKindLabel(node)}`)
+      } else if (status === 'failed') {
+        summaries.push(`${nodeTitle(node)}生成失败`)
+      } else {
+        summaries.push(`新增${nodeLabel(node)}`)
+      }
+    }
   }
 
   if (removedNodes.length > 3) {
@@ -152,14 +312,15 @@ export function summarizeCanvasAiChanges(
       summaries.push(
         String(after.data?.status) === 'failed'
           ? `${nodeTitle(after)}生成失败`
-          : after.type === 'video'
-            ? `${nodeTitle(after)}视频生成完成`
-            : `${nodeTitle(after)}图片生成完成`,
+          : `${nodeTitle(after)}${mediaKindLabel(after)}生成完成`,
       )
     }
     summaries.push(`更新了 ${updatedNodes.length} 个节点`)
   } else {
-    for (const { before, after } of updatedNodes) summaries.push(describeNodeUpdate(before, after))
+    for (const { before, after } of updatedNodes) {
+      const text = describeNodeUpdate(before, after)
+      if (text) summaries.push(text)
+    }
   }
 
   const addedEdges: CanvasEdge[] = []
@@ -230,10 +391,12 @@ export function computeCanvasAiFollowViewport(
     usableH / Math.max(1, maxY - minY),
     1,
   )
-  const desiredZoom = Math.max(viewport.zoom, 0.45)
+  const readableZoom = 0.45
+  const desiredZoom = Math.max(viewport.zoom, readableZoom)
+  // 「可读」优先于「把全部改动塞进一屏」:多个改动相距很远时也不缩到 45% 以下。
   const zoom = Math.min(
     CANVAS_MAX_ZOOM,
-    Math.max(CANVAS_MIN_ZOOM, Math.min(desiredZoom, fitZoom, 0.9)),
+    Math.max(CANVAS_MIN_ZOOM, Math.max(readableZoom, Math.min(desiredZoom, fitZoom, 0.9))),
   )
   const centerX = (minX + maxX) / 2
   const centerY = (minY + maxY) / 2

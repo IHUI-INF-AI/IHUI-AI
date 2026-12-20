@@ -36,13 +36,16 @@ import {
   createCanvasStore,
   createStarterCanvasDocument,
   createWorkflowCanvasDocument,
+  describeCanvasAiActivity,
   getCanvasNodeSpec,
   isCanvasPortConnectionAllowed,
   screenToWorld,
   summarizeCanvasAiChanges,
+  summarizeCanvasGeneratingNodes,
   useCanvasStoreState,
   useCanvasSyncState,
   viewportForPinch,
+  type CanvasAiActivityDetail,
   type CanvasNode,
 } from '@ihui/shared/canvas'
 import { Loader2, Sparkles } from 'lucide-react'
@@ -95,32 +98,11 @@ const AI_LOG_TIME_FORMAT = new Intl.DateTimeFormat('zh-CN', {
   hour12: false,
 })
 
-const CANVAS_AI_ACTION_LABELS: Record<string, string> = {
-  catalog: '读取画布能力清单',
-  list: '查看画布列表',
-  get: '读取当前画布',
-  create: '新建画布',
-  rename: '修改画布标题',
-  duplicate: '复制画布',
-  delete: '删除画布',
-  set_active: '切换当前画布',
-  undo: '撤销上一步修改',
-  import_ai_panels: '导入 AI 面板组件',
-}
-
-function describeCanvasAiActivity(detail: CanvasAiActivityDetail): string {
-  if (detail.phase === 'thinking') return 'AI 正在理解指令…'
-  const action = typeof detail.args?.action === 'string' ? detail.args.action : ''
-  if (action === 'generate_media') {
-    return detail.args?.mediaType === 'video' ? 'AI 正在生成视频…' : 'AI 正在生成图片…'
-  }
-  if (action === 'apply') {
-    const operations = Array.isArray(detail.args?.operations) ? detail.args.operations : []
-    return operations.length > 0
-      ? `AI 正在更新画布（${operations.length} 项操作）…`
-      : 'AI 正在更新画布…'
-  }
-  return `AI 正在${CANVAS_AI_ACTION_LABELS[action] ?? '操作画布'}…`
+function formatElapsedLabel(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return minutes > 0 ? `${minutes} 分 ${String(seconds).padStart(2, '0')} 秒` : `${seconds} 秒`
 }
 
 function buildFlowNode(node: CanvasNode, selected: boolean, aiActive: boolean): CanvasFlowNode {
@@ -158,6 +140,8 @@ export function InfiniteCanvasWorkbench() {
   const rfNodeCacheRef = React.useRef(new Map<string, RfNodeCacheEntry>())
   const [paletteOpen, setPaletteOpen] = React.useState(false)
   const [aiActivity, setAiActivity] = React.useState<CanvasAiActivityState | null>(null)
+  const [chatStartedAt, setChatStartedAt] = React.useState<number | null>(null)
+  const [elapsedNow, setElapsedNow] = React.useState(() => Date.now())
   const [aiFlashNodeIds, setAiFlashNodeIds] = React.useState<ReadonlySet<string>>(
     () => new Set<string>(),
   )
@@ -166,6 +150,7 @@ export function InfiniteCanvasWorkbench() {
   )
   const [aiLog, setAiLog] = React.useState<CanvasAiLogEntry[]>([])
   const aiActivityRef = React.useRef(false)
+  const aiActivityStartedAtRef = React.useRef<number | null>(null)
   const aiRecentAtRef = React.useRef(0)
   const lastSyncVersionRef = React.useRef<number | null>(null)
   const chatStreamingRef = React.useRef(chatStreaming)
@@ -173,12 +158,55 @@ export function InfiniteCanvasWorkbench() {
   const aiIdleTimerRef = React.useRef<number | null>(null)
   const aiFlashTimerRef = React.useRef<number | null>(null)
   const aiLogClearTimerRef = React.useRef<number | null>(null)
-  const aiPolling = Boolean(aiActivity) || chatStreaming
+  const generatingSummary = React.useMemo(
+    () => summarizeCanvasGeneratingNodes(doc.nodes),
+    [doc.nodes],
+  )
+  const streamingStartedAt = chatStreaming && chatStartedAt !== null ? chatStartedAt : null
+  const activeActivity = aiActivity
+    ? {
+        label: aiActivity.label,
+        startedAt:
+          streamingStartedAt !== null
+            ? Math.min(streamingStartedAt, aiActivity.startedAt)
+            : aiActivity.startedAt,
+      }
+    : generatingSummary
+      ? {
+          label: generatingSummary.label,
+          startedAt: generatingSummary.startedAt ?? streamingStartedAt,
+        }
+      : streamingStartedAt !== null
+        ? { label: 'AI 正在思考…', startedAt: streamingStartedAt }
+        : null
+  const activeLabel = activeActivity?.label ?? null
+  const activeStartedAt = activeActivity?.startedAt ?? null
+  const activeElapsed = activeStartedAt !== null ? Math.max(0, elapsedNow - activeStartedAt) : null
+  const fastSyncing = Boolean(aiActivity) || chatStreaming
+  const aiPolling = fastSyncing
+  const activeHint =
+    generatingSummary && !aiActivity && !chatStreaming
+      ? '后台自动同步，完成后回填画布'
+      : !aiActivity && chatStreaming && !generatingSummary
+        ? '思考完成后，画布操作会实时显示'
+        : '约半秒内同步显示画布变化'
 
   React.useEffect(() => {
     chatStreamingRef.current = chatStreaming
-    if (chatStreaming) aiRecentAtRef.current = Date.now()
+    if (chatStreaming) {
+      aiRecentAtRef.current = Date.now()
+      setChatStartedAt((current) => current ?? Date.now())
+    } else {
+      setChatStartedAt(null)
+    }
   }, [chatStreaming])
+
+  React.useEffect(() => {
+    if (!activeLabel) return
+    setElapsedNow(Date.now())
+    const timer = window.setInterval(() => setElapsedNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [activeLabel, activeStartedAt])
 
   const beginEdit = React.useCallback(() => store.beginTransaction(), [store])
   const endEdit = React.useCallback(() => store.endTransaction(), [store])
@@ -577,15 +605,20 @@ export function InfiniteCanvasWorkbench() {
             window.clearTimeout(aiLogClearTimerRef.current)
             aiLogClearTimerRef.current = null
           }
+          aiActivityStartedAtRef.current = Date.now()
         }
         aiActivityRef.current = true
-        setAiActivity({ label: describeCanvasAiActivity(detail), startedAt: Date.now() })
+        setAiActivity({
+          label: describeCanvasAiActivity(detail),
+          startedAt: aiActivityStartedAtRef.current ?? Date.now(),
+        })
         return
       }
       // 相邻工具调用之间留 800ms 宽限,进度面板不闪烁
       aiIdleTimerRef.current = window.setTimeout(() => {
         aiIdleTimerRef.current = null
         aiActivityRef.current = false
+        aiActivityStartedAtRef.current = null
         setAiActivity(null)
       }, 800)
     }
@@ -657,11 +690,24 @@ export function InfiniteCanvasWorkbench() {
     if (changes.changedNodeIds.length > 0) setAiFlashNodeIds(new Set(changes.changedNodeIds))
     if (changes.changedEdgeIds.length > 0) setAiFlashEdgeIds(new Set(changes.changedEdgeIds))
     // AI 刚同步来的节点若在视口外(或当前缩放过小看不清),自动把镜头移过去,
-    // 用户不用手动缩放拖拽也能第一时间看到 AI 正在做的节点。
-    if (changes.changedNodeIds.length > 0 && remoteFresh && !store.getState().dirty) {
+    // 用户不用手动缩放拖拽也能第一时间看到 AI 正在做的节点。新增连线时跟随连线两端节点。
+    if (
+      (changes.changedNodeIds.length > 0 || changes.changedEdgeIds.length > 0) &&
+      remoteFresh &&
+      !store.getState().dirty
+    ) {
       const el = containerRef.current
       if (el && el.clientWidth > 0 && el.clientHeight > 0) {
         const changedIds = new Set(changes.changedNodeIds)
+        if (changes.changedEdgeIds.length > 0) {
+          const changedEdgeIds = new Set(changes.changedEdgeIds)
+          for (const edge of doc.edges) {
+            if (changedEdgeIds.has(edge.id)) {
+              changedIds.add(edge.source)
+              changedIds.add(edge.target)
+            }
+          }
+        }
         const changedNodes = doc.nodes.filter((node) => changedIds.has(node.id))
         const nextViewport = computeCanvasAiFollowViewport(
           store.getState().doc.viewport,
@@ -690,7 +736,7 @@ export function InfiniteCanvasWorkbench() {
             time: stamp,
           })),
           ...current,
-        ].slice(0, 6),
+        ].slice(0, 8),
       )
       if (aiLogClearTimerRef.current !== null) {
         window.clearTimeout(aiLogClearTimerRef.current)
@@ -700,7 +746,7 @@ export function InfiniteCanvasWorkbench() {
         setAiLog([])
         setAiFlashNodeIds(new Set<string>())
         setAiFlashEdgeIds(new Set<string>())
-      }, 12000)
+      }, 30000)
     }
   }, [controller, doc, store])
 
@@ -848,31 +894,51 @@ export function InfiniteCanvasWorkbench() {
             />
           </ReactFlow>
 
-          {(aiActivity || aiLog.length > 0) && (
+          {(activeLabel || aiLog.length > 0 || generatingSummary) && (
             <div
               data-testid="canvas-ai-activity"
+              data-ai-state={activeLabel ? 'active' : 'recent'}
+              data-ai-kind={
+                aiActivity
+                  ? 'tool'
+                  : generatingSummary
+                    ? 'generating'
+                    : chatStreaming
+                      ? 'thinking'
+                      : 'recent'
+              }
               role="status"
               aria-live="polite"
               className="pointer-events-none absolute left-3 top-3 z-20 w-[min(320px,calc(100%-24px))] rounded-lg border border-line-container bg-card/95 px-3 py-2 shadow-elevation-md backdrop-blur-sm"
             >
-              <div className="flex items-center gap-2 text-label font-medium text-foreground">
-                {aiActivity ? (
-                  <Loader2 className="h-3.5 w-3.5 shrink-0 text-primary motion-safe:animate-spin" />
+              <div className="flex items-start gap-2 text-label font-medium text-foreground">
+                {activeLabel ? (
+                  <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary motion-safe:animate-spin" />
                 ) : (
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 )}
-                <span className="min-w-0 flex-1 truncate">
-                  {aiActivity ? aiActivity.label : 'AI 最近操作'}
+                <span className="min-w-0 flex-1 break-words leading-snug">
+                  {activeLabel ?? 'AI 最近操作'}
                 </span>
-                {aiActivity && (
-                  <span className="shrink-0 text-size-caption font-normal text-muted-foreground">
-                    实时同步中
-                  </span>
-                )}
               </div>
+              {activeLabel && (
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-size-caption text-muted-foreground">
+                  <span className="shrink-0 tabular-nums" aria-hidden="true">
+                    {activeElapsed !== null
+                      ? `已用时 ${formatElapsedLabel(activeElapsed)}`
+                      : fastSyncing
+                        ? '实时同步中'
+                        : '后台同步中'}
+                  </span>
+                  <span aria-hidden="true" className="shrink-0 opacity-50">
+                    ·
+                  </span>
+                  <span className="min-w-0">{activeHint}</span>
+                </div>
+              )}
               {aiLog.length > 0 && (
                 <ul className="mt-1.5 space-y-1">
-                  {aiLog.slice(0, 4).map((entry) => (
+                  {aiLog.slice(0, 5).map((entry) => (
                     <li
                       key={entry.id}
                       className="flex items-start gap-1.5 text-size-caption text-muted-foreground"
@@ -886,10 +952,13 @@ export function InfiniteCanvasWorkbench() {
                   ))}
                 </ul>
               )}
-              {aiActivity && aiLog.length === 0 && (
-                <p className="mt-1 text-size-caption text-muted-foreground">
-                  画布变化会在约半秒内同步显示
-                </p>
+              {activeLabel && (
+                <div
+                  className="mt-2 h-0.5 overflow-hidden rounded-xs bg-primary/15"
+                  aria-hidden="true"
+                >
+                  <div className="h-full w-1/2 rounded-xs bg-primary motion-safe:animate-pulse" />
+                </div>
               )}
             </div>
           )}
