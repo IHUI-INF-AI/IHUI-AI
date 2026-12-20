@@ -557,7 +557,8 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
         durationMs: Date.now() - startedAt,
       }
     }
-    if (!textLoggedIn) {
+    const onLoginPage = /personLogin|\/login(?:[/?#]|$)/i.test(info.url)
+    if (!textLoggedIn && onLoginPage) {
       const restored = await restoreLatestOfficialSession(
         'hrss',
         session,
