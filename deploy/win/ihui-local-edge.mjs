@@ -1982,17 +1982,29 @@ function compressBuffer(body, enc, quality) {
   })
 }
 
+const API_JSON_COMPRESS_MIN_BYTES = Number(process.env.IHUI_LOCAL_EDGE_API_JSON_MIN_BYTES || 512)
+
 /**
  * Next 的生产配置关掉了 compress 以免 SSE 被攒包；但 HTML/JS/CSS 因此全部裸传
- * （/login 单页 854KB 未压缩）。边缘只压缩普通文本响应，/api/* 与 SSE 一律不碰，
+ * （/login 单页 854KB 未压缩）。边缘只压缩普通文本响应，SSE/WS 与流式响应一律不碰，
  * 保留 AI 流式输出逐块到达的行为。
+ * R57：/api/* 里带明确 content-length 的 JSON 响应（如 /api/chat/models 66KB、
+ * /api/agent-registry/runs 37KB）原先也裸传；只对 >=512B 的定长 JSON 压缩，
+ * 不碰 SSE（text/event-stream 不在 COMPRESSIBLE_TYPE）、二进制或分块流。
  */
 function canCompress(req, headers) {
   if (req.method === 'HEAD' || req.headers.range) return null
   if (headers['content-encoding']) return null
   const url = String(req.url || '')
-  if (url === '/api' || url.startsWith('/api/') || url === '/ws' || url.startsWith('/ws/')) return null
-  if (!COMPRESSIBLE_TYPE.test(String(headers['content-type'] || ''))) return null
+  if (url === '/ws' || url.startsWith('/ws/')) return null
+  const contentType = String(headers['content-type'] || '')
+  if (url === '/api' || url.startsWith('/api/')) {
+    if (!/^application\/json\b/i.test(contentType)) return null
+    const len = Number(headers['content-length'])
+    if (!Number.isFinite(len) || len < API_JSON_COMPRESS_MIN_BYTES) return null
+  } else if (!COMPRESSIBLE_TYPE.test(contentType)) {
+    return null
+  }
   return pickEncoding(req.headers['accept-encoding'])
 }
 
@@ -4054,11 +4066,29 @@ const FLIGHT_CACHE_PROTECT_MS = 45 * 60 * 1000
 const FLIGHT_LIVE_CACHE_MAX_ENTRIES = 32
 const FLIGHT_LIVE_CACHE_PROTECT_MS = 10 * 60 * 1000
 
+// R57：只有这些「上游会声明 public 缓存」的公开内容 API 才进公共微缓存通道；
+// 其余 /api/*（通知、设置、agent-registry 等私有 GET）直接直连 8802，
+// 不再被 servePublicApi 截走绕 8801 整包缓冲（实测可省数百毫秒）。
+const PUBLIC_API_CACHE_PREFIXES = [
+  '/api/news',
+  '/api/ai-feed',
+  '/api/ai-world',
+  '/api/home/overview',
+  '/api/exchange-rates',
+]
+function isPublicApiCachePath(pathname) {
+  for (const prefix of PUBLIC_API_CACHE_PREFIXES) {
+    if (pathname === prefix || pathname.startsWith(prefix + '/')) return true
+  }
+  return false
+}
+
 function publicApiCacheKey(req) {
   if (req.method !== 'GET' || req.headers.range) return null
   const url = String(req.url || '')
   const isApi = url.startsWith('/api/')
   if ((!isApi && !API_CACHE_EXTRA_JSON_RE.test(url)) || url.length > 1024) return null
+  if (isApi && !isPublicApiCachePath(url.split('?')[0])) return null
   // 登录态 / 管理端 / 计费 / AI / 实时推送接口一律不碰
   if (isApi && /^\/api\/(?:auth|admin|user|account|billing|pay|orders|chat|ai|ws)(?:\/|$)/i.test(url)) return null
   const origin = String(req.headers.origin || '')
