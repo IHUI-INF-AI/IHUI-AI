@@ -19,6 +19,7 @@ import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsHotDesk } from '../desks/NewsHotDesk'
 import { NewsTopicsDesk } from '../desks/NewsTopicsDesk'
 import { NewsDailyDesk } from '../desks/NewsDailyDesk'
+import { NewsSubscriptionsDesk } from '../desks/NewsSubscriptionsDesk'
 import { NewsStoriesDesk } from '../desks/NewsStoriesDesk'
 import { StoryClient } from '../StoryClient'
 import { NewsHashScroll } from './NewsHashScroll'
@@ -49,6 +50,13 @@ export async function generateMetadata({
     return {
       title: 'AI 日报 · 周报 · 月报 — 智汇 AI',
       description: 'AI 自动汇总每日、每周、每月重要情报，支持往期归档查阅与全文复制。',
+    }
+  }
+  if (desk === 'subscriptions') {
+    return {
+      title: 'AI 订阅中心 — 多格式订阅与 OPML 2.0 一键导入 | 智汇 AI',
+      description:
+        '6 个内容流与 26 个主题流全部支持 Atom、RSS 与 JSON Feed，附 OPML 2.0 全量包一次导入任意阅读器。',
     }
   }
   if (desk === 'stories') {
@@ -118,6 +126,7 @@ export default async function AiNewsPage({
   if (desk === 'hot') return <NewsHotDesk />
   if (desk === 'topics') return <NewsTopicsDesk />
   if (desk === 'daily') return <NewsDailyDesk />
+  if (desk === 'subscriptions') return <NewsSubscriptionsDesk />
   if (desk === 'stories') return <NewsStoriesDesk />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')
