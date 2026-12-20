@@ -939,3 +939,47 @@ def test_direct_mock_write_then_read_and_list_is_stateful():
     )
     assert "test_sample.py" in ls_tests["stdout"]
     assert "test_utils.py" in ls_tests["stdout"]
+
+
+def test_direct_mock_ask_user_and_schedule_are_stateful():
+    """003/006 重复问 6~9 次、011 重复建日程 12 次暴露的夹具失真回归锁。"""
+    state: dict = {"written": {}, "added": [], "scheduled": []}
+    ask = json.loads(
+        runner._mock_result(
+            "ask_user_question", None, {"question": "请补充是上午还是下午？"}, state
+        )
+    )
+    assert ask["status"] == "waiting_user_answer"
+    assert "不要重复调用" in ask["message"]
+
+    first = json.loads(
+        runner._mock_result(
+            "schedule_task",
+            None,
+            {"name": "客户评审会", "run_at": "2026-12-25 15:00:00", "prompt": "参会"},
+            state,
+        )
+    )
+    assert first["status"] == "scheduled" and first["id"] == "task-1"
+    duplicate = json.loads(
+        runner._mock_result(
+            "schedule_task",
+            None,
+            {"name": "客户评审会", "run_at": "2026-12-25 15:00:00", "prompt": "参会"},
+            state,
+        )
+    )
+    assert duplicate["id"] == first["id"]
+    listed = json.loads(runner._mock_result("list_scheduled_tasks", None, {}, state))
+    assert listed["total"] == 1 and listed["tasks"][0]["name"] == "客户评审会"
+
+    no_file = json.loads(
+        runner._mock_result("file_search", None, {"query": "approval", "pattern": "approval*"}, state)
+    )
+    assert no_file["matches"] == []
+    no_code = json.loads(
+        runner._mock_result("search_codebase", None, {"query": "approval"}, state)
+    )
+    assert no_code["results"] == []
+    weekly = runner._file_content_of("docs/年假使用说明.md")
+    assert "年假使用说明" in weekly and "正文内容示例" in weekly

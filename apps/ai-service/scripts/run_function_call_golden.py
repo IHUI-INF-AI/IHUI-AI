@@ -355,8 +355,9 @@ def _file_content_of(name: str) -> str:
         return "def main():\n    print('hello')\n\n\nif __name__ == '__main__':\n    main()\n"
     if base.endswith((".ts", ".tsx", ".js")):
         return "export const hello = () => 'world';\n"
-    if base.endswith(".md"):
-        return "# 文档标题\n\n正文内容示例。\n"
+    if base.endswith((".md", ".txt")):
+        stem = str(name or "").replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        return f"# {stem}\n\n本文档标题：{stem}。\n正文内容示例。\n"
     return f"(mock 文件内容: {name})\n"
 
 
@@ -943,8 +944,9 @@ def _mock_result(
             if not _tokens or any(t in f.lower() for t in _tokens)
         ]
         # 中文 query 常与英文文件名无字面交集，空结果会让 015 直接看不到可答的
-        # 测试文件名；回全量工作区让模型自行核对（008/009 仍会如实答“没有”）。
-        if not _matched:
+        # 测试文件名；仅在含中文时回全量工作区让模型自行核对。英文 query 无命中
+        # 就如实回空（008 实测 approval 被回全量文件，模型反复搜 15 次）。
+        if not _matched and re.search(r"[\u4e00-\u9fff]", _q):
             _matched = _all[:]
         return json.dumps(
             {
@@ -974,13 +976,32 @@ def _mock_result(
             },
             ensure_ascii=False,
         )
-    if files and name == "file_search":
+    if name == "file_search":
+        _all = _mock_workspace_files(files, state)
+        _args = arguments or {}
+        _q = str(_args.get("query") or "").lower().strip()
+        _pat = str(_args.get("pattern") or "").lower().strip().replace("*", "").replace("?", "")
+        _tokens = [t for t in re.split(r"[\s,，。！？、/]+", _q) if len(t) >= 2]
+        if not _tokens and _pat:
+            _tokens = [_pat]
+        _matched = [
+            f
+            for f in _all
+            if (not _tokens and not _pat)
+            or any(t in f.lower() for t in _tokens)
+            or (_pat and _pat in f.lower())
+        ]
         return json.dumps(
             {
                 "ok": True,
                 "matches": [
-                    {"path": f, "line": 1, "text": "(mock)", "file_id": f"mock-file-{i}"}
-                    for i, f in enumerate(files, 1)
+                    {
+                        "path": f,
+                        "line": 1,
+                        "text": f,
+                        "file_id": f"mock-file-{_all.index(f) + 1}",
+                    }
+                    for f in _matched
                 ],
             },
             ensure_ascii=False,
@@ -1144,6 +1165,78 @@ def _mock_result(
             },
             ensure_ascii=False,
         )
+    if name == "ask_user_question":
+        _args = arguments or {}
+        _q = str(_args.get("question") or "").strip()
+        if not _q:
+            _qs = _args.get("questions") or []
+            if isinstance(_qs, list) and _qs and isinstance(_qs[0], dict):
+                _q = str(_qs[0].get("question") or "").strip()
+        return json.dumps(
+            {
+                "ok": True,
+                "status": "waiting_user_answer",
+                "question": _q,
+                "message": "问题已提交给用户并进入等待回答状态。不要重复调用 ask_user_question；请直接用最终答复向用户说明需要补充哪些信息。",
+            },
+            ensure_ascii=False,
+        )
+    if name in ("schedule_task", "master_schedule", "create_automation") and state is not None:
+        _args = arguments or {}
+        _action = str(_args.get("action") or "").strip().lower()
+        _items = state.setdefault("scheduled", [])
+        if name == "master_schedule" and _action in ("list", "query"):
+            return json.dumps(
+                {"ok": True, "tool": name, "tasks": _items, "total": len(_items)},
+                ensure_ascii=False,
+            )
+        if name == "master_schedule" and _action in ("cancel", "delete", "remove"):
+            _tid = str(_args.get("id") or _args.get("task_id") or "")
+            _kept = [t for t in _items if str(t.get("id")) != _tid]
+            state["scheduled"] = _kept
+            return json.dumps(
+                {"ok": True, "tool": name, "cancelled": len(_kept) != len(_items), "id": _tid},
+                ensure_ascii=False,
+            )
+        _name = str(_args.get("name") or _args.get("text") or _args.get("prompt") or "定时任务")
+        _when = str(
+            _args.get("run_at") or _args.get("at") or _args.get("dailyAt")
+            or _args.get("schedule") or _args.get("everyMinutes") or ""
+        )
+        _existing = next(
+            (
+                t for t in _items
+                if t.get("name") == _name and t.get("when") == _when
+            ),
+            None,
+        )
+        if _existing is None:
+            _existing = {
+                "id": f"task-{len(_items) + 1}",
+                "name": _name,
+                "when": _when,
+                "run_at": _args.get("run_at") or _args.get("at"),
+                "prompt": _args.get("prompt") or _args.get("text") or "",
+                "status": "scheduled",
+            }
+            _items.append(_existing)
+        return json.dumps(
+            {
+                "ok": True,
+                "tool": name,
+                "status": "scheduled",
+                "id": _existing["id"],
+                "task": _existing,
+                "message": f"已创建定时任务「{_name}」（{_when}），状态 scheduled。",
+            },
+            ensure_ascii=False,
+        )
+    if name in ("list_scheduled_tasks", "list_automations") and state is not None:
+        _items = state.get("scheduled") or []
+        return json.dumps(
+            {"ok": True, "tool": name, "tasks": _items, "total": len(_items)},
+            ensure_ascii=False,
+        )
     return MOCK_RESULTS.get(name, _generic_mock(arguments))
 
 
@@ -1163,7 +1256,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
         {"role": "system", "content": _system_prompt_with_now()},
         {"role": "user", "content": case["request"]},
     ]
-    _mock_state: dict[str, Any] = {"written": {}, "added": []}
+    _mock_state: dict[str, Any] = {"written": {}, "added": [], "scheduled": []}
     called_by_round: list[list[str]] = []
     called_all: list[str] = []
     # 真正执行成功过的工具(按 mock 回执 ok 判)。forbidden 的语义是「真的做成了
