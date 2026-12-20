@@ -5,13 +5,12 @@
 import * as React from 'react'
 import { cn } from '../lib/utils'
 import {
-  INPUT_BORDER_WIDTH_PX,
-  INPUT_HEIGHT_PX,
-  INPUT_PADDING_X_PX,
-  INPUT_RADIUS_TIER,
-  INPUT_TEXT_TIER,
-} from '@ihui/shared/ui/input-spec'
-import { fieldFocusRingClass, useInInputShell } from './input'
+  fieldFrameClass,
+  fieldHeightClass,
+  fieldPaddingXClass,
+  fieldTextClass,
+  useInInputShell,
+} from './input'
 
 /**
  * 原生下拉选择基座(2026-12-15 补):与 Input/Textarea 同源几何的薄壳。
@@ -37,12 +36,6 @@ import { fieldFocusRingClass, useInInputShell } from './input'
  *  - 其余四档(圆角 md / 横距 12 / 字号 sm / 边框宽 1)、描边色、透明底、投影、
  *    focus 环、disabled 通道与 Input/Textarea 完全一致;调用方 className 经 cn 覆盖。
  */
-const HEIGHT_CLASS: Record<number, string> = { 36: 'h-9' }
-const RADIUS_CLASS: Record<typeof INPUT_RADIUS_TIER, string> = { md: 'rounded-md' }
-const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
-const TEXT_CLASS: Record<typeof INPUT_TEXT_TIER, string> = { sm: 'text-sm' }
-const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border border-line-container' }
-
 const NativeSelect = React.forwardRef<HTMLSelectElement, React.ComponentProps<'select'>>(
   ({ className, children, ...props }, ref) => {
     const inShell = useInInputShell()
@@ -51,17 +44,10 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, React.ComponentProps<'s
         ref={ref}
         className={cn(
           'flex w-full cursor-pointer bg-transparent py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-          HEIGHT_CLASS[INPUT_HEIGHT_PX],
-          PADDING_X_CLASS[INPUT_PADDING_X_PX],
-          TEXT_CLASS[INPUT_TEXT_TIER],
-          inShell
-            ? 'rounded-none border-0 shadow-none outline-none focus-visible:outline-none'
-            : cn(
-                RADIUS_CLASS[INPUT_RADIUS_TIER],
-                BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
-                'shadow-elevation-sm border-line-container',
-                fieldFocusRingClass(className),
-              ),
+          fieldHeightClass(),
+          fieldPaddingXClass(),
+          fieldTextClass(),
+          fieldFrameClass(className, inShell),
           className,
         )}
         {...props}
