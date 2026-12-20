@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { Container, BarChart3, Save } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -26,20 +26,11 @@ const selfHostJsonLd = {
       proficiencyLevel: 'Expert',
       dependencies: ['Docker 24+', 'Kubernetes 1.28+', 'PostgreSQL 18+', 'Redis 7+'],
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/docs/self-host#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: '自托管部署',
-          item: 'https://www.aizhs.top/docs/self-host',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/docs/self-host#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '文档', item: 'https://www.aizhs.top/docs' },
+      { name: '自托管部署', item: 'https://www.aizhs.top/docs/self-host' },
+    ]),
   ],
 }
 

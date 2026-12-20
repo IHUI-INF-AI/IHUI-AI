@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
+import { buildBreadcrumbListJsonLd } from '@/lib/seo/json-ld'
 import { Database } from 'lucide-react'
 import { SIMPLE_USE_CASES } from '@ihui/shared/data/use-cases'
 import { SimpleUseCasePage } from '../SimpleUseCasePage'
@@ -23,20 +24,11 @@ const jsonLd = {
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/use-cases/data-analysis#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '用例', item: 'https://www.aizhs.top/use-cases' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'AI 数据分析',
-          item: 'https://www.aizhs.top/use-cases/data-analysis',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/use-cases/data-analysis#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '用例', item: 'https://www.aizhs.top/use-cases' },
+      { name: 'AI 数据分析', item: 'https://www.aizhs.top/use-cases/data-analysis' },
+    ]),
     {
       '@type': 'HowTo',
       '@id': 'https://www.aizhs.top/use-cases/data-analysis#howto',

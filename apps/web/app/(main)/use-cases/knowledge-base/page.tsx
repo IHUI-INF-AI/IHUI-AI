@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
+import { buildBreadcrumbListJsonLd } from '@/lib/seo/json-ld'
 import { UseCasePage } from '../UseCasePage'
 
 const jsonLd = {
@@ -19,20 +20,11 @@ const jsonLd = {
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/use-cases/knowledge-base#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '用例', item: 'https://www.aizhs.top/use-cases' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: '企业知识库',
-          item: 'https://www.aizhs.top/use-cases/knowledge-base',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/use-cases/knowledge-base#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '用例', item: 'https://www.aizhs.top/use-cases' },
+      { name: '企业知识库', item: 'https://www.aizhs.top/use-cases/knowledge-base' },
+    ]),
     // 2026-07-26 GEO 强化:HowTo schema(适配 AI 引擎"如何搭建企业知识库 RAG"类检索)
     {
       '@type': 'HowTo',

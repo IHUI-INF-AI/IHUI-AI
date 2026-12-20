@@ -6,7 +6,7 @@ import { localizedMeta } from '@/lib/localized-meta'
 import { PUBLIC_PAGE_META } from '@/lib/public-page-meta'
 import type { Metadata } from 'next'
 
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 import AboutContent from './AboutContent'
 
@@ -32,24 +32,10 @@ const aboutJsonLd = {
         url: 'https://www.aizhs.top/images/logo.png?v=20261213c',
       },
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/about#breadcrumb',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: '首页',
-          item: 'https://www.aizhs.top',
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: '关于智汇 AI',
-          item: 'https://www.aizhs.top/about',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/about#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '关于智汇 AI', item: 'https://www.aizhs.top/about' },
+    ]),
   ],
 }
 

@@ -18,7 +18,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -37,20 +37,11 @@ const teamJsonLd = {
       dateModified: '2026-08-01',
       proficiencyLevel: 'Beginner',
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/docs/team#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: '团队协作',
-          item: 'https://www.aizhs.top/docs/team',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/docs/team#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '文档', item: 'https://www.aizhs.top/docs' },
+      { name: '团队协作', item: 'https://www.aizhs.top/docs/team' },
+    ]),
   ],
 }
 
@@ -165,8 +156,18 @@ export default function TeamDocsPage() {
                     '系统超级管理员(唯一,不可删除/修改)',
                     '运维 / 安全 / 全部权限',
                   ],
-                  ['Admin', '10', '团队管理员', '成员管理 + 智汇值充值 + Agent 审计 + 全部团队资源'],
-                  ['Manager', '5', '项目负责人', '本组 Agent / 知识库 + 组员管理(无智汇值管理权限)'],
+                  [
+                    'Admin',
+                    '10',
+                    '团队管理员',
+                    '成员管理 + 智汇值充值 + Agent 审计 + 全部团队资源',
+                  ],
+                  [
+                    'Manager',
+                    '5',
+                    '项目负责人',
+                    '本组 Agent / 知识库 + 组员管理(无智汇值管理权限)',
+                  ],
                   ['Developer', '3', '开发者', '创建 / 编辑 / 发布 Agent + 知识库读写'],
                   ['Editor', '2', '内容编辑', '编辑 Agent 提示词 + 知识库上传(不能发布)'],
                   ['Viewer', '1', '只读成员', '查看 Agent / 知识库 / 对话记录(不能修改)'],

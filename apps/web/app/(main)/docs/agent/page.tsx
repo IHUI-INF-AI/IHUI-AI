@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { Smartphone, Coins } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -26,20 +26,11 @@ const agentJsonLd = {
       dateModified: '2026-08-01',
       proficiencyLevel: 'Intermediate',
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/docs/agent#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'Agent 开发',
-          item: 'https://www.aizhs.top/docs/agent',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/docs/agent#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '文档', item: 'https://www.aizhs.top/docs' },
+      { name: 'Agent 开发', item: 'https://www.aizhs.top/docs/agent' },
+    ]),
   ],
 }
 

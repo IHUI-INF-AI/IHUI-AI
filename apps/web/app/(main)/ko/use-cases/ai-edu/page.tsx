@@ -15,7 +15,7 @@ import {
   Globe,
   Lightbulb,
 } from 'lucide-react'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -31,25 +31,11 @@ const jsonLd = {
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/ko/use-cases/ai-edu#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '홈', item: 'https://www.aizhs.top' },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: '사용 사례',
-          item: 'https://www.aizhs.top/use-cases',
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'AI 교육',
-          item: 'https://www.aizhs.top/ko/use-cases/ai-edu',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/ko/use-cases/ai-edu#breadcrumb', [
+      { name: '홈', item: 'https://www.aizhs.top' },
+      { name: '사용 사례', item: 'https://www.aizhs.top/use-cases' },
+      { name: 'AI 교육', item: 'https://www.aizhs.top/ko/use-cases/ai-edu' },
+    ]),
     {
       '@type': 'HowTo',
       '@id': 'https://www.aizhs.top/ko/use-cases/ai-edu#howto',

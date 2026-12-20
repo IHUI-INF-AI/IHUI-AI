@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { Database, FolderOpen, MessageCircle, Monitor } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -26,20 +26,11 @@ const mcpJsonLd = {
       dateModified: '2026-08-01',
       proficiencyLevel: 'Expert',
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/docs/mcp#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'MCP 工具集成',
-          item: 'https://www.aizhs.top/docs/mcp',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/docs/mcp#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '文档', item: 'https://www.aizhs.top/docs' },
+      { name: 'MCP 工具集成', item: 'https://www.aizhs.top/docs/mcp' },
+    ]),
   ],
 }
 

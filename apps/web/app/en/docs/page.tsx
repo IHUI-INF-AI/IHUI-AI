@@ -16,7 +16,7 @@ import {
   Users,
   Mail,
 } from 'lucide-react'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -32,19 +32,10 @@ const jsonLd = {
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/en/docs#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.aizhs.top' },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Documentation',
-          item: 'https://www.aizhs.top/en/docs',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/en/docs#breadcrumb', [
+      { name: 'Home', item: 'https://www.aizhs.top' },
+      { name: 'Documentation', item: 'https://www.aizhs.top/en/docs' },
+    ]),
   ],
 }
 
