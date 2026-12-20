@@ -47,7 +47,7 @@ export function useNewsAlertCenter() {
     try {
       const result = await getNewsAlerts()
       if (!result.success || !result.data) {
-        throw new Error(result.message || '加载情报提醒失败，请稍后重试')
+        throw new Error(result.error || '加载情报提醒失败，请稍后重试')
       }
       setOverview(extractNewsAlertOverview(result.data) ?? emptyNewsAlertOverview())
     } catch (error) {
@@ -94,7 +94,7 @@ export function useNewsAlertCenter() {
         ? await updateNewsAlertRule(editingId, input)
         : await createNewsAlertRule(input)
       if (!result.success || !result.data) {
-        throw new Error(result.message || '保存规则失败，请稍后重试')
+        throw new Error(result.error || '保存规则失败，请稍后重试')
       }
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       setFormOpen(false)
@@ -118,7 +118,7 @@ export function useNewsAlertCenter() {
         ...alertRuleToDraft(rule),
         enabled: !rule.enabled,
       })
-      if (!result.success || !result.data) throw new Error(result.message || '更新规则失败')
+      if (!result.success || !result.data) throw new Error(result.error || '更新规则失败')
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       setStatus({
         tone: 'success',
@@ -136,7 +136,7 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await deleteNewsAlertRule(rule.id)
-      if (!result.success || !result.data) throw new Error(result.message || '删除规则失败')
+      if (!result.success || !result.data) throw new Error(result.error || '删除规则失败')
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       if (editingId === rule.id) {
         setFormOpen(false)
@@ -155,7 +155,7 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await runNewsAlerts(ruleId)
-      if (!result.success || !result.data) throw new Error(result.message || '扫描失败，请稍后重试')
+      if (!result.success || !result.data) throw new Error(result.error || '扫描失败，请稍后重试')
       const data = result.data as Record<string, unknown>
       const summary =
         data.summary && typeof data.summary === 'object'
@@ -188,7 +188,7 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await testNewsAlertRule(rule.id)
-      if (!result.success || !result.data) throw new Error(result.message || '测试发送失败')
+      if (!result.success || !result.data) throw new Error(result.error || '测试发送失败')
       const data = result.data as Record<string, unknown>
       const next = extractNewsAlertOverview(data)
       if (next) setOverview(next)
