@@ -94,6 +94,10 @@ function parseArgs(argv) {
     gateTimeoutSec: 300,
     // 本次实际部署的代码 SHA(由部署脚本传入)。缺省空 = 回落读当前 HEAD。
     codeSha: '',
+    // 只预热非活跃色(起目标色→健康→登记 runtime sha),绝不切流/不排空/不动旧色。
+    // 2026-12-21 修:部署脚本一直传 --prewarm-only,但本解析器从未实现它 ⇒ 预热进程做了
+    // 一次完整切流+20s 排空+重启旧色,随后正式 API 蓝绿又切回去,每轮白白多花约 35s 且两次扰动路由。
+    prewarmOnly: false,
   }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -116,6 +120,7 @@ function parseArgs(argv) {
       if (/^[0-9a-f]{40,64}$/.test(v)) out.codeSha = v
     }
     else if (a === '--dry-run') out.dryRun = true
+    else if (a === '--prewarm-only') out.prewarmOnly = true
   }
   if (!['auto', 'blue', 'green'].includes(out.target)) out.target = 'auto'
   return out
@@ -539,7 +544,7 @@ async function main() {
   }
 
   if (args.dryRun) {
-    log('INFO', `dry-run:将 起 ${targetSvc} → 健康:${targetPort} → 切流 → 排空 ${args.drainSec}s → 停 ${oldSvc}`)
+    log('INFO', `dry-run:将 起 ${targetSvc} → 健康:${targetPort} → ${args.prewarmOnly ? '仅预热登记(不切流)' : `切流 → 排空 ${args.drainSec}s → 停 ${oldSvc}`}`)
     return 0
   }
 
@@ -601,6 +606,13 @@ async function main() {
     const rec = readRuntime()
     rec[target] = { sha: currentSha, at: new Date(Date.now() + 8 * 3600_000).toISOString().replace('Z', '+08:00') }
     writeRuntime(rec)
+  }
+
+  // 仅预热:目标色已健康且 runtime sha 已登记就到此为止;状态文件仍指向旧活跃色,
+  // 正式 API 蓝绿随后会用 decideColorStart 命中同一 SHA ⇒ 跳过冷启动并只做一次真正切换。
+  if (args.prewarmOnly) {
+    log('INFO', `预热完成(不切流):目标色 ${target}(${targetPort}) 已健康并登记 sha=${currentSha.slice(0, 10)};活跃仍 ${oldColor}`)
+    return 0
   }
 
   // ── 4. 原子切流 ────────────────────────────────────────────────────────────

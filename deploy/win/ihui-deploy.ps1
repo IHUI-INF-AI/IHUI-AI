@@ -3255,8 +3255,11 @@ function Build-Web {
             $buildSw = [Diagnostics.Stopwatch]::StartNew()
             $tscProc = $null
             $tscExit = 0; $tscTimedOut = $false; $tscMs = 0
-            $tscBuildInfo = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\apps-web.tsbuildinfo'
+            $tscBuildInfo = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\apps-web-build.tsbuildinfo'
             if ($nodeExe) {
+                # 2026-12-21 提速:生产构建并行类型检查走 tsconfig.build.json(排除 src/app 下的
+                # __tests__/*.test.* / *.spec.*,实测测试占 web TS 文件约 20%、类型图更重);
+                # 测试类型仍由 push 门全量 typecheck / 单测覆盖,部署只证明生产源码可建。
                 try {
                     $tscCacheDir = Split-Path -Parent $tscBuildInfo
                     if (-not (Test-Path -LiteralPath $tscCacheDir)) { New-Item -ItemType Directory -Path $tscCacheDir -Force | Out-Null }
@@ -3269,7 +3272,7 @@ function Build-Web {
                             foreach ($gl in @($biGuardOut)) { if ("$gl".Trim()) { Log "[TYPE-PARALLEL] $("$gl".Trim())" } }
                         } catch { Log "[TYPE-PARALLEL] WARN buildinfo 预检异常(交给 tsc 自愈):$_" }
                     }
-                    $tscProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
+                    $tscProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                         -WorkingDirectory $bwd -NoNewWindow -PassThru `
                         -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
                     try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High } catch { }
@@ -3401,7 +3404,7 @@ function Build-Web {
                     Remove-Item -LiteralPath $tscOut, $tscErr -Force -ErrorAction SilentlyContinue
                     $rSw = [Diagnostics.Stopwatch]::StartNew()
                     try {
-                        $rProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
+                        $rProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                             -WorkingDirectory $bwd -NoNewWindow -PassThru `
                             -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
                         if (-not $rProc.WaitForExit(20 * 60 * 1000)) {
@@ -5536,21 +5539,7 @@ if ($env:IHUI_DEPLOY_FORCE_WEB -ne '1' -and $prevBuilt -and $buildSha -match '^[
 if ($SkipWebBuild) {
     Log '[FAST-PATH] 跳过 备份/构建/切流 三段(web 源码面未变),继续执行迁移/重启/门禁'
 } else {
-    # G-204 独立构建证明(门 98 全量,实测约 42s)只读 HEAD blob、不依赖构建产物;
-    # 放到构建分支最开头后台并行跑(与回滚点/净面导出/next build/切流并行),切流后直接取结果。
     $script:G98Proc = $null; $script:G98Started = $false; $script:G98OutFile = ''; $script:G98ErrFile = ''
-try {
-    $nodeG98 = Resolve-NodeExe
-    if ($nodeG98) {
-        $script:G98OutFile = Join-Path $DevEnvRoot 'logs\gate98-async.out'
-        $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
-        Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
-        $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
-        try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
-        $script:G98Started = $true
-        Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与净面导出/next build/切流并行" -f $script:G98Proc.Id)
-    }
-} catch { Log "[G-204] 门 98 后台启动异常(不阻塞构建):$_" }
 
 # 1) 备份当前 web 构建 → .rollback(web 保持在线,只读复制)
 Update-DeployLockHeartbeat   # merge/seed 之后、构建之前的阶段边界(见 :980 那条注释)
@@ -5671,6 +5660,22 @@ try {
         [void](Write-DeployDecision -Action 'build-fail' -Sha $buildSha -GateVerdict 'not-run' -Dims 'web' -Reason "构建失败,未切流,保持当前在线版本:$_")
         Fail "构建失败 → 保持当前在线版本,不动 web,已记冷却(30 分钟后自动重试)" -Detail "原始报错:$_" -Reason "$_"
     }
+
+# G-204 独立构建证明(门 98 全量,实测约 43s)只读 HEAD blob、不依赖构建产物。
+# 2026-12-21 提速:不再与 next build/tsc 抢 CPU 与磁盘(构建期曾把 43s 拖到撞 120s 超时),
+# 改在构建成功之后、切流/排空/健康门禁并行期间后台跑;到收尾时约 45s 窗口正好覆盖它。
+try {
+    $nodeG98 = Resolve-NodeExe
+    if ($nodeG98) {
+        $script:G98OutFile = Join-Path $DevEnvRoot 'logs\gate98-async.out'
+        $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
+        Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
+        $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -WindowStyle Hidden -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
+        try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
+        $script:G98Started = $true
+        Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与切流/排空/健康门禁并行" -f $script:G98Proc.Id)
+    }
+} catch { Log "[G-204] 门 98 后台启动异常(不阻塞主链):$_" }
 
 # 2.5) 回收后台回滚点备份(通常早已完成;失败则不切流)
 if ($rollbackJob) {
