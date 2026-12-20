@@ -15,6 +15,8 @@ import {
   BUSINESS_LICENSE_PUBLIC,
   BusinessLicenseLink,
 } from '@/components/legal/business-license-dialog'
+import { TelecomLicenseLink } from '@/components/legal/telecom-license-dialog'
+import { TELECOM_LICENSE } from '@ihui/shared/constants/telecom-license'
 
 const LINK_CLASS = 'whitespace-nowrap transition-colors hover:text-primary'
 const SEP = <span className="text-line-container">·</span>
@@ -30,6 +32,9 @@ export function CommerceDisclosure() {
       <p className="mt-1">
         {tbl('creditCode')} {BUSINESS_LICENSE_PUBLIC.creditCode}
       </p>
+      <p className="mt-1">
+        {t('telecomLicense')} {TELECOM_LICENSE.number}
+      </p>
       <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <a
           href="https://beian.miit.gov.cn/"
@@ -41,6 +46,8 @@ export function CommerceDisclosure() {
         </a>
         {SEP}
         <BusinessLicenseLink className={LINK_CLASS} />
+        {SEP}
+        <TelecomLicenseLink className={LINK_CLASS} />
         {SEP}
         <Link href="/agreement/user-agreement" className={LINK_CLASS}>
           {tv('termsUserDoc')}

@@ -17305,7 +17305,8 @@
     "repoCopied": "仓库地址已复制到剪贴板",
     "supportedPlatforms": "支持平台",
     "userAgreement": "用户协议",
-    "workingHours": "工作时间: 周一至周五 9:00-18:00"
+    "workingHours": "工作时间: 周一至周五 9:00-18:00",
+    "telecomLicense": "增值电信业务经营许可证"
   },
   "forbidden": {
     "backToHome": "返回首页",
@@ -36490,5 +36491,23 @@
     "searchHint": "输入关键词后按回车搜索",
     "empty": "暂无匹配内容",
     "resultCount": "共 {count} 条结果"
+  },
+  "telecomLicense": {
+    "licenseTitle": "增值电信业务经营许可证",
+    "licenseSubtitle": "吉林省通信管理局核发 · 可在工信部系统公开核验",
+    "link": "增值电信业务经营许可证",
+    "linkHint": "查看增值电信业务经营许可证信息",
+    "number": "经营许可证编号",
+    "name": "公司名称",
+    "legalRep": "法定代表人",
+    "serviceScope": "业务种类（服务项目）及覆盖范围",
+    "authority": "发证机关",
+    "issuedAt": "发证日期",
+    "validUntil": "有效期至",
+    "verifyAction": "前往工信部系统核验",
+    "viewScan": "打开亮证扫描件",
+    "imageAlt": "吉林省爱智汇人工智能科技有限公司增值电信业务经营许可证（官网亮证专用水印版）",
+    "imageNotice": "亮证图已加注“仅限智汇AI官网亮证核验，禁止冒用或转载”水印，仅供官网资质公示核验，不提供无水印原图。",
+    "officialNote": "以上许可信息以证照中文原文及吉林省通信管理局登记为准；许可证编号可在工业和信息化部电信业务市场综合管理信息系统查询核验。"
   }
 }

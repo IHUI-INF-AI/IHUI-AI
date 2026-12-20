@@ -17295,7 +17295,8 @@
     "repoCopied": "倉庫地址已復制到剪貼板",
     "supportedPlatforms": "支持平臺",
     "userAgreement": "用戶協議",
-    "workingHours": "工作時間: 週一至週五 9:00-18:00"
+    "workingHours": "工作時間: 週一至週五 9:00-18:00",
+    "telecomLicense": "增值電信業務經營許可證"
   },
   "forbidden": {
     "backToHome": "返回首頁",
@@ -36490,5 +36491,23 @@
     "searchHint": "輸入關鍵字後按回車搜尋",
     "empty": "暫無符內容",
     "resultCount": "共 {count} 條結果"
+  },
+  "telecomLicense": {
+    "licenseTitle": "增值電信業務經營許可證",
+    "licenseSubtitle": "吉林省通信管理局核發 · 可在工信部系統公開核驗",
+    "link": "增值電信業務經營許可證",
+    "linkHint": "檢視增值電信業務經營許可證資訊",
+    "number": "經營許可證編號",
+    "name": "公司名稱",
+    "legalRep": "法定代表人",
+    "serviceScope": "業務種類（服務項目）及覆蓋範圍",
+    "authority": "發證機關",
+    "issuedAt": "發證日期",
+    "validUntil": "有效期至",
+    "verifyAction": "前往工信部系統核驗",
+    "viewScan": "開啟亮證掃描件",
+    "imageAlt": "吉林省愛智匯人工智能科技有限公司增值電信業務經營許可證（官網亮證專用水印版）",
+    "imageNotice": "亮證圖已加註「僅限智匯AI官網亮證核驗，禁止冒用或轉載」水印，僅供官網資質公示核驗，不提供無水印原圖。",
+    "officialNote": "以上許可資訊以證照中文原文及吉林省通信管理局登記為準；許可證編號可在工業和資訊化部電信業務市場綜合管理資訊系統查詢核驗。"
   }
 }
