@@ -464,7 +464,6 @@ export type {
 /** 批次 35(2026-08-15):账号注销/充值/分类详情/课程星球/开发者入口/分销订单/知识星球/学习中心/更多课程/需求广场(props 类型单一来源 @ihui/types) */
 export type {
   AccountCancelScreenProps,
-  AppTopupScreenProps,
   CategoryDetailScreenProps,
   CoursePlanetScreenProps,
   DevEnterCoverScreenProps,

@@ -100,7 +100,6 @@ const SOURCE_FILES = [
   'src/pkg-ai/model-plaza/index.tsx',
   'src/pkg-shop/pay/index.tsx',
   'src/pkg-share/share/index.tsx',
-  'src/pkg-shop/wallet/recharge/index.tsx',
   'src/pkg-ai/ai/history.tsx',
 ] as const
 

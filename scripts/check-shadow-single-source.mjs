@@ -100,7 +100,6 @@ export const RN_FLOATING_SHADOW_FILES = Object.freeze({
   'apps/mobile-rn/src/screens/ChatScreen.tsx': '聊天问题停靠条(悬浮在对话之上)',
   'apps/mobile-rn/src/theme/bar-surface.ts': '顶栏/底栏悬浮 chrome 表面',
   'packages/app/src/features/aigc-list/AigcListScreen.tsx': '列表页悬浮新建按钮',
-  'packages/app/src/features/app-topup/AppTopupScreen.tsx': '充值页悬浮操作条',
   'packages/app/src/features/distribution/DistributionScreen.tsx': '分销页悬浮客服/操作按钮',
   'packages/app/src/features/login/LoginScreen.tsx': '登录账号历史下拉浮层',
   'packages/app/src/features/study-index/StudyIndexScreen.tsx': '学习页悬浮按钮',

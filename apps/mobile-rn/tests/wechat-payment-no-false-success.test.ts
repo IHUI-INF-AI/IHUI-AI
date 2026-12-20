@@ -10,7 +10,7 @@
  *   else { appAlert('支付成功'); onSuccess(orderNo) }   // ← 后端明确 paid=false 也照给额度
  *   else { appAlert('支付成功'); onSuccess('') }        // ← 连 orderNo 都没有也当成功
  *
- * 危害不是文案：`onSuccess` 的消费方会 `loadBalance()` 并跳到成功页（AppTopupScreen）、
+ * 危害不是文案：`onSuccess` 的消费方会 `loadBalance()` 并跳到成功页（统一购买页）、
  * 置 opened 并刷新 VIP 态（VipScreen）、goBack 刷新开通态（DevEnterCoverScreen）。
  * 也就是说「后端说没付钱」这一事实被翻成「已到账」，用户白拿充值/VIP。
  *

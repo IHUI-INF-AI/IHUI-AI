@@ -20,7 +20,7 @@ export default function UserCard({ onGoPage }: UserCardProps) {
   // /pagesA/distribution/index、/pages/tools/token_value、/pagesA/top-up/index)⇒ 四张卡点了
   // 毫无反应,且父页 goPage 无 fail 分支,连提示都没有。按 app.config 在册路由逐个改正:
   //   pkg-user 分包 user/orders / pages 分包 distribution/index / pkg-shop 的
-  //   token/balance 与 wallet/recharge/index。
+  //   token/balance 与 wallet/index。
   // 图标载体(2026-11-25 机主拍板):四张卡此前各挂一张彩色位图(dingdan.jpg / geren-icon.png /
   // xian_label.png / shezhi.png)—— JPG 与 PNG 混排、四色互不相让、暗档不随主题反色,与 RN 端的
   // 单色矢量图标语言是两套。今一律改 LineIcon(icons.ts 已在册,键=文件名),颜色取 muted-foreground
@@ -52,7 +52,7 @@ export default function UserCard({ onGoPage }: UserCardProps) {
       icon: 'wallet',
       title: tt('wallet.title', '我的钱包'),
       desc: tt('userUserCard.view4', '查看余额与充值'),
-      path: '/pkg-shop/wallet/recharge/index',
+      path: '/pkg-shop/wallet/index',
     },
   ]
   return (

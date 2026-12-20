@@ -20,7 +20,6 @@
     "apps/web/src/components/master/my-tasks-runs.tsx|control": 3,
     "apps/web/src/components/remote/RemoteConsole.tsx|control": 4,
     "apps/web/src/components/sidebar/CustomNavDialog.tsx|panel": 1,
-    "packages/app/src/features/app-topup/AppTopupScreen.tsx|control": 2,
     "packages/app/src/features/billing/CreditsHeatmapCard.tsx|chip": 1,
     "packages/app/src/features/chat/ConversationHistoryScreen.tsx|control": 1,
     "packages/app/src/features/live-list/LiveListScreen.tsx|chip": 1,
