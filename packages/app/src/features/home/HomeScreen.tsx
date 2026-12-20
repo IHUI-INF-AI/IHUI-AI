@@ -35,6 +35,7 @@ import {
 
 import {
   badgeTextStyle,
+  Button,
   cardSurface,
   ProgressBar,
   Tappable,
@@ -147,8 +148,9 @@ export function HomeScreen({
               style={[styles.dot, connected ? styles.dotOn : styles.dotOff]}
               accessibilityLabel={connected ? 'connected' : 'disconnected'}
             />
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="icon-muted"
+              size="icon-sm"
               onPress={onOpenNotifications}
               style={styles.bellBtn}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -161,7 +163,7 @@ export function HomeScreen({
                   </Text>
                 </View>
               ) : null}
-            </Tappable>
+            </Button>
           </View>
         </View>
       </FadeSlideIn>
@@ -367,7 +369,7 @@ function createStyles(tk: AppThemeTokens) {
     dot: { marginRight: rnSpacing.sm, width: 8, height: 8, borderRadius: rnRadiusFor.tiny },
     dotOn: { backgroundColor: tk.success.DEFAULT },
     dotOff: { backgroundColor: tk.text.secondary },
-    bellBtn: { position: 'relative', padding: rnSpacing.xs },
+    bellBtn: { position: 'relative' },
     badge: {
       position: 'absolute',
       right: -4,
