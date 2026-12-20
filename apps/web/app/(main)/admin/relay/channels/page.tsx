@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   Gauge,
   Plus,
-  Trash2,
   ChevronDown,
   ChevronRight,
   Zap,
@@ -471,7 +470,7 @@ export default function AdminRelayChannelsPage() {
                   >
                     <Power className="h-3 w-3" /> {t('batchDisable')}
                   </Button>
-                  <Button
+                  <RowDeleteButton
                     size="sm"
                     variant="outline"
                     className="text-destructive hover:text-destructive"
@@ -483,9 +482,11 @@ export default function AdminRelayChannelsPage() {
                         if (ok) batchDeleteMut.mutate([...selected])
                       })
                     }}
+                    tone="default"
+                    iconClassName="h-3 w-3"
                   >
-                    <Trash2 className="h-3 w-3" /> {t('batchDelete')}
-                  </Button>
+                    {t('batchDelete')}
+                  </RowDeleteButton>
                   <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
                     {t('clearSelection')}
                   </Button>

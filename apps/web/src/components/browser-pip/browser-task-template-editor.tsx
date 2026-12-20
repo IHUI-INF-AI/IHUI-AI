@@ -18,8 +18,9 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
-import { Loader2, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { Loader2, Pencil, Play, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
@@ -323,16 +324,16 @@ export function BrowserTaskTemplateEditor({
                               <Pencil className="mr-1 h-3.5 w-3.5" />
                               {t('pictureInPicture.templateEdit')}
                             </Button>
-                            <Button
+                            <RowDeleteButton
                               aria-label="删除模板"
                               type="button"
                               size="sm"
                               variant="ghost"
                               className="text-destructive"
                               onClick={() => void remove(template)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                              tone="default"
+                              iconClassName="h-3.5 w-3.5"
+                            />
                           </>
                         )}
                       </div>
@@ -415,7 +416,7 @@ export function BrowserTaskTemplateEditor({
                           placeholder={t('pictureInPicture.templateRequirementPlaceholder')}
                           onChange={(e) => updateRequirement(index, e.target.value)}
                         />
-                        <Button
+                        <RowDeleteButton
                           type="button"
                           size="icon"
                           variant="ghost"
@@ -425,9 +426,9 @@ export function BrowserTaskTemplateEditor({
                               requirements: draft.requirements.filter((_, i) => i !== index),
                             })
                           }
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                          tone="default"
+                          iconClassName="h-4 w-4"
+                        />
                       </div>
                     ))}
                   </div>
@@ -480,7 +481,7 @@ export function BrowserTaskTemplateEditor({
                           placeholder="login"
                           onChange={(e) => updateCheckpoint(index, { match: e.target.value })}
                         />
-                        <Button
+                        <RowDeleteButton
                           type="button"
                           size="icon"
                           variant="ghost"
@@ -491,9 +492,9 @@ export function BrowserTaskTemplateEditor({
                               checkpoints: draft.checkpoints.filter((_, i) => i !== index),
                             })
                           }
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                          tone="default"
+                          iconClassName="h-4 w-4"
+                        />
                       </div>
                     ))}
                     <p className="font-[weight:inherit] text-label text-muted-foreground">

@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Percent, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Percent, Pencil, Plus } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -132,14 +133,14 @@ export default function AdminPromotionRulePage() {
           >
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button
+          <RowDeleteButton
             aria-label="删除"
             variant="ghost"
             size="icon-sm"
             onClick={() => void crud.remove(row.id)}
-          >
-            <Trash2 className="h-4 w-4 text-rose-500" />
-          </Button>
+            tone="default"
+            iconClassName="h-4 w-4 text-rose-500"
+          />
         </div>
       ),
     },

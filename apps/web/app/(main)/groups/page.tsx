@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -14,7 +15,6 @@ import {
   Users,
   Plus,
   Pencil,
-  Trash2,
   Loader2,
   UserPlus,
   ChevronDown,
@@ -342,10 +342,15 @@ function GroupCard({
             <Pencil className="mr-1 h-3.5 w-3.5" />
             {t('edit')}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => onDelete(group)}>
-            <Trash2 className="mr-1 h-3.5 w-3.5" />
+          <RowDeleteButton
+            variant="outline"
+            size="sm"
+            onClick={() => onDelete(group)}
+            tone="default"
+            iconClassName="mr-1 h-3.5 w-3.5"
+          >
             {t('delete')}
-          </Button>
+          </RowDeleteButton>
         </div>
       </CardContent>
     </Card>

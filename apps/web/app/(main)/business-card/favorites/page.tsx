@@ -5,13 +5,14 @@
 'use client'
 
 import Link from 'next/link'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Star, Loader2, ArrowLeft, Trash2 } from 'lucide-react'
+import { Star, Loader2, ArrowLeft } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
-import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
+import { Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -151,14 +152,14 @@ export default function CardFavoritesPage() {
                           </Tooltip>
                           <Tooltip content="取消收藏">
                             <span className="inline-flex">
-                              <Button
+                              <RowDeleteButton
                                 variant="ghost"
                                 size="icon-xs"
                                 onClick={() => removeMut.mutate(entry.favoriteId)}
                                 disabled={removeMut.isPending}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
+                                tone="default"
+                                iconClassName="h-3.5 w-3.5"
+                              />
                             </span>
                           </Tooltip>
                         </div>

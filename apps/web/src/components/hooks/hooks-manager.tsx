@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, Pencil, Play, Plus, ScrollText, Trash2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Loader2, Pencil, Play, Plus, ScrollText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button, Card, CloseButton, Input, NativeSelect, Switch, Textarea } from '@ihui/ui-react'
@@ -41,31 +42,22 @@ import type { Hook, HookActionType, HookLog, HookTriggerEvent, TestHookResult } 
 // ====================== Badge 颜色映射 ======================
 
 const EVENT_BADGE_CLASS: Record<HookTriggerEvent, string> = {
-  'tool.before':
-    'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-  'tool.after':
-    'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-  'message.send':
-    'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  'message.receive':
-    'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  'session.start':
-    'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-  'session.end':
-    'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+  'tool.before': 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+  'tool.after': 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+  'message.send': 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+  'message.receive': 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+  'session.start': 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+  'session.end': 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   error:
     'bg-red-50 text-red-700 border-line-danger dark:bg-red-950 dark:text-red-300 dark:border-line-danger',
 }
 
 const ACTION_BADGE_CLASS: Record<HookActionType, string> = {
-  webhook:
-    'bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
-  script:
-    'bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+  webhook: 'bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
+  script: 'bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
   // 2026-08-17 P3:dark 模式徽章统一 zinc-950(深一档,与代码块 token 对齐)
   log: 'bg-zinc-100 text-zinc-700 border-line-container dark:bg-zinc-950 dark:text-zinc-300 dark:border-line-container-strong',
-  notify:
-    'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+  notify: 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
 }
 
 /** 动作徽章文案 → 存 `hooks` 命名空间下的 i18n 键名,渲染处 `t(key)` 取词 */
@@ -326,15 +318,15 @@ function HookRow({ hook, onEdit, onDelete, onToggle, onViewLogs }: HookRowProps)
           <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label={t('edit')}>
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button
+          <RowDeleteButton
             variant="ghost"
             size="icon-sm"
             className="hover:text-destructive"
             onClick={onDelete}
             aria-label={tc('delete')}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+            tone="default"
+            iconClassName="h-4 w-4"
+          />
         </div>
       </div>
     </Card>

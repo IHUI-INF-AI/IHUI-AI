@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
-import { Plus, Edit, Trash2, Loader2 } from 'lucide-react'
+import { Plus, Edit, Loader2 } from 'lucide-react'
 
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -106,14 +107,14 @@ export default function ColorsPage() {
                   <Button aria-label="编辑" variant="ghost" size="icon" onClick={() => openEdit(c)}>
                     <Edit className="h-4 w-4" />
                   </Button>
-                  <Button
+                  <RowDeleteButton
                     aria-label="删除"
                     variant="ghost"
                     size="icon"
                     onClick={() => remove(c.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                    tone="default"
+                    iconClassName="h-4 w-4"
+                  />
                 </div>
               </div>
               <div className="flex gap-1">
@@ -159,7 +160,7 @@ export default function ColorsPage() {
                         }
                         className="h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent"
                       />
-                      <Button
+                      <RowDeleteButton
                         aria-label="删除"
                         type="button"
                         variant="ghost"
@@ -170,9 +171,9 @@ export default function ColorsPage() {
                             colors: f.colors.filter((_, idx) => idx !== i),
                           }))
                         }
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                        tone="default"
+                        iconClassName="h-3.5 w-3.5"
+                      />
                     </div>
                   ))}
                   <Button

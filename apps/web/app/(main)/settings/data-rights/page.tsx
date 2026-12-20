@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -422,17 +423,18 @@ export default function DataRightsPage() {
             <CardContent className="space-y-4">
               <ErrorState message={t('eraseDesc')} dense />
 
-              <Button
+              <RowDeleteButton
                 variant="destructive"
                 onClick={() => {
                   setEraseError(null)
                   setEraseConfirmText('')
                   setEraseOpen(true)
                 }}
+                tone="default"
+                iconClassName="h-4 w-4"
               >
-                <Trash2 className="h-4 w-4" />
                 {t('eraseBtn')}
-              </Button>
+              </RowDeleteButton>
             </CardContent>
           </Card>
         </>

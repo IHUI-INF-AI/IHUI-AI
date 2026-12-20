@@ -9,8 +9,9 @@
  */
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Clock, Hash, Coins, History, Trash2, RotateCcw } from 'lucide-react'
+import { Clock, Hash, Coins, History, RotateCcw } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -182,15 +183,16 @@ export function ResponseViewer({
             ) : (
               <div className="space-y-2">
                 <div className="flex justify-end">
-                  <Button
+                  <RowDeleteButton
                     variant="ghost"
                     size="xs"
                     onClick={onClearHistory}
                     className="text-label text-muted-foreground hover:text-destructive"
+                    tone="default"
+                    iconClassName="h-3 w-3"
                   >
-                    <Trash2 className="h-3 w-3" />
                     {tc('clear')}
-                  </Button>
+                  </RowDeleteButton>
                 </div>
                 {history.map((item) => (
                   <div
@@ -210,15 +212,15 @@ export function ResponseViewer({
                         >
                           <RotateCcw className="h-3 w-3" />
                         </Button>
-                        <Button
+                        <RowDeleteButton
                           variant="ghost"
                           size="icon"
                           className="text-muted-foreground hover:text-destructive"
                           onClick={() => onRemoveHistory(item.id)}
                           aria-label={tc('delete')}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
+                          tone="default"
+                          iconClassName="h-3 w-3"
+                        />
                       </div>
                     </div>
                     <p className="line-clamp-2 text-size-caption text-muted-foreground">

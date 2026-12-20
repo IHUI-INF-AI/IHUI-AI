@@ -5,9 +5,23 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Download, Edit, Input, Label, Plus, RotateCcw, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Trash2 } from '@ihui/ui-react'
+import {
+  Button,
+  Download,
+  Edit,
+  Input,
+  Label,
+  Plus,
+  RotateCcw,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data'
@@ -106,14 +120,14 @@ export function WithdrawalFlowTable(props: Props) {
             </Button>
           </HasPermi>
           <HasPermi code="ai:withdrawal_flow:remove">
-            <Button
+            <RowDeleteButton
               size="sm"
               variant="ghost"
               className="text-destructive"
               onClick={() => handleDeleteFlow(w)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+              tone="default"
+              iconClassName="h-4 w-4"
+            />
           </HasPermi>
         </div>
       ),

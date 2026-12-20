@@ -5,12 +5,12 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   Plus,
   Pencil,
-  Trash2,
   Loader2,
   CheckCircle2,
   AlertCircle,
@@ -555,7 +555,7 @@ export default function AccountsPage() {
                         <Pencil className="h-3 w-3" />
                         {t('accounts.edit')}
                       </Button>
-                      <Button
+                      <RowDeleteButton
                         size="xs"
                         variant="ghost"
                         className={cn(CARD_ACTION_CLS, 'text-destructive hover:text-destructive')}
@@ -563,10 +563,11 @@ export default function AccountsPage() {
                           setDeleteTarget(a)
                           setDeleteOpen(true)
                         }}
+                        tone="default"
+                        iconClassName="h-3 w-3"
                       >
-                        <Trash2 className="h-3 w-3" />
                         {t('accounts.delete')}
-                      </Button>
+                      </RowDeleteButton>
                     </div>
                   </CardContent>
                 </Card>

@@ -5,8 +5,9 @@
 'use client'
 
 import { useState } from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Archive, ArchiveRestore, FolderInput, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, FolderInput } from 'lucide-react'
 import type { BatchConversationAction } from '@ihui/api-client'
 import { Button, Checkbox } from '@ihui/ui-react'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
@@ -130,17 +131,18 @@ export function ConversationBatchBar({
           <ArchiveRestore className="mr-1 h-3.5 w-3.5" />
           <span>{t('batchUnarchive')}</span>
         </Button>
-        <Button
+        <RowDeleteButton
           variant="ghost"
           size="xs"
           className="text-destructive"
           onClick={() => setPendingBatchDelete(true)}
           disabled={disabled}
           data-testid="batch-delete-btn"
+          tone="default"
+          iconClassName="mr-1 h-3.5 w-3.5"
         >
-          <Trash2 className="mr-1 h-3.5 w-3.5" />
           <span>{t('batchDelete')}</span>
-        </Button>
+        </RowDeleteButton>
         <Button
           variant="ghost"
           size="xs"

@@ -5,9 +5,9 @@
 'use client'
 
 import Link from 'next/link'
-import { Trash2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
-import { Card, CardContent, Checkbox, Button } from '@ihui/ui-react'
+import { Card, CardContent, Checkbox } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface DocSummary {
@@ -55,16 +55,16 @@ export function ManageRow({
           </div>
           <div className="mt-0.5 text-label text-muted-foreground">{fmtDate}</div>
         </Link>
-        <Button
+        <RowDeleteButton
           variant="ghost"
           size="icon"
           disabled={disabled}
           onClick={onDelete}
           aria-label={deleteLabel}
           className="text-muted-foreground hover:text-destructive"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+          tone="default"
+          iconClassName="h-4 w-4"
+        />
       </CardContent>
     </Card>
   )

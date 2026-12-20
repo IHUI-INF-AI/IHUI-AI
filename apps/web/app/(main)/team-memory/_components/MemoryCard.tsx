@@ -10,7 +10,8 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { Pencil, Trash2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Pencil } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import type { TeamMemoryDTO } from '@ihui/api-client'
 import { formatShortLocaleDateTimeOrRaw as formatDate } from '@/lib/format'
@@ -41,14 +42,14 @@ export function MemoryCard({ row, onEdit, onDelete }: MemoryCardProps) {
           >
             <Pencil className="size-4" />
           </Button>
-          <Button
+          <RowDeleteButton
             variant="ghost"
             size="icon-sm"
             onClick={() => onDelete(row)}
             aria-label={t('deleteBtn')}
-          >
-            <Trash2 className="size-4" />
-          </Button>
+            tone="default"
+            iconClassName="size-4"
+          />
         </div>
         <p className="text-muted-foreground line-clamp-3 text-body whitespace-pre-wrap">
           {row.content}

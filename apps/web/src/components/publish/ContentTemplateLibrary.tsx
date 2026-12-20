@@ -12,8 +12,9 @@
  */
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { FileText, Save, Trash2, Plus } from 'lucide-react'
+import { FileText, Save, Plus } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 export interface ContentTemplate {
@@ -220,20 +221,26 @@ function TemplateRow({ tpl, labelKey, label, onApply, onRemove, t }: TemplateRow
         {labelKey ? t(labelKey as never) : (label ?? tpl.title)}
       </button>
       <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-        <Button aria-label={t('templates.addAria')} type="button" variant="ghost" size="icon" onClick={onApply}>
+        <Button
+          aria-label={t('templates.addAria')}
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onApply}
+        >
           <Plus className="h-3 w-3" />
         </Button>
         {onRemove && (
-          <Button
+          <RowDeleteButton
             aria-label={t('templates.deleteAria')}
             type="button"
             variant="ghost"
             size="icon"
             className="text-muted-foreground hover:text-rose-600"
             onClick={onRemove}
-          >
-            <Trash2 className="h-3 w-3" />
-          </Button>
+            tone="default"
+            iconClassName="h-3 w-3"
+          />
         )}
       </div>
     </div>

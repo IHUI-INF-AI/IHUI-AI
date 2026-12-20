@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Loader2, Trash2, Pencil } from 'lucide-react'
+import { Loader2, Pencil } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { TruncatedText } from '@/components/common'
@@ -69,7 +70,7 @@ export function TeamList({ list, isLoading, dateFmt, removePending, onEdit, onRe
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
-                      <Button
+                      <RowDeleteButton
                         aria-label="移除成员"
                         size="sm"
                         variant="outline"
@@ -83,9 +84,9 @@ export function TeamList({ list, isLoading, dateFmt, removePending, onEdit, onRe
                         }}
                         disabled={removePending}
                         className="text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                        tone="default"
+                        iconClassName="h-3.5 w-3.5"
+                      />
                     </div>
                   )}
                 </div>

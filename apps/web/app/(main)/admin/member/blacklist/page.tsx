@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Ban, RotateCcw, Trash2 } from 'lucide-react'
+import { Ban, RotateCcw } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -171,7 +172,7 @@ export default function AdminMemberBlacklistPage() {
               解除
             </Button>
           )}
-          <Button
+          <RowDeleteButton
             aria-label="删除黑名单记录"
             size="sm"
             variant="ghost"
@@ -183,9 +184,9 @@ export default function AdminMemberBlacklistPage() {
                 if (ok) delMut.mutate(b.id)
               })
             }}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+            tone="default"
+            iconClassName="h-3.5 w-3.5"
+          />
         </>
       ),
     },

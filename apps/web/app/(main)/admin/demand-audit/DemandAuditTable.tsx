@@ -5,8 +5,9 @@
 'use client'
 
 import Link from 'next/link'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Check, Edit, Trash2 } from 'lucide-react'
+import { Check, Edit } from 'lucide-react'
 import { Eye } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column, Badge } from '@/components/data'
@@ -95,7 +96,7 @@ export function DemandAuditTable({
             <Edit className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap">{t('edit')}</span>
           </Button>
-          <Button
+          <RowDeleteButton
             aria-label="删除需求"
             size="sm"
             variant="ghost"
@@ -105,9 +106,9 @@ export function DemandAuditTable({
                 if (ok) onDelete(d.id)
               })
             }}
-          >
-            <Trash2 className="h-4 w-4 shrink-0" />
-          </Button>
+            tone="default"
+            iconClassName="h-4 w-4 shrink-0"
+          />
         </div>
       ),
     },

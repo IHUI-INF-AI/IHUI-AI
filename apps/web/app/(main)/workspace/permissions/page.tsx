@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
@@ -14,7 +15,6 @@ import {
   Shield,
   ShieldAlert,
   ShieldCheck,
-  Trash2,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -131,15 +131,15 @@ export default function WorkspacePermissionsPage() {
                   <Button variant="ghost" size="sm" onClick={() => setEditing(perm)}>
                     {t('edit')}
                   </Button>
-                  <Button
+                  <RowDeleteButton
                     aria-label="删除工作区权限"
                     variant="ghost"
                     size="sm"
                     onClick={() => handleDelete(perm.workspacePath)}
                     disabled={deleteMutation.isPending}
-                  >
-                    <Trash2 className="h-3 w-3 text-destructive" />
-                  </Button>
+                    tone="default"
+                    iconClassName="h-3 w-3 text-destructive"
+                  />
                 </div>
               </li>
             )

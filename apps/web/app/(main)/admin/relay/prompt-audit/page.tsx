@@ -16,10 +16,11 @@
  * action:log 仅记录 / warn 告警不阻断 / block 直接拒绝本次调用。
  */
 import { unwrapApiResult } from '@/lib/api-result'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Loader2, Plus, ScanSearch, Trash2 } from 'lucide-react'
+import { Loader2, Plus, ScanSearch } from 'lucide-react'
 
 import {
   Badge,
@@ -256,7 +257,7 @@ export default function PromptAuditPage() {
           <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
             <span>编辑</span>
           </Button>
-          <Button
+          <RowDeleteButton
             size="xs"
             variant="outline"
             disabled={busy}
@@ -269,9 +270,10 @@ export default function PromptAuditPage() {
                 if (ok) deleteMut.mutate(rule.id)
               })
             }}
-          >
-            <Trash2 className="h-3 w-3" aria-hidden />
-          </Button>
+            tone="default"
+            iconClassName="h-3 w-3"
+            iconProps={{ 'aria-hidden': true }}
+          />
         </div>
       ),
     },

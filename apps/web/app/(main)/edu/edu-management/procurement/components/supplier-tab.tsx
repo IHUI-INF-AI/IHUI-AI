@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Search, RotateCcw, Plus, Pencil, Trash2, Truck } from 'lucide-react'
+import { Search, RotateCcw, Plus, Pencil, Truck } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -95,9 +96,13 @@ export function SupplierTab() {
             </Button>
           </Tooltip>
           <Tooltip content={t('action.delete')}>
-            <Button variant="ghost" size="icon-xs" onClick={() => setDeleting(r)}>
-              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-            </Button>
+            <RowDeleteButton
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => setDeleting(r)}
+              tone="default"
+              iconClassName="h-3.5 w-3.5 text-destructive"
+            />
           </Tooltip>
         </div>
       ),

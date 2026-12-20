@@ -14,6 +14,7 @@
 'use client'
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -25,7 +26,6 @@ import {
   Loader2,
   RefreshCw,
   Table2,
-  Trash2,
   Upload,
 } from 'lucide-react'
 import { Button, TapTarget, Textarea } from '@ihui/ui-react'
@@ -572,15 +572,16 @@ export default function GenUiConsolePage() {
                   )}
                   发布
                 </Button>
-                <Button
+                <RowDeleteButton
                   variant="ghost"
                   className="text-destructive hover:text-destructive"
                   onClick={() => discard.mutate()}
                   disabled={busy || !draftRow}
+                  tone="default"
+                  iconClassName="mr-1 h-4 w-4"
                 >
-                  <Trash2 className="mr-1 h-4 w-4" />
                   丢弃草稿
-                </Button>
+                </RowDeleteButton>
               </div>
 
               <p className="text-size-caption text-muted-foreground">

@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { FileClock, Trash2, Loader2 } from 'lucide-react'
+import { FileClock, Loader2 } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -81,10 +82,15 @@ export default function JobLogsPage() {
           <FileClock className="h-6 w-6 text-primary" />
           {t('title')}
         </AdminPageTitle>
-        <Button variant="outline" size="sm" onClick={() => setClearOpen(true)}>
-          <Trash2 className="h-4 w-4" />
+        <RowDeleteButton
+          variant="outline"
+          size="sm"
+          onClick={() => setClearOpen(true)}
+          tone="default"
+          iconClassName="h-4 w-4"
+        >
           {t('clearLogs')}
-        </Button>
+        </RowDeleteButton>
       </div>
 
       <JobLogsFilter

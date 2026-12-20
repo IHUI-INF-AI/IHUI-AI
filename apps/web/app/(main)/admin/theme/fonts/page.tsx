@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
-import { Upload, Trash2, Loader2, Type } from 'lucide-react'
+import { Upload, Loader2, Type } from 'lucide-react'
 
 import { Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -151,9 +152,14 @@ export default function FontsPage() {
               </div>
               {f.isSystem && <span className="text-label text-muted-foreground">系统</span>}
               <Switch checked={f.isActive} onCheckedChange={() => toggleActive(f)} />
-              <Button aria-label="删除" variant="ghost" size="icon" onClick={() => remove(f.id)}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <RowDeleteButton
+                aria-label="删除"
+                variant="ghost"
+                size="icon"
+                onClick={() => remove(f.id)}
+                tone="default"
+                iconClassName="h-4 w-4"
+              />
             </CardContent>
           </Card>
         ))}

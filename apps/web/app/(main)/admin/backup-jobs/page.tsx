@@ -14,10 +14,11 @@
  * 注意:立即备份为**同步执行** pg_dump + gzip,大库可能耗时数十秒到数分钟(请求超时放宽到 10 分钟)。
  */
 import { unwrapApiResult } from '@/lib/api-result'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { HardDriveDownload, Loader2, Play, RefreshCw, Settings2, Trash2 } from 'lucide-react'
+import { HardDriveDownload, Loader2, Play, RefreshCw, Settings2 } from 'lucide-react'
 
 import {
   Badge,
@@ -267,7 +268,7 @@ export default function BackupJobsPage() {
       key: 'action',
       title: '操作',
       render: (job) => (
-        <Button
+        <RowDeleteButton
           aria-label="删除备份"
           size="xs"
           variant="outline"
@@ -281,9 +282,10 @@ export default function BackupJobsPage() {
               if (ok) deleteMut.mutate(job.id)
             })
           }}
-        >
-          <Trash2 className="h-3 w-3" aria-hidden />
-        </Button>
+          tone="default"
+          iconClassName="h-3 w-3"
+          iconProps={{ 'aria-hidden': true }}
+        />
       ),
     },
   ]

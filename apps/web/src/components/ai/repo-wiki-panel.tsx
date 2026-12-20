@@ -5,6 +5,7 @@
 'use client'
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -236,17 +237,18 @@ export function RepoWikiPanel() {
           <Copy className="h-3 w-3" />
           {t('export')}
         </Button>
-        <Button
+        <RowDeleteButton
           variant="bare"
           type="button"
           data-testid="wiki-clear"
           onClick={() => useRepoWikiStore.getState().clear()}
           disabled={cards.length === 0}
           className="h-auto flex items-center justify-center gap-1 rounded-md border border-line-container px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+          tone="default"
+          iconClassName="h-3 w-3"
         >
-          <Trash2 className="h-3 w-3" />
           {t('clear')}
-        </Button>
+        </RowDeleteButton>
       </div>
     </div>
   )

@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Loader2, Send, Power, Pencil, Trash2 } from 'lucide-react'
+import { Loader2, Send, Power, Pencil } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -107,7 +108,7 @@ export function WebhooksList({
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button
+                    <RowDeleteButton
                       aria-label="删除 Webhook"
                       size="sm"
                       variant="outline"
@@ -117,9 +118,9 @@ export function WebhooksList({
                         })
                       }}
                       className="text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                      tone="default"
+                      iconClassName="h-3.5 w-3.5"
+                    />
                   </div>
                 </div>
               </div>

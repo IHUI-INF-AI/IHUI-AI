@@ -4,7 +4,8 @@
 
 'use client'
 import * as React from 'react'
-import { ShoppingBag, Pencil, Plus, Trash2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { ShoppingBag, Pencil, Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -125,14 +126,14 @@ export default function AdminPointsMallPage() {
           >
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button
+          <RowDeleteButton
             aria-label="删除"
             variant="ghost"
             size="icon-sm"
             onClick={() => void crud.remove(row.id)}
-          >
-            <Trash2 className="h-4 w-4 text-rose-500" />
-          </Button>
+            tone="default"
+            iconClassName="h-4 w-4 text-rose-500"
+          />
         </div>
       ),
     },
@@ -145,10 +146,18 @@ export default function AdminPointsMallPage() {
           <span className="truncate">智汇值商城</span>
         </AdminPageTitle>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-          <Button size="sm" variant={view === 'products' ? 'default' : 'outline'} onClick={() => setView('products')}>
+          <Button
+            size="sm"
+            variant={view === 'products' ? 'default' : 'outline'}
+            onClick={() => setView('products')}
+          >
             商品管理
           </Button>
-          <Button size="sm" variant={view === 'orders' ? 'default' : 'outline'} onClick={() => setView('orders')}>
+          <Button
+            size="sm"
+            variant={view === 'orders' ? 'default' : 'outline'}
+            onClick={() => setView('orders')}
+          >
             兑换订单
           </Button>
         </div>
@@ -157,46 +166,46 @@ export default function AdminPointsMallPage() {
         <MallOrdersPanel />
       ) : (
         <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-          <SearchInput
-            value={crud.search}
-            onChange={(e) => crud.setSearch(e.target.value)}
-            placeholder="搜索商品名"
-            size="lg"
-            wrapperClassName="w-full sm:w-64"
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SearchInput
+              value={crud.search}
+              onChange={(e) => crud.setSearch(e.target.value)}
+              placeholder="搜索商品名"
+              size="lg"
+              wrapperClassName="w-full sm:w-64"
+            />
+            <Button size="sm" onClick={crud.openCreate}>
+              <Plus className="h-4 w-4" />
+              <span>新增</span>
+            </Button>
+          </div>
+          <DataTable
+            columns={columns}
+            data={list}
+            rowKey={(row) => row.id}
+            loading={crud.isLoading}
+            emptyState={<div className="py-3">暂无数据</div>}
           />
-          <Button size="sm" onClick={crud.openCreate}>
-            <Plus className="h-4 w-4" />
-            <span>新增</span>
-          </Button>
-        </div>
-      <DataTable
-        columns={columns}
-        data={list}
-        rowKey={(row) => row.id}
-        loading={crud.isLoading}
-        emptyState={<div className="py-3">暂无数据</div>}
-      />
-      <LogPager
-        summary={`共 ${total} 条`}
-        page={crud.page}
-        totalPages={totalPages}
-        onPrev={() => crud.setPage(crud.page - 1)}
-        onNext={() => crud.setPage(crud.page + 1)}
-        prevLabel="上一页"
-        nextLabel="下一页"
-      />
-      <CrudFormDialog
-        open={!!crud.dialog}
-        mode={crud.dialog?.mode ?? 'create'}
-        title={crud.dialog?.mode === 'edit' ? `编辑智汇值商城商品` : `新增智汇值商城商品`}
-        fields={FORM_FIELDS}
-        initial={crud.dialog?.row ?? null}
-        pending={crud.saving}
-        err={crud.err}
-        onSubmit={crud.save}
-        onClose={crud.closeDialog}
-      />
+          <LogPager
+            summary={`共 ${total} 条`}
+            page={crud.page}
+            totalPages={totalPages}
+            onPrev={() => crud.setPage(crud.page - 1)}
+            onNext={() => crud.setPage(crud.page + 1)}
+            prevLabel="上一页"
+            nextLabel="下一页"
+          />
+          <CrudFormDialog
+            open={!!crud.dialog}
+            mode={crud.dialog?.mode ?? 'create'}
+            title={crud.dialog?.mode === 'edit' ? `编辑智汇值商城商品` : `新增智汇值商城商品`}
+            fields={FORM_FIELDS}
+            initial={crud.dialog?.row ?? null}
+            pending={crud.saving}
+            err={crud.err}
+            onSubmit={crud.save}
+            onClose={crud.closeDialog}
+          />
         </>
       )}
     </AdminPageContainer>

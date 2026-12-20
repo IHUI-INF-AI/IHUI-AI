@@ -5,9 +5,10 @@
 'use client'
 // 2026-09-09 0-6 组件拆分:底部结果 + 控制区从 agent-pane.tsx 抽出
 import { useTranslations } from 'next-intl'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { Trash2, AlertCircle, Square, HelpCircle, Pause, Play } from 'lucide-react'
+import { AlertCircle, Square, HelpCircle, Pause, Play } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'
@@ -167,7 +168,7 @@ export function AgentResultFooter({
             <span>{t('agentPane.resume')}</span>
           </Button>
         )}
-        <Button
+        <RowDeleteButton
           size="2xs"
           variant="outline"
           type="button"
@@ -175,10 +176,12 @@ export function AgentResultFooter({
           disabled={isRunning}
           className="inline-flex items-center gap-1 rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="agent-pane-clear-btn"
+          tone="default"
+          iconClassName="h-3 w-3"
+          iconProps={{ 'aria-hidden': true }}
         >
-          <Trash2 className="h-3 w-3" aria-hidden />
           <span>{t('agentPane.clear')}</span>
-        </Button>
+        </RowDeleteButton>
         {taskId && (
           <Tooltip content={taskId}>
             <span className="ml-auto truncate text-size-badge text-muted-foreground/60">

@@ -1,0 +1,56 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { RowDeleteButton } from '../row-delete-button'
+
+afterEach(() => cleanup())
+
+describe('RowDeleteButton', () => {
+  it('默认保留幽灵危险样式、文案与点击事件', () => {
+    let clicked = 0
+    const { container } = render(
+      <RowDeleteButton onClick={() => (clicked += 1)}>删除记录</RowDeleteButton>,
+    )
+    const button = container.querySelector('button')!
+    const icon = container.querySelector('svg')!
+    expect(button.className).toContain('text-destructive')
+    expect(button.textContent).toBe('删除记录')
+    expect(icon.classList.contains('h-4')).toBe(true)
+    expect(icon.classList.contains('w-4')).toBe(true)
+    fireEvent.click(button)
+    expect(clicked).toBe(1)
+  })
+
+  it('tone=default 时不追加危险色，并透传 variant、图标类名与图标属性', () => {
+    const { container } = render(
+      <RowDeleteButton
+        variant="outline"
+        tone="default"
+        className="custom-delete"
+        iconClassName="h-3.5 w-3.5"
+        iconProps={{ 'aria-hidden': true, 'data-testid': 'row-delete-icon' }}
+      >
+        移除
+      </RowDeleteButton>,
+    )
+    const button = container.querySelector('button')!
+    const icon = container.querySelector('svg')!
+    expect(button.className).toContain('custom-delete')
+    expect(button.className).not.toContain('text-destructive')
+    expect(icon.classList.contains('h-3.5')).toBe(true)
+    expect(icon.classList.contains('w-3.5')).toBe(true)
+    expect(icon.getAttribute('data-testid')).toBe('row-delete-icon')
+  })
+
+  it('iconClassName 为 null 时不追加默认尺寸类', () => {
+    const { container } = render(<RowDeleteButton aria-label="删除" iconClassName={null} />)
+    const icon = container.querySelector('svg')!
+    expect(icon.classList.contains('h-4')).toBe(false)
+    expect(container.querySelector('button')?.getAttribute('aria-label')).toBe('删除')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

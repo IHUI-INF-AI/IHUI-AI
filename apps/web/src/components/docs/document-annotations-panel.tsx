@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import {
   Check,
   Loader2,
@@ -13,7 +14,6 @@ import {
   RotateCcw,
   Send,
   Sparkles,
-  Trash2,
   X,
 } from 'lucide-react'
 import { Button, Textarea } from '@ihui/ui-react'
@@ -234,11 +234,11 @@ export function DocumentAnnotationsPanel({
             </span>
           </div>
           {documentTitle ? (
-            <Tooltip content={documentTitle}><p
-              className="mt-0.5 truncate text-size-caption text-muted-foreground"
-            >
-              {documentTitle}
-            </p></Tooltip>
+            <Tooltip content={documentTitle}>
+              <p className="mt-0.5 truncate text-size-caption text-muted-foreground">
+                {documentTitle}
+              </p>
+            </Tooltip>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -293,14 +293,11 @@ export function DocumentAnnotationsPanel({
             </span>
           </Tooltip>
           {onClose ? (
-            <Tooltip content={"关闭批注面板"}><Button
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              aria-label="关闭批注面板"
-            >
-              <X className="h-4 w-4" />
-            </Button></Tooltip>
+            <Tooltip content={'关闭批注面板'}>
+              <Button variant="ghost" size="sm" onClick={onClose} aria-label="关闭批注面板">
+                <X className="h-4 w-4" />
+              </Button>
+            </Tooltip>
           ) : null}
         </div>
       </div>
@@ -520,15 +517,17 @@ export function DocumentAnnotationsPanel({
                       </>
                     )}
                   </Button>
-                  <Tooltip content={"删除批注"}><Button
-                    variant="ghost"
-                    size="sm"
-                    className="ml-auto h-6 gap-1 px-1.5 text-size-badge text-muted-foreground hover:text-rose-600"
-                    onClick={() => void removeRoot(root)}
-                    aria-label="删除批注"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button></Tooltip>
+                  <Tooltip content={'删除批注'}>
+                    <RowDeleteButton
+                      variant="ghost"
+                      size="sm"
+                      className="ml-auto h-6 gap-1 px-1.5 text-size-badge text-muted-foreground hover:text-rose-600"
+                      onClick={() => void removeRoot(root)}
+                      aria-label="删除批注"
+                      tone="default"
+                      iconClassName="h-3 w-3"
+                    />
+                  </Tooltip>
                 </div>
               </article>
             )

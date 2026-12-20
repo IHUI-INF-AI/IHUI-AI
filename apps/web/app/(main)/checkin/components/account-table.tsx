@@ -8,8 +8,9 @@
 // 页面只保留数据与动作,不再重复写表格结构。
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { FolderPen, KeyRound, Laptop, Loader2, Trash2 } from 'lucide-react'
+import { FolderPen, KeyRound, Laptop, Loader2 } from 'lucide-react'
 import {
   Button,
   Input,
@@ -451,14 +452,14 @@ export function AccountTable({
                     >
                       <Laptop className="h-4 w-4" />
                     </Button>
-                    <Button
+                    <RowDeleteButton
                       variant="ghost"
                       size="sm"
                       aria-label={t('delete')}
                       onClick={() => onDelete(account)}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                      tone="default"
+                      iconClassName="h-4 w-4 text-destructive"
+                    />
                   </div>
                 </TableCell>
               </TableRow>

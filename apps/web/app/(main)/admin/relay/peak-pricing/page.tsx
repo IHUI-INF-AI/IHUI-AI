@@ -15,10 +15,11 @@
  * 时段一律按 UTC+8 判定(后端口径);前端仅做 HH:MM ↔ 分钟互转,不重复判定时区。
  */
 import { unwrapApiResult } from '@/lib/api-result'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Clock, Loader2, Plus, Search, Trash2 } from 'lucide-react'
+import { Clock, Loader2, Plus, Search } from 'lucide-react'
 
 import {
   Button,
@@ -312,7 +313,7 @@ export default function PeakPricingPage() {
           <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
             <span>编辑</span>
           </Button>
-          <Button
+          <RowDeleteButton
             size="xs"
             variant="outline"
             disabled={busy}
@@ -325,9 +326,10 @@ export default function PeakPricingPage() {
                 if (ok) deleteMut.mutate(rule.id)
               })
             }}
-          >
-            <Trash2 className="h-3 w-3" aria-hidden />
-          </Button>
+            tone="default"
+            iconClassName="h-3 w-3"
+            iconProps={{ 'aria-hidden': true }}
+          />
         </div>
       ),
     },

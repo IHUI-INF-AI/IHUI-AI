@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { GripVertical, Trash2, Loader2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { GripVertical, Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import {
   ToolHeader,
@@ -82,9 +83,14 @@ export default function PdfMergePage() {
                 {(it.file.size / 1024).toFixed(1)} KB
               </span>
               <span className="text-label text-muted-foreground">{index + 1}</span>
-              <Button variant="ghost" size="icon" onClick={() => remove(it.id)} aria-label="删除">
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <RowDeleteButton
+                variant="ghost"
+                size="icon"
+                onClick={() => remove(it.id)}
+                aria-label="删除"
+                tone="default"
+                iconClassName="h-4 w-4"
+              />
             </li>
           ))}
         </ul>

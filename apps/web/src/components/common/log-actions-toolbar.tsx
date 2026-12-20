@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Download, Eraser, Trash2 } from 'lucide-react'
+import { Download, Eraser } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -33,15 +34,16 @@ export function LogActionsToolbar({
   return (
     <div className="flex items-center gap-2">
       <HasPermi code={removePermission}>
-        <Button
+        <RowDeleteButton
           size="sm"
           variant="outline"
           disabled={selectedCount === 0 || deletePending}
           onClick={onDelete}
+          tone="default"
+          iconClassName="h-4 w-4"
         >
-          <Trash2 className="h-4 w-4" />
           {t('common.delete')}
-        </Button>
+        </RowDeleteButton>
         <Button size="sm" variant="outline" disabled={cleanPending} onClick={onClean}>
           <Eraser className="h-4 w-4" />
           {t('common.clean')}

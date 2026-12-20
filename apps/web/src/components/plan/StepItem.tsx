@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { ChevronUp, ChevronDown, Trash2, GripVertical } from 'lucide-react'
+import { ChevronUp, ChevronDown, GripVertical } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import type { PlanStep, PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
@@ -97,15 +98,15 @@ export function StepItem({
             >
               <ChevronDown className="h-3.5 w-3.5" />
             </Button>
-            <Button
+            <RowDeleteButton
               size="icon"
               variant="ghost"
               className="text-muted-foreground hover:text-destructive"
               onClick={onRemove}
               aria-label="删除步骤"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+              tone="default"
+              iconClassName="h-3.5 w-3.5"
+            />
           </div>
         </div>
         {step.description && (

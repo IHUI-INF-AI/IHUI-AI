@@ -9,10 +9,11 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Database, Download, History, RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowLeft, Database, Download, History, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { CenteredText } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -154,16 +155,16 @@ export default function TenantBackupsPage() {
           </Tooltip>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <Button
+              <RowDeleteButton
                 size="sm"
                 variant="ghost"
                 className="text-rose-500 hover:text-rose-600"
                 onClick={() => setConfirmAction({ type: 'delete', backup: b })}
                 disabled={pending !== null}
                 aria-label={t('delete')}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+                tone="default"
+                iconClassName="h-4 w-4"
+              />
             </span>
           </Tooltip>
           <Tooltip content={t('download')}>

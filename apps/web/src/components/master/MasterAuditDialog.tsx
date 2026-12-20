@@ -5,9 +5,9 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { ScrollText, Trash2, X } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { ScrollText, X } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
 import { formatMonthDayTime } from '@/lib/format'
 import {
   clearMasterAuditLog,
@@ -86,16 +86,18 @@ export function MasterAuditDialog({ open, onClose }: { open: boolean; onClose: (
               ))}
             </ul>
             <div className="mt-2 flex justify-end">
-              <Button
+              <RowDeleteButton
                 variant="tertiary"
                 size="2xs"
                 type="button"
                 onClick={() => clearMasterAuditLog()}
                 className="gap-1 text-master-ink-muted"
+                tone="default"
+                iconClassName="h-3 w-3"
+                iconProps={{ 'aria-hidden': true }}
               >
-                <Trash2 className="h-3 w-3" aria-hidden />
                 清空记录
-              </Button>
+              </RowDeleteButton>
             </div>
           </>
         )}

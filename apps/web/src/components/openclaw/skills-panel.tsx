@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
@@ -110,15 +111,16 @@ export function SkillsPanel() {
                       </p>
                     )}
                   </div>
-                  <Button
+                  <RowDeleteButton
                     variant="outline"
                     size="sm"
                     onClick={() => uninstallMutation.mutate(s.id)}
                     disabled={uninstallMutation.isPending}
+                    tone="default"
+                    iconClassName="h-3.5 w-3.5"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
                     {t('uninstall')}
-                  </Button>
+                  </RowDeleteButton>
                 </li>
               ))}
             </ul>

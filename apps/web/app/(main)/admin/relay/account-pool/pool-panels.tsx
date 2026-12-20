@@ -5,6 +5,7 @@
 'use client'
 
 import { unwrapApiResult } from '@/lib/api-result'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
@@ -29,7 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
   Plus,
-  Trash2,
 } from '@ihui/ui-react'
 
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -270,7 +270,7 @@ export function ProxyPoolPanel() {
             </Button>
             <Tooltip content="删除代理">
               <span className="inline-flex">
-                <Button
+                <RowDeleteButton
                   size="sm"
                   variant="ghost"
                   disabled={deleteMut.isPending}
@@ -282,9 +282,9 @@ export function ProxyPoolPanel() {
                       if (ok) deleteMut.mutate(p.id)
                     })
                   }}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-4 w-4"
+                />
               </span>
             </Tooltip>
           </div>
@@ -561,7 +561,7 @@ export function ModelCatalogPanel() {
         <div className="flex items-center justify-end gap-1">
           <Tooltip content="删除别名">
             <span className="inline-flex">
-              <Button
+              <RowDeleteButton
                 size="sm"
                 variant="ghost"
                 disabled={deleteMut.isPending}
@@ -573,9 +573,9 @@ export function ModelCatalogPanel() {
                     if (ok) deleteMut.mutate(m.id)
                   })
                 }}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+                tone="default"
+                iconClassName="h-4 w-4"
+              />
             </span>
           </Tooltip>
         </div>

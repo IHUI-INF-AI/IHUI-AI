@@ -15,11 +15,12 @@
  * 也支持添加新分组。
  */
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronRight, FolderPlus, Layers, Loader2, Trash2 } from 'lucide-react'
+import { ChevronRight, FolderPlus, Layers, Loader2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -233,15 +234,15 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
                 </span>
               </button>
               <Tooltip content={t('deleteGroup')}>
-                <Button
+                <RowDeleteButton
                   type="button"
                   variant="ghost"
                   size="sm"
                   className="h-6 w-6 shrink-0 p-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                   onClick={(e) => handleDeleteGroup(g, e)}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-3 w-3"
+                />
               </Tooltip>
             </div>
           )

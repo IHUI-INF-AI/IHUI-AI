@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Plus, Trash2, Loader2 } from 'lucide-react'
+import { Plus, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { toast } from '@/components/common'
@@ -316,7 +317,7 @@ export function ProcurementEditDialog({
                       onChange={(e) => updateItem(idx, 'category', e.target.value)}
                     />
                     <Tooltip content={t('edit.deleteRow')}>
-                      <Button
+                      <RowDeleteButton
                         variant="ghost"
                         size="icon-xs"
                         onClick={() =>
@@ -328,9 +329,9 @@ export function ProcurementEditDialog({
                                 : [{ ...emptyItem }],
                           })
                         }
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                      </Button>
+                        tone="default"
+                        iconClassName="h-3.5 w-3.5 text-destructive"
+                      />
                     </Tooltip>
                   </div>
                 ))}

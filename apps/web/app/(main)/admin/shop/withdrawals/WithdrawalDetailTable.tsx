@@ -5,6 +5,7 @@
 'use client'
 
 import {} from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -22,7 +23,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Trash2,
   X,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -213,14 +213,14 @@ export function WithdrawalDetailTable(props: Props) {
             </Button>
           </HasPermi>
           <HasPermi code="ai:withdrawaldetail:remove">
-            <Button
+            <RowDeleteButton
               size="sm"
               variant="ghost"
               className="text-destructive"
               onClick={() => handleDeleteDetail(w)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+              tone="default"
+              iconClassName="h-4 w-4"
+            />
           </HasPermi>
         </div>
       ),

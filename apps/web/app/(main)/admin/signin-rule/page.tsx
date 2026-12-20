@@ -4,8 +4,9 @@
 
 'use client'
 import { useTranslations } from 'next-intl'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { toast } from 'sonner'
-import { CalendarCheck, Pencil, Plus, Trash2 } from 'lucide-react'
+import { CalendarCheck, Pencil, Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { SigninRule } from './types'
@@ -97,14 +98,14 @@ export default function AdminSigninRulePage() {
           <Button aria-label="编辑" variant="ghost" size="icon-sm" onClick={() => crud.openEdit(r)}>
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button
+          <RowDeleteButton
             aria-label="删除"
             variant="ghost"
             size="icon-sm"
             onClick={() => void crud.remove(r.id)}
-          >
-            <Trash2 className="h-4 w-4 text-rose-500" />
-          </Button>
+            tone="default"
+            iconClassName="h-4 w-4 text-rose-500"
+          />
         </div>
       ),
     },

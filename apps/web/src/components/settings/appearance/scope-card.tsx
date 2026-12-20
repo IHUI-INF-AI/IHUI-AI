@@ -15,7 +15,8 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { Cloud, Layers, RefreshCw, Trash2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Cloud, Layers, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@ihui/ui-react'
@@ -143,7 +144,7 @@ export function ScopeCard() {
           {t('messageStylesHint')}
         </p>
         <div className="flex justify-end">
-          <Button
+          <RowDeleteButton
             type="button"
             variant="ghost"
             size="sm"
@@ -153,10 +154,12 @@ export function ScopeCard() {
               toast.success(t('messageStylesCleared'))
             }}
             data-testid="appearance-message-styles-clear"
+            tone="default"
+            iconClassName="mr-1.5 h-3.5 w-3.5"
+            iconProps={{ 'aria-hidden': 'true' }}
           >
-            <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             {t('messageStylesClear')}
-          </Button>
+          </RowDeleteButton>
         </div>
       </div>
 
@@ -191,7 +194,7 @@ export function ScopeCard() {
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               {t('syncNow')}
             </Button>
-            <Button
+            <RowDeleteButton
               type="button"
               variant="ghost"
               size="sm"
@@ -210,10 +213,12 @@ export function ScopeCard() {
                 })
               }}
               data-testid="appearance-cloud-clear"
+              tone="default"
+              iconClassName="mr-1.5 h-3.5 w-3.5"
+              iconProps={{ 'aria-hidden': 'true' }}
             >
-              <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               {t('cloudClear')}
-            </Button>
+            </RowDeleteButton>
           </span>
         </div>
       </div>

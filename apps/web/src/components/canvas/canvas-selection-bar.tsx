@@ -5,6 +5,7 @@
 'use client'
 
 import type { ComponentType } from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
@@ -19,7 +20,6 @@ import {
   Grid2X2,
   Lock,
   Rows3,
-  Trash2,
   Unlock,
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -149,16 +149,16 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       >
         {allLocked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
       </Button>
-      <Button
+      <RowDeleteButton
         type="button"
         size="icon-sm"
         variant="icon-muted"
         aria-label="删除选中节点"
         className="text-destructive"
         onClick={() => store.removeSelected()}
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </Button>
+        tone="default"
+        iconClassName="h-3.5 w-3.5"
+      />
     </div>
   )
 }
