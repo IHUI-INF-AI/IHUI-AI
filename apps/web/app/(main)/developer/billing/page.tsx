@@ -5,6 +5,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Receipt, Loader2, Download, CreditCard, Plus } from 'lucide-react'
@@ -61,11 +62,6 @@ const PAY_TYPE_KEY: Record<string, string> = {
 export default function BillingPage() {
   const t = useTranslations('developerBillingPage')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
   const currencyFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
@@ -185,7 +181,7 @@ export default function BillingPage() {
                             </span>
                           </div>
                           <p className="text-label text-muted-foreground">
-                            {b.period} · {dateFmt.format(new Date(b.createdAt))}
+                            {b.period} · {formatShortDateWithYear(b.createdAt, locale)}
                           </p>
                         </div>
                         <span className="shrink-0 text-body font-medium">

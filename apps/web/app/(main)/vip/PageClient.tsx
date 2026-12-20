@@ -6,6 +6,7 @@
 
 import Link from 'next/link'
 import * as React from 'react'
+import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Crown, Check, Loader2, Sparkles, Clock } from 'lucide-react'
@@ -134,11 +135,6 @@ export default function VipPage() {
   const maxTrialDays = billingPlans
     .filter((p) => p.isRecurring === true)
     .reduce((m, p) => Math.max(m, p.trialDays ?? 0), 0)
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
   // 2026-12-11：价格卡不再等接口。SSR 与首次水合直接用 catalog（货架单源）渲染，
   // 接口一到就用 DB 档位覆盖（DB 档位带真实 id，可下单）。这样即使接口慢、水合晚、
   // 甚至接口挂了，用户第一眼也能看到价格，而不是一个永久「加载中」的空店面。
@@ -351,7 +347,7 @@ export default function VipPage() {
                 </span>
               </p>
               <p className="text-label text-muted-foreground">
-                {t('expireAt')}: {dateFmt.format(new Date(myVip.endTime))}
+                {t('expireAt')}: {formatShortDateWithYear(myVip.endTime, locale)}
               </p>
             </div>
             <Button asChild variant="outline">
@@ -388,7 +384,10 @@ export default function VipPage() {
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
-        <div id="benefits" className="grid scroll-mt-24 grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1024px]:items-stretch">
+        <div
+          id="benefits"
+          className="grid scroll-mt-24 grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1024px]:items-stretch"
+        >
           {cardLevels.map((level, idx) => {
             const isPopular = idx === popularIdx
             const isPermanent = isPermanentVipDuration(level.durationDays)

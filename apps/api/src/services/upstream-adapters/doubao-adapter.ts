@@ -56,6 +56,7 @@ import type {
   UpstreamHttpRequest,
   UpstreamSocketRequest,
 } from '../relay-upstream-adapters.js'
+import { parseOpenAiStreamFrame } from './openai-stream-frames.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import { isAuthFailureBy } from './auth-failure.js'
 
@@ -959,17 +960,8 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
     rawFrame: string,
     state: StreamState,
   ): TranslatedChunk | null {
-    let s = rawFrame.trim()
-    if (s.startsWith('data:')) s = s.slice(5).trim()
-    if (!s || s === '[DONE]') return null
-    let obj: Record<string, unknown>
-    try {
-      const parsed: unknown = JSON.parse(s)
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
-      obj = parsed as Record<string, unknown>
-    } catch {
-      return null // 心跳/注释等非 JSON 帧:忽略
-    }
+    const obj = parseOpenAiStreamFrame(rawFrame)
+    if (!obj) return null
 
     // 0) 会话 id 捕获(2026-11-11 立续写缓存):任何帧顶层带纯数字长串 conversation_id
     //    (SSE_ACK 确认帧必然带;其余帧带了也是同一会话的幂等重复)⇒ 记入缓存。
