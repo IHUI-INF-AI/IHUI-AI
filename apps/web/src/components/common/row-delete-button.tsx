@@ -15,7 +15,9 @@ export interface RowDeleteButtonProps extends Omit<ButtonProps, 'variant' | 'siz
   /** 图标尺寸类名；传 null 可保留原按钮无图标类名的外观。 */
   iconClassName?: string | null
   /** 透传给垃圾桶图标的其它无障碍等属性。 */
-  iconProps?: Omit<ComponentProps<typeof Trash2>, 'className'>
+  iconProps?: Omit<ComponentProps<typeof Trash2>, 'className'> & {
+    [key: `data-${string}`]: string | number | boolean | undefined
+  }
   size?: ButtonProps['size']
   variant?: ButtonProps['variant']
   /** danger 追加红色危险态（默认）；default 完全沿用调用方原有类名。 */
