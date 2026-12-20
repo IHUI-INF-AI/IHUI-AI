@@ -8,7 +8,7 @@ import * as React from 'react'
 import { fetchApi } from '@/lib/api'
 import { CyberCrystalIcon, CyberGlobeIcon } from './cyber-icons'
 import { createDateFormatter } from '@/lib/date-format'
-import { createNumberFormatter } from '@/lib/format'
+import { createNumberFormatter, formatNumber } from '@/lib/format'
 
 type MarketKey = 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'uk' | 'de' | 'otc'
 
@@ -90,7 +90,7 @@ function fmtPct(value: number): string {
 
 function fmtIndexValue(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '—'
-  return createNumberFormatter('zh-CN', { maximumFractionDigits: 2 }).format(value)
+  return formatNumber(value)
 }
 
 function SearchGlyph({ className }: { className?: string }) {
@@ -277,7 +277,7 @@ export function GlobalStockRadar() {
             <span className="quant-stock-overview items-center gap-1 rounded bg-fuchsia-400/10 px-1.5 py-0.5 text-[10px] text-fuchsia-300">
               <CyberCrystalIcon className="h-3 w-3" />
               {overview
-                ? `${overview.totals.marketCount} 大市场 · ${overview.totals.securityCount.toLocaleString('zh-CN')} 只股票 · ${overview.totals.indexCount} 个全球指数`
+                ? `${overview.totals.marketCount} 大市场 · ${formatNumber(overview.totals.securityCount)} 只股票 · ${overview.totals.indexCount} 个全球指数`
                 : '正在连接全球市场'}
             </span>
           </div>
@@ -334,7 +334,7 @@ export function GlobalStockRadar() {
                   <span
                     className={`text-[10px] tabular-nums ${active ? 'text-cyan-300' : 'text-slate-600'}`}
                   >
-                    {countOf(item.key) > 0 ? countOf(item.key).toLocaleString('zh-CN') : '—'}
+                    {countOf(item.key) > 0 ? formatNumber(countOf(item.key)) : '—'}
                   </span>
                 </button>
               )

@@ -23,6 +23,7 @@ import {
   Input,
 } from '@ihui/ui-react'
 import { rankBadgeText } from '@ihui/shared'
+import { formatNumber } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
 import {
@@ -498,7 +499,7 @@ export function LmarenaTable({ data }: { data: Data }) {
                     : '—'}
                 </TableCell>
                 <TableCell className="tabular-nums text-muted-foreground">
-                  {r.votes.toLocaleString('zh-CN')}
+                  {formatNumber(r.votes)}
                 </TableCell>
                 <TableCell className="tabular-nums text-muted-foreground">
                   {r.variance !== undefined ? r.variance.toFixed(2) : '—'}
@@ -607,7 +608,7 @@ function BoardValue({ value, kind }: { value: unknown; kind?: string }) {
     return <span className="tabular-nums">{value.toFixed(1)}s</span>
   }
   if (kind === 'int') {
-    return <span className="tabular-nums">{value.toLocaleString('zh-CN')}</span>
+    return <span className="tabular-nums">{formatNumber(value)}</span>
   }
   if (kind === 'score') {
     return (

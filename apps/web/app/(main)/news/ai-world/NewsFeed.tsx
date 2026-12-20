@@ -24,6 +24,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
 import { useNewsFavorites } from '@ihui/shared/hooks/use-news-favorites'
+import { formatNumber } from '@/lib/format'
 import type { NewsHotTopic } from '@ihui/shared/news'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchAiWorldNews, fetchAiWorldNewsBrief, fetchAiWorldNewsFacets } from './helpers'
@@ -284,21 +285,21 @@ export function NewsFeed() {
           <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
             <Sparkles className="h-3 w-3 text-amber-500" aria-hidden />
             <strong className="font-semibold text-foreground">
-              {(facets?.selected ?? 0).toLocaleString('zh-CN')}
+              {formatNumber(facets?.selected ?? 0)}
             </strong>
             精选
           </span>
           <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
             <TrendingUp className="h-3 w-3 text-emerald-500" aria-hidden />
             <strong className="font-semibold text-foreground">
-              {(facets?.aihot24h ?? 0).toLocaleString('zh-CN')}
+              {formatNumber(facets?.aihot24h ?? 0)}
             </strong>
             24h
           </span>
           <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
             <Newspaper className="h-3 w-3" aria-hidden />
             <strong className="font-semibold text-foreground">
-              {(facets?.total ?? 0).toLocaleString('zh-CN')}
+              {formatNumber(facets?.total ?? 0)}
             </strong>
             全网
           </span>
@@ -482,7 +483,7 @@ export function NewsFeed() {
 
           <div className="flex items-center justify-between gap-3 pt-1">
             <div className="text-caption text-muted-foreground">
-              已展示 {items.length} / {total.toLocaleString('zh-CN')} 条
+              已展示 {items.length} / {formatNumber(total)} 条
             </div>
             {hasMore && (
               <Button

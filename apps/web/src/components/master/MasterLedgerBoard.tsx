@@ -26,6 +26,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
+import { formatNumber } from '@/lib/format'
 import {
   buildWakeIdlePrompt,
   costText,
@@ -95,7 +96,7 @@ export function MasterLedgerBoard({
       icon: Timer,
       tone: 'text-master-ink',
       bg: 'bg-master-soft',
-      value: showNumbers ? summary.total.toLocaleString('zh-CN') : '—',
+      value: showNumbers ? formatNumber(summary.total) : '—',
     },
     {
       key: 'success',
