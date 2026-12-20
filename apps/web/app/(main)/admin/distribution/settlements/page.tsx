@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { formatIntlDate } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
@@ -154,7 +155,7 @@ export default function AdminDistributionSettlementsPage() {
       {listQ.isError && (
         <ErrorState
           message="结算记录加载失败"
-          hint={listQ.error instanceof Error ? listQ.error.message : undefined}
+          hint={errorMessageOr(listQ.error, undefined)}
           onRetry={() => void listQ.refetch()}
           retryLabel="重试"
         />

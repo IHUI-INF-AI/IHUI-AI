@@ -9,6 +9,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -83,7 +84,7 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
       {archiveQuery.isError ? (
         <ErrorState
           message="归档加载失败"
-          hint={archiveQuery.error instanceof Error ? archiveQuery.error.message : '未知错误'}
+          hint={errorMessageOr(archiveQuery.error, '未知错误')}
           onRetry={() => void archiveQuery.refetch()}
           retryLabel="重试"
           dense

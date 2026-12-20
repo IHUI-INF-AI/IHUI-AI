@@ -294,8 +294,8 @@ export function ProvidersHealthTab() {
           {(syncMutation.isError || dryRunMutation.isError) && (
             <p className="text-size-caption text-red-600 dark:text-red-500">
               {syncMutation.isError
-                ? `${tm('syncFailed')}: ${syncMutation.error instanceof Error ? syncMutation.error.message : tm('unknownError')}`
-                : `${tm('previewFailed')}: ${dryRunMutation.error instanceof Error ? dryRunMutation.error.message : tm('unknownError')}`}
+                ? `${tm('syncFailed')}: ${errorMessageOr(syncMutation.error, tm('unknownError'))}`
+                : `${tm('previewFailed')}: ${errorMessageOr(dryRunMutation.error, tm('unknownError'))}`}
             </p>
           )}
           {/* F4.1 同步详情可展开(每个 provider 一行,点击展开看 new_model_ids/removed_model_ids) */}

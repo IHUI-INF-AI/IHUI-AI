@@ -11,6 +11,7 @@
  * 因为这些情况的修法完全不同——端口没开、密钥不对、账号没配桥地址。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { wechatHubApi } from './wechat-hub-api'
@@ -22,11 +23,15 @@ function dotClass(view: { reachable: boolean; online: boolean | null } | undefin
   return 'bg-emerald-500'
 }
 
-function verdict(view: {
-  reachable: boolean
-  online: boolean | null
-  error: string | null
-} | undefined): string {
+function verdict(
+  view:
+    | {
+        reachable: boolean
+        online: boolean | null
+        error: string | null
+      }
+    | undefined,
+): string {
   if (!view) return '正在探活'
   if (!view.reachable) return '桥不可达'
   if (view.online === false) return '桥在线但没有连上微信'
@@ -51,9 +56,16 @@ export default function BridgeStatusCard({ accountId }: { accountId: string }) {
           <div className="flex items-center gap-2">
             <span className={`inline-block h-2 w-2 rounded-full ${dotClass(view)}`} />
             <span className="text-body font-medium">桥体检</span>
-            <span className="font-[weight:inherit] text-label text-muted-foreground">{verdict(view)}</span>
+            <span className="font-[weight:inherit] text-label text-muted-foreground">
+              {verdict(view)}
+            </span>
           </div>
-          <Button variant="ghost" size="sm" disabled={query.isFetching} onClick={() => void query.refetch()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
             {query.isFetching ? '探测中…' : '重新探测'}
           </Button>
         </div>
@@ -75,7 +87,7 @@ export default function BridgeStatusCard({ accountId }: { accountId: string }) {
         ) : null}
         {query.isError ? (
           <p className="font-[weight:inherit] text-label text-red-600">
-            {query.error instanceof Error ? query.error.message : '探测失败'}
+            {errorMessageOr(query.error, '探测失败')}
           </p>
         ) : null}
       </CardContent>

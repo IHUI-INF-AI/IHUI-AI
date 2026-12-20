@@ -455,9 +455,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
             ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
             title="读取新朋友数据失败"
-            description={
-              overviewQuery.error instanceof Error ? overviewQuery.error.message : undefined
-            }
+            description={errorMessageOr(overviewQuery.error, undefined)}
           />
         ) : null}
         {/* useConfirm 的弹窗必须挂进组件树，否则二次确认点了没反应 */}

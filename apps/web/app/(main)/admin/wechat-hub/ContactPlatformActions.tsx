@@ -9,6 +9,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2, RefreshCw, UserMinus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -78,7 +79,7 @@ export default function ContactPlatformActions({
       {syncMutation.isError ? (
         <ErrorState
           message="同步失败"
-          hint={syncMutation.error instanceof Error ? syncMutation.error.message : '未知错误'}
+          hint={errorMessageOr(syncMutation.error, '未知错误')}
           dense
         />
       ) : null}
@@ -92,11 +93,7 @@ export default function ContactPlatformActions({
       {remoteDeleteMutation.isError ? (
         <ErrorState
           message="删除好友失败"
-          hint={
-            remoteDeleteMutation.error instanceof Error
-              ? remoteDeleteMutation.error.message
-              : '未知错误'
-          }
+          hint={errorMessageOr(remoteDeleteMutation.error, '未知错误')}
           dense
         />
       ) : null}

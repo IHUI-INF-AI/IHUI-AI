@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -159,9 +160,7 @@ export default function EvalPage() {
                 ) : datasetsQ.isError ? (
                   <div className="flex flex-col items-center gap-2 py-10 text-center">
                     <p className="text-body text-destructive">
-                      {datasetsQ.error instanceof Error
-                        ? datasetsQ.error.message
-                        : t('eval.datasets.messages.createFailed')}
+                      {errorMessageOr(datasetsQ.error, t('eval.datasets.messages.createFailed'))}
                     </p>
                     <Button variant="outline" size="sm" onClick={() => datasetsQ.refetch()}>
                       {t('retry')}
@@ -262,9 +261,7 @@ export default function EvalPage() {
                 ) : runsQ.isError ? (
                   <div className="flex flex-col items-center gap-2 py-10 text-center">
                     <p className="text-body text-destructive">
-                      {runsQ.error instanceof Error
-                        ? runsQ.error.message
-                        : t('eval.runs.messages.loadFailed')}
+                      {errorMessageOr(runsQ.error, t('eval.runs.messages.loadFailed'))}
                     </p>
                     <Button variant="outline" size="sm" onClick={() => runsQ.refetch()}>
                       {t('retry')}
