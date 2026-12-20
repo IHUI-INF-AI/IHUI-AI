@@ -6,32 +6,31 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
-import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  Input,
   Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { toMediaStreamUrl } from '@/lib/media-proxy'
-import { AiDiagnosisCard } from '@/components/ai/ai-assist'
+import {
+  AiGenerateButton,
+  AiImageUrlField,
+  AiPromptField,
+  VideoGenTaskResult,
+} from './generation-ui'
 
 // Agnes 视频模型(2026-10-10 /v1/models 实测仅 2.5 系列 2 个,v2.0 已下架;默认 agnes-video-2.5-flash 最新)
 const MODELS = ['agnes-video-2.5-flash', 'agnes-video-2.5'] as const
@@ -43,9 +42,6 @@ const V2_SIZES = ['1152x768', '768x1152', '960x960', '1440x960', '960x1440'] as 
 const FRAME_OPTIONS = ['41', '73', '121', '201'] as const
 // frame_rate 约束:1-60
 const RATE_OPTIONS = ['16', '24', '30'] as const
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export function VideoGenAgnes() {
   const t = useTranslations('aiGeneration')
@@ -130,26 +126,8 @@ export function VideoGenAgnes() {
         <p className="text-body text-muted-foreground">{t('agnesVideoSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="agnes-video-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="agnes-video-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="agnes-video-image">{t('imageToVideo')}</Label>
-          <Input
-            id="agnes-video-image"
-            value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
-            placeholder={t('imageUrlPlaceholder')}
-          />
-        </div>
+        <AiPromptField id="agnes-video-prompt" value={prompt} onChange={setPrompt} />
+        <AiImageUrlField id="agnes-video-image" value={imageUrl} onChange={setImageUrl} />
         <div className="space-y-2">
           <Label>{t('model')}</Label>
           <Select value={model} onValueChange={setModel}>
@@ -244,44 +222,9 @@ export function VideoGenAgnes() {
             </div>
           </div>
         )}
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {taskId && (
-          <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
-              {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
-            </div>
-            {task?.status === 'pending' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t('polling')}
-              </div>
-            ) : null}
-            {task?.status === 'failed' && task.error ? (
-              <div className="space-y-2">
-                <p className="text-body text-destructive">{task.error}</p>
-                <AiDiagnosisCard
-                  ctx={{
-                    channel: 'generic',
-                    errorCode: 'aiGen.task_failed',
-                    errorText: task.error,
-                  }}
-                />
-              </div>
-            ) : null}
-            {task?.status === 'succeeded' && videos.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noResult')}</p>
-            ) : null}
-            {videos.map((url) => (
-              <video key={url} src={toMediaStreamUrl(url)} controls className="w-full rounded-md">
-                <track kind="captions" />
-              </video>
-            ))}
-          </div>
-        )}
+        <VideoGenTaskResult taskId={taskId} task={task} videos={videos} showEmptyResult />
       </CardContent>
     </Card>
   )
