@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
 import {
@@ -7,6 +8,7 @@ import {
   emptyPending,
   mergeBrowserSync,
   parseRemoteSyncState,
+  parseSyncMeta,
   type DockBrowserSyncState,
   type DockSyncPreferences,
   type LocalBrowserSnapshot,
@@ -18,6 +20,7 @@ const prefs: DockSyncPreferences = {
   blockAds: true,
   autofillEnabled: true,
   passwordSaveEnabled: false,
+  preferredColorScheme: 'system',
 }
 
 function snapshot(overrides: Partial<LocalBrowserSnapshot> = {}): LocalBrowserSnapshot {
@@ -44,7 +47,7 @@ describe('停靠浏览器账号同步合并算法', () => {
         { id: 'b3', url: 'https://new.example/', title: '新书签', createdAt: 900 },
       ],
       history: [{ url: 'https://new.example/', title: '新历史', visitedAt: 1000 }],
-      settings: { ...prefs, searchEngine: 'google' },
+      settings: { ...prefs, searchEngine: 'google', preferredColorScheme: 'dark' },
     })
     const pending = captureLocalDiff(prev, next, emptyPending(), 2000)
     expect(Object.keys(pending.bookmarkUpserts).sort()).toEqual(['b1', 'b3'])
@@ -54,6 +57,7 @@ describe('停靠浏览器账号同步合并算法', () => {
     expect(pending.historyDeletes['https://aizhs.top/']).toBe(2000)
     expect(pending.historyDeletes['https://example.com/']).toBe(2000)
     expect(pending.preferences?.searchEngine).toBe('google')
+    expect(pending.preferences?.preferredColorScheme).toBe('dark')
     expect(pending.preferencesChangedAt).toBe(2000)
   })
 
@@ -199,4 +203,66 @@ describe('停靠浏览器账号同步合并算法', () => {
     expect(parseRemoteSyncState('{broken')).toBeNull()
     expect(parseRemoteSyncState(JSON.stringify({ version: 2 }))).toBeNull()
   })
+
+  it('旧云端快照缺少网站外观时按跟随系统兼容，非法值回退默认', () => {
+    const legacyPrefs: Record<string, unknown> = { ...prefs }
+    delete legacyPrefs.preferredColorScheme
+    const legacy = parseRemoteSyncState(
+      JSON.stringify({
+        version: 1,
+        updatedAt: 1,
+        bookmarks: [],
+        history: [],
+        preferences: legacyPrefs,
+      }),
+    )
+    expect(legacy?.preferences.preferredColorScheme).toBe('system')
+
+    const invalid = parseRemoteSyncState(
+      JSON.stringify({
+        version: 1,
+        updatedAt: 1,
+        bookmarks: [],
+        history: [],
+        preferences: { ...prefs, preferredColorScheme: 'sepia' },
+      }),
+    )
+    expect(invalid?.preferences.preferredColorScheme).toBe('system')
+  })
+
+  it('parseSyncMeta 兼容旧基线并在待上传偏好中补齐网站外观', () => {
+    const legacyPrefs: Record<string, unknown> = { ...prefs }
+    delete legacyPrefs.preferredColorScheme
+    const meta = parseSyncMeta(
+      JSON.stringify({
+        accountId: 'u1',
+        baseline: {
+          version: 1,
+          updatedAt: 1,
+          bookmarks: [],
+          history: [],
+          preferences: legacyPrefs,
+          preferencesUpdatedAt: 1,
+          bookmarkTombstones: {},
+          historyTombstones: {},
+          historyClearedAt: 0,
+        },
+        lastRemoteUpdatedAt: 1,
+        knownLocal: null,
+        pending: {
+          bookmarkUpserts: {},
+          bookmarkDeletes: {},
+          historyAdditions: {},
+          historyDeletes: {},
+          historyClearedAt: 0,
+          preferences: legacyPrefs,
+          preferencesChangedAt: 1,
+        },
+        autoSync: true,
+      }),
+    )
+    expect(meta.baseline?.preferences.preferredColorScheme).toBe('system')
+    expect(meta.pending.preferences?.preferredColorScheme).toBe('system')
+  })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

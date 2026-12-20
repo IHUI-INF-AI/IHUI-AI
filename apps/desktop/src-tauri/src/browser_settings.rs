@@ -50,14 +50,21 @@ pub struct BrowserSettings {
     pub autofill_enabled: bool,
     /// 是否启用 WebView2 原生密码保存与自动填充。
     pub password_save_enabled: bool,
+    /// 网站首选外观:system(跟随系统)/light(浅色)/dark(深色)。
+    /// 通过 WebView2 Profile 的 PreferredColorScheme 告诉网站使用哪套配色。
+    pub preferred_color_scheme: String,
 }
 
 /// 支持切换的搜索引擎 id 白名单。
 pub const SEARCH_ENGINES: [&str; 5] = ["bing", "baidu", "google", "sogou", "duckduckgo"];
+/// 支持的网站外观白名单。
+pub const COLOR_SCHEMES: [&str; 3] = ["system", "light", "dark"];
 /// 默认主页。
 pub const DEFAULT_HOME_PAGE: &str = "https://aizhs.top/";
 /// 默认搜索引擎。
 pub const DEFAULT_SEARCH_ENGINE: &str = "bing";
+/// 默认网站外观。
+pub const DEFAULT_COLOR_SCHEME: &str = "system";
 
 impl Default for BrowserSettings {
     fn default() -> Self {
@@ -71,6 +78,7 @@ impl Default for BrowserSettings {
             block_ads: true,
             autofill_enabled: true,
             password_save_enabled: true,
+            preferred_color_scheme: DEFAULT_COLOR_SCHEME.to_string(),
         }
     }
 }
@@ -97,6 +105,8 @@ pub struct BrowserSettingsPatch {
     pub autofill_enabled: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub password_save_enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preferred_color_scheme: Option<String>,
 }
 
 impl BrowserSettingsPatch {
@@ -111,6 +121,9 @@ impl BrowserSettingsPatch {
             block_ads: self.block_ads.unwrap_or(base.block_ads),
             autofill_enabled: self.autofill_enabled.unwrap_or(base.autofill_enabled),
             password_save_enabled: self.password_save_enabled.unwrap_or(base.password_save_enabled),
+            preferred_color_scheme: self
+                .preferred_color_scheme
+                .unwrap_or(base.preferred_color_scheme),
         }
     }
 }
@@ -163,6 +176,12 @@ pub fn normalize_settings(s: BrowserSettings) -> BrowserSettings {
         engine
     } else {
         DEFAULT_SEARCH_ENGINE.to_string()
+    };
+    let scheme = out.preferred_color_scheme.trim().to_ascii_lowercase();
+    out.preferred_color_scheme = if COLOR_SCHEMES.contains(&scheme.as_str()) {
+        scheme
+    } else {
+        DEFAULT_COLOR_SCHEME.to_string()
     };
     out.download_dir = out.download_dir.trim().trim_end_matches(['/', '\\']).to_string();
     out
@@ -271,6 +290,7 @@ mod tests {
         assert!(d.block_ads);
         assert!(d.autofill_enabled);
         assert!(d.password_save_enabled);
+        assert_eq!(d.preferred_color_scheme, DEFAULT_COLOR_SCHEME);
         assert_eq!(normalize_settings(d.clone()), d, "默认值必须已经是归一后的形态");
     }
 
@@ -323,6 +343,7 @@ mod tests {
             block_ads: false,
             autofill_enabled: false,
             password_save_enabled: false,
+            preferred_color_scheme: "dark".to_string(),
         };
         save_settings_to(&path, &wanted).expect("save");
         assert_eq!(load_settings_from(&path), wanted);
@@ -386,5 +407,28 @@ mod tests {
         });
         assert_eq!(ok.home_page, "https://example.com/start");
         assert_eq!(ok.search_engine, "baidu");
+    }
+
+    #[test]
+    fn color_scheme_is_normalized_and_merged_independently() {
+        let got = normalize_settings(BrowserSettings {
+            preferred_color_scheme: " DARK ".to_string(),
+            ..Default::default()
+        });
+        assert_eq!(got.preferred_color_scheme, "dark");
+
+        let invalid = normalize_settings(BrowserSettings {
+            preferred_color_scheme: "sepia".to_string(),
+            ..Default::default()
+        });
+        assert_eq!(invalid.preferred_color_scheme, DEFAULT_COLOR_SCHEME);
+
+        let merged = BrowserSettingsPatch {
+            preferred_color_scheme: Some("light".to_string()),
+            ..Default::default()
+        }
+        .merge_into(BrowserSettings::default());
+        assert_eq!(merged.preferred_color_scheme, "light");
+        assert!(merged.autofill_enabled);
     }
 }

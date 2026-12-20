@@ -6,7 +6,7 @@ import * as React from 'react'
 import { Settings, X, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
 import { Button, Input, InputShell, NativeSelect, Switch } from '@ihui/ui-react'
 import { SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
-import type { BrowserSettings } from '@/lib/tauri-bridge'
+import type { BrowserSettings, DockColorScheme } from '@/lib/tauri-bridge'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -75,6 +75,9 @@ export function DockSettingsModal({
   const [blockAds, setBlockAds] = React.useState(settings.blockAds)
   const [autofillEnabled, setAutofillEnabled] = React.useState(settings.autofillEnabled)
   const [passwordSaveEnabled, setPasswordSaveEnabled] = React.useState(settings.passwordSaveEnabled)
+  const [preferredColorScheme, setPreferredColorScheme] = React.useState<DockColorScheme>(
+    settings.preferredColorScheme,
+  )
   const [saving, setSaving] = React.useState(false)
   const panelRef = React.useRef<HTMLDivElement>(null)
   useDockDialogFocus(panelRef)
@@ -89,6 +92,7 @@ export function DockSettingsModal({
     setBlockAds(settings.blockAds)
     setAutofillEnabled(settings.autofillEnabled)
     setPasswordSaveEnabled(settings.passwordSaveEnabled)
+    setPreferredColorScheme(settings.preferredColorScheme)
   }, [settings])
 
   const clampInt = (raw: string, min: number, max: number, fallback: number) => {
@@ -111,6 +115,7 @@ export function DockSettingsModal({
         blockAds,
         autofillEnabled,
         passwordSaveEnabled,
+        preferredColorScheme,
       })
       if (ok) onClose()
     } finally {
@@ -212,6 +217,28 @@ export function DockSettingsModal({
                   </option>
                 ))}
               </NativeSelect>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="dock-set-color-scheme"
+              className="text-xs font-medium text-foreground"
+            >
+              {t('settingsColorScheme')}
+            </label>
+            <NativeSelect
+              id="dock-set-color-scheme"
+              className="mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-xs focus-visible:border-line-focus focus-visible:outline-none"
+              value={preferredColorScheme}
+              onChange={(e) => setPreferredColorScheme(e.target.value as DockColorScheme)}
+            >
+              <option value="system">{t('settingsColorSchemeSystem')}</option>
+              <option value="light">{t('settingsColorSchemeLight')}</option>
+              <option value="dark">{t('settingsColorSchemeDark')}</option>
+            </NativeSelect>
+            <div className="mt-1 text-[10px] text-muted-foreground">
+              {t('settingsColorSchemeHint')}
             </div>
           </div>
 

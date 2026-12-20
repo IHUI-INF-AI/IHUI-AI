@@ -2740,31 +2740,47 @@ fn install_dock_downloads(
     let _ = unsafe { core4.add_DownloadStarting(&handler, &mut token) };
 }
 
-/// 把「自动填充表单 / 保存并自动填写密码」同步到 WebView2 共享 Profile。
-/// Profile6 的这两个开关作用于整个用户配置目录，设置一次即对所有停靠标签生效；
+/// 把「自动填充表单 / 保存并自动填写密码 / 网站首选外观」同步到 WebView2 共享 Profile。
+/// Profile 的这几个开关作用于整个用户配置目录，设置一次即对所有停靠标签生效；
 /// 旧版 WebView2 运行时若没有该接口，只记录警告，不影响网页正常打开。
 #[cfg(target_os = "windows")]
-fn apply_dock_autofill(
+fn apply_dock_profile_settings(
     core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
 ) -> bool {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2Profile6, ICoreWebView2_13,
+        COREWEBVIEW2_PREFERRED_COLOR_SCHEME_AUTO, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK,
+        COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT, ICoreWebView2Profile6, ICoreWebView2_13,
     };
     use windows::core::Interface;
 
     let settings = crate::browser_settings::current();
     let profile = core
         .cast::<ICoreWebView2_13>()
-        .and_then(|core13| unsafe { core13.Profile() })
-        .and_then(|profile| profile.cast::<ICoreWebView2Profile6>());
-    let profile6 = match profile {
+        .and_then(|core13| unsafe { core13.Profile() });
+    let profile = match profile {
+        Ok(p) => p,
+        Err(e) => {
+            log::warn!("[embedded-browser-dock] 当前 WebView2 取不到用户配置目录接口: {e}");
+            return false;
+        }
+    };
+    let mut ok = true;
+    let scheme = match settings.preferred_color_scheme.as_str() {
+        "light" => COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
+        "dark" => COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK,
+        _ => COREWEBVIEW2_PREFERRED_COLOR_SCHEME_AUTO,
+    };
+    if let Err(e) = unsafe { profile.SetPreferredColorScheme(scheme) } {
+        log::warn!("[embedded-browser-dock] 设置网站外观失败: {e}");
+        ok = false;
+    }
+    let profile6 = match profile.cast::<ICoreWebView2Profile6>() {
         Ok(p) => p,
         Err(e) => {
             log::warn!("[embedded-browser-dock] 当前 WebView2 不支持自动填充/密码保存接口: {e}");
             return false;
         }
     };
-    let mut ok = true;
     if let Err(e) = unsafe { profile6.SetIsGeneralAutofillEnabled(settings.autofill_enabled) } {
         log::warn!("[embedded-browser-dock] 设置常规自动填充失败: {e}");
         ok = false;
@@ -2777,7 +2793,8 @@ fn apply_dock_autofill(
     }
     if ok {
         log::info!(
-            "[embedded-browser-dock] 自动填充={} 密码保存={} 已应用到 WebView2 Profile",
+            "[embedded-browser-dock] 网站外观={} 自动填充={} 密码保存={} 已应用到 WebView2 Profile",
+            settings.preferred_color_scheme,
             settings.autofill_enabled,
             settings.password_save_enabled
         );
@@ -2785,8 +2802,8 @@ fn apply_dock_autofill(
     ok
 }
 
-/// 设置保存后立即把自动填充/密码保存开关应用到已有停靠标签（无需重启）。
-pub fn apply_autofill_settings(app: &AppHandle) {
+/// 设置保存后立即把网站外观/自动填充/密码保存应用到已有停靠标签（无需重启）。
+pub fn apply_browser_profile_settings(app: &AppHandle) {
     #[cfg(target_os = "windows")]
     {
         for id in tab_ids(app) {
@@ -2795,7 +2812,7 @@ pub fn apply_autofill_settings(app: &AppHandle) {
             };
             let _ = wv.with_webview(|pw| {
                 if let Ok(core) = unsafe { pw.controller().CoreWebView2() } {
-                    let _ = apply_dock_autofill(&core);
+                    let _ = apply_dock_profile_settings(&core);
                 }
             });
         }
@@ -3370,21 +3387,24 @@ const READER_SCRIPT: &str = r##"(function(){
     var sheet = document.createElement('style');
     sheet.textContent =
       '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;}' +
-      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto 18px;font:14px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:' + palette.muted + ';}' +
-      '#__ihui_reader_root .rd-close{border:1px solid ' + palette.border + ';background:' + palette.card + ';color:' + palette.fg + ';border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}' +
-      '#__ihui_reader_root h1{font-size:28px;line-height:1.35;margin:0 0 24px;color:' + palette.title + ';}' +
-      '#__ihui_reader_root h2{font-size:22px;line-height:1.45;margin:28px 0 10px;color:' + palette.title + ';}' +
-      '#__ihui_reader_root h3{font-size:19px;line-height:1.45;margin:22px 0 8px;color:' + palette.title + ';}' +
+      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto 18px;font:14px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:' + palette.muted + ';}' +
+      '#__ihui_reader_root .rd-actions{display:flex;align-items:center;gap:8px;}' +
+      '#__ihui_reader_root .rd-close,#__ihui_reader_root .rd-font{border:1px solid ' + palette.border + ';background:' + palette.card + ';color:' + palette.fg + ';border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}' +
+      '#__ihui_reader_root .rd-font{padding:5px 10px;font-weight:600;}' +
+      '#__ihui_reader_root .rd-close:disabled,#__ihui_reader_root .rd-font:disabled{opacity:.4;cursor:default;}' +
+      '#__ihui_reader_root h1{font-size:1.56em;line-height:1.35;margin:0 0 24px;color:' + palette.title + ';}' +
+      '#__ihui_reader_root h2{font-size:1.22em;line-height:1.45;margin:28px 0 10px;color:' + palette.title + ';}' +
+      '#__ihui_reader_root h3{font-size:1.06em;line-height:1.45;margin:22px 0 8px;color:' + palette.title + ';}' +
       '#__ihui_reader_root p{margin:0 0 16px;}' +
       '#__ihui_reader_root a{color:#4f8ff7;text-decoration:underline;}' +
       '#__ihui_reader_root img{display:block;max-width:100%;height:auto;margin:14px auto;border-radius:8px;}' +
       '#__ihui_reader_root figure{margin:16px 0;}' +
-      '#__ihui_reader_root figcaption{color:' + palette.muted + ';font-size:14px;text-align:center;}' +
-      '#__ihui_reader_root pre{white-space:pre-wrap;background:' + palette.code + ';padding:12px 14px;border-radius:8px;font-size:14px;overflow:auto;}' +
+      '#__ihui_reader_root figcaption{color:' + palette.muted + ';font-size:.78em;text-align:center;}' +
+      '#__ihui_reader_root pre{white-space:pre-wrap;background:' + palette.code + ';padding:12px 14px;border-radius:8px;font-size:.78em;overflow:auto;}' +
       '#__ihui_reader_root code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}' +
       '#__ihui_reader_root blockquote{border-left:3px solid ' + palette.border + ';margin:0 0 16px;padding-left:14px;color:' + palette.quote + ';}' +
       '#__ihui_reader_root ul,#__ihui_reader_root ol{padding-left:1.6em;margin:0 0 16px;}' +
-      '#__ihui_reader_root table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:15px;}' +
+      '#__ihui_reader_root table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:.83em;}' +
       '#__ihui_reader_root th,#__ihui_reader_root td{border:1px solid ' + palette.border + ';padding:6px 10px;text-align:left;}' +
       '#__ihui_reader_root hr{border:none;border-top:1px solid ' + palette.border + ';margin:24px 0;}' +
       '#__ihui_reader_root .rd-empty{color:' + palette.muted + ';}';
@@ -3393,15 +3413,50 @@ const READER_SCRIPT: &str = r##"(function(){
     bar.className = 'rd-bar';
     var tip = document.createElement('span');
     tip.textContent = LBL.title || '阅读模式';
+    var actions = document.createElement('div');
+    actions.className = 'rd-actions';
+    var fontMinus = document.createElement('button');
+    fontMinus.className = 'rd-font';
+    fontMinus.type = 'button';
+    fontMinus.textContent = 'A−';
+    fontMinus.title = LBL.fontSmaller || '缩小字号';
+    fontMinus.setAttribute('aria-label', fontMinus.title);
+    var fontPlus = document.createElement('button');
+    fontPlus.className = 'rd-font';
+    fontPlus.type = 'button';
+    fontPlus.textContent = 'A+';
+    fontPlus.title = LBL.fontLarger || '放大字号';
+    fontPlus.setAttribute('aria-label', fontPlus.title);
     var close = document.createElement('button');
     close.className = 'rd-close';
     close.type = 'button';
     close.textContent = LBL.exit || '退出阅读模式';
     close.onclick = exitReader;
+    actions.appendChild(fontMinus);
+    actions.appendChild(fontPlus);
+    actions.appendChild(close);
     bar.appendChild(tip);
-    bar.appendChild(close);
+    bar.appendChild(actions);
     var wrap = document.createElement('div');
     wrap.className = 'rd-wrap';
+    var MIN_FONT = 14, MAX_FONT = 24, FONT_STEP = 2, FONT_KEY = '__ihui_reader_font_size';
+    var fontSize = 18;
+    try {
+      var savedFont = parseInt(window.localStorage.getItem(FONT_KEY) || '', 10);
+      if (savedFont >= MIN_FONT && savedFont <= MAX_FONT) fontSize = savedFont;
+    } catch (e) {}
+    function applyFontSize(next, persist) {
+      fontSize = Math.max(MIN_FONT, Math.min(MAX_FONT, next));
+      wrap.style.fontSize = fontSize + 'px';
+      fontMinus.disabled = fontSize <= MIN_FONT;
+      fontPlus.disabled = fontSize >= MAX_FONT;
+      if (persist) {
+        try { window.localStorage.setItem(FONT_KEY, String(fontSize)); } catch (e) {}
+      }
+    }
+    fontMinus.onclick = function () { applyFontSize(fontSize - FONT_STEP, true); };
+    fontPlus.onclick = function () { applyFontSize(fontSize + FONT_STEP, true); };
+    applyFontSize(fontSize, false);
     if (!hasText || !contentBody.querySelector('h1')) {
       var h1 = document.createElement('h1');
       h1.textContent = document.title || '';
@@ -3448,7 +3503,9 @@ fn reader_config(labels: Option<Value>, dark: Option<bool>) -> Value {
         "labels": {
             "title": label_of("title", "阅读模式"),
             "exit": label_of("exit", "退出阅读模式"),
-            "empty": label_of("empty", "这个页面没有可提取的正文。")
+            "empty": label_of("empty", "这个页面没有可提取的正文。"),
+            "fontSmaller": label_of("fontSmaller", "缩小字号"),
+            "fontLarger": label_of("fontLarger", "放大字号")
         },
         "dark": dark.unwrap_or(false)
     })
@@ -4965,7 +5022,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
         let Ok(core) = (unsafe { controller.CoreWebView2() }) else {
             return;
         };
-        apply_dock_autofill(&core);
+        apply_dock_profile_settings(&core);
         install_dock_adblock(&core, &environment, tab_id);
         install_dock_downloads(&app, &core, tab_id);
         install_dock_permissions(&app, &core);
@@ -6759,8 +6816,11 @@ mod tests {
         assert!(js.contains("#15171a"));
         assert!(js.contains("figcaption"));
         assert!(js.contains("exitReader"));
+        assert!(js.contains("fontSmaller"));
+        assert!(js.contains("applyFontSize"));
         let fallback = reader_config(None, None);
         assert_eq!(fallback["labels"]["title"], "阅读模式");
+        assert_eq!(fallback["labels"]["fontLarger"], "放大字号");
         assert_eq!(fallback["dark"], false);
     }
 

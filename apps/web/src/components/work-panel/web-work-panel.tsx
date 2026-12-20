@@ -1624,6 +1624,8 @@ export function WebWorkPanel() {
         title: twRef.current('pageToolsReader'),
         exit: twRef.current('readerExit'),
         empty: twRef.current('readerEmpty'),
+        fontSmaller: twRef.current('readerFontSmaller'),
+        fontLarger: twRef.current('readerFontLarger'),
       },
       dark:
         typeof document !== 'undefined' &&

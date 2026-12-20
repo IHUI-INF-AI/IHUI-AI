@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DEFAULT_BROWSER_SETTINGS } from '@/lib/tauri-bridge'
 import { DockSettingsModal } from '../dock-settings-modal'
 import type { DockSettingsModalProps } from '../dock-settings-modal'
@@ -50,5 +50,17 @@ describe('DockSettingsModal 清除 Cookie 与站点数据', () => {
     expect(props.onRepair).not.toHaveBeenCalled()
     expect(props.onClearHistory).not.toHaveBeenCalled()
     expect(props.onClearSitePermissions).not.toHaveBeenCalled()
+  })
+
+  it('网站外观选项随设置一起保存', async () => {
+    const { props } = renderModal()
+    const select = screen.getByLabelText('settingsColorScheme') as HTMLSelectElement
+    expect(select.value).toBe('system')
+    fireEvent.change(select, { target: { value: 'dark' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(props.onSave).toHaveBeenCalledTimes(1))
+    expect(props.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ preferredColorScheme: 'dark' }),
+    )
   })
 })

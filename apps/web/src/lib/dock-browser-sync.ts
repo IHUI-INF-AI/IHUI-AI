@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 停靠浏览器账号同步的纯逻辑层(不碰 Tauri、不碰网络、不碰 localStorage)。
@@ -9,6 +10,8 @@
  * 同步时先拉云端快照,把本机 pending 叠加上去,再用 baseUpdatedAt 乐观锁写回；
  * 删除用 tombstone(墓碑时间戳)保留 30 天,避免另一台设备把已删条目又合并回来。
  */
+
+import type { DockColorScheme } from './tauri-bridge'
 
 export interface SyncBookmark {
   id: string
@@ -30,6 +33,7 @@ export interface DockSyncPreferences {
   blockAds: boolean
   autofillEnabled: boolean
   passwordSaveEnabled: boolean
+  preferredColorScheme: DockColorScheme
 }
 
 export interface DockBrowserSyncState {
@@ -111,13 +115,40 @@ export function emptyMeta(): DockSyncMeta {
   }
 }
 
+export function normalizeDockColorScheme(value: unknown): DockColorScheme {
+  return value === 'light' || value === 'dark' ? value : 'system'
+}
+
+function normalizeSyncPreferences(raw: unknown): DockSyncPreferences | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const prefs = raw as Record<string, unknown>
+  if (
+    typeof prefs.homePage !== 'string' ||
+    typeof prefs.searchEngine !== 'string' ||
+    typeof prefs.blockAds !== 'boolean' ||
+    typeof prefs.autofillEnabled !== 'boolean' ||
+    typeof prefs.passwordSaveEnabled !== 'boolean'
+  ) {
+    return null
+  }
+  return {
+    homePage: prefs.homePage,
+    searchEngine: prefs.searchEngine,
+    blockAds: prefs.blockAds,
+    autofillEnabled: prefs.autofillEnabled,
+    passwordSaveEnabled: prefs.passwordSaveEnabled,
+    preferredColorScheme: normalizeDockColorScheme(prefs.preferredColorScheme),
+  }
+}
+
 export function samePreferences(a: DockSyncPreferences, b: DockSyncPreferences): boolean {
   return (
     a.homePage === b.homePage &&
     a.searchEngine === b.searchEngine &&
     a.blockAds === b.blockAds &&
     a.autofillEnabled === b.autofillEnabled &&
-    a.passwordSaveEnabled === b.passwordSaveEnabled
+    a.passwordSaveEnabled === b.passwordSaveEnabled &&
+    a.preferredColorScheme === b.preferredColorScheme
   )
 }
 
@@ -143,15 +174,8 @@ export function parseRemoteSyncState(raw: string | null): DockBrowserSyncState |
     const value = parsed as Record<string, unknown>
     if (value.version !== 1 || typeof value.updatedAt !== 'number') return null
     if (!Array.isArray(value.bookmarks) || !Array.isArray(value.history)) return null
-    const prefs = value.preferences as Record<string, unknown> | null
-    if (
-      !prefs ||
-      typeof prefs.homePage !== 'string' ||
-      typeof prefs.searchEngine !== 'string' ||
-      typeof prefs.blockAds !== 'boolean' ||
-      typeof prefs.autofillEnabled !== 'boolean' ||
-      typeof prefs.passwordSaveEnabled !== 'boolean'
-    ) {
+    const prefs = normalizeSyncPreferences(value.preferences)
+    if (!prefs) {
       return null
     }
     const bookmarks: SyncBookmark[] = []
@@ -187,13 +211,7 @@ export function parseRemoteSyncState(raw: string | null): DockBrowserSyncState |
       updatedAt: value.updatedAt,
       bookmarks,
       history,
-      preferences: {
-        homePage: prefs.homePage,
-        searchEngine: prefs.searchEngine,
-        blockAds: prefs.blockAds,
-        autofillEnabled: prefs.autofillEnabled,
-        passwordSaveEnabled: prefs.passwordSaveEnabled,
-      },
+      preferences: prefs,
       preferencesUpdatedAt:
         typeof value.preferencesUpdatedAt === 'number' ? value.preferencesUpdatedAt : 0,
       bookmarkTombstones:
@@ -217,16 +235,29 @@ export function parseSyncMeta(raw: string | null): DockSyncMeta {
   try {
     const parsed = JSON.parse(raw) as Partial<DockSyncMeta> | null
     if (!parsed || typeof parsed !== 'object') return base
+    const pendingRaw =
+      parsed.pending && typeof parsed.pending === 'object'
+        ? (parsed.pending as Partial<DockSyncPending>)
+        : {}
+    const pending: DockSyncPending = { ...emptyPending(), ...pendingRaw }
+    if (pendingRaw.preferences) {
+      pending.preferences = normalizeSyncPreferences(pendingRaw.preferences)
+    }
+    let baseline: DockBrowserSyncState | null = null
+    if (parsed.baseline && typeof parsed.baseline === 'object') {
+      try {
+        baseline = parseRemoteSyncState(JSON.stringify(parsed.baseline))
+      } catch {
+        baseline = null
+      }
+    }
     return {
       accountId: typeof parsed.accountId === 'string' ? parsed.accountId : null,
-      baseline: parsed.baseline && typeof parsed.baseline === 'object' ? parsed.baseline : null,
+      baseline,
       lastRemoteUpdatedAt:
         typeof parsed.lastRemoteUpdatedAt === 'number' ? parsed.lastRemoteUpdatedAt : null,
       knownLocal: parsed.knownLocal && typeof parsed.knownLocal === 'object' ? parsed.knownLocal : null,
-      pending: {
-        ...emptyPending(),
-        ...(parsed.pending && typeof parsed.pending === 'object' ? parsed.pending : {}),
-      },
+      pending,
       autoSync: parsed.autoSync !== false,
     }
   } catch {
@@ -444,3 +475,4 @@ export function syncStateToLocal(state: DockBrowserSyncState): {
     })),
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

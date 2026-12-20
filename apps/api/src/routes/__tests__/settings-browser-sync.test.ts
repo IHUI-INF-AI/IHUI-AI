@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
@@ -115,6 +116,7 @@ const sampleState = {
     blockAds: true,
     autofillEnabled: true,
     passwordSaveEnabled: false,
+    preferredColorScheme: 'dark',
   },
   preferencesUpdatedAt: 1_800_000_000_000,
   bookmarkTombstones: { 'bm-old': 1_799_900_000_000 },
@@ -212,6 +214,38 @@ describe('停靠浏览器账号同步接口 /settings/browser-sync', () => {
       },
     })
     expect(badUrl.statusCode).toBe(400)
+
+    const badScheme = await app.inject({
+      method: 'PUT',
+      url: '/settings/browser-sync',
+      payload: {
+        state: JSON.stringify({
+          ...sampleState,
+          preferences: { ...sampleState.preferences, preferredColorScheme: 'sepia' },
+        }),
+      },
+    })
+    expect(badScheme.statusCode).toBe(400)
+  })
+
+  it('旧客户端快照缺少网站外观字段时仍可写入', async () => {
+    const legacy = {
+      ...sampleState,
+      preferences: {
+        homePage: sampleState.preferences.homePage,
+        searchEngine: sampleState.preferences.searchEngine,
+        blockAds: sampleState.preferences.blockAds,
+        autofillEnabled: sampleState.preferences.autofillEnabled,
+        passwordSaveEnabled: sampleState.preferences.passwordSaveEnabled,
+      },
+    }
+    const put = await app.inject({
+      method: 'PUT',
+      url: '/settings/browser-sync',
+      payload: { state: JSON.stringify(legacy), baseUpdatedAt: null },
+    })
+    expect(put.statusCode).toBe(200)
+    expect(put.json().data.success).toBe(true)
   })
 
   it('DELETE 清空当前账号的云端快照', async () => {
@@ -226,3 +260,4 @@ describe('停靠浏览器账号同步接口 /settings/browser-sync', () => {
     expect(get.json().data).toEqual({ state: null, updatedAt: null })
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

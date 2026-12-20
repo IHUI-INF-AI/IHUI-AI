@@ -281,6 +281,8 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
       blockAds: z.boolean(),
       autofillEnabled: z.boolean(),
       passwordSaveEnabled: z.boolean(),
+      // 旧客户端/旧快照没有这一项时按默认值接收，保证向前兼容。
+      preferredColorScheme: z.enum(['system', 'light', 'dark']).default('system'),
     }),
     preferencesUpdatedAt: z.number().finite(),
     bookmarkTombstones: browserSyncTombstonesSchema,

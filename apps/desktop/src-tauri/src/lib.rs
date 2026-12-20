@@ -4997,7 +4997,7 @@ fn set_browser_settings(
     patch: browser_settings::BrowserSettingsPatch,
 ) -> Result<browser_settings::BrowserSettings, IpcError> {
     let next = browser_settings::apply(&app, patch)?;
-    embedded_browser_dock::apply_autofill_settings(&app);
+    embedded_browser_dock::apply_browser_profile_settings(&app);
     Ok(next)
 }
 

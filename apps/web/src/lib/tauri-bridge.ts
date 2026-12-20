@@ -1457,6 +1457,8 @@ export interface DockedBrowserReaderLabels {
   title?: string
   exit?: string
   empty?: string
+  fontSmaller?: string
+  fontLarger?: string
 }
 
 /** 切换当前页阅读模式；返回切换后的开关状态。 */
@@ -2094,6 +2096,9 @@ export async function exportDockedBrowserHtmlBookmarks(
 }
 
 /** 浏览器设置（主页 / 搜索引擎 / 下载目录 / 标签与休眠上限）。 */
+/** 网站首选外观：跟随系统 / 浅色 / 深色。 */
+export type DockColorScheme = 'system' | 'light' | 'dark'
+
 export interface BrowserSettings {
   maxDockTabs: number
   maxTabs: number
@@ -2107,6 +2112,8 @@ export interface BrowserSettings {
   autofillEnabled: boolean
   /** 是否启用密码保存与自动填充（默认开启）。 */
   passwordSaveEnabled: boolean
+  /** 网站首选外观（默认跟随系统）。 */
+  preferredColorScheme: DockColorScheme
 }
 
 export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
@@ -2119,6 +2126,7 @@ export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
   blockAds: true,
   autofillEnabled: true,
   passwordSaveEnabled: true,
+  preferredColorScheme: 'system',
 }
 
 interface RawBrowserSettings {
@@ -2131,6 +2139,11 @@ interface RawBrowserSettings {
   block_ads?: boolean
   autofill_enabled?: boolean
   password_save_enabled?: boolean
+  preferred_color_scheme?: string
+}
+
+function normalizeDockColorScheme(raw: unknown): DockColorScheme {
+  return raw === 'light' || raw === 'dark' ? raw : 'system'
 }
 
 function normalizeBrowserSettings(raw: RawBrowserSettings | null | undefined): BrowserSettings {
@@ -2144,6 +2157,7 @@ function normalizeBrowserSettings(raw: RawBrowserSettings | null | undefined): B
     blockAds: raw?.block_ads ?? DEFAULT_BROWSER_SETTINGS.blockAds,
     autofillEnabled: raw?.autofill_enabled ?? DEFAULT_BROWSER_SETTINGS.autofillEnabled,
     passwordSaveEnabled: raw?.password_save_enabled ?? DEFAULT_BROWSER_SETTINGS.passwordSaveEnabled,
+    preferredColorScheme: normalizeDockColorScheme(raw?.preferred_color_scheme),
   }
 }
 
@@ -2172,6 +2186,9 @@ export async function setBrowserSettings(
   if (patch.autofillEnabled !== undefined) rawPatch.autofill_enabled = patch.autofillEnabled
   if (patch.passwordSaveEnabled !== undefined) {
     rawPatch.password_save_enabled = patch.passwordSaveEnabled
+  }
+  if (patch.preferredColorScheme !== undefined) {
+    rawPatch.preferred_color_scheme = patch.preferredColorScheme
   }
   try {
     const raw = await invokeDockIpc<RawBrowserSettings>('set_browser_settings', {
