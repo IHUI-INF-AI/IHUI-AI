@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-ernie#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-ernie',
-      name: 'IHUI AI vs 文心一言:企业级 Agent OS vs 百度 C 端 AI 助手',
-      description:
-        '文心一言是百度 C 端 AI 助手;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含 Agent 市场+知识库 RAG+六端分发+团队协作。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'ERNIE Bot / 文心一言' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-ernie#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs 文心一言',
-          item: 'https://www.aizhs.top/compare/ihui-vs-ernie',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-ernie',
+  name: 'IHUI AI vs 文心一言:企业级 Agent OS vs 百度 C 端 AI 助手',
+  description:
+    '文心一言是百度 C 端 AI 助手;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含 Agent 市场+知识库 RAG+六端分发+团队协作。',
+  aboutName: 'ERNIE Bot / 文心一言',
+  breadcrumbName: 'IHUI AI vs 文心一言',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs 文心一言:企业级 Agent OS vs 百度 C 端 AI 助手 | 2026 对比',

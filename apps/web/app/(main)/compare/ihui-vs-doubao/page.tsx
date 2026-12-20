@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-doubao#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-doubao',
-      name: 'IHUI AI vs 豆包:企业级开源 Agent 平台 vs 字节 C 端 AI',
-      description:
-        '豆包是字节 C 端 AI 助手;IHUI AI 是 Apache 2.0 开源企业级 Agent 平台,含私有化+数据主权+Agent 市场+六端分发。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'Doubao / 豆包' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-doubao#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs 豆包',
-          item: 'https://www.aizhs.top/compare/ihui-vs-doubao',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-doubao',
+  name: 'IHUI AI vs 豆包:企业级开源 Agent 平台 vs 字节 C 端 AI',
+  description:
+    '豆包是字节 C 端 AI 助手;IHUI AI 是 Apache 2.0 开源企业级 Agent 平台,含私有化+数据主权+Agent 市场+六端分发。',
+  aboutName: 'Doubao / 豆包',
+  breadcrumbName: 'IHUI AI vs 豆包',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs 豆包:企业级开源 Agent 平台 vs 字节 C 端 AI | 2026 对比',

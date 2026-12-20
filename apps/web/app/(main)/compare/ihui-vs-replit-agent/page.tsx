@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-replit-agent#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-replit-agent',
-      name: 'IHUI AI vs Replit Agent:全栈 AI 操作系统 vs 云端 IDE + AI Agent',
-      description:
-        'Replit Agent 是云端 IDE + AI Agent(2025 现象级产品,专注云端开发 + 部署);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'Replit Agent' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-replit-agent#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Replit Agent',
-          item: 'https://www.aizhs.top/compare/ihui-vs-replit-agent',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-replit-agent',
+  name: 'IHUI AI vs Replit Agent:全栈 AI 操作系统 vs 云端 IDE + AI Agent',
+  description:
+    'Replit Agent 是云端 IDE + AI Agent(2025 现象级产品,专注云端开发 + 部署);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
+  aboutName: 'Replit Agent',
+  breadcrumbName: 'IHUI AI vs Replit Agent',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Replit Agent:全栈 AI 操作系统 vs 云端 IDE Agent | 2026 对比',
