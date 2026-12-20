@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 from typing import Any, Final
 
-from .tool_pack import PACKS, _normalize_tool_alias
+from .tool_pack import PACKS, _coerce_call_arguments, _normalize_tool_alias
 
 TOOL_NAME: Final = "subagent_tools"
 
@@ -197,6 +197,8 @@ class SubagentToolPack:
                     "message": "call 需要 arguments 对象",
                 },
             }
+
+        raw_args = _coerce_call_arguments(_tool_schema(tool), raw_args)
 
         # 延迟导入：mcp_server 在模块末尾反向导入本模块，模块级 import 会成环。
         from app.services.mcp_server import mcp_server

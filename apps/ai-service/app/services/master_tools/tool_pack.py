@@ -303,6 +303,23 @@ INPUT_SCHEMA: dict[str, Any] = {
 }
 
 
+def _coerce_call_arguments(
+    schema_info: dict[str, Any] | None, raw_args: dict[str, Any]
+) -> dict[str, Any]:
+    """按目标工具 schema 对工具包内层入参做无损类型还原（总管与下属共用）。
+
+    总管/下属经工具包转发时，模型常把目标工具的数字、布尔、JSON 数组或对象写成
+    字符串；原本只有 AgentLoop 直调工具会在外层纠偏，内层 arguments 绕过了这一步。
+    这里复用唯一纠偏器 `coerce_tool_arguments`，解析不了的值原样交给下游校验。
+    """
+    if not isinstance(schema_info, dict):
+        return raw_args
+    from app.services.tool_schema import coerce_tool_arguments
+
+    coerced = coerce_tool_arguments(schema_info.get("input_schema"), raw_args)
+    return coerced if isinstance(coerced, dict) else raw_args
+
+
 class MasterToolPackTool:
     """总管工具包入口。"""
 
@@ -452,6 +469,8 @@ class MasterToolPackTool:
                     "message": "call 需要 arguments 对象",
                 },
             }
+
+        raw_args = _coerce_call_arguments(self._tool_schema(tool), raw_args)
 
         # 延迟导入：mcp_server 在模块级导入本工具，反向导入会成环。
         from app.services.mcp_server import mcp_server
