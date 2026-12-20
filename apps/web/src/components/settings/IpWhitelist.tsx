@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Shield, Plus, Trash2, Loader2 } from 'lucide-react'
+import { Shield, Plus, Loader2 } from 'lucide-react'
 import { z } from 'zod'
 import { toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -14,6 +14,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const ipSchema = z.union([z.ipv4(), z.ipv6()])
 
@@ -166,19 +167,16 @@ export function IpWhitelist() {
                 className="font-[weight:inherit] flex items-center justify-between rounded-lg px-3 py-2 text-body"
               >
                 <code className="font-mono">{ip}</code>
-                <Button
+                <RowDeleteButton
                   aria-label="移除 IP 白名单"
                   variant="ghost"
                   size="sm"
+                  tone="default"
                   disabled={removing === ip}
+                  loading={removing === ip}
                   onClick={() => handleRemove(ip)}
-                >
-                  {removing === ip ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  )}
-                </Button>
+                  iconClassName="h-4 w-4 text-destructive"
+                />
               </div>
             ))}
           </div>

@@ -15,7 +15,7 @@
 
 import * as React from 'react'
 import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
-import { Brain, CircleX, Loader2, Plus, Search, Sparkles, Trash2, XCircle } from 'lucide-react'
+import { Brain, CircleX, Loader2, Plus, Search, Sparkles, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
@@ -28,6 +28,7 @@ import {
   markMemoryImportant,
 } from '@/api/longterm-memory-api'
 import type { LongTermMemoryListResult } from '@/api/longterm-memory-api'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 // "归纳本会话"的示例消息(含强化标记,可被规则式抽取,空会话返回 0)
 const SAMPLE_MESSAGES: Array<{ role: string; content: string }> = [
@@ -299,21 +300,20 @@ export default function LongTermMemoryPanel() {
                       )}
                       {t('boostImportance')}
                     </Button>
-                    <Button
+                    <RowDeleteButton
                       variant="bare"
+                      size="default"
+                      tone="default"
                       onClick={() =>
                         void runOp(() => deleteMemoryEntry(entry.memory_id), entry.memory_id)
                       }
                       disabled={busyId === entry.memory_id}
+                      loading={busyId === entry.memory_id}
                       className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+                      iconClassName="h-3.5 w-3.5"
                     >
-                      {busyId === entry.memory_id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
-                      )}
                       {t('delete')}
-                    </Button>
+                    </RowDeleteButton>
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-body">{entry.content}</p>
