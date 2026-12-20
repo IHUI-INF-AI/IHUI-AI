@@ -27,7 +27,7 @@ vi.mock('next-intl', () => ({
 
 // 唯一搜索框退化成受控 input:契约是「SearchBar 把三段交给 panelExtra,不自建浮层」,
 // 面板本体(顶部下滑 Sheet)属共享组件,不在本票射程。
-vi.mock('@ihui/rn-app/components/SearchInputWeb', () => ({
+vi.mock('@ihui/ui-react/search-input', () => ({
   SearchInput: (props: {
     value?: string
     onChange?: (event: { target: { value: string }; currentTarget: { value: string } }) => void

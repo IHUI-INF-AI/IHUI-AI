@@ -26,10 +26,13 @@ const repoRoot = resolve(here, '../../..')
 const read = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8')
 
 describe('搜索框清空钮契约', () => {
-  it('共享搜索框默认无障碍名是「清空搜索」', () => {
-    const src = read('packages/app/src/components/SearchInput.tsx')
-    expect(src).toMatch(/clearAriaLabel = '清空搜索'/)
-    expect(src).not.toMatch(/clearAriaLabel = '清除'/)
+  it('RN 与 Web 两份原生搜索框的默认无障碍名都是「清空搜索」', () => {
+    const rnSrc = read('packages/app/src/components/SearchInput.tsx')
+    const webSrc = read('packages/ui-react/src/components/search-input.tsx')
+    for (const src of [rnSrc, webSrc]) {
+      expect(src).toMatch(/clearAriaLabel = '清空搜索'/)
+      expect(src).not.toMatch(/clearAriaLabel = '清除'/)
+    }
   })
 
   it('单测替身的默认清空名与共享框同一句', () => {
@@ -52,13 +55,17 @@ describe('搜索框清空钮契约', () => {
   it('总管域单测共用同一份搜索框替身，不许各写一份内联 mock', () => {
     const dir = 'apps/web/src/components/master/__tests__'
     const files = readdirSync(join(repoRoot, dir)).filter((f) => f.endsWith('.test.tsx'))
-    const consumers = files.filter((f) => read(`${dir}/${f}`).includes('SearchInputWeb'))
+    const consumers = files.filter((f) =>
+      read(`${dir}/${f}`).includes("vi.mock('@ihui/ui-react/search-input'"),
+    )
     // 至少有一批用例在用它；一个都没有说明替身被删了或测试被删光，同样要红。
     expect(consumers.length).toBeGreaterThan(0)
     for (const f of consumers) {
       const src = read(`${dir}/${f}`)
       expect(src, `${f} 应引用共用替身`).toMatch(/['"]\.\/search-input-stub['"]/)
-      expect(src, `${f} 不应再写内联 mock`).not.toMatch(/SearchInputWeb', \(\) => \(/)
+      expect(src, `${f} 不应再写内联 mock`).not.toMatch(
+        /vi\.mock\(['"]@ihui\/ui-react\/search-input['"],\s*\(\)\s*=>/,
+      )
     }
   })
 })

@@ -332,4 +332,98 @@ def test_string_field_text_not_rewritten() -> None:
 
     assert out == {"text": "１２点开会，null 指针"}
 
+
+async def test_tool_pack_coerces_inner_arguments_before_forwarding(monkeypatch) -> None:
+    """总管经 tool_pack 转发时，内层入参也要按目标工具 schema 纠偏。
+
+    此前纠偏只在 AgentLoop 直调工具处发生，工具包里的 arguments 若被弱模型写成
+    字符串数字/布尔/JSON，目标 handler 会直接拿到字符串并参数校验失败。
+    """
+    from app.services import mcp_server as server_mod
+    from app.services.mcp_server import MCPTool
+    from app.services.master_tools.tool_pack import master_tool_pack
+
+    captured: dict = {}
+
+    async def fake_call_tool(name, arguments, **kwargs):
+        captured.update(arguments)
+        return {"ok": True}
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "limit": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+            "dryRun": {"type": "boolean"},
+            "payload": {
+                "type": "object",
+                "properties": {"count": {"type": "integer"}},
+            },
+            "tags": {"type": "array", "items": {"type": "string"}},
+        },
+    }
+    tool = MCPTool(name="__test_inner_coercion__", description="", input_schema=schema)
+    monkeypatch.setattr(server_mod, "_TOOLS", [*server_mod._TOOLS, tool])
+    monkeypatch.setattr(server_mod.mcp_server, "call_tool", fake_call_tool)
+
+    out = await master_tool_pack.handle(
+        {
+            "action": "call",
+            "pack": "all",
+            "tool": tool.name,
+            "arguments": {
+                "limit": "5",
+                "dryRun": "false",
+                "payload": '{"count": "7"}',
+                "tags": '["a", "b"]',
+            },
+        },
+        user_id="test-user",
+        user_role=1,
+    )
+
+    assert out.get("ok") is True
+    assert captured["limit"] == 5
+    assert captured["dryRun"] is False
+    assert captured["payload"] == {"count": 7}
+    assert captured["tags"] == ["a", "b"]
+
+
+async def test_subagent_tool_pack_coerces_inner_arguments(monkeypatch) -> None:
+    """下属智能体经 subagent_tools 转发时复用同一套内层参数纠偏。"""
+    from app.services import mcp_server as server_mod
+    from app.services.mcp_server import MCPTool
+    from app.services.master_tools import subagent_pack
+    from app.services.master_tools.subagent_pack import subagent_tool_pack
+
+    captured: dict = {}
+
+    async def fake_call_tool(name, arguments, **kwargs):
+        captured.update(arguments)
+        return {"ok": True}
+
+    tool = MCPTool(
+        name="__test_subagent_inner_coercion__",
+        description="",
+        input_schema={
+            "type": "object",
+            "properties": {"timeout": {"type": "integer"}, "force": {"type": "boolean"}},
+        },
+    )
+    monkeypatch.setattr(server_mod, "_TOOLS", [*server_mod._TOOLS, tool])
+    monkeypatch.setattr(subagent_pack, "ALLOWED_TOOLS", subagent_pack.ALLOWED_TOOLS | {tool.name})
+    monkeypatch.setattr(server_mod.mcp_server, "call_tool", fake_call_tool)
+
+    out = await subagent_tool_pack.handle(
+        {
+            "action": "call",
+            "tool": tool.name,
+            "arguments": {"timeout": "30", "force": "true"},
+        },
+        user_id="test-user",
+        user_role=1,
+    )
+
+    assert out.get("ok") is True
+    assert captured == {"timeout": 30, "force": True}
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

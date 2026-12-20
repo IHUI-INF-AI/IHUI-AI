@@ -25,7 +25,7 @@ vi.mock('next/link', () => ({
   ),
 }))
 
-vi.mock('@ihui/rn-app/components/SearchInputWeb', () => ({
+vi.mock('@ihui/ui-react/search-input', () => ({
   SearchInput: (props: {
     value?: string
     onChange?: (event: { target: { value: string }; currentTarget: { value: string } }) => void

@@ -584,9 +584,9 @@ if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
 }
 
 // 0e4b. 全项目搜索框单源(2026-12-18 立,李总定案「整个项目只允许有一个搜索框组件及样式」)
-// 立因:两套搜索框实现(ui-react DOM 版 + packages/app RN 版)样式各异,另有页面手写
-// <input type="search">。收口后唯一实现 = packages/app/src/components/SearchInput.tsx,
-// Web/扩展经 SearchInputWeb.tsx 适配壳渲染,@ihui/ui-react 只做转出。
+// 立因:两套搜索框实现样式各异,另有页面手写 <input type="search">。收口后按端原生分工:
+// Web/扩展唯一实现 = packages/ui-react/src/components/search-input.tsx(纯 DOM),
+// RN/共享屏唯一实现 = packages/app/src/components/SearchInput.tsx。
 // 判据单源 scripts/check-search-input-single-source.mjs(差值棘轮,基线 search-input-single-source-baseline.json)。
 if (!process.env.HUSKY_SKIP_SEARCH_INPUT_SINGLE_SOURCE) {
   try {

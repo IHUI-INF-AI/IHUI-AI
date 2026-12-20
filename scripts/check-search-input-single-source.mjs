@@ -11,14 +11,16 @@
  *   packages/app/src/components/SearchInput.tsx(RN/共享版,47 个 RN/共享文件在用)
  * 两套高度/圆角/描边/清空/语音行为各不相同,另有 10 处页面手写 <input type="search">;
  * 用户定案「整个项目只允许有一个搜索框组件及样式,必须全部整合、统一」。
- * 收口后唯一实现 = packages/app/src/components/SearchInput.tsx(RN/共享直接消费,
- * Web/扩展经 react-native-web 适配壳 SearchInputWeb.tsx 渲染),@ihui/ui-react 只做转出。
+ * 收口后按端原生分工(2026-12-20 Web 原生红线):
+ *   - Web/扩展唯一实现 = packages/ui-react/src/components/search-input.tsx(纯 DOM + Tailwind);
+ *   - RN/共享屏唯一实现 = packages/app/src/components/SearchInput.tsx(RN 原生组件)。
+ * 两端不再经 react-native-web 共用同一渲染层,只共享视觉与交互契约。
  *
  * 判据:
- *   S1 唯一实现文件:全仓只允许 SearchInput.tsx(唯一实现)与 SearchInputWeb.tsx(Web/扩展适配壳)
+ *   S1 唯一实现文件:全仓只允许 RN 实现 SearchInput.tsx 与 Web 实现 search-input.tsx
  *      两个搜索框实现文件;出现第三个 search-input / SearchInput 实现文件即红
  *   S2 Web/扩展不得手写搜索框:裸 <input type="search"> 或 placeholder/aria-label 带搜索语义的裸 <input>
- *   S3 Web/扩展的 SearchInput 只能从 @ihui/ui-react 导入(转出唯一实现,禁止另开第二出口)
+ *   S3 Web/扩展的 SearchInput 只能从 @ihui/ui-react 导入(禁止另开第二出口)
  *   S4 Web/扩展不得用表单 <Input> + 搜索图标/搜索占位文案另拼搜索框
  *   S5 RN/共享层不得用 <Input>/<TextField>/<InputInline>/<TextInput> + 搜索语义另拼搜索框
  *   S6 RN/共享层的 SearchInput 只能从 @ihui/rn-app 或共享组件目录导入(禁止另开第二出口)
@@ -56,7 +58,7 @@ const RULES = [
   {
     id: 'S1',
     label: '搜索框第二实现文件',
-    fix: '全项目唯一实现 = packages/app/src/components/SearchInput.tsx(Web/扩展经 SearchInputWeb.tsx 适配壳);禁止再建 search-input / SearchInput 实现文件',
+    fix: '全项目按端原生各一份实现:Web/扩展 = packages/ui-react/src/components/search-input.tsx,RN = packages/app/src/components/SearchInput.tsx;禁止再建 search-input / SearchInput 实现文件',
   },
   {
     id: 'S2',
@@ -95,10 +97,10 @@ const SCAN_ROOTS = [
   'packages/ui-native/src',
 ]
 
-/** 唯一允许存在的两个搜索框文件:唯一实现 + Web/扩展适配壳。 */
+/** 允许存在的两个搜索框实现文件:RN 原生实现 + Web/扩展原生实现(不再有跨端适配壳)。 */
 const ALLOWED_IMPL_FILES = new Set([
   'packages/app/src/components/SearchInput.tsx',
-  'packages/app/src/components/SearchInputWeb.tsx',
+  'packages/ui-react/src/components/search-input.tsx',
 ])
 
 const EXEMPT_RE = /search-box-exempt:\s*\S+/
@@ -320,7 +322,6 @@ function countSearchBox(rawText, file) {
         src === '@ihui/rn-app' ||
         src === '@ihui/rn-app/components/SearchInput' ||
         src === './SearchInput' ||
-        src === './SearchInputWeb' ||
         /(?:^|\/)components\/SearchInput$/.test(src)
       if (!allowed) {
         out.S6 = 1
@@ -379,7 +380,7 @@ function selfTest() {
       text: 'export function SearchInput() { return <input type="search" /> }',
       file: 'packages/ui-react/src/components/search-input.tsx',
       id: 'S1',
-      want: 1,
+      want: 0,
     },
     {
       text: 'export function SearchInput() {}',
@@ -388,16 +389,23 @@ function selfTest() {
       want: 0,
     },
     {
-      // 纯转出壳(Next 桶优化需要)不算第二实现
-      text: `// 注释\nexport { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'\nexport type { SearchInputProps } from '@ihui/rn-app/components/SearchInputWeb'`,
-      file: 'packages/ui-react/src/components/search-input.tsx',
+      // Web/扩展不得另建第三个 search-input 实现文件
+      text: 'export function SearchInput() {}',
+      file: 'apps/web/src/components/searchinput.tsx',
+      id: 'S1',
+      want: 1,
+    },
+    {
+      // 纯转出壳不算第二实现
+      text: `// 注释\nexport { SearchInput } from '@ihui/ui-react/search-input'\nexport type { SearchInputProps } from '@ihui/ui-react/search-input'`,
+      file: 'apps/web/src/components/search-input.tsx',
       id: 'S1',
       want: 0,
     },
     {
       // 壳里只要夹带一点实现就必须红
-      text: `export { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'\nconst PAD = 12`,
-      file: 'packages/ui-react/src/components/search-input.tsx',
+      text: `export { SearchInput } from '@ihui/ui-react/search-input'\nconst PAD = 12`,
+      file: 'apps/web/src/components/search-input.tsx',
       id: 'S1',
       want: 1,
     },
