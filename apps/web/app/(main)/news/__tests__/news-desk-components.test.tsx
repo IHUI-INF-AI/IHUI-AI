@@ -41,6 +41,35 @@ vi.mock('@ihui/shared/hooks/use-news-trends', () => ({
               publishedAt: '2026-12-20T00:00:00.000Z',
             },
             dailyCounts: [0, 1, 0, 2, 1, 0, 1],
+            momentum: {
+              recentDays: 3,
+              recentCount: 2,
+              priorCount: 1,
+              delta: 1,
+              changePercent: 100,
+            },
+          },
+          {
+            slug: 'google',
+            label: 'Google',
+            count: 2,
+            previousCount: 0,
+            delta: 2,
+            groupId: 'companies',
+            groupLabel: '公司与模型',
+            latest: {
+              title: 'Google 发布新模型',
+              sourceName: 'Google',
+              publishedAt: '2026-12-19T00:00:00.000Z',
+            },
+            dailyCounts: [0, 0, 1, 0, 0, 1, 0],
+            momentum: {
+              recentDays: 3,
+              recentCount: 4,
+              priorCount: 0,
+              delta: 4,
+              changePercent: null,
+            },
           },
         ],
       },
@@ -125,6 +154,8 @@ describe('资讯板块组件', () => {
     const openaiLink = screen.getByRole('link', { name: /OpenAI/ })
     expect(openaiLink.getAttribute('href')).toBe('/news?topic=openai')
     expect(within(openaiLink).getByRole('img', { name: /近 30 天热度走势/ })).toBeTruthy()
+    expect(within(openaiLink).getByText('近 3 日 2 条 · 较前 3 日 +100%')).toBeTruthy()
+    expect(screen.getByText(/近 3 日升温主题/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '近 7 天' }))
     expect(hookState.days).toBe(7)
     expect(within(openaiLink).getByRole('img', { name: /近 7 天热度走势/ })).toBeTruthy()
@@ -134,6 +165,19 @@ describe('资讯板块组件', () => {
     expect(screen.getByRole('button', { name: '近 30 天' }).getAttribute('aria-pressed')).toBe(
       'false',
     )
+  })
+
+  it('NewsTopicsDesk 支持按最热/升温最快/最新排序', () => {
+    render(<NewsTopicsDesk />)
+    const companies = () => screen.getByRole('region', { name: '公司与模型' })
+    expect(within(companies()).getAllByRole('link')[0]?.textContent).toContain('OpenAI')
+    fireEvent.click(screen.getByRole('button', { name: '升温最快' }))
+    expect(screen.getByRole('button', { name: '升温最快' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    expect(within(companies()).getAllByRole('link')[0]?.textContent).toContain('Google')
+    fireEvent.click(screen.getByRole('button', { name: '最新' }))
+    expect(within(companies()).getAllByRole('link')[0]?.textContent).toContain('OpenAI')
   })
 
   it('NewsRichDigest 解析 Markdown 标题、加粗、列表与段落', () => {

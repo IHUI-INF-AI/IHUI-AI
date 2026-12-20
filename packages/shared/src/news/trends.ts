@@ -63,6 +63,16 @@ export interface NewsTrendTopicLatest {
   publishedAt: string
 }
 
+/** 主题短期动量：最近 3 日与前 3 日的资讯量对比，比等长周期基线更早发现升温/回落。 */
+export interface NewsTrendTopicMomentum {
+  recentDays: number
+  recentCount: number
+  priorCount: number
+  delta: number
+  /** 前一个同长窗口为 0 时为 null，避免把「从 0 到有」伪装成百分比 */
+  changePercent: number | null
+}
+
 /** 主题总览卡片：全量主题（含 0 条）、本期最新一条资讯与近 N 日逐日热度，Web/RN 主题页共用。 */
 export interface NewsTrendCatalogTopic extends NewsTrendTopic {
   groupId: string
@@ -70,6 +80,29 @@ export interface NewsTrendCatalogTopic extends NewsTrendTopic {
   latest: NewsTrendTopicLatest | null
   /** 按北京时间自然日排列的近 N 日该主题资讯量（旧版长度=days，用于卡片迷你趋势图） */
   dailyCounts: number[]
+  /** 近 3 日 vs 前 3 日动量，由 dailyCounts 确定性推导，不额外查库 */
+  momentum: NewsTrendTopicMomentum
+}
+
+/** 由逐日序列推导短期动量（最多比较最近 3 日；序列不足 6 天时自动缩小窗口）。 */
+export function buildTopicMomentum(dailyCounts: readonly number[]): NewsTrendTopicMomentum {
+  const safe = dailyCounts.map((value) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0,
+  )
+  const recentDays = Math.min(3, Math.floor(safe.length / 2))
+  if (recentDays <= 0) {
+    return { recentDays: 0, recentCount: 0, priorCount: 0, delta: 0, changePercent: null }
+  }
+  const recentCount = safe.slice(-recentDays).reduce((sum, value) => sum + value, 0)
+  const priorCount = safe.slice(-recentDays * 2, -recentDays).reduce((sum, value) => sum + value, 0)
+  const delta = recentCount - priorCount
+  return {
+    recentDays,
+    recentCount,
+    priorCount,
+    delta,
+    changePercent: priorCount > 0 ? Math.round((delta / priorCount) * 100) : null,
+  }
 }
 
 export interface NewsTrendSource {
@@ -265,6 +298,7 @@ export function buildNewsTrends(
     const previousCount = topicPrevious.get(topic.slug) ?? 0
     const latest = latestByTopic.get(topic.slug)
     const group = TOPIC_GROUP.get(topic.slug)
+    const dailyCounts = topicDailyCounts.get(topic.slug) ?? new Array<number>(days).fill(0)
     return {
       slug: topic.slug,
       label: topic.label,
@@ -280,7 +314,8 @@ export function buildNewsTrends(
             publishedAt: latest.publishedAt,
           }
         : null,
-      dailyCounts: topicDailyCounts.get(topic.slug) ?? new Array<number>(days).fill(0),
+      dailyCounts,
+      momentum: buildTopicMomentum(dailyCounts),
     }
   })
 
@@ -336,6 +371,7 @@ export function emptyNewsTrends(
     topTopics: [],
     topicCatalog: NEWS_TOPICS.map((topic) => {
       const group = TOPIC_GROUP.get(topic.slug)
+      const dailyCounts = new Array<number>(days).fill(0)
       return {
         slug: topic.slug,
         label: topic.label,
@@ -345,7 +381,8 @@ export function emptyNewsTrends(
         groupId: group?.id ?? 'topics',
         groupLabel: group?.label ?? '主题',
         latest: null,
-        dailyCounts: new Array<number>(days).fill(0),
+        dailyCounts,
+        momentum: buildTopicMomentum(dailyCounts),
       }
     }),
     topSources: [],
@@ -494,6 +531,7 @@ export function normalizeNewsTrends(raw: unknown): NewsTrendsPayload {
     const fallback = topTopicBySlug.get(topic.slug)
     const count = raw ? raw.count : (fallback?.count ?? 0)
     const previousCount = raw ? raw.previousCount : (fallback?.previousCount ?? 0)
+    const dailyCounts = raw?.dailyCounts ?? new Array<number>(days).fill(0)
     return {
       slug: topic.slug,
       label: topic.label,
@@ -503,7 +541,8 @@ export function normalizeNewsTrends(raw: unknown): NewsTrendsPayload {
       groupId: group?.id ?? 'topics',
       groupLabel: group?.label ?? '主题',
       latest: raw?.latest ?? null,
-      dailyCounts: raw?.dailyCounts ?? new Array<number>(days).fill(0),
+      dailyCounts,
+      momentum: buildTopicMomentum(dailyCounts),
     }
   })
 

@@ -25,6 +25,16 @@ if not bfcl_deps.exists():
 import agentloop_bfcl_full_bench as bench  # noqa: E402
 
 
+def test_bench_adapters_inject_fixed_eval_user_id() -> None:
+    for name in (
+        "agentloop_bfcl_full_bench.py",
+        "agentloop_bfcl_agentic_bench.py",
+        "agentloop_bfcl_fs_bench.py",
+    ):
+        source = (HERE / name).read_text(encoding="utf-8")
+        assert 'user_id="00000000-0000-4000-8000-000000000001"' in source, name
+
+
 def test_fix_schema_turns_python_types_into_json_types() -> None:
     fixed = bench._fix_schema(
         {
