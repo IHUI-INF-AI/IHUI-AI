@@ -17359,7 +17359,8 @@
     "supportedPlatforms": "지원 플랫폼",
     "userAgreement": "이용약관",
     "workingHours": "영업시간: 월~금 9:00-18:00",
-    "telecomLicense": "부가가치통신사업 경영허가증"
+    "telecomLicense": "부가가치통신사업 경영허가증",
+    "softwareCopyright": "소프트웨어 저작권 등록증서"
   },
   "forbidden": {
     "backToHome": "홈으로 돌아가기",
@@ -36527,5 +36528,26 @@
     "imageAlt": "지린성 아이즈후이 인공지능 기술유한회사 부가가치통신사업 경영허가증(공식 홈페이지 조회 전용 워터마크판)",
     "imageNotice": "허가증 이미지에는 “즈후이 AI 공식 홈페이지 조회 전용, 무단 도용 및 전재 금지” 워터마크가 표시되어 있습니다. 공식 홈페이지 자격 공시 조회 용도로만 제공되며 워터마크 없는 원본은 제공하지 않습니다.",
     "officialNote": "위 허가 정보는 허가증 중국어 원문 및 지린성 통신관리국 등록 내용을 기준으로 합니다. 허가증 번호는 공업정보화부 전기통신사업 시장 종합관리정보시스템에서 조회할 수 있습니다."
+  },
+  "softwareCopyright": {
+    "licenseTitle": "컴퓨터 소프트웨어 저작권 등록증서",
+    "licenseSubtitle": "중화인민공화국 국가판권국 발급 · 중국 판권보호센터에서 공개 조회 가능",
+    "link": "소프트웨어 저작권 등록증서",
+    "linkHint": "컴퓨터 소프트웨어 저작권 등록증서 정보 보기",
+    "softwareName": "소프트웨어 명칭",
+    "shortName": "약칭",
+    "version": "버전",
+    "registrationNumber": "등록번호",
+    "certificateNumber": "증서번호",
+    "owner": "저작권자",
+    "acquisition": "권리 취득 방식",
+    "rightsScope": "권리 범위",
+    "registrationDate": "등록일",
+    "authority": "발급 기관",
+    "verifyAction": "중국 판권보호센터에서 조회하기",
+    "viewScan": "증서 스캔본 열기",
+    "imageAlt": "지린성 아이즈후이 인공지능 기술유한회사 컴퓨터 소프트웨어 저작권 등록증서(공식 홈페이지 조회 전용 워터마크판)",
+    "imageNotice": "증서 이미지에는 “즈후이 AI 공식 홈페이지 자격 공시·조회 전용, 무단 도용 및 전재 금지” 워터마크가 표시되어 있습니다. 공식 홈페이지 자격 공시·조회 용도로만 제공되며 워터마크 없는 원본은 제공하지 않습니다.",
+    "officialNote": "위 등록 정보는 증서 중국어 원문 및 국가판권국 등록 내용을 기준으로 합니다. 등록번호는 중국 판권 등록 조회 서비스 플랫폼(register.ccopyright.com.cn)에서 조회할 수 있습니다."
   }
 }

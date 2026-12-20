@@ -17325,7 +17325,8 @@
     "supportedPlatforms": "Supported Platforms",
     "userAgreement": "User Agreement",
     "workingHours": "Hours: Mon-Fri 9:00-18:00 (UTC+8)",
-    "telecomLicense": "Value-Added Telecom Business License"
+    "telecomLicense": "Value-Added Telecom Business License",
+    "softwareCopyright": "Software Copyright Registration Certificate"
   },
   "forbidden": {
     "backToHome": "Back to Home",
@@ -36523,5 +36524,26 @@
     "imageAlt": "Value-Added Telecom Business License of Jilin Aizhihui Artificial Intelligence Technology Co., Ltd. (watermarked official-website copy)",
     "imageNotice": "The license image carries the watermark “For official verification on the ZHIHUI AI website only; misuse or reproduction is prohibited.” It is published solely for official qualification verification; an unwatermarked original is not provided.",
     "officialNote": "The license information above follows the original Chinese license text and the registration of the Jilin Provincial Communications Administration. The license number can be verified on the MIIT Telecommunications Business Market Comprehensive Management Information System."
+  },
+  "softwareCopyright": {
+    "licenseTitle": "Computer Software Copyright Registration Certificate",
+    "licenseSubtitle": "Issued by the National Copyright Administration of the PRC · Verifiable via the Copyright Protection Center of China",
+    "link": "Software Copyright Registration Certificate",
+    "linkHint": "View Computer Software Copyright Registration Certificate information",
+    "softwareName": "Software Name",
+    "shortName": "Software Abbreviation",
+    "version": "Version",
+    "registrationNumber": "Registration No.",
+    "certificateNumber": "Certificate No.",
+    "owner": "Copyright Owner",
+    "acquisition": "Mode of Rights Acquisition",
+    "rightsScope": "Scope of Rights",
+    "registrationDate": "Registration Date",
+    "authority": "Issuing Authority",
+    "verifyAction": "Verify on Copyright Protection Center of China",
+    "viewScan": "Open Certificate Scan",
+    "imageAlt": "Computer Software Copyright Registration Certificate of Jilin Aizhihui Artificial Intelligence Technology Co., Ltd. (watermarked official-website copy)",
+    "imageNotice": "The certificate image carries the watermark “For official qualification verification on the ZHIHUI AI website only; misuse or reproduction is prohibited.” It is published solely for official qualification verification; an unwatermarked original is not provided.",
+    "officialNote": "The registration information above follows the original Chinese certificate text and the National Copyright Administration registration. The registration number can be verified on the China Copyright Registration Query Service Platform (register.ccopyright.com.cn)."
   }
 }

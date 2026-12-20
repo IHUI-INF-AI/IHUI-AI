@@ -17359,7 +17359,8 @@
     "supportedPlatforms": "対応プラットフォーム",
     "userAgreement": "利用規約",
     "workingHours": "営業時間: 月〜金 9:00-18:00",
-    "telecomLicense": "付加価値電気通信業務経営許可証"
+    "telecomLicense": "付加価値電気通信業務経営許可証",
+    "softwareCopyright": "ソフトウェア著作権登録証書"
   },
   "forbidden": {
     "backToHome": "ホームへ戻る",
@@ -36527,5 +36528,26 @@
     "imageAlt": "吉林省愛智匯人工智能科技有限公司 付加価値電気通信業務経営許可証（公式サイト照会専用透かし版）",
     "imageNotice": "許可証画像には「智匯AI公式サイトでの照会専用・無断転用禁止」の透かしが入っています。公式サイトでの資格公示・照会のみに使用し、透かしなしの原本は提供しません。",
     "officialNote": "上記の許可情報は許可証の中国語原文および吉林省通信管理局の登録に基づきます。許可証番号は工業情報化部の電気通信業務市場総合管理情報システムで照会できます。"
+  },
+  "softwareCopyright": {
+    "licenseTitle": "計算機ソフトウェア著作権登録証書",
+    "licenseSubtitle": "中華人民共和国国家版権局発行・中国版権保護センターで公開照会可能",
+    "link": "ソフトウェア著作権登録証書",
+    "linkHint": "計算機ソフトウェア著作権登録証書の情報を表示",
+    "softwareName": "ソフトウェア名称",
+    "shortName": "略称",
+    "version": "バージョン",
+    "registrationNumber": "登録番号",
+    "certificateNumber": "証書番号",
+    "owner": "著作権者",
+    "acquisition": "権利取得方式",
+    "rightsScope": "権利範囲",
+    "registrationDate": "登録日",
+    "authority": "発行機関",
+    "verifyAction": "中国版権保護センターで照会する",
+    "viewScan": "証書スキャンを開く",
+    "imageAlt": "吉林省愛智匯人工智能科技有限公司 計算機ソフトウェア著作権登録証書（公式サイト照会専用透かし版）",
+    "imageNotice": "証書画像には「智匯AI公式サイトでの資格公示・照会専用・無断転用禁止」の透かしが入っています。公式サイトでの資格公示・照会のみに使用し、透かしなしの原本は提供しません。",
+    "officialNote": "上記の登録情報は証書の中国語原文および国家版権局の登録に基づきます。登録番号は中国版権登録照会サービスプラットフォーム（register.ccopyright.com.cn）で照会できます。"
   }
 }

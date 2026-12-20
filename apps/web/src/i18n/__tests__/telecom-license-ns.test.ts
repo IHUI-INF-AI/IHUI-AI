@@ -28,3 +28,13 @@ describe('telecomLicense 首屏词库路由映射', () => {
     expect(sliced?.messages.telecomLicense).toBeDefined()
   })
 })
+
+describe('softwareCopyright 首屏词库路由映射', () => {
+  it('首页裁剪与任意页面切片都带上 softwareCopyright（页脚入口不落「文案暂不可用」）', () => {
+    const sample = { softwareCopyright: { link: '软件著作权登记证书' }, other: { x: '1' } }
+    const home = pickHomeMessages(sample, {})
+    expect(home.softwareCopyright).toBeDefined()
+    const sliced = sliceRouteMessages('/pricing', sample)
+    expect(sliced?.messages.softwareCopyright).toBeDefined()
+  })
+})

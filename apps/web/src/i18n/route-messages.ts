@@ -50,8 +50,9 @@ const WEB_SHELL_KEYS = [
   'about',
   'agreement',
   'legal',
-  // 页脚/售卖页的增值电信许可证公示入口与弹层（全站壳件，首页裁剪与非首页切片都要带）。
+  // 页脚/售卖页的增值电信许可证与软著证书公示入口及弹层（全站壳件，首页裁剪与非首页切片都要带）。
   'telecomLicense',
+  'softwareCopyright',
   'forbidden',
   'help',
   'faq',

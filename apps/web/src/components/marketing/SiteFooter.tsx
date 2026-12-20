@@ -34,7 +34,9 @@ import {
   BusinessLicenseLink,
 } from '@/components/legal/business-license-dialog'
 import { TelecomLicenseLink } from '@/components/legal/telecom-license-dialog'
+import { SoftwareCopyrightLink } from '@/components/legal/software-copyright-dialog'
 import { TELECOM_LICENSE } from '@ihui/shared/constants/telecom-license'
+import { SOFTWARE_COPYRIGHT } from '@ihui/shared/constants/software-copyright'
 
 /**
  * SiteFooter — 公司信息 + 生态平台 + 推广平台 + 二维码 + 协议/联系弹窗
@@ -313,6 +315,10 @@ export function SiteFooter({ className }: { className?: string }) {
               <p className="text-size-caption leading-snug text-muted-foreground">
                 {t('telecomLicense')} {TELECOM_LICENSE.number}
               </p>
+              {/* 2026-12-21：按机主确认“分级亮证”公开软著登记证书（只亮登记号，弹层看证面信息与带水印亮证图）。 */}
+              <p className="text-size-caption leading-snug text-muted-foreground">
+                {t('softwareCopyright')} {SOFTWARE_COPYRIGHT.registrationNumber}
+              </p>
               <p className="text-size-caption leading-snug text-muted-foreground">
                 {t('companyContact')}
               </p>
@@ -323,6 +329,7 @@ export function SiteFooter({ className }: { className?: string }) {
             <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-muted-foreground">
               <BusinessLicenseLink className={FOOTER_BTN} />
               <TelecomLicenseLink className={FOOTER_BTN} label={t('telecomLicense')} />
+              <SoftwareCopyrightLink className={FOOTER_BTN} label={t('softwareCopyright')} />
               <Link
                 href="/about"
                 className={FOOTER_BTN}

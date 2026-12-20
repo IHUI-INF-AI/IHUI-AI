@@ -10653,50 +10653,8 @@ def _aggregate_provider_health(default_models: list[str]) -> tuple[bool, int]:
     return (is_in_cooldown, max_failures)
 
 
-@router.get("/llm/providers/health", response_model=None)
-async def list_providers_health() -> dict[str, Any]:
-    """所有已配置 provider 的实时健康状态(主动预检,供 Dashboard 可视化)。
-
-    H3(Phase B,2026-08-01 升级):主动预检版 —
-    对每个已配置 provider 并发发 GET {api_base}/models 验证 key 有效性 + 连通性。
-
-    返回结构(_wrap_ok 信封):
-    {
-      "code": 0,
-      "data": {
-        "providers": [
-          {
-            "provider": "openai",
-            "status": "ok"|"invalid_key"|"unreachable"|"not_configured",
-            "latency_ms": 123,
-            "model_count": 42,
-            "error": null,
-            "last_check": "2026-08-01T12:00:00Z",
-            "display_name": "OpenAI",        // 从 free_provider_registry 注入(兼容旧 Dashboard)
-            "category": "international",
-            "free_quota": "$5 credits",
-            "default_models": ["gpt-4o"],
-            "default_base_url": "https://api.openai.com/v1",
-            "is_in_cooldown": false,
-            "consecutive_failures": 0
-          }
-        ],
-        "total": 5,
-        "healthy_count": 3,
-        "checked_at": "2026-08-01T12:00:00Z",
-        "summary": { ... }  // 兼容旧 Dashboard 统计字段
-      }
-    }
-
-    status 判定:
-    - HTTP 200 → ok(从响应 data 数组长度取 model_count)
-    - HTTP 401/403 → invalid_key(key 无效或过期)
-    - 超时/连接失败/其他 HTTP 错误 → unreachable
-    - api_key 为空 → not_configured
-
-    并发用 asyncio.gather + asyncio.timeout(5s),总耗时 < 10s。
-    复用 settings.get_provider_config(code) 获取配置 + llm_gateway.get_http_client() 复用连接池。
-    """
+def _collect_provider_health_targets() -> tuple[list[tuple[str, str, str]], list[dict[str, Any]]]:
+    """收集待预检 provider 与未配置 provider（健康面板与启动预热共用同一份枚举口径）。"""
     # 解析 LLM_PROVIDERS JSON 获取所有 provider 名称(枚举),
     # 再用 settings.get_provider_config(code) 获取强类型配置(H3 复用要求)
     try:
@@ -10744,6 +10702,68 @@ async def list_providers_health() -> dict[str, Any]:
             })
             continue
         to_check.append((name, api_key, api_base))
+    return to_check, not_configured_results
+
+
+async def warm_provider_health_cache() -> None:
+    """服务启动后台预热健康预检缓存，避免重启后首访被不可达厂商超时卡 5 秒。"""
+    to_check, _ = _collect_provider_health_targets()
+    if not to_check:
+        return
+    from ..core.llm_gateway import get_http_client
+
+    client = get_http_client()
+    await asyncio.gather(
+        *[_check_single_provider(name, api_key, api_base, client) for name, api_key, api_base in to_check],
+        return_exceptions=True,
+    )
+
+
+@router.get("/llm/providers/health", response_model=None)
+async def list_providers_health() -> dict[str, Any]:
+    """所有已配置 provider 的实时健康状态(主动预检,供 Dashboard 可视化)。
+
+    H3(Phase B,2026-08-01 升级):主动预检版 —
+    对每个已配置 provider 并发发 GET {api_base}/models 验证 key 有效性 + 连通性。
+
+    返回结构(_wrap_ok 信封):
+    {
+      "code": 0,
+      "data": {
+        "providers": [
+          {
+            "provider": "openai",
+            "status": "ok"|"invalid_key"|"unreachable"|"not_configured",
+            "latency_ms": 123,
+            "model_count": 42,
+            "error": null,
+            "last_check": "2026-08-01T12:00:00Z",
+            "display_name": "OpenAI",        // 从 free_provider_registry 注入(兼容旧 Dashboard)
+            "category": "international",
+            "free_quota": "$5 credits",
+            "default_models": ["gpt-4o"],
+            "default_base_url": "https://api.openai.com/v1",
+            "is_in_cooldown": false,
+            "consecutive_failures": 0
+          }
+        ],
+        "total": 5,
+        "healthy_count": 3,
+        "checked_at": "2026-08-01T12:00:00Z",
+        "summary": { ... }  // 兼容旧 Dashboard 统计字段
+      }
+    }
+
+    status 判定:
+    - HTTP 200 → ok(从响应 data 数组长度取 model_count)
+    - HTTP 401/403 → invalid_key(key 无效或过期)
+    - 超时/连接失败/其他 HTTP 错误 → unreachable
+    - api_key 为空 → not_configured
+
+    并发用 asyncio.gather + asyncio.timeout(5s),总耗时 < 10s。
+    复用 settings.get_provider_config(code) 获取配置 + llm_gateway.get_http_client() 复用连接池。
+    """
+    to_check, not_configured_results = _collect_provider_health_targets()
 
     # H3:复用 llm_gateway.get_http_client() 全局共享 httpx client(连接池复用)
     from ..core.llm_gateway import get_http_client
