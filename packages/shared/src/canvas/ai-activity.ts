@@ -8,7 +8,8 @@
  * 不依赖 React / DOM,便于跨端复用与单测。
  */
 
-import type { CanvasDocument, CanvasEdge, CanvasNode } from './types'
+import { CANVAS_MAX_ZOOM, CANVAS_MIN_ZOOM } from './constants'
+import type { CanvasDocument, CanvasEdge, CanvasNode, CanvasViewport } from './types'
 
 export interface CanvasAiDocumentChanges {
   /** 新增或内容发生变化的节点 id(供画布做短时高亮) */
@@ -184,6 +185,62 @@ export function summarizeCanvasAiChanges(
     changedNodeIds,
     changedEdgeIds,
     summaries: summaries.slice(0, 8),
+  }
+}
+
+/** AI 操作镜头跟随:节点已全部可见且视角够大时不动;否则把改动节点带回视野中心。 */
+export function computeCanvasAiFollowViewport(
+  viewport: CanvasViewport,
+  nodes: readonly CanvasNode[],
+  viewportWidth: number,
+  viewportHeight: number,
+): CanvasViewport | null {
+  if (nodes.length === 0 || viewportWidth <= 0 || viewportHeight <= 0) return null
+  const margin = 16
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  let allVisible = true
+  for (const node of nodes) {
+    minX = Math.min(minX, node.x)
+    minY = Math.min(minY, node.y)
+    maxX = Math.max(maxX, node.x + node.width)
+    maxY = Math.max(maxY, node.y + node.height)
+    const left = node.x * viewport.zoom + viewport.x
+    const top = node.y * viewport.zoom + viewport.y
+    const right = (node.x + node.width) * viewport.zoom + viewport.x
+    const bottom = (node.y + node.height) * viewport.zoom + viewport.y
+    if (
+      left < margin ||
+      top < margin ||
+      right > viewportWidth - margin ||
+      bottom > viewportHeight - margin
+    ) {
+      allVisible = false
+    }
+  }
+  // 已经完整可见且视角可读(>=35%)时不抢用户的镜头
+  if (allVisible && viewport.zoom >= 0.35) return null
+  const padding = 72
+  const usableW = Math.max(40, viewportWidth - padding * 2)
+  const usableH = Math.max(40, viewportHeight - padding * 2)
+  const fitZoom = Math.min(
+    usableW / Math.max(1, maxX - minX),
+    usableH / Math.max(1, maxY - minY),
+    1,
+  )
+  const desiredZoom = Math.max(viewport.zoom, 0.45)
+  const zoom = Math.min(
+    CANVAS_MAX_ZOOM,
+    Math.max(CANVAS_MIN_ZOOM, Math.min(desiredZoom, fitZoom, 0.9)),
+  )
+  const centerX = (minX + maxX) / 2
+  const centerY = (minY + maxY) / 2
+  return {
+    x: viewportWidth / 2 - centerX * zoom,
+    y: viewportHeight / 2 - centerY * zoom,
+    zoom,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

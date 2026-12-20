@@ -30,6 +30,7 @@ import {
   canvasEdgeToneHexes,
   canvasToneHexOfNode,
   chooseAutoLayoutColumns,
+  computeCanvasAiFollowViewport,
   computeFitViewport,
   createAiPanelBoardDocument,
   createCanvasStore,
@@ -166,6 +167,7 @@ export function InfiniteCanvasWorkbench() {
   const [aiLog, setAiLog] = React.useState<CanvasAiLogEntry[]>([])
   const aiActivityRef = React.useRef(false)
   const aiRecentAtRef = React.useRef(0)
+  const lastSyncVersionRef = React.useRef<number | null>(null)
   const chatStreamingRef = React.useRef(chatStreaming)
   const prevDocRef = React.useRef(doc)
   const aiIdleTimerRef = React.useRef<number | null>(null)
@@ -193,6 +195,7 @@ export function InfiniteCanvasWorkbench() {
     if (el && el.clientWidth > 0 && el.clientHeight > 0) {
       store.setViewport(
         computeFitViewport(store.getState().doc.nodes, el.clientWidth, el.clientHeight, 72),
+        { dirty: false },
       )
     }
   }, [store])
@@ -277,6 +280,7 @@ export function InfiniteCanvasWorkbench() {
     const nodes = store.getState().doc.nodes
     store.setViewport(
       computeFitViewport(nodes, el?.clientWidth ?? 1200, el?.clientHeight ?? 700, 72),
+      { dirty: false },
     )
   }, [store])
 
@@ -284,7 +288,9 @@ export function InfiniteCanvasWorkbench() {
     (factor: number) => {
       const el = containerRef.current
       const center = { x: (el?.clientWidth ?? 1000) / 2, y: (el?.clientHeight ?? 640) / 2 }
-      store.setViewport(viewportForPinch(store.getState().doc.viewport, center, center, factor))
+      store.setViewport(viewportForPinch(store.getState().doc.viewport, center, center, factor), {
+        dirty: false,
+      })
     },
     [store],
   )
@@ -621,10 +627,23 @@ export function InfiniteCanvasWorkbench() {
     const previous = prevDocRef.current
     if (previous === doc) return
     prevDocRef.current = doc
+    const now = Date.now()
+    // 控制器自带的后台轮询也会把远端新版本刷进本地,不能只靠 syncFromServer 打时间戳。
+    // 用「同步版本号比上次见到的大 + 本地干净」判定这是刚拉下来的远端改动,
+    // 即使没收到聊天流事件也能高亮并让镜头跟随,避免画布已更新但用户看不到变化。
+    const currentVersion = controller.getState().currentVersion
+    const previousVersion = lastSyncVersionRef.current
+    lastSyncVersionRef.current = currentVersion
+    const remoteFresh =
+      previousVersion !== null &&
+      currentVersion !== null &&
+      currentVersion > previousVersion &&
+      !store.getState().dirty
     const aiRecent =
       aiActivityRef.current ||
       chatStreamingRef.current ||
-      Date.now() - aiRecentAtRef.current < 15000
+      remoteFresh ||
+      now - aiRecentAtRef.current < 15000
     if (!aiRecent) return
     const changes = summarizeCanvasAiChanges(previous, doc)
     if (
@@ -637,6 +656,22 @@ export function InfiniteCanvasWorkbench() {
     aiRecentAtRef.current = Date.now()
     if (changes.changedNodeIds.length > 0) setAiFlashNodeIds(new Set(changes.changedNodeIds))
     if (changes.changedEdgeIds.length > 0) setAiFlashEdgeIds(new Set(changes.changedEdgeIds))
+    // AI 刚同步来的节点若在视口外(或当前缩放过小看不清),自动把镜头移过去,
+    // 用户不用手动缩放拖拽也能第一时间看到 AI 正在做的节点。
+    if (changes.changedNodeIds.length > 0 && remoteFresh && !store.getState().dirty) {
+      const el = containerRef.current
+      if (el && el.clientWidth > 0 && el.clientHeight > 0) {
+        const changedIds = new Set(changes.changedNodeIds)
+        const changedNodes = doc.nodes.filter((node) => changedIds.has(node.id))
+        const nextViewport = computeCanvasAiFollowViewport(
+          store.getState().doc.viewport,
+          changedNodes,
+          el.clientWidth,
+          el.clientHeight,
+        )
+        if (nextViewport) store.setViewport(nextViewport, { dirty: false })
+      }
+    }
     if (changes.changedNodeIds.length > 0 || changes.changedEdgeIds.length > 0) {
       if (aiFlashTimerRef.current !== null) window.clearTimeout(aiFlashTimerRef.current)
       aiFlashTimerRef.current = window.setTimeout(() => {
@@ -667,7 +702,7 @@ export function InfiniteCanvasWorkbench() {
         setAiFlashEdgeIds(new Set<string>())
       }, 12000)
     }
-  }, [doc])
+  }, [controller, doc, store])
 
   React.useEffect(
     () => () => {
@@ -741,6 +776,14 @@ export function InfiniteCanvasWorkbench() {
         <div
           ref={containerRef}
           data-testid="infinite-canvas"
+          data-canvas-sync={[
+            sync.currentVersion ?? '0',
+            doc.nodes.length,
+            dirty ? 'dirty' : 'clean',
+            doc.viewport.zoom.toFixed(2),
+            Math.round(doc.viewport.x),
+            Math.round(doc.viewport.y),
+          ].join(':')}
           className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line-container bg-master-canvas"
         >
           <ReactFlow
@@ -750,7 +793,17 @@ export function InfiniteCanvasWorkbench() {
             edgeTypes={edgeTypes}
             onlyRenderVisibleElements
             viewport={doc.viewport}
-            onViewportChange={(viewport) => store.setViewport(viewport)}
+            onViewportChange={(viewport) => {
+              const current = store.getState().doc.viewport
+              if (
+                current.x === viewport.x &&
+                current.y === viewport.y &&
+                current.zoom === viewport.zoom
+              ) {
+                return
+              }
+              store.setViewport(viewport, { dirty: false })
+            }}
             onNodesChange={handleNodesChange}
             onEdgesChange={handleEdgesChange}
             onConnect={handleConnect}

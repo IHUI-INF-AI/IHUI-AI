@@ -269,8 +269,11 @@ export class CanvasStore {
     this.commit({ ...this.state.doc, title: clean })
   }
 
-  setViewport(viewport: CanvasViewport): void {
-    this.commit(setCanvasViewport(this.state.doc, viewport), { history: false })
+  setViewport(viewport: CanvasViewport, options: { dirty?: boolean } = {}): void {
+    this.commit(setCanvasViewport(this.state.doc, viewport), {
+      history: false,
+      dirty: options.dirty,
+    })
   }
 
   // ─── 节点 ───

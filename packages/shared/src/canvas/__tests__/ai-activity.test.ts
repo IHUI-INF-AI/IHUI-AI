@@ -3,7 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { CANVAS_SCHEMA_VERSION, summarizeCanvasAiChanges, type CanvasDocument } from '../index'
+import {
+  CANVAS_SCHEMA_VERSION,
+  computeCanvasAiFollowViewport,
+  summarizeCanvasAiChanges,
+  type CanvasDocument,
+  type CanvasNode,
+  type CanvasViewport,
+} from '../index'
 
 function makeDoc(overrides: Partial<CanvasDocument> = {}): CanvasDocument {
   return {
@@ -135,6 +142,49 @@ describe('summarizeCanvasAiChanges(AI 实时操作差异摘要)', () => {
     const renamed = makeDoc({ title: '新画布名' })
     const renameChanges = summarizeCanvasAiChanges(previous, renamed)
     expect(renameChanges.summaries).toContain('画布标题改为「新画布名」')
+  })
+})
+
+describe('computeCanvasAiFollowViewport(AI 操作镜头跟随)', () => {
+  const node: CanvasNode = {
+    id: 'n1',
+    type: 'image',
+    title: '新图片',
+    x: 800,
+    y: 600,
+    width: 280,
+    height: 260,
+    z: 1,
+    data: {},
+  }
+
+  it('改动节点在屏幕外时把镜头移到节点中心', () => {
+    const viewport: CanvasViewport = { x: 0, y: 0, zoom: 0.6 }
+    const next = computeCanvasAiFollowViewport(viewport, [node], 720, 520)
+    expect(next).not.toBeNull()
+    expect(next!.zoom).toBeCloseTo(0.6, 5)
+    expect(next!.x + (node.x + node.width / 2) * next!.zoom).toBeCloseTo(360, 5)
+    expect(next!.y + (node.y + node.height / 2) * next!.zoom).toBeCloseTo(260, 5)
+  })
+
+  it('缩得太小(适配全部节点 15%)时自动放大到可读视角并居中', () => {
+    const viewport: CanvasViewport = { x: 0, y: 0, zoom: 0.15 }
+    const visibleNode: CanvasNode = { ...node, x: 20, y: 20 }
+    const next = computeCanvasAiFollowViewport(viewport, [visibleNode], 720, 520)
+    expect(next).not.toBeNull()
+    expect(next!.zoom).toBeGreaterThanOrEqual(0.45)
+    expect(next!.x + (visibleNode.x + visibleNode.width / 2) * next!.zoom).toBeCloseTo(360, 5)
+  })
+
+  it('节点已完整可见且视角足够大时不抢用户镜头', () => {
+    const viewport: CanvasViewport = { x: 100, y: 100, zoom: 0.6 }
+    const visibleNode: CanvasNode = { ...node, x: 20, y: 20 }
+    expect(computeCanvasAiFollowViewport(viewport, [visibleNode], 720, 520)).toBeNull()
+  })
+
+  it('空节点或无效容器尺寸时返回 null', () => {
+    expect(computeCanvasAiFollowViewport({ x: 0, y: 0, zoom: 1 }, [], 720, 520)).toBeNull()
+    expect(computeCanvasAiFollowViewport({ x: 0, y: 0, zoom: 1 }, [node], 0, 520)).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
