@@ -23,6 +23,7 @@ import {
   Wifi,
 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
+import { availableZhihuiCents } from '@ihui/api-client'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   Button,
@@ -224,9 +225,14 @@ export default function RelayKeysPage() {
     let cancelled = false
     setWalletBalance(null)
     setWalletBalanceError(false)
-    apiOrThrow<{ balanceCents: number }>('/api/zhihui-value/balance')
+    apiOrThrow<{
+      balanceCents?: number
+      availableCents?: number
+      dailyCents?: number
+      reservedCents?: number
+    }>('/api/zhihui-value/account')
       .then((d) => {
-        if (!cancelled) setWalletBalance(d.balanceCents ?? 0)
+        if (!cancelled) setWalletBalance(availableZhihuiCents(d))
       })
       .catch(() => {
         if (!cancelled) setWalletBalanceError(true)

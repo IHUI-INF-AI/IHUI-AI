@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import { Loader2, RefreshCw, Wallet } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { availableZhihuiCents } from '@ihui/api-client'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -422,7 +423,7 @@ export default function FiatAccountView() {
           ['收益（可提现）', acc.profitCents],
           ['赠金（不可提现）', acc.giftCents],
           ['提现冻结', acc.frozenCents],
-          ['智汇值余额', summary.zhihuiValue.balanceCents],
+          ['可用智汇值', availableZhihuiCents(summary.zhihuiValue)],
         ].map(([label, cents]) => (
           <Card key={String(label)}>
             <CardContent className="p-4">

@@ -27,6 +27,40 @@ export interface ZhihuiValueAccount {
 /** 兼容旧命名：余额查询统一指向智汇值账户 */
 export type WalletBalance = ZhihuiValueAccount
 
+/**
+ * 用户可见“智汇值”的唯一展示口径：可用总额 = 永久余额 + 今日赠送 - 预扣。
+ * 页面不得直接展示 balanceCents，否则会漏掉当日赠送，导致资产总览、真钱账户和智汇值页数字不一致。
+ */
+export function availableZhihuiCents(
+  account:
+    | {
+        balanceCents?: number | null
+        availableCents?: number | null
+        dailyCents?: number | null
+        reservedCents?: number | null
+      }
+    | null
+    | undefined,
+): number {
+  if (!account) return 0
+  if (typeof account.availableCents === 'number' && Number.isFinite(account.availableCents)) {
+    return Math.max(0, account.availableCents)
+  }
+  const balance =
+    typeof account.balanceCents === 'number' && Number.isFinite(account.balanceCents)
+      ? account.balanceCents
+      : 0
+  const daily =
+    typeof account.dailyCents === 'number' && Number.isFinite(account.dailyCents)
+      ? account.dailyCents
+      : 0
+  const reserved =
+    typeof account.reservedCents === 'number' && Number.isFinite(account.reservedCents)
+      ? account.reservedCents
+      : 0
+  return Math.max(0, balance + daily - reserved)
+}
+
 export interface WalletRecord {
   id: string
   /** 申请金额（分） */

@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import zhCNAssets from '@ihui/i18n/messages/web/zh-CN.json'
+import { availableZhihuiCents } from '@ihui/api-client'
 import { ASSET_UNKNOWN, buildAssetCards } from '../asset-summary'
 
 const assetsZh = (zhCNAssets as unknown as { assetsPage: Record<string, string> }).assetsPage
@@ -47,9 +48,12 @@ describe('buildAssetCards', () => {
   })
 
   it('发布主数字是在途(排期+执行),草稿和失败只进次行', () => {
-    const card = buildAssetCards({
-      publish: { draft: 1, scheduled: 2, running: 3, failed: 4 },
-    }, t).find((c) => c.id === 'publish')!
+    const card = buildAssetCards(
+      {
+        publish: { draft: 1, scheduled: 2, running: 3, failed: 4 },
+      },
+      t,
+    ).find((c) => c.id === 'publish')!
     expect(card.value).toBe('5')
     expect(card.hint).toContain('草稿 1')
     expect(card.hint).toContain('失败 4')
@@ -75,5 +79,21 @@ describe('buildAssetCards', () => {
     )!
     expect(card.value).toBe('0.00 智汇值')
     expect(card.tone).toBe('empty')
+  })
+})
+
+describe('availableZhihuiCents', () => {
+  it('优先使用可用总额，避免漏掉当日赠送造成页面数字不一致', () => {
+    expect(
+      availableZhihuiCents({ balanceCents: 500893, dailyCents: 100, availableCents: 500993 }),
+    ).toBe(500993)
+  })
+
+  it('缺少可用总额字段时按 永久余额 + 今日赠送 - 预扣 计算，且不为负数', () => {
+    expect(availableZhihuiCents({ balanceCents: 500893, dailyCents: 100, reservedCents: 50 })).toBe(
+      500943,
+    )
+    expect(availableZhihuiCents({ balanceCents: 10, dailyCents: 0, reservedCents: 50 })).toBe(0)
+    expect(availableZhihuiCents(null)).toBe(0)
   })
 })

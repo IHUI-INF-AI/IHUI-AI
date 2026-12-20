@@ -19,6 +19,7 @@ import {
 } from '@ihui/database'
 import { db } from '../db/index.js'
 import { generateOrderNumber } from '../utils/crypto-random.js'
+import { bizDayKey } from '../utils/biz-day.js'
 import { listStoredBankCards } from './bank-card-store.js'
 import { computeRechargeRefundable, planPrincipalAllocation } from './fiat-account-math.js'
 export { computeRechargeRefundable, planPrincipalAllocation } from './fiat-account-math.js'
@@ -232,12 +233,15 @@ export async function getFiatAccountSummary(userId: string) {
     .select({
       balanceCents: zhihuiValueAccounts.balanceCents,
       dailyCents: zhihuiValueAccounts.dailyCents,
+      dailyDate: zhihuiValueAccounts.dailyDate,
       reservedCents: zhihuiValueAccounts.reservedCents,
       frozenCents: zhihuiValueAccounts.frozenCents,
     })
     .from(zhihuiValueAccounts)
     .where(eq(zhihuiValueAccounts.userId, userId))
     .limit(1)
+  const today = bizDayKey(new Date())
+  const dailyCents = zhihui?.dailyDate === today ? (zhihui?.dailyCents ?? 0) : 0
   return {
     account: account
       ? publicAccount(account)
@@ -254,9 +258,11 @@ export async function getFiatAccountSummary(userId: string) {
         },
     zhihuiValue: {
       balanceCents: zhihui?.balanceCents ?? 0,
+      dailyCents,
+      reservedCents: zhihui?.reservedCents ?? 0,
       availableCents: Math.max(
         0,
-        (zhihui?.balanceCents ?? 0) + (zhihui?.dailyCents ?? 0) - (zhihui?.reservedCents ?? 0),
+        (zhihui?.balanceCents ?? 0) + dailyCents - (zhihui?.reservedCents ?? 0),
       ),
     },
     exchangeRate: 1,
