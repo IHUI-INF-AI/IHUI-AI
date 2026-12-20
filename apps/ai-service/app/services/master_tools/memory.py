@@ -20,7 +20,7 @@ from typing import Any
 
 TOOL_NAME = "master_memory"
 
-ACTION_VALUES = ["memory_search", "memory_write", "memory_forget", "project_brief"]
+ACTION_VALUES = ["memory_search", "memory_write", "memory_update", "memory_forget", "project_brief"]
 TEAM_KINDS = frozenset({"decision", "convention", "pitfall", "fingerprint", "fact"})
 
 # 项目作用域只读文件的硬白名单:不跑任意 glob,不读 .env / 密钥 / node_modules。
@@ -73,7 +73,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:memory_search/memory_write/memory_forget/project_brief'},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:memory_search/memory_write/memory_update/memory_forget/project_brief'},
         "query": {"type": "string", "maxLength": 500, "description": "检索关键词或问题（memory_search / project_brief 用）"},
         "scope": {
             "type": "string",
@@ -118,17 +118,19 @@ INPUT_SCHEMA: dict[str, Any] = {
             "description": "记忆标签数组（可选，最多 30 个）",
         },
         "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5},
-        "content": {"type": "string", "maxLength": 4000, "description": "要写入的记忆正文（memory_write 必填，≤4000 字）"},
-        "summary": {"type": "string", "maxLength": 200, "description": "记忆摘要（可选，≤200 字）"},
-        "importance": {"type": "number", "minimum": 0, "maximum": 1, "description": "重要度 0-1（可选）"},
+        "content": {"type": "string", "maxLength": 4000, "description": "要写入的记忆正文（memory_write 必填，≤4000 字）；memory_update 传它表示改写后的新正文"},
+        "summary": {"type": "string", "maxLength": 200, "description": "记忆摘要（memory_write 可选；团队记忆 memory_update 用它改标题，≤200 字）"},
+        "importance": {"type": "number", "minimum": 0, "maximum": 1, "description": "重要度 0-1（memory_write/memory_update 可选）"},
         "source": {"type": "string", "maxLength": 200, "description": "记忆来源说明（可选）"},
-        "memoryId": {"type": "string", "description": "要更新/遗忘的记忆 id（memory_forget 必填）"},
+        "memoryId": {"type": "string", "description": "要更新/遗忘的记忆 id（memory_update/memory_forget 必填，先用 memory_search 查回）"},
         "reason": {"type": "string", "maxLength": 500, "description": "写入或遗忘原因/审计备注（可选）"},
     },
 }
 
 DESCRIPTION = (
-    "检索、写入、遗忘长期记忆，以及读取项目现场。user 作用域写用户语义记忆；"
+    "检索、写入、改写、遗忘长期记忆，以及读取项目现场。user 作用域写用户语义记忆；"
+    "memory_update 按 memoryId 原地改写已有记忆（可改 content/kind/importance，团队记忆还可改"
+    "标题与标签；先 memory_search 查清再改，改前跟用户确认）；"
     "team 作用域写团队共享记忆，必须给 scopeId；project 作用域必须给 projectPath，"
     "可读项目白名单文件（AGENTS.md/README.md/PROJECT_PLAN.md/package.json/"
     "pnpm-workspace.yaml）并在项目内检索，写入落在当前用户的 project 记忆，路径必须在 "
@@ -499,6 +501,79 @@ def _project_search(project: Path, query: str, limit: int) -> list[dict[str, Any
     return results
 
 
+def _semantic_update_fields(
+    arguments: dict[str, Any],
+) -> tuple[str | None, float | None, dict[str, Any] | None]:
+    """从入参提取语义记忆可改字段；至少改一项，否则拒绝。"""
+    content: str | None = None
+    if arguments.get("content") is not None:
+        content = str(arguments.get("content") or "").strip()
+        if not content:
+            raise MemoryToolError("MEMORY_CONTENT_REQUIRED", "memory_update 的 content 不能为空")
+    importance: float | None = None
+    if arguments.get("importance") is not None:
+        try:
+            importance = float(arguments.get("importance"))
+        except (TypeError, ValueError) as error:
+            raise MemoryToolError("MEMORY_IMPORTANCE_INVALID", "importance 必须是 0 到 1 之间的数字") from error
+        if importance < 0 or importance > 1:
+            raise MemoryToolError("MEMORY_IMPORTANCE_INVALID", "importance 必须是 0 到 1 之间的数字")
+    metadata_patch: dict[str, Any] = {}
+    kind = str(arguments.get("kind") or "").strip()
+    if kind:
+        metadata_patch["kind"] = kind
+    summary = str(arguments.get("summary") or "").strip()
+    if summary:
+        metadata_patch["summary"] = summary[:200]
+    if content is None and importance is None and not metadata_patch:
+        raise MemoryToolError(
+            "MEMORY_UPDATE_EMPTY",
+            "memory_update 至少要改 content / kind / importance 中的一项",
+            suggestion="先从 memory_search 找到目标条目，再传要改的新内容",
+        )
+    return content, importance, metadata_patch or None
+
+
+def _team_update_payload(arguments: dict[str, Any]) -> dict[str, Any]:
+    """团队记忆 memory_update 的 PUT 局部更新体；至少改一项。"""
+    payload: dict[str, Any] = {}
+    if arguments.get("content") is not None:
+        content = str(arguments.get("content") or "").strip()
+        if not content:
+            raise MemoryToolError("MEMORY_CONTENT_REQUIRED", "memory_update 的 content 不能为空")
+        payload["content"] = content
+    if arguments.get("summary") is not None:
+        title = " ".join(str(arguments.get("summary") or "").split())
+        if not title:
+            raise MemoryToolError("MEMORY_TITLE_REQUIRED", "memory_update 的 summary（标题）不能为空")
+        payload["title"] = title[:300]
+    kind = str(arguments.get("kind") or "").strip()
+    if kind:
+        if kind not in TEAM_KINDS:
+            raise MemoryToolError(
+                "MEMORY_KIND_UNSUPPORTED",
+                f"团队记忆不支持 kind={kind!r}",
+                details={"allowedKinds": sorted(TEAM_KINDS)},
+                suggestion="团队记忆只收 decision/convention/pitfall/fingerprint",
+            )
+        payload["kind"] = kind
+    tags = arguments.get("tags")
+    if isinstance(tags, list) and tags:
+        payload["tags"] = [str(tag)[:64] for tag in tags][:30]
+    if not payload:
+        raise MemoryToolError(
+            "MEMORY_UPDATE_EMPTY",
+            "memory_update 至少要改 content / summary / kind / tags 中的一项",
+            suggestion="先从 memory_search 找到目标条目，再传要改的新内容",
+        )
+    return payload
+
+
+def _memory_meta(row: dict[str, Any]) -> dict[str, Any]:
+    meta = row.get("metadata")
+    return meta if isinstance(meta, dict) else {}
+
+
 class MasterMemoryTool:
     name = TOOL_NAME
     description = DESCRIPTION
@@ -609,6 +684,33 @@ class MasterMemoryTool:
             )
             return action, row
 
+        if action == "memory_update":
+            memory_id = str(arguments.get("memoryId") or "").strip()
+            if not memory_id:
+                raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_update 需要 memoryId")
+            content, importance, metadata_patch = _semantic_update_fields(arguments)
+            existing = await service.get_semantic(user_id, memory_id)
+            if not existing or _memory_meta(existing).get("scope") in ("agent", "project"):
+                raise MemoryToolError(
+                    "MEMORY_NOT_FOUND",
+                    "记忆不存在、不属于当前作用域或不属于当前用户",
+                    details={"memoryId": memory_id, "scope": "user"},
+                )
+            updated = await service.update_semantic(
+                user_id,
+                memory_id,
+                content=content,
+                importance_score=importance,
+                metadata_patch=metadata_patch,
+            )
+            if not updated:
+                raise MemoryToolError(
+                    "MEMORY_NOT_FOUND",
+                    "记忆不存在或不属于当前用户",
+                    details={"memoryId": memory_id, "scope": "user"},
+                )
+            return action, {"item": updated, "memoryId": memory_id, "scope": "user"}
+
         memory_id = str(arguments.get("memoryId") or "").strip()
         if not memory_id:
             raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_forget 需要 memoryId")
@@ -680,6 +782,43 @@ class MasterMemoryTool:
                 metadata=metadata,
             )
             return action, {"item": row, "agentId": agent_id, "scope": "agent"}
+
+        if action == "memory_update":
+            memory_id = str(arguments.get("memoryId") or "").strip()
+            if not memory_id:
+                raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_update 需要 memoryId")
+            content, importance, metadata_patch = _semantic_update_fields(arguments)
+            existing = await service.get_semantic(user_id, memory_id)
+            meta = _memory_meta(existing) if existing else {}
+            if (
+                not existing
+                or meta.get("scope") != "agent"
+                or str(meta.get("agent") or "") != agent_id
+            ):
+                raise MemoryToolError(
+                    "MEMORY_NOT_FOUND",
+                    "记忆不存在、不属于这个智能体或不属于当前用户",
+                    details={"memoryId": memory_id, "agentId": agent_id, "scope": "agent"},
+                )
+            updated = await service.update_semantic(
+                user_id,
+                memory_id,
+                content=content,
+                importance_score=importance,
+                metadata_patch=metadata_patch,
+            )
+            if not updated:
+                raise MemoryToolError(
+                    "MEMORY_NOT_FOUND",
+                    "记忆不存在或不属于当前用户",
+                    details={"memoryId": memory_id, "agentId": agent_id, "scope": "agent"},
+                )
+            return action, {
+                "item": updated,
+                "memoryId": memory_id,
+                "scope": "agent",
+                "agentId": agent_id,
+            }
 
         memory_id = str(arguments.get("memoryId") or "").strip()
         if not memory_id:
@@ -753,6 +892,43 @@ class MasterMemoryTool:
                 metadata=metadata,
             )
             return action, {"item": row, "project": project_key, "scope": "project"}
+
+        if action == "memory_update":
+            memory_id = str(arguments.get("memoryId") or "").strip()
+            if not memory_id:
+                raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_update 需要 memoryId")
+            content, importance, metadata_patch = _semantic_update_fields(arguments)
+            existing = await service.get_semantic(user_id, memory_id)
+            meta = _memory_meta(existing) if existing else {}
+            if (
+                not existing
+                or meta.get("scope") != "project"
+                or str(meta.get("project") or "") != project_key
+            ):
+                raise MemoryToolError(
+                    "MEMORY_NOT_FOUND",
+                    "记忆不存在、不属于这个项目或不属于当前用户",
+                    details={"memoryId": memory_id, "project": project_key, "scope": "project"},
+                )
+            updated = await service.update_semantic(
+                user_id,
+                memory_id,
+                content=content,
+                importance_score=importance,
+                metadata_patch=metadata_patch,
+            )
+            if not updated:
+                raise MemoryToolError(
+                    "MEMORY_NOT_FOUND",
+                    "记忆不存在或不属于当前用户",
+                    details={"memoryId": memory_id, "project": project_key, "scope": "project"},
+                )
+            return action, {
+                "item": updated,
+                "memoryId": memory_id,
+                "project": project_key,
+                "scope": "project",
+            }
 
         memory_id = str(arguments.get("memoryId") or "").strip()
         if not memory_id:
@@ -829,6 +1005,26 @@ class MasterMemoryTool:
                 "POST", "/api/team-memory", user_id=user_id, json=payload
             )
             return action, {"item": body.get("data"), "scopeId": scope_id}
+
+        if action == "memory_update":
+            memory_id = str(arguments.get("memoryId") or "").strip()
+            if not memory_id:
+                raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_update 需要 memoryId")
+            payload = _team_update_payload(arguments)
+            existing_body = await self._team_request(
+                "GET", f"/api/team-memory/{memory_id}", user_id=user_id
+            )
+            existing = existing_body.get("data")
+            if not isinstance(existing, dict) or str(existing.get("scopeId") or "") != scope_id:
+                raise MemoryToolError(
+                    "MEMORY_NOT_FOUND",
+                    "记忆不存在、不属于这个团队作用域或当前账号无权限",
+                    details={"memoryId": memory_id, "scopeId": scope_id},
+                )
+            body = await self._team_request(
+                "PUT", f"/api/team-memory/{memory_id}", user_id=user_id, json=payload
+            )
+            return action, {"item": body.get("data"), "memoryId": memory_id, "scopeId": scope_id}
 
         memory_id = str(arguments.get("memoryId") or "").strip()
         if not memory_id:

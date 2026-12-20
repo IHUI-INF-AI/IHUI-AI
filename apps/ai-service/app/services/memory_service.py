@@ -766,6 +766,64 @@ class MemoryService:
             )
         return str(result).endswith("1")
 
+    async def get_semantic(self, user_id: str, memory_id: str) -> dict[str, Any] | None:
+        """按 id + 属主取一条语义记忆；不存在或不属于当前用户返回 None。"""
+        pool = await _get_pool()
+        async with pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """SELECT id, user_id, content,
+                          importance_score::text, metadata::text,
+                          created_at, last_accessed_at
+                   FROM agent_memory_semantic
+                   WHERE id = $1::uuid AND user_id = $2::uuid""",
+                memory_id,
+                user_id,
+            )
+        return self._row_to_semantic(row) if row else None
+
+    async def update_semantic(
+        self,
+        user_id: str,
+        memory_id: str,
+        *,
+        content: str | None = None,
+        importance_score: float | None = None,
+        metadata_patch: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
+        """按 id + 属主原地改写一条语义记忆（2026-12-20 立）。
+
+        与 `PATCH /api/memory/layers/:layer/:id` 同一取舍：只改内容/重要度/元数据，
+        刻意保留原 embedding（零付费，不额外调向量模型）；metadata 走 jsonb `||` 合并，
+        不会冲掉 scope/agent/project/source 等既有键。不存在或不属于当前用户返回 None。
+        """
+        import json as _json
+
+        pool = await _get_pool()
+        metadata_json = (
+            _json.dumps(metadata_patch, ensure_ascii=False) if metadata_patch else None
+        )
+        async with pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """UPDATE agent_memory_semantic
+                   SET content = COALESCE($3, content),
+                       importance_score = COALESCE($4, importance_score),
+                       metadata = CASE
+                           WHEN $6 THEN COALESCE(metadata, '{}'::jsonb) || $5::jsonb
+                           ELSE metadata
+                       END
+                   WHERE id = $1::uuid AND user_id = $2::uuid
+                   RETURNING id, user_id, content,
+                             importance_score::text, metadata::text,
+                             created_at, last_accessed_at""",
+                memory_id,
+                user_id,
+                content,
+                importance_score,
+                metadata_json,
+                metadata_json is not None,
+            )
+        return self._row_to_semantic(row) if row else None
+
     async def recall(
         self,
         user_id: str,

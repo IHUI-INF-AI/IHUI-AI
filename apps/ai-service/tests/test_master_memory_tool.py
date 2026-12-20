@@ -30,6 +30,8 @@ class FakeMemoryService:
     def __init__(self) -> None:
         self.saved: list[dict[str, Any]] = []
         self.deleted: list[tuple[str, str]] = []
+        self.updated: list[dict[str, Any]] = []
+        self.semantic_rows: dict[str, dict[str, Any]] = {}
         self.exists = True
         # 命中过滤类用例用：给定时按原样返回，不造 "query:top_k" 假条目
         self.rows: list[dict[str, Any]] | None = None
@@ -42,6 +44,42 @@ class FakeMemoryService:
     async def save(self, **kwargs: Any) -> dict[str, Any]:
         self.saved.append(kwargs)
         return {"id": "mem-2", **kwargs}
+
+    async def get_semantic(self, user_id: str, memory_id: str) -> dict[str, Any] | None:
+        _ = user_id
+        row = self.semantic_rows.get(memory_id)
+        return dict(row) if row else None
+
+    async def update_semantic(
+        self,
+        user_id: str,
+        memory_id: str,
+        *,
+        content: str | None = None,
+        importance_score: float | None = None,
+        metadata_patch: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
+        row = self.semantic_rows.get(memory_id)
+        if not row:
+            return None
+        self.updated.append(
+            {
+                "user_id": user_id,
+                "memory_id": memory_id,
+                "content": content,
+                "importance_score": importance_score,
+                "metadata_patch": metadata_patch,
+            }
+        )
+        changed = dict(row)
+        if content is not None:
+            changed["content"] = content
+        if importance_score is not None:
+            changed["importanceScore"] = importance_score
+        meta = dict(changed.get("metadata") or {})
+        meta.update(metadata_patch or {})
+        changed["metadata"] = meta
+        return changed
 
     async def delete_semantic(self, user_id: str, memory_id: str) -> bool:
         self.deleted.append((user_id, memory_id))
@@ -373,4 +411,214 @@ async def test_project_path_outside_roots_is_denied(
 
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "MEMORY_PROJECT_FORBIDDEN"
+
+
+@pytest.mark.asyncio
+async def test_user_memory_update_rewrites_content_and_guards_scoped_rows() -> None:
+    service = FakeMemoryService()
+    service.semantic_rows["mem-user"] = {
+        "id": "mem-user",
+        "content": "用户喜欢英文回复",
+        "importanceScore": 0.5,
+        "metadata": {"kind": "preference"},
+    }
+    service.semantic_rows["mem-agent"] = {
+        "id": "mem-agent",
+        "content": "agent 记忆",
+        "importanceScore": 0.5,
+        "metadata": {"kind": "fact", "scope": "agent", "agent": "agent-a"},
+    }
+    tool = MasterMemoryTool(service)
+
+    ok = await tool.handle(
+        {
+            "action": "memory_update",
+            "memoryId": "mem-user",
+            "content": "  用户要求永久用中文回复  ",
+            "importance": 0.9,
+            "kind": "preference",
+        },
+        user_id="user-1",
+    )
+    assert ok["ok"] is True, ok
+    assert ok["data"]["item"]["content"] == "用户要求永久用中文回复"
+    assert ok["data"]["item"]["metadata"] == {"kind": "preference"}
+    assert ok["data"]["item"]["importanceScore"] == 0.9
+    assert service.updated[0]["metadata_patch"] == {"kind": "preference"}
+
+    scoped = await tool.handle(
+        {"action": "memory_update", "memoryId": "mem-agent", "content": "不该改到"},
+        user_id="user-1",
+    )
+    assert scoped["ok"] is False
+    assert scoped["error"]["code"] == "MEMORY_NOT_FOUND"
+
+    missing = await tool.handle(
+        {"action": "memory_update", "memoryId": "nope", "content": "x"}, user_id="user-1"
+    )
+    assert missing["ok"] is False
+    assert missing["error"]["code"] == "MEMORY_NOT_FOUND"
+
+    empty = await tool.handle(
+        {"action": "memory_update", "memoryId": "mem-user"}, user_id="user-1"
+    )
+    assert empty["ok"] is False
+    assert empty["error"]["code"] == "MEMORY_UPDATE_EMPTY"
+
+    no_id = await tool.handle({"action": "memory_update", "content": "x"}, user_id="user-1")
+    assert no_id["ok"] is False
+    assert no_id["error"]["code"] == "MEMORY_ID_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_agent_memory_update_requires_matching_agent_scope() -> None:
+    service = FakeMemoryService()
+    service.semantic_rows["mem-a"] = {
+        "id": "mem-a",
+        "content": "旧偏好",
+        "importanceScore": 0.5,
+        "metadata": {"kind": "preference", "scope": "agent", "agent": "agent-a"},
+    }
+    tool = MasterMemoryTool(service)
+
+    ok = await tool.handle(
+        {
+            "action": "memory_update",
+            "scope": "agent",
+            "scopeId": "agent-a",
+            "memoryId": "mem-a",
+            "content": "新偏好",
+        },
+        user_id="user-1",
+    )
+    assert ok["ok"] is True, ok
+    assert ok["data"]["agentId"] == "agent-a"
+    assert service.updated[0]["metadata_patch"] is None
+
+    other = await tool.handle(
+        {
+            "action": "memory_update",
+            "scope": "agent",
+            "scopeId": "agent-b",
+            "memoryId": "mem-a",
+            "content": "串号",
+        },
+        user_id="user-1",
+    )
+    assert other["ok"] is False
+    assert other["error"]["code"] == "MEMORY_NOT_FOUND"
+    assert len(service.updated) == 1
+
+
+@pytest.mark.asyncio
+async def test_project_memory_update_requires_same_project(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = _make_project(tmp_path)
+    other_project = tmp_path / "other-project"
+    other_project.mkdir()
+    monkeypatch.setenv("MASTER_PROJECT_ROOTS", str(tmp_path))
+    service = FakeMemoryService()
+    project_key = str(project.resolve())
+    service.semantic_rows["mem-p"] = {
+        "id": "mem-p",
+        "content": "发布分支是 dev",
+        "importanceScore": 0.5,
+        "metadata": {"kind": "fact", "scope": "project", "project": project_key},
+    }
+    tool = MasterMemoryTool(service)
+
+    ok = await tool.handle(
+        {
+            "action": "memory_update",
+            "scope": "project",
+            "projectPath": str(project),
+            "memoryId": "mem-p",
+            "content": "发布分支是 main",
+        },
+        user_id="user-1",
+    )
+    assert ok["ok"] is True, ok
+    assert ok["data"]["item"]["content"] == "发布分支是 main"
+
+    wrong = await tool.handle(
+        {
+            "action": "memory_update",
+            "scope": "project",
+            "projectPath": str(other_project),
+            "memoryId": "mem-p",
+            "content": "串项目",
+        },
+        user_id="user-1",
+    )
+    assert wrong["ok"] is False
+    assert wrong["error"]["code"] == "MEMORY_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_team_memory_update_checks_scope_before_put(with_jwt_secret: None) -> None:
+    seen: list[tuple[str, str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        method = request.method
+        if method == "GET" and path == "/api/team-memory/tm-1":
+            return httpx.Response(
+                200,
+                json={"code": 0, "message": "success", "data": {"id": "tm-1", "scopeId": TEAM_ID}},
+            )
+        if method == "GET" and path == "/api/team-memory/tm-foreign":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "message": "success",
+                    "data": {"id": "tm-foreign", "scopeId": "other-team"},
+                },
+            )
+        if method == "PUT" and path == "/api/team-memory/tm-1":
+            body = json.loads(request.content)
+            seen.append((method, path, body))
+            return httpx.Response(
+                200,
+                json={"code": 0, "message": "success", "data": {"id": "tm-1", "scopeId": TEAM_ID, **body}},
+            )
+        raise AssertionError(f"unexpected request: {method} {path}")
+
+    tool = _team_tool(handler)
+    ok = await tool.handle(
+        {
+            "action": "memory_update",
+            "scope": "team",
+            "scopeId": TEAM_ID,
+            "memoryId": "tm-1",
+            "content": "更新后的约定",
+            "summary": "新标题",
+            "tags": ["convention"],
+        },
+        user_id=UID,
+    )
+    assert ok["ok"] is True, ok
+    assert seen == [
+        (
+            "PUT",
+            "/api/team-memory/tm-1",
+            {"content": "更新后的约定", "title": "新标题", "tags": ["convention"]},
+        )
+    ]
+    assert ok["data"]["item"]["title"] == "新标题"
+
+    foreign = await tool.handle(
+        {
+            "action": "memory_update",
+            "scope": "team",
+            "scopeId": TEAM_ID,
+            "memoryId": "tm-foreign",
+            "content": "越权",
+        },
+        user_id=UID,
+    )
+    assert foreign["ok"] is False
+    assert foreign["error"]["code"] == "MEMORY_NOT_FOUND"
+    assert len(seen) == 1
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
