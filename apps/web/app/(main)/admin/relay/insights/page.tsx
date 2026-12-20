@@ -26,6 +26,7 @@ import { PrivacyMaskPanel } from './components/privacy-mask-panel'
 import { PrivacyAuditPanel } from './components/privacy-audit-panel'
 import { PluginSearchPanel } from './components/plugin-search-panel'
 import { PluginAuthPanel } from './components/plugin-auth-panel'
+import { PluginRuntimePanel } from './components/plugin-runtime-panel'
 import { PluginMarketPanel } from './components/plugin-market-panel'
 import { PluginPiPanel } from './components/plugin-pi-panel'
 
@@ -170,6 +171,7 @@ export default function InsightsPage() {
       <PrivacyAuditPanel />
       <PluginSearchPanel />
       <PluginAuthPanel />
+      <PluginRuntimePanel />
       <PluginMarketPanel />
       <PluginPiPanel />
     </AdminPageContainer>

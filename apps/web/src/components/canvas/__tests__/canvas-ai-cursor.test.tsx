@@ -12,14 +12,18 @@ afterEach(() => {
 })
 
 describe('CanvasAiCursor · 单一几何源', () => {
-  it('箭头轮廓与 AI 字样各只定义一份，遮罩和前景共用引用', () => {
+  it('箭头轮廓与 AI 字样各只定义一份，光晕、描边与扫光共用引用', () => {
     const { container } = render(<CanvasAiCursor point={{ left: 12, top: 34 }} />)
     const svg = screen.getByTestId('canvas-ai-cursor')
     expect(svg.querySelectorAll('path')).toHaveLength(1)
     expect(svg.querySelectorAll('text')).toHaveLength(1)
-    expect(svg.querySelectorAll('use')).toHaveLength(2)
+    expect(svg.querySelectorAll('use').length).toBeGreaterThanOrEqual(3)
     expect(svg.querySelector('text')?.textContent).toBe('AI')
-    expect(svg.querySelector('use')?.getAttribute('href')).toMatch(/^#canvas-ai-cursor-shape-/)
+    const shapeId = svg.querySelector('path')?.getAttribute('id')
+    expect(shapeId).toMatch(/^canvas-ai-cursor-shape-/)
+    svg.querySelectorAll('use').forEach((use) => {
+      expect(use.getAttribute('href')).toBe(`#${shapeId}`)
+    })
     expect(container.querySelectorAll('svg')).toHaveLength(1)
   })
 

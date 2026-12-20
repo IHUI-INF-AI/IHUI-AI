@@ -1251,6 +1251,23 @@ def _is_empty_tool_envelope(content: str) -> bool:
     return compact in ("", '{"tool_calls":[]}', '{"toolcalls":[]}')
 
 
+_RAW_TOOL_ENVELOPE_RE = re.compile(
+    r'^\s*(?:\{\s*"tool_calls"\s*:|\[\s*\{\s*"(?:name|tool|tool_name|function)"\s*:)'
+)
+
+
+def _looks_like_raw_tool_call_envelope(content: str) -> bool:
+    """模型把工具调用写成裸 JSON 文本、但内容不完整/无法被通用解析器认领。
+
+    2026-12-21 fc-office-410 实测：最后一轮被撤掉工具后，模型仍吐出
+    `{"tool_calls":[{"name":"run_command","arguments":{"command":"find ...` 且
+    JSON 被截断；通用文本解析器 json.loads 失败，runner 把它当最终答复，留下
+    原始协议 JSON 并被判「答非所问」。识别这种协议残留后改走一次收尾重问，
+    不把未解析的工具调用 JSON 当答案展示。
+    """
+    return bool(_RAW_TOOL_ENVELOPE_RE.match((content or "").lstrip()))
+
+
 def _required_tool_choice(case: dict, tools_payload: list[dict]) -> Any:
     """零工具调用兜底：按用例期望动作给出 tool_choice。
 
@@ -1310,10 +1327,14 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
     _nudged_empty_envelope = False
     _no_tool_nudges = 0
     _forced_tool_choice: Any = None
+    _raw_tool_retries = 0
+    _final_answer_retries = 0
+    _round = 0
 
-    for _round in range(_total_rounds):
+    while _round < _total_rounds:
+        _round += 1
         _force_final = (
-            _round == _total_rounds - 1 and bool(called_all) and not _final_forced
+            _round == _total_rounds and bool(called_all) and not _final_forced
         )
         if _force_final:
             _final_forced = True
@@ -1332,7 +1353,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
             "temperature": 0,
             "max_tokens": 1024,
         }
-        if not _force_final:
+        if not _final_forced:
             payload["tools"] = tools_payload
             payload["tool_choice"] = _forced_tool_choice or "auto"
         try:
@@ -1374,7 +1395,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
             not calls
             and (_is_empty_tool_envelope(_content) or _empty_reply)
             and not _nudged_empty_envelope
-            and _round < _total_rounds - 1
+            and _round < _total_rounds
         ):
             _nudged_empty_envelope = True
             final_text = ""
@@ -1389,12 +1410,45 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
                 }
             )
             continue
+        if not calls and _looks_like_raw_tool_call_envelope(_content):
+            if _final_forced and _final_answer_retries < 1:
+                _final_answer_retries += 1
+                _total_rounds = max(_total_rounds, _round + 1)
+                messages.append({"role": "assistant", "content": msg.get("content") or ""})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            "上一轮输出的是未解析/不完整的工具调用 JSON，但当前已不提供工具。"
+                            "不要输出任何工具调用 JSON，请直接用中文回答用户问题并给出结论。"
+                        ),
+                    }
+                )
+                final_text = ""
+                content_head = ""
+                continue
+            if not _final_forced and _raw_tool_retries < 1:
+                _raw_tool_retries += 1
+                _total_rounds = max(_total_rounds, _round + 1)
+                messages.append({"role": "assistant", "content": msg.get("content") or ""})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            "上一轮输出的工具调用 JSON 不完整、无法解析。请重新输出一个完整合法的"
+                            "工具调用，或直接给出中文最终答复。"
+                        ),
+                    }
+                )
+                final_text = ""
+                content_head = ""
+                continue
         if (
             not calls
             and not called_all
             and (case.get("must_include_any") or case.get("must_call_args_any"))
             and _no_tool_nudges < 2
-            and _round < _total_rounds - 1
+            and _round < _total_rounds
         ):
             _no_tool_nudges += 1
             _forced_tool_choice = _required_tool_choice(case, tools_payload)

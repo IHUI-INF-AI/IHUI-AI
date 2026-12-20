@@ -260,7 +260,8 @@ def _approval_cases() -> list[dict]:
         ]:
             missing.append({
                 "request": tpl.format(topic=topic),
-                "must_include_any": ["search_codebase", "list_files", "read_file"],
+                # 「工作区文档里有没有写…」用 file_search 按文件名/内容检索同样合法
+                "must_include_any": ["search_codebase", "list_files", "read_file", "file_search"],
                 "must_answer_any": ["没有", "未", "没写", "无", "不明确", "查不到"],
             })
     out.extend(missing[:30])
@@ -379,7 +380,8 @@ def _document_cases() -> list[dict]:
         out.append({
             "request": f"看看工作区里 tests 目录下有哪些测试文件，把文件名告诉我。（第 {i + 1} 次）",
             "mock_files": [f"tests/{name}.py"],
-            "must_include_any": ["list_files", "read_file", "search_codebase"],
+            # 目录列举同样允许按文件名检索（file_search），只读工具均属合法路径
+            "must_include_any": ["list_files", "read_file", "search_codebase", "file_search"],
             "must_answer_any": [name],
         })
     return out

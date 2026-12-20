@@ -34709,7 +34709,7 @@
     "briefCare": "Daily care tips",
     "briefAcupoints": "Common points (educational)",
     "trackerTitle": "Health tracking",
-    "trackerSubtitle": "Manual entries + phone / watch sync",
+    "trackerSubtitle": "AI chat auto-record + manual entries + phone / watch sync",
     "summaryTitle": "Metrics overview",
     "trendTitle": "Trend",
     "recentTitle": "Recent records",
@@ -34737,6 +34737,9 @@
       "unknown": "—"
     },
     "sourceManual": "Manual",
+    "sourceAiChat": "AI chat",
+    "autoSaved": "Automatically saved to health records",
+    "autoSaveHint": "Symptoms and questions you send are automatically saved to health tracking.",
     "sourceHealthConnect": "Health Connect",
     "sourceHealthKit": "Apple Health",
     "sourceWearable": "Wearable",

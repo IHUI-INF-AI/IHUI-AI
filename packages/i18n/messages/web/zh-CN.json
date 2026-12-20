@@ -36447,7 +36447,7 @@
     "briefCare": "日常保养建议",
     "briefAcupoints": "常用保健穴位（科普参考）",
     "trackerTitle": "健康状态跟踪",
-    "trackerSubtitle": "手动记录 + 手机 / 手表同步",
+    "trackerSubtitle": "AI 对话自动记录 + 手动记录 + 手机 / 手表同步",
     "summaryTitle": "指标概览",
     "trendTitle": "趋势图",
     "recentTitle": "最近记录",
@@ -36475,6 +36475,9 @@
       "unknown": "—"
     },
     "sourceManual": "手动",
+    "sourceAiChat": "AI 对话",
+    "autoSaved": "已自动记入健康档案",
+    "autoSaveHint": "发送的症状和问题会自动保存到健康跟踪，不用再手动录入",
     "sourceHealthConnect": "健康连接",
     "sourceHealthKit": "Apple 健康",
     "sourceWearable": "穿戴设备",

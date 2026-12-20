@@ -219,7 +219,9 @@ export function HealthTrackPanel({
                 {formatLocalDateTime(r.measuredAt, locale)}
                 {r.source === 'manual'
                   ? ` · ${t('health.sourceManual')}`
-                  : ` · ${t('health.sourceDevice')}`}
+                  : r.source === 'ai_chat'
+                    ? ` · ${t('health.sourceAiChat')}`
+                    : ` · ${t('health.sourceDevice')}`}
               </Text>
             </View>
             <OptionChip

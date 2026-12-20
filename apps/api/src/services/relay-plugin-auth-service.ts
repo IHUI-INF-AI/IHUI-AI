@@ -38,6 +38,15 @@ export interface PluginAuthMethodView {
   prompts: PluginAuthPromptView[]
 }
 
+export interface PluginAuthCheckinState {
+  date: string
+  outcome: string
+  credit?: number
+  streak?: number
+  message?: string
+  checkedAt: string
+}
+
 export interface PluginAuthProviderView {
   provider: string
   plugin: string
@@ -48,6 +57,10 @@ export interface PluginAuthProviderView {
   methodIndex?: number
   supportsUsage: boolean
   supportsAction: boolean
+  supportsRefresh: boolean
+  supportsCheckin: boolean
+  supportsModels: boolean
+  lastCheckin?: PluginAuthCheckinState
   methods: PluginAuthMethodView[]
 }
 
@@ -55,9 +68,12 @@ export interface PluginAuthRuntimeOptions {
   dir?: string
   configPath?: string
   env?: Record<string, string | undefined>
-  /** auth.usage / auth.action 单次调用超时（毫秒），默认 10s / 15s */
+  /** auth.usage / auth.action / auth.refresh / auth.checkin / provider.models 单次调用超时（毫秒） */
   usageTimeoutMs?: number
   actionTimeoutMs?: number
+  refreshTimeoutMs?: number
+  checkinTimeoutMs?: number
+  modelsTimeoutMs?: number
 }
 
 export interface StartPluginAuthInput {
@@ -90,6 +106,7 @@ interface StoredAuthProvider {
   methodIndex?: number
   credential?: Record<string, unknown>
   updatedAt?: string
+  lastCheckin?: PluginAuthCheckinState
 }
 
 interface StoredAuthConfig {
@@ -123,6 +140,12 @@ type RawActionHook = (
   provider: string,
   ctx: { id: string; signal: AbortSignal },
 ) => unknown
+type RawRefreshHook = (auth: Record<string, unknown>, provider: string) => unknown
+type RawCheckinHook = (getAuth: PluginAuthGetter, provider: string) => unknown
+type RawProviderModelsHook = (
+  provider: Record<string, unknown>,
+  ctx: { auth?: Record<string, unknown> },
+) => unknown
 
 interface RawAuthHook {
   provider: string
@@ -130,6 +153,9 @@ interface RawAuthHook {
   methods: RawAuthMethod[]
   usage?: RawUsageHook
   action?: RawActionHook
+  refresh?: RawRefreshHook
+  refreshLead?: number
+  checkin?: RawCheckinHook
 }
 
 interface LoadedPluginAuthInternal {
@@ -137,6 +163,7 @@ interface LoadedPluginAuthInternal {
   provider: string
   icon?: string
   raw: RawAuthHook
+  providerModels?: RawProviderModelsHook
 }
 
 interface PendingLogin {
@@ -180,6 +207,12 @@ function readStoredAuth(configPath: string): StoredAuthConfig {
           ...(typeof raw['methodIndex'] === 'number' ? { methodIndex: raw['methodIndex'] } : {}),
           ...(isRecord(raw['credential']) ? { credential: raw['credential'] } : {}),
           ...(typeof raw['updatedAt'] === 'string' ? { updatedAt: raw['updatedAt'] } : {}),
+          ...(isRecord(raw['lastCheckin']) &&
+          typeof raw['lastCheckin']['date'] === 'string' &&
+          typeof raw['lastCheckin']['outcome'] === 'string' &&
+          typeof raw['lastCheckin']['checkedAt'] === 'string'
+            ? { lastCheckin: raw['lastCheckin'] as unknown as PluginAuthCheckinState }
+            : {}),
         }
       }
     }
@@ -287,7 +320,114 @@ function parseRawAuthHook(value: unknown): RawAuthHook | null {
     methods,
     ...(typeof auth['usage'] === 'function' ? { usage: auth['usage'] as RawUsageHook } : {}),
     ...(typeof auth['action'] === 'function' ? { action: auth['action'] as RawActionHook } : {}),
+    ...(typeof auth['refresh'] === 'function'
+      ? { refresh: auth['refresh'] as RawRefreshHook }
+      : {}),
+    ...(typeof auth['refreshLead'] === 'number' &&
+    Number.isFinite(auth['refreshLead']) &&
+    auth['refreshLead'] >= 0
+      ? { refreshLead: Math.min(auth['refreshLead'], 24 * 3600 * 1000) }
+      : {}),
+    ...(typeof auth['checkin'] === 'function'
+      ? { checkin: auth['checkin'] as RawCheckinHook }
+      : {}),
   }
+}
+
+// =============================================================================
+// Magpie 插件运行时状态（magpie.load / magpie.tag，2026-12-21）
+// =============================================================================
+
+export interface PluginRuntimeLoadView {
+  value: number | null
+  reportedAt: string
+}
+
+export interface PluginRuntimeStateView {
+  provider: string
+  loads: Record<string, PluginRuntimeLoadView>
+  tags: Record<string, string | null>
+}
+
+const pluginRuntimeLoads = new Map<
+  string,
+  Map<string, { value: number | null; reportedAt: number }>
+>()
+const pluginRuntimeTags = new Map<string, Map<string, string | null>>()
+
+function recordPluginLoad(provider: unknown, loads: unknown, options?: unknown): number {
+  if (typeof provider !== 'string' || !provider.trim()) {
+    throw new TypeError('magpie.load provider 必须是字符串')
+  }
+  if (!isRecord(loads)) throw new TypeError('magpie.load loads 必须是对象')
+  const target = pluginRuntimeLoads.get(provider.trim()) ?? new Map()
+  let accepted = 0
+  for (const [rawId, rawValue] of Object.entries(loads)) {
+    if (accepted >= 1000) break
+    const id = rawId.trim().toLowerCase()
+    if (!id || id.length > 200) continue
+    if (rawValue === null) {
+      target.set(id, { value: null, reportedAt: Date.now() })
+      accepted += 1
+      continue
+    }
+    if (typeof rawValue !== 'number' || !Number.isFinite(rawValue)) continue
+    target.set(id, { value: Math.min(10000, Math.max(0, rawValue)), reportedAt: Date.now() })
+    accepted += 1
+  }
+  void options
+  if (target.size > 0) pluginRuntimeLoads.set(provider.trim(), target)
+  return accepted
+}
+
+function recordPluginTag(provider: unknown, tags: unknown): number {
+  if (typeof provider !== 'string' || !provider.trim()) {
+    throw new TypeError('magpie.tag provider 必须是字符串')
+  }
+  if (!isRecord(tags)) throw new TypeError('magpie.tag tags 必须是对象')
+  const target = pluginRuntimeTags.get(provider.trim()) ?? new Map()
+  let accepted = 0
+  for (const [rawId, rawValue] of Object.entries(tags)) {
+    if (accepted >= 1000) break
+    const id = rawId.trim().toLowerCase()
+    if (!id || id.length > 200) continue
+    if (rawValue === null) {
+      target.set(id, null)
+      accepted += 1
+      continue
+    }
+    if (typeof rawValue !== 'string') continue
+    const text = rawValue.trim().slice(0, 16)
+    target.set(id, text)
+    accepted += 1
+  }
+  if (target.size > 0) pluginRuntimeTags.set(provider.trim(), target)
+  return accepted
+}
+
+/** 读取插件通过 magpie.load / magpie.tag 上报的实时负载与标签（只读，不触发插件）。 */
+export function listPluginRuntimeState(): PluginRuntimeStateView[] {
+  const providers = new Set([...pluginRuntimeLoads.keys(), ...pluginRuntimeTags.keys()])
+  const now = Date.now()
+  return [...providers].sort().map((provider) => {
+    const loads: Record<string, PluginRuntimeLoadView> = {}
+    for (const [id, entry] of pluginRuntimeLoads.get(provider) ?? []) {
+      const fresh = now - entry.reportedAt <= 5 * 60 * 1000
+      loads[id] = {
+        value: fresh ? entry.value : null,
+        reportedAt: new Date(entry.reportedAt).toISOString(),
+      }
+    }
+    const tags: Record<string, string | null> = {}
+    for (const [id, value] of pluginRuntimeTags.get(provider) ?? []) tags[id] = value
+    return { provider, loads, tags }
+  })
+}
+
+/** 清空内存里的插件负载/标签（单测用）。 */
+export function resetPluginRuntimeStateForTest(): void {
+  pluginRuntimeLoads.clear()
+  pluginRuntimeTags.clear()
 }
 
 function pluginFactoryInput(dir: string): Record<string, unknown> {
@@ -295,7 +435,13 @@ function pluginFactoryInput(dir: string): Record<string, unknown> {
     directory: dir,
     worktree: dir,
     project: { id: 'magpie', worktree: dir },
-    magpie: { cardActions: true, checkinActionRequired: true },
+    magpie: {
+      cardActions: true,
+      checkinActionRequired: true,
+      load: (provider: unknown, loads: unknown, options?: unknown) =>
+        recordPluginLoad(provider, loads, options),
+      tag: (provider: unknown, tags: unknown) => recordPluginTag(provider, tags),
+    },
   }
 }
 
@@ -322,11 +468,17 @@ async function collectAuthHooksFromModule(
         typeof value['name'] === 'string' && value['name'].trim() ? value['name'].trim() : ''
       const plugin = named || packageName || exportName
       if (out.some((x) => x.provider === hook.provider && x.plugin === plugin)) continue
+      const providerHook = isRecord(value['provider']) ? value['provider'] : null
+      const providerModels =
+        providerHook && typeof providerHook['models'] === 'function'
+          ? (providerHook['models'] as RawProviderModelsHook)
+          : undefined
       out.push({
         plugin,
         provider: hook.provider,
         ...(hook.icon ? { icon: hook.icon } : {}),
         raw: hook,
+        ...(providerModels ? { providerModels } : {}),
       })
     } catch {
       // 单个导出工厂抛错不影响其它导出
@@ -421,6 +573,10 @@ export async function listPluginAuthProviders(
           : {}),
         supportsUsage: typeof item.raw.usage === 'function',
         supportsAction: typeof item.raw.action === 'function',
+        supportsRefresh: typeof item.raw.refresh === 'function',
+        supportsCheckin: typeof item.raw.checkin === 'function',
+        supportsModels: typeof item.providerModels === 'function',
+        ...(saved?.lastCheckin ? { lastCheckin: saved.lastCheckin } : {}),
         methods: item.raw.methods.map((m, idx) => toMethodView(m, idx)),
       })
     }
@@ -553,6 +709,9 @@ export async function startPluginAuth(
     plugin: hook.plugin,
     methodIndex,
     credential,
+    ...(config.providers[provider]?.lastCheckin
+      ? { lastCheckin: config.providers[provider]!.lastCheckin }
+      : {}),
     updatedAt: new Date().toISOString(),
   }
   writeStoredAuth(configPath, config)
@@ -582,6 +741,9 @@ export async function completePluginAuth(
       plugin: pending.plugin,
       methodIndex: pending.methodIndex,
       credential,
+      ...(config.providers[normalized]?.lastCheckin
+        ? { lastCheckin: config.providers[normalized]!.lastCheckin }
+        : {}),
       updatedAt: new Date().toISOString(),
     }
     writeStoredAuth(configPath, config)
@@ -610,15 +772,123 @@ export function logoutPluginAuth(provider: string, opts: PluginAuthRuntimeOption
   return existed
 }
 
-/** 取插件登录凭据（供搜索 API `auth` 注入 ctx.getAuth；返回副本，插件拿不到存储原件）。 */
+const DEFAULT_REFRESH_TIMEOUT_MS = 15_000
+const DEFAULT_REFRESH_LEAD_MS = 5 * 60 * 1000
+const refreshInFlight = new Map<string, Promise<boolean>>()
+
+function credentialExpiresAt(credential: Record<string, unknown>): number | undefined {
+  const raw = credential['expires']
+  const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : NaN
+  return Number.isFinite(n) && n > 0 ? n : undefined
+}
+
+/**
+ * 按 Magpie 规则在 token 到期前用 auth.refresh 续期（同一 provider 同时只续一次）。
+ * 返回最新凭据副本；自动续期失败时按 Magpie 行为保留旧凭据继续用旧 token。
+ */
+async function resolveCredentialForProvider(
+  provider: string,
+  hooks: LoadedPluginAuthInternal[],
+  opts: PluginAuthRuntimeOptions,
+  options: { force?: boolean } = {},
+): Promise<{ credential: Record<string, unknown> | null; refreshed: boolean }> {
+  const configPath = resolveAuthConfigPath(opts)
+  const config = readStoredAuth(configPath)
+  const saved = config.providers[provider]
+  const credential = saved?.credential ? { ...saved.credential } : null
+  if (!credential) return { credential: null, refreshed: false }
+  const effective = effectivePluginForProvider(provider, hooks, config)
+  const hook = hooks.find((h) => h.provider === provider && h.plugin === effective)
+  const refreshFn = hook?.raw.refresh
+  if (typeof refreshFn !== 'function') {
+    if (options.force) throw new Error(`插件 ${hook?.plugin ?? provider} 未提供 auth.refresh`)
+    return { credential, refreshed: false }
+  }
+  const expires = credentialExpiresAt(credential)
+  const lead = hook.raw.refreshLead ?? DEFAULT_REFRESH_LEAD_MS
+  const isOauth = credential['type'] === 'oauth' || expires !== undefined
+  const due = options.force || (isOauth && expires !== undefined && Date.now() >= expires - lead)
+  if (!due) return { credential, refreshed: false }
+  const key = `${configPath}::${provider}`
+  let task = refreshInFlight.get(key)
+  if (!task) {
+    task = (async () => {
+      const latestConfig = readStoredAuth(configPath)
+      const latest = latestConfig.providers[provider]
+      if (!latest?.credential) return false
+      const timeoutMs = opts.refreshTimeoutMs ?? DEFAULT_REFRESH_TIMEOUT_MS
+      const raw = await withTimeout(
+        Promise.resolve().then(() => refreshFn({ ...latest.credential }, provider)),
+        timeoutMs,
+        `${provider} auth.refresh`,
+      )
+      if (!isRecord(raw)) return false
+      const nextCredential: Record<string, unknown> = {
+        ...latest.credential,
+        ...raw,
+        type: latest.credential['type'] ?? raw['type'] ?? 'oauth',
+      }
+      const mergedConfig = readStoredAuth(configPath)
+      const current = mergedConfig.providers[provider]
+      if (!current) return false
+      mergedConfig.providers[provider] = {
+        ...current,
+        credential: nextCredential,
+        updatedAt: new Date().toISOString(),
+      }
+      writeStoredAuth(configPath, mergedConfig)
+      return true
+    })().finally(() => {
+      refreshInFlight.delete(key)
+    })
+    refreshInFlight.set(key, task)
+  }
+  try {
+    const refreshed = await task
+    const after = readStoredAuth(configPath).providers[provider]?.credential
+    return { credential: after ? { ...after } : credential, refreshed }
+  } catch (e) {
+    if (options.force) throw e
+    return { credential, refreshed: false }
+  }
+}
+
+/** 手动触发一次 auth.refresh（不返回凭据值，只回报是否续期与到期时间）。 */
+export async function refreshPluginAuth(
+  provider: string,
+  opts: PluginAuthRuntimeOptions = {},
+): Promise<{ provider: string; refreshed: boolean; expires?: number | string }> {
+  const normalized = provider.trim()
+  if (!normalized) throw new Error('provider 不能为空')
+  const config = readStoredAuth(resolveAuthConfigPath(opts))
+  const hooks = await listLoadedPluginAuthHooks(opts)
+  const hook = pickAuthHook(hooks, normalized, undefined, config)
+  if (typeof hook.raw.refresh !== 'function') {
+    throw new Error(`插件 ${hook.plugin} 未提供 auth.refresh`)
+  }
+  if (!config.providers[normalized]?.credential) {
+    throw new Error(`插件 provider ${normalized} 尚未登录`)
+  }
+  const res = await resolveCredentialForProvider(normalized, hooks, opts, { force: true })
+  const expires = res.credential ? res.credential['expires'] : undefined
+  return {
+    provider: normalized,
+    refreshed: res.refreshed,
+    ...(typeof expires === 'number' || typeof expires === 'string' ? { expires } : {}),
+  }
+}
+
+/** 取插件登录凭据（供搜索 API `auth` 注入 ctx.getAuth；必要时自动续期；返回副本）。 */
 export async function getPluginAuthCredential(
   provider: string,
   opts: PluginAuthRuntimeOptions = {},
 ): Promise<Record<string, unknown> | null> {
+  const normalized = provider.trim()
   const config = readStoredAuth(resolveAuthConfigPath(opts))
-  const saved = config.providers[provider]
-  if (!saved?.credential) return null
-  return { ...saved.credential }
+  if (!config.providers[normalized]?.credential) return null
+  const hooks = await listLoadedPluginAuthHooks(opts)
+  const res = await resolveCredentialForProvider(normalized, hooks, opts)
+  return res.credential ? { ...res.credential } : null
 }
 
 // =============================================================================
@@ -843,9 +1113,9 @@ export async function listPluginAuthUsage(
   )
   return Promise.all(
     entries.map(async ({ provider, hook }): Promise<PluginAuthUsageView | null> => {
-      const saved = config.providers[provider]
-      if (!saved?.credential) return null
-      const credential = { ...saved.credential }
+      const resolved = await resolveCredentialForProvider(provider, hooks, opts)
+      const credential = resolved.credential
+      if (!credential) return null
       const getAuth: PluginAuthGetter = async () => ({ ...credential })
       if (typeof hook.raw.usage !== 'function') {
         return {
@@ -907,7 +1177,9 @@ export async function runPluginAuthAction(
   if (typeof hook.raw.action !== 'function') {
     throw new Error(`插件 ${hook.plugin} 未提供 auth.action`)
   }
-  const credential = { ...saved.credential }
+  const resolved = await resolveCredentialForProvider(provider, hooks, opts)
+  if (!resolved.credential) throw new Error(`插件 provider ${provider} 尚未登录`)
+  const credential = { ...resolved.credential }
   const getAuth: PluginAuthGetter = async () => ({ ...credential })
   const controller = new AbortController()
   const timeoutMs = opts.actionTimeoutMs ?? DEFAULT_ACTION_TIMEOUT_MS
@@ -942,6 +1214,234 @@ export async function runPluginAuthAction(
     ...(message ? { message } : {}),
     ...(url ? { url } : {}),
   }
+}
+
+export type PluginAuthCheckinOutcome =
+  'claimed' | 'done' | 'ineligible' | 'inactive' | 'captcha' | 'action_required' | 'failed'
+
+export interface PluginAuthCheckinResult {
+  provider: string
+  plugin: string
+  outcome: PluginAuthCheckinOutcome
+  credit?: number
+  streak?: number
+  message?: string
+  checkedAt: string
+}
+
+export interface PluginAuthProviderModelView {
+  id: string
+  name?: string
+  contextLimit?: number
+  outputLimit?: number
+  reasoning?: boolean
+  toolCall?: boolean
+  free?: boolean
+  rate?: string | number
+  tag?: string
+}
+
+export interface PluginAuthProviderModelsView {
+  provider: string
+  plugin: string
+  signedIn: boolean
+  supported: boolean
+  models: PluginAuthProviderModelView[]
+  error?: string
+  fetchedAt?: string
+}
+
+const DEFAULT_CHECKIN_TIMEOUT_MS = 15_000
+const DEFAULT_MODELS_TIMEOUT_MS = 10_000
+const CHECKIN_OUTCOMES: ReadonlySet<string> = new Set([
+  'claimed',
+  'done',
+  'ineligible',
+  'inactive',
+  'captcha',
+  'action_required',
+  'failed',
+])
+
+function beijingDateKey(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+}
+
+/** 运行插件 auth.checkin（每日签到）；结果规范化并记录到 plugin-auth.json 的 lastCheckin。 */
+export async function runPluginAuthCheckin(
+  provider: string,
+  opts: PluginAuthRuntimeOptions = {},
+): Promise<PluginAuthCheckinResult> {
+  const normalized = provider.trim()
+  if (!normalized) throw new Error('provider 不能为空')
+  const configPath = resolveAuthConfigPath(opts)
+  const config = readStoredAuth(configPath)
+  const hooks = await listLoadedPluginAuthHooks(opts)
+  const hook = pickAuthHook(hooks, normalized, undefined, config)
+  if (typeof hook.raw.checkin !== 'function') {
+    throw new Error(`插件 ${hook.plugin} 未提供 auth.checkin`)
+  }
+  if (!config.providers[normalized]?.credential) {
+    throw new Error(`插件 provider ${normalized} 尚未登录`)
+  }
+  const resolved = await resolveCredentialForProvider(normalized, hooks, opts)
+  if (!resolved.credential) throw new Error(`插件 provider ${normalized} 尚未登录`)
+  const credential = { ...resolved.credential }
+  const getAuth: PluginAuthGetter = async () => ({ ...credential })
+  const checkedAt = new Date().toISOString()
+  let outcome: PluginAuthCheckinOutcome = 'failed'
+  let credit: number | undefined
+  let streak: number | undefined
+  let message: string | undefined
+  try {
+    const raw = await withTimeout(
+      Promise.resolve().then(() => hook.raw.checkin!(getAuth, normalized)),
+      opts.checkinTimeoutMs ?? DEFAULT_CHECKIN_TIMEOUT_MS,
+      `${normalized} auth.checkin`,
+    )
+    if (isRecord(raw)) {
+      const rawOutcome = typeof raw['outcome'] === 'string' ? raw['outcome'].trim() : ''
+      outcome = CHECKIN_OUTCOMES.has(rawOutcome)
+        ? (rawOutcome as PluginAuthCheckinOutcome)
+        : 'failed'
+      credit = optionalNumber(raw['credit'])
+      streak = optionalNumber(raw['streak'])
+      message = clampText(raw['message'], 300)
+    }
+  } catch (e) {
+    message = errorText(e).slice(0, 300)
+  }
+  const state: PluginAuthCheckinState = {
+    date: beijingDateKey(),
+    outcome,
+    ...(credit !== undefined ? { credit } : {}),
+    ...(streak !== undefined ? { streak } : {}),
+    ...(message ? { message } : {}),
+    checkedAt,
+  }
+  const latest = readStoredAuth(configPath)
+  if (latest.providers[normalized]?.credential) {
+    latest.providers[normalized] = {
+      ...latest.providers[normalized]!,
+      lastCheckin: state,
+    }
+    writeStoredAuth(configPath, latest)
+  }
+  return {
+    provider: normalized,
+    plugin: hook.plugin,
+    outcome,
+    ...(credit !== undefined ? { credit } : {}),
+    ...(streak !== undefined ? { streak } : {}),
+    ...(message ? { message } : {}),
+    checkedAt,
+  }
+}
+
+function normalizeProviderModels(raw: unknown): PluginAuthProviderModelView[] {
+  if (!isRecord(raw)) return []
+  const out: PluginAuthProviderModelView[] = []
+  for (const [key, value] of Object.entries(raw)) {
+    if (out.length >= 200) break
+    if (!isRecord(value)) continue
+    if (typeof value['status'] === 'string' && value['status'] === 'deprecated') continue
+    const rawId = typeof value['id'] === 'string' && value['id'].trim() ? value['id'].trim() : key
+    if (!rawId) continue
+    const name = clampText(value['name'], 200) ?? rawId
+    const limit = isRecord(value['limit']) ? value['limit'] : null
+    const api = isRecord(value['api']) ? value['api'] : null
+    const capabilities = isRecord(value['capabilities']) ? value['capabilities'] : null
+    const contextLimit = optionalNumber(limit?.['context'] ?? limit?.['context_window'])
+    const outputLimit = optionalNumber(limit?.['output'] ?? limit?.['output_limit'])
+    const reasoningRaw = value['reasoning'] ?? capabilities?.['reasoning']
+    const toolCallRaw = value['tool_call'] ?? capabilities?.['toolcall']
+    const tag = clampText(value['tag'], 16)
+    const rateRaw = value['rate']
+    const rate =
+      typeof rateRaw === 'number' && Number.isFinite(rateRaw)
+        ? rateRaw
+        : typeof rateRaw === 'string' && rateRaw.trim()
+          ? rateRaw.trim().slice(0, 40)
+          : undefined
+    out.push({
+      id: rawId,
+      ...(name ? { name } : {}),
+      ...(contextLimit !== undefined ? { contextLimit } : {}),
+      ...(outputLimit !== undefined ? { outputLimit } : {}),
+      ...(typeof reasoningRaw === 'boolean' ? { reasoning: reasoningRaw } : {}),
+      ...(typeof toolCallRaw === 'boolean' ? { toolCall: toolCallRaw } : {}),
+      ...(value['free'] === true ? { free: true } : {}),
+      ...(rate !== undefined ? { rate } : {}),
+      ...(tag ? { tag } : {}),
+    })
+    void api
+  }
+  return out
+}
+
+/** 调用插件 provider.models（按已登录账号列出模型）；单个 provider 失败只在该项回报 error。 */
+export async function listPluginAuthProviderModels(
+  opts: PluginAuthRuntimeOptions = {},
+  providerFilter?: string,
+): Promise<PluginAuthProviderModelsView[]> {
+  const hooks = await listLoadedPluginAuthHooks(opts)
+  const config = readStoredAuth(resolveAuthConfigPath(opts))
+  const timeoutMs = opts.modelsTimeoutMs ?? DEFAULT_MODELS_TIMEOUT_MS
+  const filter = providerFilter?.trim()
+  const entries = effectiveHooksByProvider(hooks, config).filter(
+    (entry) => !filter || entry.provider === filter,
+  )
+  return Promise.all(
+    entries.map(async ({ provider, hook }): Promise<PluginAuthProviderModelsView | null> => {
+      const resolved = await resolveCredentialForProvider(provider, hooks, opts)
+      const credential = resolved.credential
+      if (!credential) return null
+      if (typeof hook.providerModels !== 'function') {
+        return {
+          provider,
+          plugin: hook.plugin,
+          signedIn: true,
+          supported: false,
+          models: [],
+        }
+      }
+      try {
+        const raw = await withTimeout(
+          Promise.resolve().then(() =>
+            hook.providerModels!(
+              { id: provider, name: provider, models: {} },
+              { auth: { ...credential } },
+            ),
+          ),
+          timeoutMs,
+          `${provider} provider.models`,
+        )
+        return {
+          provider,
+          plugin: hook.plugin,
+          signedIn: true,
+          supported: true,
+          models: normalizeProviderModels(raw),
+          fetchedAt: new Date().toISOString(),
+        }
+      } catch (e) {
+        return {
+          provider,
+          plugin: hook.plugin,
+          signedIn: true,
+          supported: true,
+          models: [],
+          error: errorText(e).slice(0, 500),
+          fetchedAt: new Date().toISOString(),
+        }
+      }
+    }),
+  ).then((list) => list.filter((x): x is PluginAuthProviderModelsView => x !== null))
 }
 
 /** 清空内存里的 OAuth 挂起登录（单测用）。 */

@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 import { renderStablePin } from '../../../scripts/lib/generated-input-pin.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),须与守门 105 自述钉共用同一 renderPin 源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2026-12-28
-import { assertConsumerContractOf } from '../../../scripts/lib/route-consumer-contract.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),三端消费方契约必须同源,否则一端改判据另两端照旧生成;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
+import { assertConsumerContractOf, sourceCommitOf } from '../../../scripts/lib/route-consumer-contract.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),三端消费方契约必须同源,否则一端改判据另两端照旧生成;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 
 const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = path.resolve(webRoot, '..', '..')
@@ -86,16 +86,6 @@ if (!existsSync(appDir)) {
  */
 // 消费方契约与另两端生成器同源（实现见 scripts/lib/route-consumer-contract.mjs）
 const assertConsumerContract = () => assertConsumerContractOf(consumerFile)
-
-/** 生成时 HEAD 的 sha(取不到写 unknown,钉里的字段不因此缺位) */
-function sourceCommit() {
-  try {
-    // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-  } catch {
-    return 'unknown'
-  }
-}
 
 assertConsumerContract()
 
@@ -160,7 +150,7 @@ const routeLines = routes.map((r) => `  { path: '${r.path}', param: ${r.param}, 
 // 门侧同面重算同集输入即可判「产物是否按当前输入生成」;skipped 计数与输入清单同块自述。
 const pinLines = renderStablePin({
   generator: 'apps/web/scripts/generate-ui-routes.mjs',
-  sourceCommit: sourceCommit(),
+  sourceCommit: sourceCommitOf(repoRoot),
   inputs,
   generatedAt: new Date().toISOString(),
   existingText: existsSync(outFile) ? readFileSync(outFile, 'utf8') : null,

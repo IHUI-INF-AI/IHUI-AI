@@ -25,7 +25,13 @@ export type HealthMetricKey =
   | 'mood'
   | 'symptom'
 
-export type HealthRecordSource = 'manual' | 'health_connect' | 'healthkit' | 'wearable' | 'import'
+export type HealthRecordSource =
+  | 'manual'
+  | 'ai_chat'
+  | 'health_connect'
+  | 'healthkit'
+  | 'wearable'
+  | 'import'
 
 export type HealthMetricStatus = 'low' | 'normal' | 'high' | 'unknown'
 
@@ -113,6 +119,8 @@ export interface HealthChatInput {
 export interface HealthChatResult {
   content: string
   model: string
+  autoRecorded?: boolean
+  autoRecordId?: string
 }
 
 export interface HealthBatchResult {

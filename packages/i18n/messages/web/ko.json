@@ -34713,7 +34713,7 @@
     "briefCare": "일상 관리",
     "briefAcupoints": "대표 혈자리(참고)",
     "trackerTitle": "건강 상태 추적",
-    "trackerSubtitle": "수동 기록 + 휴대폰 / 워치 동기화",
+    "trackerSubtitle": "AI 대화 자동 기록 + 수동 기록 + 휴대폰 / 워치 동기화",
     "summaryTitle": "지표 개요",
     "trendTitle": "추세",
     "recentTitle": "최근 기록",
@@ -34741,6 +34741,9 @@
       "unknown": "—"
     },
     "sourceManual": "수동",
+    "sourceAiChat": "AI 대화",
+    "autoSaved": "건강 기록에 자동 저장됨",
+    "autoSaveHint": "보낸 증상과 질문은 건강 추적에 자동으로 저장됩니다",
     "sourceHealthConnect": "Health Connect",
     "sourceHealthKit": "Apple 건강",
     "sourceWearable": "웨어러블",

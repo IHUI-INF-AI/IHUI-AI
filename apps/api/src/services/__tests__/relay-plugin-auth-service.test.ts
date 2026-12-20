@@ -8,11 +8,16 @@ import path from 'node:path'
 import {
   completePluginAuth,
   getPluginAuthCredential,
+  listPluginAuthProviderModels,
   listPluginAuthProviders,
   listPluginAuthUsage,
+  listPluginRuntimeState,
   logoutPluginAuth,
+  refreshPluginAuth,
   resetPendingPluginAuthForTest,
+  resetPluginRuntimeStateForTest,
   runPluginAuthAction,
+  runPluginAuthCheckin,
   selectPluginAuthProvider,
   startPluginAuth,
 } from '../relay-plugin-auth-service.js'
@@ -66,10 +71,35 @@ function makeEnv() {
         authorize: async () => ({ url: 'https://seek.example/auth', instructions: '浏览器授权后回填 code', method: 'code' }),
         callback: async (code) => {
           if (code !== 'good-code') throw new Error('bad code')
-          return { type: 'oauth', access: 'oauth-access-token', refresh: 'refresh-token' }
+          return { type: 'oauth', access: 'oauth-access-token', refresh: 'refresh-token', expires: Date.now() + 1000 }
         },
       },
     ],
+    async refresh(auth, provider) {
+      return { access: 'refreshed-' + provider, expires: Date.now() + 3600_000, refresh: (auth.refresh || '') + '-2' }
+    },
+    async checkin(getAuth, provider) {
+      const a = await getAuth()
+      return { outcome: a.access || a.key ? 'claimed' : 'failed', credit: 100, streak: 3, message: '签到成功 ' + provider }
+    },
+  },
+  provider: {
+    id: 'seek',
+    async models(provider, { auth }) {
+      return {
+        'seek-coder': {
+          id: 'seek-coder',
+          name: auth ? 'Seek Coder' : 'Guest',
+          limit: { context: 128000, output: 8192 },
+          reasoning: true,
+          tool_call: true,
+          rate: 'x0.5',
+          tag: '  1M 上下文  ',
+        },
+        'seek-old': { id: 'seek-old', status: 'deprecated' },
+        broken: 'not-a-model',
+      }
+    },
   },
   search: {
     seek: {
@@ -90,6 +120,14 @@ function makeEnv() {
     provider: 'seek',
     methods: [{ type: 'api', label: 'Other Key', authorize: async (inputs) => ({ type: 'api', key: inputs.apiKey }) }],
   },
+}`,
+  )
+  writeFileSync(
+    path.join(dir, 'runtime-auth.mjs'),
+    `export default async ({ magpie }) => {
+  magpie.load('runtime-prov', { 'Model@256K': 120, neg: -5, huge: 99999, bad: 'x' })
+  magpie.tag('runtime-prov', { Model: '  很忙  ', Long: '12345678901234567890', Empty: null })
+  return { auth: { provider: 'runtime-prov', methods: [] } }
 }`,
   )
   const authConfigPath = path.join(root, 'plugin-auth.json')
@@ -201,7 +239,7 @@ describe('插件 auth hook 登录态运行时', () => {
     })
     expect(JSON.stringify(list)).not.toContain('oauth-access-token')
     expect(await executePluginSearchApi('AuthPlugin:seek', { query: 'Q' }, searchOpts)).toEqual([
-      { title: 'oauth:Q', url: 'https://seek.example/r', text: 'token=oauth-access-token' },
+      { title: 'oauth:Q', url: 'https://seek.example/r', text: 'token=refreshed-seek' },
     ])
   })
 
@@ -253,5 +291,83 @@ describe('插件 auth hook 登录态运行时', () => {
     await expect(
       runPluginAuthAction({ provider: 'other', id: 'top-up' }, authOpts),
     ).rejects.toThrow(/尚未登录/)
+  })
+
+  it('auth.refresh 自动续期、auth.checkin 签到落盘与 provider.models 列模型', async () => {
+    const { authOpts } = makeEnv()
+    await selectPluginAuthProvider('seek', 'AuthPlugin', authOpts)
+    await startPluginAuth({ provider: 'seek', methodIndex: 1 }, authOpts)
+    await completePluginAuth('seek', 'good-code', authOpts)
+
+    // 登录凭据 1 秒后过期，读取时自动 refresh 并只保存合并后的字段
+    const cred = await getPluginAuthCredential('seek', authOpts)
+    expect(cred).toMatchObject({
+      type: 'oauth',
+      access: 'refreshed-seek',
+      refresh: 'refresh-token-2',
+    })
+    expect(JSON.stringify(cred)).not.toContain('oauth-access-token')
+    const forced = await refreshPluginAuth('seek', authOpts)
+    expect(forced).toMatchObject({ provider: 'seek', refreshed: true })
+    expect(typeof forced.expires).toBe('number')
+
+    const checkin = await runPluginAuthCheckin('seek', authOpts)
+    expect(checkin).toMatchObject({
+      provider: 'seek',
+      plugin: 'AuthPlugin',
+      outcome: 'claimed',
+      credit: 100,
+      streak: 3,
+      message: '签到成功 seek',
+    })
+    const providers = await listPluginAuthProviders(authOpts)
+    const seek = providers.find((x) => x.provider === 'seek' && x.plugin === 'AuthPlugin')!
+    expect(seek).toMatchObject({
+      supportsRefresh: true,
+      supportsCheckin: true,
+      supportsModels: true,
+      lastCheckin: { outcome: 'claimed', credit: 100, streak: 3 },
+    })
+    expect(JSON.stringify(providers)).not.toContain('refreshed-seek')
+
+    const models = await listPluginAuthProviderModels(authOpts, 'seek')
+    expect(models).toEqual([
+      expect.objectContaining({
+        provider: 'seek',
+        plugin: 'AuthPlugin',
+        supported: true,
+        models: [
+          {
+            id: 'seek-coder',
+            name: 'Seek Coder',
+            contextLimit: 128000,
+            outputLimit: 8192,
+            reasoning: true,
+            toolCall: true,
+            rate: 'x0.5',
+            tag: '1M 上下文',
+          },
+        ],
+      }),
+    ])
+    expect(JSON.stringify(models)).not.toContain('refreshed-seek')
+
+    await expect(runPluginAuthCheckin('other', authOpts)).rejects.toThrow(/未找到插件登录提供方/)
+  })
+
+  it('插件工厂输入的 magpie.load / magpie.tag 记录实时负载与标签', async () => {
+    resetPluginRuntimeStateForTest()
+    const { authOpts } = makeEnv()
+    await listPluginAuthProviders(authOpts)
+    const state = listPluginRuntimeState()
+    const runtime = state.find((x) => x.provider === 'runtime-prov')
+    expect(runtime).toBeDefined()
+    expect(runtime?.loads['model@256k']?.value).toBe(120)
+    expect(runtime?.loads['neg']?.value).toBe(0)
+    expect(runtime?.loads['huge']?.value).toBe(10000)
+    expect(runtime?.loads['bad']).toBeUndefined()
+    expect(runtime?.tags['model']).toBe('很忙')
+    expect(runtime?.tags['long']).toBe('1234567890123456')
+    expect(runtime?.tags['empty']).toBeNull()
   })
 })

@@ -76,6 +76,10 @@ export function PluginAuthPanel() {
     if (res?.url) window.open(res.url, '_blank', 'noopener,noreferrer')
   }
 
+  const runCheckin = async (provider: string) => {
+    await post(`checkin:${provider}`, 'checkin', { provider })
+  }
+
   const rowKey = (row: AuthProviderView) => `${row.provider}::${row.plugin}`
 
   const startLogin = async (row: AuthProviderView) => {
@@ -194,6 +198,8 @@ export function PluginAuthPanel() {
                 usageError={uq.error ? (uq.error as Error).message : undefined}
                 onRefreshUsage={() => void uq.refetch()}
                 onUsageAction={(id) => void runUsageAction(row.provider, id)}
+                onCheckin={() => void runCheckin(row.provider)}
+                checkinBusy={busy === `checkin:${row.provider}`}
               />
             )
           })}

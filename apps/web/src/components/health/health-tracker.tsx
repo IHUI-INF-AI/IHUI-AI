@@ -34,6 +34,7 @@ interface HealthTrackerProps {
 
 const SOURCE_KEY: Record<HealthRecordSource, string> = {
   manual: 'sourceManual',
+  ai_chat: 'sourceAiChat',
   health_connect: 'sourceHealthConnect',
   healthkit: 'sourceHealthKit',
   wearable: 'sourceWearable',

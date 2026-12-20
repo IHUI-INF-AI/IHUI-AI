@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 
 // 自述钉唯一实现(G-816040):inputsSha256 烘进产物头,门侧同面重算同集输入判陈旧
 import { renderStablePin } from '../../../scripts/lib/generated-input-pin.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),须与守门 105 自述钉共用同一 renderPin 源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2026-12-28
-import { assertConsumerContractOf } from '../../../scripts/lib/route-consumer-contract.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),三端消费方契约必须同源,否则一端改判据另两端照旧生成;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
+import { assertConsumerContractOf, sourceCommitOf } from '../../../scripts/lib/route-consumer-contract.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),三端消费方契约必须同源,否则一端改判据另两端照旧生成;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 import { stripJsComments } from '../../../scripts/lib/js-comment-strip.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),注释剥离必须与 RN/扩展两生成器同源,否则注释里的示例路由会投票进产物;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
@@ -229,23 +229,6 @@ function buildRoutes() {
 // 消费方契约与另两端生成器同源（实现见 scripts/lib/route-consumer-contract.mjs）
 const assertConsumerContract = () => assertConsumerContractOf(consumerFile)
 
-/** 生成时 HEAD 的 sha(取不到写 unknown,钉里的字段不因此缺位) */
-function sourceCommit() {
-  try {
-    // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    return execFileSync('git', ['rev-parse', 'HEAD'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true, // §5b:同上 —— 漏此参数在 GUI 宿主派生时必分配可见控制台
-    })
-      .toString()
-      .trim()
-  } catch {
-    return 'unknown'
-  }
-}
-
 function emitFile({ entries, stackCount, tabCount, pinLines }) {
   const lines = [
     '// GENERATED FILE — DO NOT EDIT. 由 apps/mobile-rn/scripts/generate-ui-routes.mjs 生成(pnpm gen:ui-routes)',
@@ -291,7 +274,7 @@ function main() {
   ]
   const pinLines = renderStablePin({
     generator: 'apps/mobile-rn/scripts/generate-ui-routes.mjs',
-    sourceCommit: sourceCommit(),
+    sourceCommit: sourceCommitOf(repoRoot),
     inputs,
     generatedAt: new Date().toISOString(),
     existingText: existsSync(outFile) ? readFileSync(outFile, 'utf8') : null,

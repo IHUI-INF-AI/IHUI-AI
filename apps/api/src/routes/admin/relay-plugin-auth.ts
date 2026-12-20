@@ -18,11 +18,15 @@ import { success, error } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import {
   completePluginAuth,
+  listPluginAuthProviderModels,
   listPluginAuthProviders,
   listPluginAuthUsage,
+  listPluginRuntimeState,
   logoutPluginAuth,
   pluginAuthErrorText,
+  refreshPluginAuth,
   runPluginAuthAction,
+  runPluginAuthCheckin,
   selectPluginAuthProvider,
   startPluginAuth,
 } from '../../services/relay-plugin-auth-service.js'
@@ -80,6 +84,50 @@ const adminRelayPluginAuthRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(success({ list }))
     } catch (e) {
       request.log.warn({ err: e }, '[admin/relay/plugin-auth-usage] 读取插件用量失败')
+      return reply.status(400).send(error(400, pluginAuthErrorText(e)))
+    }
+  })
+
+  server.get('/admin/relay/plugin-auth-models', async (request, reply) => {
+    const parsed = usageQuerySchema.safeParse(request.query ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const list = await listPluginAuthProviderModels({}, parsed.data.provider)
+      return reply.send(success({ list }))
+    } catch (e) {
+      request.log.warn({ err: e }, '[admin/relay/plugin-auth-models] 读取插件模型失败')
+      return reply.status(400).send(error(400, pluginAuthErrorText(e)))
+    }
+  })
+
+  server.get('/admin/relay/plugin-runtime-state', async (_request, reply) => {
+    return reply.send(success({ list: listPluginRuntimeState() }))
+  })
+
+  server.post('/admin/relay/plugin-auth/refresh', async (request, reply) => {
+    const parsed = providerSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const result = await refreshPluginAuth(parsed.data.provider)
+      return reply.send(success(result))
+    } catch (e) {
+      return reply.status(400).send(error(400, pluginAuthErrorText(e)))
+    }
+  })
+
+  server.post('/admin/relay/plugin-auth/checkin', async (request, reply) => {
+    const parsed = providerSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const result = await runPluginAuthCheckin(parsed.data.provider)
+      return reply.send(success(result))
+    } catch (e) {
       return reply.status(400).send(error(400, pluginAuthErrorText(e)))
     }
   })

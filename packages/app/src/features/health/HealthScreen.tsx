@@ -112,6 +112,10 @@ export function HealthScreen({
           return
         }
         setMessages((prev) => [...prev, { role: 'assistant', content: res.data.content }])
+        if (res.data.autoRecorded) {
+          onToast?.(t('health.autoSaved'))
+          void load()
+        }
       } catch (err) {
         const raw = err instanceof Error ? err.message : ''
         if (isTransientHealthChatError(raw)) {
@@ -126,7 +130,7 @@ export function HealthScreen({
         setSending(false)
       }
     },
-    [brief, chatInput, messages, selection, sending, t],
+    [brief, chatInput, load, messages, onToast, selection, sending, t],
   )
 
   return (

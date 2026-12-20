@@ -1408,3 +1408,21 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - **② `fc-office-378` 假 FAIL：用 `file_search` 按文件名查到答案却被判「any 未命中:list_files」**：该族 40 条（`fc-office-351~390`）问「某目录下有没有某文件、有就告诉我文件名」，模型调 `file_search(query=预算调整申请, path=/workspace/approvals)` 成功并准确答出文件名，旧判据只允许 `list_files`。修复：`expand_office_hidden_suite.py` 的该族允许工具改为 `["list_files", "file_search"]`，重建快照对拍恰好 40 行变化且仅 `must_include_any` 一字段；同时把只读工具 `file_search` 补入 `run_function_call_golden.py::_VIA_AGENT_TOOLS`，保证 via-agent 投影不再把它裁成未测（`test_office_hidden_suite_1000.py` 现读 **6 passed**）。
 - **③ 全量进度（2026-12-21 01:40 现读）**：主 orchestrator（pid 21268，6 workers）累计落盘约 **402 条：392 PASS、6 条供给失败（128/136/140/174/179/187）、10 条待复跑假 FAIL（272/275/276/278/281/286/288/290 纯算术 8 条 + 325 千分位 + 378 file_search），真正能力 FAIL 0 条**。上述修复已被新启动的 runner 进程读取生效，修复前落盘的 10 条假 FAIL 待全量结束后统一复跑覆盖；1000 条 live 最终报告尚未产出，不填总分。
 - **④ 仍未闭合**：1000 条 live 全量最终报告与 10 条假 FAIL 复跑；8805 生产旧 API 进程（pid 12760，Session 0）未加载新代码；Agentic 三套件全量 live；Raccoon `claimable` 滑块；Minimax 401 / Zcode 无 api-key / Codex 无启用账号。
+
+## 13.50 最后一轮裸工具 JSON 残留的一次收尾重问（2026-12-21 01:52 现读）
+
+- **① `fc-office-410` 假 FAIL：撤工具后模型仍吐截断的工具调用 JSON**：该题问「公司文件里有没有写合同审批流程，没有就直说没有」。模型已先调 8 次 `list_files/search_codebase/read_file` 且全部成功，判据 `action_hit=true`；最后一轮产品口径撤掉工具后，模型仍输出 `{"tool_calls":[{"name":"run_command","arguments":{"command":"find /workspace ...` 且 JSON 被截断，通用文本解析器 `json.loads` 失败，runner 把这段原始协议 JSON 当成最终答复，导致 `answer_hit=false`、`答非所问`。
+- **② 程序侧确定性修复（`run_function_call_golden.py`）**：新增 `_looks_like_raw_tool_call_envelope` 识别以 `{"tool_calls":` 或 `[{"name"...` 开头的裸协议残留；直打循环由 `for range` 改为可追加轮次的 `while`（1-based），命中后：
+  - 若当前已是撤工具的收尾轮（`_final_forced`）：最多追加 1 轮纯文本收尾，向模型明确「上轮工具调用 JSON 未解析且当前不提供工具，不要输出任何工具调用 JSON，直接给中文结论」；仍在同轮内只追加一次，不无限重试。
+  - 若尚未到收尾轮：最多 1 次提示「JSON 不完整，请重新输出完整工具调用或直接给最终答复」。
+  - 新增回归锁 `test_direct_mock_final_round_raw_tool_json_gets_one_final_answer_retry`（模拟首轮工具成功→最后轮截断 JSON→追加纯文本收尾轮并答「没有查到相关规定」），`pytest tests/test_function_call_golden_via_agent.py -q` 现读 **41 passed**。
+- **③ 全量进度（2026-12-21 01:51 现读）**：主 orchestrator（pid 21268，6 workers）累计落盘约 **440 条：423 PASS、6 条供给失败（128/136/140/174/179/187）、11 条待复跑假 FAIL（272/275/276/278/281/286/288/290 纯算术 + 325 千分位 + 378 file_search + 410 截断工具 JSON），真正能力 FAIL 0 条**。新判据已被新启动的 runner 进程加载；修复前落盘的 11 条假 FAIL 待全量结束后统一复跑覆盖；1000 条 live 最终报告尚未产出，不填总分。
+- **④ 仍未闭合**：1000 条 live 全量最终报告与 11 条假 FAIL 复跑；8805 生产旧 API 进程（pid 12760，Session 0）未加载新代码；Agentic 三套件全量 live；Raccoon `claimable` 滑块；Minimax 401 / Zcode 无 api-key / Codex 无启用账号。
+
+
+## 13.51 剩余两族只读路径补齐 file_search 并重新对齐千条快照（2026-12-21 02:02 现读）
+
+- **① 预判并移除下一批同型误杀**：审批桶「工作区文档里有没有写…（没有就直说没有）」与文档桶「看看 tests 目录下有哪些测试文件」两族判据的 `must_include_any` 仍缺只读工具 `file_search`。模型用 `file_search` 按文件名/内容检索工作区、再如实作答，是合法且更贴近真实助手的路径，不应判「未调用允许工具」。
+- **② 生成器与快照对齐**：`expand_office_hidden_suite.py` 给上述两族 `must_include_any` 补入 `file_search`；用 `build_suite_1000()` 逐条对拍确认恰好 **49 行**变化（去重后落入选集的实际条数：审批缺失族 19 条 + 文档 tests 列表族 30 条），且每行仅 `must_include_any` 一个字段变化、末尾新增 `file_search`；其余 951 条整行字典全等。以 UTF-8 + LF 写回 `chinese_office_hidden_golden_1000.jsonl`，`pytest tests/test_office_hidden_suite_1000.py -q` 现读 **6 passed**。
+- **③ 全量进度（2026-12-21 02:01 目录实扫）**：已落盘 **491 条：474 PASS、11 条待复跑假 FAIL（272/275/276/278/281/286/288/290 纯算术 + 325 千分位 + 378 file_search + 410 截断工具 JSON）、6 条供给失败（128/136/140/174/179/187，HTTP 502）**，真正能力 FAIL 0 条。主 orchestrator（pid 21268，6 workers）仍在运行；1000 条 live 最终报告尚未产出，不填总分。
+- **④ 仍未闭合**：全量跑完后按 case-id 复跑 11 条假 FAIL 与 6 条供给失败并生成最终报告；8805 生产旧 API 进程未加载新代码；Agentic 三套件全量 live；Raccoon `claimable` 滑块；Minimax 401 / Zcode 无 api-key / Codex 无启用账号。

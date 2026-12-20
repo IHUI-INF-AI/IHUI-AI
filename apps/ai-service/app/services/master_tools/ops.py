@@ -88,6 +88,14 @@ _PLACEHOLDER_DEFINITION_IDS = frozenset(
 _NON_REFERENCE_TOKENS = frozenset({"none", "null", "undefined", "nil", "nan"})
 
 
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(value)
+    except (ValueError, AttributeError, TypeError):
+        return False
+    return True
+
+
 def _definition_ref(payload: dict[str, Any]) -> str:
     """取 dispatch 的目标引用：有效 definitionId 优先，占位/填充值让位给 name。"""
     raw_id = str(payload.get("definitionId") or "").strip()
@@ -1071,6 +1079,12 @@ class AgentOpsTool:
                             suggestion="去掉 currentSession，或改传具体 sessionId",
                         )
                     payload["sessionId"] = master_session_id
+                raw_definition_id = str(payload.get("definitionId") or "").strip()
+                if raw_definition_id and not _is_uuid(raw_definition_id):
+                    definition = await self._resolve_chat_definition(
+                        raw_definition_id, user_id=user_id
+                    )
+                    payload["definitionId"] = str(definition.id)
             if payload["action"] in _LOCAL_ACTIONS:
                 result = await self._local_action(
                     payload,
@@ -1198,9 +1212,7 @@ class AgentOpsTool:
         definition_id = str(payload.get("definitionId") or "").strip()
         name = str(payload.get("name") or "").strip()
         if definition_id:
-            try:
-                uuid.UUID(definition_id)
-            except ValueError:
+            if not _is_uuid(definition_id):
                 # 模型偶尔把中文名/机器名塞进 definitionId；不静默返回空列表，
                 # 按同一套名字解析规则还原真实 id，避免「明明有单聊却查不到」。
                 name = name or definition_id
