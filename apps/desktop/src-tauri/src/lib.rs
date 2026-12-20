@@ -57,6 +57,8 @@ mod browser_bookmarks;
 // F-123:浏览器内存策略(标签上限/空闲休眠)的落盘设置与进程内真值。此前文件存在但
 // 未挂载 ⇒ 用户改不了标签上限;现在接上 setup 初始化 + 两条 IPC 命令。
 mod browser_settings;
+// 2026-12-20 立:停靠浏览器广告/跟踪请求拦截规则(WebView2 请求事件挂载见 embedded_browser_dock)。
+mod browser_adblock;
 // 2026-09-28 立:托盘/关窗/启动/角标的「行为偏好」——判定与持久化都在模块内,本文件只做接线。
 mod desktop_prefs;
 // 2026-12-13 立:首页常驻桌面(普通用户一键设置)——拉起 WallWebViewer --user,

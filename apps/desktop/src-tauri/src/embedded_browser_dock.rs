@@ -2739,6 +2739,64 @@ fn install_dock_downloads(
     let _ = unsafe { core4.add_DownloadStarting(&handler, &mut token) };
 }
 
+/// 挂载广告/跟踪请求拦截：所有请求经过滤规则判定，命中即返回 403 空响应。
+/// 开关每次判定时现读设置，用户关掉后无需重建标签立即放行。
+#[cfg(target_os = "windows")]
+fn install_dock_adblock(
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    environment: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment,
+    tab_id: u64,
+) {
+    use webview2_com::WebResourceRequestedEventHandler;
+    use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
+    use windows::core::{w, PWSTR};
+    use windows::Win32::System::Com::IStream;
+
+    let env_handler = environment.clone();
+    let handler = WebResourceRequestedEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        if !crate::browser_settings::current().block_ads {
+            return Ok(());
+        }
+        let Ok(request) = (unsafe { args.Request() }) else {
+            return Ok(());
+        };
+        let mut raw = PWSTR::null();
+        if unsafe { request.Uri(&mut raw) }.is_err() || raw.is_null() {
+            return Ok(());
+        }
+        let uri = unsafe { raw.to_string() }.unwrap_or_default();
+        if !crate::browser_adblock::should_block_url(&uri) {
+            return Ok(());
+        }
+        let response = unsafe {
+            env_handler.CreateWebResourceResponse(
+                None::<&IStream>,
+                403,
+                w!("Blocked by IHUI AdBlock"),
+                w!("Content-Type: text/plain\r\n"),
+            )
+        };
+        if let Ok(response) = response {
+            let _ = unsafe { args.SetResponse(&response) };
+            log::debug!("[embedded-browser-dock] 标签 {tab_id} 已拦截广告/跟踪请求: {uri}");
+        }
+        Ok(())
+    }));
+    if let Err(e) =
+        unsafe { core.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL) }
+    {
+        log::warn!("[embedded-browser-dock] 安装请求拦截过滤规则失败: {e}");
+        return;
+    }
+    let mut token = 0i64;
+    if let Err(e) = unsafe { core.add_WebResourceRequested(&handler, &mut token) } {
+        log::warn!("[embedded-browser-dock] 挂载请求拦截事件失败: {e}");
+    }
+}
+
 /// 权限请求：默认拒绝并推送提示；用户在权限面板里放行后，页面重新请求即可通过。
 #[cfg(target_os = "windows")]
 fn install_dock_permissions(
@@ -4113,6 +4171,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
     let app = app.clone();
     let _ = wv.with_webview(move |pw| {
         let controller = pw.controller();
+        let environment = pw.environment();
         let app_handler = app.clone();
         let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_sender, args| {
             let Some(args) = args else {
@@ -4184,6 +4243,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
         let Ok(core) = (unsafe { controller.CoreWebView2() }) else {
             return;
         };
+        install_dock_adblock(&core, &environment, tab_id);
         install_dock_downloads(&app, &core, tab_id);
         install_dock_permissions(&app, &core);
         install_dock_opener_channel(&app, &core, tab_id);

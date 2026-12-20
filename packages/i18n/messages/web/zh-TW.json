@@ -503,6 +503,8 @@
     "settingsIdleOff": "從不休眠",
     "settingsIdleMinutes": "{n} 分鐘後",
     "settingsDownloadDir": "下載目錄",
+    "settingsBlockAds": "攔截廣告與追蹤請求",
+    "settingsBlockAdsHint": "攔截常見廣告聯盟、統計與追蹤網域，減少無關請求；遇到頁面異常可關閉。",
     "settingsDownloadDirDefault": "預設：系統下載目錄下的 IHUI 資料夾",
     "settingsChooseFolder": "選擇資料夾",
     "settingsMaxDockTabs": "停靠面板分頁上限",

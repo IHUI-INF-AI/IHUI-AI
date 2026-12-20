@@ -503,6 +503,8 @@
     "settingsIdleOff": "スリープしない",
     "settingsIdleMinutes": "{n} 分後",
     "settingsDownloadDir": "ダウンロード先",
+    "settingsBlockAds": "広告とトラッカーをブロック",
+    "settingsBlockAdsHint": "一般的な広告ネットワーク・分析・追跡ドメインをブロックします。ページに問題がある場合はオフにしてください。",
     "settingsDownloadDirDefault": "既定: システムのダウンロード内 IHUI フォルダー",
     "settingsChooseFolder": "フォルダーを選択",
     "settingsMaxDockTabs": "ドックタブの上限",

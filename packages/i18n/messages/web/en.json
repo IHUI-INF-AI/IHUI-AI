@@ -503,6 +503,8 @@
     "settingsIdleOff": "Never sleep",
     "settingsIdleMinutes": "After {n} minutes",
     "settingsDownloadDir": "Download folder",
+    "settingsBlockAds": "Block ads and trackers",
+    "settingsBlockAdsHint": "Blocks common ad networks, analytics and tracking domains. Turn off if a page misbehaves.",
     "settingsDownloadDirDefault": "Default: IHUI folder under system Downloads",
     "settingsChooseFolder": "Choose folder",
     "settingsMaxDockTabs": "Dock tab limit",

@@ -4,7 +4,7 @@
 
 import * as React from 'react'
 import { Settings, X, FolderOpen, RotateCcw } from 'lucide-react'
-import { Button, Input, InputShell, NativeSelect } from '@ihui/ui-react'
+import { Button, Input, InputShell, NativeSelect, Switch } from '@ihui/ui-react'
 import { SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
 import type { BrowserSettings } from '@/lib/tauri-bridge'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
@@ -41,6 +41,7 @@ export function DockSettingsModal({
   const [maxDockTabs, setMaxDockTabs] = React.useState(String(settings.maxDockTabs))
   const [maxTabs, setMaxTabs] = React.useState(String(settings.maxTabs))
   const [idleDiscardSecs, setIdleDiscardSecs] = React.useState(settings.idleDiscardSecs)
+  const [blockAds, setBlockAds] = React.useState(settings.blockAds)
   const [saving, setSaving] = React.useState(false)
   const panelRef = React.useRef<HTMLDivElement>(null)
   useDockDialogFocus(panelRef)
@@ -52,6 +53,7 @@ export function DockSettingsModal({
     setMaxDockTabs(String(settings.maxDockTabs))
     setMaxTabs(String(settings.maxTabs))
     setIdleDiscardSecs(settings.idleDiscardSecs)
+    setBlockAds(settings.blockAds)
   }, [settings])
 
   const clampInt = (raw: string, min: number, max: number, fallback: number) => {
@@ -71,6 +73,7 @@ export function DockSettingsModal({
         maxDockTabs: clampInt(maxDockTabs, 1, 12, settings.maxDockTabs),
         maxTabs: clampInt(maxTabs, 2, 20, settings.maxTabs),
         idleDiscardSecs,
+        blockAds,
       })
       if (ok) onClose()
     } finally {
@@ -201,6 +204,25 @@ export function DockSettingsModal({
                 {t('settingsChooseFolder')}
               </Button>
             </div>
+          </div>
+
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <label
+                htmlFor="dock-set-block-ads"
+                className="text-xs font-medium text-foreground"
+              >
+                {t('settingsBlockAds')}
+              </label>
+              <div className="mt-0.5 text-[10px] text-muted-foreground">
+                {t('settingsBlockAdsHint')}
+              </div>
+            </div>
+            <Switch
+              id="dock-set-block-ads"
+              checked={blockAds}
+              onCheckedChange={setBlockAds}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

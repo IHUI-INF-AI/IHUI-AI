@@ -1978,6 +1978,8 @@ export interface BrowserSettings {
   homePage: string
   searchEngine: string
   downloadDir: string
+  /** 是否拦截广告与跟踪请求（默认开启）。 */
+  blockAds: boolean
 }
 
 export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
@@ -1987,6 +1989,7 @@ export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
   homePage: 'https://aizhs.top/',
   searchEngine: 'bing',
   downloadDir: '',
+  blockAds: true,
 }
 
 interface RawBrowserSettings {
@@ -1996,6 +1999,7 @@ interface RawBrowserSettings {
   home_page?: string
   search_engine?: string
   download_dir?: string
+  block_ads?: boolean
 }
 
 function normalizeBrowserSettings(raw: RawBrowserSettings | null | undefined): BrowserSettings {
@@ -2006,6 +2010,7 @@ function normalizeBrowserSettings(raw: RawBrowserSettings | null | undefined): B
     homePage: raw?.home_page ?? DEFAULT_BROWSER_SETTINGS.homePage,
     searchEngine: raw?.search_engine ?? DEFAULT_BROWSER_SETTINGS.searchEngine,
     downloadDir: raw?.download_dir ?? DEFAULT_BROWSER_SETTINGS.downloadDir,
+    blockAds: raw?.block_ads ?? DEFAULT_BROWSER_SETTINGS.blockAds,
   }
 }
 
@@ -2030,6 +2035,7 @@ export async function setBrowserSettings(
   if (patch.homePage !== undefined) rawPatch.home_page = patch.homePage
   if (patch.searchEngine !== undefined) rawPatch.search_engine = patch.searchEngine
   if (patch.downloadDir !== undefined) rawPatch.download_dir = patch.downloadDir
+  if (patch.blockAds !== undefined) rawPatch.block_ads = patch.blockAds
   try {
     const raw = await invokeDockIpc<RawBrowserSettings>('set_browser_settings', {
       patch: rawPatch,
