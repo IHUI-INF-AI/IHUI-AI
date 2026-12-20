@@ -9,24 +9,72 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { Check, CheckCircle2, ChevronDown, ChevronUp, History, Loader2, Settings, Sparkles } from 'lucide-react'
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  History,
+  Loader2,
+  Settings,
+  Sparkles,
+} from 'lucide-react'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { MODEL_CATEGORY_META } from '@ihui/shared'
 import { useAuthStore } from '@/stores/auth'
-import { fetchChatModelCatalog, fetchModelHealthRefreshStatus, fetchProvidersHealth, triggerModelHealthRefresh, type ProviderHealth } from '@/lib/models-api'
+import {
+  fetchChatModelCatalog,
+  fetchModelHealthRefreshStatus,
+  fetchProvidersHealth,
+  triggerModelHealthRefresh,
+  type ProviderHealth,
+} from '@/lib/models-api'
 import { inferVendor } from '@/components/ai/vendor-infer'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { fetchConfigs } from '@/lib/user-llm-configs'
 import { BACKEND_BUILTIN_FREE_CODES } from '@/lib/llm-templates'
-import { filterByCapabilities, formatModelDisplayLabel, groupByCategory, modelIconVendorOf, splitByTier, type ModelOption, type ModelCapabilityKey, type ModelUsageCategory } from '@/components/chat/model-tier-utils'
-import { MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY, parseCollapsedVendors, serializeCollapsedVendors, toggleCollapsedVendor } from '@/components/chat/model-selector-collapse'
-import { filterRoutesByScope, groupModelRoutes, hasPersonalPoolRoutes, type ModelPoolScope } from '@/components/chat/model-route-groups'
+import {
+  filterByCapabilities,
+  formatModelDisplayLabel,
+  groupByCategory,
+  modelIconVendorOf,
+  splitByTier,
+  type ModelOption,
+  type ModelCapabilityKey,
+  type ModelUsageCategory,
+} from '@/components/chat/model-tier-utils'
+import {
+  MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY,
+  parseCollapsedVendors,
+  serializeCollapsedVendors,
+  toggleCollapsedVendor,
+} from '@/components/chat/model-selector-collapse'
+import {
+  filterRoutesByScope,
+  groupModelRoutes,
+  hasPersonalPoolRoutes,
+  type ModelPoolScope,
+} from '@/components/chat/model-route-groups'
 import { useChatStore } from '@/stores/chat'
-import { BrandIconDeferred, ProviderHealthDot, ModelOptionRow, CAP_FILTER_ITEMS, type VendorGroup, groupByVendor } from './model-selector-parts'
-import { seedOptions, optionListContainsValue, replacementForScope, buildOptionsFromApi, isConfiguredVendor } from './model-selector-options'
+import {
+  BrandIconDeferred,
+  ProviderHealthDot,
+  ModelOptionRow,
+  CAP_FILTER_ITEMS,
+  type VendorGroup,
+  groupByVendor,
+} from './model-selector-parts'
+import {
+  seedOptions,
+  optionListContainsValue,
+  replacementForScope,
+  buildOptionsFromApi,
+  isConfiguredVendor,
+} from './model-selector-options'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 export { lookupKnownMeta, resolvePoolPointsMeta, ModelCapsBadges } from './model-selector-parts'
 export { buildOptionsFromApi } from './model-selector-options'
@@ -379,10 +427,7 @@ export function ModelSelector({
 
   const toggleCapFilter = React.useCallback((key: ModelCapabilityKey) => {
     setCapFilter((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
+      return toggleSetValue(prev, key)
     })
   }, [])
 
@@ -929,4 +974,3 @@ export function ModelSelector({
 
 export default ModelSelector
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

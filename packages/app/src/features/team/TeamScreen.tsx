@@ -49,6 +49,7 @@ import {
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export type {
   TeamMemberStatus,
@@ -475,10 +476,7 @@ function TeamTreeSection({
   const nodes = tree ?? []
   const toggle = (id: string) =>
     setCollapsedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
 
   return (

@@ -11,6 +11,7 @@ import { AlertCircle, CheckCircle2, ChevronDown, Clock, XCircle } from 'lucide-r
 import { toolDisplayKey } from '@ihui/shared/chat'
 import { formatMs } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface TraceToolCall {
   id: string
@@ -67,10 +68,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
 
   const toggleIteration = (idx: number) => {
     setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(idx)) next.delete(idx)
-      else next.add(idx)
-      return next
+      return toggleSetValue(prev, idx)
     })
   }
 
@@ -78,12 +76,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
     <div className="space-y-3">
       {/* 总体摘要 */}
       <div
-        className={cn(
-          'rounded-xl p-3',
-          trace.success
-            ? 'bg-emerald-500/5'
-            : 'bg-destructive/5',
-        )}
+        className={cn('rounded-xl p-3', trace.success ? 'bg-emerald-500/5' : 'bg-destructive/5')}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -126,10 +119,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
           const hasErrorInIter = it.tool_results.some((r) => r.error)
 
           return (
-            <div
-              key={idx}
-              className={cn('rounded-lg bg-card', hasErrorInIter && '')}
-            >
+            <div key={idx} className={cn('rounded-lg bg-card', hasErrorInIter && '')}>
               <button
                 type="button"
                 onClick={() => toggleIteration(idx)}
@@ -212,9 +202,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                               key={tc.id}
                               className={cn(
                                 'rounded-md px-3 py-2',
-                                result?.error
-                                  ? 'bg-destructive/5'
-                                  : 'bg-muted/20',
+                                result?.error ? 'bg-destructive/5' : 'bg-muted/20',
                               )}
                             >
                               <div className="flex items-center justify-between">

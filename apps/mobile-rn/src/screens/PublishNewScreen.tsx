@@ -43,6 +43,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { mimeOfExt, toFriendlyOr } from '@ihui/shared/utils'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Format = 'md' | 'html' | 'docx' | 'pdf' | 'image' | 'video'
@@ -142,10 +143,7 @@ export default function PublishNewScreen() {
 
   const toggleAccount = (id: number) => {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

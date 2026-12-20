@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { useBatchMutation } from '@/hooks/use-batch-mutation'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 /**
  * 日志类列表页的公共壳(2026-12-07 P2 首批)。
@@ -130,10 +131,7 @@ export function useLogList<T>(options: UseLogListOptions): LogListResult<T> {
 
   const toggleOne = React.useCallback((id: string) => {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }, [])
 

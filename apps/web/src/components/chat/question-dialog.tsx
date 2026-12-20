@@ -19,6 +19,7 @@ import {
 } from '@ihui/ui-react'
 import type { PendingQuestion } from '@/stores/chat'
 import { cn } from '@/lib/utils'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface QuestionDialogProps {
   /** 当前挂起的提问;为 null 时弹窗关闭 */
@@ -64,10 +65,7 @@ export function QuestionDialog({ question, onSubmit, onSkip }: QuestionDialogPro
     }
     // 多选:toggle 选中
     setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

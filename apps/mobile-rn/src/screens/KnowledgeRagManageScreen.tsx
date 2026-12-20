@@ -42,6 +42,7 @@ import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -115,10 +116,7 @@ export default function KnowledgeRagManageScreen() {
 
   const toggleOne = (id: number) => {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

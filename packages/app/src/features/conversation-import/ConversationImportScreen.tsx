@@ -32,6 +32,7 @@ import type { ImportSource } from '@ihui/shared/import-analysis'
 
 import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -262,10 +263,7 @@ export function ConversationImportScreen({
 
   const toggleRow = (id: number): void => {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

@@ -67,6 +67,7 @@ import { AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native'
 import { useShare } from '../../share/share-service'
 
 import { copyText } from '../../lib/clipboard-copy'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 /**
  * 带推理过程(thinking)的 AI 消息(对齐 Uniapp ai_index2.vue thinking-process)。
  * ChatScreenMessage(@ihui/types)仅有 id/role/content,本地扩展 reasoning 字段,
@@ -511,10 +512,7 @@ export function ChatMessageItem({
                 hitSlop={6}
                 onPress={() =>
                   setExpandedThinking((prev) => {
-                    const next = new Set(prev)
-                    if (next.has(thinkingKey)) next.delete(thinkingKey)
-                    else next.add(thinkingKey)
-                    return next
+                    return toggleSetValue(prev, thinkingKey)
                   })
                 }
                 accessibilityRole="button"
@@ -607,10 +605,7 @@ export function ChatMessageItem({
                           style={styles.codeBlockBtn}
                           onPress={() =>
                             setExpandedCodeBlocks((prev) => {
-                              const next = new Set(prev)
-                              if (next.has(codeKey)) next.delete(codeKey)
-                              else next.add(codeKey)
-                              return next
+                              return toggleSetValue(prev, codeKey)
                             })
                           }
                           accessibilityLabel={

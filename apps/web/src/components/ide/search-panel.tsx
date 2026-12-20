@@ -28,6 +28,7 @@ import {
   History,
   X,
 } from 'lucide-react'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface SearchResult {
   filename: string
@@ -137,10 +138,7 @@ export function SearchPanel() {
 
   const toggleFile = (filename: string) => {
     setCollapsedFiles((prev) => {
-      const next = new Set(prev)
-      if (next.has(filename)) next.delete(filename)
-      else next.add(filename)
-      return next
+      return toggleSetValue(prev, filename)
     })
   }
 
