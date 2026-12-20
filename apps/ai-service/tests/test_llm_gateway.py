@@ -1282,7 +1282,7 @@ async def test_dynamic_fallback_models_skips_small_window_and_tool_incapable():
         )
 
     assert "agnes/agnes-3.0-flash" in short
-    assert "pollinations/openai-fast" in short
+    assert "pollinations/openai-fast" not in short  # 目录标记 dynamic_fallback_disabled
     assert "doubao-web/豆包" not in short  # caps.supports_tools=false
     assert "agnes/agnes-3.0-flash" in long
     assert "pollinations/openai-fast" not in long  # 4096 窗口装不下 6000+512

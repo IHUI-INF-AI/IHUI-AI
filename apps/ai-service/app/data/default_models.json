@@ -1404,7 +1404,9 @@
         "max_context": 4096,
         "protocol": "openai_chat"
       },
-      "_note_2026_12_20": "免费 Classic API 实测硬限制 16,000 字符（约 4,000 tokens，messages+tools 合计），此前登记 128000 会让长提示词误选后 413；总管动态兜底也必须按真实窗口跳过它。"
+      "_note_2026_12_20": "免费 Classic API 实测硬限制 16,000 字符（约 4,000 tokens，messages+tools 合计），此前登记 128000 会让长提示词误选后 413；总管动态兜底也必须按真实窗口跳过它。",
+      "dynamic_fallback_disabled": true,
+      "_note_dynamic_fallback": "2026-12-20 运行日志持续返回 400 Invalid model or alias: \"openai/gpt-6-luna:classic\"，且 45 秒限流与短窗口不可靠；它与共享层 SELECTOR_DISABLED_MODEL_IDS 一致，只保留显式静态配置通道，不参与动态兜底自动挑选。"
     },
     {
       "id": "if/kimi-k2-thinking",

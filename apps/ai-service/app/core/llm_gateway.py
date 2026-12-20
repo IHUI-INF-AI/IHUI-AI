@@ -285,6 +285,7 @@ from ..services.key_pool_selector import KeyPoolSelector
 from .account_pool_route import (
     account_pool_resolution,
     apply_account_pool_call,
+    forced_account_pool_target,
     gateway_model_of,
     is_account_pool_base,
 )
@@ -3522,6 +3523,23 @@ class LLMGateway:
             账号池反代、平台 key 池与环境变量兜底都没有配置行 ⇒ None。
             2026-08-01 P0 修复:改为返回值而非设置类属性,消除并发共享状态。
         """
+        # 显式 account-pool: 前缀跳过 DB 配置，强制由运营池承接（用于规避
+        # DB 内失效/挂起的官方 key 配置行，同时仍走零成本账号池路径）。
+        forced_target = forced_account_pool_target(model)
+        if forced_target is not None:
+            forced_provider = KeyPoolSelector.model_to_provider_code(forced_target)
+            forced_hit = account_pool_resolution(
+                forced_target,
+                provider_code=forced_provider,
+                force_pool=True,
+            )
+            if forced_hit is not None:
+                gateway_key, gateway_base, gateway_model = forced_hit
+                return gateway_key, gateway_base, gateway_model, None, None
+            raise ValueError(
+                f"account-pool 强制账号池模型未命中反代路由: {forced_target}"
+            )
+
         # 1. BYOK 用户私有配置
         db_result = await _resolve_from_db(model, owner_uuid)
         if db_result:
@@ -3852,7 +3870,7 @@ class LLMGateway:
         # 厂商原生适配器(可选增强):当请求含 tools(function calling)时,
         # 优先用厂商原生 API 以保留格式差异(Anthropic tool_use / Gemini functionDeclarations 等),
         # 失败时 fallback 到 LiteLLM 通用路径。
-        if "tools" in kwargs and not self._is_stub_mode():
+        if "tools" in kwargs and not self._is_stub_mode() and forced_account_pool_target(used_model) is None:
             provider = await self._get_provider(used_model, owner_uuid)
             if provider is not None:
                 # TEMP-FIX(ai-feed): lazy import 绕过循环导入,跑完回退
@@ -4045,8 +4063,9 @@ class LLMGateway:
             # 提取 tool_calls(OpenAI function calling 格式)
             raw_tool_calls = getattr(response.choices[0].message, "tool_calls", None)
             if raw_tool_calls:
-                result["tool_calls"] = [
-                    {
+                converted_tool_calls = []
+                for tc in raw_tool_calls:
+                    item = {
                         "id": getattr(tc, "id", ""),
                         "type": "function",
                         "function": {
@@ -4054,8 +4073,17 @@ class LLMGateway:
                             "arguments": tc.function.arguments or "",
                         },
                     }
-                    for tc in raw_tool_calls
-                ]
+                    # Gemini 3 工具调用要求回传 thought_signature（extra_content）；
+                    # LiteLLM 可能把它放在属性或 model_extra 中，透传避免第二轮丢签 400。
+                    extra = getattr(tc, "extra_content", None)
+                    if extra is None:
+                        model_extra = getattr(tc, "model_extra", None)
+                        if isinstance(model_extra, dict):
+                            extra = model_extra.get("extra_content")
+                    if extra:
+                        item["extra_content"] = extra
+                    converted_tool_calls.append(item)
+                result["tool_calls"] = converted_tool_calls
             # P0-5c:号池 key 调用成功 → 标记 healthy(恢复 degraded/unknown 状态)
             if current_key_pool_id:
                 await KeyPoolSelector.mark_key_healthy(current_key_pool_id)
@@ -6240,6 +6268,8 @@ async def _dynamic_fallback_models(
                 continue
             meta = by_id.get(model_id)
             if meta is None:
+                continue
+            if meta.get("dynamic_fallback_disabled") is True:
                 continue
             if _catalog_is_non_chat(meta):
                 continue
