@@ -41,6 +41,9 @@ import {
   Languages,
   Smartphone,
   Monitor,
+  Search,
+  QrCode,
+  RefreshCw,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
@@ -66,6 +69,7 @@ import {
   dockedBrowserNewTab,
   dockedBrowserPick,
   dockedBrowserReload,
+  dockedBrowserHardReload,
   dockedBrowserRepair,
   dockedBrowserStop,
   dockedBrowserSwitchTab,
@@ -127,6 +131,7 @@ import type {
 } from '@/lib/tauri-bridge'
 import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
 import { DockSettingsModal } from './dock-settings-modal'
+import { DockQrDialog } from './dock-qr-dialog'
 import { DockLibraryModal } from './dock-library-modal'
 import { DockSyncPanel } from './dock-sync-panel'
 import { useDockBrowserSync } from '@/hooks/use-dock-browser-sync'
@@ -531,6 +536,12 @@ export function WebWorkPanel() {
     else reload()
   }, [isDockedMode, isReadOnlyPip, reload, runDockAction])
 
+  const handleHardReload = React.useCallback(() => {
+    if (isReadOnlyPip) return
+    if (isDockedMode) void runDockAction(dockedBrowserHardReload)
+    else reload()
+  }, [isDockedMode, isReadOnlyPip, reload, runDockAction])
+
   const focusAddressBar = React.useCallback(() => {
     const input = panelRef.current?.querySelector<HTMLInputElement>('[data-ihui-address-input]')
     input?.focus()
@@ -755,6 +766,7 @@ export function WebWorkPanel() {
   })
   const [zoomPct, setZoomPct] = React.useState(100)
   const findInputRef = React.useRef<HTMLInputElement>(null)
+  const findSeqRef = React.useRef(0)
   const openFind = React.useCallback(() => {
     if (!isDockedMode) {
       toast.info(twRef.current('findDockedOnly'))
@@ -774,22 +786,41 @@ export function WebWorkPanel() {
         setFindResult({ count: 0, index: 0 })
         return
       }
+      const seq = ++findSeqRef.current
       void dockedBrowserFind(needle, !backwards, matchCase).then((r) => {
-        if (r) setFindResult({ count: r.count || 0, index: r.index || 0 })
+        if (r && seq === findSeqRef.current) {
+          setFindResult({ count: r.count || 0, index: r.index || 0 })
+        }
       })
     },
     [findMatchCase, findText, isDockedMode],
   )
-  const toggleFindMatchCase = React.useCallback(() => {
-    const next = !findMatchCase
-    setFindMatchCase(next)
-    if (findText.trim()) {
-      void dockedBrowserFind(findText.trim(), true, next).then((r) => {
-        if (r) setFindResult({ count: r.count || 0, index: r.index || 0 })
-      })
+  // 输入即查（防抖 180ms）：查找条打开时敲字就自动高亮并更新计数，
+  // 与浏览器习惯一致；Enter / 上下按钮仍可手动跳到下一个。
+  React.useEffect(() => {
+    if (!isDockedMode || !findOpen) return
+    const needle = findText.trim()
+    if (!needle) {
+      findSeqRef.current += 1
+      setFindResult({ count: 0, index: 0 })
+      void dockedBrowserFind('', true, findMatchCase)
+      return
     }
-  }, [findMatchCase, findText])
+    const seq = ++findSeqRef.current
+    const timer = window.setTimeout(() => {
+      void dockedBrowserFind(needle, true, findMatchCase).then((r) => {
+        if (r && seq === findSeqRef.current) {
+          setFindResult({ count: r.count || 0, index: r.index || 0 })
+        }
+      })
+    }, 180)
+    return () => window.clearTimeout(timer)
+  }, [findOpen, findText, findMatchCase, isDockedMode])
+  const toggleFindMatchCase = React.useCallback(() => {
+    setFindMatchCase((v) => !v)
+  }, [])
   const closeFind = React.useCallback(() => {
+    findSeqRef.current += 1
     setFindOpen(false)
     setFindResult({ count: 0, index: 0 })
     if (isDockedMode) void dockedBrowserFind('', true, findMatchCase)
@@ -914,6 +945,7 @@ export function WebWorkPanel() {
   )
   const [sourceOpen, setSourceOpen] = React.useState(false)
   const [sourceText, setSourceText] = React.useState('')
+  const [qrOpen, setQrOpen] = React.useState(false)
   const [pageToolsMenu, setPageToolsMenu] = React.useState<{ x: number; y: number } | null>(null)
   const [translatingPage, setTranslatingPage] = React.useState(false)
   const [siteModeMobile, setSiteModeMobile] = React.useState(false)
@@ -948,6 +980,7 @@ export function WebWorkPanel() {
     settingsOpen ||
     libraryOpen ||
     sourceOpen ||
+    qrOpen ||
     pageToolsMenu !== null ||
     tabMenu !== null ||
     favoritesDropdownOpen ||
@@ -1189,7 +1222,11 @@ export function WebWorkPanel() {
       if (event.target instanceof Element && event.target.closest('[data-dock-escape-local]'))
         return
       if (!modalOpen || !isTopOverlay(DOCK_OVERLAY_STACK_ID)) return
-      if (sourceOpen) {
+      if (qrOpen) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        setQrOpen(false)
+      } else if (sourceOpen) {
         event.preventDefault()
         event.stopImmediatePropagation()
         setSourceOpen(false)
@@ -1233,6 +1270,7 @@ export function WebWorkPanel() {
     modalOpen,
     pageToolsMenu,
     permissionsOpen,
+    qrOpen,
     settingsOpen,
     sourceOpen,
     tabMenu,
@@ -1775,6 +1813,31 @@ export function WebWorkPanel() {
     [],
   )
 
+  const handleSaveQrImage = React.useCallback(
+    async (dataUrl: string) => {
+      const comma = dataUrl.indexOf(',')
+      const base64 = comma >= 0 ? dataUrl.slice(comma + 1) : ''
+      if (!base64) {
+        toast.error(twRef.current('qrDialogSaveFailed', { error: '' }))
+        return
+      }
+      const safeName =
+        (title || '')
+          .replace(/[\\/:*?"<>|]/g, '_')
+          .trim()
+          .slice(0, 60) || 'page'
+      const path = await pickSavePath(`${safeName}-qr.png`, [{ name: 'PNG', extensions: ['png'] }])
+      if (!path) {
+        toast.info(twRef.current('qrDialogSaveCancelled'))
+        return
+      }
+      const err = await saveDockedBrowserBase64(path, base64)
+      if (err) toast.error(twRef.current('qrDialogSaveFailed', { error: err }))
+      else toast.success(twRef.current('qrDialogSaved'))
+    },
+    [title],
+  )
+
   // 收藏 / 历史:停靠档读完整书签存储(与 Chrome/Edge 导入共用),Web 档仍走本站 store。
   const effectiveFavorites = React.useMemo(
     () =>
@@ -1933,6 +1996,9 @@ export function WebWorkPanel() {
             case 'reload':
               handleReload()
               break
+            case 'hard-reload':
+              handleHardReload()
+              break
             case 'back':
               handleBack()
               break
@@ -2031,6 +2097,7 @@ export function WebWorkPanel() {
     handleCloseTabShortcut,
     handleDockTabSelect,
     handleForward,
+    handleHardReload,
     handleNewTabShortcut,
     handleReopenTabShortcut,
     handleReload,
@@ -2821,13 +2888,15 @@ export function WebWorkPanel() {
         // 的 'view.reload'(web 端实现是 location.reload()),只 preventDefault 挡不住它,
         // 结果"刷新内嵌页面"会把整个 SPA 一起重载掉。
         e.stopPropagation()
-        handleReload()
+        if (e.shiftKey) handleHardReload()
+        else handleReload()
         return
       }
       if (e.key === 'F5') {
         e.preventDefault()
         e.stopPropagation()
-        handleReload()
+        if (e.shiftKey) handleHardReload()
+        else handleReload()
         return
       }
       if (isDockedMode && e.key === 'F12') {
@@ -2907,6 +2976,7 @@ export function WebWorkPanel() {
       handleCloseTabShortcut,
       handleDockTabSelect,
       handleForward,
+      handleHardReload,
       handleNewTabShortcut,
       handleReopenTabShortcut,
       handleReload,
@@ -3458,6 +3528,14 @@ export function WebWorkPanel() {
             style={{ left: pageToolsMenu.x, top: pageToolsMenu.y }}
           >
             <DockMenuItem
+              icon={<Search aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('pageToolsFindInPage')}
+              onClick={() => {
+                setPageToolsMenu(null)
+                openFind()
+              }}
+            />
+            <DockMenuItem
               icon={<Camera className="h-3.5 w-3.5" />}
               label={tr('pageToolsScreenshot')}
               onClick={() => {
@@ -3512,11 +3590,28 @@ export function WebWorkPanel() {
               onClick={() => void handleSiteModeToggle()}
             />
             <DockMenuItem
+              icon={<QrCode aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('pageToolsShareQr')}
+              disabled={!activeDockTab || !/^https?:\/\//i.test(activeDockTab.url)}
+              onClick={() => {
+                setPageToolsMenu(null)
+                setQrOpen(true)
+              }}
+            />
+            <DockMenuItem
               icon={<Printer className="h-3.5 w-3.5" />}
               label={tr('pageToolsPrint')}
               onClick={() => {
                 setPageToolsMenu(null)
                 void dockedBrowserPrint().then((err) => err && toast.error(err))
+              }}
+            />
+            <DockMenuItem
+              icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('pageToolsHardReload')}
+              onClick={() => {
+                setPageToolsMenu(null)
+                handleHardReload()
               }}
             />
             <div className="my-1 h-px bg-line-divider" />
@@ -3707,6 +3802,16 @@ export function WebWorkPanel() {
           t={tr}
           onCopy={() => handleCopyText(sourceText, tr('pageSourceCopied'))}
           onClose={() => setSourceOpen(false)}
+        />
+      ) : null}
+      {qrOpen ? (
+        <DockQrDialog
+          url={activeDockTab?.url || url}
+          title={activeDockTab?.title || title || ''}
+          t={tr}
+          onCopy={() => handleCopyText(activeDockTab?.url || url, tr('qrDialogCopySuccess'))}
+          onSaveImage={handleSaveQrImage}
+          onClose={() => setQrOpen(false)}
         />
       ) : null}
       <WorkPanel

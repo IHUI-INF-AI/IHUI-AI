@@ -13,11 +13,11 @@ import {
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-import { badgeTextStyle, badgeBox, Button, cardSurface } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Button, cardSurface, Tappable } from '@ihui/ui-native'
 
 export interface VipCardProps {
   /** VIP 等级 1-9 */
@@ -122,13 +122,9 @@ export function VipCard({
 
   if (onPress) {
     return (
-      // 同上(守门 131 那一型):卡片盒含底色/描边/圆角(有绘制),整盒下移到子 View;
-      // 改前宽度由使用方给定的整行宽撑出,故内层用 cardFace 显式把宽度还给盒子。
-      <Pressable accessibilityRole="button" onPress={onPress}>
-        {({ pressed }) => (
-          <View style={[styles.cardFace, styles.card, pressed && styles.pressed]}>{inner}</View>
-        )}
-      </Pressable>
+      <Tappable accessibilityRole="button" onPress={onPress} style={styles.card}>
+        {inner}
+      </Tappable>
     )
   }
   return <View style={styles.card}>{inner}</View>
@@ -136,11 +132,6 @@ export function VipCard({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    // 守门 131 转换新增:卡片盒下移到子 View 后,宽度由该档显式还给盒子
-    // (改前那一维由使用方整行宽撑出),未引入任何新数字档。
-    cardFace: {
-      width: '100%',
-    },
     // 购买按钮槽位:只留 flex-start 布局档,金底/圆角/内距走共享 Button 的 vip 变体
     purchaseBtnSlot: {
       alignSelf: 'flex-start',
@@ -151,7 +142,6 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.md,
     },
-    pressed: { opacity: 0.6 },
     headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     titleWrap: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     vipBadge: {

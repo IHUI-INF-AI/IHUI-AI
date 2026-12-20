@@ -4,7 +4,6 @@
 
 import { useMemo, useState } from 'react'
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -235,37 +234,35 @@ export function LecturerDetailScreen({
             courses.map((c) => (
               // 同上(守门 131):courseCard 在 section(column,默认 stretch)里撑满宽度,
               // 外层不带布局档也一样占槽 ⇒ 整档下移到内层,卡片宽度与间距不变。
-              <Pressable
+              <Tappable
                 key={c.id}
                 onPress={() => onOpenCourse(c.id)}
                 accessibilityRole="button"
                 accessibilityLabel={c.title}
               >
-                {({ pressed }) => (
-                  <View style={[styles.courseCard, pressed ? styles.pressed : null]}>
-                    {c.coverUrl ? (
-                      <AppImage source={{ uri: c.coverUrl }} style={styles.courseCover} />
-                    ) : (
-                      <View style={styles.courseCover} />
-                    )}
-                    <View style={styles.courseBody}>
-                      <Text style={styles.courseTitle} numberOfLines={2}>
-                        {c.title}
+                <View style={styles.courseCard}>
+                  {c.coverUrl ? (
+                    <AppImage source={{ uri: c.coverUrl }} style={styles.courseCover} />
+                  ) : (
+                    <View style={styles.courseCover} />
+                  )}
+                  <View style={styles.courseBody}>
+                    <Text style={styles.courseTitle} numberOfLines={2}>
+                      {c.title}
+                    </Text>
+                    <View style={styles.courseMetaRow}>
+                      {typeof c.price === 'number' && c.price > 0 ? (
+                        <Text style={styles.coursePrice}>¥{formatPrice(c.price)}</Text>
+                      ) : (
+                        <Text style={styles.courseFree}>{t('common.free')}</Text>
+                      )}
+                      <Text style={styles.courseStudents}>
+                        {formatStudents(c.students)} {t('teacher.detail.learnUnit')}
                       </Text>
-                      <View style={styles.courseMetaRow}>
-                        {typeof c.price === 'number' && c.price > 0 ? (
-                          <Text style={styles.coursePrice}>¥{formatPrice(c.price)}</Text>
-                        ) : (
-                          <Text style={styles.courseFree}>{t('common.free')}</Text>
-                        )}
-                        <Text style={styles.courseStudents}>
-                          {formatStudents(c.students)} {t('teacher.detail.learnUnit')}
-                        </Text>
-                      </View>
                     </View>
                   </View>
-                )}
-              </Pressable>
+                </View>
+              </Tappable>
             ))
           )}
         </View>
@@ -350,9 +347,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop, // rpx(24)
       paddingBottom: rnSpacingFor.pageBottom, // rpx(48)
       gap: rnSpacing.md, // rpx(24)
-    },
-    pressed: {
-      opacity: 0.6,
     },
     /* 顶部导航行 */
     /* 头部 */

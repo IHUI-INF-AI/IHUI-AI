@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { FlatList, Pressable, Text, View, StyleSheet } from 'react-native'
+import { FlatList, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentReviewListItem, AgentReviewListScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -14,7 +14,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
 
-import { cardSurface, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Refreshable, Tappable } from '@ihui/ui-native'
 /** Agent 评价列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentReviewListScreenProps }
 
@@ -36,8 +36,8 @@ export function AgentReviewListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const renderCard = ({ item }: { item: AgentReviewListItem }) => {
-    const body = (pressed: boolean) => (
-      <View style={[styles.card, pressed ? styles.cardPressed : null]}>
+    const body = (
+      <View style={styles.card}>
         <View style={styles.cardHead}>
           <Text style={styles.agentName} numberOfLines={1}>
             {item.agentName}
@@ -53,15 +53,15 @@ export function AgentReviewListScreen({
       </View>
     )
     return onItemPress ? (
-      <Pressable
+      <Tappable
         onPress={() => onItemPress(item)}
         accessibilityRole="button"
         accessibilityLabel={item.agentName}
       >
-        {({ pressed }) => body(pressed)}
-      </Pressable>
+        {body}
+      </Tappable>
     ) : (
-      body(false)
+      body
     )
   }
 
@@ -112,7 +112,6 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
     },
-    cardPressed: { opacity: 0.6 },
     cardHead: {
       flexDirection: 'row',
       alignItems: 'center',

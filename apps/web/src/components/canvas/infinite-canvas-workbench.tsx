@@ -982,56 +982,56 @@ export function InfiniteCanvasWorkbench() {
             <svg
               data-testid="canvas-ai-cursor"
               aria-hidden="true"
-              viewBox="0 0 34 42"
-              className="pointer-events-none absolute z-20 h-11 w-9 shrink-0 overflow-visible text-primary drop-shadow-sm transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
+              viewBox="5.5 3.2 14 19.6"
+              className="pointer-events-none absolute z-20 h-11 w-8 shrink-0 overflow-visible text-primary drop-shadow-sm transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
               style={aiCursorPoint}
             >
               <defs>
                 <mask
                   id="canvas-ai-cursor-cutout"
                   maskUnits="userSpaceOnUse"
-                  x="0"
-                  y="0"
-                  width="34"
-                  height="42"
+                  x="5.5"
+                  y="3.2"
+                  width="14"
+                  height="19.6"
                 >
                   <path
-                    d="M0 0 L0 34 L9.2 25.8 L15.4 40 L22.6 37.2 L16.3 24 L31 24 Z"
+                    d="M5.5 3.2 L5.5 20.8 L10.1 16.2 L13.2 22.75 L15.8 21.5 L12.7 14.9 L19.3 14.9 Z"
                     fill="white"
                     stroke="white"
-                    strokeWidth="1.2"
+                    strokeWidth="0.8"
                     strokeLinejoin="round"
                   />
                   <text
-                    x="5.5"
-                    y="22.2"
+                    x="7.35"
+                    y="15.55"
                     fill="black"
-                    fontSize="12.5"
+                    fontSize="6.9"
                     fontWeight="800"
                     fontFamily="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif"
-                    letterSpacing="-0.4"
+                    letterSpacing="-0.35"
                   >
                     AI
                   </text>
                 </mask>
               </defs>
               <path
-                d="M0 0 L0 34 L9.2 25.8 L15.4 40 L22.6 37.2 L16.3 24 L31 24 Z"
+                d="M5.5 3.2 L5.5 20.8 L10.1 16.2 L13.2 22.75 L15.8 21.5 L12.7 14.9 L19.3 14.9 Z"
                 fill="currentColor"
                 stroke="currentColor"
-                strokeWidth="1.2"
+                strokeWidth="0.8"
                 strokeLinejoin="round"
                 mask="url(#canvas-ai-cursor-cutout)"
               />
               <text
                 data-testid="canvas-ai-cursor-label"
-                x="5.5"
-                y="22.2"
+                x="7.35"
+                y="15.55"
                 fill="transparent"
-                fontSize="12.5"
+                fontSize="6.9"
                 fontWeight="800"
                 fontFamily="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif"
-                letterSpacing="-0.4"
+                letterSpacing="-0.35"
               >
                 AI
               </text>

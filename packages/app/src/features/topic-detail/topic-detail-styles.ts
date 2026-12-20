@@ -79,7 +79,6 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       padding: rnSpacing.md,
     },
-    cardPressed: { opacity: 0.6 },
     postUser: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     userInfo: { flex: 1, gap: rnSpacing['2xs'] },
     author: {

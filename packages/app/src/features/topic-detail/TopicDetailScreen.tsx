@@ -11,7 +11,7 @@
  * 时间相对化两端共用 @ihui/shared/utils/date-utils(≤24h 相对,>24h 日期),禁止端内另写一份。
  */
 import { useMemo } from 'react'
-import { FlatList, Pressable, Text, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import { Heart, MessageCircle, PenLine } from 'lucide-react-native'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate, formatRelativeTime } from '@ihui/shared/utils/date-utils'
@@ -21,7 +21,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createTopicDetailStyles } from './topic-detail-styles'
-import { Avatar, AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { Avatar, AppImage, Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 export interface TopicDetailPostView {
@@ -103,54 +103,51 @@ export function TopicDetailScreen({
   })
 
   const renderPost = ({ item }: { item: TopicDetailPostView }) => (
-    // 卡片无边距(内容自定高)⇒ 外层不设 style,命中盒等于卡片可视盒;pressed 淡出落内层数组形态。
-    <Pressable onPress={() => onPostPress(String(item.id))} accessibilityRole="button">
-      {({ pressed }) => (
-        <View style={[styles.post, pressed ? styles.cardPressed : null]}>
-          <View style={styles.postUser}>
-            <Avatar
-              size={'sm'}
-              name={item.author}
-              source={item.avatar ? { uri: item.avatar } : undefined}
-            />
-            <View style={styles.userInfo}>
-              <Text style={styles.author}>{item.author || t('topic.detail.anonymous')}</Text>
-              <Text style={styles.time}>{topicFeedTime(item.createTime, locale)}</Text>
-            </View>
-          </View>
-          {item.title ? (
-            <Text style={styles.postTitle} numberOfLines={2}>
-              {item.title}
-            </Text>
-          ) : null}
-          <Text style={styles.postContent} numberOfLines={3}>
-            {item.content}
-          </Text>
-          {item.images && item.images.length > 0 ? (
-            <View style={styles.imgRow}>
-              {item.images.slice(0, 3).map((img, i) => (
-                <AppImage key={i} source={{ uri: img }} style={styles.postImg} />
-              ))}
-              {item.images.length > 3 ? (
-                <View style={[styles.postImg, styles.imgMore]}>
-                  <Text style={styles.imgMoreText}>{`+${item.images.length - 3}`}</Text>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-          <View style={styles.postFooter}>
-            <View style={styles.stat}>
-              <Heart size={ICON_SIZES.sm} color={tk.text.secondary} />
-              <Text style={styles.statNum}>{item.likes ?? 0}</Text>
-            </View>
-            <View style={styles.stat}>
-              <MessageCircle size={ICON_SIZES.sm} color={tk.text.secondary} />
-              <Text style={styles.statNum}>{item.comments ?? 0}</Text>
-            </View>
+    <Tappable onPress={() => onPostPress(String(item.id))} accessibilityRole="button">
+      <View style={styles.post}>
+        <View style={styles.postUser}>
+          <Avatar
+            size={'sm'}
+            name={item.author}
+            source={item.avatar ? { uri: item.avatar } : undefined}
+          />
+          <View style={styles.userInfo}>
+            <Text style={styles.author}>{item.author || t('topic.detail.anonymous')}</Text>
+            <Text style={styles.time}>{topicFeedTime(item.createTime, locale)}</Text>
           </View>
         </View>
-      )}
-    </Pressable>
+        {item.title ? (
+          <Text style={styles.postTitle} numberOfLines={2}>
+            {item.title}
+          </Text>
+        ) : null}
+        <Text style={styles.postContent} numberOfLines={3}>
+          {item.content}
+        </Text>
+        {item.images && item.images.length > 0 ? (
+          <View style={styles.imgRow}>
+            {item.images.slice(0, 3).map((img, i) => (
+              <AppImage key={i} source={{ uri: img }} style={styles.postImg} />
+            ))}
+            {item.images.length > 3 ? (
+              <View style={[styles.postImg, styles.imgMore]}>
+                <Text style={styles.imgMoreText}>{`+${item.images.length - 3}`}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+        <View style={styles.postFooter}>
+          <View style={styles.stat}>
+            <Heart size={ICON_SIZES.sm} color={tk.text.secondary} />
+            <Text style={styles.statNum}>{item.likes ?? 0}</Text>
+          </View>
+          <View style={styles.stat}>
+            <MessageCircle size={ICON_SIZES.sm} color={tk.text.secondary} />
+            <Text style={styles.statNum}>{item.comments ?? 0}</Text>
+          </View>
+        </View>
+      </View>
+    </Tappable>
   )
 
   return (

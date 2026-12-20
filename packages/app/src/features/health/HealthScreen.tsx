@@ -10,7 +10,12 @@ import { ScrollView, Text, View } from 'react-native'
 import { OptionChip } from '@ihui/ui-native'
 import { rnSpacing } from '@ihui/design-tokens'
 import { getHealthOverview, healthChat, type HealthOverviewResult } from '@ihui/api-client'
-import { resolveStructureBrief, type AnatomySelection } from '@ihui/shared/health'
+import {
+  buildHealthFallbackReply,
+  isTransientHealthChatError,
+  resolveStructureBrief,
+  type AnatomySelection,
+} from '@ihui/shared/health'
 import type { OnToast } from '@ihui/types'
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
@@ -95,17 +100,33 @@ export function HealthScreen({
       try {
         const res = await healthChat({ message: text, selection, history })
         if (!res.success) {
-          setChatError(res.error || t('health.chatFail'))
+          const raw = res.error || ''
+          if (isTransientHealthChatError(raw, res.status)) {
+            setMessages((prev) => [
+              ...prev,
+              { role: 'assistant', content: buildHealthFallbackReply(brief) },
+            ])
+            return
+          }
+          setChatError(raw || t('health.chatFail'))
           return
         }
         setMessages((prev) => [...prev, { role: 'assistant', content: res.data.content }])
       } catch (err) {
-        setChatError(err instanceof Error ? err.message : t('health.chatFail'))
+        const raw = err instanceof Error ? err.message : ''
+        if (isTransientHealthChatError(raw)) {
+          setMessages((prev) => [
+            ...prev,
+            { role: 'assistant', content: buildHealthFallbackReply(brief) },
+          ])
+          return
+        }
+        setChatError(raw || t('health.chatFail'))
       } finally {
         setSending(false)
       }
     },
-    [chatInput, messages, selection, sending, t],
+    [brief, chatInput, messages, selection, sending, t],
   )
 
   return (

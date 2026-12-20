@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Animated,
   BackHandler,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -27,7 +26,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
-import { AppModal, Tappable, useReduceMotionEnabled } from '@ihui/ui-native'
+import { AppModal, OptionChip, Tappable, useReduceMotionEnabled } from '@ihui/ui-native'
 import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
 import { renderRnCategoryIcon, rnCategoryPrimitives } from './rn-primitives'
 
@@ -352,7 +351,7 @@ export function CategoryMenu({
   return (
     <View style={style} testID={testID}>
       {hideTrigger ? null : (
-        <Pressable
+        <Tappable
           onPress={openPanel}
           disabled={disabled}
           hitSlop={8}
@@ -360,38 +359,35 @@ export function CategoryMenu({
           accessibilityState={{ expanded: open, disabled }}
           accessibilityLabel={triggerA11yLabel ?? selected?.a11yLabel ?? displayLabel}
         >
-          {({ pressed }) => (
-            <View
-              ref={triggerRef}
-              collapsable={false}
-              style={[
-                styles.trigger,
-                activated ? styles.triggerActivated : null,
-                pressed && !disabled ? styles.triggerPressed : null,
-                disabled ? styles.triggerDisabled : null,
-              ]}
+          <View
+            ref={triggerRef}
+            collapsable={false}
+            style={[
+              styles.trigger,
+              activated ? styles.triggerActivated : null,
+              disabled ? styles.triggerDisabled : null,
+            ]}
+          >
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={[styles.triggerText, displayItem ? null : styles.triggerTextPlaceholder]}
             >
-              <Text
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                style={[styles.triggerText, displayItem ? null : styles.triggerTextPlaceholder]}
-              >
-                {displayLabel}
-              </Text>
-              {typeof (selected ?? displayItem)?.count === 'number' ? (
-                <View style={styles.countWrap}>
-                  <Text style={styles.countText}>{(selected ?? displayItem)?.count}</Text>
-                </View>
-              ) : null}
-              <Animated.View style={{ transform: [{ rotate }] }}>
-                <ChevronDown
-                  size={ICON_SIZES.sm}
-                  color={activated ? tk.line.selected : tk.text.secondary}
-                />
-              </Animated.View>
-            </View>
-          )}
-        </Pressable>
+              {displayLabel}
+            </Text>
+            {typeof (selected ?? displayItem)?.count === 'number' ? (
+              <View style={styles.countWrap}>
+                <Text style={styles.countText}>{(selected ?? displayItem)?.count}</Text>
+              </View>
+            ) : null}
+            <Animated.View style={{ transform: [{ rotate }] }}>
+              <ChevronDown
+                size={ICON_SIZES.sm}
+                color={activated ? tk.line.selected : tk.text.secondary}
+              />
+            </Animated.View>
+          </View>
+        </Tappable>
       )}
       <AppModal visible={rendered} variant="none" onRequestClose={closePanel}>
         <Animated.View style={[styles.backdrop, { opacity: fade }]}>
@@ -422,54 +418,46 @@ export function CategoryMenu({
               items.map((item) => {
                 const active = item.id === selectedId
                 return (
-                  <Pressable
+                  <OptionChip
                     key={item.id}
+                    selected={active}
+                    variant="solid"
+                    role="menuitem"
                     onLayout={(event) => recordChipWidth(item.id, event.nativeEvent.layout.width)}
                     onPress={() => handleSelect(item.id)}
-                    accessibilityRole="menuitem"
-                    accessibilityState={{ checked: active, selected: active }}
                     accessibilityLabel={categoryItemA11yLabel(item)}
-                  >
-                    {({ pressed }) => (
-                      <View
-                        style={[
-                          styles.chip,
-                          active ? styles.chipActive : null,
-                          // 按压态只压非选中项:选中项的黑白反转底不能被灰底盖掉
-                          pressed ? (active ? styles.chipActivePressed : styles.chipPressed) : null,
-                        ]}
-                      >
-                        <CategoryItemContent
-                          item={item}
-                          active={active}
-                          primitives={rnCategoryPrimitives}
-                          renderIcon={renderRnCategoryIcon}
-                          defaultIconSize={ICON_SIZES.sm}
-                          iconColor={tk.text.secondary}
-                          activeIconColor={tk.brand.ctaForeground}
-                          textStyle={styles.chipText}
-                          activeTextStyle={[styles.chipText, styles.chipTextActive]}
-                          imageStyle={styles.chipImage}
-                          trailing={
-                            typeof item.count === 'number' ? (
-                              <View
-                                style={[styles.chipCount, active ? styles.chipCountActive : null]}
+                    style={styles.chipLayout}
+                    label={
+                      <CategoryItemContent
+                        item={item}
+                        active={active}
+                        primitives={rnCategoryPrimitives}
+                        renderIcon={renderRnCategoryIcon}
+                        defaultIconSize={ICON_SIZES.sm}
+                        iconColor={tk.text.secondary}
+                        activeIconColor={tk.brand.ctaForeground}
+                        textStyle={styles.chipText}
+                        activeTextStyle={[styles.chipText, styles.chipTextActive]}
+                        imageStyle={styles.chipImage}
+                        trailing={
+                          typeof item.count === 'number' ? (
+                            <View
+                              style={[styles.chipCount, active ? styles.chipCountActive : null]}
+                            >
+                              <Text
+                                style={[
+                                  styles.chipCountText,
+                                  active ? styles.chipCountTextActive : null,
+                                ]}
                               >
-                                <Text
-                                  style={[
-                                    styles.chipCountText,
-                                    active ? styles.chipCountTextActive : null,
-                                  ]}
-                                >
-                                  {item.count}
-                                </Text>
-                              </View>
-                            ) : null
-                          }
-                        />
-                      </View>
-                    )}
-                  </Pressable>
+                                {item.count}
+                              </Text>
+                            </View>
+                          ) : null
+                        }
+                      />
+                    }
+                  />
                 )
               })
             )}
@@ -497,7 +485,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     triggerActivated: { borderColor: tk.line.selected },
-    triggerPressed: { backgroundColor: tk.surface.muted },
     triggerDisabled: { opacity: 0.5 },
     triggerText: {
       flexShrink: 1,
@@ -551,24 +538,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 分类面板无条目时的等高撑块(高度 48),不承载任何空态文案,故不叫 empty*
     collapsedPlaceholder: { height: 48, width: '100%' },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['xs-loose'],
+    chipLayout: {
       minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.card,
+      gap: rnSpacing['xs-loose'],
     },
-    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.line.selected },
-    chipActivePressed: {
-      backgroundColor: tk.brand.cta,
-      borderColor: tk.line.selected,
-      opacity: 0.6,
-    },
-    chipPressed: { backgroundColor: tk.surface.muted },
     chipText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

@@ -4,12 +4,12 @@
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
-import { cardSurface, Avatar, AppImage, Button } from '@ihui/ui-native'
+import { cardSurface, Avatar, AppImage, Button, Tappable } from '@ihui/ui-native'
 export interface BusinessCardProps {
   /** 头像 URL */
   avatar: string
@@ -128,14 +128,9 @@ export function BusinessCard({
 
   if (onPress) {
     return (
-      // 同上:卡面档(底色/描边/圆角/padding/gap)落到内层 View 的数组形态。
-      // gap 仍作用在同一批子元素上(内层 View 就是这些子元素的父),与下面那条纯 View
-      // 分支渲染出逐字节相同的盒子 —— 两条分支本来就同用 styles.card。
-      <Pressable accessibilityRole="button" onPress={onPress}>
-        {({ pressed }) => (
-          <View style={[styles.card, pressed ? styles.pressed : null]}>{inner}</View>
-        )}
-      </Pressable>
+      <Tappable accessibilityRole="button" onPress={onPress} style={styles.card}>
+        {inner}
+      </Tappable>
     )
   }
   return <View style={styles.card}>{inner}</View>
@@ -148,7 +143,6 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.md,
     },
-    pressed: { opacity: 0.6 },
     userRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     userMeta: { flex: 1, gap: rnSpacing.xs },
     name: {

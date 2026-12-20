@@ -305,6 +305,67 @@ async def test_enable_retries_by_name_when_model_sends_bogus_id() -> None:
 
 
 @pytest.mark.asyncio
+async def test_delete_retries_by_name_and_auto_prechecks_when_model_sends_bogus_id() -> None:
+    """删除同样可能在预检阶段发现假 UUID：要用名字重解析，再自动预检并只发起审批。"""
+    calls: list[dict[str, Any]] = []
+    real_id = "be609cc3-abb2-4e22-941f-0e3b5a89024c"
+    bogus_id = "c22acb85-2771-406e-9ac5-5c7da8c6a831"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body.get("id") == bogus_id:
+            return httpx.Response(
+                404,
+                json={"code": 404, "message": "智能体定义不存在", "errorCode": "AGENT_NOT_FOUND"},
+            )
+        if body["action"] == "inspect":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {"result": {"id": real_id, "displayName": "会议纪要助手", "version": 2}},
+                },
+            )
+        if body["action"] == "precheck_delete":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "definitionId": real_id,
+                            "blocking": [],
+                            "warnings": [],
+                            "precheckToken": "pc_retry_delete_token_123456",
+                        }
+                    },
+                },
+            )
+        if body["action"] == "delete":
+            return httpx.Response(
+                202,
+                json={"code": 0, "data": {"action": "delete", "result": {"id": "appr-2", "status": "pending"}}},
+            )
+        raise AssertionError(f"意外动作 {body['action']}")
+
+    envelope = await _tool(handler).handle(
+        {"action": "delete", "id": bogus_id, "displayName": "会议纪要助手"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "APPROVAL_REQUIRED"
+    assert envelope["error"]["details"]["approvalId"] == "appr-2"
+    assert calls == [
+        {"action": "precheck_delete", "id": bogus_id},
+        {"action": "inspect", "displayName": "会议纪要助手"},
+        {"action": "precheck_delete", "id": real_id},
+        {"action": "delete", "id": real_id, "ifVersion": 2, "precheckToken": "pc_retry_delete_token_123456"},
+    ]
+
+
+@pytest.mark.asyncio
 async def test_delete_fills_if_version_from_resolved_definition() -> None:
     calls: list[dict[str, Any]] = []
 
@@ -325,6 +386,21 @@ async def test_delete_fills_if_version_from_resolved_definition() -> None:
                     },
                 },
             )
+        if body["action"] == "precheck_delete":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "definitionId": body["id"],
+                            "blocking": [],
+                            "warnings": [],
+                            "precheckToken": "pc_single_delete_token_123456",
+                        }
+                    },
+                },
+            )
         return httpx.Response(200, json={"code": 0, "data": {"result": {"status": "pending"}}})
 
     envelope = await _tool(handler).handle(
@@ -334,11 +410,48 @@ async def test_delete_fills_if_version_from_resolved_definition() -> None:
 
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "APPROVAL_REQUIRED"
-    assert calls[1] == {
+    assert calls[1] == {"action": "precheck_delete", "id": "be609cc3-abb2-4e22-941f-0e3b5a89024c"}
+    assert calls[2] == {
         "action": "delete",
         "id": "be609cc3-abb2-4e22-941f-0e3b5a89024c",
         "ifVersion": 7,
+        "precheckToken": "pc_single_delete_token_123456",
     }
+
+
+@pytest.mark.asyncio
+async def test_single_delete_stops_on_precheck_blocking_without_requesting_approval() -> None:
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "precheck_delete":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "definitionId": body["id"],
+                            "blocking": [{"domain": "runs", "ids": ["run-1"], "message": "先停掉正在运行的派单"}],
+                            "warnings": [],
+                            "precheckToken": "pc_unused_token_1234567890",
+                        }
+                    },
+                },
+            )
+        raise AssertionError(f"不应继续调用 {body['action']}")
+
+    envelope = await _tool(handler).handle(
+        {"action": "delete", "id": "be609cc3-abb2-4e22-941f-0e3b5a89024c", "ifVersion": 7},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "AGENT_DELETE_BLOCKED"
+    assert envelope["error"]["details"]["blocking"][0]["domain"] == "runs"
+    assert calls == [{"action": "precheck_delete", "id": "be609cc3-abb2-4e22-941f-0e3b5a89024c"}]
 
 
 @pytest.mark.asyncio

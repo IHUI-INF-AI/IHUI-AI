@@ -1248,6 +1248,11 @@ export function dockedBrowserReload(): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_reload')
 }
 
+/** 强制刷新：本次导航忽略 HTTP 缓存（不删除磁盘缓存，也不影响其他标签）。 */
+export function dockedBrowserHardReload(): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_hard_reload')
+}
+
 /**
  * 修复页面:清磁盘缓存(不动 Cookie/登录态)后重载当前标签。
  * 2026-12-10 真机事故:标签 profile 的 HTTP 缓存损坏会让页面永远停在 loading、

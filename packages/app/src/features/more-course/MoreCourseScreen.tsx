@@ -7,7 +7,6 @@ import {
   View,
   Text,
   FlatList,
-  Pressable,
   StyleSheet,
   type ImageSourcePropType,
   type ImageStyle,
@@ -83,41 +82,39 @@ export function MoreCourseScreen({
     // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,卡面底色/圆角/overflow 裁切
     // 静默消失。这份表里 card 是**纯视觉档**(无 margin/flex),外层在列表 column 里默认撑满宽度
     // ⇒ 整档下移到内层,盒子宽高与封面圆角裁切范围逐像素不变。
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       onPress={() => onPressItem({ id: String(item.id), title: item.title })}
     >
-      {({ pressed }) => (
-        <View style={[styles.card, pressed ? styles.cardPressed : null]}>
-          {item.cover ? (
-            <View style={styles.cover} />
-          ) : (
-            <View style={[styles.cover, styles.coverFallback]}>
-              <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
-            </View>
-          )}
-          <View style={styles.cardBody}>
-            <Text style={styles.cardTitle} numberOfLines={2}>
-              {item.title}
+      <View style={styles.card}>
+        {item.cover ? (
+          <View style={styles.cover} />
+        ) : (
+          <View style={[styles.cover, styles.coverFallback]}>
+            <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
+          </View>
+        )}
+        <View style={styles.cardBody}>
+          <Text style={styles.cardTitle} numberOfLines={2}>
+            {item.title}
+          </Text>
+          <View style={styles.metaRow}>
+            <Text style={styles.instructor} numberOfLines={1}>
+              {'讲师：' + (item.instructor || '匿名')}
             </Text>
-            <View style={styles.metaRow}>
-              <Text style={styles.instructor} numberOfLines={1}>
-                {'讲师：' + (item.instructor || '匿名')}
-              </Text>
-              <Text style={styles.lessonCount}>{item.lessonCount ?? 0} 课时</Text>
-            </View>
-            <View style={styles.metaRow}>
-              <Text style={styles.price}>
-                {formatYuanOrFree(item.price, item.isFree, t('common.free'))}
-              </Text>
-              <Text style={styles.studentCount}>
-                {(item.studentCount ?? 0) > 0 ? `${item.studentCount} 人学过` : ''}
-              </Text>
-            </View>
+            <Text style={styles.lessonCount}>{item.lessonCount ?? 0} 课时</Text>
+          </View>
+          <View style={styles.metaRow}>
+            <Text style={styles.price}>
+              {formatYuanOrFree(item.price, item.isFree, t('common.free'))}
+            </Text>
+            <Text style={styles.studentCount}>
+              {(item.studentCount ?? 0) > 0 ? `${item.studentCount} 人学过` : ''}
+            </Text>
           </View>
         </View>
-      )}
-    </Pressable>
+      </View>
+    </Tappable>
   )
 
   const renderPlanetItem = (item: MoreCoursePlanetItem) => {
@@ -255,7 +252,6 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       overflow: 'hidden',
     } as ViewStyle,
-    cardPressed: { backgroundColor: tk.surface.muted } as ViewStyle,
     cover: { width: '100%', height: 160, backgroundColor: tk.surface.muted } as ImageStyle,
     coverFallback: {
       alignItems: 'center',

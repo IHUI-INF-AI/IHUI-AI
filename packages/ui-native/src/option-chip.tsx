@@ -28,7 +28,7 @@ import type { PressableProps } from 'react-native'
  * - soft:选中浅底 + 主字色(用于低强调的场景切换)
  */
 export type OptionChipVariant = 'solid' | 'outline' | 'soft'
-export type OptionChipRole = 'button' | 'radio' | 'checkbox' | 'tab'
+export type OptionChipRole = 'button' | 'radio' | 'checkbox' | 'tab' | 'menuitem'
 export type OptionChipInactiveSurface = 'card' | 'muted' | 'transparent'
 
 export interface OptionChipPalette {
@@ -58,6 +58,7 @@ export interface OptionChipProps {
   disabled?: boolean
   accessibilityLabel?: string
   hitSlop?: PressableProps['hitSlop']
+  onLayout?: PressableProps['onLayout']
   testID?: string
   style?: StyleProp<ViewStyle>
   textStyle?: StyleProp<TextStyle>
@@ -76,6 +77,7 @@ export function OptionChip({
   disabled = false,
   accessibilityLabel,
   hitSlop,
+  onLayout,
   testID,
   style,
   textStyle,
@@ -144,10 +146,15 @@ export function OptionChip({
     <Tappable
       accessibilityRole={role}
       accessibilityState={
-        role === 'checkbox' ? { checked: selected, disabled } : { selected, disabled }
+        role === 'checkbox'
+          ? { checked: selected, disabled }
+          : role === 'menuitem'
+            ? { checked: selected, selected, disabled }
+            : { selected, disabled }
       }
       accessibilityLabel={accessibilityLabel}
       hitSlop={hitSlop}
+      onLayout={onLayout}
       testID={testID}
       disabled={disabled}
       onPress={onPress}

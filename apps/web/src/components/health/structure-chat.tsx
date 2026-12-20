@@ -11,7 +11,12 @@ import { useTranslations } from 'next-intl'
 import { Bot, Loader2, Send, Stethoscope, X } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { healthChat } from '@ihui/api-client'
-import { resolveStructureBrief, type AnatomySelection } from '@ihui/shared/health'
+import {
+  buildHealthFallbackReply,
+  isTransientHealthChatError,
+  resolveStructureBrief,
+  type AnatomySelection,
+} from '@ihui/shared/health'
 import { Textarea } from '@/components/form'
 import { cn } from '@/lib/utils'
 
@@ -99,12 +104,27 @@ export function StructureChat({ selection, onSelect, authRequired, onLogin }: St
           onLogin?.()
           return
         }
+        if (isTransientHealthChatError(res.error, res.status)) {
+          setMessages((prev) => [
+            ...prev,
+            { role: 'assistant', content: buildHealthFallbackReply(brief) },
+          ])
+          return
+        }
         setError(res.error || t('chatFailed'))
         return
       }
       setMessages((prev) => [...prev, { role: 'assistant', content: res.data.content }])
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('chatFailed'))
+      const raw = e instanceof Error ? e.message : ''
+      if (isTransientHealthChatError(raw)) {
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: buildHealthFallbackReply(brief) },
+        ])
+        return
+      }
+      setError(raw || t('chatFailed'))
     } finally {
       setSending(false)
     }

@@ -125,7 +125,7 @@ DESCRIPTION = (
     "用户说能力词也能命中；只有用户原话明确说「只要我创建的」时才按回执里的 scope=personal 过滤回答，"
     "不要用 mine=true 把系统内置样例藏掉。回执带近 7 天与累计战绩 stats"
     "（runs7d/runsTotal/successRate/lastRunAt/lastRunStatus）。"
-    "delete 只发起审批，不立即删除；不确定工具名先 inspect 内置样例。"
+    "delete 只发起审批，不立即删除；没带预检令牌时工具会先自动预检，有阻断项直接说明，能删的仍只生成审批，不代替用户确认；"
     "批量治理（一次停用/启用/修改/删除多只）用 batch：items 每项一个动作、最多 20 项，逐项返回回执"
     "（done 已办 / pending_approval 待用户确认 / failed 失败）；batch 里 delete 没带 precheckToken 会先自动预检，"
     "能删的逐只生成审批，有阻断项或失败的逐项点名，不跳过确认。"
@@ -592,9 +592,28 @@ class AgentRegistryTool:
                 payload["ifVersion"] = version
         return payload
 
+    async def _attach_delete_precheck(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+        """删除前没有预检令牌时先自动预检：有阻断项直接说明，能删的只生成审批、不代替用户确认。"""
+        if payload.get("action") != "delete" or payload.get("precheckToken") or not payload.get("id"):
+            return payload
+        precheck = await self._post_ops({"action": "precheck_delete", "id": payload["id"]}, user_id=user_id)
+        blocking = precheck.get("blocking") if isinstance(precheck, dict) else None
+        if isinstance(blocking, list) and blocking:
+            raise MasterToolError(
+                "AGENT_DELETE_BLOCKED",
+                "删除预检有阻断项，没有发起审批",
+                details={"blocking": blocking},
+                suggestion="先处理阻断项（停掉在跑的运行/派单/定时任务/市场商品等）再删",
+            )
+        token = str(precheck.get("precheckToken") or "") if isinstance(precheck, dict) else ""
+        if not token:
+            raise MasterToolError("STORAGE_UNAVAILABLE", "删除预检未返回预检凭据")
+        return {**payload, "precheckToken": token}
+
     async def _run_single(self, payload: dict[str, Any], *, user_id: str) -> Any:
         """执行一次单动作 ops 请求；假 UUID 查不到时回落名字解析重试一次。"""
         try:
+            payload = await self._attach_delete_precheck(payload, user_id=user_id)
             return await self._post_ops(payload, user_id=user_id)
         except MasterToolError as error:
             # 2026-12-13 真实对话：模型给「会议纪要助手」停用/启用时，会同时塞一个
@@ -616,6 +635,7 @@ class AgentRegistryTool:
             retry_payload = await self._fill_identity(retry_payload, user_id=user_id)
             if not retry_payload.get("id"):
                 raise
+            retry_payload = await self._attach_delete_precheck(retry_payload, user_id=user_id)
             return await self._post_ops(retry_payload, user_id=user_id)
 
     async def _run_batch(self, items: list[Any], *, user_id: str) -> dict[str, Any]:
@@ -670,24 +690,7 @@ class AgentRegistryTool:
                 coerce=_coerce_value,
             )
             payload = await self._fill_identity(payload, user_id=user_id)
-            if action == "delete" and not payload.get("precheckToken") and payload.get("id"):
-                # 批量删除不必让模型先逐只 precheck：工具层顺手预检拿一次性 token，
-                # 有阻断项就直接记该项失败，能删的仍只是逐只生成审批、不代替用户确认。
-                precheck = await self._post_ops(
-                    {"action": "precheck_delete", "id": payload["id"]}, user_id=user_id
-                )
-                blocking = precheck.get("blocking") if isinstance(precheck, dict) else None
-                if isinstance(blocking, list) and blocking:
-                    raise MasterToolError(
-                        "AGENT_DELETE_BLOCKED",
-                        "删除预检有阻断项，没有发起审批",
-                        details={"blocking": blocking},
-                        suggestion="先处理阻断项（停掉在跑的运行/派单/定时任务/市场商品等）再删",
-                    )
-                token = str(precheck.get("precheckToken") or "") if isinstance(precheck, dict) else ""
-                if not token:
-                    raise MasterToolError("STORAGE_UNAVAILABLE", "删除预检未返回预检凭据")
-                payload["precheckToken"] = token
+            payload = await self._attach_delete_precheck(payload, user_id=user_id)
             result = await self._run_single(payload, user_id=user_id)
         except MasterToolError as error:
             return failed(error)

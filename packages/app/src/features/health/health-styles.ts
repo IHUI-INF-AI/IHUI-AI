@@ -9,7 +9,6 @@ import {
   FONT_WEIGHTS,
   STROKE_WIDTH,
   rnRadius,
-  rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -93,7 +92,7 @@ export function createStyles(tk: AppThemeTokens) {
     },
     bubble: {
       padding: rnSpacing.sm,
-      borderRadius: rnRadiusFor.bubble,
+      borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.inputBg,
       gap: rnSpacing.xs,
     },

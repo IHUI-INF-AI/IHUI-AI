@@ -16,11 +16,11 @@ import {
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { BookOpen } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { Avatar, badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 import { formatCompactCount, formatPriceCny } from '@ihui/shared/utils/format'
 export interface CourseCardProps {
   /** 封面 URL(缺省渲染课程占位底色 + 图标) */
@@ -178,16 +178,9 @@ export function CourseCard({
 
   if (onPress) {
     return (
-      // 按压态样式不得写在 Pressable 的 style 上(守门 131 那一型):Pressable 注册过
-      // cssInterop,函数形态声明被展开成空对象,整份内联样式静默消失。
-      // 卡面档(底色/描边/圆角/overflow)落到内层 View 的数组形态;封面 Image 的 width 100%
-      // 仍相对该内层盒解析,外层无档时由父容器给槽位,与下面那条纯 View 分支渲染出逐字节
-      // 相同的盒子 —— 两条分支本来就同用 styles.card。
-      <Pressable accessibilityRole="button" onPress={onPress}>
-        {({ pressed }) => (
-          <View style={[styles.card, style, pressed ? styles.pressed : null]}>{inner}</View>
-        )}
-      </Pressable>
+      <Tappable accessibilityRole="button" onPress={onPress} style={[styles.card, style]}>
+        {inner}
+      </Tappable>
     )
   }
   return <View style={[styles.card, style]}>{inner}</View>
@@ -199,7 +192,6 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       overflow: 'hidden',
     },
-    pressed: { opacity: 0.6 },
     coverBox: { width: '100%', backgroundColor: tk.surface.muted, overflow: 'hidden' },
     cover: { width: '100%', height: '100%' },
     coverPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },

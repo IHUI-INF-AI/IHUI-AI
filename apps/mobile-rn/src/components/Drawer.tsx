@@ -120,7 +120,15 @@ import { archiveConversation, unarchiveConversation, updateConversation } from '
 // 与 web ThemeLogo 共用同一份矢量源,避免 PNG 多倍图在 Android 资源表里的解析差异。
 import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
 import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
-import { Avatar, cardSurface, cardSurfaceRaised, Button, Checkbox, KeyboardAware, Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
+import {
+  Avatar,
+  cardSurface,
+  cardSurfaceRaised,
+  Button,
+  Checkbox,
+  KeyboardAware,
+  Tappable,
+} from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
 import { SearchInput, TextField } from '@ihui/rn-app'
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
@@ -394,11 +402,11 @@ function SwipeableConversationItem({
             { backgroundColor: isOpen || dragging ? tokens.warning.DEFAULT : 'transparent' },
           ]}
         >
-          <Pressable
-            className="items-center justify-center active:opacity-60"
-            style={styles.swipeBtn}
+          <Button
+            variant="ghost"
+            size="mini"
+            style={[styles.swipeBtn, styles.swipeBtnLayout]}
             onPress={() => onToggleFavorite(item.id, !item.favorited)}
-            accessibilityRole="button"
             accessibilityLabel={`${item.favorited ? t('drawer.collected') : t('drawer.collect')} ${item.title}`}
           >
             <Star
@@ -406,10 +414,10 @@ function SwipeableConversationItem({
               color={tokens.surface.light}
               fill={item.favorited ? tokens.surface.light : 'transparent'}
             />
-            <Text className="mt-1" style={styles.swipeBtnText}>
+            <Text style={styles.swipeBtnText}>
               {item.favorited ? t('drawer.collected') : t('drawer.collect')}
             </Text>
-          </Pressable>
+          </Button>
         </View>
         <View
           className="items-center justify-center"
@@ -418,17 +426,16 @@ function SwipeableConversationItem({
             { backgroundColor: isOpen || dragging ? tokens.danger.DEFAULT : 'transparent' },
           ]}
         >
-          <Pressable
-            className="items-center justify-center active:opacity-60"
-            style={styles.swipeBtn}
+          <Button
+            variant="ghost"
+            size="mini"
+            style={[styles.swipeBtn, styles.swipeBtnLayout]}
             onPress={() => onDelete(item.id)}
             accessibilityLabel={`${t(drawerActionKey('delete'))} ${item.title}`}
           >
             <Trash2 size={ICON_SIZES.xl} color={tokens.surface.light} />
-            <Text className="mt-1" style={styles.swipeBtnText}>
-              {t('drawer.delete')}
-            </Text>
-          </Pressable>
+            <Text style={styles.swipeBtnText}>{t('drawer.delete')}</Text>
+          </Button>
         </View>
       </View>
       {/* 内容(上层,跟随手势平移) */}
@@ -1667,13 +1674,13 @@ export function Drawer(props: DrawerProps) {
                           columnGap: rnSpacing['xs-loose'],
                         }}
                       >
-                        <Pressable
+                        <Button
+                          variant="ghost"
+                          size="mini"
                           onPress={() => setCustomOpen((v) => !v)}
-                          accessibilityRole="button"
                           accessibilityState={{ expanded: customOpen }}
                           accessibilityLabel={t('drawer.customGroup')}
-                          className="flex-1 flex-row items-center active:opacity-60"
-                          style={{ columnGap: rnSpacing['xs-loose'] }}
+                          style={styles.customGroupToggle}
                         >
                           <Text
                             numberOfLines={1}
@@ -1694,7 +1701,7 @@ export function Drawer(props: DrawerProps) {
                               <ChevronRight size={ICON_SIZES.md} color={tokens.text.medium} />
                             )}
                           </View>
-                        </Pressable>
+                        </Button>
                         <Button
                           variant="icon-muted"
                           size="icon-3xs"
@@ -1991,6 +1998,17 @@ const styles = StyleSheet.create({
   swipeBtn: {
     width: '100%' as const,
     height: '100%',
+  },
+  swipeBtnLayout: {
+    flexDirection: 'column' as const,
+    gap: rnSpacing.xs,
+    paddingHorizontal: 0,
+  },
+  customGroupToggle: {
+    flex: 1,
+    justifyContent: 'flex-start' as const,
+    gap: rnSpacing['xs-loose'],
+    paddingHorizontal: 0,
   },
   swipeBtnText: {
     color: tokens.surface.light,
