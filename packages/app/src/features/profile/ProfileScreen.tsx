@@ -26,6 +26,7 @@ import {
   groupedListSectionTitle,
 } from '../../components/grouped-list/GroupedList'
 import { ErrorToast } from '../../components/ErrorToast'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 import {
   badgeBox,
@@ -328,6 +329,11 @@ function realnameBadgeTone(tk: AppThemeTokens, status: RealnameStatus) {
   }
 }
 
+/** 智汇值统一按分入参 → 两位小数元展示；未取到仍渲染 '--'。 */
+function zhihuiText(v: number | null | undefined): string {
+  return v === null || v === undefined || !Number.isFinite(v) ? '--' : formatPrice(v)
+}
+
 /** 一格读数:未取到渲染 '--',不把「请求失败/没取到」压成 0 */
 function cellText(v: number | null | undefined): string {
   return v === null || v === undefined || !Number.isFinite(v) ? '--' : String(v)
@@ -344,7 +350,7 @@ function buildStatsCells(
     { key: 'following', label: t('community.follow'), value: cellText(stats?.followingCount) },
     { key: 'fans', label: t('community.follower'), value: cellText(stats?.fansCount) },
     { key: 'orders', label: t('profile.myOrders'), value: cellText(orderCount) },
-    { key: 'points', label: t('wallet.points'), value: cellText(stats?.points) },
+    { key: 'points', label: t('wallet.points'), value: zhihuiText(stats?.points) },
   ]
 }
 

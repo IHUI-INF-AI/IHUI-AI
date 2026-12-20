@@ -9,73 +9,35 @@
 
 'use client'
 
-import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
 import { Copy, Download, Play, Square } from 'lucide-react'
 import { toast } from '@/components/common'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
-import {
-  clearStreamFrames,
-  countStreamFrames,
-  exportStreamFramesJsonl,
-  getStreamFrames,
-  isStreamFrameCaptureOn,
-  setStreamFrameCapture,
-} from '@ihui/api-client'
+import { exportStreamFramesJsonl } from '@ihui/api-client'
 import type { RawStreamFrame } from '@ihui/api-client'
+import {
+  formatStreamFrameRawPreview,
+  STREAM_FRAME_RENDER_CAP,
+  useStreamInspector,
+} from '@ihui/shared/hooks'
 import { TapTarget, Button, NativeSelect } from '@ihui/ui-react'
-
-/** 列表最多渲染的帧数(完整数据仍可导出 JSONL;不做完整虚拟化,注明即可) */
-const RENDER_CAP = 300
-/** 展开帧的正文最多显示字符数 */
-const RAW_PREVIEW_CAP = 2000
 
 export function StreamInspector() {
   const t = useTranslations('aiToolsPanel.inspector')
-  const [on, setOn] = React.useState(false)
-  const [frames, setFrames] = React.useState<readonly RawStreamFrame[]>([])
-  const [total, setTotal] = React.useState(0)
-  const [kindFilter, setKindFilter] = React.useState('')
-  const [expandedSeq, setExpandedSeq] = React.useState<number | null>(null)
-  const tickRef = React.useRef<ReturnType<typeof setInterval> | null>(null)
-
-  // 采集开启时每 500ms 拉一次快照(环形缓冲只读,无需订阅机制)
-  React.useEffect(() => {
-    if (!on) {
-      if (tickRef.current) clearInterval(tickRef.current)
-      tickRef.current = null
-      return
-    }
-    const pull = () => {
-      setFrames(getStreamFrames())
-      setTotal(countStreamFrames())
-    }
-    pull()
-    tickRef.current = setInterval(pull, 500)
-    return () => {
-      if (tickRef.current) clearInterval(tickRef.current)
-      tickRef.current = null
-    }
-  }, [on])
-
-  const kinds = React.useMemo(() => {
-    const set = new Set<string>()
-    for (const f of frames) set.add(f.kind)
-    return Array.from(set).sort()
-  }, [frames])
-
-  const visible = React.useMemo(() => {
-    const filtered = kindFilter ? frames.filter((f) => f.kind === kindFilter) : frames
-    return filtered.slice(-RENDER_CAP)
-  }, [frames, kindFilter])
-
-  const toggle = () => {
-    const next = !isStreamFrameCaptureOn()
-    setStreamFrameCapture(next)
-    setOn(next)
-  }
+  const {
+    on,
+    total,
+    kindFilter,
+    setKindFilter,
+    expandedSeq,
+    setExpandedSeq,
+    kinds,
+    visibleFrames: visible,
+    toggle,
+    clear,
+  } = useStreamInspector()
 
   const copyFrame = async (f: RawStreamFrame) => {
     if (await copyTextToClipboard(f.raw)) {
@@ -144,11 +106,7 @@ export function StreamInspector() {
           variant="bare"
           size="xs"
           type="button"
-          onClick={() => {
-            clearStreamFrames()
-            setFrames([])
-            setTotal(0)
-          }}
+          onClick={clear}
           className=" inline-flex items-center gap-1 rounded-md bg-muted px-2 text-label hover:bg-accent"
           tone="default"
           iconClassName="h-3.5 w-3.5"
@@ -208,7 +166,7 @@ export function StreamInspector() {
                 </TapTarget>
                 {isOpen && (
                   <pre className="mx-1.5 mb-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xs bg-background p-1.5 text-size-badge">
-                    {f.raw.length > RAW_PREVIEW_CAP ? `${f.raw.slice(0, RAW_PREVIEW_CAP)}…` : f.raw}
+                    {formatStreamFrameRawPreview(f.raw)}
                   </pre>
                 )}
               </li>
@@ -216,7 +174,7 @@ export function StreamInspector() {
           })}
         </ul>
       )}
-      {total > RENDER_CAP && (
+      {total > STREAM_FRAME_RENDER_CAP && (
         <p className="text-size-badge text-muted-foreground">
           {t('truncated', { total: String(total) })}
         </p>

@@ -45,25 +45,15 @@ import { ReadingCard } from '@/components/settings/appearance/reading-card'
 import { AiStyleCard } from '@/components/settings/appearance/ai-style-card'
 import { AccessibilityCard, DataCard } from '@/components/settings/appearance/misc-cards'
 import { PageShell } from '@/components/common'
-
-const SIDEBAR_KEY = 'sidebar-collapsed'
+import { useSidebarCollapsed } from '@/hooks/use-sidebar-collapsed'
 
 export default function PreferencesPage() {
   const t = useTranslations('settings')
   const t2 = useTranslations('appearanceSettings')
   const locale = useLocale()
-  const [collapsed, setCollapsed] = React.useState(false)
+  const [collapsed, setCollapsed] = useSidebarCollapsed()
   const [cacheCleaning, setCacheCleaning] = React.useState(false)
   const { isDesktop } = useDesktop()
-
-  React.useEffect(() => {
-    setCollapsed(localStorage.getItem(SIDEBAR_KEY) === 'true')
-  }, [])
-
-  const toggleCollapsed = (v: boolean) => {
-    setCollapsed(v)
-    localStorage.setItem(SIDEBAR_KEY, String(v))
-  }
 
   const switchLocale = (l: string) => {
     if (l === locale) return
@@ -192,11 +182,7 @@ export default function PreferencesPage() {
                   <span className="min-w-0 flex-1 text-body text-muted-foreground">
                     {collapsed ? t('sidebarCollapsed') : t('sidebarExpanded')}
                   </span>
-                  <Switch
-                    checked={collapsed}
-                    onCheckedChange={toggleCollapsed}
-                    className="shrink-0"
-                  />
+                  <Switch checked={collapsed} onCheckedChange={setCollapsed} className="shrink-0" />
                 </div>
               </CardContent>
             </Card>

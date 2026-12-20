@@ -10,6 +10,7 @@ export * from './use-news-read-ids'
 // 资讯收藏跨端共享 hook(2026-12-20 立;收藏态本地持久化 + 收藏列表取数唯一行为源)
 export * from './use-news-favorites'
 export * from './use-countdown'
+export * from './use-stream-inspector'
 export * from './use-mounted'
 export * from './use-reload-key'
 export * from './use-clipboard'

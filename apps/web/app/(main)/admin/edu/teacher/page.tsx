@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, createRequiredFormSubmit, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -94,12 +94,12 @@ export default function EduTeacherPage() {
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
-  function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.nickname.trim()) return setErr(t('nicknameRequired'))
-    saveMut.mutate()
-  }
+  const submit = createRequiredFormSubmit({
+    setErr,
+    requiredValue: form.nickname,
+    requiredMessage: t('nicknameRequired'),
+    onSubmit: () => saveMut.mutate(),
+  })
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))

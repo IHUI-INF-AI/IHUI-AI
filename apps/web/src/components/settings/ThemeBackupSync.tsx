@@ -14,8 +14,8 @@ import { Download, Upload, Sparkles, Loader2 } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
+import { SIDEBAR_KEY } from '@/lib/sidebar-preference'
 
-const SIDEBAR_KEY = 'sidebar-collapsed'
 const THEME_BACKUP_KEY = 'theme-backup'
 
 interface ThemeConfig {

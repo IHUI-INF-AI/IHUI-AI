@@ -9,6 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable, cardSurface } from '@ihui/ui-native'
+import { formatPrice } from '@ihui/shared/utils/format'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -71,7 +72,7 @@ export function MemberDashboardScreen({
 
   const cards: Array<{ key: MemberCardKey; label: string; value: string }> = [
     { key: 'level', label: t('memberDashboard.level'), value: levelName },
-    { key: 'points', label: t('memberDashboard.points'), value: String(points) },
+    { key: 'points', label: t('memberDashboard.points'), value: formatPrice(points) },
     { key: 'coupons', label: t('memberDashboard.coupons'), value: String(couponCount) },
     { key: 'orders', label: t('memberDashboard.orders'), value: String(orderCount) },
   ]

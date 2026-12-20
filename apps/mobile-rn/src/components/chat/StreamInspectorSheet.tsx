@@ -13,7 +13,6 @@
  *
  * 关闭面板即停采集,避免后台静默累积对话原文。
  */
-import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
 import {
@@ -24,15 +23,12 @@ import {
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
+import { exportStreamFramesJsonl, type RawStreamFrame } from '@ihui/api-client'
 import {
-  clearStreamFrames,
-  countStreamFrames,
-  exportStreamFramesJsonl,
-  getStreamFrames,
-  isStreamFrameCaptureOn,
-  setStreamFrameCapture,
-  type RawStreamFrame,
-} from '@ihui/api-client'
+  formatStreamFrameRawPreview,
+  STREAM_FRAME_RENDER_CAP,
+  useStreamInspector,
+} from '@ihui/shared/hooks'
 import { Copy, Download, Play, Square, Trash2 } from 'lucide-react-native'
 import { CloseButton, Button, Tappable } from '@ihui/ui-native'
 import { useShare } from '../../share/share-service'
@@ -44,8 +40,6 @@ import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useTheme } from '../../context/ThemeContext'
 
 import { copyText } from '../../lib/clipboard-copy'
-const RENDER_CAP = 300
-const RAW_PREVIEW_CAP = 2000
 
 export type StreamInspectorToast = (
   message: string,
@@ -64,60 +58,18 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
   const share = useShare()
   // 弹层高度单一出口(R12):不在 StyleSheet 里写 Dimensions.get —— 那个值取一次就定死
   // 限高档(nearFull)由 BottomPops 底座按 heightRatio 承接,件内不再自持 hook
-  const [on, setOn] = useState(false)
-  const [frames, setFrames] = useState<readonly RawStreamFrame[]>([])
-  const [total, setTotal] = useState(0)
-  const [kindFilter, setKindFilter] = useState('')
-  const [expandedSeq, setExpandedSeq] = useState<number | null>(null)
-
-  useEffect(() => {
-    if (!visible) return
-    const initial = isStreamFrameCaptureOn()
-    setOn(initial)
-    setFrames(getStreamFrames())
-    setTotal(countStreamFrames())
-    return () => setStreamFrameCapture(false)
-  }, [visible])
-
-  useEffect(() => {
-    if (!visible || !on) return
-    const pull = () => {
-      setFrames(getStreamFrames())
-      setTotal(countStreamFrames())
-    }
-    pull()
-    const timer = setInterval(pull, 500)
-    return () => clearInterval(timer)
-  }, [visible, on])
-
-  const kinds = useMemo(() => {
-    const set = new Set<string>()
-    for (const frame of frames) set.add(frame.kind)
-    return Array.from(set).sort()
-  }, [frames])
-
-  const visibleFrames = useMemo(() => {
-    const filtered = kindFilter ? frames.filter((frame) => frame.kind === kindFilter) : frames
-    return filtered.slice(-RENDER_CAP)
-  }, [frames, kindFilter])
-
-  const toggle = () => {
-    const next = !isStreamFrameCaptureOn()
-    setStreamFrameCapture(next)
-    setOn(next)
-    if (!next) {
-      setFrames(getStreamFrames())
-      setTotal(countStreamFrames())
-    }
-  }
-
-  const handleClear = () => {
-    clearStreamFrames()
-    setFrames([])
-    setTotal(0)
-    setKindFilter('')
-    setExpandedSeq(null)
-  }
+  const {
+    on,
+    total,
+    kindFilter,
+    setKindFilter,
+    expandedSeq,
+    setExpandedSeq,
+    kinds,
+    visibleFrames,
+    toggle,
+    clear: handleClear,
+  } = useStreamInspector({ active: visible, stopCaptureOnHide: true })
 
   const handleCopy = (frame: RawStreamFrame) => {
     try {
@@ -243,9 +195,9 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
             />
           }
           ListFooterComponent={
-            total > RENDER_CAP ? (
+            total > STREAM_FRAME_RENDER_CAP ? (
               <Text style={styles.footerNote}>
-                {t('chat.streamInspectorTruncated', { n: RENDER_CAP })}
+                {t('chat.streamInspectorTruncated', { n: STREAM_FRAME_RENDER_CAP })}
               </Text>
             ) : null
           }
@@ -302,11 +254,7 @@ function FrameRow({
         </Button>
       </Tappable>
       {expanded ? (
-        <Text style={styles.rawFull}>
-          {frame.raw.length > RAW_PREVIEW_CAP
-            ? `${frame.raw.slice(0, RAW_PREVIEW_CAP)}…`
-            : frame.raw}
-        </Text>
+        <Text style={styles.rawFull}>{formatStreamFrameRawPreview(frame.raw)}</Text>
       ) : null}
     </View>
   )

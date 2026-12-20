@@ -17,6 +17,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { getUserStatistics, getBalance } from '@ihui/api-client'
 import { aggregateUsageFaces, toUsageFaceOutcome } from '@/lib/usage-face-semantics'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 /** 首页用量卡读到的最小字段面(聚合分区渲染用) */
 interface HomeUserStats {
@@ -118,7 +119,7 @@ export function MemberCard() {
               key: 'points',
               label: t('points'),
               href: '/settings',
-              value: stats ? String(stats.points) : '—',
+              value: stats ? formatPrice(stats.points) : '—',
               unavailable: false,
               droppedCount: 0,
             },
@@ -126,7 +127,7 @@ export function MemberCard() {
               key: 'balance',
               label: t('balance'),
               href: '/assets?tab=zhihui-value',
-              value: wallet ? (wallet.availableCents / 100).toFixed(2) : '—',
+              value: wallet ? formatPrice(wallet.availableCents) : '—',
               unavailable: walletSection?.status === 'unavailable',
               droppedCount: walletDropped?.count ?? 0,
             },

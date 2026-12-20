@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { getProfile, getUserStatistics, type AuthUser, type UserStatistics } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { formatPrice } from '@ihui/shared/utils/format'
 import { useI18n } from '../../../src/i18n'
 
 export default function DashboardPage() {
@@ -62,7 +63,7 @@ export default function DashboardPage() {
     { label: t('apps.favorites'), value: stats?.favoriteCount ?? 0 },
     { label: t('apps.following'), value: stats?.followingCount ?? 0 },
     { label: t('apps.fans'), value: stats?.fansCount ?? 0 },
-    { label: t('apps.points'), value: stats?.points ?? 0 },
+    { label: t('apps.points'), value: formatPrice(stats?.points ?? 0) },
     { label: t('apps.learn'), value: stats?.courseCount ?? 0 },
     { label: t('apps.studyHours') || '学时', value: stats?.studyHours ?? 0 },
   ]

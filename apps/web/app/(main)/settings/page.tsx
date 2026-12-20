@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
 import { Building2, ChevronRight, Palette } from 'lucide-react'
@@ -25,7 +24,8 @@ import { LanguageCard } from './LanguageCard'
 import { SidebarCard } from './SidebarCard'
 import { MiniappQrCard } from './MiniappQrCard'
 import { DesktopSettingsCard } from './DesktopSettingsCard'
-import { SIDEBAR_KEY, SUB_PAGES } from './helpers'
+import { SUB_PAGES } from './helpers'
+import { useSidebarCollapsed } from '@/hooks/use-sidebar-collapsed'
 
 import { useAuthStore } from '@/stores/auth'
 import { canSeeTenantAdminEntry } from '@/components/sidebar/use-nav-visibility'
@@ -35,7 +35,7 @@ import { PageShell } from '@/components/common'
 export default function SettingsPage() {
   const t = useTranslations('settings')
   const locale = useLocale()
-  const [collapsed, setCollapsed] = React.useState(false)
+  const [collapsed, setCollapsed] = useSidebarCollapsed()
 
   const roleId = useAuthStore((s) => s.user?.roleId)
   const { roles, loaded } = useMyTenantRoles()
@@ -45,15 +45,6 @@ export default function SettingsPage() {
     isSystemAdmin: (roleId ?? 0) >= 1,
     tenantRoles: loaded ? roles : undefined,
   })
-
-  React.useEffect(() => {
-    setCollapsed(localStorage.getItem(SIDEBAR_KEY) === 'true')
-  }, [])
-
-  const toggleCollapsed = (v: boolean) => {
-    setCollapsed(v)
-    localStorage.setItem(SIDEBAR_KEY, String(v))
-  }
 
   const switchLocale = (l: string) => {
     if (l === locale) return
@@ -89,7 +80,7 @@ export default function SettingsPage() {
               />
             </Link>
             <LanguageCard t={t} locale={locale} onSelect={switchLocale} />
-            <SidebarCard t={t} collapsed={collapsed} onToggle={toggleCollapsed} />
+            <SidebarCard t={t} collapsed={collapsed} onToggle={setCollapsed} />
             <MiniappQrCard t={t} />
             <DesktopSettingsCard />
             <ThemeBackupSync />
