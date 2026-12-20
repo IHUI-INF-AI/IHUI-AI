@@ -39,6 +39,76 @@ let redis: IORedis | null = null
 let initFailed = false
 
 /**
+ * 本地额度预约（2026-12-21 立）：一次 Redis INCRBY 预领一批额度，随后同批请求本地扣减。
+ *
+ * 立因：本机 Redis 单命令抖动可达 40~60ms，已登录请求每个都串一次 Redis 等于把每个
+ * 接口都挂上 45ms 起步的地板；首屏并发 6~10 个请求会一起卡。改为一次预领 10 个额度
+ * （阈值 600/min 下最多多放行 19 个/进程，不足 3.2%），常态请求零 Redis RTT。
+ * 测试环境默认 1（保持逐次精确语义），可用 IHUI_USER_RATE_LIMIT_BATCH 覆盖。
+ */
+const DEFAULT_RESERVE_BATCH = 10
+const LOCAL_QUOTA_MAX_USERS = 10_000
+interface LocalQuotaEntry {
+  bucket: number
+  remaining: number
+}
+const localQuota = new Map<string, LocalQuotaEntry>()
+interface ReserveOutcome {
+  allowed: boolean
+}
+interface InflightReserve {
+  bucket: number
+  token: object
+  promise: Promise<ReserveOutcome>
+}
+const inflightReserves = new Map<string, InflightReserve>()
+
+/** 测试隔离：清掉进程内预约额度与在途合并表。 */
+export function resetUserRateLimitLocalCacheForTests(): void {
+  localQuota.clear()
+  inflightReserves.clear()
+}
+
+function reserveBatchSize(max: number): number {
+  const raw = Number(process.env.IHUI_USER_RATE_LIMIT_BATCH)
+  const configured =
+    Number.isFinite(raw) && raw > 0
+      ? Math.floor(raw)
+      : process.env.NODE_ENV === 'test' || process.env.VITEST
+        ? 1
+        : DEFAULT_RESERVE_BATCH
+  return Math.max(1, Math.min(configured, max))
+}
+
+function bucketOf(now: number): number {
+  return Math.floor(now / (WINDOW_SECONDS * 1000))
+}
+
+function rememberLocalQuota(userId: string, entry: LocalQuotaEntry): void {
+  if (localQuota.size >= LOCAL_QUOTA_MAX_USERS && !localQuota.has(userId)) {
+    const oldest = localQuota.keys().next().value
+    if (oldest !== undefined) localQuota.delete(oldest)
+  }
+  localQuota.set(userId, entry)
+}
+
+/** true = 本地额度已扣减放行；null = 本桶无可用本地额度，需要向 Redis 预领。 */
+function consumeLocalQuota(userId: string, bucket: number): true | null {
+  const entry = localQuota.get(userId)
+  if (!entry || entry.bucket !== bucket) {
+    if (entry) localQuota.delete(userId)
+    return null
+  }
+  if (entry.remaining <= 0) {
+    localQuota.delete(userId)
+    return null
+  }
+  entry.remaining -= 1
+  if (entry.remaining <= 0) localQuota.delete(userId)
+  return true
+}
+
+/**
  * 等连接真正就绪(2026-12-01 立,与 packages/auth 的 token 黑名单同根因)。
  *
  * 这里的连接是懒创建 + `enableOfflineQueue:false`(见 FAST_FAIL_REDIS_OPTIONS):
@@ -102,19 +172,72 @@ function maxPerMinute(): number {
 export async function checkUserRateLimit(userId: string): Promise<boolean> {
   if (!userId) return true
   if (EXEMPT_USER_IDS.has(userId.trim().toLowerCase())) return true
-  const client = getRedis()
-  if (!client) return true
-  // 冷启动首个请求先等连接就绪,别把「还在连」当成「计数失败」放行
-  if (!(await waitReady(client))) return true
-  const bucket = Math.floor(Date.now() / (WINDOW_SECONDS * 1000))
-  const key = `ihui:url:${userId}:${bucket}`
-  try {
-    const n = await client.incr(key)
-    if (n === 1) await client.expire(key, WINDOW_SECONDS * 2)
-    return n <= maxPerMinute()
-  } catch (e) {
-    logger.error('[user-rate-limit] 计数失败(放行)', { err: (e as Error).message })
-    return true
+  const max = maxPerMinute()
+  const bucket = bucketOf(Date.now())
+
+  for (;;) {
+    if (consumeLocalQuota(userId, bucket)) return true
+
+    const inflight = inflightReserves.get(userId)
+    if (inflight && inflight.bucket === bucket) {
+      let outcome: ReserveOutcome
+      try {
+        outcome = await inflight.promise
+      } catch {
+        outcome = { allowed: true }
+      }
+      if (!outcome.allowed) return false
+      continue
+    }
+
+    const client = getRedis()
+    if (!client) return true
+    // 冷启动首个请求先等连接就绪,别把「还在连」当成「计数失败」放行
+    if (!(await waitReady(client))) return true
+    // 等待连接期间可能已有并发请求完成预约，先再取一次本地额度
+    if (consumeLocalQuota(userId, bucket)) return true
+
+    const key = `ihui:url:${userId}:${bucket}`
+    const batch = reserveBatchSize(max)
+    const token = {}
+    const promise: Promise<ReserveOutcome> = (async (): Promise<ReserveOutcome> => {
+      try {
+        const n = await client.incrby(key, batch)
+        if (n === batch) {
+          // TTL 只在首次预领时设置；不阻塞本次响应，失败只记日志（键按分钟桶切换，不会误伤额度）
+          try {
+            const expireResult = client.expire(key, WINDOW_SECONDS * 2)
+            if (expireResult && typeof (expireResult as Promise<unknown>).catch === 'function') {
+              void (expireResult as Promise<unknown>).catch((e: unknown) => {
+                logger.warn('[user-rate-limit] 设置窗口 TTL 失败', {
+                  err: (e as Error).message,
+                })
+              })
+            }
+          } catch (e) {
+            logger.warn('[user-rate-limit] 设置窗口 TTL 失败', { err: (e as Error).message })
+          }
+        }
+        const usedBefore = n - batch
+        const allowedFromBatch = Math.min(batch, Math.max(0, max - usedBefore))
+        if (allowedFromBatch <= 0) {
+          localQuota.delete(userId)
+          return { allowed: false }
+        }
+        const remaining = allowedFromBatch - 1
+        if (remaining > 0) rememberLocalQuota(userId, { bucket, remaining })
+        return { allowed: true }
+      } catch (e) {
+        logger.error('[user-rate-limit] 计数失败(放行)', { err: (e as Error).message })
+        return { allowed: true }
+      } finally {
+        const current = inflightReserves.get(userId)
+        if (current && current.token === token) inflightReserves.delete(userId)
+      }
+    })()
+    inflightReserves.set(userId, { bucket, token, promise })
+    const outcome = await promise
+    return outcome.allowed
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

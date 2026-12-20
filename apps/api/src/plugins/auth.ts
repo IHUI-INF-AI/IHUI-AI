@@ -79,6 +79,9 @@ export function getTokenBlacklist(): ReturnType<typeof createBlacklist> | null {
       logger.error('[auth] blacklist redis error', { err: (err as Error).message })
     })
     tokenBlacklist = createBlacklist(redis)
+    // 订阅跨实例吊销广播（Blue/Green 互相失效本地未吊销缓存）；测试替身缺该方法自动跳过
+    const maybe = tokenBlacklist as unknown as { enableRemoteInvalidation?: () => void }
+    maybe.enableRemoteInvalidation?.()
     return tokenBlacklist
   } catch (e) {
     tokenBlacklistInitFailed = true

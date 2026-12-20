@@ -15,7 +15,7 @@
  *  - 「跨分钟重置」⇒ 把 key 里的时间桶摘掉就翻红(额度永不恢复);
  *  - 「incr 抛错仍放行」⇒ 把 catch 改成 return false 就翻红(一次 Redis 抖动打掉全站已登录用户)。
  */
-import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   store: new Map<string, { value: string; expiresAt: number }>(),
@@ -36,7 +36,10 @@ vi.mock('../src/config/index.js', () => ({
   },
 }))
 
-import { checkUserRateLimit } from '../src/services/user-rate-limit.js'
+import {
+  checkUserRateLimit,
+  resetUserRateLimitLocalCacheForTests,
+} from '../src/services/user-rate-limit.js'
 
 const USER_A = '11111111-1111-4111-8111-111111111111'
 const USER_B = '22222222-2222-4222-8222-222222222222'
@@ -100,6 +103,30 @@ describe('checkUserRateLimit · 失败方向(fail-open)', () => {
   it('Redis 计数抛错时放行(不因一次抖动把已登录用户挡在门外)', async () => {
     state.failures.add('incr')
     await expect(checkUserRateLimit(USER_A)).resolves.toBe(true)
+  })
+})
+
+describe('checkUserRateLimit · 本地额度预领', () => {
+  beforeEach(() => {
+    resetUserRateLimitLocalCacheForTests()
+    vi.stubEnv('IHUI_USER_RATE_LIMIT_BATCH', '10')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    resetUserRateLimitLocalCacheForTests()
+  })
+
+  it('一次 INCRBY 预领整批额度，同桶后续请求零 Redis 往返', async () => {
+    await expect(checkUserRateLimit(USER_A)).resolves.toBe(true)
+    await expect(checkUserRateLimit(USER_A)).resolves.toBe(true)
+    await expect(checkUserRateLimit(USER_A)).resolves.toBe(true)
+    expect(state.calls.filter((c) => c.cmd === 'incrby')).toHaveLength(1)
+    expect(state.calls.filter((c) => c.cmd === 'expire')).toHaveLength(1)
+
+    // 阈值 3 已用尽：下一次请求触发下一批预领（累计 6 > 3）并拒绝
+    await expect(checkUserRateLimit(USER_A)).resolves.toBe(false)
+    expect(state.calls.filter((c) => c.cmd === 'incrby')).toHaveLength(2)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

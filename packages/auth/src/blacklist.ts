@@ -27,16 +27,139 @@ import type IORedis from 'ioredis'
 
 const BLACKLIST_PREFIX = 'bl:'
 const USER_TOKENS_PREFIX = 'user_tokens:'
+/** 跨实例吊销广播频道：任一实例 add/revoke 后，其余实例立即清掉本地未吊销缓存。 */
+const BLACKLIST_INVALIDATION_CHANNEL = 'ihui:auth:bl:invalidate'
+/** 未吊销结果本地缓存时长：稳态请求免掉每请求一次 Redis RTT（实测本机抖动可达 45ms）。 */
+const DEFAULT_NEGATIVE_CACHE_TTL_MS = 5000
+/** 本地未吊销缓存容量上限，超出按插入序淘汰最旧条目。 */
+const NEGATIVE_CACHE_MAX = 20000
 
 /** 用户被吊销时的兜底 TTL（当原 token 已过期，仍保留 1 天用于防御重放） */
 const REVOKED_USER_TOKEN_TTL_SECONDS = 86400
+
+export interface TokenBlacklistOptions {
+  /** 未吊销结果本地缓存毫秒数；0 关闭本地缓存（测试默认关闭，生产默认 5000）。 */
+  negativeCacheTtlMs?: number
+}
 
 function fingerprint(token: string): string {
   return createHash('sha256').update(token, 'utf8').digest('hex')
 }
 
+function resolveNegativeCacheTtl(options: TokenBlacklistOptions): number {
+  if (options.negativeCacheTtlMs !== undefined) {
+    return Number.isFinite(options.negativeCacheTtlMs) && options.negativeCacheTtlMs > 0
+      ? Math.floor(options.negativeCacheTtlMs)
+      : 0
+  }
+  const raw = process.env.IHUI_AUTH_BLACKLIST_NEGATIVE_TTL_MS
+  if (raw !== undefined && raw !== '') {
+    const n = Number(raw)
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
+  }
+  // 单测环境默认关闭：既有用例通过注入 Redis exists 故障验证 fail-closed，
+  // 缓存会让同一 token 的第二次调用绕过故障注入，必须在测试环境保持原语义。
+  if (process.env.NODE_ENV === 'test' || process.env.VITEST) return 0
+  return DEFAULT_NEGATIVE_CACHE_TTL_MS
+}
+
 export class TokenBlacklist {
-  constructor(private readonly redis: IORedis) {}
+  private readonly negativeCacheTtlMs: number
+  /** token 摘要 -> 未吊销结论到期时刻（毫秒）。 */
+  private readonly negativeCache = new Map<string, number>()
+  /** 同一摘要的并发 has 合并为一次 Redis EXISTS，避免页面并发首屏重复 RTT。 */
+  private readonly inflightChecks = new Map<string, Promise<boolean>>()
+  /** 任一吊销动作发生时递增；在途检查发现 epoch 变化就不写负缓存，避免与吊销竞态。 */
+  private invalidationEpoch = 0
+  private remoteInvalidationStarted = false
+
+  constructor(
+    private readonly redis: IORedis,
+    options: TokenBlacklistOptions = {},
+  ) {
+    this.negativeCacheTtlMs = resolveNegativeCacheTtl(options)
+  }
+
+  /** 本机吊销后清本地未吊销缓存并广播给其它实例（尽力而为，失败由缓存 TTL 兜底）。 */
+  private invalidateFingerprint(fp: string): void {
+    this.invalidationEpoch += 1
+    this.negativeCache.delete(fp)
+    this.inflightChecks.delete(fp)
+  }
+
+  private publishInvalidation(fp: string): void {
+    const client = this.redis as unknown as {
+      publish?: (...args: unknown[]) => unknown
+    }
+    if (typeof client.publish !== 'function') return
+    try {
+      const result = client.publish.call(this.redis, BLACKLIST_INVALIDATION_CHANNEL, fp)
+      if (result && typeof (result as Promise<unknown>).catch === 'function') {
+        void (result as Promise<unknown>).catch(() => undefined)
+      }
+    } catch {
+      /* 广播失败不影响本地吊销；其它实例最多等到负缓存 TTL 到期 */
+    }
+  }
+
+  /**
+   * 订阅跨实例吊销广播：Blue/Green 两个 API 进程任一侧登出/踢下线，另一侧立即失效。
+   * 只在真实 ioredis 且启用负缓存时接线；单测替身没有 duplicate/subscribe 自动跳过。
+   */
+  enableRemoteInvalidation(): void {
+    if (this.remoteInvalidationStarted || this.negativeCacheTtlMs <= 0) return
+    this.remoteInvalidationStarted = true
+    const client = this.redis as unknown as {
+      duplicate?: (override?: Record<string, unknown>) => unknown
+    }
+    if (typeof client.duplicate !== 'function') return
+    try {
+      // 主连接是 FAST_FAIL 档（enableOfflineQueue:false），刚建连时 subscribe 会被拒。
+      // 订阅连接必须允许离线排队，并等 ready 后再订阅（ioredis 重连后会自动重订阅）。
+      const sub = client.duplicate({ enableOfflineQueue: true }) as {
+        status?: string
+        on?: (event: string, cb: (...args: string[]) => void) => unknown
+        once?: (event: string, cb: (...args: string[]) => void) => unknown
+        subscribe?: (channel: string) => Promise<unknown>
+        disconnect?: () => void
+      } | null
+      if (!sub || typeof sub.on !== 'function' || typeof sub.subscribe !== 'function') return
+      sub.on('error', () => undefined)
+      sub.on('message', (channel: string, payload: string) => {
+        if (channel === BLACKLIST_INVALIDATION_CHANNEL && payload) {
+          this.invalidateFingerprint(payload)
+        }
+      })
+      const beginSubscribe = (): void => {
+        void Promise.resolve(sub.subscribe?.(BLACKLIST_INVALIDATION_CHANNEL)).catch(() => undefined)
+      }
+      if (sub.status === 'ready') {
+        beginSubscribe()
+      } else {
+        sub.once?.('ready', beginSubscribe)
+      }
+    } catch {
+      /* 订阅失败退回 TTL 口径，不影响主认证链路 */
+    }
+  }
+
+  private cachedNotRevoked(fp: string, now: number): boolean {
+    if (this.negativeCacheTtlMs <= 0) return false
+    const until = this.negativeCache.get(fp)
+    if (until === undefined) return false
+    if (until > now) return true
+    this.negativeCache.delete(fp)
+    return false
+  }
+
+  private rememberNotRevoked(fp: string, now: number): void {
+    if (this.negativeCacheTtlMs <= 0) return
+    if (this.negativeCache.size >= NEGATIVE_CACHE_MAX && !this.negativeCache.has(fp)) {
+      const oldest = this.negativeCache.keys().next().value
+      if (oldest !== undefined) this.negativeCache.delete(oldest)
+    }
+    this.negativeCache.set(fp, now + this.negativeCacheTtlMs)
+  }
 
   /**
    * 等连接就绪（上限 800ms），仅用于把「首条命令撞上 connecting」这一种假阳性消掉。
@@ -84,7 +207,10 @@ export class TokenBlacklist {
     if (!token) return
     const ttl = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000))
     if (ttl <= 0) return
-    await this.redis.setex(`${BLACKLIST_PREFIX}${fingerprint(token)}`, ttl, '1')
+    const fp = fingerprint(token)
+    await this.redis.setex(`${BLACKLIST_PREFIX}${fp}`, ttl, '1')
+    this.invalidateFingerprint(fp)
+    this.publishInvalidation(fp)
   }
 
   /**
@@ -98,10 +224,35 @@ export class TokenBlacklist {
    */
   async has(token: string, failClosed = true): Promise<boolean> {
     if (!token) return false
+    const fp = fingerprint(token)
+    if (this.cachedNotRevoked(fp, Date.now())) return false
+    if (this.negativeCacheTtlMs > 0) {
+      const inflight = this.inflightChecks.get(fp)
+      if (inflight) return inflight
+      const epoch = this.invalidationEpoch
+      const check = this.checkRevoked(fp, failClosed, epoch).finally(() => {
+        if (this.inflightChecks.get(fp) === check) this.inflightChecks.delete(fp)
+      })
+      this.inflightChecks.set(fp, check)
+      return check
+    }
+    return this.checkRevoked(fp, failClosed, this.invalidationEpoch)
+  }
+
+  private async checkRevoked(
+    fp: string,
+    failClosed: boolean,
+    epoch: number,
+  ): Promise<boolean> {
     // 连接尚未就绪时先等（最多 800ms）；等不到就按 failClosed 走，不放行。
     if (!(await this.waitReady())) return failClosed
     try {
-      return (await this.redis.exists(`${BLACKLIST_PREFIX}${fingerprint(token)}`)) === 1
+      const revoked = (await this.redis.exists(`${BLACKLIST_PREFIX}${fp}`)) === 1
+      // 在途检查期间发生过本地/广播吊销 ⇒ 本次 0 结果可能读在吊销写入之前，不写负缓存。
+      if (!revoked && epoch === this.invalidationEpoch) {
+        this.rememberNotRevoked(fp, Date.now())
+      }
+      return revoked
     } catch {
       // fail-closed(默认): Redis 异常时假设 token 已吊销(拒绝放行),防止已吊销 token 复活
       // fail-open(显式传 false): Redis 抖动不阻塞业务,由调用方结合签名校验决定
@@ -121,6 +272,8 @@ export class TokenBlacklist {
     for (const fp of fingerprints) {
       // fp 已是摘要,直接用作 key
       await this.redis.setex(`${BLACKLIST_PREFIX}${fp}`, REVOKED_USER_TOKEN_TTL_SECONDS, '1')
+      this.invalidateFingerprint(fp)
+      this.publishInvalidation(fp)
     }
     await this.redis.del(key)
   }

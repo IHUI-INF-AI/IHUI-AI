@@ -117,6 +117,18 @@ export function makeFakeRedisClass(state: FakeRedisState): new (...args: unknown
       return next
     }
 
+    async incrby(key: string, increment: number): Promise<number> {
+      state.calls.push({ cmd: 'incrby', args: [key, increment] })
+      // 兼容既有用例按 'incr' 注入计数故障（语义同为「计数命令失败」）
+      if (state.failures.has('incrby') || state.failures.has('incr')) {
+        throw new Error('fake redis: incrby 注入故障')
+      }
+      const row = live(key)
+      const next = row ? Number(row.value) + increment : increment
+      state.store.set(key, { value: String(next), expiresAt: row?.expiresAt ?? 0 })
+      return next
+    }
+
     async expire(key: string, ttlSeconds: number): Promise<number> {
       state.calls.push({ cmd: 'expire', args: [key, ttlSeconds] })
       if (state.failures.has('expire')) throw new Error('fake redis: expire 注入故障')

@@ -155,6 +155,19 @@ const defaultInternalBlockList = buildBlockList(DEFAULT_INTERNAL_CIDRS)
 
 const networkSegmentPlugin: FastifyPluginAsync = async (server: FastifyInstance) => {
   const policy = process.env.NETWORK_SEGMENT_POLICY ?? 'permissive' // strict / permissive
+  // 黑名单查询结果短缓存：敏感业务路由每请求一次 Redis EXISTS 是 45ms 地板的主因之一；
+  // 本进程 add/remove 立即改写，跨实例封禁最多延迟 15s 生效。
+  const BLACKLIST_CACHE_TTL_MS = 15_000
+  const BLACKLIST_CACHE_MAX = 5_000
+  const blacklistCache = new Map<string, { blocked: boolean; expiresAt: number }>()
+
+  function cacheBlacklistVerdict(ip: string, blocked: boolean, expiresAt: number): void {
+    if (blacklistCache.size >= BLACKLIST_CACHE_MAX && !blacklistCache.has(ip)) {
+      const oldest = blacklistCache.keys().next().value
+      if (oldest !== undefined) blacklistCache.delete(oldest)
+    }
+    blacklistCache.set(ip, { blocked, expiresAt })
+  }
 
   /**
    * 分类 IP:internal / external / unknown
@@ -181,10 +194,19 @@ const networkSegmentPlugin: FastifyPluginAsync = async (server: FastifyInstance)
       memoryBlacklist.delete(ip) // 已过期,清理
     }
 
+    const now = Date.now()
+    const cached = blacklistCache.get(ip)
+    if (cached) {
+      if (cached.expiresAt === 0 || cached.expiresAt > now) return cached.blocked
+      blacklistCache.delete(ip)
+    }
+
     // Redis 黑名单检查(F-613:每 IP 单键,EXISTS 判该键是否仍在有效期内)
     try {
       const exists = await server.redis.exists(blacklistKey(ip))
-      return exists === 1
+      const blocked = exists === 1
+      cacheBlacklistVerdict(ip, blocked, now + BLACKLIST_CACHE_TTL_MS)
+      return blocked
     } catch (e) {
       // Redis 不可用时,内存黑名单已检查,返回 false(fail-open for non-blacklisted)
       logger.warn('Redis blacklist check failed, using memory only', {
@@ -201,7 +223,9 @@ const networkSegmentPlugin: FastifyPluginAsync = async (server: FastifyInstance)
    */
   async function addToBlacklist(ip: string, ttlSec: number = 0): Promise<void> {
     // 内存存储(TTL 转换为绝对过期时间)
-    memoryBlacklist.set(ip, ttlSec > 0 ? Date.now() + ttlSec * 1000 : 0)
+    const expiresAt = ttlSec > 0 ? Date.now() + ttlSec * 1000 : 0
+    memoryBlacklist.set(ip, expiresAt)
+    cacheBlacklistVerdict(ip, true, expiresAt)
 
     try {
       const key = blacklistKey(ip)
@@ -228,8 +252,10 @@ const networkSegmentPlugin: FastifyPluginAsync = async (server: FastifyInstance)
     memoryBlacklist.delete(ip)
     try {
       await server.redis.del(blacklistKey(ip))
+      cacheBlacklistVerdict(ip, false, Date.now() + BLACKLIST_CACHE_TTL_MS)
       logger.info('IP removed from blacklist', { ip })
     } catch (e) {
+      blacklistCache.delete(ip)
       logger.warn('Failed to remove IP from Redis blacklist', {
         ip,
         error: (e as Error).message,
