@@ -51,16 +51,7 @@ export const TAB_OPTIONS: ReadonlyArray<{
 // 辅助:从 spec frontmatter 解析 status
 // ---------------------------------------------------------------------------
 
-export function parseSpecStatus(spec: string): string {
-  if (!spec.startsWith('---')) return 'draft'
-  const parts = spec.split('---', 3)
-  if (parts.length < 3) return 'draft'
-  for (const line of parts[1]!.split('\n')) {
-    const m = line.match(/^status:\s*(.+)/)
-    if (m) return m[1]!.trim()
-  }
-  return 'draft'
-}
+export { parseSpecStatus } from '@ihui/shared/utils/spec-status'
 
 export const STATUS_BADGE: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',

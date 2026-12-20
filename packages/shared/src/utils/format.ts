@@ -14,6 +14,19 @@ export function formatFileSize(bytes: number): string {
 }
 
 /**
+ * 格式化目标达成耗时（ms → 语言中立的紧凑时长，如 2h 5m / 3m 20s / 45s）。
+ * Web 与移动端目标卡共用，避免两端各写一份。
+ */
+export function formatGoalDuration(ms: number): string {
+  const sec = Math.max(0, Math.floor(ms / 1000))
+  const min = Math.floor(sec / 60)
+  const h = Math.floor(min / 60)
+  if (h > 0) return `${h}h ${min % 60}m`
+  if (min > 0) return `${min}m ${sec % 60}s`
+  return `${sec}s`
+}
+
+/**
  * 格式化价格（分 → 元，保留 2 位小数）。
  */
 export function formatPrice(cents: number): string {

@@ -18,7 +18,8 @@ import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatMoney } from '@ihui/shared/utils'
-import { cardSurface, Button, Input } from '@ihui/ui-native'
+import { fmtYuan } from '../utils/format-yuan'
+import { Button, Input } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
 import {
   isLegacyActionKind,
@@ -76,11 +77,6 @@ function fmtDate(v: unknown): string {
   const d = new Date(String(v))
   if (Number.isNaN(d.getTime())) return String(v)
   return createDateFormatter('zh-CN', 'yearMonthDayTime').format(d)
-}
-
-function moneyYuan(v: unknown): string {
-  const n = Number(v)
-  return Number.isFinite(n) ? `¥${formatMoney(n)}` : '—'
 }
 
 function priceRange(lowest: unknown, peak: unknown): string {
@@ -204,7 +200,11 @@ function LegacyAdminActionDetail({
     }
   }, [id, onBack, onChanged])
 
-  const card = cardSurface(tk)
+  const card = {
+    backgroundColor: tk.surface.card,
+    borderColor: tk.line.container,
+    borderWidth: STROKE_WIDTH.base,
+  }
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
   const inputStyle = [
     styles.input,
@@ -514,7 +514,7 @@ function LegacyAdminActionDetail({
           {kind === 'refund' ? (
             <>
               {field('订单号', str(row.orderNo))}
-              {field('退款金额', moneyYuan(row.refundAmount))}
+              {field('退款金额', fmtYuan(row.refundAmount))}
               {field('状态', STATUS_LABELS[status] ?? (status || '—'))}
               {field(
                 '退款类型',
@@ -544,7 +544,7 @@ function LegacyAdminActionDetail({
                   </Text>
                   {field('订单号', str(order.orderNo))}
                   {field('订单类型', str(order.orderType))}
-                  {field('实付金额', moneyYuan(order.payAmount))}
+                  {field('实付金额', fmtYuan(order.payAmount))}
                 </View>
               ) : null}
               {records.length > 0 ? (

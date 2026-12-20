@@ -20,10 +20,10 @@ import { toast } from 'sonner'
 import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, NativeSelect } from '@ihui/ui-react'
-import { apiOrThrow as api, fetchRaw } from '@/lib/api'
-import { downloadBlob } from '@/lib/download'
+import { apiOrThrow as api } from '@/lib/api'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
+import { downloadOfficialEvidence } from './official-evidence'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 const WORKBENCH = '/api/social-insurance/unit/workbench'
@@ -380,17 +380,6 @@ export function UnitOfficialPanel({
     }
   }
 
-  const downloadEvidence = async (job: JobRow) => {
-    try {
-      const blob = await fetchRaw(`${OFFICIAL}/jobs/${job.id}/evidence`)
-      const ext = blob.type.includes('png') ? 'png' : 'pdf'
-      downloadBlob(blob, `社保-${job.periodMonth}-${job.jobLabel}.${ext}`)
-      toast.success('官方凭据已下载')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : '下载官方凭据失败')
-    }
-  }
-
   const refreshJobResult = async (job: JobRow) => {
     if (busyKey) return
     setBusyKey(`refresh:${job.id}`)
@@ -470,7 +459,7 @@ export function UnitOfficialPanel({
             查看步骤
           </Button>
           {row.hasEvidence ? (
-            <button className={btnGhost} onClick={() => void downloadEvidence(row)}>
+            <button className={btnGhost} onClick={() => void downloadOfficialEvidence(row)}>
               <Download className="mr-1 h-3.5 w-3.5" />
               下载凭据
             </button>

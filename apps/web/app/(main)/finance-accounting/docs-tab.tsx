@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { Plus, RefreshCw, Save, FileUp, Link2 } from 'lucide-react'
 
 import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { formatMoney } from '@ihui/shared/utils/format'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { ReconCard } from './recon-card'
@@ -48,9 +49,6 @@ interface FinBankAccount {
   accountName: string | null
   isDefault: boolean
 }
-
-const money2 = (v: number) =>
-  v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** 票据与对账(2026-11-23 补):发票台账 / 银行账户与流水 / 自动匹配。 */
 export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
@@ -349,17 +347,17 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
     {
       key: 'amountExclTax',
       title: t('amountExclTax'),
-      render: (r) => <span className="tabular-nums">{money2(Number(r.amountExclTax))}</span>,
+      render: (r) => <span className="tabular-nums">{formatMoney(Number(r.amountExclTax))}</span>,
     },
     {
       key: 'taxAmount',
       title: t('taxAmount'),
-      render: (r) => <span className="tabular-nums">{money2(Number(r.taxAmount))}</span>,
+      render: (r) => <span className="tabular-nums">{formatMoney(Number(r.taxAmount))}</span>,
     },
     {
       key: 'totalAmount',
       title: t('totalAmount'),
-      render: (r) => <span className="tabular-nums">{money2(Number(r.totalAmount))}</span>,
+      render: (r) => <span className="tabular-nums">{formatMoney(Number(r.totalAmount))}</span>,
     },
     { key: 'status', title: t('status'), render: (r) => <StatusBadge status={r.status} /> },
     {
@@ -435,7 +433,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
     {
       key: 'amount',
       title: t('amount'),
-      render: (s) => <span className="tabular-nums">{money2(Number(s.amount))}</span>,
+      render: (s) => <span className="tabular-nums">{formatMoney(Number(s.amount))}</span>,
     },
     { key: 'counterparty', title: t('counterparty'), render: (s) => s.counterparty ?? '-' },
     { key: 'summary', title: t('vSummary'), render: (s) => s.summary ?? '-' },
@@ -516,10 +514,14 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
             actions={
               <span className="text-size-caption text-muted-foreground tabular-nums">
                 {t('invOutput')}{' '}
-                {money2(invSummaryQ.data ? Number(invSummaryQ.data.outputAmount) : invStats.output)}{' '}
+                {formatMoney(
+                  invSummaryQ.data ? Number(invSummaryQ.data.outputAmount) : invStats.output,
+                )}{' '}
                 · {t('invInput')}{' '}
-                {money2(invSummaryQ.data ? Number(invSummaryQ.data.inputAmount) : invStats.input)} ·{' '}
-                {t('invCertify')} {money2(invStats.deductible)}
+                {formatMoney(
+                  invSummaryQ.data ? Number(invSummaryQ.data.inputAmount) : invStats.input,
+                )}{' '}
+                · {t('invCertify')} {formatMoney(invStats.deductible)}
               </span>
             }
           >

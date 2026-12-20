@@ -38,6 +38,7 @@ import {
   type SpecScopeType,
 } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { parseSpecStatus } from '@ihui/shared/utils/spec-status'
 import type { TFunction } from '@ihui/types'
 
 import { tokens } from '../../theme/active-tokens'
@@ -81,18 +82,6 @@ const BRANCH_STATUS_LABEL: Record<string, string> = {
   active: 'spec.branchStatusActive',
   merged: 'spec.branchStatusMerged',
   abandoned: 'spec.branchStatusAbandoned',
-}
-
-/** 与 Web `spec-panel/constants.ts:parseSpecStatus` 同口径 */
-function parseSpecStatus(spec: string): string {
-  if (!spec.startsWith('---')) return 'draft'
-  const parts = spec.split('---', 3)
-  if (parts.length < 3) return 'draft'
-  for (const line of parts[1]!.split('\n')) {
-    const m = line.match(/^status:\s*(.+)/)
-    if (m) return m[1]!.trim()
-  }
-  return 'draft'
 }
 
 /**

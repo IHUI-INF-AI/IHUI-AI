@@ -27,6 +27,7 @@ import { resumeSessionGoal, controlGoalState } from '@ihui/api-client'
 import { useChatStore } from '@/stores/chat'
 import { useGoalStore, type GoalStatus } from '@/stores/goal'
 import { Button, TapTarget, Input } from '@ihui/ui-react'
+import { formatGoalDuration } from '@ihui/shared/utils/format'
 
 /**
  * GoalCard — /goal 会话目标卡片(W24,2026-09-14 立)。
@@ -69,21 +70,6 @@ const STATUS_LABEL: Record<GoalStatus, readonly ['goalCard' | 'chat.goal.status'
   done: ['goalCard', 'statusDone'],
   usageLimited: ['chat.goal.status', 'usageLimited'],
   budgetLimited: ['chat.goal.status', 'budgetLimited'],
-}
-
-/**
- * D89 ③(2026-09-24):goal 成就耗时条格式化。
- * 数据面:`useGoalStore` 的 `createdAt`(setGoal 时落定)与 `updatedAt`
- * (setStatus('done') 时刷新,见 stores/goal.ts)——`updatedAt - createdAt`
- * 即"达成目标耗时",无需新契约字段。单位串语言中立(h/m/s)。
- */
-function formatGoalDuration(ms: number): string {
-  const sec = Math.max(0, Math.floor(ms / 1000))
-  const min = Math.floor(sec / 60)
-  const h = Math.floor(min / 60)
-  if (h > 0) return `${h}h ${min % 60}m`
-  if (min > 0) return `${min}m ${sec % 60}s`
-  return `${sec}s`
 }
 
 export function GoalCard() {

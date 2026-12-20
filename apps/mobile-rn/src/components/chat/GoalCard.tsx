@@ -28,6 +28,7 @@ import {
   Zap,
 } from 'lucide-react-native'
 import { controlGoalState, resumeSessionGoal } from '@ihui/api-client'
+import { formatGoalDuration } from '@ihui/shared/utils/format'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -87,15 +88,6 @@ function statusTone(status: GoalStatus): { bg: string; fg: string } {
     case 'budgetLimited':
       return { bg: tokens.warning.light, fg: tokens.warning.amberText }
   }
-}
-
-function formatDuration(ms: number): string {
-  const sec = Math.max(0, Math.floor(ms / 1000))
-  const min = Math.floor(sec / 60)
-  const h = Math.floor(min / 60)
-  if (h > 0) return `${h}h ${min % 60}m`
-  if (min > 0) return `${min}m ${sec % 60}s`
-  return `${sec}s`
 }
 
 export function GoalBanner({ goal, onPress }: { goal: ChatGoal; onPress: () => void }) {
@@ -355,7 +347,7 @@ export function GoalCard(props: GoalCardProps) {
                     <CheckCircle2 size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
                     <Text style={s.doneText}>
                       {t('goalCard.achievedInTime', {
-                        totalTime: formatDuration(achievedMs),
+                        totalTime: formatGoalDuration(achievedMs),
                       })}
                     </Text>
                   </View>

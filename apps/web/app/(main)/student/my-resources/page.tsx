@@ -14,6 +14,7 @@ import { FileText, Loader2, ChevronLeft, ChevronRight, Eye, Download } from 'luc
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
+import { formatFileSize } from '@ihui/shared/utils/format'
 import { AuthGatePrompt, BackButton, Empty } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -79,13 +80,7 @@ export default function MyResourcesPage() {
 
   const fmtDate = (v?: string | null) => formatDateOnly(v)
 
-  const fmtSize = (bytes?: number | null) => {
-    if (!bytes) return '-'
-    if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-    if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-    return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`
-  }
+  const fmtSize = (bytes?: number | null) => (bytes ? formatFileSize(bytes) : '-')
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">

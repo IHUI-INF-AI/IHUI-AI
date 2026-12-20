@@ -16,6 +16,7 @@ import { SafeHtml, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { ImageViewer, CodeViewer } from '@/components/media'
 import { formatDateOnly } from '@/lib/date-utils'
+import { formatFileSize } from '@ihui/shared/utils/format'
 
 const CODE_EXTENSIONS = [
   'js',
@@ -89,13 +90,7 @@ export default function ResourceDetailPage() {
 
   const fmtDate = (v?: string | null) => formatDateOnly(v)
 
-  const fmtSize = (bytes?: number | null) => {
-    if (!bytes) return '-'
-    if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-    if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-    return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`
-  }
+  const fmtSize = (bytes?: number | null) => (bytes ? formatFileSize(bytes) : '-')
 
   if (isLoading)
     return (

@@ -9,9 +9,8 @@ import { toast } from 'sonner'
 import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
-import { apiOrThrow as api, fetchApi, fetchRaw } from '@/lib/api'
+import { apiOrThrow as api, fetchApi } from '@/lib/api'
 import { localDayKey } from '@/lib/date-utils'
-import { downloadBlob } from '@/lib/download'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
@@ -29,6 +28,7 @@ import {
   neededPortalChannels,
   type OfficialPortalKey,
 } from './official-login-resume'
+import { downloadOfficialEvidence } from './official-evidence'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 
@@ -701,17 +701,6 @@ export function PersonalOfficialPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [officialLoginSignature, onOfficialSessionLoggedIn])
 
-  const downloadEvidence = async (job: JobRow) => {
-    try {
-      const blob = await fetchRaw(`${OFFICIAL}/jobs/${job.id}/evidence`)
-      const ext = blob.type.includes('png') ? 'png' : 'pdf'
-      downloadBlob(blob, `社保-${job.periodMonth}-${job.jobLabel}.${ext}`)
-      toast.success('官方凭据已下载')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : '下载官方凭据失败')
-    }
-  }
-
   const loadScript = async (jobType: string, label: string, jobId: string) => {
     setScriptFor(jobType)
     setScriptLabel(label)
@@ -812,7 +801,7 @@ export function PersonalOfficialPanel({
       title: '官方凭据',
       render: (row) =>
         row.hasEvidence ? (
-          <Button size="sm" variant="outline" onClick={() => void downloadEvidence(row)}>
+          <Button size="sm" variant="outline" onClick={() => void downloadOfficialEvidence(row)}>
             <Download className="mr-1 h-3.5 w-3.5" />
             下载凭据
           </Button>

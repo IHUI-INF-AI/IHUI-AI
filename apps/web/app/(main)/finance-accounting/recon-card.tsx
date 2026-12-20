@@ -12,6 +12,7 @@
  */
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { formatMoney } from '@ihui/shared/utils/format'
 
 import { api, FIN_RESOURCE } from './types'
 import { Card, Empty } from './tabs'
@@ -30,9 +31,6 @@ interface ReconSummary {
   matchedNet: string
   gap: string
 }
-
-const money2 = (v: number) =>
-  v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** 银行对账口径汇总(差额为 0 绿,否则黄) */
 export function ReconCard({ ledgerId, period }: { ledgerId: string; period: string }) {
@@ -53,13 +51,13 @@ export function ReconCard({ ledgerId, period }: { ledgerId: string; period: stri
       ) : (
         <div className="font-[weight:inherit] flex flex-wrap gap-4 text-label tabular-nums">
           <span>
-            {t('bookBankBalance')}: <b>{money2(Number(recon.bookBankBalance))}</b>
+            {t('bookBankBalance')}: <b>{formatMoney(Number(recon.bookBankBalance))}</b>
           </span>
           <span>
-            {t('matchedNet')}: <b>{money2(Number(recon.matchedNet))}</b>
+            {t('matchedNet')}: <b>{formatMoney(Number(recon.matchedNet))}</b>
           </span>
           <span className={zeroGap ? 'text-success' : 'text-warning'}>
-            {t('gap')}: <b>{money2(Number(recon.gap))}</b>
+            {t('gap')}: <b>{formatMoney(Number(recon.gap))}</b>
           </span>
           <span className="text-muted-foreground">
             {t('unmatchedCount')}: {recon.unmatchedCount}
