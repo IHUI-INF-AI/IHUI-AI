@@ -107,6 +107,12 @@ describe('news-feeds 路由', () => {
     expect(data.type).toBe('feeds')
     expect(data.streamCount).toBe(6)
     expect(data.topicCount).toBe(26)
+    expect(data.opml).toMatchObject({
+      path: '/api/news/feeds.opml',
+      defaultFormat: 'atom',
+      outlineCount: 32,
+    })
+    expect(data.opml.url).toContain('/api/news/feeds.opml')
 
     const cached = await app.inject({
       method: 'GET',
@@ -121,6 +127,8 @@ describe('news-feeds 路由', () => {
     expect(md.headers['content-type']).toContain('text/markdown')
     expect(md.body).toContain('# IHUI AI 资讯订阅中心')
     expect(md.body).toContain('/api/news/feeds/selected.xml')
+    expect(md.body).toContain('## 一键导入')
+    expect(md.body).toContain('/api/news/feeds.opml')
 
     const bad = await app.inject({ method: 'GET', url: '/api/news/feeds?format=xml' })
     expect(bad.statusCode).toBe(400)
@@ -209,6 +217,55 @@ describe('news-feeds 路由', () => {
       url: '/api/news/feeds/topic/not-a-topic.xml',
     })
     expect(unknown.statusCode).toBe(404)
+    await app.close()
+  })
+
+  it('feeds.opml 返回 OPML 2.0 全量包，支持格式切换、ETag 304 与非法格式 400', async () => {
+    const app = await buildApp()
+    const res = await app.inject({ method: 'GET', url: '/api/news/feeds.opml' })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['content-type']).toContain('application/xml')
+    expect(res.headers['x-news-api-version']).toBe('3.4.0')
+    expect(res.headers.etag).toBeTruthy()
+    expect(res.body).toContain('<opml version="2.0">')
+    expect(res.body).toContain('<title>IHUI AI 情报订阅中心</title>')
+    expect(res.body).toContain('/api/news/feeds/selected.xml')
+    expect(res.body).toContain('/api/news/feeds/monthly.xml')
+    expect(res.body).toContain('/api/news/feeds/topic/openai.xml')
+    expect((res.body.match(/xmlUrl="/g) ?? []).length).toBe(32)
+    expect((res.body.match(/<outline type="rss"/g) ?? []).length).toBe(32)
+    expect(dbMocks.findPublishedArticles).not.toHaveBeenCalled()
+    expect(dbMocks.findNewsReports).not.toHaveBeenCalled()
+
+    const cached = await app.inject({
+      method: 'GET',
+      url: '/api/news/feeds.opml',
+      headers: { 'if-none-match': `W/${res.headers.etag as string}` },
+    })
+    expect(cached.statusCode).toBe(304)
+    expect(cached.body).toBe('')
+
+    const rss = await app.inject({ method: 'GET', url: '/api/news/feeds.opml?format=rss' })
+    expect(rss.statusCode).toBe(200)
+    expect(rss.body).toContain('内容流（RSS 2.0）')
+    expect(rss.body).toContain('/api/news/feeds/selected.rss')
+    expect(rss.body).toContain('/api/news/feeds/topic/openai.rss')
+    expect(rss.body).not.toContain('/api/news/feeds/selected.xml')
+    expect((rss.body.match(/xmlUrl="/g) ?? []).length).toBe(32)
+
+    const json = await app.inject({ method: 'GET', url: '/api/news/feeds.opml?format=json' })
+    expect(json.statusCode).toBe(200)
+    expect(json.body).toContain('/api/news/feeds/full.json')
+    expect(json.body).toContain('/api/news/feeds/topic/openai.json')
+    expect(json.body).not.toContain('/api/news/feeds/selected.xml')
+    expect((json.body.match(/xmlUrl="/g) ?? []).length).toBe(32)
+
+    const alias = await app.inject({ method: 'GET', url: '/api/news/feeds.opml?format=xml' })
+    expect(alias.statusCode).toBe(200)
+    expect(alias.body).toContain('/api/news/feeds/selected.xml')
+
+    const bad = await app.inject({ method: 'GET', url: '/api/news/feeds.opml?format=yaml' })
+    expect(bad.statusCode).toBe(400)
     await app.close()
   })
 })

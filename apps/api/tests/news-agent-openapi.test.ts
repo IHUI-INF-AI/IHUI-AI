@@ -29,7 +29,7 @@ describe('news-agent-openapi', () => {
     expect(spec.info.version).toBe('3.4.0')
   })
 
-  it('覆盖统一入口、13 条专用短地址、镜像同步、OpenAPI、多流订阅矩阵、公开 MCP 与旧订阅源共 22 条路径', () => {
+  it('覆盖统一入口、13 条专用短地址、镜像同步、OpenAPI、多流订阅矩阵（含 OPML）、公开 MCP 与旧订阅源共 23 条路径', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/api/news/agent',
       '/api/news/agent/guide',
@@ -49,6 +49,7 @@ describe('news-agent-openapi', () => {
       '/api/news/agent/ledger',
       '/api/news/agent/openapi',
       '/api/news/feeds',
+      '/api/news/feeds.opml',
       '/api/news/feeds/{file}',
       '/api/news/feeds/topic/{file}',
       '/api/news/feed.xml',
@@ -88,6 +89,7 @@ describe('news-agent-openapi', () => {
       expect.arrayContaining(['limit', 'cursor', 'fields', 'scope']),
     )
     expect(paramsOf('/api/news/feeds')).toEqual(['format'])
+    expect(paramsOf('/api/news/feeds.opml')).toEqual(['format'])
     expect(paramsOf('/api/news/feeds/{file}')).toEqual(expect.arrayContaining(['file', 'limit']))
     expect(paramsOf('/api/news/feeds/topic/{file}')).toEqual(
       expect.arrayContaining(['file', 'limit']),
@@ -98,6 +100,9 @@ describe('news-agent-openapi', () => {
       )
     }
     expect(Object.keys(spec.paths['/api/news/feeds']?.get?.responses ?? {})).toEqual(
+      expect.arrayContaining(['200', '304', '400']),
+    )
+    expect(Object.keys(spec.paths['/api/news/feeds.opml']?.get?.responses ?? {})).toEqual(
       expect.arrayContaining(['200', '304', '400']),
     )
     expect(spec.paths['/api/news/mcp']?.get?.responses).toBeDefined()
