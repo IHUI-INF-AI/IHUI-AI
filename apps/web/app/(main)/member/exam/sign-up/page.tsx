@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -118,14 +119,6 @@ export default function MemberExamSignUpPage() {
   // 此态仅在授权拒绝(如管理查询面被会员触达)时出现,必须说出来,
   // 不得用"暂无报名记录"把一次授权拒绝洗成"你没有数据"。
   const denied = queryError?.status === FORBIDDEN_STATUS
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   /** signupId = 报名行主键(`/signup/my` 返回的 `id`),不是 examId —— 后端 DELETE /signup/:sid
    *  按 `eq(examSignUp.id, sid)` 删行,传 examId 会删掉另一场考试(或别人)的报名。 */
   function handleCancel(signupId: string) {
@@ -207,13 +200,13 @@ export default function MemberExamSignUpPage() {
                         {r.examTitle ?? r.examId.slice(0, 8)}
                       </td>
                       <td className="px-3 py-2 text-label text-muted-foreground">
-                        {r.signedAt ? dateFmt.format(new Date(r.signedAt)) : '-'}
+                        {r.signedAt ? formatLocalDateTime(r.signedAt, locale) : '-'}
                       </td>
                       <td className="px-3 py-2 text-label text-muted-foreground">
                         {r.examStartTime ? (
                           <span className="inline-flex items-center gap-1">
                             <CalendarClock className="h-3 w-3" />
-                            {dateFmt.format(new Date(r.examStartTime))}
+                            {formatLocalDateTime(r.examStartTime, locale)}
                           </span>
                         ) : (
                           '-'

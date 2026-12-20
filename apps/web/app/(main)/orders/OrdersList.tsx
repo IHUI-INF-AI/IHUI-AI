@@ -5,6 +5,7 @@
 'use client'
 
 import { useTranslations, useLocale } from 'next-intl'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { ShoppingCart } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data'
@@ -41,14 +42,6 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
   const tc = useTranslations('common')
   const locale = useLocale()
   const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   const columns: Column<OrderRow>[] = [
     {
       key: 'orderNo',
@@ -100,7 +93,7 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
       title: t('createdAt'),
       render: (o) => (
         <span className="whitespace-nowrap tabular-nums text-muted-foreground">
-          {dateFmt.format(new Date(o.createdAt))}
+          {formatLocalDateTime(o.createdAt, locale)}
         </span>
       ),
     },
@@ -124,7 +117,11 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
           retryLabel={tc('retry')}
         />
         <AiDiagnosisCard
-          ctx={{ channel: 'list', errorCode: 'orders_load_failed', errorText: (error as Error).message }}
+          ctx={{
+            channel: 'list',
+            errorCode: 'orders_load_failed',
+            errorText: (error as Error).message,
+          }}
         />
       </div>
     )
@@ -153,7 +150,7 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
           product={{ name: o.targetTitle ?? '-' }}
           amount={Number(o.payAmount)}
           status={o.status}
-          createdAt={dateFmt.format(new Date(o.createdAt))}
+          createdAt={formatLocalDateTime(o.createdAt, locale)}
         />
       ))}
     </div>

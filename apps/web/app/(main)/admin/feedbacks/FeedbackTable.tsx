@@ -5,6 +5,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { MessageSquare, Edit, Trash2 } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 
@@ -49,14 +50,6 @@ export function FeedbackTable({
   const tf = useTranslations('feedback')
   const locale = useLocale()
   const router = useRouter()
-
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 
   const columns: Column<AdminFeedbackItem>[] = [
     {
@@ -148,7 +141,7 @@ export function FeedbackTable({
       key: 'createdAt',
       title: t('createdAt'),
       render: (fb) => (
-        <span className="text-muted-foreground">{dateFmt.format(new Date(fb.createdAt))}</span>
+        <span className="text-muted-foreground">{formatLocalDateTime(fb.createdAt, locale)}</span>
       ),
     },
     {

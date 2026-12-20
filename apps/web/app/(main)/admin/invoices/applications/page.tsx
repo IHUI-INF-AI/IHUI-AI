@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
@@ -131,13 +132,6 @@ export default function AdminInvoiceApplicationsPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
   const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
 
   const columns: Column<InvoiceApplication>[] = [
@@ -190,7 +184,7 @@ export default function AdminInvoiceApplicationsPage() {
       title: '申请时间',
       render: (a) => (
         <span className="text-label text-muted-foreground">
-          {dateFmt.format(new Date(a.createdAt))}
+          {formatLocalDateTime(a.createdAt, locale)}
         </span>
       ),
     },

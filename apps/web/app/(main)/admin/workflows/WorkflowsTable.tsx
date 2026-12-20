@@ -5,6 +5,7 @@
 'use client'
 
 import { Workflow, Zap, Edit, Trash2, Eye } from 'lucide-react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -33,14 +34,6 @@ export function WorkflowsTable({
   const t = useTranslations('admin.workflows')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   const columns: Column<WorkflowItem>[] = [
     {
       key: 'name',
@@ -104,7 +97,7 @@ export function WorkflowsTable({
       key: 'createdAt',
       title: t('createdAt'),
       render: (w) => (
-        <span className="text-muted-foreground">{dateFmt.format(new Date(w.createdAt))}</span>
+        <span className="text-muted-foreground">{formatLocalDateTime(w.createdAt, locale)}</span>
       ),
     },
     {

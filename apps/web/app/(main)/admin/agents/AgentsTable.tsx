@@ -4,6 +4,7 @@
 
 'use client'
 import { Pencil, Trash2, Bot } from 'lucide-react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -37,13 +38,6 @@ export function AgentsTable({
   const t = useTranslations('admin.agents')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
   const priceFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
   const catName = (id: string | null) =>
     id ? (categories.find((c) => c.categoryId === id)?.name ?? '-') : '-'
@@ -103,7 +97,7 @@ export function AgentsTable({
     {
       key: 'c6',
       title: t('colCreatedAt'),
-      render: (a) => <>{dateFmt.format(new Date(a.createdAt))}</>,
+      render: (a) => <>{formatLocalDateTime(a.createdAt, locale)}</>,
     },
     {
       key: 'c7',

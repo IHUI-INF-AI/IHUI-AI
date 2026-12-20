@@ -5,6 +5,7 @@
 'use client'
 
 import { Loader2, Workflow, Zap } from 'lucide-react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -29,14 +30,6 @@ export function WorkflowViewDialog({ item, onClose }: WorkflowViewDialogProps) {
   const t = useTranslations('admin.workflows')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   return (
     <Dialog
       open={item !== null}
@@ -69,7 +62,7 @@ export function WorkflowViewDialog({ item, onClose }: WorkflowViewDialogProps) {
               <Zap className="h-3 w-3" />
               {t(TRIGGER_KEY[item.triggerType] ?? 'trigger_unknown')}
               <span className="mx-1">·</span>
-              {dateFmt.format(new Date(item.createdAt))}
+              {formatLocalDateTime(item.createdAt, locale)}
             </div>
             {Array.isArray(item.steps) && item.steps.length > 0 ? (
               <div className="rounded-md p-3">

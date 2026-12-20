@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -177,13 +178,6 @@ export default function AgentDetailPage() {
   }, [visible, refetchRuntime])
 
   const priceFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
   const statusKey = agent ? (STATUS_KEY[agent.status] ?? 'statusPending') : ''
   const statusClass = agent ? (STATUS_CLASS[agent.status] ?? STATUS_CLASS.pending) : ''
   const permInfo = permission?.success ? permission.data : undefined
@@ -365,11 +359,11 @@ export default function AgentDetailPage() {
                     { label: t('fieldSort'), value: agent.sort },
                     {
                       label: t('fieldCreatedAt'),
-                      value: dateFmt.format(new Date(agent.createdAt)),
+                      value: formatLocalDateTime(agent.createdAt, locale),
                     },
                     {
                       label: t('fieldUpdatedAt'),
-                      value: dateFmt.format(new Date(agent.updatedAt)),
+                      value: formatLocalDateTime(agent.updatedAt, locale),
                     },
                     { label: t('fieldRemark'), value: agent.remark ?? '—' },
                   ]}

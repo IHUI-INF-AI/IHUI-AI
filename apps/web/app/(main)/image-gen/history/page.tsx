@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { Loader2, ArrowLeft, History } from 'lucide-react'
@@ -44,16 +45,9 @@ export default function ImageGenHistoryPage() {
     enabled: allow,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
   const fmt = (v: string) => {
     const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+    return Number.isNaN(d.getTime()) ? '-' : formatLocalDateTime(d, locale)
   }
 
   const items = data?.list ?? []

@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -69,17 +70,10 @@ export default function ExamResultPage() {
   const result = data?.list?.[0] ?? null
   const details = result?.details ?? []
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
   const fmt = (v?: string | null) => {
     if (!v) return '-'
     const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+    return Number.isNaN(d.getTime()) ? '-' : formatLocalDateTime(d, locale)
   }
 
   const backLink = (
@@ -128,8 +122,16 @@ export default function ExamResultPage() {
       className: 'text-emerald-600',
     },
     { label: t('result.wrong'), value: result.wrongCount, className: 'text-destructive' },
-    { label: t('result.unanswered'), value: result.unansweredCount, className: 'text-muted-foreground' },
-    { label: t('result.duration'), value: t('result.minutes', { n: result.duration }), className: '' },
+    {
+      label: t('result.unanswered'),
+      value: result.unansweredCount,
+      className: 'text-muted-foreground',
+    },
+    {
+      label: t('result.duration'),
+      value: t('result.minutes', { n: result.duration }),
+      className: '',
+    },
   ]
 
   return (

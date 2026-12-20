@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, Award, FileText, CheckCircle, XCircle } from 'lucide-react'
@@ -64,13 +65,6 @@ export default function MemberExamRecordPage() {
   const rows = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
   const detail = detailQ.data
 
   return (
@@ -120,7 +114,7 @@ export default function MemberExamRecordPage() {
                   <tr key={r.id} className="transition-colors hover:bg-muted/30">
                     <td className="px-3 py-2 font-medium">{r.examTitle ?? r.examId.slice(0, 8)}</td>
                     <td className="px-3 py-2 text-label text-muted-foreground">
-                      {r.submittedAt ? dateFmt.format(new Date(r.submittedAt)) : '-'}
+                      {r.submittedAt ? formatLocalDateTime(r.submittedAt, locale) : '-'}
                     </td>
                     <td className="px-3 py-2 text-right font-semibold">
                       {r.score}

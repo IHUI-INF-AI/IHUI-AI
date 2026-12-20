@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, KeyRound, Trash2 } from 'lucide-react'
 
@@ -60,14 +61,6 @@ export default function MyAuthorizedPage() {
     setItems((prev) => prev.filter((it) => it.id !== id))
   }
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   return (
     <PageShell className="space-y-4">
       <div>
@@ -78,11 +71,7 @@ export default function MyAuthorizedPage() {
         <p className="page-subtitle">{t('myAuthorizedDesc')}</p>
       </div>
 
-      {error && (
-        <div className="form-error">
-          {error}
-        </div>
-      )}
+      {error && <div className="form-error">{error}</div>}
 
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
@@ -130,12 +119,12 @@ export default function MyAuthorizedPage() {
                 )}
                 <div>
                   <span className="font-medium text-foreground">{t('authorizedAt')}:</span>{' '}
-                  {dateFmt.format(new Date(it.createdAt))}
+                  {formatLocalDateTime(it.createdAt, locale)}
                 </div>
                 {it.lastUsedAt && (
                   <div>
                     <span className="font-medium text-foreground">{t('lastUsedAt')}:</span>{' '}
-                    {dateFmt.format(new Date(it.lastUsedAt))}
+                    {formatLocalDateTime(it.lastUsedAt, locale)}
                   </div>
                 )}
               </CardContent>
