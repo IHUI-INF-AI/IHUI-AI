@@ -45,5 +45,16 @@ describe('RN 充值页与 Web 统一购买页收敛(单一实现)', () => {
       expect(src).not.toMatch(/\/api\/payments\/(?:wechat\/native|alipay\/create)\?amount=\$\{/)
     }
   })
+
+  it('RN 统一充值页保留旧页真实功能:微信 APP 支付、结果页、智汇值余额,不恢复旧硬编码档位', () => {
+    const rn = read('apps/mobile-rn/src/screens/PurchaseScreen.tsx')
+    expect(rn).toContain('useWechatPayment')
+    expect(rn).toMatch(/orderType:\s*2/)
+    expect(rn).toContain("navigation.navigate('TopupSuccess'")
+    expect(rn).toContain("navigation.navigate('TopupFail'")
+    expect(rn).toContain('getTokenBalance')
+    expect(rn).toContain("t('tokenValue.balanceLabel')")
+    expect(rn).not.toContain('TOPUP_TIERS')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

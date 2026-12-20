@@ -6,7 +6,7 @@
 
 import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmAction } from '@/components/feedback'
+import { confirmDeleteAction } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -125,7 +125,7 @@ export default function AdminResourceProductsPage() {
   }
 
   function handleDelete(p: Product) {
-    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(p.id))
+    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(p.id))
   }
 
   const total = data?.total ?? 0

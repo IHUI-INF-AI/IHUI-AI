@@ -7,6 +7,7 @@ export { Drawer } from './Drawer'
 export { ConfirmDialog } from './ConfirmDialog'
 export {
   confirmAction,
+  confirmDeleteAction,
   confirmDialog,
   ConfirmServiceHost,
   type ConfirmServiceOptions,

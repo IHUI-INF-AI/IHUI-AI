@@ -6,7 +6,7 @@
 
 import { closeFormDialog, submitRequiredForm } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmAction } from '@/components/feedback'
+import { confirmDeleteAction } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -122,7 +122,7 @@ export default function AdminAgentsPage() {
   }
 
   function handleDelete(agent: Agent) {
-    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(agent.agentId))
+    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(agent.agentId))
   }
 
   const categories = catData?.list ?? []

@@ -31,6 +31,7 @@ import {
   type StudyPlanFormData,
   emptyPlanForm,
 } from './types'
+import { runDialogDelete } from '@/lib/form-dialog'
 
 export function StudyPlanEditDialog({
   open,
@@ -101,16 +102,7 @@ export function StudyPlanEditDialog({
     }
   }
 
-  const handleDelete = async () => {
-    if (!onDelete) return
-    setDeleting(true)
-    try {
-      await onDelete()
-      onOpenChange(false)
-    } finally {
-      setDeleting(false)
-    }
-  }
+  const handleDelete = () => runDialogDelete({ onDelete, onOpenChange, setDeleting })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

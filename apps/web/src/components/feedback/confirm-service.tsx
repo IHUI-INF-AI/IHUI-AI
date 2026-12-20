@@ -108,6 +108,11 @@ export function confirmAction(options: ConfirmServiceOptions, onConfirm: () => v
   })
 }
 
+/** 删除类二次确认快捷入口。 */
+export function confirmDeleteAction(title: string, onConfirm: () => void): void {
+  confirmAction({ title }, onConfirm)
+}
+
 /** 全局单例挂载(app/layout.tsx)——渲染当前确认请求,复用应用上下文 */
 export function ConfirmServiceHost() {
   const [current, setCurrent] = React.useState<ConfirmRequest | null>(null)

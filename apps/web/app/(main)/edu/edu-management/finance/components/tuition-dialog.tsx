@@ -26,6 +26,7 @@ import {
 
 import { BILLING_CYCLES } from '../constants'
 import type { TuitionFormData } from '../types'
+import { runDialogDelete } from '@/lib/form-dialog'
 
 export interface TuitionDialogInitial {
   classId: string
@@ -108,16 +109,7 @@ export function TuitionDialog({
     }
   }
 
-  const handleDelete = async () => {
-    if (!onDelete) return
-    setDeleting(true)
-    try {
-      await onDelete()
-      onOpenChange(false)
-    } finally {
-      setDeleting(false)
-    }
-  }
+  const handleDelete = () => runDialogDelete({ onDelete, onOpenChange, setDeleting })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

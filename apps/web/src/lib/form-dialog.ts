@@ -51,3 +51,21 @@ export function submitRequiredForm(options: FormSubmitOptions): void {
   }
   options.onSubmit()
 }
+
+export interface DialogDeleteOptions {
+  onDelete?: () => Promise<unknown> | void
+  onOpenChange: (open: boolean) => void
+  setDeleting: (deleting: boolean) => void
+}
+
+/** 弹层内删除：有删除能力时进入忙碌态，执行后关闭弹层，结束恢复空闲。 */
+export async function runDialogDelete(options: DialogDeleteOptions): Promise<void> {
+  if (!options.onDelete) return
+  options.setDeleting(true)
+  try {
+    await options.onDelete()
+    options.onOpenChange(false)
+  } finally {
+    options.setDeleting(false)
+  }
+}

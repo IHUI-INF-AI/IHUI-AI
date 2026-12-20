@@ -24,6 +24,7 @@ import {
   DialogFooter,
   Label,
 } from '@ihui/ui-react'
+import { runDialogDelete } from '@/lib/form-dialog'
 
 export interface EduClass {
   id: string
@@ -202,16 +203,7 @@ export function RuleDialog({
     }
   }
 
-  const handleDelete = async () => {
-    if (!onDelete) return
-    setDeleting(true)
-    try {
-      await onDelete()
-      onOpenChange(false)
-    } finally {
-      setDeleting(false)
-    }
-  }
+  const handleDelete = () => runDialogDelete({ onDelete, onOpenChange, setDeleting })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

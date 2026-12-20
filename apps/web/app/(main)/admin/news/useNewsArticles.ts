@@ -6,7 +6,7 @@
 
 import { closeFormDialog, openFormDialog, submitRequiredForm } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmAction } from '@/components/feedback'
+import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -139,7 +139,7 @@ export function useNewsArticles() {
   }
 
   function handleDelete(article: Article) {
-    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(article.id))
+    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(article.id))
   }
 
   const total = data?.total ?? 0

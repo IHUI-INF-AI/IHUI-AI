@@ -23,7 +23,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
 import QRCode from 'react-native-qrcode-svg'
-import { fetchApi } from '@ihui/api-client'
+import { fetchApi, getTokenBalance } from '@ihui/api-client'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -42,6 +42,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
+import { useRefreshOnFocus, useWechatPayment } from '../hooks'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -124,6 +125,8 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
   const [paying, setPaying] = useState(false)
   const [payInfo, setPayInfo] = useState<PaymentCreateData | null>(null)
   const [paid, setPaid] = useState(false)
+  const [balanceCents, setBalanceCents] = useState<number | null>(null)
+  const lastTopupAmountRef = useRef(0)
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const dateFmt = new Intl.DateTimeFormat(locale, {
@@ -151,9 +154,20 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
     }
   }, [])
 
+  const loadBalance = useCallback(async () => {
+    try {
+      const res = await getTokenBalance()
+      if (res.success && res.data) setBalanceCents(res.data.balanceCents)
+    } catch {
+      // 余额读取失败不阻断充值表单
+    }
+  }, [])
+
   useEffect(() => {
     void loadSubscriptions()
-  }, [loadSubscriptions])
+    void loadBalance()
+  }, [loadSubscriptions, loadBalance])
+  useRefreshOnFocus(loadBalance)
 
   useEffect(
     () => () => {
@@ -161,6 +175,31 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
     },
     [],
   )
+
+  const finishTopup = useCallback(
+    (orderNo: string) => {
+      if (pollTimer.current) {
+        clearInterval(pollTimer.current)
+        pollTimer.current = null
+      }
+      setPaid(true)
+      setPayInfo(null)
+      void loadBalance()
+      navigation.navigate('TopupSuccess', {
+        amount: lastTopupAmountRef.current,
+        orderId: orderNo,
+      })
+    },
+    [loadBalance, navigation],
+  )
+
+  // RN 保留旧充值页的微信 APP 直调能力(不能降级成让手机扫自己屏幕的二维码);
+  // 支付成功/失败沿用既有结果页,与 Web 端支付成功后跳结果页的流程一致。
+  const { paying: wechatPaying, pay: payWithWechat } = useWechatPayment({
+    orderType: 2,
+    onSuccess: finishTopup,
+    onFail: (reason) => navigation.navigate('TopupFail', { reason }),
+  })
 
   const onSubscribe = async (plan: PlanInfo) => {
     if (subscribingRef.current) return
@@ -207,9 +246,7 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
         if (res.success && res.data?.status === 'paid') {
           if (pollTimer.current) clearInterval(pollTimer.current)
           pollTimer.current = null
-          setPaid(true)
-          setPayInfo(null)
-          void loadSubscriptions()
+          finishTopup(outTradeNo)
         }
       } catch {
         // 轮询失败继续等下一轮,不打断支付流程
@@ -223,8 +260,19 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
       appAlert(t('common.error'), t('purchase.amountRange', { min: MIN_YUAN, max: MAX_YUAN }))
       return
     }
-    setPaying(true)
+    lastTopupAmountRef.current = amount
     setPaid(false)
+    setPayInfo(null)
+    if (pollTimer.current) {
+      clearInterval(pollTimer.current)
+      pollTimer.current = null
+    }
+    if (method === 'wechat') {
+      // 微信走原生 APP 支付(旧充值页能力),成功后 finishTopup 进统一结果页。
+      await payWithWechat(Math.round(amount * 100), t('purchase.topupDescription'))
+      return
+    }
+    setPaying(true)
     try {
       // 下单地址拼装走 @ihui/shared/utils/topup,与 Web 购买页充值 Tab 共用同一份口径。
       const res = await fetchApi<PaymentCreateData>(
@@ -254,6 +302,7 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
   const styles = makeStyles()
   const qrValue = payInfo?.codeUrl ?? payInfo?.payUrl ?? ''
   const parsedAmount = parseTopupAmount(amountText)
+  const busy = paying || wechatPaying
 
   return (
     <View style={styles.container}>
@@ -372,6 +421,13 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
           )
         ) : (
           <View style={[styles.card, styles.topupCard]}>
+            {/* 旧充值页的余额展示恢复为统一卡片内一行,数据取真实智汇值账户,不再使用旧钱包余额卡 */}
+            <View style={styles.balanceRow}>
+              <Text style={styles.fieldLabel}>{t('tokenValue.balanceLabel')}</Text>
+              <Text style={styles.balanceValue}>
+                {balanceCents === null ? '--' : fmtCents(balanceCents)}
+              </Text>
+            </View>
             <Text style={styles.fieldLabel}>{t('purchase.amountLabel')}</Text>
             <TextField
               colorScheme={resolvedTheme}
@@ -380,7 +436,7 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
               keyboardType="number-pad"
               placeholder={String(DEFAULT_YUAN)}
               style={styles.input}
-              editable={!paying}
+              editable={!busy}
             />
             <View style={styles.quickRow}>
               {QUICK_AMOUNTS.map((v) => (
@@ -441,11 +497,11 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
             <Button
               variant="default"
               size="md"
-              style={[styles.payBtn, paying && styles.btnDisabled]}
+              style={[styles.payBtn, busy && styles.btnDisabled]}
               onPress={() => void onTopup()}
-              disabled={paying}
+              disabled={busy}
             >
-              {paying ? t('purchase.creating') : t('purchase.payNow')}
+              {busy ? t('purchase.creating') : t('purchase.payNow')}
             </Button>
 
             {paid ? (
@@ -500,6 +556,17 @@ function makeStyles() {
     },
     // 充值表单分组间距对齐 Web 购买页充值 Tab(space-y-5)的移动端紧凑档。
     topupCard: { gap: rnSpacing.md },
+    balanceRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    balanceValue: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     cardTitle: {
       flex: 1,

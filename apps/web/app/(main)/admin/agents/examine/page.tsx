@@ -6,7 +6,7 @@
 
 import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmAction } from '@/components/feedback'
+import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -109,7 +109,7 @@ export default function AdminExaminePage() {
     saveMut.mutate()
   }
   function handleDelete(item: Examine) {
-    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(item.id))
+    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(item.id))
   }
   function handleExport() {
     exportToExcel(

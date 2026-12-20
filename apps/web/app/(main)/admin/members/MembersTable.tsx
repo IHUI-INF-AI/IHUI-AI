@@ -4,7 +4,7 @@
 
 'use client'
 
-import { confirmAction } from '@/components/feedback'
+import { confirmDeleteAction } from '@/components/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
@@ -70,7 +70,7 @@ export function MembersTable({
   })
 
   function handleDelete(member: Member) {
-    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(member.id))
+    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(member.id))
   }
 
   function statusLabel(status: number) {
