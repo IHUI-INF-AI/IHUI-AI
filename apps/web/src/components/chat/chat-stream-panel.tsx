@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils'
 // 首屏也必须下载、解析、执行整套 Markdown 栈。改为 next/dynamic 拆出独立分包:
 //   - 空会话欢迎面仍由本文件的同步 EmptyState 直出(SSR 首帧可见,零空白/零骨架);
 //   - 真正有消息或流式输出时才挂载重展示层;
-//   - 浏览器 load 完成后的空闲时段预拉分包,首条消息/首屏历史到达时无需等待。
+//   - 不在页面空闲时预拉整套依赖图,只在用户点入输入框(明确准备发言)时按当前模式预拉对应分包。
 const loadMessageList = () => import('@/components/chat/message-list/MessageList')
 const loadChatFlowCanvas = () => import('@/components/chat/chat-flow-canvas')
 const MessageList = dynamic(() => loadMessageList().then((m) => m.MessageList), {
@@ -157,41 +157,29 @@ export function ChatStreamPanel({
   const resolvedStopLabel = stopLabel ?? t('stop')
   const resolvedModelLabel = modelLabel ?? t('model')
 
-  // 首屏关键资源全部落地后再空闲预取重展示层分包;不在文档加载途中抢带宽。
+  // 用户点入输入框(准备发言)时再按当前展示模式预拉对应分包:
+  // 空会话只读浏览不下载 Markdown 重栈,真正发言前输入焦点已提前把分包拉起来。
   React.useEffect(() => {
-    if (typeof window === 'undefined') return
-    let idleId: number | null = null
-    let timerId: ReturnType<typeof setTimeout> | null = null
-    let cancelled = false
+    if (typeof window === 'undefined' || canvasSlot) return
     const preload = () => {
-      if (cancelled) return
-      void loadChatFlowCanvas().catch(() => {})
-      void loadMessageList().catch(() => {})
+      if (flowCanvas) void loadChatFlowCanvas().catch(() => {})
+      else void loadMessageList().catch(() => {})
     }
-    const schedule = () => {
-      if (cancelled) return
-      const w = window as Window & {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-        cancelIdleCallback?: (id: number) => void
-      }
-      if (typeof w.requestIdleCallback === 'function') {
-        idleId = w.requestIdleCallback(preload, { timeout: 2500 })
-      } else {
-        timerId = setTimeout(preload, 1200)
-      }
+    const onIntent = (event: Event) => {
+      const target = event.target as Element | null
+      if (!target || typeof target.closest !== 'function') return
+      if (!target.closest('textarea, [contenteditable="true"]')) return
+      document.removeEventListener('focusin', onIntent, true)
+      document.removeEventListener('pointerdown', onIntent, true)
+      preload()
     }
-    if (document.readyState === 'complete') schedule()
-    else window.addEventListener('load', schedule, { once: true })
+    document.addEventListener('focusin', onIntent, true)
+    document.addEventListener('pointerdown', onIntent, true)
     return () => {
-      cancelled = true
-      window.removeEventListener('load', schedule)
-      if (idleId !== null)
-        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(
-          idleId,
-        )
-      if (timerId !== null) clearTimeout(timerId)
+      document.removeEventListener('focusin', onIntent, true)
+      document.removeEventListener('pointerdown', onIntent, true)
     }
-  }, [])
+  }, [flowCanvas, canvasSlot])
 
   return (
     <div {...rootProps} className={cn('flex h-full min-h-0 w-full flex-col', className)}>
