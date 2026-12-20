@@ -65,14 +65,6 @@
       "expires": "2027-06-30",
       "reason": "共享屏 props 必填 4 项（entries/onBack/onPressEntry/t），其中 entries 是宿主入口清单、onPressEntry 是导航回调，seedable 造器判 needs-data 无法自动生成薄壳；RN 与 Web 均未接该屏，壳需宿主装配入口表后手写。",
       "evidence": "node scripts/check-rn-host-shell-coverage.mjs 现读：SettingsHubScreen 未覆盖；requiredPropsOf 返回 needs-data（entries,onBack,onPressEntry,t）；apps/mobile-rn/src 与 apps/web/src 全目录 grep SettingsHubScreen = 0 处。"
-    },
-    {
-      "shared": "AppTopupScreen",
-      "verdict": "not-applicable",
-      "owner": "rn-purchase",
-      "expires": "2027-06-30",
-      "reason": "RN 充值已统一到 PurchaseScreen 的 topup 页签，旧 RN 薄壳 AppTopupScreen.tsx 已删除；共享旧屏仅为已退役小程序端充值页遗留引用，不再需要 RN 壳，也不应回流 RN 路由。",
-      "evidence": "apps/mobile-rn/src/navigation/RootNavigator.tsx 的 AppTopup 别名路由指向 PurchaseScreen 并带 initialParams={{ tab: 'topup' }}；apps/mobile-rn/src/screens/PurchaseScreen.tsx 使用 @ihui/shared/utils/topup；apps/mobile-rn/src/screens/AppTopupScreen.tsx 已删除；仅 apps/miniapp-taro/src/pkg-shop/wallet/recharge/index.tsx 仍引用共享旧屏。"
     }
   ]
 }

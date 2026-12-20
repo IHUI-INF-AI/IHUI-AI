@@ -16,7 +16,6 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import fp from 'fastify-plugin'
-import { createHash, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { aiRelayAccountPool } from '@ihui/database'
@@ -25,6 +24,7 @@ import { config } from '../config/index.js'
 import { error, success } from '../utils/response.js'
 import { authorizeInternalSecretCall } from '../plugins/internal-secret-auth.js'
 import { applyPoolCredentialWriteback } from '../services/relay-account-pool-credential.js'
+import { secretsEqual } from '../plugins/internal-service-token.js'
 
 const credentialBodySchema = z.object({
   poolAccountId: z.string().min(1).max(64),
@@ -49,12 +49,6 @@ const raccoonKeepaliveBodySchema = z.object({
   refreshToken: z.string().max(8192).nullable().optional(),
   expiresAt: z.string().min(10).max(64),
 })
-
-function secretsEqual(a: string, b: string): boolean {
-  const ha = createHash('sha256').update(a, 'utf8').digest()
-  const hb = createHash('sha256').update(b, 'utf8').digest()
-  return timingSafeEqual(ha, hb)
-}
 
 function readHeader(request: { headers: Record<string, unknown> }, name: string): string {
   const raw = request.headers[name]

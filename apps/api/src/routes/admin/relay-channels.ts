@@ -36,7 +36,6 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 import { success, error } from '../../utils/response.js'
 import { logger } from '../../utils/logger.js'
 import { idParamSchema } from './_shared.js'
-import { decryptJSON, type EncryptedPayload } from '../../utils/crypto.js'
 import { startStopwatch, type ElapsedSample } from '../../utils/elapsed-ms.js'
 import { persistableLatency } from '../../utils/latency-persistence.js'
 import { isUuidString } from '../../utils/uuid.js'
@@ -48,6 +47,7 @@ import {
   resetCircuit,
   type CircuitStateName,
 } from '../../services/relay-channel-router.js'
+import { decryptApiKey } from '../../utils/decrypt-api-key.js'
 
 // ============================================================================
 // Schemas
@@ -127,12 +127,6 @@ function buildChatCompletionsUrl(baseUrl: string): string {
 }
 
 /** 解密 api_key_enc。 */
-function decryptApiKey(apiKeyEnc: string): string {
-  const payload = JSON.parse(apiKeyEnc) as EncryptedPayload
-  const plain = decryptJSON(payload)
-  return typeof plain === 'string' ? plain : String(plain)
-}
-
 /**
  * ping 上游 /models 端点,返回状态 + 延迟。
  *
@@ -659,9 +653,7 @@ const relayChannelsRoutes: FastifyPluginAsync = async (server) => {
       try {
         apiKey = decryptApiKey(keyRow.apiKeyEnc)
       } catch (err) {
-        return reply
-          .status(500)
-          .send(error(500, `解密失败: ${errorMessage(err)}`))
+        return reply.status(500).send(error(500, `解密失败: ${errorMessage(err)}`))
       }
 
       // 查 base_url
@@ -765,9 +757,7 @@ const relayChannelsRoutes: FastifyPluginAsync = async (server) => {
       try {
         apiKey = decryptApiKey(keyRow.apiKeyEnc)
       } catch (err) {
-        return reply
-          .status(500)
-          .send(error(500, `解密失败: ${errorMessage(err)}`))
+        return reply.status(500).send(error(500, `解密失败: ${errorMessage(err)}`))
       }
 
       // 查 base_url

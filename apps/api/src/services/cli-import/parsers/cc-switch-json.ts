@@ -34,6 +34,7 @@ import {
   sanitizeProviderName,
 } from '../mapper.js'
 import type { ParserInput, ParserResult } from './types.js'
+import { normalizeApiFormat } from './api-format.js'
 
 const VALID_APP_TYPES: CliAppType[] = [
   'claude',
@@ -74,15 +75,6 @@ interface CcSwitchJsonFile {
   schemaVersion?: number
   version?: string
   providers?: JsonProvider[]
-}
-
-function normalizeApiFormat(raw?: string): CliApiFormat {
-  if (!raw) return 'openai_chat'
-  const r = raw.toLowerCase()
-  if (r === 'anthropic' || r === 'anthropic_messages') return 'anthropic_messages'
-  if (r === 'responses' || r === 'openai_responses') return 'openai_responses'
-  if (r === 'gemini' || r === 'gemini_native') return 'gemini_native'
-  return 'openai_chat'
 }
 
 export function parseCcSwitchJson(input: ParserInput): ParserResult {

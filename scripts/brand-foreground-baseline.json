@@ -78,7 +78,6 @@
   },
   "ctaCounts": {
     "packages/app/src/features/ai-group/AiGroupScreen.tsx": 1,
-    "packages/app/src/features/app-topup/AppTopupScreen.tsx": 1,
     "packages/app/src/features/check-in/CheckInScreen.tsx": 1,
     "packages/app/src/features/circle-chat/CircleChatScreen.tsx": 2,
     "packages/app/src/features/circle-member/CircleMemberScreen.tsx": 1,

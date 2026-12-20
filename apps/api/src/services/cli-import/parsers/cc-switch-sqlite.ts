@@ -39,6 +39,7 @@ import {
   sanitizeProviderName,
 } from '../mapper.js'
 import type { ParserInput, ParserResult } from './types.js'
+import { normalizeApiFormat } from './api-format.js'
 
 const require = createRequire(import.meta.url)
 
@@ -102,15 +103,6 @@ function pickString(...vals: (string | undefined | null)[]): string | undefined 
     if (typeof v === 'string' && v.trim()) return v.trim()
   }
   return undefined
-}
-
-function normalizeApiFormat(raw?: string): CliApiFormat {
-  if (!raw) return 'openai_chat'
-  const r = raw.toLowerCase()
-  if (r === 'anthropic' || r === 'anthropic_messages') return 'anthropic_messages'
-  if (r === 'responses' || r === 'openai_responses') return 'openai_responses'
-  if (r === 'gemini' || r === 'gemini_native') return 'gemini_native'
-  return 'openai_chat'
 }
 
 function rowToProvider(row: CcSwitchProviderRow, warnings: string[]): ImportedProvider {

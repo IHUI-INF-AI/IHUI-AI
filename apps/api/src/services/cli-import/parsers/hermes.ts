@@ -25,10 +25,11 @@
  */
 import { load } from 'js-yaml'
 
-import type { CliApiFormat, ImportedProvider } from '@ihui/types'
+import type { ImportedProvider } from '@ihui/types'
 
 import { inferProviderCode, normalizeProvider, sanitizeProviderName } from '../mapper.js'
 import type { ParserInput, ParserResult } from './types.js'
+import { normalizeApiFormat } from './api-format.js'
 
 interface HermesProvider {
   id?: string
@@ -55,15 +56,6 @@ interface HermesConfig {
   defaultProvider?: string
   custom_providers?: HermesProvider[]
   customProviders?: HermesProvider[]
-}
-
-function normalizeApiFormat(raw?: string): CliApiFormat {
-  if (!raw) return 'openai_chat'
-  const r = raw.toLowerCase()
-  if (r === 'anthropic' || r === 'anthropic_messages') return 'anthropic_messages'
-  if (r === 'responses' || r === 'openai_responses') return 'openai_responses'
-  if (r === 'gemini' || r === 'gemini_native') return 'gemini_native'
-  return 'openai_chat'
 }
 
 export function parseHermes(input: ParserInput): ParserResult {

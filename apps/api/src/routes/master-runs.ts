@@ -19,12 +19,13 @@
  */
 
 import { finiteNumberOrNull as numberOrNull } from '@ihui/shared/utils/number-guard'
-import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
 import { requireAuth } from '../plugins/require-permission.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { error, success } from '../utils/response.js'
+import { buildForwardHeaders } from '../utils/master-forward-headers.js'
 
 /** 与 ai-service `master_runs.py` 的四条端点逐字对齐；多一个都会在源头 404。 */
 const ALLOWED_ACTIONS = new Set(['pause', 'resume', 'stop', 'talk'])
@@ -62,7 +63,6 @@ const auditQuerySchema = z.object({
   category: z.enum(['all', 'create', 'update', 'toggle', 'delete', 'rollback']).default('all'),
 })
 
-
 function textOrNull(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null
 }
@@ -96,13 +96,6 @@ function toMasterAuditView(row: {
  * 兜底读 HttpOnly cookie 的 `auth_token`（`jwt_auth.py` 195-201）。RN/小程序带 Bearer，
  * 浏览器只带 cookie —— 而 fetch 不会自动带 Cookie 头，必须在这里显式转过去。
  */
-function buildForwardHeaders(request: FastifyRequest): Record<string, string> {
-  const headers: Record<string, string> = { 'content-type': 'application/json' }
-  const cookie = request.headers.cookie
-  if (cookie) headers.cookie = cookie
-  return headers
-}
-
 export const masterRunsRoutes: FastifyPluginAsync = async (server) => {
   /**
    * GET /audit：当前登录用户在总管里对智能体做过的服务端操作记录。

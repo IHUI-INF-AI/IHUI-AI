@@ -72,6 +72,7 @@ import { apiKeyGroups } from '@ihui/database'
 import { traceIdFromRequest } from '../utils/trace-context.js'
 import { currentPrincipalScope } from '../plugins/principal.js'
 import { incrementUsage } from './api-key-share-service.js'
+import { stripLiteLLMPrefix } from '../utils/litellm-prefix.js'
 
 // =============================================================================
 // 智汇值统一流水的来源常量与汇总口径（2026-12-18 统一账本）
@@ -729,17 +730,6 @@ export async function checkQuota(
  *
  * 注意:仅去除 stepfun/agnes 两个自定义前缀,保留 openai/ 等 LiteLLM 原生前缀。
  */
-function stripLiteLLMPrefix(model: string): string {
-  const slashIdx = model.indexOf('/')
-  if (slashIdx > 0) {
-    const prefix = model.slice(0, slashIdx)
-    if (prefix === 'stepfun' || prefix === 'agnes') {
-      return model.slice(slashIdx + 1)
-    }
-  }
-  return model
-}
-
 /**
  * F-194(2026-11-13):计费口径单一来源。
  *

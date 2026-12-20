@@ -35,17 +35,11 @@ import {
   markTaxSessionState,
   readTaxSession,
 } from '../services/tax-session-vault.js'
+import { ymd } from '../utils/ymd.js'
 
 let timer: NodeJS.Timeout | null = null
 let firstTimer: NodeJS.Timeout | null = null
 let running = false
-
-function ymd(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
 
 export interface EtaxSyncRunSummary {
   sessions: number
@@ -114,7 +108,10 @@ export async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSy
       const target = await resolveClientForVaultSession(s.accountKey, creds)
       if (!target.ok) {
         summary.skipped += 1
-        log.warn({ accountKey: s.accountKey, reason: target.reason }, 'fin etax sync: 无法确定归属客户')
+        log.warn(
+          { accountKey: s.accountKey, reason: target.reason },
+          'fin etax sync: 无法确定归属客户',
+        )
         continue
       }
       const counts = await syncEtaxTaxProfiles(target.clientId, profiles)
@@ -123,7 +120,12 @@ export async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSy
       summary.updated += counts.updated
       summary.unchanged += counts.unchanged
       log.info(
-        { accountKey: s.accountKey, clientId: target.clientId, matchedBy: target.matchedBy, ...counts },
+        {
+          accountKey: s.accountKey,
+          clientId: target.clientId,
+          matchedBy: target.matchedBy,
+          ...counts,
+        },
         'fin etax sync: 税种核定已同步',
       )
 
@@ -136,7 +138,12 @@ export async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSy
         summary.historyFetched += records.length
         summary.historyInserted += ins.inserted
         log.info(
-          { accountKey: s.accountKey, clientId: target.clientId, fetched: records.length, inserted: ins.inserted },
+          {
+            accountKey: s.accountKey,
+            clientId: target.clientId,
+            fetched: records.length,
+            inserted: ins.inserted,
+          },
           'fin etax sync: 申报历史已同步',
         )
       } else {

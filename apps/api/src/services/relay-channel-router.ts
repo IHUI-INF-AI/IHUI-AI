@@ -35,8 +35,8 @@ import {
   aiRelayChannelGroups,
   aiRelayChannelGroupMembers,
 } from '@ihui/database'
-import { decryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { checkQuota } from './channel-quota-service.js'
+import { decryptApiKey } from '../utils/decrypt-api-key.js'
 
 // ============================================================================
 // 常量
@@ -352,12 +352,6 @@ export function stopRelayChannelRouterSweep(): void {
 // 工具函数
 // ============================================================================
 /** 解密 api_key_enc(存储格式:JSON.stringify(encryptJSON(plainKey)))。 */
-function decryptApiKey(apiKeyEnc: string): string {
-  const payload = JSON.parse(apiKeyEnc) as EncryptedPayload
-  const plain = decryptJSON(payload)
-  return typeof plain === 'string' ? plain : String(plain)
-}
-
 /** 记录最近调用(滑动窗口,保留最近 MAX_RECENT_CALLS 条)。 */
 function pushRecentCall(keyPoolId: string, record: CallRecord): void {
   const list = recentCallsMap.get(keyPoolId) ?? []

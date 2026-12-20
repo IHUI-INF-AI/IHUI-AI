@@ -62,6 +62,7 @@ const videoTaskCreateBodySchema = z.object({
 // =============================================================================
 
 import { parsePaging } from '../utils/paging.js'
+import { parseJSONValue, rowToConfig } from '../utils/route-config-row.js'
 
 // 允许的 ORDER BY 白名单（key → 安全 SQL 片段，防止 sql.raw(order) 注入）
 const ALLOWED_ORDERS: Record<string, string> = {
@@ -100,25 +101,6 @@ async function rawList(
 // =============================================================================
 // system_configs JSON 存储辅助（用于无独立表的资源 CRUD，按 category 区分）
 // =============================================================================
-
-function parseJSONValue(s: unknown): Record<string, unknown> {
-  if (typeof s !== 'string') return {}
-  try {
-    const v = JSON.parse(s)
-    return typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {}
-  } catch {
-    return {}
-  }
-}
-
-function rowToConfig(r: Record<string, unknown>): Record<string, unknown> {
-  return {
-    ...parseJSONValue(r.value),
-    id: r.id,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-  }
-}
 
 async function configList(
   category: string,

@@ -16,8 +16,6 @@
     "packages/app/src/features/ai-career/AiCareerScreen.tsx": 4,
     "packages/app/src/features/ai-career/questions.ts": 97,
     "packages/app/src/features/aigc-list/AigcListScreen.tsx": 1,
-    "packages/app/src/features/app-topup/AppTopupScreen.tsx": 17,
-    "packages/app/src/features/app-topup/view-model.tsx": 3,
     "packages/app/src/features/article-list/ArticleListScreen.tsx": 2,
     "packages/app/src/features/artifacts/ArtifactsScreen.tsx": 1,
     "packages/app/src/features/ask-create/ask-draft.tsx": 4,
