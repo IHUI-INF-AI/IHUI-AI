@@ -249,22 +249,21 @@ export function QuantBigScreen({
     <div
       className={
         expanded
-          ? 'fixed inset-0 z-[999] overflow-y-auto bg-[#040a14] p-3 pt-12 text-slate-100 lg:p-6 lg:pt-14'
-          : 'bg-[#07111f] p-3 text-slate-100 lg:p-4'
+          ? 'fixed inset-0 z-[999] overflow-y-auto overflow-x-hidden bg-[#040a14] p-3 pt-12 text-slate-100 lg:p-6 lg:pt-14'
+          : 'min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#07111f] p-3 text-slate-100 lg:p-4'
       }
     >
-      <div className="mx-auto max-w-[1500px] space-y-3">
-        {expanded ? (
-          <button
-            type="button"
-            onClick={onToggleExpanded}
-            className="fixed right-4 top-4 z-[1000] flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1.5 text-label text-slate-100 hover:bg-white/15"
-          >
-            <Minimize2 className="h-3.5 w-3.5" />
-            退出全屏
-          </button>
-        ) : null}
-
+      {expanded ? (
+        <button
+          type="button"
+          onClick={onToggleExpanded}
+          className="fixed right-4 top-4 z-[1000] flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1.5 text-label text-slate-100 hover:bg-white/15"
+        >
+          <Minimize2 className="h-3.5 w-3.5" />
+          退出全屏
+        </button>
+      ) : null}
+      <div className="quant-bigscreen-content mx-auto w-full min-w-0 max-w-[1500px] space-y-3">
         <LiveTradingFloor
           account={account}
           orders={orders}
@@ -279,7 +278,7 @@ export function QuantBigScreen({
 
         <GlobalStockRadar />
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="quant-kpi-grid grid gap-2">
           <KpiCard
             icon={CyberCoreIcon}
             label="模拟总权益 · 模拟 USDT"
@@ -359,7 +358,7 @@ export function QuantBigScreen({
           />
         </div>
 
-        <div className="grid gap-3 xl:grid-cols-[1.35fr_1fr]">
+        <div className="quant-charts-grid grid gap-3">
           <Panel
             title="策略净值 vs 买入持有"
             subtitle={`区间收益 ${fmtPct(metrics.totalReturnPct)} · 基准 ${fmtPct(buyHoldPct)}`}
@@ -493,7 +492,7 @@ export function QuantBigScreen({
               </p>
             </Panel>
 
-            <div className="grid gap-4 xl:grid-cols-3">
+            <div className="quant-detail-grid grid gap-4">
               <Panel
                 title="当前模拟持仓"
                 subtitle={account.positionQtySats > 0 ? '持有多头' : '当前空仓'}
