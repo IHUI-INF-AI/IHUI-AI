@@ -54,8 +54,7 @@
  *
  * 永不抛错:一切异常折叠为 ForwardFailure/null,调用方继续回退 ai-service(双通道韧性)。
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import {
@@ -104,6 +103,15 @@ import { recordAccountUsage } from './relay-account-usage.js'
 import { recordModelNotFound, recordModelSuccess } from './relay-pool-model-health.js'
 import { pickProxyForAccount, reportProxyFailure, reportProxySuccess } from './relay-proxy-pool.js'
 import { resolveModelAlias } from './relay-model-catalog.js'
+import {
+  getActiveMiddlewarePlugins,
+  isRelayPluginMiddlewareEnabled,
+  MiddlewareRejectError,
+  runAccountMiddleware,
+  runProviderMiddleware,
+  type RelayMiddlewareCaller,
+  type RelayMiddlewarePlugin,
+} from './relay-plugin-middleware.js'
 import {
   normalizeRegion,
   parseModelRegionEnv,
@@ -480,6 +488,32 @@ function affinityKeyOf(req: UpstreamForwardRequest, rawModel: string): string | 
   return base ? `${base}|${rawModel}` : null
 }
 
+/** 粗估本次请求 tokens（fit 策略选最小上下文窗口用；字符数/4 + 预留输出上限）。 */
+function estimateRequestTokens(req: UpstreamForwardRequest): number {
+  let chars = 0
+  if (Array.isArray(req.messages)) {
+    for (const m of req.messages) {
+      const content = m.content
+      if (typeof content === 'string') chars += content.length
+      else if (content !== undefined) {
+        try {
+          chars += JSON.stringify(content).length
+        } catch {
+          chars += 64
+        }
+      }
+    }
+  }
+  if (req.tools !== undefined) {
+    try {
+      chars += JSON.stringify(req.tools).length
+    } catch {
+      chars += 64
+    }
+  }
+  const outputReserve = typeof req.maxTokens === 'number' && req.maxTokens > 0 ? req.maxTokens : 1024
+  return Math.max(1, Math.ceil(chars / 4) + outputReserve)
+}
 
 /**
  * 选号用的「区意图」判据(2026-11-17 立,单一真相源)。
@@ -587,6 +621,7 @@ async function selectAccountCandidates(
     rng: opts.rng,
     requestedDomain,
     explicitRegion,
+    requestTokens: estimateRequestTokens(req),
   })
   const ordered = sel.rows
 
@@ -940,7 +975,7 @@ function classifyThrownError(adapter: RelayUpstreamAdapter, err: unknown): Failu
     const byCode = classifyFailure(adapter, 0, `code:${String(upstreamCode)}`)
     if (byCode !== 'client') return byCode
   }
-  const msg = errorMessage(err)
+  const msg = err instanceof Error ? err.message : String(err)
   if (statusCode > 0) return classifyFailure(adapter, statusCode, msg)
   const rich = (adapter as RelayUpstreamAdapter & FailureClassifiable).classifyUpstreamFailure
   if (rich) {
@@ -1115,7 +1150,7 @@ async function doRefreshRowInPlaceLocked(
   } catch (e) {
     // 失败也要落账:refreshFailureCount 是管理面「该补池了」的判据,不能永远为 0
     const failures = (row.refreshFailureCount ?? 0) + 1
-    const msg = errorMessage(e)
+    const msg = e instanceof Error ? e.message : String(e)
     // 上游明确拒收换票(401/403 等结构化判定)→ 到期列收敛到当下,与失败计数同一次写;
     // 网络/5xx 不确定失败不碰该列。
     const authRejected = adapter.isAuthError?.(e) === true
@@ -1733,7 +1768,7 @@ async function attemptSocketWithAccount(
   } catch (err) {
     logger.debug(
       `relay socket: ${adapter.providerCode} 构造长连接请求失败,回落 HTTP(${
-        errorMessage(err)
+        err instanceof Error ? err.message : String(err)
       })`,
     )
     return null
@@ -1758,7 +1793,7 @@ async function attemptSocketWithAccount(
   } catch (err) {
     logger.warn(
       `relay socket: ${adapter.providerCode} 建连失败,回落 HTTP(不罚号):${
-        errorMessage(err)
+        err instanceof Error ? err.message : String(err)
       }`,
       { provider: adapter.providerCode },
     )
@@ -1842,7 +1877,7 @@ async function attemptWithAccount(
       if (result.completion) return finish(Response.json(result.completion))
       return fail('server', 'executeChat 返回空结果')
     } catch (err) {
-      const msg = errorMessage(err)
+      const msg = err instanceof Error ? err.message : String(err)
       // 上游超时与客户端断开必须区分:前者罚号/可 failover,后者立即终止
       if (timed.timedOut()) return fail('network', `上游响应超时(${UPSTREAM_TIMEOUT_MS}ms)`)
       if (adapter.isAuthError?.(err)) {
@@ -1910,7 +1945,7 @@ async function attemptWithAccount(
     ctx = { row, credentials: decryptAccountCredentials(row) }
     httpReq = adapter.buildChatRequest(ctx, normReq)
   } catch (err) {
-    return fail('client', `构造上游请求失败: ${errorMessage(err)}`)
+    return fail('client', `构造上游请求失败: ${err instanceof Error ? err.message : String(err)}`)
   }
 
   let resp: Response
@@ -1926,7 +1961,7 @@ async function attemptWithAccount(
   } catch (err) {
     if (timed.timedOut()) return fail('network', `上游响应超时(${UPSTREAM_TIMEOUT_MS}ms)`)
     if ((err as Error)?.name === 'AbortError') throw err // 客户端断开:上抛由主循环终止
-    return fail('network', `上游网络错误: ${errorMessage(err)}`)
+    return fail('network', `上游网络错误: ${err instanceof Error ? err.message : String(err)}`)
   } finally {
     timed.clear() // 响应头已到:正文流式阶段不再受超时约束
   }
@@ -1988,7 +2023,7 @@ async function attemptWithAccount(
           const thrownKind = classifyThrownError(adapter, err)
           return fail(
             thrownKind,
-            `刷新后重试异常: ${errorMessage(err)}`,
+            `刷新后重试异常: ${err instanceof Error ? err.message : String(err)}`,
             undefined,
             rateBackoffFor(thrownKind, headersOfThrown(err)),
           )
@@ -2049,7 +2084,7 @@ async function consumeUpstreamResponse(
       }
       return fail(
         'server',
-        `上游流聚合失败: ${errorMessage(err)}`,
+        `上游流聚合失败: ${err instanceof Error ? err.message : String(err)}`,
         resp.status,
       )
     }
@@ -2071,7 +2106,7 @@ async function consumeUpstreamResponse(
   } catch (err) {
     return fail(
       'server',
-      `响应翻译失败: ${errorMessage(err)}`,
+      `响应翻译失败: ${err instanceof Error ? err.message : String(err)}`,
       resp.status,
     )
   }
@@ -2140,6 +2175,7 @@ export async function probeAccountPoolCapacity(
 export async function forwardToAccountPool(
   req: UpstreamForwardRequest,
   rawModel: string,
+  options?: { middlewareState?: Record<string, unknown>; caller?: RelayMiddlewareCaller },
 ): Promise<ForwardResult> {
   try {
     if (req.endpoint && req.endpoint !== 'chat') return null // 账号池仅 chat
@@ -2183,6 +2219,12 @@ export async function forwardToAccountPool(
     /** 本轮第一个失败的账号名与原因(2026-11-26):换号成功时向"自己的号池"用户交代用 */
     let firstFailedName: string | null = null
     let firstFailedReason = ''
+    const middlewareEnabled = isRelayPluginMiddlewareEnabled()
+    const middlewarePlugins: RelayMiddlewarePlugin[] = middlewareEnabled
+      ? await getActiveMiddlewarePlugins().catch(() => [])
+      : []
+    const middlewareState: Record<string, unknown> = options?.middlewareState ?? {}
+    const middlewareCaller = options?.caller ?? req.caller
 
     for (const row of candidates) {
       const adapter = getRelayAdapter(row.providerCode)
@@ -2199,6 +2241,73 @@ export async function forwardToAccountPool(
         alias?.upstreamModel ??
         upstreamModelByProvider.get(row.providerCode) ??
         stripPoolProviderPrefix(row.providerCode, rawModel)
+      // 插件中间件 onProvider / onAccount（2026-12-20，对标 Magpie）：账号池路径同样逐候选执行；
+      // 对外账号标识只给匿名稳定 ref（安装级 SHA-256 派生前 12 位），不暴露账号 id/名称。
+      let attemptReq = req
+      let attemptUpstreamModel = upstreamModel
+      if (middlewarePlugins.length > 0) {
+        const accountRef = `acct-${createHash('sha256')
+          .update(`${row.id}:${row.providerCode}`)
+          .digest('hex')
+          .slice(0, 12)}`
+        const baseBody: Record<string, unknown> = req.bodyOverride
+          ? { ...req.bodyOverride }
+          : { model: rawModel, messages: req.messages ?? [], stream: req.stream }
+        try {
+          const providerResult = await runProviderMiddleware(
+            baseBody,
+            {
+              provider: {
+                id: row.providerCode,
+                name: row.providerCode,
+                account: { ref: accountRef },
+                model: upstreamModel,
+              },
+              model: upstreamModel,
+              endpoint: 'chat',
+              userId: req.userId,
+              state: middlewareState,
+              ...(middlewareCaller ? { caller: middlewareCaller } : {}),
+            },
+            middlewarePlugins,
+          )
+          const modified = providerResult.value
+          const modifiedModel =
+            typeof modified['model'] === 'string' && modified['model'].trim()
+              ? modified['model'].trim()
+              : upstreamModel
+          const accountResult = await runAccountMiddleware(
+            { ref: accountRef },
+            {
+              model: modifiedModel,
+              endpoint: 'chat',
+              userId: req.userId,
+              state: middlewareState,
+              ...(middlewareCaller ? { caller: middlewareCaller } : {}),
+            },
+            middlewarePlugins,
+          )
+          if (accountResult.skip) {
+            lastError = '插件 onAccount 跳过该账号'
+            continue
+          }
+          attemptUpstreamModel = modifiedModel
+          attemptReq = {
+            ...req,
+            bodyOverride: modified,
+            messages: Array.isArray(modified['messages'])
+              ? (modified['messages'] as UpstreamForwardRequest['messages'])
+              : req.messages,
+          }
+        } catch (err) {
+          if (err instanceof MiddlewareRejectError) {
+            return { ok: false, reason: err.message, lastHttpStatus: err.status }
+          }
+          logger.warn('[relay-account-forwarder] 插件中间件异常，已按原请求继续', {
+            error: err instanceof Error ? err.message : String(err),
+          })
+        }
+      }
       // 账号级并发闸:超限直接换下一候选,绝不把同一账号打满(上游风控的首要触发面)
       // 平台自声明的每号并发上限优先(如 Trae=2),否则用全局默认;计数走 Redis 共享,
       // 多 API 实例叠加也不会把同一账号的并行额度打爆。
@@ -2230,8 +2339,8 @@ export async function forwardToAccountPool(
       const proxy = await pickProxyForAccount({ id: row.id, proxyUrl: row.proxyUrl })
       let attempt: AccountAttempt
       try {
-        attempt = await attemptWithAccount(adapter, row, req, rawModel, {
-          upstreamModel,
+        attempt = await attemptWithAccount(adapter, row, attemptReq, rawModel, {
+          upstreamModel: attemptUpstreamModel,
           proxy,
         })
       } catch (err) {
@@ -2242,7 +2351,7 @@ export async function forwardToAccountPool(
         attempt = {
           ok: false,
           kind: 'network',
-          reason: errorMessage(err),
+          reason: err instanceof Error ? err.message : String(err),
         }
       }
       if (attempt.ok && attempt.response) {

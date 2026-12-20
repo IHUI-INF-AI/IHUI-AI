@@ -23,7 +23,6 @@
  * 设计参考 v1-public.ts 的 streamChatCompletion + /chat/completions handler,
  * 不修改 v1-public.ts(其他 subagent 在改),内部独立实现转换+调用。
  */
-import { toSafeTokenInt as safeInt } from '../utils/safe-count.js'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -43,6 +42,23 @@ import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 // 格②(2026-09-26):耗时一律走单调钟出口,落库形态经唯一适配器投影
 import { startStopwatch, type ElapsedSample, type Stopwatch } from '../utils/elapsed-ms.js'
 import { persistableLatency } from '../utils/latency-persistence.js'
+// 隐私脱敏占位符(2026-12-20,对标 Magpie privacy mask)
+import {
+  createPrivacyMaskSession,
+  createPrivacyStreamUnmasker,
+  isPrivacyMaskEnabled,
+  privacyMaskSummary,
+  type PrivacyMaskSession,
+  type PrivacyStreamUnmasker,
+} from '../services/relay-privacy-mask.js'
+// 插件 JS 中间件 onEvent(2026-12-20,对标 Magpie 网关中间件)
+import {
+  isRelayPluginMiddlewareEnabled,
+  runEventMiddleware,
+} from '../services/relay-plugin-middleware.js'
+import { forwardToPiProvider } from '../services/relay-pi-provider-forward.js'
+import type { UpstreamForwardRequest } from '../services/relay-upstream-forwarder.js'
+import { callerFromHeaders } from '../utils/relay-caller-context.js'
 import {
   anthropicRequestToOpenAI,
   openAIResponseToAnthropic,
@@ -52,6 +68,7 @@ import {
   parseUpstreamLineToOpenAIChunk,
   type AnthropicMessagesRequest,
   type OpenAIChatChunk,
+  type OpenAIChatRequest,
   type OpenAIChatResponse,
 } from '../services/anthropic-adapter.js'
 
@@ -167,6 +184,25 @@ function upstreamFinishReason(data: UpstreamFinishReasonCarrier): string | null 
 // 流式 Anthropic Messages 输出
 // =============================================================================
 
+/** 把 Anthropic → OpenAI 后的请求体包成 pi Provider 转发器需要的形状（bodyOverride 已含全部参数）。 */
+function toPiForwardRequest(
+  openaiBody: Record<string, unknown>,
+  model: string,
+  stream: boolean,
+  userId?: string,
+  caller?: UpstreamForwardRequest['caller'],
+): UpstreamForwardRequest {
+  return {
+    endpoint: 'chat',
+    model,
+    stream,
+    ...(userId ? { userId } : {}),
+    ...(caller ? { caller } : {}),
+    messages: (Array.isArray(openaiBody['messages']) ? openaiBody['messages'] : []),
+    bodyOverride: openaiBody,
+  } as unknown as UpstreamForwardRequest
+}
+
 /**
  * 流式调用 ai-service 上游,逐行解析并转为 Anthropic SSE 事件写出。
  * 模仿 v1-public.ts 的 streamChatCompletion,但输出 Anthropic SSE 格式。
@@ -186,9 +222,20 @@ async function streamAnthropicMessages(
     /** P0 网关造血能力批次(2026-08-01):审计字段透传 */
     providerCode?: string
     clientIp?: string
+    /** 隐私脱敏会话(2026-12-20):开启时流内占位符按字段跨帧还原 */
+    privacySession?: PrivacyMaskSession
+    /** pi 插件 Provider（`pi/<provider>/<model>`）直转；存在时不经过 ai-service */
+    piForward?: UpstreamForwardRequest
   },
 ): Promise<void> {
   reply.hijack()
+  const privacyStream: PrivacyStreamUnmasker | null = opts.privacySession
+    ? createPrivacyStreamUnmasker(opts.privacySession)
+    : null
+  const privacyMeta = (): Record<string, unknown> => {
+    const s = privacyMaskSummary(opts.privacySession)
+    return s ? { privacyMasked: s } : {}
+  }
   const raw = reply.raw
   raw.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -257,20 +304,61 @@ async function streamAnthropicMessages(
     }
   }
 
+  /** 收尾吐出被扣留的占位符尾巴(跨帧还原用) */
+  const flushPrivacyTail = (): void => {
+    if (!privacyStream) return
+    for (const delta of privacyStream.flush()) {
+      const tailChunk = {
+        id: `chatcmpl-${randomUUID()}`,
+        model: opts.model,
+        choices: [{ index: 0, delta, finish_reason: null }],
+      } as unknown as OpenAIChatChunk
+      writeEvents(openAIStreamChunkToAnthropicEvents(tailChunk, state, undefined))
+    }
+  }
+
   const controller = new AbortController()
   const onClose = () => controller.abort()
   request.raw.on('close', onClose)
 
   try {
-    const resp = await aiServiceSystemFetch('/api/llm/complete/stream', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
-      },
-      body: JSON.stringify(opts.openaiBody),
-      signal: controller.signal,
-    })
+    let resp: Response
+    if (opts.piForward) {
+      const piResult = await forwardToPiProvider(opts.piForward)
+      if (!piResult) {
+        upstreamHttpStatus = 502
+        streamError = `pi 转发器未接受模型 ${opts.model}`
+        raw.write(
+          serializeAnthropicSSEEvent({
+            type: 'error',
+            error: { type: 'api_error', message: 'Upstream service temporarily unavailable' },
+          } as unknown as Parameters<typeof serializeAnthropicSSEEvent>[0]),
+        )
+        return
+      }
+      if (!piResult.ok) {
+        upstreamHttpStatus = piResult.lastHttpStatus ?? 502
+        streamError = piResult.reason
+        raw.write(
+          serializeAnthropicSSEEvent({
+            type: 'error',
+            error: { type: 'api_error', message: 'Upstream service temporarily unavailable' },
+          } as unknown as Parameters<typeof serializeAnthropicSSEEvent>[0]),
+        )
+        return
+      }
+      resp = piResult.response
+    } else {
+      resp = await aiServiceSystemFetch('/api/llm/complete/stream', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
+        body: JSON.stringify(opts.openaiBody),
+        signal: controller.signal,
+      })
+    }
 
     upstreamHttpStatus = resp.status
 
@@ -304,7 +392,23 @@ async function streamAnthropicMessages(
       while ((nl = buffer.indexOf('\n')) !== -1) {
         const line = buffer.slice(0, nl).replace(/\r$/, '')
         buffer = buffer.slice(nl + 1)
-        const chunk = parseUpstreamLineToOpenAIChunk(line, opts.model)
+        let chunk = parseUpstreamLineToOpenAIChunk(
+          privacyStream ? privacyStream.unmaskLine(line) : line,
+          opts.model,
+        )
+        // 插件 onEvent(2026-12-20,对标 Magpie 网关中间件):总开关打开时逐帧过插件链,
+        // 返回 null 丢弃该帧、返回新对象替换;插件内部失败保留原帧继续。
+        if (chunk && isRelayPluginMiddlewareEnabled()) {
+          const mw = await runEventMiddleware(
+            chunk as unknown as Record<string, unknown>,
+            {
+              model: opts.model,
+              endpoint: 'anthropic-messages',
+              ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
+            },
+          )
+          chunk = mw.event as unknown as typeof chunk | null
+        }
         if (chunk)
           writeEvents(
             openAIStreamChunkToAnthropicEvents(chunk, state, chunk.usage),
@@ -314,7 +418,21 @@ async function streamAnthropicMessages(
       }
     }
     if (buffer.trim()) {
-      const chunk = parseUpstreamLineToOpenAIChunk(buffer, opts.model)
+      let chunk = parseUpstreamLineToOpenAIChunk(
+        privacyStream ? privacyStream.unmaskLine(buffer) : buffer,
+        opts.model,
+      )
+      if (chunk && isRelayPluginMiddlewareEnabled()) {
+        const mw = await runEventMiddleware(
+          chunk as unknown as Record<string, unknown>,
+          {
+            model: opts.model,
+            endpoint: 'anthropic-messages',
+            ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
+          },
+        )
+        chunk = mw.event as unknown as typeof chunk | null
+      }
       if (chunk)
         writeEvents(
           openAIStreamChunkToAnthropicEvents(chunk, state, chunk.usage),
@@ -322,6 +440,8 @@ async function streamAnthropicMessages(
           chunk.usage,
         )
     }
+    // 隐私脱敏还原尾巴:跨帧被扣留的占位符残余在收尾前补发
+    flushPrivacyTail()
 
     // 若上游未发 finish_reason,补一个 stop 收尾(防止客户端挂起)
     if (state.messageStarted && !state.contentBlockStarted) {
@@ -423,6 +543,7 @@ async function streamAnthropicMessages(
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
+          ...privacyMeta(),
         },
         mode: opts.mode,
         providerCode: opts.providerCode,
@@ -550,8 +671,32 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
 
       // Anthropic → OpenAI 转换
       const openaiReq = anthropicRequestToOpenAI(body)
+      // 隐私脱敏占位符(2026-12-20,对标 Magpie privacy mask):开关打开后出站消息先替占位符,
+      // 响应回来还原;原文仅在本次请求内存。脱敏抛错 fail-closed 返回 503。
+      let privacySession: PrivacyMaskSession | null = null
+      let outboundMessages: OpenAIChatRequest['messages'] = openaiReq.messages
+      if (isPrivacyMaskEnabled()) {
+        try {
+          const session = createPrivacyMaskSession()
+          const masked = await session.maskMessagesAsync(
+            openaiReq.messages as unknown as Array<Record<string, unknown>>,
+          )
+          if (session.blocked) {
+            return reply
+              .status(503)
+              .send(error(503, `请求包含禁止外发的敏感信息（${session.blockedLabels().join('、')}），已按隐私脱敏策略拦截`))
+          }
+          if (session.active) {
+            privacySession = session
+            outboundMessages = masked as unknown as OpenAIChatRequest['messages']
+          }
+        } catch {
+          return reply.status(503).send(error(503, '隐私脱敏处理失败，请稍后重试'))
+        }
+      }
+      const privacyAudit = privacyMaskSummary(privacySession)
       const openaiBody: Record<string, unknown> = {
-        messages: openaiReq.messages,
+        messages: outboundMessages,
         model: openaiReq.model,
       }
       // 2026-12-05(对外中继):客户经网关接走的请求一律裸调用 ——
@@ -591,16 +736,59 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
           mode,
           providerCode: modelToProviderCode(body.model),
           clientIp: request.ip,
+          privacySession: privacySession ?? undefined,
+          ...(body.model.startsWith('pi/')
+            ? { piForward: toPiForwardRequest(modifiedOpenaiBody, body.model, true, apiKey?.userId, callerFromHeaders(request.headers)) }
+            : {}),
         })
       }
 
-      // 非流式:转发到 ai-service /api/llm/complete
+      // 非流式:pi 插件 Provider 直转；其余转发到 ai-service /api/llm/complete
       try {
-        const resp = await aiServiceSystemFetch('/api/llm/complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(modifiedOpenaiBody),
-        })
+        let resp: Response
+        if (body.model.startsWith('pi/')) {
+          const piResult = await forwardToPiProvider(
+            toPiForwardRequest(modifiedOpenaiBody, body.model, false, apiKey?.userId, callerFromHeaders(request.headers)),
+          )
+          if (!piResult || !piResult.ok) {
+            const reason = piResult && !piResult.ok ? piResult.reason : `pi 转发器未接受模型 ${body.model}`
+            return reply.status(502).send(error(502, reason))
+          }
+          const raw = (await piResult.response.json()) as {
+            model?: string
+            usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+            choices?: Array<{
+              finish_reason?: string | null
+              message?: {
+                content?: string
+                tool_calls?: Array<{
+                  id?: string
+                  type?: string
+                  function?: { name?: string; arguments?: string }
+                }>
+              }
+            }>
+          }
+          const choice = raw.choices?.[0]
+          const message = choice?.message
+          resp = new Response(
+            JSON.stringify({
+              content: typeof message?.content === 'string' ? message.content : '',
+              model: raw.model ?? body.model,
+              usage: raw.usage,
+              tool_calls: message?.tool_calls,
+              finish_reason: choice?.finish_reason,
+              error: false,
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          )
+        } else {
+          resp = await aiServiceSystemFetch('/api/llm/complete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(modifiedOpenaiBody),
+          })
+        }
 
         if (!resp.ok) {
           if (apiKey) {
@@ -620,6 +808,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
               metadata: {
                 protocol: 'anthropic-messages',
                 latencyTrusted: latency.latencyTrusted,
+                ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               },
               mode,
               providerCode: modelToProviderCode(body.model),
@@ -665,6 +854,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
               metadata: {
                 protocol: 'anthropic-messages',
                 latencyTrusted: latency.latencyTrusted,
+                ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               },
               mode,
               providerCode: modelToProviderCode(body.model),
@@ -675,7 +865,28 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
           return reply.status(502).send(error(502, data.error_message ?? 'AI service error'))
         }
 
+        // 隐私脱敏还原(2026-12-20):占位符还原成原文后再构造对客响应
+        if (privacySession) {
+          if (typeof data.content === 'string') data.content = privacySession.unmaskText(data.content)
+          if (Array.isArray(data.tool_calls)) {
+            for (const tc of data.tool_calls) {
+              if (tc?.function && typeof tc.function.arguments === 'string') {
+                tc.function.arguments = privacySession.unmaskText(tc.function.arguments)
+              }
+            }
+          }
+        }
+
         // 估算 token(与 v1-public 一致:ai-service 偶发脱敏 usage 为 '***')
+        const safeInt = (v: unknown, fallbackChars: number): number => {
+          if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v)
+          if (typeof v === 'string') {
+            const n = Number(v)
+            if (Number.isFinite(n) && n >= 0) return Math.floor(n)
+            return Math.max(1, Math.ceil(fallbackChars / 4))
+          }
+          return Math.max(1, Math.ceil(fallbackChars / 4))
+        }
         const promptTokens = safeInt(data.usage?.prompt_tokens, promptText.length)
         const completionTokens = safeInt(data.usage?.completion_tokens, (data.content ?? '').length)
         const totalTokens = promptTokens + completionTokens
@@ -757,7 +968,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
             totalTokens,
             latencyMs: latency.latencyMs,
             status: 'success',
-            metadata: { protocol: 'anthropic-messages', latencyTrusted: latency.latencyTrusted },
+            metadata: { protocol: 'anthropic-messages', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
             mode,
             providerCode: modelToProviderCode(body.model),
             clientIp: request.ip,
@@ -783,7 +994,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
             latencyMs: latency.latencyMs,
             status: 'error',
             errorMessage: (e as Error).message || 'AI service unavailable',
-            metadata: { protocol: 'anthropic-messages', latencyTrusted: latency.latencyTrusted },
+            metadata: { protocol: 'anthropic-messages', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
             mode,
             providerCode: modelToProviderCode(body.model),
             clientIp: request.ip,

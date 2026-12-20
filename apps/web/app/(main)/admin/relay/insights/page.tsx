@@ -13,7 +13,6 @@
  * 基于库内实测数据自动产出诊断与建议:错误突增/成本异常/容量预警/慢调用/免费敞口。
  * 规则驱动(数字全部来自 SQL 实测聚合),不做 LLM 臆断。
  */
-import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
 import { BrainCircuit, Loader2, RefreshCw } from 'lucide-react'
 
@@ -22,6 +21,12 @@ import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
 import { cn } from '@/lib/utils'
+import { RelayInsightsPanel } from './components/relay-insights-panel'
+import { PrivacyMaskPanel } from './components/privacy-mask-panel'
+import { PluginSearchPanel } from './components/plugin-search-panel'
+import { PluginAuthPanel } from './components/plugin-auth-panel'
+import { PluginMarketPanel } from './components/plugin-market-panel'
+import { PluginPiPanel } from './components/plugin-pi-panel'
 
 type Severity = 'critical' | 'warning' | 'info'
 
@@ -66,7 +71,8 @@ export default function InsightsPage() {
     queryKey: ADMIN_INSIGHTS_QUERY_KEY,
     queryFn: async () => {
       const r = await fetchApi<InsightsResult>('/api/admin/relay/insights')
-      return unwrapApiResult(r)
+      if (!r.success) throw new Error(r.error)
+      return r.data
     },
   })
 
@@ -91,7 +97,7 @@ export default function InsightsPage() {
             )}
           </AdminPageTitle>
           <p className="page-subtitle">
-            基于实测数据自动诊断:错误突增、成本异常、容量预警、慢调用与免费敞口。
+            基于实测数据自动诊断:错误突增、成本异常、容量预警、慢调用与免费敞口;并汇总额度、路由实时预览、号池策略与隐私脱敏状态。
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
@@ -157,6 +163,13 @@ export default function InsightsPage() {
           ))}
         </div>
       )}
+
+      <RelayInsightsPanel />
+      <PrivacyMaskPanel />
+      <PluginSearchPanel />
+      <PluginAuthPanel />
+      <PluginMarketPanel />
+      <PluginPiPanel />
     </AdminPageContainer>
   )
 }

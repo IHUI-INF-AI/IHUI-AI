@@ -39,7 +39,6 @@
  * 22. POST   /v1/images/generations/async  — 异步文生图(任务编排骨架,202 + task id)(images:write)
  * 23. GET    /v1/images/generations/async/:id — 异步图片任务状态轮询(images:read)
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type {
   FastifyInstance,
   FastifyPluginAsync,
@@ -75,8 +74,8 @@ import {
 import { multimodalPriceRequest } from '../services/multimodal-pricing-gate.js'
 import { logger } from '../utils/logger.js'
 import { forwardToChannel, type SelectedChannelKey } from '../services/relay-upstream-forwarder.js'
+import { callerFromHeaders } from '../utils/relay-caller-context.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
-import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
 // 常量
@@ -136,7 +135,7 @@ function requireMultimodalPrice(): preHandlerAsyncHookHandler {
       logger.error('[billing] 多模态定价闸查询异常,拒绝调用', {
         route: routeUrl,
         model: ctx.model,
-        error: errorMessage(err),
+        error: err instanceof Error ? err.message : String(err),
       })
       await reply.status(503).send(error(503, '定价服务暂不可用，请稍后重试'))
       return
@@ -181,7 +180,7 @@ function requireMultimodalPrice(): preHandlerAsyncHookHandler {
         logger.error('[billing] 多模态余额预检异常,拒绝调用', {
           route: routeUrl,
           model: ctx.model,
-          error: errorMessage(err),
+          error: err instanceof Error ? err.message : String(err),
         })
         await reply.status(503).send(error(503, '余额服务暂不可用，请稍后重试'))
         return
@@ -279,7 +278,7 @@ async function refundFailedTask(
     logger.error('[billing] 多模态任务失败退款异常', {
       taskId,
       endpoint,
-      error: errorMessage(err),
+      error: err instanceof Error ? err.message : String(err),
     })
     return
   }
@@ -289,7 +288,7 @@ async function refundFailedTask(
         logger.warn('[billing] 清理退款 DLQ 记录失败(不影响已完成的退款)', {
           taskId,
           endpoint,
-          error: errorMessage(err),
+          error: err instanceof Error ? err.message : String(err),
         })
       })
     }
@@ -311,7 +310,7 @@ async function refundFailedTask(
     // DLQ 不可用也不能影响响应;待补偿事实已写在本行 metadata.refund_state
     logger.error('[billing] 退款 DLQ 写入失败(待补偿标记仍在业务表)', {
       ...detail,
-      error: errorMessage(err),
+      error: err instanceof Error ? err.message : String(err),
     })
   }
 }
@@ -760,7 +759,7 @@ export async function getImageTask(id: string): Promise<ImageTask | null> {
  * @returns 认领令牌(认领成功)或 null(已被他人认领 / 任务已终结)
  */
 export async function claimImageTask(id: string): Promise<string | null> {
-  const token = createClientId()
+  const token = crypto.randomUUID()
   const claimKey = `${IMG_TASK_CLAIM_PREFIX}${id}`
   if (imageTaskRedis) {
     try {
@@ -1631,6 +1630,7 @@ const v1MultimodalRoutes: FastifyPluginAsync = async (server) => {
           bodyOverride: relayBody,
           userId,
           affinityKey: apiKeyOf(request)?.id,
+          ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
         })
         if (fwd && fwd.ok) {
           const upstream = (await fwd.response.json().catch(() => null)) as {
@@ -2689,7 +2689,7 @@ const v1MultimodalRoutes: FastifyPluginAsync = async (server) => {
       // taskId 查计费流水会找不到对应行,贸然接会误退款;缺口如实记录在票面。
       // task 保存后再扣费:saveImageTask 失败则任务未入 Redis/Map,不产生费用。
       const task: ImageTask = {
-        id: createClientId(),
+        id: crypto.randomUUID(),
         status: 'pending',
         model,
         prompt,

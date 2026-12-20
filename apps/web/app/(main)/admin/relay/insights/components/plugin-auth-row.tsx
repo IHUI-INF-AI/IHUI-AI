@@ -1,0 +1,196 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+'use client'
+
+import { Loader2 } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+
+export interface AuthPromptView {
+  key: string
+  message: string
+  type: 'text' | 'password' | 'select'
+  required: boolean
+  placeholder?: string
+  options?: Array<{ label: string; value: string; hint?: string }>
+}
+
+export interface AuthMethodView {
+  index: number
+  type: string
+  label: string
+  placeholder?: string
+  prompts: AuthPromptView[]
+}
+
+export interface AuthProviderView {
+  provider: string
+  plugin: string
+  serves: boolean
+  icon?: string
+  signedIn: boolean
+  credentialType?: string
+  methodIndex?: number
+  methods: AuthMethodView[]
+}
+
+export interface PendingView {
+  url: string
+  instructions?: string
+  requiresCode: boolean
+  plugin: string
+}
+
+interface Props {
+  row: AuthProviderView
+  methodIndex: number
+  methodInputs: Record<string, string>
+  pending?: PendingView
+  code: string
+  busy: boolean
+  starting: boolean
+  onMethodPick: (index: number) => void
+  onInput: (key: string, value: string) => void
+  onUse: () => void
+  onLogout: () => void
+  onStart: () => void
+  onCode: (value: string) => void
+  onComplete: () => void
+}
+
+const FIELD_CLASS =
+  'rounded-md bg-background px-2 py-1 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus'
+
+export function PluginAuthRow({
+  row,
+  methodIndex,
+  methodInputs,
+  pending,
+  code,
+  busy,
+  starting,
+  onMethodPick,
+  onInput,
+  onUse,
+  onLogout,
+  onStart,
+  onCode,
+  onComplete,
+}: Props) {
+  const method = row.methods.find((m) => m.index === methodIndex) ?? row.methods[0]
+  return (
+    <div className="space-y-2 rounded-md bg-muted/40 p-2 text-label">
+      <div className="flex flex-wrap items-center gap-2">
+        {row.icon ? <img src={row.icon} alt="" className="h-4 w-4 rounded-xs object-contain" /> : null}
+        <span className="font-medium">{row.provider}</span>
+        <span className="text-muted-foreground">plugin: {row.plugin}</span>
+        {row.serves ? (
+          <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-label text-sky-700 dark:text-sky-400">
+            当前服务插件
+          </span>
+        ) : (
+          <Button size="sm" variant="outline" onClick={onUse} disabled={busy}>
+            改用此插件
+          </Button>
+        )}
+        <span
+          className={
+            row.signedIn
+              ? 'rounded bg-emerald-500/10 px-1.5 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
+              : 'rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground'
+          }
+        >
+          {row.signedIn ? `已登录${row.credentialType ? `（${row.credentialType}）` : ''}` : '未登录'}
+        </span>
+        {row.signedIn ? (
+          <Button size="sm" variant="outline" onClick={onLogout} disabled={busy}>
+            退出登录
+          </Button>
+        ) : null}
+      </div>
+
+      {row.serves && row.methods.length > 0 ? (
+        <div className="flex flex-wrap items-end gap-2">
+          {row.methods.length > 1 ? (
+            <label className="flex flex-col gap-1">
+              <span className="text-muted-foreground">登录方式</span>
+              <select
+                value={methodIndex}
+                onChange={(e) => onMethodPick(Number(e.target.value))}
+                className={FIELD_CLASS}
+              >
+                {row.methods.map((m) => (
+                  <option key={m.index} value={m.index}>
+                    {m.label}（{m.type}）
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <span className="text-muted-foreground">
+              {method?.label}（{method?.type}）
+            </span>
+          )}
+
+          {method?.prompts.map((prompt) => (
+            <label key={prompt.key} className="flex flex-col gap-1">
+              <span className="text-muted-foreground">{prompt.message}</span>
+              {prompt.type === 'select' && prompt.options ? (
+                <select
+                  value={methodInputs[prompt.key] ?? ''}
+                  onChange={(e) => onInput(prompt.key, e.target.value)}
+                  className={`min-w-[160px] ${FIELD_CLASS}`}
+                >
+                  <option value="">请选择</option>
+                  {prompt.options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type={prompt.type === 'password' ? 'password' : 'text'}
+                  autoComplete="off"
+                  placeholder={prompt.placeholder ?? ''}
+                  value={methodInputs[prompt.key] ?? ''}
+                  onChange={(e) => onInput(prompt.key, e.target.value)}
+                  className={`min-w-[170px] ${FIELD_CLASS}`}
+                />
+              )}
+            </label>
+          ))}
+
+          <Button size="sm" onClick={onStart} disabled={busy || !method}>
+            {starting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+            登录
+          </Button>
+        </div>
+      ) : null}
+
+      {pending ? (
+        <div className="space-y-2 rounded-xs bg-background p-2">
+          <p>
+            待完成登录（{pending.plugin}）：
+            <a href={pending.url} target="_blank" rel="noreferrer" className="break-all underline">
+              打开授权页
+            </a>
+          </p>
+          {pending.instructions ? <p className="text-muted-foreground">{pending.instructions}</p> : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              aria-label="OAuth 回调 code"
+              placeholder={pending.requiresCode ? '粘贴授权 code' : '若需要，粘贴回调参数'}
+              value={code}
+              onChange={(e) => onCode(e.target.value)}
+              className={`min-w-[200px] ${FIELD_CLASS}`}
+            />
+            <Button size="sm" onClick={onComplete} disabled={busy || (pending.requiresCode && !code.trim())}>
+              完成登录
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}

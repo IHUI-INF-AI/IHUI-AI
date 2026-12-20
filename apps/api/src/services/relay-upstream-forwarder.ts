@@ -28,7 +28,6 @@
  * 加上 stats 层每 5 分钟按 provider 量容量归零(ihui_relay_account_pool_zero_capacity
  * + warn),不需要动它一根手指。
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { SelectedChannelKey } from './relay-channel-router.js'
 export type { SelectedChannelKey }
 import { selectChannelCandidates, recordChannelResult } from './relay-channel-router.js'
@@ -57,6 +56,24 @@ import { getRelayPoolLiveSnapshot } from './relay-pool-stats-service.js'
 import { startStopwatch } from '../utils/elapsed-ms.js'
 // 插件系统(2026-09-17,补强 59):upstream_header_inject 解释器接线(带 30s 缓存,失败降级不注入)
 import { getEnabledPlugins, applyUpstreamHeaderPlugins } from './relay-plugins-service.js'
+import {
+  nextRoutingGroupRotateSeed,
+  parseAutoGroupModel,
+  parseRoutingGroupModel,
+  planRoutingGroupForRequest,
+  resolveRoutingGroup,
+} from './relay-routing-group.js'
+// 插件 JS 中间件 onRequest（2026-12-20，对标 Magpie 网关中间件；总开关 RELAY_PLUGIN_MIDDLEWARE，默认关）
+import {
+  isRelayPluginMiddlewareEnabled,
+  runRequestMiddleware,
+  runProviderMiddleware,
+  runAccountMiddleware,
+  getActiveMiddlewarePlugins,
+  MiddlewareRejectError,
+  type RelayMiddlewareCaller,
+} from './relay-plugin-middleware.js'
+import { forwardToPiProvider } from './relay-pi-provider-forward.js'
 
 // =============================================================================
 // 类型
@@ -73,6 +90,8 @@ export interface UpstreamForwardRequest {
   temperature?: number
   maxTokens?: number
   stream: boolean
+  /** 调用方 agent 身份（入口从请求头解析，透传给插件中间件 ctx.caller） */
+  caller?: RelayMiddlewareCaller
   /** response_format 原样透传(上游是否支持由其自身决定) */
   responseFormat?: unknown
   seed?: number
@@ -433,7 +452,95 @@ async function warnRelayFallback(
  * 按渠道路由直连上游 OpenAI 兼容端点,失败自动切换下一候选。
  * 见文件头设计说明。永不抛错(所有异常折叠为 ForwardFailure / null)。
  */
-export async function forwardToChannel(req: UpstreamForwardRequest): Promise<ForwardResult> {
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function stripFalseStreamForProvider(
+  providerCode: string,
+  body: Record<string, unknown>,
+): Record<string, unknown> {
+  if (providerCode !== 'pollinations' || body['stream'] === true) return body
+  const next = { ...body }
+  delete next['stream']
+  return next
+}
+
+/** 构造渠道/账号池共用的出站 OpenAI 请求体（endpoint=images 时只留 images 字段）。 */
+function buildOutboundBody(
+  req: UpstreamForwardRequest,
+  rawModel: string,
+  endpoint: string,
+): Record<string, unknown> {
+  if (endpoint === 'images') {
+    const imagesBody: Record<string, unknown> = { model: rawModel, ...(req.bodyOverride ?? {}) }
+    delete imagesBody.stream
+    delete imagesBody.messages
+    return imagesBody
+  }
+  const chatBody: Record<string, unknown> = {
+    model: rawModel,
+    messages: req.messages ?? [],
+    stream: req.stream,
+  }
+  if (req.temperature !== undefined) chatBody.temperature = req.temperature
+  if (req.maxTokens !== undefined) chatBody.max_tokens = req.maxTokens
+  if (req.responseFormat !== undefined) chatBody.response_format = req.responseFormat
+  if (req.seed !== undefined) chatBody.seed = req.seed
+  if (req.tools !== undefined) chatBody.tools = req.tools
+  if (req.toolChoice !== undefined) chatBody.tool_choice = req.toolChoice
+  if (req.reasoningEffort !== undefined) chatBody.reasoning_effort = req.reasoningEffort
+  if (req.topP !== undefined) chatBody.top_p = req.topP
+  if (req.presencePenalty !== undefined) chatBody.presence_penalty = req.presencePenalty
+  if (req.frequencyPenalty !== undefined) chatBody.frequency_penalty = req.frequencyPenalty
+  if (req.parallelToolCalls !== undefined) chatBody.parallel_tool_calls = req.parallelToolCalls
+  if (req.user !== undefined) chatBody.user = req.user
+  if (req.serviceTier !== undefined) chatBody.service_tier = req.serviceTier
+  if (req.topK !== undefined) chatBody.top_k = req.topK
+  if (req.repetitionPenalty !== undefined) chatBody.repetition_penalty = req.repetitionPenalty
+  if (req.logitBias !== undefined) chatBody.logit_bias = req.logitBias
+  if (req.n !== undefined) chatBody.n = req.n
+  if (req.logprobs !== undefined) chatBody.logprobs = req.logprobs
+  if (req.topLogprobs !== undefined) chatBody.top_logprobs = req.topLogprobs
+  if (req.stop !== undefined) chatBody.stop = req.stop
+  return req.bodyOverride ? { ...req.bodyOverride, model: rawModel, stream: req.stream } : chatBody
+}
+
+export async function forwardToChannel(
+  req: UpstreamForwardRequest,
+  routingGroupDepth = 0,
+): Promise<ForwardResult> {
+  // 路由组 group/<slug>（2026-12-20，对标 Magpie routing group）：解析出成员与策略，
+  // 按 plan 出的顺序逐个走原有转发链路（渠道 key 池 → 账号池 → 回退 ai-service），
+  // 第一个 ok 即返回；全部失败返回最后一个失败结果。流式语义不变：返回的是尚未读的 Response。
+  // 组可嵌套，但限制深度防止自引用死循环（>=4 层按未知模型处理）。
+  const groupSlug = parseRoutingGroupModel(req.model)
+  if (groupSlug && routingGroupDepth < 4) {
+    const group = await resolveRoutingGroup(groupSlug)
+    if (!group || group.members.length === 0) return null
+    const ordered = await planRoutingGroupForRequest(group, {
+      rotateSeed: nextRoutingGroupRotateSeed(groupSlug),
+      messages: req.messages,
+      // 会话粘性（2026-12-20，对标 Magpie prompt cache 保护）：rotate / weight 下同一 API Key（或同一用户）
+      // 30 分钟内优先复用上次选中的成员，避免同会话每轮换模型把上游 prompt cache 打废。
+      stickyKey: req.affinityKey ?? req.userId,
+    })
+    let last: ForwardResult = null
+    for (const member of ordered) {
+      const attempt = await forwardToChannel({ ...req, model: member.model }, routingGroupDepth + 1)
+      if (attempt && attempt.ok) return attempt
+      if (attempt) last = attempt
+    }
+    return last
+  }
+  // auto/<model> 同名自动组（2026-12-20，对标 Magpie auto/<model>）：剥前缀交回原链路，
+  // 裸模型名在账号池侧跨端口选号、渠道侧按模型名合并候选，即同名模型自动池化。
+  const autoModel = parseAutoGroupModel(req.model)
+  if (autoModel) return forwardToChannel({ ...req, model: autoModel }, routingGroupDepth)
+  // pi 插件 Provider（2026-12-20，对标 Magpie 插件 Provider）：`pi/<provider>/<model>` 直转插件包
+  // 注册的 Provider，不查渠道表/账号池；非 pi 模型返回 null，原链路零影响。
+  const piResult = await forwardToPiProvider(req)
+  if (piResult) return piResult
   const rawModel = stripLiteLLMModelPrefix(req.model)
   const endpoint = req.endpoint ?? 'chat'
   let candidates: SelectedChannelKey[]
@@ -451,7 +558,7 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
     await warnRelayFallback(
       'channel_query_error',
       rawModel,
-      `selectChannelCandidates 抛错(${errorMessage(err)})` +
+      `selectChannelCandidates 抛错(${err instanceof Error ? err.message : String(err)})` +
         ` ⇒ key 池与账号池都没被探测,本请求直接回退 ai-service;` +
         `下一步:查 ai_relay_channel_groups / ai_relay_key_pool 是否可读(库侧异常),以及渠道组是否还在`,
       null,
@@ -469,7 +576,43 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
       null,
     )
     let poolThrew: unknown = null
-    const poolResult = await forwardToAccountPool(req, rawModel).catch((err) => {
+    let poolReq = req
+    let poolState: Record<string, unknown> | undefined
+    if (isRelayPluginMiddlewareEnabled()) {
+      let poolBody = buildOutboundBody(req, rawModel, endpoint)
+      poolState = {}
+      try {
+        const mw = await runRequestMiddleware({
+          body: poolBody,
+          model: String(poolBody['model'] ?? rawModel),
+          endpoint,
+          userId: req.userId,
+          stream: req.stream === true,
+          state: poolState,
+          ...(req.caller ? { caller: req.caller } : {}),
+        })
+        poolBody = mw.value.body
+        poolReq = {
+          ...req,
+          bodyOverride: poolBody,
+          messages: Array.isArray(poolBody['messages'])
+            ? (poolBody['messages'] as UpstreamForwardRequest['messages'])
+            : req.messages,
+        }
+      } catch (err) {
+        if (err instanceof MiddlewareRejectError) {
+          return { ok: false, reason: err.message, lastHttpStatus: err.status }
+        }
+        logger.warn('[relay-upstream-forwarder] 账号池 onRequest 中间件异常，已跳过', {
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }
+    const poolResult = await forwardToAccountPool(
+      poolReq,
+      rawModel,
+      poolState ? { middlewareState: poolState, ...(req.caller ? { caller: req.caller } : {}) } : undefined,
+    ).catch((err) => {
       // 承载层内部本就 catch{ return null };能在这一层看到的抛错是"账号池调用本身炸了"
       poolThrew = err
       return null
@@ -479,7 +622,7 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
       await warnRelayFallback(
         'account_pool_threw',
         rawModel,
-        `forwardToAccountPool 抛出 ${errorMessage(poolThrew)}` +
+        `forwardToAccountPool 抛出 ${poolThrew instanceof Error ? poolThrew.message : String(poolThrew)}` +
           ` ⇒ 本请求回退 ai-service;下一步:看 api 日志里同 model 的账号池异常栈`,
         null,
       )
@@ -504,40 +647,30 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
     return null
   }
 
-  let body: Record<string, unknown>
-  if (endpoint === 'images') {
-    // OpenAI images/generations:无 stream/messages;body 由调用方 bodyOverride 提供(prompt/n/size...)
-    body = { model: rawModel, ...(req.bodyOverride ?? {}) }
-    delete body.stream
-    delete body.messages
-  } else {
-    body = {
-      model: rawModel,
-      messages: req.messages ?? [],
-      stream: req.stream,
-    }
-    if (req.temperature !== undefined) body.temperature = req.temperature
-    if (req.maxTokens !== undefined) body.max_tokens = req.maxTokens
-    if (req.responseFormat !== undefined) body.response_format = req.responseFormat
-    if (req.seed !== undefined) body.seed = req.seed
-    if (req.tools !== undefined) body.tools = req.tools
-    if (req.toolChoice !== undefined) body.tool_choice = req.toolChoice
-    if (req.reasoningEffort !== undefined) body.reasoning_effort = req.reasoningEffort
-    if (req.topP !== undefined) body.top_p = req.topP
-    if (req.presencePenalty !== undefined) body.presence_penalty = req.presencePenalty
-    if (req.frequencyPenalty !== undefined) body.frequency_penalty = req.frequencyPenalty
-    if (req.parallelToolCalls !== undefined) body.parallel_tool_calls = req.parallelToolCalls
-    if (req.user !== undefined) body.user = req.user
-    if (req.serviceTier !== undefined) body.service_tier = req.serviceTier
-    if (req.topK !== undefined) body.top_k = req.topK
-    if (req.repetitionPenalty !== undefined) body.repetition_penalty = req.repetitionPenalty
-    if (req.logitBias !== undefined) body.logit_bias = req.logitBias
-    if (req.n !== undefined) body.n = req.n
-    if (req.logprobs !== undefined) body.logprobs = req.logprobs
-    if (req.topLogprobs !== undefined) body.top_logprobs = req.topLogprobs
-    if (req.stop !== undefined) body.stop = req.stop
-    if (req.bodyOverride) {
-      body = { ...req.bodyOverride, model: rawModel, stream: req.stream }
+  let body: Record<string, unknown> = buildOutboundBody(req, rawModel, endpoint)
+
+  // 插件 JS 中间件 onRequest（2026-12-20，对标 Magpie 网关中间件）：总开关打开时把最终出站 body
+  // 交给本地插件链改写（system-prompt / param-override / model-map 之类）。插件全部失败只告警并保留原 body。
+  const middlewareState: Record<string, unknown> = {}
+  if (isRelayPluginMiddlewareEnabled()) {
+    try {
+      const mw = await runRequestMiddleware({
+        body,
+        model: String(body['model'] ?? rawModel),
+        endpoint,
+        userId: req.userId,
+        stream: req.stream === true,
+        state: middlewareState,
+        ...(req.caller ? { caller: req.caller } : {}),
+      })
+      body = mw.value.body
+    } catch (err) {
+      if (err instanceof MiddlewareRejectError) {
+        return { ok: false, reason: err.message, lastHttpStatus: err.status }
+      }
+      logger.warn('[relay-upstream-forwarder] 插件中间件执行异常，已跳过', {
+        error: err instanceof Error ? err.message : String(err),
+      })
     }
   }
 
@@ -549,26 +682,27 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
   // upstream_header_inject 在每个候选的请求头合并;读取失败降级为空集(不阻断转发)。
   const plugins = await getEnabledPlugins().catch(() => [])
 
-  // F-627:请求体按渠道缓存复用,同一候选序列化只做一次。
+  // F-627:请求体在候选循环外序列化一次复用。此前 `JSON.stringify(body)` 位于循环体内,
+  // 首个候选失败即按候选数(最多 3)重复序列化整包,图片/长上下文请求额外 CPU/内存峰值。
+  // body 在循环内不再被改写,可安全复用。
+  const serializedBody = JSON.stringify(body)
   // 2026-12-07:号池里登记的上游名可能与客户端传的不同(glm-5.3 vs GLM-5.3 /
   // ZHIPU/glm-5.3)。selectChannelCandidates 已把该渠道要求的名字放在
   // channel.upstreamModel,这里按需重序列化;同名仍是复用同一份(保持 F-627 的意图)。
-  // 2026-12-20:Pollinations 的 OpenAI 兼容端点收到显式 `stream:false` 会回 400
-  // (实测直接 POST 时不带 stream 字段返回 200),非流式请求对该渠道省略 stream 字段。
   const bodyCache = new Map<string, string>()
   const serializedForChannel = (channel: SelectedChannelKey): string => {
+    const raw = channel.upstreamModel && channel.upstreamModel !== body['model']
+      ? { ...body, model: channel.upstreamModel }
+      : body
     const name = channel.upstreamModel
-    const omitStreamFalse = channel.providerCode === 'pollinations' && body['stream'] === false
-    const cacheKey = `${omitStreamFalse ? 'no-stream' : 'raw'}|${name ?? ''}`
-    const hit = bodyCache.get(cacheKey)
-    if (hit !== undefined) return hit
-    const nextBody: Record<string, unknown> = {
-      ...body,
-      ...(name && name !== body['model'] ? { model: name } : {}),
+    if (channel.providerCode === 'pollinations' && raw['stream'] !== true) {
+      return JSON.stringify(stripFalseStreamForProvider(channel.providerCode, raw))
     }
-    if (omitStreamFalse) delete nextBody['stream']
-    const next = JSON.stringify(nextBody)
-    bodyCache.set(cacheKey, next)
+    if (!name || name === body['model']) return serializedBody
+    const hit = bodyCache.get(name)
+    if (hit !== undefined) return hit
+    const next = JSON.stringify({ ...body, model: name })
+    bodyCache.set(name, next)
     return next
   }
   // 动态成本采集(2026-11-14):OpenRouter 需显式 usage.include=true 才会在响应/末帧
@@ -596,6 +730,13 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
     return openrouterBody
   }
 
+  // 插件中间件 onProvider / onAccount（2026-12-20，对标 Magpie 网关中间件）：
+  // 总开关打开时取一次生效插件列表，候选循环内每个 Provider/账号尝试前分别执行。
+  const middlewareEnabled = isRelayPluginMiddlewareEnabled()
+  const middlewarePlugins = middlewareEnabled
+    ? await getActiveMiddlewarePlugins().catch(() => [])
+    : []
+
   // 连接层重试(见 RELAY_NET_RETRY_BACKOFF_MS 头注):同一候选内的网络抖动重试,
   // 不立刻换号;尝试用尽后才 continue 到下一候选。其它分支一律带标签跳候选。
   candidatesLoop: for (const channel of candidates) {
@@ -616,28 +757,91 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
         // 出网复检(SSRF 硬化):不安全的上游地址直接抛错,由下方 catch 走 failover 试下一候选;
         // 判不出(空串/非法 URL)一律按不安全处理(失效方向多拦一次,绝不静默放行)。
         await assertRelayEgressSafe(targetUrl)
+        let requestBodyText: string | null = null
+        if (middlewarePlugins.length > 0) {
+          try {
+            let origin: string | undefined
+            try {
+              origin = new URL(channel.baseUrl).origin
+            } catch {
+              origin = undefined
+            }
+            const providerResult = await runProviderMiddleware(
+              body,
+              {
+                provider: {
+                  id: channel.providerCode,
+                  name: channel.groupName,
+                  account: { ref: channel.keyPoolId },
+                  model: channel.upstreamModel ?? rawModel,
+                  ...(origin ? { origin } : {}),
+                },
+                model: channel.upstreamModel ?? rawModel,
+                endpoint,
+                userId: req.userId,
+                state: middlewareState,
+                ...(req.caller ? { caller: req.caller } : {}),
+              },
+              middlewarePlugins,
+            )
+            const accountResult = await runAccountMiddleware(
+              { ref: channel.keyPoolId },
+              {
+                model: channel.upstreamModel ?? rawModel,
+                endpoint,
+                userId: req.userId,
+                state: middlewareState,
+                ...(req.caller ? { caller: req.caller } : {}),
+              },
+              middlewarePlugins,
+            )
+            if (accountResult.skip) {
+              lastError = `plugin skipped account (${channel.keyPoolId})`
+              continue candidatesLoop
+            }
+            const candidateBody = providerResult.value
+            const withModel = stripFalseStreamForProvider(
+              channel.providerCode,
+              channel.upstreamModel && channel.upstreamModel !== candidateBody['model']
+                ? { ...candidateBody, model: channel.upstreamModel }
+                : candidateBody,
+            )
+            if (channel.providerCode === 'openrouter') {
+              const baseUsage = isPlainRecord(withModel['usage']) ? withModel['usage'] : {}
+              const baseStreamOptions = isPlainRecord(withModel['stream_options'])
+                ? withModel['stream_options']
+                : {}
+              requestBodyText = JSON.stringify({
+                ...withModel,
+                usage: { ...baseUsage, include: true },
+                ...(withModel['stream'] === true
+                  ? { stream_options: { ...baseStreamOptions, include_usage: true } }
+                  : {}),
+              })
+            } else {
+              requestBodyText = JSON.stringify(withModel)
+            }
+          } catch (err) {
+            if (err instanceof MiddlewareRejectError) {
+              return { ok: false, reason: err.message, lastHttpStatus: err.status }
+            }
+            logger.warn('[relay-upstream-forwarder] onProvider/onAccount 插件异常，已按原 body 继续', {
+              error: err instanceof Error ? err.message : String(err),
+            })
+          }
+        }
         const init = {
           method: 'POST',
-          headers: applyUpstreamHeaderPlugins(plugins, (() => {
-            const h: Record<string, string> = {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${channel.apiKey}`,
-              Accept: req.stream ? 'text/event-stream' : 'application/json',
-            }
-            // 2026-12-20:Pollinations 匿名免费层会拒绝占位密钥(no-key-required)的
-            // Authorization 头并回 400;无真实密钥时省略该头,按匿名额度调用。
-            if (
-              channel.providerCode === 'pollinations' &&
-              (!channel.apiKey || /^no[-_]?key/i.test(channel.apiKey.trim()))
-            ) {
-              delete h['Authorization']
-            }
-            return h
-          })()),
+          headers: applyUpstreamHeaderPlugins(plugins, {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${channel.apiKey}`,
+            Accept: req.stream ? 'text/event-stream' : 'application/json',
+          }),
           body:
-            channel.providerCode === 'openrouter'
+            requestBodyText ??
+            (channel.providerCode === 'openrouter'
               ? openrouterSerialized(channel.upstreamModel)
-              : serializedForChannel(channel),
+              : serializedForChannel(channel)),
           // F-616:头阶段 deadline + 客户端断开;拿到响应头后 clear 只撤定时器,正文不受限
           signal: headersTimeout.signal,
         }
@@ -871,6 +1075,14 @@ export interface PipeStreamOptions {
    * textMode(legacy completions)没有 verbatim 写口,天然不心跳。
    */
   heartbeatMs?: number
+  /**
+   * 逐帧事件变换（2026-12-20，对标 Magpie 网关中间件 onEvent）：verbatim / text 两种模式都会在
+   * 解析出 data JSON 之后、写出与统计之前调用。返回 null 表示丢弃该帧（不写客户端、不计入统计）；
+   * 返回新对象表示用新帧替换；抛错时保留原始帧继续。不传 = 零开销原样透传。
+   */
+  transformEvent?: (
+    event: Record<string, unknown>,
+  ) => Promise<Record<string, unknown> | null> | Record<string, unknown> | null
 }
 
 /** 从 SSE data 行解析 JSON(忽略 [DONE] 与非 data 行)。 */
@@ -983,13 +1195,13 @@ export async function pipeChannelStream(
     heartbeatTimer.unref?.()
   }
 
-  const handleLine = (line: string) => {
+  const handleLine = async (line: string) => {
     // 终止帧不转发（见函数头注释：结束标记只由调用方发一次）
     if (isSseDoneFrame(line)) {
       sawDoneFrame = true
       return
     }
-    const json = parseSseData(line)
+    let json = parseSseData(line)
     const envelope = json ? detectEnvelopeError(json) : null
     if (envelope) {
       stats.envelopeError = envelope
@@ -1000,8 +1212,26 @@ export async function pipeChannelStream(
       // 其余情形保持 F-337 老行为:错误帧原样交给客户端(它会以 data: 行出现),
       // 调用方据 stats.streamError 记失败并在收尾时补一条 error 事件。
     }
+    // 插件 onEvent 逐帧变换(2026-12-20):解析出普通 data 帧后、写出与统计之前过一遍变换；
+    // 插件丢弃(null)则该帧不写客户端也不计统计；抛错保留原始帧继续。
+    let replaced = false
+    if (json && !envelope && opts.transformEvent) {
+      try {
+        const next = await opts.transformEvent(json)
+        if (next === null) return
+        if (next && typeof next === 'object' && !Array.isArray(next)) {
+          json = next
+          replaced = true
+        }
+      } catch (err) {
+        logger.warn('[relay-upstream] transformEvent 失败，已保留原始帧', {
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }
     if (!textMode) {
-      opts.writeLine?.(`${line}\n\n`)
+      const outLine = replaced && json ? `data: ${JSON.stringify(json)}` : line
+      opts.writeLine?.(`${outLine}\n\n`)
       stats.writtenFrames += 1
       lastWriteAt = Date.now()
     }
@@ -1070,14 +1300,14 @@ export async function pipeChannelStream(
       while ((nl = buffer.indexOf('\n')) !== -1) {
         const line = buffer.slice(0, nl).replace(/\r$/, '')
         buffer = buffer.slice(nl + 1)
-        handleLine(line)
+        await handleLine(line)
         opts.onStats?.(stats)
         if (sawDoneFrame) break
       }
       if (sawDoneFrame) break
     }
     if (buffer.trim()) {
-      handleLine(buffer.trim())
+      await handleLine(buffer.trim())
       opts.onStats?.(stats)
     }
   } finally {

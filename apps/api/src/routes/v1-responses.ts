@@ -30,7 +30,6 @@
  * 响应格式:OpenAI Responses API 兼容(不套 { code, message, data } 壳,与 v1-public.ts 一致)。
  * 错误格式:{ code, message } + HTTP 状态码(400/401/402/502)。
  */
-import { toSafeTokenInt as safeInt } from '../utils/safe-count.js'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -44,6 +43,7 @@ import {
 } from '../services/relay-billing-service.js'
 // P0-20b 参数覆盖系统转发层集成(2026-08-01 立):转发前应用 applyParamOps
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
+import { callerFromHeaders } from '../utils/relay-caller-context.js'
 // 2026-12-07(Codex 0.174 接入修复):Codex 只认 wire_api=responses,而此前本路由此路
 // 直连 ai-service —— 号池里的模型在 ai-service 侧全部 422,表现为「Codex 里选中就 502」。
 // 渠道路由与 /v1/chat/completions 同源,拿非流式 JSON 再按 Responses SSE 分帧回放。
@@ -59,6 +59,43 @@ import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 // 格②(2026-09-26):耗时一律走单调钟出口,落库形态经唯一适配器投影
 import { startStopwatch, type ElapsedSample, type Stopwatch } from '../utils/elapsed-ms.js'
 import { persistableLatency } from '../utils/latency-persistence.js'
+// 隐私脱敏占位符(2026-12-20,对标 Magpie privacy mask)
+import {
+  createPrivacyMaskSession,
+  isPrivacyMaskEnabled,
+  privacyMaskSummary,
+  type PrivacyMaskSession,
+} from '../services/relay-privacy-mask.js'
+// 插件 JS 中间件 onResponse(2026-12-20,对标 Magpie 网关中间件)
+import {
+  isRelayPluginMiddlewareEnabled,
+  runResponseMiddleware,
+} from '../services/relay-plugin-middleware.js'
+
+/**
+ * 插件 onResponse:总开关打开时把非流式上游回包 JSON 交给本地插件链改写。
+ * 改写结果不是对象或插件抛错时保留原回包;失败插件只告警,不影响主流程。
+ */
+async function applyResponsePlugins<T>(json: T, model: string, userId?: string): Promise<T> {
+  if (!isRelayPluginMiddlewareEnabled()) return json
+  try {
+    const mw = await runResponseMiddleware({
+      json: json as unknown,
+      model,
+      endpoint: 'responses',
+      userId,
+    })
+    if (mw.errors.length > 0) {
+      console.warn('[v1/responses] 插件 onResponse 部分失败，已跳过失败插件', mw.errors)
+    }
+    if (mw.value.json && typeof mw.value.json === 'object' && !Array.isArray(mw.value.json)) {
+      return mw.value.json as T
+    }
+  } catch (e) {
+    console.warn('[v1/responses] 插件 onResponse 中间件异常，已跳过', (e as Error)?.message ?? e)
+  }
+  return json
+}
 
 /** 鉴权后注入 request 的 API Key 上下文(与 v1-public.ts ApiKeyContext 结构一致) */
 interface ApiKeyContext {
@@ -457,6 +494,8 @@ async function streamResponses(
      * 不能按网关原价×倍率再扣一次。缺省 relay 保持旧行为。
      */
     mode?: 'relay' | 'byok'
+    /** 隐私脱敏会话(2026-12-20):开启时响应占位符在此还原 */
+    privacySession?: PrivacyMaskSession
   },
 ): Promise<void> {
   reply.hijack()
@@ -467,6 +506,10 @@ async function streamResponses(
     Connection: 'keep-alive',
     'X-Accel-Buffering': 'no',
   })
+  const privacyMeta = (): Record<string, unknown> => {
+    const s = privacyMaskSummary(opts.privacySession)
+    return s ? { privacyMasked: s } : {}
+  }
 
   const responseId = `resp-${randomUUID()}`
   /** 累计响应文本用于估算 token(流式无准确 usage) */
@@ -668,11 +711,12 @@ async function streamResponses(
           bodyOverride: { ...relayBody, model: opts.model, stream: false },
           userId: opts.userId,
           affinityKey: opts.apiKeyId,
+          ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
           signal: controller.signal,
         })
         if (fwd && fwd.ok) {
           upstreamHttpStatus = fwd.response.status
-          const j = (await fwd.response.json()) as {
+          const j = await applyResponsePlugins((await fwd.response.json()) as {
             choices?: Array<{
               message?: {
                 content?: string
@@ -682,7 +726,7 @@ async function streamResponses(
               finish_reason?: string
             }>
             usage?: ChatLikePayload['usage']
-          }
+          }, opts.model, opts.userId)
           const msg = j.choices?.[0]?.message
           if (msg) {
             data = {
@@ -740,7 +784,7 @@ async function streamResponses(
       }
       // 2026-12-05(Codex 接入改判):ai-service 的 /api/llm/complete/stream 帧与
       // /api/llm/complete 取全文,再按 Responses SSE 协议分帧回放给客户端。
-      data = (await resp.json()) as ChatLikePayload
+      data = await applyResponsePlugins((await resp.json()) as ChatLikePayload, opts.model, opts.userId)
     }
     if (data.error) {
       streamError = data.error_message || 'upstream error'
@@ -756,6 +800,20 @@ async function streamResponses(
         },
       })
       return
+    }
+    // 隐私脱敏还原(2026-12-20):上游回包里的占位符还原成原文后再分帧给客户端
+    if (opts.privacySession) {
+      if (typeof data.content === 'string') data.content = opts.privacySession.unmaskText(data.content)
+      if (typeof data.reasoning_content === 'string') {
+        data.reasoning_content = opts.privacySession.unmaskText(data.reasoning_content)
+      }
+      if (Array.isArray(data.tool_calls)) {
+        for (const tc of data.tool_calls) {
+          if (tc?.function && typeof tc.function.arguments === 'string') {
+            tc.function.arguments = opts.privacySession.unmaskText(tc.function.arguments)
+          }
+        }
+      }
     }
     if (data.usage && typeof data.usage === 'object') {
       upstreamUsage = { ...upstreamUsage, ...(data.usage as Record<string, unknown>) }
@@ -1071,6 +1129,7 @@ async function streamResponses(
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
+          ...privacyMeta(),
         },
         providerCode: opts.providerCode,
         clientIp: opts.clientIp,
@@ -1191,6 +1250,28 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       // 格②(2026-09-26):原 `const startTime = Date.now()` 是墙钟 epoch,换成单调钟表
       const sw = startStopwatch()
       const messages = responsesInputToMessages(input, instructions)
+      // 隐私脱敏占位符(2026-12-20,对标 Magpie privacy mask):开关打开后出站消息先替占位符,
+      // 响应回来还原;原文仅在本次请求内存。脱敏抛错 fail-closed 返回 503。
+      let privacySession: PrivacyMaskSession | null = null
+      let outboundMessages = messages
+      if (isPrivacyMaskEnabled()) {
+        try {
+          const session = createPrivacyMaskSession()
+          const masked = await session.maskMessagesAsync(messages)
+          if (session.blocked) {
+            return reply
+              .status(503)
+              .send(error(503, `请求包含禁止外发的敏感信息（${session.blockedLabels().join('、')}），已按隐私脱敏策略拦截`))
+          }
+          if (session.active) {
+            privacySession = session
+            outboundMessages = masked
+          }
+        } catch {
+          return reply.status(503).send(error(503, '隐私脱敏处理失败，请稍后重试'))
+        }
+      }
+      const privacyAudit = privacyMaskSummary(privacySession)
       if (process.env.CODEX_TRACE_BODY === '1') {
         request.log.info(
           {
@@ -1232,7 +1313,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       }
 
       // 构造 ai-service OpenAI 格式请求体(max_output_tokens → max_tokens)
-      const openaiBody: Record<string, unknown> = { messages, model }
+      const openaiBody: Record<string, unknown> = { messages: outboundMessages, model }
       if (max_output_tokens !== undefined) openaiBody.max_tokens = max_output_tokens
       if (temperature !== undefined) openaiBody.temperature = temperature
       // 内置工具透传(ai-service 上游自行决定是否处理 web_search/file_search/code_interpreter)
@@ -1281,6 +1362,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           providerCode: modelToProviderCode(model),
           clientIp: request.ip,
           mode: billingMode,
+          privacySession: privacySession ?? undefined,
         })
       }
 
@@ -1319,6 +1401,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
               bodyOverride: { ...relayBody, model, stream: false },
               userId: apiKey?.userId,
               affinityKey: apiKey?.id,
+              ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
             })
             if (fwd && fwd.ok) {
               finalUpstreamStatus = fwd.response.status
@@ -1336,7 +1419,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                   }
                 }
               } else {
-                const j = (await fwd.response.json()) as {
+                const j = await applyResponsePlugins((await fwd.response.json()) as {
                   model?: string
                   choices?: Array<{
                     message?: {
@@ -1345,7 +1428,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                     }
                   }>
                   usage?: ChatLikePayload['usage']
-                }
+                }, model, apiKey?.userId)
                 const msg = j.choices?.[0]?.message
                 if (msg) {
                   data = {
@@ -1371,6 +1454,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                   bodyOverride: { ...relayBody, model, stream: true },
                   userId: apiKey?.userId,
                   affinityKey: apiKey?.id,
+                  ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
                 })
                 if (fwdStream && fwdStream.ok) {
                   finalUpstreamStatus = fwdStream.response.status
@@ -1414,7 +1498,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                 latencyMs: latency.latencyMs,
                 status: 'error',
                 errorMessage: `AI service unavailable (${resp.status})`,
-                metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted },
+                metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
                 providerCode: modelToProviderCode(model),
                 clientIp: request.ip,
                 httpStatus: resp.status,
@@ -1423,7 +1507,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             // 任务约束 8:上游错误返回 502
             return reply.status(502).send(error(502, `AI service unavailable (${resp.status})`))
           }
-          data = (await resp.json()) as ChatLikePayload
+          data = await applyResponsePlugins((await resp.json()) as ChatLikePayload, model, apiKey?.userId)
           finalUpstreamStatus = resp.status
         }
 
@@ -1442,7 +1526,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
               latencyMs: latency.latencyMs,
               status: 'error',
               errorMessage: data.error_message ?? 'AI service error',
-              metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted },
+              metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
               providerCode: modelToProviderCode(model),
               clientIp: request.ip,
               httpStatus: finalUpstreamStatus || 502,
@@ -1451,7 +1535,28 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           return reply.status(502).send(error(502, data.error_message ?? 'AI service error'))
         }
 
+        // 隐私脱敏还原(2026-12-20):占位符还原成原文后再构造对客响应
+        if (privacySession) {
+          if (typeof data.content === 'string') data.content = privacySession.unmaskText(data.content)
+          if (Array.isArray(data.tool_calls)) {
+            for (const tc of data.tool_calls) {
+              if (tc?.function && typeof tc.function.arguments === 'string') {
+                tc.function.arguments = privacySession.unmaskText(tc.function.arguments)
+              }
+            }
+          }
+        }
+
         // 估算 token(与 v1-public 一致:ai-service 偶发脱敏 usage 为 '***')
+        const safeInt = (v: unknown, fallbackChars: number): number => {
+          if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v)
+          if (typeof v === 'string') {
+            const n = Number(v)
+            if (Number.isFinite(n) && n >= 0) return Math.floor(n)
+            return Math.max(1, Math.ceil(fallbackChars / 4))
+          }
+          return Math.max(1, Math.ceil(fallbackChars / 4))
+        }
         const promptTokens = safeInt(data.usage?.prompt_tokens, promptText.length)
         const completionTokens = safeInt(data.usage?.completion_tokens, (data.content ?? '').length)
         const totalTokens = promptTokens + completionTokens
@@ -1534,7 +1639,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             totalTokens,
             latencyMs: latency.latencyMs,
             status: 'success',
-            metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted },
+            metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
             providerCode: modelToProviderCode(model),
             clientIp: request.ip,
             // F-292:BYOK 只收平台费
@@ -1561,7 +1666,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             latencyMs: latency.latencyMs,
             status: 'error',
             errorMessage: (e as Error).message || 'AI service unavailable',
-            metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted },
+            metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
             providerCode: modelToProviderCode(model),
             clientIp: request.ip,
           }).catch(() => {})

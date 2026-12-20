@@ -18,7 +18,6 @@
  * 6. GET    /v1/files            — 文件列表(权限: files:read)
  * 7. POST   /v1/files            — 上传文件(权限: files:write)
  */
-import { toSafeTokenInt as safeInt } from '../utils/safe-count.js'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
@@ -64,6 +63,7 @@ import {
   parseModelSpecEnv,
 } from '../services/relay-model-spec.js'
 import { listPublicPeakWindows, resolvePeakMultiplier } from '../services/peak-pricing-service.js'
+import { lookupModelsDevMetaWithin } from '../services/models-dev-metadata.js'
 import {
   pickPeakWindowsForModel,
   resolveNextPeakSwitch,
@@ -96,6 +96,8 @@ import {
 // 但 recordUsage 此前在转发层零调用,聚合恒 0 ⇒ 日/月配额永不生效。
 import { recordUsage } from '../services/channel-quota-service.js'
 import { recordChannelResult, type SelectedChannelKey } from '../services/relay-channel-router.js'
+// pi 插件 Provider 目录（2026-12-20，对标 Magpie 插件 Provider）：/v1/models 附带 pi/<provider>/<model>
+import { listPiGatewayModels } from '../services/relay-pi-plugin-service.js'
 // /v1 网关专用:ai-service 调用注入系统 access token(2026-09-13 修 jwt_auth 401)
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import {
@@ -120,6 +122,22 @@ import { resolveErrorPassthrough } from '../services/relay-error-rules-service.j
 import { evaluateRequestBlockPlugins } from '../services/relay-plugins-service.js'
 // 提示词审计(2026-09-17 立,补强 54)
 import { auditPrompt } from '../services/relay-prompt-audit-service.js'
+// 隐私脱敏占位符(2026-12-20 立,对标 Magpie privacy mask)
+import {
+  createPrivacyMaskSession,
+  createPrivacyStreamUnmasker,
+  isPrivacyMaskEnabled,
+  privacyMaskSummary,
+  type PrivacyMaskSession,
+} from '../services/relay-privacy-mask.js'
+// fast mode 选择侧(2026-12-20,对标 Magpie fast mode)
+import { resolveEffectiveServiceTier } from '../services/relay-fast-mode.js'
+// 插件 JS 中间件 onResponse(2026-12-20 立,对标 Magpie 网关中间件)
+import {
+  isRelayPluginMiddlewareEnabled,
+  runEventMiddleware,
+  runResponseMiddleware,
+} from '../services/relay-plugin-middleware.js'
 // OpenAI 协议扩展(stream_options.include_usage + response_format json_schema + seed)
 import {
   applyProtocolExtensions,
@@ -128,6 +146,7 @@ import {
 } from './v1-protocol-extensions.js'
 // P0-20b 参数覆盖系统转发层集成(2026-08-01 立):转发前应用 applyParamOps
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
+import { callerFromHeaders } from '../utils/relay-caller-context.js'
 import { explainModelAvailability } from '../services/model-availability-explain.js'
 // 文件上传安全校验(CWE-434 防护:magic number + 扩展名白名单 + 大小限制)
 import {
@@ -439,11 +458,7 @@ function toLiteLLMModelId(modelId: string, providerCode: string, baseUrl: string
   // ai-service _resolve_provider 识别 openrouter/ 前缀后走 LiteLLM 原生 OpenRouter 路由。
   // OpenRouter 上游模型 ID 已含厂商前缀(如 deepseek/deepseek-v4-pro),
   // 加 openrouter/ 后变成 openrouter/deepseek/deepseek-v4-pro(LiteLLM 原生格式)。
-  // 2026-12-20:OpenRouter 路由入口模型 `openrouter/free` 已自带前缀,
-  // 不再叠成 `openrouter/openrouter/free`;其余 OpenRouter 模型仍补 `openrouter/`。
-  if (providerCode === 'openrouter') {
-    return modelId.startsWith('openrouter/') ? modelId : `openrouter/${modelId}`
-  }
+  if (providerCode === 'openrouter') return `openrouter/${modelId}`
   // 其他 provider(openai/groq/gemini 等)若已带前缀则原样返回,否则不加前缀
   return modelId
 }
@@ -561,6 +576,7 @@ async function fetchModels(
             const peak = pickPeakWindowsForModel(peakWindows, m.id)
             // 此刻生效倍率只在有可宣告窗口时才算:无规则模型不查规则表(不增开销)。
             const peakNow = peak ? await resolvePeakMultiplier(m.id, new Date(now)) : null
+            const modelsDev = await lookupModelsDevMetaWithin(m.id)
             return {
               // P0-5 修复(2026-07-30):返回带 LiteLLM 前缀的 model id,
               // 客户端可直接传给 /v1/chat/completions,api 转发给 ai-service 无需二次映射。
@@ -591,6 +607,7 @@ async function fetchModels(
                     resolveNextPeakSwitch(peakWindows, m.id, new Date(now)),
                   )
                 : {}),
+              ...(modelsDev ? { models_dev: modelsDev } : {}),
             }
           }),
       )
@@ -956,6 +973,8 @@ async function streamChatCompletion(
     affinityKey?: string
     /** Key 级出口绑定(2026-11-17):null = 跟随全局 */
     egressRegion?: 'cn' | 'global' | null
+    /** 隐私脱敏会话(2026-12-20):非空时把上游响应里的占位符还原回原文 */
+    privacySession?: PrivacyMaskSession
   },
 ): Promise<void> {
   reply.hijack()
@@ -1030,6 +1049,22 @@ async function streamChatCompletion(
     )
   }
 
+  // 隐私脱敏响应侧还原(2026-12-20,对标 Magpie privacy mask):流式按字段缓冲跨帧占位符,
+  // 收尾 flush 把被扣留的残余尾巴补发;没有命中时 privacyStream === null 零开销。
+  const privacyStream = opts.privacySession
+    ? createPrivacyStreamUnmasker(opts.privacySession)
+    : null
+  const privacyMeta = (): Record<string, unknown> => {
+    const s = privacyMaskSummary(opts.privacySession)
+    return s ? { privacyMasked: s } : {}
+  }
+  const pushPrivacyText = (text: string): string =>
+    privacyStream ? privacyStream.content.push(text) : text
+  const flushPrivacyStream = (): void => {
+    if (!privacyStream) return
+    for (const delta of privacyStream.flush()) writeChunk(delta, null)
+  }
+
   const controller = new AbortController()
   const onClose = () => controller.abort()
   request.raw.on('close', onClose)
@@ -1092,6 +1127,7 @@ async function streamChatCompletion(
         ...(params.clientDisconnected ? { clientDisconnected: true } : {}),
         ...(params.channel ? { channel: params.channel.groupName } : {}),
         ...(opts.modelMappingMeta ?? {}),
+        ...privacyMeta(),
         latencyTrusted: latency.latencyTrusted,
       },
       mode: opts.mode ?? 'relay',
@@ -1177,6 +1213,7 @@ async function streamChatCompletion(
         egressRegion: opts.egressRegion ?? null,
         bodyOverride: channelParamOps.body,
         signal: controller.signal,
+        ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
         // F-337:流是否正常结束只有读完流才知道 ⇒ 建连阶段不记成功
         deferStreamSuccess: true,
       }
@@ -1198,16 +1235,30 @@ async function streamChatCompletion(
             ? {
                 emitText: (text: string) => {
                   channelWroteToClient = true
-                  writeChunk({ content: text }, null)
+                  writeChunk({ content: pushPrivacyText(text) }, null)
                 },
               }
             : {
                 writeLine: (line: string) => {
                   channelWroteToClient = true
-                  raw.write(line)
+                  raw.write(privacyStream ? privacyStream.unmaskLine(line) : line)
                 },
               }),
           signal: controller.signal,
+          // 插件 JS 中间件 onEvent(2026-12-20,对标 Magpie 网关中间件):总开关打开时每帧 SSE JSON
+          // 过一遍插件链,返回 null 丢弃该帧、返回新对象替换;插件失败 runEventMiddleware 内部保留原事件。
+          ...(isRelayPluginMiddlewareEnabled()
+            ? {
+                transformEvent: async (evt: Record<string, unknown>) => {
+                  const mw = await runEventMiddleware(evt, {
+                    model,
+                    endpoint: 'chat',
+                    ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
+                  })
+                  return mw.event
+                },
+              }
+            : {}),
           onStats: (s) => {
             partialStats = s
           },
@@ -1269,6 +1320,8 @@ async function streamChatCompletion(
             ),
           )
         }
+        // 隐私脱敏收尾(2026-12-20):被扣留的占位符尾巴在结束帧之前补发
+        flushPrivacyStream()
         // F-337:错误帧必须让客户端看见(error 事件),不得静默补 finish 当成功收尾。
         // 流已开始 ⇒ 架构上不能再换候选;这里如实发 OpenAI 协议内的 error 帧后终止。
         if (stats.streamError) {
@@ -1324,6 +1377,7 @@ async function streamChatCompletion(
               channel: fwd.channel.groupName,
               ...(hasPartialOutput ? { partialBilling: true } : {}),
               ...(opts.modelMappingMeta ?? {}),
+              ...privacyMeta(),
               latencyTrusted: latency.latencyTrusted,
             },
             mode: opts.mode ?? 'relay',
@@ -1509,7 +1563,7 @@ async function streamChatCompletion(
           // 格②(2026-09-26):改为在首 token 处 stop 一次,与总耗时各自独立成样本
           if (ttftSample === null) ttftSample = opts.sw.stop()
           responseText += text
-          writeChunk({ content: text }, null)
+          writeChunk({ content: pushPrivacyText(text) }, null)
         }
         // P0-5b prompt cache:从 SSE usage chunk 解析 cache 字段(末尾 chunk 通常含 usage)
         const usageObj = extractStreamUsage(line)
@@ -1532,7 +1586,7 @@ async function streamChatCompletion(
       const text = extractStreamText(buffer)
       if (text) {
         responseText += text
-        writeChunk({ content: text }, null)
+        writeChunk({ content: pushPrivacyText(text) }, null)
       }
       const usageObj = extractStreamUsage(buffer)
       if (usageObj) {
@@ -1550,6 +1604,8 @@ async function streamChatCompletion(
       }
     }
 
+    // 隐私脱敏收尾(2026-12-20):被扣留的占位符尾巴在结束帧之前补发
+    flushPrivacyStream()
     // 结束 chunk(OpenAI 协议扩展:stream_options.include_usage=true 时,末尾追加 usage chunk)
     if (opts.streamUsageEnabled && (streamPromptTokens > 0 || streamCompletionTokens > 0)) {
       raw.write(buildStreamUsageChunk(id, model, streamPromptTokens, streamCompletionTokens))
@@ -1609,6 +1665,7 @@ async function streamChatCompletion(
         metadata: {
           stream: true,
           ...(opts.modelMappingMeta ?? {}),
+          ...privacyMeta(),
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
@@ -2152,6 +2209,12 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     } = body
     // 三个输出预算字段等价:显式 maxTokens > 标准 max_tokens > OpenAI 新名 max_completion_tokens
     const maxTokens = maxTokensCamel ?? max_tokens ?? max_completion_tokens
+    // fast mode(2026-12-20 立,对标 Magpie fast mode):选择侧判定抽到 relay-fast-mode.ts(可单测)
+    const effectiveServiceTier = resolveEffectiveServiceTier({
+      requested: service_tier,
+      headerValue: request.headers['x-ihui-fast-mode'],
+      envValue: process.env['RELAY_FAST_MODE'],
+    })
 
     // OpenAI 协议扩展:json_schema 注入 system 提示 + seed 透传 + stream_usage 检测
     // - json_schema:工具函数在 system message 末尾追加 schema 提示,提升非原生模型命中率
@@ -2173,6 +2236,30 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     const upstreamMessages = (protocolResult.openaiBody.messages ?? messages) as typeof messages
     const upstreamResponseFormat = protocolResult.openaiBody.response_format
     const upstreamSeed = protocolResult.openaiBody.seed as number | undefined
+
+    // 隐私脱敏占位符(2026-12-20,对标 Magpie privacy mask):开关打开后把出站 prompt 里的
+    // 敏感信息替换成 {{KIND_n}} 占位符,响应回来再还原;原文只存在本次请求内存,不落库。
+    // fail-closed:脱敏本身抛错直接 503 拒绝,绝不把未脱敏原文发给上游。
+    let privacySession: PrivacyMaskSession | null = null
+    let outboundMessages = upstreamMessages
+    if (isPrivacyMaskEnabled()) {
+      try {
+        const session = createPrivacyMaskSession()
+        const masked = await session.maskMessagesAsync(upstreamMessages)
+        if (session.blocked) {
+          return reply
+            .status(503)
+            .send(error(503, `请求包含禁止外发的敏感信息（${session.blockedLabels().join('、')}），已按隐私脱敏策略拦截`))
+        }
+        if (session.active) {
+          privacySession = session
+          outboundMessages = masked
+        }
+      } catch {
+        return reply.status(503).send(error(503, '隐私脱敏处理失败，请稍后重试'))
+      }
+    }
+    const privacyAudit = privacyMaskSummary(privacySession)
 
     // P0-5 网关计费:调用前检查 API Key 余额
     const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
@@ -2279,7 +2366,9 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     // 原因:通道路由 selectChannelCandidates 按 model_id 精确 eq 查号池,
     // 大小写不符会查空 → 落到默认 provider → 上游 422(实测 minimax-m3 → openai 422)。
     // 保守实现:仅命中官方名映射表才改写,未知模型原样透传(不改变既有上游契约)。
-    resolvedModel = toOfficialModelName(resolvedModel)
+    // pi 插件模型（pi/<provider>/<model>）原样保留：内段模型 ID 是插件 Provider 的自有命名，
+    // 不能被官方名表改写（如 gpt-4o 官方大小写会与插件声明的 model id 对不上）。
+    if (!resolvedModel.startsWith('pi/')) resolvedModel = toOfficialModelName(resolvedModel)
 
     // F-194(2026-11-13):计费口径单一来源 —— 以实际调用上游的模型为准。
     // 预扣/结算/流水/响应缓存键全部用 billingModel;原始 model 只留作响应回显与审计 metadata。
@@ -2348,8 +2437,8 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     if (stream) {
       return streamChatCompletion(request, reply, {
         model: billingModel,
-        // json_schema 启用时 upstreamMessages 已注入 system 提示
-        messages: upstreamMessages,
+        // json_schema 启用时 outboundMessages 已注入 system 提示，并已按需脱敏
+        messages: outboundMessages,
         temperature,
         maxTokens,
         apiKeyId: apiKey?.id,
@@ -2360,6 +2449,8 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         modelMappingMeta,
         providerCode: modelToProviderCode(billingModel),
         clientIp: request.ip,
+        // 隐私脱敏会话(2026-12-20):响应侧把占位符还原回原文
+        privacySession: privacySession ?? undefined,
         // OpenAI 协议扩展透传
         streamUsageEnabled,
         responseFormat: upstreamResponseFormat,
@@ -2375,7 +2466,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         frequencyPenalty: frequency_penalty,
         parallelToolCalls: parallel_tool_calls,
         user,
-        serviceTier: service_tier,
+        serviceTier: effectiveServiceTier,
         n,
         logprobs,
         topLogprobs: top_logprobs,
@@ -2409,7 +2500,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           // 互撞、seed 失效,缓存统计也随之失真。
           cacheKey = computeCacheKey({
             model: billingModel,
-            messages: upstreamMessages as CacheableMessage[],
+            messages: outboundMessages as CacheableMessage[],
             temperature,
             max_tokens: maxTokens,
             top_p,
@@ -2472,7 +2563,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       if (mode === 'relay') {
         try {
           const baseBody: Record<string, unknown> = {
-            messages: upstreamMessages,
+            messages: outboundMessages,
             model: billingModel,
           }
           if (temperature !== undefined) baseBody.temperature = temperature
@@ -2491,7 +2582,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           if (frequency_penalty !== undefined) baseBody.frequency_penalty = frequency_penalty
           if (parallel_tool_calls !== undefined) baseBody.parallel_tool_calls = parallel_tool_calls
           if (user !== undefined) baseBody.user = user
-          if (service_tier !== undefined) baseBody.service_tier = service_tier
+          if (effectiveServiceTier !== undefined) baseBody.service_tier = effectiveServiceTier
           if (n !== undefined) baseBody.n = n
           if (logprobs !== undefined) baseBody.logprobs = logprobs
           if (top_logprobs !== undefined) baseBody.top_logprobs = top_logprobs
@@ -2502,7 +2593,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           const paramOpsResult = await applyParamOpsToBody(baseBody, { model: billingModel })
           const fwd = await forwardToChannel({
             model: billingModel,
-            messages: upstreamMessages,
+            messages: outboundMessages,
             temperature,
             maxTokens,
             stream: false,
@@ -2517,7 +2608,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             frequencyPenalty: frequency_penalty,
             parallelToolCalls: parallel_tool_calls,
             user,
-            serviceTier: service_tier,
+            serviceTier: effectiveServiceTier,
             n,
             logprobs,
             topLogprobs: top_logprobs,
@@ -2525,6 +2616,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             repetitionPenalty: repetition_penalty,
             logitBias: logit_bias,
             userId: apiKey?.userId,
+            ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
             affinityKey: apiKey?.id,
             egressRegion: apiKey?.egressRegion ?? null,
             bodyOverride: paramOpsResult.body,
@@ -2575,7 +2667,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       }
 
       if (!resp) {
-        const body: Record<string, unknown> = { messages, model: billingModel }
+        const body: Record<string, unknown> = { messages: outboundMessages, model: billingModel }
         // 2026-12-05(对外中继):客户经网关接走的请求一律裸调用 ——
         // 让 ai-service 跳过产品级注入(工作区记忆/知识卡片/记忆子图/交付物规则),
         // 否则平台内部提示与系统账号历史记忆会拼进客户请求,表现为答非所问。
@@ -2590,7 +2682,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         if (frequency_penalty !== undefined) body.frequency_penalty = frequency_penalty
         if (parallel_tool_calls !== undefined) body.parallel_tool_calls = parallel_tool_calls
         if (user !== undefined) body.user = user
-        if (service_tier !== undefined) body.service_tier = service_tier
+        if (effectiveServiceTier !== undefined) body.service_tier = effectiveServiceTier
         if (n !== undefined) body.n = n
         if (logprobs !== undefined) body.logprobs = logprobs
         if (top_logprobs !== undefined) body.top_logprobs = top_logprobs
@@ -2641,7 +2733,11 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             userId: apiKey.userId,
             model: billingModel,
             prompt: promptText,
-            metadata: { ...(modelMappingMeta ?? {}), latencyTrusted: latency.latencyTrusted },
+            metadata: {
+            ...(modelMappingMeta ?? {}),
+            ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+            latencyTrusted: latency.latencyTrusted,
+          },
             response: null,
             promptTokens: 0,
             completionTokens: 0,
@@ -2667,7 +2763,27 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         const hv = resp.headers.get(h)
         if (hv) reply.header(h, hv)
       }
-      const rawJson = (await resp.json()) as Record<string, unknown>
+      let rawJson = (await resp.json()) as Record<string, unknown>
+      // 插件 JS 中间件 onResponse(2026-12-20,对标 Magpie 网关中间件):总开关打开时把非流式回包 JSON
+      // 交给本地插件链改写;插件失败只告警并保留原回包,不影响计费与返回结构。
+      if (isRelayPluginMiddlewareEnabled()) {
+        try {
+          const mw = await runResponseMiddleware({
+            json: rawJson,
+            model: billingModel,
+            endpoint: 'chat',
+            userId: apiKey?.userId,
+          })
+          if (mw.errors.length > 0) {
+            console.warn('[v1/chat] 插件 onResponse 部分失败，已跳过失败插件', mw.errors)
+          }
+          if (mw.value.json && typeof mw.value.json === 'object' && !Array.isArray(mw.value.json)) {
+            rawJson = mw.value.json as Record<string, unknown>
+          }
+        } catch (e) {
+          console.warn('[v1/chat] 插件 onResponse 中间件异常，已跳过', (e as Error)?.message ?? e)
+        }
+      }
       // 归一化:ai-service 简化格式 {content, usage} 与渠道直连的 OpenAI 原生格式二选一
       let data: {
         content?: string
@@ -2737,7 +2853,11 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             userId: apiKey.userId,
             model: billingModel,
             prompt: promptText,
-            metadata: { ...(modelMappingMeta ?? {}), latencyTrusted: latency.latencyTrusted },
+            metadata: {
+            ...(modelMappingMeta ?? {}),
+            ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+            latencyTrusted: latency.latencyTrusted,
+          },
             response: null,
             promptTokens: 0,
             completionTokens: 0,
@@ -2762,6 +2882,15 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       const cacheTokens = parseCacheTokens(data.usage)
       // P0-5 防御:ai-service 偶发把 usage 序列化为 '***' 字符串(LLMMetrics 中间件脱敏),
       // 此时按字符数估算(1 token ≈ 4 字符,中英文混合),避免 recordCall 写库失败。
+      const safeInt = (v: unknown, fallbackChars: number): number => {
+        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v)
+        if (typeof v === 'string') {
+          const n = Number(v)
+          if (Number.isFinite(n) && n >= 0) return Math.floor(n)
+          return Math.max(1, Math.ceil(fallbackChars / 4))
+        }
+        return Math.max(1, Math.ceil(fallbackChars / 4))
+      }
       const safePrompt = safeInt(promptTokens, promptText.length)
       const safeCompletion = safeInt(completionTokens, (data.content ?? '').length)
       const safeTotal = safeInt(totalTokens, promptText.length + (data.content ?? '').length)
@@ -2843,6 +2972,15 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           : {}),
       }
 
+      // 隐私脱敏还原(2026-12-20):把响应正文 / reasoning / tool_calls 参数里的占位符还原回原文
+      const firstChoice = result.choices[0]
+      if (privacySession && firstChoice) {
+        firstChoice.message = privacySession.unmaskValue(
+          firstChoice.message,
+        ) as V1ChatCompletionResponse['choices'][number]['message']
+        if (typeof data.content === 'string') data.content = privacySession.unmaskText(data.content)
+      }
+
       // P0-5 网关计费:调用成功,记录流水 + 扣减余额(两段式:结算预扣差额)
       if (apiKey) {
         const latency = persistableLatency(sw.stop())
@@ -2861,7 +2999,11 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           status: 'success',
           // F-443:与流式(:metadata 带 modelMappingMeta)和缓存命中同源 —— 非流式成功流水
           // 同样落映射元信息,否则同一请求在 stream/缓存/非流式三处无法按模型对账。
-          metadata: { ...(modelMappingMeta ?? {}), latencyTrusted: latency.latencyTrusted },
+          metadata: {
+            ...(modelMappingMeta ?? {}),
+            ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+            latencyTrusted: latency.latencyTrusted,
+          },
           mode,
           providerCode: usedChannel?.providerCode ?? modelToProviderCode(billingModel),
           configId: usedChannel?.configId,
@@ -2971,7 +3113,23 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
                     available: { type: 'boolean' },
                     x_disabled_category: { type: 'string' },
                     x_disabled_reason: { type: 'string' },
+                    // 2026-12-20:能力/规格/价档/models.dev 元数据都是可选扩展字段,
+                    // 放行附加键,避免序列化白名单把已声明的扩展字段剥掉。
+                    models_dev: {
+                      type: 'object',
+                      properties: {
+                        name: { type: 'string' },
+                        description: { type: 'string' },
+                        reasoning: { type: 'boolean' },
+                        tool_call: { type: 'boolean' },
+                        context_limit: { type: 'number' },
+                        output_limit: { type: 'number' },
+                        cost_input: { type: 'number' },
+                        cost_output: { type: 'number' },
+                      },
+                    },
                   },
+                  additionalProperties: true,
                 },
               },
             },
@@ -2991,7 +3149,11 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       const includeUnavailable = raw === '1' || raw === 'true'
       const { body, source } = await fetchModels(apiKey?.userId, includeUnavailable)
       reply.header('X-Model-Source', source)
-      return reply.send(body)
+      const piModels = await listPiGatewayModels()
+      if (piModels.length === 0) return reply.send(body)
+      const existingIds = new Set((body.data ?? []).map((item) => item.id))
+      const appended = piModels.filter((item) => typeof item.id === 'string' && !existingIds.has(item.id))
+      return reply.send({ ...body, data: [...(body.data ?? []), ...appended] })
     },
   )
 

@@ -593,6 +593,26 @@ import { consoleModulesRoutes as adminConsoleModulesRoutes } from './admin/conso
 import adminRelayErrorRulesRoutes from './admin/relay-error-rules.js'
 // 提示词审计(2026-09-17,补强 54)
 import adminRelayPromptAuditRoutes from './admin/relay-prompt-audit.js'
+// 路由组管理(2026-12-20,对标 Magpie routing group)
+import adminRelayRoutingGroupsRoutes from './admin/relay-routing-groups.js'
+// 配额总览(2026-12-20,对标 Magpie quota)
+import adminRelayQuotaRoutes from './admin/relay-quota.js'
+// Insights › Masking 状态与 Try it(2026-12-20)
+import adminRelayPrivacyRoutes from './admin/relay-privacy.js'
+// 插件搜索 API 管理(2026-12-20)
+import adminRelayPluginSearchRoutes from './admin/relay-plugin-search.js'
+// 插件登录态管理(2026-12-20,对标 Magpie plugin login)
+import adminRelayPluginAuthRoutes from './admin/relay-plugin-auth.js'
+// 插件市场发现(2026-12-20,对标 Magpie Discover)
+import adminRelayPluginMarketRoutes from './admin/relay-plugin-market.js'
+// 插件安装管理(2026-12-20,对标 Magpie 插件市场)
+import adminRelayPluginInstallRoutes from './admin/relay-plugin-install.js'
+// pi 包 registerProvider 运行时(2026-12-20,对标 Magpie pi package 插件)
+import adminRelayPiProvidersRoutes from './admin/relay-pi-providers.js'
+// models.dev 模型元数据(2026-12-20)
+import adminRelayModelsDevRoutes from './admin/relay-modelsdev.js'
+// Agent 网关接入管理(2026-12-20,对标 Magpie Web 管理页)
+import adminRelayAgentConfigRoutes from './admin/relay-agent-config.js'
 // 用户自定义属性(2026-09-17,补强 55)
 import adminRelayUserAttributesRoutes from './admin/relay-user-attributes.js'
 // 运营洞察(2026-09-17,补强 62,差异化)
@@ -628,6 +648,8 @@ import v1MessagesRoutes from './v1-messages.js'
 import v1RerankModerationsRoutes from './v1-rerank-moderations.js'
 import { v1RealtimeRoutes } from './v1-realtime.js'
 import v1McpGatewayRoutes from './v1-mcp-gateway.js'
+// Magpie 对齐的网关工具 MCP（/mcp/magpie/search 与 /mcp/magpie/image，2026-12-20）
+import magpieToolsMcpRoutes from './magpie-tools-mcp.js'
 import v1MidjourneyRoutes from './v1-midjourney.js'
 import v1ResponsesRoutes from './v1-responses.js'
 import v1Assistants from './v1-assistants.js'
@@ -1551,6 +1573,20 @@ export function registerRoutes(server: FastifyInstance) {
   // ===== P0-5 模型 API 网关(2026-07-29 立,对齐 OneAPI/NewAPI)=====
   // admin 管理后台:模型上下架/Key 池/动态发现/调用日志(4 个路由文件,绝对路径字面量注册)
   server.register(relayModelsRoutes, { prefix: '/api' })
+  // 路由组 group/<slug> 管理面(2026-12-20,对标 Magpie routing group)
+  server.register(adminRelayRoutingGroupsRoutes, { prefix: '/api' })
+  // 配额总览(2026-12-20,对标 Magpie quota)
+  server.register(adminRelayQuotaRoutes, { prefix: '/api' })
+  server.register(adminRelayPrivacyRoutes, { prefix: '/api' })
+  server.register(adminRelayPluginSearchRoutes, { prefix: '/api' })
+  server.register(adminRelayPluginAuthRoutes, { prefix: '/api' })
+  server.register(adminRelayPluginMarketRoutes, { prefix: '/api' })
+  server.register(adminRelayPluginInstallRoutes, { prefix: '/api' })
+  server.register(adminRelayPiProvidersRoutes, { prefix: '/api' })
+  // models.dev 模型元数据(2026-12-20)
+  server.register(adminRelayModelsDevRoutes, { prefix: '/api' })
+  // Agent 网关接入管理(2026-12-20,对标 Magpie Web 管理页)
+  server.register(adminRelayAgentConfigRoutes, { prefix: '/api' })
   server.register(relayKeyPoolRoutes, { prefix: '/api' })
   // 第三方 AI IDE 账号池 + 反代(2026-10-22 立,对齐码道网关)
   server.register(relayAccountPoolRoutes, { prefix: '/api' })
@@ -1640,6 +1676,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(v1RealtimeRoutes)
   // /v1/mcp/tools + /v1/mcp/tools/call + /v1/mcp/resources/read(MCP 网关对外暴露,绝对路径字面量注册)
   server.register(v1McpGatewayRoutes)
+  server.register(magpieToolsMcpRoutes)
   // /v1/midjourney/*(Midjourney-Proxy 标准接口:imagine/tasks/:taskId/action/upscale,绝对路径字面量注册)
   server.register(v1MidjourneyRoutes)
   // ===== P0 第三批次对外端点(2026-07-31 立,3 个 OpenAI 协议兼容路由)=====
