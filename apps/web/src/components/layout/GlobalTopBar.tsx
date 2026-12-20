@@ -50,7 +50,7 @@ import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
 import { TopBarNotificationBell } from './topbar-notification-bell'
 import { TopBarPinButton } from './topbar-pin-button'
-import { Tooltip } from '@/components/feedback'
+import { Tooltip } from '@/components/feedback/Tooltip'
 import { TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 

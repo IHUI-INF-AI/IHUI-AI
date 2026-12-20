@@ -57,7 +57,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { Button, TapTarget } from '@ihui/ui-react'
-import { toast } from '@/components/common'
+import { toast } from '@/components/common/Toaster'
 import {
   isDocumentPictureInPictureSupported,
   openPictureInPictureWindow,
@@ -114,7 +114,7 @@ const BrowserTaskTemplateEditor = dynamic(
     ),
   { ssr: false },
 )
-import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { Tooltip, TooltipProvider } from '@/components/feedback/Tooltip'
 import { useChatStore, type ChatMessage } from '@/stores/chat'
 import { PageAssistChip } from '@/components/ai/page-assist-chip'
 import {
