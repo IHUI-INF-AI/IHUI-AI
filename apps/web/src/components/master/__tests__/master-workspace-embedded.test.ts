@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const MASTER_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const LAYOUT_DIR = resolve(MASTER_DIR, '..', 'layout')
+const WEB_ROOT = resolve(MASTER_DIR, '..', '..', '..')
+const LAYOUT_DIR = resolve(WEB_ROOT, 'src', 'components', 'layout')
 
 /** 去掉注释后再做结构断言，避免解释「禁止 fixed/inset-0」的注释被误判。 */
 function stripComments(source: string): string {
@@ -70,5 +71,23 @@ describe('总管工作区固定嵌在主工作区（防回退锁）', () => {
     const shell = stripComments(readFileSync(join(LAYOUT_DIR, 'MainShell.tsx'), 'utf8'))
     expect(shell).toContain('data-workspace-card')
     expect(shell).toMatch(/<main[\s\S]*\{children\}[\s\S]*<\/main>/)
+  })
+
+  it('总管路由页只把 MasterCockpit 渲染进主工作区，不再套全屏浮层壳', () => {
+    const page = stripComments(
+      readFileSync(join(WEB_ROOT, 'app', '(main)', 'master', 'page.tsx'), 'utf8'),
+    )
+    expect(page).toContain('<MasterCockpit')
+
+    for (const forbidden of [
+      /\bfixed\b/,
+      /\babsolute\b/,
+      /\binset-0\b/,
+      /\bz-modal\b/,
+      /\bbackdrop\b/,
+      /\bcreatePortal\b/,
+    ]) {
+      expect(page, `总管路由页命中禁止项 ${forbidden}`).not.toMatch(forbidden)
+    }
   })
 })

@@ -82,7 +82,7 @@ export interface MasterCockpitHeaderProps {
   onOpenWorkspace: () => void
   /** 打开「项目档案」弹层：切换总管可读取的项目，看档案并交给总管（2026-12-19）。 */
   onOpenProject: () => void
-  /** 打开运营抽屉（体检 / 经营账本 / 扩编 / 变现四页签，2026-12-17 起页头直达）。 */
+  /** 打开运营工作区面板（体检 / 经营账本 / 扩编 / 变现四页签，2026-12-17 起页头直达）。 */
   onOpenOps: () => void
   /** 打开服务端操作记录：在总管里对智能体做过的增删改、启停、恢复与回滚。 */
   onOpenAudit: () => void
@@ -221,7 +221,7 @@ export function MasterCockpitHeader({
           横栏只留「运营」这一枚直达与「更多」菜单；「总管对话」仍是唯一实底主钮。 */}
       <div className="flex shrink-0 items-center gap-0.5 @[520px]:gap-1">
         {/* 2026-12-17：运营四屏（体检 / 经营账本 / 扩编 / 变现）此前只能从动态栏或深链进，
-            页头这一棵直达入口打开同一个抽屉（抽屉内页签原地切换），入口不再藏在二级。 */}
+            页头这一棵直达入口打开同一个固定工作区面板（页签原地切换），入口不再藏在二级。 */}
         <Button variant="bare" onClick={onOpenOps} aria-label="运营" className={ACTION_SHAPE}>
           <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
           <span className="hidden @[600px]:inline">运营</span>
