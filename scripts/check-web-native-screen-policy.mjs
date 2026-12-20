@@ -160,16 +160,31 @@ function listFilesAtGitFace(face) {
     .sort()
 }
 
-function readGitFace(face, rel) {
-  try {
-    return execFileSync('git', ['show', `${face}:${rel}`], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-  } catch {
-    return null
+function readGitFaceBatch(faceSpec, files) {
+  const map = new Map()
+  if (!files.length) return map
+  const input = files.map((rel) => `${faceSpec}${rel}`).join('\n') + '\n'
+  const buf = execFileSync('git', ['cat-file', '--batch'], {
+    cwd: ROOT,
+    input: Buffer.from(input),
+    maxBuffer: 1 << 30,
+  })
+  let pos = 0
+  for (const rel of files) {
+    const nl = buf.indexOf(10, pos)
+    if (nl < 0) break
+    const header = buf.subarray(pos, nl).toString('utf8')
+    pos = nl + 1
+    const m = /^[0-9a-f]{40} blob (\d+)$/.exec(header)
+    if (!m) {
+      map.set(rel, null)
+      continue
+    }
+    const size = Number(m[1])
+    map.set(rel, buf.subarray(pos, pos + size).toString('utf8'))
+    pos += size + 1
   }
+  return map
 }
 
 function scanFiles(files, readSource) {
@@ -313,7 +328,8 @@ function main() {
   if (staged) {
     // 索引面读取索引 blob(与本次提交同面),只判已暂存文件
     const files = listFilesAtGitFace('staged')
-    const actual = scanFiles(files, (rel) => readGitFace(':', rel))
+    const sources = readGitFaceBatch(':', files)
+    const actual = scanFiles(files, (rel) => sources.get(rel) ?? null)
     const total = [...actual.values()].reduce((a, l) => a + l.length, 0)
     console.log(
       `[web-native-screen-policy] 面=${face} 检查暂存文件=${files.length} 命中文件=${actual.size} 违例=${total}`,
@@ -344,8 +360,9 @@ function main() {
   }
 
   const files = face === 'worktree' ? listFilesInWorktree() : listFilesAtGitFace('HEAD')
+  const sources = face === 'worktree' ? null : readGitFaceBatch('HEAD:', files)
   const actual = scanFiles(files, (rel) =>
-    face === 'worktree' ? fs.readFileSync(path.join(ROOT, rel), 'utf8') : readGitFace('HEAD', rel),
+    face === 'worktree' ? fs.readFileSync(path.join(ROOT, rel), 'utf8') : (sources.get(rel) ?? null),
   )
   const totalFiles = actual.size
   const total = [...actual.values()].reduce((a, l) => a + l.length, 0)
