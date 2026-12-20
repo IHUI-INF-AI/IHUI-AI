@@ -1,5 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
@@ -35,6 +37,12 @@ interface RuntimeRow {
   tags: Record<string, string | null>
 }
 
+interface PluginToolRow {
+  name: string
+  description: string
+  inputSchema?: Record<string, unknown>
+}
+
 function compactNumber(n: number): string {
   if (n >= 1_000_000) return `${Math.round(n / 100_000) / 10}M`
   if (n >= 1000) return `${Math.round(n / 100) / 10}K`
@@ -56,18 +64,26 @@ export function PluginRuntimePanel() {
   const q = useQuery({
     queryKey: ['admin', 'relay', 'plugin-runtime-overview'],
     queryFn: async () => {
-      const [mr, rr] = await Promise.all([
+      const [mr, rr, tr] = await Promise.all([
         fetchApi<{ list: ModelsRow[] }>('/api/admin/relay/plugin-auth-models'),
         fetchApi<{ list: RuntimeRow[] }>('/api/admin/relay/plugin-runtime-state'),
+        fetchApi<{ endpoint: string; tools: PluginToolRow[] }>('/api/admin/relay/plugin-tools'),
       ])
       if (!mr.success) throw apiFailureToError(mr)
       if (!rr.success) throw apiFailureToError(rr)
-      return { models: mr.data.list, runtime: rr.data.list }
+      if (!tr.success) throw apiFailureToError(tr)
+      return {
+        models: mr.data.list,
+        runtime: rr.data.list,
+        tools: tr.data.tools,
+        endpoint: tr.data.endpoint,
+      }
     },
     retry: false,
   })
   const models = q.data?.models ?? []
   const runtime = q.data?.runtime ?? []
+  const tools = q.data?.tools ?? []
   return (
     <Card>
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
@@ -76,7 +92,9 @@ export function PluginRuntimePanel() {
             <Boxes className="h-4 w-4 text-muted-foreground" aria-hidden />
             插件模型与运行时状态
             <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
-              {q.isLoading ? '加载中' : `${models.length} 个提供方 · ${runtime.length} 份负载`}
+              {q.isLoading
+                ? '加载中'
+                : `${models.length} 个提供方 · ${runtime.length} 份负载 · ${tools.length} 个工具`}
             </span>
           </div>
           <Button
@@ -133,6 +151,25 @@ export function PluginRuntimePanel() {
           </div>
         ))}
 
+        <div className="space-y-1 rounded-xs bg-background p-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">插件工具 MCP</span>
+            <span className="text-muted-foreground">{q.data?.endpoint ?? '/mcp/magpie/tools'}</span>
+            <span className="text-muted-foreground">
+              {tools.length > 0 ? `${tools.length} 个工具` : '暂无已启用插件工具'}
+            </span>
+          </div>
+          {tools.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {tools.slice(0, 24).map((t) => (
+                <span key={t.name} title={t.description} className="rounded bg-muted px-1.5 py-0.5">
+                  {t.name}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
         {runtime.map((row) => {
           const loads = Object.entries(row.loads)
           const tags = Object.entries(row.tags).filter(([, v]) => v !== null && v !== '')
@@ -168,3 +205,4 @@ export function PluginRuntimePanel() {
     </Card>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -16,7 +16,14 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { cardSurface, Button, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 
@@ -394,7 +401,7 @@ export function SelfMediaChannelPanel({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: rnSpacing.sm },
+  stack: { gap: rnSpacingFor.cardGap },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   input: {
     borderRadius: rnRadiusFor.control,

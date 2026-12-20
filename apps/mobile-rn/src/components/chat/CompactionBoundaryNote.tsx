@@ -15,7 +15,7 @@
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import type { CompactBoundary } from '@ihui/shared'
 import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-boundary'
 import { tokens } from '../../theme/active-tokens'
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   card: {
     ...cardSurface(tokens),
     marginHorizontal: rnSpacing.md,
-    marginBottom: rnSpacing.xs,
+    marginBottom: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
   },

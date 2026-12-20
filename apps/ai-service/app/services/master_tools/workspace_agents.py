@@ -44,7 +44,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "page": {"type": "integer", "minimum": 1, "default": 1},
         "keyword": {"type": "string", "maxLength": 80, "description": "list 时的名称/描述搜索关键词（可选）"},
         "status": {"type": "string", "maxLength": 20, "description": "list 时按状态过滤（如 active/disabled）"},
-        "id": {"type": "string", "format": "uuid", "description": "工作台智能体 id（update/link/delete 必填）"},
+        "id": {"type": "string", "format": "uuid", "description": "工作台智能体 id（update/link/delete 必填；填名称时会自动解析）"},
         "name": {"type": "string", "minLength": 1, "maxLength": 100, "description": "智能体名称（create 必填，≤100 字）"},
         "description": {"type": "string", "maxLength": 2000, "description": "智能体简介（create/update 用）"},
         "agentPrompt": {"type": "string", "maxLength": 8000, "description": "智能体提示词（create/update 用，≤8000 字）"},
@@ -57,7 +57,7 @@ DESCRIPTION = (
     "管理自己的工作台智能体（带提示词与模型的真实智能体，市场里可见的那批）："
     "list 列出当前账号创建的（每条带 dispatchable 标记与对应定义名），"
     "create 新建一个草稿（可带 agentPrompt 提示词与 agentModel 模型名，建完自动接进派单面），"
-    "update 改本体字段（id 必填；可改 name/description/agentPrompt/agentModel 中任意几项；"
+    "update 改本体字段（id 必填，也可填智能体名称自动解析；可改 name/description/agentPrompt/agentModel 中任意几项；"
     "已接派单面的会同步改对应定义，回执 definition.ok=false 表示本体已改、派单面没同步上，要如实转述），"
     "link 把已有智能体补接进派单面（建对应 agent_definitions，幂等，可重复调用），"
     "delete 删除自己的智能体（两段式：第一次不带 confirm 只回预检摘要，"
@@ -155,6 +155,7 @@ class WorkspaceAgentsTool:
 
         try:
             payload = self._build_payload(arguments)
+            payload = await self._resolve_named_id(payload, user_id=user_id)
             result = await self._post_ops(payload, user_id=user_id)
         except MasterToolError as error:
             return envelope(error=error)
@@ -194,6 +195,45 @@ class WorkspaceAgentsTool:
                 }
             )
         return envelope(data=result)
+
+    async def _resolve_named_id(
+        self, payload: dict[str, Any], *, user_id: str
+    ) -> dict[str, Any]:
+        """模型把智能体名字填进 id 时，先按名字查出唯一匹配的真实 id。"""
+        action = str(payload.get("action") or "")
+        raw_id = str(payload.get("id") or "").strip()
+        if action not in {"update", "link", "delete"} or not raw_id:
+            return payload
+        try:
+            uuid.UUID(raw_id)
+            return payload
+        except ValueError:
+            pass
+        listed = await self._post_ops(
+            {"action": "list", "keyword": raw_id[:80], "limit": 50, "page": 1},
+            user_id=user_id,
+        )
+        raw_items = listed.get("items") if isinstance(listed, dict) else None
+        items = [item for item in raw_items if isinstance(item, dict)] if isinstance(raw_items, list) else []
+        exact = [item for item in items if str(item.get("name") or "").strip() == raw_id]
+        candidates = exact or (items if len(items) == 1 else [])
+        if not candidates:
+            names = [str(item.get("name") or "").strip() for item in items if item.get("name")]
+            if names:
+                raise MasterToolError(
+                    "WORKSPACE_AGENTS_ID_AMBIGUOUS",
+                    f"没找到完全同名的工作台智能体「{raw_id}」，相近的有: {'、'.join(names[:5])}",
+                    suggestion="先用 list 查清要操作的那一个，再把它的 id 传进来",
+                )
+            raise MasterToolError(
+                "WORKSPACE_AGENTS_AGENT_NOT_FOUND",
+                f"没找到工作台智能体: {raw_id}",
+                suggestion="先用 list 确认智能体名称和 id",
+            )
+        resolved_id = str(candidates[0].get("id") or "").strip()
+        if not resolved_id:
+            return payload
+        return {**payload, "id": resolved_id}
 
     async def _post_ops(self, payload: dict[str, Any], *, user_id: str) -> Any:
         headers = internal_service_headers(

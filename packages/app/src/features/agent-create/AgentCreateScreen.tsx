@@ -220,7 +220,7 @@ function createStyles(tk: AppThemeTokens) {
     inputMultiline: { minHeight: 80, maxHeight: 160 },
     rowToggleCard: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.lg,
+      marginTop: rnSpacingFor.cardGap,
       borderRadius: rnRadiusFor.panel,
     },
     rowToggle: {
