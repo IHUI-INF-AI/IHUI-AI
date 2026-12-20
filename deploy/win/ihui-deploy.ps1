@@ -1467,30 +1467,59 @@ function Invoke-DriftAlignToRemoteTip {
     param([string]$Tip)
     if (-not $Tip) { return 0 }
     Remove-StaleGitIndexLock
-    $aligned = 0
+    $dirtyPaths = [System.Collections.Generic.List[string]]::new()
     foreach ($entry in (Get-TrackedDirtyEntry)) {
         if ($entry -notmatch '^( M|MM) (.+)$') { continue }
         $rel = $Matches[2].Trim()
-        if (-not $rel) { continue }
-        & git -C $Root diff --quiet $Tip -- $rel 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) { continue }   # 与 tip 内容不同 ⇒ 真编辑,绝不动
-        # 2026-12-08 改:本机 `git checkout -- <path>` 对已存在文件恒 File exists(unlink 被挂成
-        # DeletePending)⇒ 上面这条最强判据每轮都"清理失败",部署环永久 BLOCKED-WIP。
-        # 改为把索引项直接指向本轮 tip 的 blob(内容已证明逐字节相同,索引对齐零改盘;
-        # ff 之后工作树仍是同一份字节)。取不到 tip 条目就不动,照旧交人工。
-        $lst = @(& git -C $Root -c core.longpaths=true -c core.quotepath=false ls-tree $Tip -- $rel 2>&1)
-        $mode = $null; $blob = $null
-        foreach ($row in $lst) {
-            if ("$row" -match '^([0-7]{6})\s+\w+\s+([0-9a-f]{40})\t') { $mode = $Matches[1]; $blob = $Matches[2] }
+        if ($rel -and $rel -notmatch "[`r`n`t`"]" -and -not $dirtyPaths.Contains($rel)) { $dirtyPaths.Add($rel) }
+    }
+    if ($dirtyPaths.Count -eq 0) { return 0 }
+    # 2026-12-20 提速:旧实现逐文件跑 diff+ls-tree+update-index 共 3 次 git 子进程,
+    # 243 个脏文件实测白耗 69s;改成一次 diff + 一次 ls-tree + 一次 --index-info 批量落索引。
+    # 安全判据一条没少:只动未暂存脏项,且批量 diff 证明其工作树内容与 tip 逐字节相同(零改盘)。
+    $diffRaw = (& git -C $Root -c core.quotepath=false diff --name-only $Tip -- 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) {
+        Log "WARN  [align-tip] 批量 diff 失败,本轮不动索引(交 BLOCKED-WIP):$(($diffRaw -split "`r?`n")[0])"
+        return 0
+    }
+    $diffSet = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($ln in ($diffRaw -split "`r?`n")) { if ($ln) { [void]$diffSet.Add($ln) } }
+    $candidates = @($dirtyPaths | Where-Object { -not $diffSet.Contains($_) })
+    if ($candidates.Count -eq 0) { return 0 }
+    $treeRaw = @(& git -C $Root -c core.quotepath=false ls-tree -r $Tip 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        Log 'WARN  [align-tip] 批量 ls-tree 失败,本轮不动索引(交 BLOCKED-WIP)'
+        return 0
+    }
+    $entryMap = @{}
+    foreach ($row in $treeRaw) {
+        if ("$row" -match '^([0-7]{6})\s+\w+\s+([0-9a-f]{40})\t(.+)$') {
+            $entryMap[$Matches[3]] = @($Matches[1], $Matches[2])
         }
-        if (-not $mode -or -not $blob) { Log "WARN  [align-tip] 取不到 tip 条目(不动,照旧进 BLOCKED-WIP):$rel"; continue }
-        & git -C $Root update-index --add --cacheinfo "$mode,$blob,$rel" 2>&1 | Out-Null
-        if ($LASTEXITCODE -eq 0) {
-            $aligned++
-            Log "  [align-tip] 索引已指向本轮 tip(内容逐字节相同,零改盘):$rel"
-        } else {
-            Log "WARN  [align-tip] 索引对齐失败(不动,照旧进 BLOCKED-WIP):$rel"
-        }
+    }
+    $indexLines = [System.Collections.Generic.List[string]]::new()
+    $matched = [System.Collections.Generic.List[string]]::new()
+    foreach ($rel in $candidates) {
+        $e = $entryMap[$rel]
+        if ($null -eq $e) { Log "WARN  [align-tip] 取不到 tip 条目(不动,照旧进 BLOCKED-WIP):$rel"; continue }
+        $indexLines.Add("$($e[0]) $($e[1])`t$rel")
+        $matched.Add($rel)
+    }
+    if ($indexLines.Count -eq 0) { return 0 }
+    $inputText = ($indexLines -join "`n") + "`n"
+    # 走 ProcessStartInfo 的 UTF-8 字节 stdin:PowerShell 管道会给每行补 CRLF,git --index-info 会判 malformed。
+    $ur = Invoke-GitWithTimeout -GitArgs @('-C', $Root, '-c', 'core.quotepath=false', 'update-index', '--index-info') -StdInText $inputText -TimeoutSec 30
+    if ($ur.TimedOut -or $ur.ExitCode -ne 0) {
+        Log "WARN  [align-tip] 批量 update-index 失败(不动,照旧进 BLOCKED-WIP):$((("$($ur.Output)" -split "`r?`n")[0]))"
+        return 0
+    }
+    $aligned = $matched.Count
+    $show = [Math]::Min($aligned, 20)
+    for ($i = 0; $i -lt $show; $i++) {
+        Log "  [align-tip] 索引已指向本轮 tip(内容逐字节相同,零改盘):$($matched[$i])"
+    }
+    if ($aligned -gt $show) {
+        Log "  [align-tip] 其余 $($aligned - $show) 个同型路径已一并更新索引(内容逐字节相同,零改盘)"
     }
     return $aligned
 }
@@ -4804,12 +4833,14 @@ Update-DeployLockHeartbeat   # fetch 走代理时可能很慢(取源回退链),�
 function Invoke-GitWithTimeout {
     param(
         [string[]]$GitArgs,
-        [int]$TimeoutSec = 90
+        [int]$TimeoutSec = 90,
+        [string]$StdInText = $null
     )
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = 'git'
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
+    if ($null -ne $StdInText) { $psi.RedirectStandardInput = $true }
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
     foreach ($a in $GitArgs) { [void]$psi.ArgumentList.Add([string]$a) }
@@ -4817,6 +4848,15 @@ function Invoke-GitWithTimeout {
     $proc.StartInfo = $psi
     try { [void]$proc.Start() }
     catch { return @{ ExitCode = -1; Output = "启动 git 失败:$($_.Exception.Message)"; TimedOut = $false } }
+    if ($null -ne $StdInText) {
+        try {
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes($StdInText)
+            $proc.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $proc.StandardInput.BaseStream.Close()
+        } catch {
+            try { $proc.StandardInput.Close() } catch { }
+        }
+    }
     $outTask = $proc.StandardOutput.ReadToEndAsync()
     $errTask = $proc.StandardError.ReadToEndAsync()
     if (-not $proc.WaitForExit($TimeoutSec * 1000)) {

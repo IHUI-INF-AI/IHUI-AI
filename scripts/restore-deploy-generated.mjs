@@ -40,7 +40,7 @@ import { gitRaw } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const REGISTRY = join(ROOT, 'scripts', 'data', 'deploy-generated-paths.json')
-const BACKUP_ROOT = process.env.IHUI_DEPLOY_GENERATED_BACKUP || 'D:\\DevEnv\\backups\\deploy-generated'
+const BACKUP_ROOT = process.env.IHUI_DEPLOY_GENERATED_BACKUP || join(dirname(ROOT), 'backups', 'deploy-generated')
 const DETAIL_FILE = process.env.IHUI_DEPLOY_GENERATED_DETAIL || join(ROOT, '.ihui-agent', 'state', 'deploy-generated-yield.jsonl')
 export const ALERT_LINE_CAP = 50
 
