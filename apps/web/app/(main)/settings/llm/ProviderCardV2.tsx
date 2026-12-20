@@ -15,6 +15,7 @@
  *  - 健康状态 + 30 天用量展示
  */
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -430,16 +431,16 @@ export function ProviderCardV2({
                     </Tooltip>
                     <Tooltip content={t('delete')}>
                       <span className="inline-flex">
-                        <Button
+                        <RowDeleteButton
                           type="button"
                           variant="ghost"
                           size="sm"
                           className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
                           onClick={() => handleDeleteModel(m)}
                           disabled={delModelMut.isPending}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
+                          tone="default"
+                          iconClassName="h-3 w-3"
+                        />
                       </span>
                     </Tooltip>
                   </div>

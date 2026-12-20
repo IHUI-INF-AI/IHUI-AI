@@ -4,10 +4,10 @@
 
 'use client'
 
-import { Save, Trash2 } from 'lucide-react'
+import { Save } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Button } from '@ihui/ui-react'
 import { api } from './helpers'
 import type { Snapshot } from './types'
 import { formatDate } from '@/lib/date-utils'
@@ -64,15 +64,15 @@ function DeleteSnapshotButton({ id }: { id: string }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['statistics', 'snapshots'] }),
   })
   return (
-    <Button
+    <RowDeleteButton
       variant="ghost"
       size="sm"
       disabled={del.isPending}
       onClick={() => del.mutate()}
       aria-label={t('delete')}
-    >
-      <Trash2 className="h-4 w-4 text-destructive" />
-    </Button>
+      tone="default"
+      iconClassName="h-4 w-4 text-destructive"
+    />
   )
 }
 

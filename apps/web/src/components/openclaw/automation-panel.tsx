@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
-import { Clock, Webhook, Plug, Plus, Trash2, Loader2 } from 'lucide-react'
+import { Clock, Webhook, Plug, Plus, Loader2 } from 'lucide-react'
 
 import {
   Button,
@@ -164,7 +165,7 @@ function CronSection({ items }: { items: CronJobItem[] }) {
                     {t('enabled')}
                   </span>
                 )}
-                <Button
+                <RowDeleteButton
                   aria-label="删除定时任务"
                   variant="outline"
                   size="sm"
@@ -173,9 +174,9 @@ function CronSection({ items }: { items: CronJobItem[] }) {
                       deleteMutation.mutate(c.id)
                   }}
                   disabled={deleteMutation.isPending}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-3.5 w-3.5"
+                />
               </li>
             ))}
           </ul>
@@ -310,7 +311,7 @@ function WebhookSection({ items }: { items: WebhookItem[] }) {
                     {w.events ? ` · ${w.events}` : ''}
                   </p>
                 </div>
-                <Button
+                <RowDeleteButton
                   aria-label="删除 Webhook"
                   variant="outline"
                   size="sm"
@@ -319,9 +320,9 @@ function WebhookSection({ items }: { items: WebhookItem[] }) {
                       deleteMutation.mutate(w.id)
                   }}
                   disabled={deleteMutation.isPending}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-3.5 w-3.5"
+                />
               </li>
             ))}
           </ul>
@@ -446,7 +447,7 @@ function HookSection({ items }: { items: HookItem[] }) {
                     {h.type} · {h.handler}
                   </p>
                 </div>
-                <Button
+                <RowDeleteButton
                   aria-label="删除钩子"
                   variant="outline"
                   size="sm"
@@ -455,9 +456,9 @@ function HookSection({ items }: { items: HookItem[] }) {
                       deleteMutation.mutate(h.id)
                   }}
                   disabled={deleteMutation.isPending}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-3.5 w-3.5"
+                />
               </li>
             ))}
           </ul>

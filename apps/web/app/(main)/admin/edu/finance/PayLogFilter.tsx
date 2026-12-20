@@ -4,7 +4,8 @@
 
 'use client'
 import Link from 'next/link'
-import { Plus, Trash2, Download, ChevronLeft } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Plus, Download, ChevronLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Input } from '@ihui/ui-react'
@@ -89,10 +90,16 @@ export function PayLogFilter({
           </Button>
         </HasPermi>
         <HasPermi code={`${PERM}remove`}>
-          <Button variant="outline" size="sm" disabled={!hasSelection} onClick={onBatchDelete}>
-            <Trash2 className="h-4 w-4" />
+          <RowDeleteButton
+            variant="outline"
+            size="sm"
+            disabled={!hasSelection}
+            onClick={onBatchDelete}
+            tone="default"
+            iconClassName="h-4 w-4"
+          >
             {t('batchDelete')}
-          </Button>
+          </RowDeleteButton>
         </HasPermi>
         <HasPermi code={`${PERM}export`}>
           <Button variant="outline" size="sm" onClick={onExport}>

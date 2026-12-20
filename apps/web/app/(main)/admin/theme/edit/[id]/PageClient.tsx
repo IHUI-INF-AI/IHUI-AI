@@ -7,9 +7,10 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useRouter, useParams } from 'next/navigation'
-import { Save, Trash2, Copy, Loader2 } from 'lucide-react'
+import { Save, Copy, Loader2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -106,16 +107,17 @@ export default function EditThemePage() {
         variant="edit"
         actions={
           <>
-            <Button
+            <RowDeleteButton
               type="button"
               variant="destructive"
               size="sm"
               onClick={handleDelete}
               disabled={saving}
+              tone="default"
+              iconClassName="h-4 w-4"
             >
-              <Trash2 className="h-4 w-4" />
               删除
-            </Button>
+            </RowDeleteButton>
             <Button type="button" variant="outline" size="sm" onClick={copyAsNew} disabled={saving}>
               <Copy className="h-4 w-4" />
               复制为新主题

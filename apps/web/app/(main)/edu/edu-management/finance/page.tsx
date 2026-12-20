@@ -5,6 +5,7 @@
 'use client'
 
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -14,7 +15,6 @@ import {
   Loader2,
   DollarSign,
   Pencil,
-  Trash2,
   Wallet,
   TrendingUp,
   Bell,
@@ -595,16 +595,17 @@ export default function FinancePage() {
                                 <Pencil className="mr-1 h-3 w-3" />
                                 {t('edit')}
                               </Button>
-                              <Button
+                              <RowDeleteButton
                                 variant="ghost"
                                 size="xs"
                                 className="text-label text-red-500"
                                 onClick={() => deleteTuition.mutate(item.id)}
                                 disabled={deleteTuition.isPending}
+                                tone="default"
+                                iconClassName="mr-1 h-3 w-3"
                               >
-                                <Trash2 className="mr-1 h-3 w-3" />
                                 {t('delete')}
-                              </Button>
+                              </RowDeleteButton>
                             </div>
                           </td>
                         </tr>

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -29,7 +30,7 @@ import {
   SelectItem,
   Textarea,
 } from '@ihui/ui-react'
-import { Loader2, Plus, Trash2 } from 'lucide-react'
+import { Loader2, Plus } from 'lucide-react'
 
 import type { ComboChain, ComboStrategy } from './types'
 import { AuthGatePrompt } from '@/components/common'
@@ -129,15 +130,15 @@ export function CombosTab() {
                         <p className="text-size-caption text-muted-foreground">{c.description}</p>
                       )}
                     </div>
-                    <Button
+                    <RowDeleteButton
                       aria-label={`删除组合套餐 ${c.name}`}
                       size="xs"
                       variant="ghost"
                       className="shrink-0 px-2 text-label text-muted-foreground hover:text-red-600"
                       onClick={() => setDeleteTarget(c)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                      tone="default"
+                      iconClassName="h-3.5 w-3.5"
+                    />
                   </div>
                 </CardContent>
               </Card>

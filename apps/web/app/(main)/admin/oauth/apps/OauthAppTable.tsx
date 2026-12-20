@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Power, Trash2, ShieldCheck } from 'lucide-react'
+import { Power, ShieldCheck } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
@@ -97,9 +98,14 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
               <Power className="h-3.5 w-3.5" />
               {a.status === 'active' ? '禁用' : '启用'}
             </Button>
-            <Button aria-label="删除应用" size="sm" variant="ghost" onClick={() => onDelete(a)}>
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+            <RowDeleteButton
+              aria-label="删除应用"
+              size="sm"
+              variant="ghost"
+              onClick={() => onDelete(a)}
+              tone="default"
+              iconClassName="h-3.5 w-3.5"
+            />
           </div>
         </>
       ),

@@ -5,16 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import {
-  Clock,
-  FileText,
-  Loader2,
-  RefreshCw,
-  Settings2,
-  ShieldCheck,
-  Trash2,
-  Zap,
-} from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Clock, FileText, Loader2, RefreshCw, Settings2, ShieldCheck, Zap } from 'lucide-react'
 
 import {
   type ConnectorCapability,
@@ -151,14 +143,15 @@ export function ConnectorCard({
           <Settings2 className="mr-1.5 h-3.5 w-3.5" />
           {t('edit')}
         </Button>
-        <Button
+        <RowDeleteButton
           variant="outline"
           onClick={onDelete}
           className="text-destructive hover:text-destructive"
+          tone="default"
+          iconClassName="mr-1.5 h-3.5 w-3.5"
         >
-          <Trash2 className="mr-1.5 h-3.5 w-3.5" />
           {t('delete')}
-        </Button>
+        </RowDeleteButton>
       </div>
 
       {items.length > 0 && (

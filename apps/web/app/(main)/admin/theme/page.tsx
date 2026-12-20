@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
-import { Plus, Edit, Trash2, Loader2 } from 'lucide-react'
+import { Plus, Edit, Loader2 } from 'lucide-react'
 
 import { Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -134,14 +135,14 @@ export default function ThemeListPage() {
                       <Edit className="h-4 w-4" />
                     </Link>
                   </Button>
-                  <Button
+                  <RowDeleteButton
                     aria-label="删除"
                     variant="ghost"
                     size="icon"
                     onClick={() => handleDelete(t)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                    tone="default"
+                    iconClassName="h-4 w-4"
+                  />
                 </div>
               </div>
             </CardContent>

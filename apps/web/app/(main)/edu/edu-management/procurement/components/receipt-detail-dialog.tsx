@@ -5,8 +5,9 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw, Scale, CheckCircle2, Ban, Pencil, Trash2 } from 'lucide-react'
+import { Loader2, RefreshCw, Scale, CheckCircle2, Ban, Pencil } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { toast } from '@/components/common'
@@ -331,15 +332,16 @@ export function ReceiptDetailDialog({
                   </Button>
                 </>
               )}
-              <Button
+              <RowDeleteButton
                 variant="ghost"
                 size="sm"
                 className="text-destructive"
                 onClick={() => onAction('delete', p)}
+                tone="default"
+                iconClassName="h-4 w-4"
               >
-                <Trash2 className="h-4 w-4" />
                 {t('action.delete')}
-              </Button>
+              </RowDeleteButton>
             </DialogFooter>
           </div>
         )}

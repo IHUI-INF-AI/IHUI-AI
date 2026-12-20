@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
 import {
   CheckCircle2,
@@ -15,7 +16,6 @@ import {
   Play,
   Plus,
   Target,
-  Trash2,
   X,
   Zap,
 } from 'lucide-react'
@@ -480,7 +480,7 @@ export function GoalCard() {
               <CheckCircle2 className="h-3 w-3" />
               {t('done')}
             </Button>
-            <Button
+            <RowDeleteButton
               variant="bare"
               type="button"
               data-testid="goal-clear"
@@ -489,10 +489,11 @@ export function GoalCard() {
                 toast.success(t('cleared'))
               }}
               className="h-auto ml-auto flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              tone="default"
+              iconClassName="h-3 w-3"
             >
-              <Trash2 className="h-3 w-3" />
               {t('clear')}
-            </Button>
+            </RowDeleteButton>
           </div>
 
           {/* 票77:My Quests 跨 workspace 全局看板(登记表=stores/quests.ts,goal 生命周期自动登记) */}

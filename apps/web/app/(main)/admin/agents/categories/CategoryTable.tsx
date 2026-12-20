@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Tag, Pencil, Trash2 } from 'lucide-react'
+import { Tag, Pencil } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations, useLocale } from 'next-intl'
@@ -123,16 +124,16 @@ export function CategoryTable({
             </Tooltip>
             <Tooltip content={tc('delete')}>
               <span className="inline-flex">
-                <Button
+                <RowDeleteButton
                   size="sm"
                   variant="ghost"
                   onClick={() => {
                     confirmDeleteAction(t('deleteConfirm'), () => onDelete(c))
                   }}
                   disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-4 w-4"
+                />
               </span>
             </Tooltip>
           </div>

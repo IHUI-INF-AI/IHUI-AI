@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
 import { toast as sonnerToast } from 'sonner'
 import {
@@ -58,7 +59,12 @@ import {
 } from '@ihui/api-client'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { formatDateTime, guessDeviceLabel, serializeRegistrationCredential, toPublicKeyCredentialCreationOptions } from './passkey-helpers'
+import {
+  formatDateTime,
+  guessDeviceLabel,
+  serializeRegistrationCredential,
+  toPublicKeyCredentialCreationOptions,
+} from './passkey-helpers'
 
 /** 记住天数(与后端 refresh TTL 对齐) */
 const REMEMBER_DAYS = 30
@@ -646,7 +652,7 @@ export default function LoginSecurityPage() {
             {savedPasswordPresent ? s('savedPasswordStatusOn') : s('savedPasswordStatusOff')}
           </p>
           {savedPasswordPresent && (
-            <Button
+            <RowDeleteButton
               variant="outline"
               size="sm"
               onClick={async () => {
@@ -654,10 +660,11 @@ export default function LoginSecurityPage() {
                 setSavedPasswordPresent(false)
                 sonnerToast.success(s('savedPasswordCleared'))
               }}
+              tone="default"
+              iconClassName="h-4 w-4"
             >
-              <Trash2 className="h-4 w-4" />
               {s('savedPasswordClear')}
-            </Button>
+            </RowDeleteButton>
           )}
         </CardContent>
       </Card>

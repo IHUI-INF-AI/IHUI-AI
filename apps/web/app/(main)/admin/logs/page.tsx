@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, ScrollText, Trash2, BarChart3, Activity, Timer } from 'lucide-react'
+import { Loader2, ScrollText, BarChart3, Activity, Timer } from 'lucide-react'
 import {
   Button,
   Label,
@@ -123,10 +124,15 @@ export default function AdminLogsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <AdminPageHeading icon={ScrollText} title={t('title')} subtitle={t('subtitle')} />
-        <Button size="sm" variant="outline" onClick={openCleanup}>
-          <Trash2 className="h-4 w-4" />
+        <RowDeleteButton
+          size="sm"
+          variant="outline"
+          onClick={openCleanup}
+          tone="default"
+          iconClassName="h-4 w-4"
+        >
           {t('cleanup')}
-        </Button>
+        </RowDeleteButton>
       </div>
 
       <div className="space-y-3 rounded-lg p-3">

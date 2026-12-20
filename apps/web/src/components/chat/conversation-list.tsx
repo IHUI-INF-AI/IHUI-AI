@@ -5,6 +5,7 @@
 'use client'
 
 import { useState } from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useRouter } from 'next/navigation'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -456,17 +457,18 @@ export function ConversationList({
               <ArchiveRestore className="mr-1 h-3.5 w-3.5" />
               {t('batchUnarchive')}
             </Button>
-            <Button
+            <RowDeleteButton
               variant="ghost"
               size="sm"
               className="text-destructive"
               onClick={() => setPendingBatchDelete(true)}
               disabled={batchMutation.isPending || batchBusy}
               data-testid="batch-delete-btn"
+              tone="default"
+              iconClassName="mr-1 h-3.5 w-3.5"
             >
-              <Trash2 className="mr-1 h-3.5 w-3.5" />
               {t('batchDelete')}
-            </Button>
+            </RowDeleteButton>
             <Button
               variant="ghost"
               size="sm"

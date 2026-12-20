@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -423,15 +424,16 @@ export default function WorkflowDetailPage() {
             <Play className="h-4 w-4" />
             {t('detail.trigger')}
           </Button>
-          <Button
+          <RowDeleteButton
             size="sm"
             variant="destructive"
             onClick={() => setDeleteConfirmOpen(true)}
             disabled={deleteMut.isPending}
+            tone="default"
+            iconClassName="h-4 w-4"
           >
-            <Trash2 className="h-4 w-4" />
             {t('detail.delete')}
-          </Button>
+          </RowDeleteButton>
         </div>
         {triggerMut.isError && (
           <div className="w-full text-label text-destructive">

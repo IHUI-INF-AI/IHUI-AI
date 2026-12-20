@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import Image from 'next/image'
-import { Upload, Trash2, Loader2, Image as ImageIcon } from 'lucide-react'
+import { Upload, Loader2, Image as ImageIcon } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -108,14 +109,14 @@ export default function AssetsPage() {
                       上传
                     </Button>
                     {cur && (
-                      <Button
+                      <RowDeleteButton
                         aria-label="删除"
                         variant="ghost"
                         size="icon"
                         onClick={() => remove(cur.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                        tone="default"
+                        iconClassName="h-4 w-4"
+                      />
                     )}
                   </div>
                   <input
@@ -175,15 +176,15 @@ export default function AssetsPage() {
                     className="object-cover"
                     unoptimized
                   />
-                  <Button
+                  <RowDeleteButton
                     size="icon-3xs"
                     aria-label="删除图片"
                     onClick={() => remove(a.id)}
                     className="absolute right-1 top-1 bg-background opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                     variant="icon-muted"
-                  >
-                    <Trash2 />
-                  </Button>
+                    tone="default"
+                    iconClassName={null}
+                  />
                 </div>
               ))}
             </div>

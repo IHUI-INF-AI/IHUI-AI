@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Layers, Plus, Search, Sparkles, Trash2, Workflow, X } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Layers, Plus, Search, Sparkles, Workflow, X } from 'lucide-react'
 import { Button, Input, TapTarget } from '@ihui/ui-react'
 import { groupCanvasNodeSpecs, type CanvasProjectSummary } from '@ihui/shared/canvas'
 
@@ -127,15 +128,15 @@ export function CanvasSidebar({
                       {project.nodeCount} 节点 · v{project.version}
                     </div>
                   </TapTarget>
-                  <Button
+                  <RowDeleteButton
                     type="button"
                     size="icon-sm"
                     variant="icon-muted"
                     aria-label={`删除画布 ${project.title}`}
                     onClick={() => onDeleteProject(project.id)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                    tone="default"
+                    iconClassName="h-3.5 w-3.5"
+                  />
                 </div>
               )
             })}

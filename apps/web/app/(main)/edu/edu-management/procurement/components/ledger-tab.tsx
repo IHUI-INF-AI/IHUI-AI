@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Trash2, Search, RotateCcw, Eye, Pencil, Ban, CheckCircle2, Receipt } from 'lucide-react'
+import { Search, RotateCcw, Eye, Pencil, Ban, CheckCircle2, Receipt } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -239,13 +240,13 @@ export function LedgerTab({ focusId }: { focusId: string | null }) {
             </Tooltip>
           )}
           <Tooltip content={t('action.delete')}>
-            <Button
+            <RowDeleteButton
               variant="ghost"
               size="icon-xs"
               onClick={() => setConfirmAction({ kind: 'delete', row: r })}
-            >
-              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-            </Button>
+              tone="default"
+              iconClassName="h-3.5 w-3.5 text-destructive"
+            />
           </Tooltip>
         </div>
       ),

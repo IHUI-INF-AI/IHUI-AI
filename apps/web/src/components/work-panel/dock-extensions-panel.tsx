@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { FolderPlus, Puzzle, Trash2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { FolderPlus, Puzzle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Switch } from '@ihui/ui-react'
 import {
@@ -153,9 +154,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                   <Puzzle className="h-4 w-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-label font-medium text-foreground">
-                    {ext.name}
-                  </div>
+                  <div className="truncate text-label font-medium text-foreground">{ext.name}</div>
                   <div className="truncate text-[10px] text-muted-foreground" title={ext.id}>
                     {t('extensionsId', { id: ext.id })}
                   </div>
@@ -176,16 +175,17 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                   aria-label={`${t('extensionsToggleAria')}: ${ext.name}`}
                   onCheckedChange={(checked) => void handleToggle(ext, Boolean(checked))}
                 />
-                <Button
+                <RowDeleteButton
                   type="button"
                   size="icon-2xs"
                   variant="icon-muted"
                   disabled={disabled || rowBusy}
                   aria-label={`${t('extensionsRemoveAria')}: ${ext.name}`}
                   onClick={() => void handleRemove(ext)}
-                >
-                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-3.5 w-3.5"
+                  iconProps={{ 'aria-hidden': 'true' }}
+                />
               </div>
             )
           })}

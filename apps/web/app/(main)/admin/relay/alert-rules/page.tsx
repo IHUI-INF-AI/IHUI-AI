@@ -12,10 +12,11 @@
  * 交互:立即评估返回 evaluated/triggered/skipped 并 toast;启用 Switch 即时 PATCH。
  */
 import { unwrapApiResult } from '@/lib/api-result'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { BellRing, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { BellRing, Loader2, Plus, RefreshCw } from 'lucide-react'
 
 import {
   Button,
@@ -257,7 +258,7 @@ export default function AlertRulesPage() {
           <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
             <span>编辑</span>
           </Button>
-          <Button
+          <RowDeleteButton
             size="xs"
             variant="outline"
             disabled={busy}
@@ -270,9 +271,10 @@ export default function AlertRulesPage() {
                 if (ok) deleteMut.mutate(rule.id)
               })
             }}
-          >
-            <Trash2 className="h-3 w-3" aria-hidden />
-          </Button>
+            tone="default"
+            iconClassName="h-3 w-3"
+            iconProps={{ 'aria-hidden': true }}
+          />
         </div>
       ),
     },

@@ -20,7 +20,6 @@ import {
   BarChart3,
   Timeline,
   Clock,
-  Trash2,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -528,15 +527,15 @@ export function StudyPlanDetail({
                             </Button>
                           )}
                           {!isStudentMode && (
-                            <Button
+                            <RowDeleteButton
                               size="icon-3xs"
                               aria-label={t('delete')}
                               className="text-destructive"
                               onClick={() => onDeleteChildItem(child.id)}
                               variant="icon-muted"
-                            >
-                              <Trash2 />
-                            </Button>
+                              tone="default"
+                              iconClassName={null}
+                            />
                           )}
                         </div>
                       ))}

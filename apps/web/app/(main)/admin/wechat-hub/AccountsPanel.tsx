@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, LogIn, LogOut, QrCode, Settings, Trash2 } from 'lucide-react'
+import { Loader2, LogIn, LogOut, QrCode, Settings } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import type { WechatAccountView } from '@ihui/types'
@@ -210,10 +211,15 @@ export default function AccountsPanel({
                       <Settings className="mr-1 h-3.5 w-3.5" />
                       策略
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(account)}>
-                      <Trash2 className="mr-1 h-3.5 w-3.5" />
+                    <RowDeleteButton
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDeleteTarget(account)}
+                      tone="default"
+                      iconClassName="mr-1 h-3.5 w-3.5"
+                    >
                       删除
-                    </Button>
+                    </RowDeleteButton>
                   </div>
                 </CardContent>
               </Card>

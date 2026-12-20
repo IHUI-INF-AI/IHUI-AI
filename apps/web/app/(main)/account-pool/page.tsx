@@ -5,11 +5,12 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CalendarCheck, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { CalendarCheck, Loader2, Plus, RefreshCw } from 'lucide-react'
 
 import {
   checkinAccountPool,
@@ -150,7 +151,10 @@ export default function AccountPoolPage() {
             disabled={!allow || listQ.isFetching}
             aria-label={t('loading')}
           >
-            <RefreshCw className={cn('h-4 w-4', listQ.isFetching && 'animate-spin')} aria-hidden="true" />
+            <RefreshCw
+              className={cn('h-4 w-4', listQ.isFetching && 'animate-spin')}
+              aria-hidden="true"
+            />
           </Button>
         </div>
       </div>
@@ -246,7 +250,7 @@ export default function AccountPoolPage() {
             <div className="space-y-2">
               {rows.map((row) => {
                 const busy = busyId === row.id
-                    return (
+                return (
                   <Card key={row.id}>
                     <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 min-[640px]:p-4">
                       <div className="min-w-0">
@@ -296,7 +300,7 @@ export default function AccountPoolPage() {
                         >
                           {row.isEnabled ? t('disable') : t('enable')}
                         </Button>
-                        <Button
+                        <RowDeleteButton
                           size="sm"
                           variant="ghost"
                           className={cn(confirmId === row.id && 'text-destructive')}
@@ -304,10 +308,12 @@ export default function AccountPoolPage() {
                           onClick={() =>
                             confirmId === row.id ? deleteMut.mutate(row.id) : setConfirmId(row.id)
                           }
+                          tone="default"
+                          iconClassName="h-4 w-4"
+                          iconProps={{ 'aria-hidden': 'true' }}
                         >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                           {confirmId === row.id ? t('confirmDelete') : t('delete')}
-                        </Button>
+                        </RowDeleteButton>
                       </div>
                     </CardContent>
                   </Card>

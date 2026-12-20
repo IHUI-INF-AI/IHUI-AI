@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
 import {
   Button,
@@ -18,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ihui/ui-react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { GenField, GenType, GenTypeMeta } from '@ihui/api-client'
 import { createClientId } from '@/lib/client-id'
 
@@ -135,16 +136,16 @@ export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEdi
                     必填
                   </label>
                 </div>
-                <Button
+                <RowDeleteButton
                   type="button"
                   variant="ghost"
                   size="icon"
                   onClick={() => remove(i)}
                   disabled={disabled}
                   aria-label={tA11y('deleteField')}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-4 w-4"
+                />
               </CardContent>
             </Card>
           )

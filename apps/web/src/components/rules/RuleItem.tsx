@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { BarChart3, FlaskConical, Pencil, Trash2, X } from 'lucide-react'
+import { BarChart3, FlaskConical, Pencil, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { matchTypeLabel, priorityVariant, scopeLabel, useRulesStore } from '@/stores/rules'
@@ -111,7 +112,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
           <Pencil />
         </Button>
         {confirmDel ? (
-          <Button
+          <RowDeleteButton
             size="icon"
             onClick={async () => {
               await onDelete()
@@ -120,19 +121,19 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
             aria-label={t('confirmDelete')}
             className="bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
             variant="icon-muted"
-          >
-            <Trash2 />
-          </Button>
+            tone="default"
+            iconClassName={null}
+          />
         ) : (
-          <Button
+          <RowDeleteButton
             size="icon"
             onClick={() => setConfirmDel(true)}
             aria-label={tCommon('delete')}
             className="hover:bg-destructive/10 hover:text-destructive"
             variant="icon-muted"
-          >
-            <Trash2 />
-          </Button>
+            tone="default"
+            iconClassName={null}
+          />
         )}
         {confirmDel && (
           <Button

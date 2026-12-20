@@ -12,8 +12,9 @@
  */
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react'
+import { RotateCcw, Save, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button, Input } from '@ihui/ui-react'
@@ -123,7 +124,7 @@ export function PresetCard() {
                   >
                     {t('presetApply')}
                   </Button>
-                  <Button
+                  <RowDeleteButton
                     type="button"
                     variant="ghost"
                     size="sm"
@@ -139,9 +140,10 @@ export function PresetCard() {
                       toast.success(t('presetDeleted'))
                     }}
                     data-testid={`appearance-preset-delete-${preset.id}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
+                    tone="default"
+                    iconClassName="h-3.5 w-3.5"
+                    iconProps={{ 'aria-hidden': 'true' }}
+                  />
                 </span>
               </li>
             ))}

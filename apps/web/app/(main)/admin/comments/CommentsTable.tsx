@@ -7,7 +7,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Loader2, MessageSquare, Eye, Trash2, X } from 'lucide-react'
+import { Loader2, MessageSquare, Eye, X } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -257,15 +257,16 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
                 {t('close')}
               </Button>
               {!comment.isDeleted && (
-                <Button
+                <RowDeleteButton
                   variant="destructive"
                   size="sm"
                   onClick={() => deleteMut.mutate(comment.id)}
                   disabled={deleteMut.isPending}
+                  tone="default"
+                  iconClassName="h-4 w-4"
                 >
-                  <Trash2 className="h-4 w-4" />
                   {t('delete')}
-                </Button>
+                </RowDeleteButton>
               )}
             </div>
           </div>

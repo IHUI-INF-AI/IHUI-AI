@@ -8,8 +8,9 @@
  * P1-2.2: 租户表格
  */
 import { useTranslations, useLocale } from 'next-intl'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
-import { Database, Eye, Pause, Play, Trash2 } from 'lucide-react'
+import { Database, Eye, Pause, Play } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
@@ -134,16 +135,16 @@ export function TenantTable({
             </Tooltip>
             <Tooltip content={t('action.destroy')}>
               <span className="inline-flex">
-                <Button
+                <RowDeleteButton
                   size="icon"
                   variant="ghost"
                   aria-label={t('action.destroy')}
                   disabled={p !== null}
                   onClick={() => onDelete(tn)}
                   className="text-rose-500 hover:text-rose-600"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-4 w-4"
+                />
               </span>
             </Tooltip>
           </div>

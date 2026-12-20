@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
+import { Plus, ChevronUp, ChevronDown } from 'lucide-react'
 import { Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
@@ -203,16 +204,16 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
                   >
                     <ChevronDown className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
+                  <RowDeleteButton
                     type="button"
                     size="icon"
                     variant="ghost"
                     className="text-muted-foreground hover:text-destructive"
                     onClick={() => removeStep(i)}
                     aria-label="删除步骤"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                    tone="default"
+                    iconClassName="h-3.5 w-3.5"
+                  />
                 </div>
               </div>
               <Textarea

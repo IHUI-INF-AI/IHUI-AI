@@ -10,8 +10,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Copy, Download, Play, Square, Trash2 } from 'lucide-react'
+import { Copy, Download, Play, Square } from 'lucide-react'
 import { toast } from '@/components/common'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
@@ -139,7 +140,7 @@ export function StreamInspector() {
           <Download className="h-3.5 w-3.5" aria-hidden />
           <span>{t('export')}</span>
         </Button>
-        <Button
+        <RowDeleteButton
           variant="bare"
           size="xs"
           type="button"
@@ -149,10 +150,12 @@ export function StreamInspector() {
             setTotal(0)
           }}
           className=" inline-flex items-center gap-1 rounded-md bg-muted px-2 text-label hover:bg-accent"
+          tone="default"
+          iconClassName="h-3.5 w-3.5"
+          iconProps={{ 'aria-hidden': true }}
         >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden />
           <span>{t('clear')}</span>
-        </Button>
+        </RowDeleteButton>
         <span className="ml-auto text-size-badge text-muted-foreground tabular-nums">
           {t('count', { total: String(total), shown: String(visible.length) })}
         </span>

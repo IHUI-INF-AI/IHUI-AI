@@ -5,12 +5,12 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { History, Trash2, Clock, Loader2, Search } from 'lucide-react'
+import { History, Clock, Loader2, Search } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
@@ -78,15 +78,16 @@ export default function HistoryPage() {
           <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
         {items.length > 0 && (
-          <Button
+          <RowDeleteButton
             variant="outline"
             size="sm"
             onClick={() => clearAllMutation.mutate()}
             disabled={clearAllMutation.isPending}
+            tone="default"
+            iconClassName="mr-1.5 h-4 w-4"
           >
-            <Trash2 className="mr-1.5 h-4 w-4" />
             {t('clearAll')}
-          </Button>
+          </RowDeleteButton>
         )}
       </div>
 
@@ -124,15 +125,15 @@ export default function HistoryPage() {
               </button>
               <Tooltip content={t('delete')}>
                 <span className="inline-flex">
-                  <Button
+                  <RowDeleteButton
                     variant="ghost"
                     size="icon-xs"
                     className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                     onClick={() => deleteOneMutation.mutate(item.id)}
                     disabled={deleteOneMutation.isPending}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                    tone="default"
+                    iconClassName="h-3.5 w-3.5"
+                  />
                 </span>
               </Tooltip>
             </li>

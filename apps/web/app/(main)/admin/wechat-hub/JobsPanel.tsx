@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Loader2, Play, Plus, Trash2 } from 'lucide-react'
+import { CalendarClock, Loader2, Play, Plus } from 'lucide-react'
 import {
   Button,
   Card,
@@ -358,14 +359,14 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                   <Button size="sm" variant="outline" onClick={() => toggleMutation.mutate(job)}>
                     {job.enabled ? '停用' : '启用'}
                   </Button>
-                  <Button
+                  <RowDeleteButton
                     size="sm"
                     variant="ghost"
                     onClick={() => deleteMutation.mutate(job.id)}
                     aria-label="删除任务"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                    tone="default"
+                    iconClassName="h-4 w-4"
+                  />
                 </div>
               </div>
             ))

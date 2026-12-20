@@ -9,8 +9,9 @@
  */
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
+import { Plus, ChevronUp, ChevronDown } from 'lucide-react'
 import {
   Button,
   Card,
@@ -127,16 +128,16 @@ export function MessageEditor({ messages, onChange, disabled }: MessageEditorPro
                 >
                   <ChevronDown className="h-3.5 w-3.5" />
                 </Button>
-                <Button
+                <RowDeleteButton
                   variant="ghost"
                   size="icon"
                   className="text-muted-foreground hover:text-destructive"
                   onClick={() => removeMessage(msg.id)}
                   disabled={disabled}
                   aria-label={t('deleteMessage')}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-3.5 w-3.5"
+                />
               </div>
             </div>
 

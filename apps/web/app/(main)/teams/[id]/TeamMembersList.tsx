@@ -5,7 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, Trash2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Loader2 } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -101,15 +102,15 @@ export function TeamMembersList({
                 </Button>
                 <Tooltip content={t('removeMember')}>
                   <span className="inline-flex">
-                    <Button
+                    <RowDeleteButton
                       size="icon-sm"
                       variant="ghost"
                       className="text-destructive hover:bg-destructive/10"
                       onClick={() => onRemove(m.userId)}
                       disabled={removePending}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                      tone="default"
+                      iconClassName="h-4 w-4"
+                    />
                   </span>
                 </Tooltip>
               </div>

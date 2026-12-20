@@ -5,7 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { X, GitCompare, Trash2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { X, GitCompare } from 'lucide-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { Button } from '@ihui/ui-react'
 
@@ -44,15 +45,16 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
           </span>
         ))}
       </div>
-      <Button
+      <RowDeleteButton
         variant="bare"
         type="button"
         onClick={onClear}
         className="h-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        tone="default"
+        iconClassName="h-3 w-3"
       >
-        <Trash2 className="h-3 w-3" />
         {t('compare.clear')}
-      </Button>
+      </RowDeleteButton>
       <Button
         type="button"
         onClick={onCompare}

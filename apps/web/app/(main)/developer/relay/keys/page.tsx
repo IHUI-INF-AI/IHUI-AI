@@ -5,13 +5,13 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
   Key,
   Plus,
-  Trash2,
   RotateCcw,
   Copy,
   Eye,
@@ -582,7 +582,7 @@ export default function RelayKeysPage() {
                         {t('reset')}
                       </Button>
                       {k.status === 'active' ? (
-                        <Button
+                        <RowDeleteButton
                           size="sm"
                           variant="outline"
                           onClick={async () => {
@@ -597,10 +597,11 @@ export default function RelayKeysPage() {
                           }}
                           disabled={revokeMut.isPending}
                           className="text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                          tone="default"
+                          iconClassName="h-3.5 w-3.5"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
                           {t('revoke')}
-                        </Button>
+                        </RowDeleteButton>
                       ) : (
                         <Button
                           size="sm"
@@ -612,7 +613,7 @@ export default function RelayKeysPage() {
                           {t('enableAction')}
                         </Button>
                       )}
-                      <Button
+                      <RowDeleteButton
                         size="sm"
                         variant="outline"
                         onClick={async () => {
@@ -627,10 +628,11 @@ export default function RelayKeysPage() {
                         }}
                         disabled={deleteMut.isPending}
                         className="text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                        tone="default"
+                        iconClassName="h-3.5 w-3.5"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
                         {t('delete')}
-                      </Button>
+                      </RowDeleteButton>
                     </div>
                   </div>
                   {probeState[k.id]?.msg && (

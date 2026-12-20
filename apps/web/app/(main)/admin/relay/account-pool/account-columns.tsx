@@ -20,9 +20,9 @@ import {
   ShieldAlert,
   ShieldCheck,
   Switch,
-  Trash2,
   Wallet,
 } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Tooltip } from '@/components/feedback'
 import type { Column } from '@/components/data/DataTable'
 import {
@@ -706,7 +706,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             </Tooltip>
             <Tooltip content="删除">
               <span className="inline-flex">
-                <Button
+                <RowDeleteButton
                   size="sm"
                   variant="ghost"
                   disabled={deleteMut.isPending}
@@ -718,9 +718,9 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                       if (ok) deleteMut.mutate(k.id)
                     })
                   }}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-4 w-4"
+                />
               </span>
             </Tooltip>
           </div>

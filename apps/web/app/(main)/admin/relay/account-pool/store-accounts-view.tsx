@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Button, LogIn, ShieldCheck, Cpu, Trash2 } from '@ihui/ui-react'
+import { Button, LogIn, ShieldCheck, Cpu } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { isStoreLoggedOutUrl } from '@ihui/shared/constants/store-platforms'
 import type { Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
@@ -167,14 +168,14 @@ export function buildStoreColumns(ctx: StoreColumnsContext): Column<AccountRow>[
               <Cpu className="h-4 w-4" />
               分析
             </Button>
-            <Button
+            <RowDeleteButton
               size="sm"
               variant="ghost"
               aria-label="删除账号"
               onClick={() => removeStoreAccount(k)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+              tone="default"
+              iconClassName="h-4 w-4"
+            />
           </div>
         )
       },

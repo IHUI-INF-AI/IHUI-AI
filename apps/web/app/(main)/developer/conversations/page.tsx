@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { MessageSquare, Trash2, ChevronDown, ChevronUp, Pencil, Loader2 } from 'lucide-react'
+import { MessageSquare, ChevronDown, ChevronUp, Pencil, Loader2 } from 'lucide-react'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { apiOrThrow } from '@/lib/api'
@@ -247,7 +248,7 @@ export default function ConversationsPage() {
                         </div>
                       </div>
                       <div className="flex shrink-0 gap-1">
-                        <Button
+                        <RowDeleteButton
                           aria-label="删除会话"
                           size="sm"
                           variant="outline"
@@ -261,9 +262,9 @@ export default function ConversationsPage() {
                           }}
                           disabled={delMut.isPending}
                           className="text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                          tone="default"
+                          iconClassName="h-3.5 w-3.5"
+                        />
                       </div>
                     </div>
 

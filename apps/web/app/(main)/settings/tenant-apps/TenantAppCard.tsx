@@ -5,7 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, Save, Trash2 } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Loader2, Save } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { SOURCE_KEYS, type PlatformMeta, type TenantApp } from './types'
@@ -81,13 +82,23 @@ export default function TenantAppCard({
             <span>{app.enabled ? t('disable') : t('enable')}</span>
           </Button>
           {app.source === 'tenant' && (
-            <Button size="sm" variant="outline" onClick={onRemove} disabled={busy}>
-              <Trash2 className="h-4 w-4" />
+            <RowDeleteButton
+              size="sm"
+              variant="outline"
+              onClick={onRemove}
+              disabled={busy}
+              tone="default"
+              iconClassName="h-4 w-4"
+            >
               <span>{t('delete')}</span>
-            </Button>
+            </RowDeleteButton>
           )}
           <span className="text-label text-muted-foreground">
-            {app.configured ? (app.enabled ? t('enabledStatus') : t('disabledStatus')) : t('unconfigured')}
+            {app.configured
+              ? app.enabled
+                ? t('enabledStatus')
+                : t('disabledStatus')
+              : t('unconfigured')}
           </span>
         </div>
       </CardContent>

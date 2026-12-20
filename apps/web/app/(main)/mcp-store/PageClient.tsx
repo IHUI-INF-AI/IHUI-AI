@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -19,7 +20,6 @@ import {
   BrainCircuit,
   Clock,
   Server,
-  Trash2,
   Power,
   PowerOff,
   ShieldAlert,
@@ -673,15 +673,16 @@ function DirectoryCard({
                 </>
               )}
             </Button>
-            <Button
+            <RowDeleteButton
               variant="outline"
               onClick={onUninstall}
               disabled={acting}
               className="flex-1 text-destructive hover:text-destructive"
+              tone="default"
+              iconClassName="mr-1.5 h-3.5 w-3.5"
             >
-              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
               {t('uninstall')}
-            </Button>
+            </RowDeleteButton>
           </>
         )}
       </div>

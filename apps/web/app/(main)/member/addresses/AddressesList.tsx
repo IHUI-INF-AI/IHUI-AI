@@ -1,13 +1,13 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Empty } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
-import { MapPin, Pencil, Trash2, Check } from 'lucide-react'
+import { MapPin, Pencil, Check } from 'lucide-react'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import type { Address } from './types'
@@ -57,19 +57,24 @@ export function AddressesList({
                 )}
               </div>
               <div className="flex items-center gap-1">
-                <Button aria-label={t('editAria')} variant="ghost" size="icon" onClick={() => onEdit(a)}>
+                <Button
+                  aria-label={t('editAria')}
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onEdit(a)}
+                >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
-                <Button
+                <RowDeleteButton
                   aria-label={t('deleteAria')}
                   variant="ghost"
                   size="icon-xs"
                   className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => onDelete(a.id)}
                   disabled={delPending}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-3.5 w-3.5"
+                />
               </div>
             </div>
             <p className="text-body text-muted-foreground">

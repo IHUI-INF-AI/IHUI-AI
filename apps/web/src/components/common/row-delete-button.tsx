@@ -12,29 +12,38 @@ import { cn } from '@/lib/utils'
 type ButtonProps = ComponentProps<typeof Button>
 
 export interface RowDeleteButtonProps extends Omit<ButtonProps, 'variant' | 'size'> {
-  iconClassName?: string
+  /** 图标尺寸类名；传 null 可保留原按钮无图标类名的外观。 */
+  iconClassName?: string | null
+  /** 透传给垃圾桶图标的其它无障碍等属性。 */
+  iconProps?: Omit<ComponentProps<typeof Trash2>, 'className'>
   size?: ButtonProps['size']
+  variant?: ButtonProps['variant']
+  /** danger 追加红色危险态（默认）；default 完全沿用调用方原有类名。 */
+  tone?: 'danger' | 'default'
 }
 
 /**
- * 列表行内统一的危险删除按钮：幽灵小按钮 + 红色垃圾桶图标，保留调用方原有事件、禁用态与无障碍属性。
+ * 列表行内统一的删除按钮：默认幽灵小按钮 + 红色垃圾桶图标，保留调用方原有事件、禁用态与无障碍属性。
  * 文案型删除按钮传入 children 时图标在前、文案在后，与原有排版一致。
  */
 export function RowDeleteButton({
   className,
   iconClassName = 'h-4 w-4',
+  iconProps,
   children,
   size = 'sm',
+  variant = 'ghost',
+  tone = 'danger',
   ...props
 }: RowDeleteButtonProps) {
   return (
     <Button
-      variant="ghost"
+      variant={variant}
       size={size}
-      className={cn('text-destructive hover:text-destructive', className)}
+      className={cn(tone === 'danger' && 'text-destructive hover:text-destructive', className)}
       {...props}
     >
-      <Trash2 className={iconClassName} />
+      <Trash2 {...iconProps} className={iconClassName ?? undefined} />
       {children}
     </Button>
   )

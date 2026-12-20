@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Briefcase, Plus, Trash2, Download } from 'lucide-react'
+import { Briefcase, Plus, Download } from 'lucide-react'
 
 import { exportFromApi } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -146,7 +147,7 @@ export default function PostPage() {
 
       <div className="flex items-center gap-2">
         <HasPermi code="system:post:remove">
-          <Button
+          <RowDeleteButton
             size="sm"
             variant="outline"
             disabled={selected.size === 0 || delMut.isPending}
@@ -158,10 +159,11 @@ export default function PostPage() {
                 if (ok) delMut.mutate()
               })
             }}
+            tone="default"
+            iconClassName="h-4 w-4"
           >
-            <Trash2 className="h-4 w-4" />
             删除
-          </Button>
+          </RowDeleteButton>
         </HasPermi>
         <HasPermi code="system:post:export">
           <Button size="sm" variant="outline" onClick={handleExport}>

@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Trash2, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatMemoryTime, getMemoryTypeOption, getMemoryScopeOption } from '@/lib/memory-api'
@@ -48,16 +49,16 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
             </Button>
           )}
           {onDelete && (
-            <Button
+            <RowDeleteButton
               aria-label="删除"
               variant="ghost"
               size="icon-xs"
               className="text-muted-foreground hover:text-destructive"
               onClick={() => onDelete(entry.id)}
               disabled={deleting}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+              tone="default"
+              iconClassName="h-3.5 w-3.5"
+            />
           )}
         </div>
       </div>

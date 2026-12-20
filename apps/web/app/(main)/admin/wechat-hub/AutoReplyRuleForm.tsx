@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Save, Trash2 } from 'lucide-react'
+import { Loader2, Save } from 'lucide-react'
 import {
   Button,
   Card,
@@ -255,14 +256,15 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                 保存
               </Button>
               {rule ? (
-                <Button
+                <RowDeleteButton
                   variant="outline"
                   onClick={() => deleteMutation.mutate()}
                   disabled={deleteMutation.isPending}
+                  tone="default"
+                  iconClassName="mr-1 h-4 w-4"
                 >
-                  <Trash2 className="mr-1 h-4 w-4" />
                   删除
-                </Button>
+                </RowDeleteButton>
               ) : null}
             </div>
           </>

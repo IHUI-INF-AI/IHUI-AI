@@ -10,19 +10,11 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  Activity,
-  ArrowLeft,
-  Database,
-  ExternalLink,
-  Pause,
-  Play,
-  Server,
-  Trash2,
-} from 'lucide-react'
+import { Activity, ArrowLeft, Database, ExternalLink, Pause, Play, Server } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { CenteredText, Skeleton, AdminPageTitle } from '@/components/common'
 
@@ -198,16 +190,17 @@ export default function TenantDetailPage() {
               <Database className="h-4 w-4" />
               <CenteredText>{t('action.backup')}</CenteredText>
             </Button>
-            <Button
+            <RowDeleteButton
               size="sm"
               variant="ghost"
               className="text-rose-500 hover:bg-rose-500/10 hover:text-rose-600"
               onClick={() => setConfirmAction({ type: 'delete', tenant })}
               disabled={!!pending}
+              tone="default"
+              iconClassName="h-4 w-4"
             >
-              <Trash2 className="h-4 w-4" />
               <CenteredText>{t('action.destroy')}</CenteredText>
-            </Button>
+            </RowDeleteButton>
           </div>
         </header>
 

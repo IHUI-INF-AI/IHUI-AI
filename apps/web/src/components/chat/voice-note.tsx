@@ -16,6 +16,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import {
@@ -27,7 +28,6 @@ import {
   RefreshCw,
   Square,
   Tag,
-  Trash2,
   X,
 } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
@@ -760,15 +760,15 @@ export function VoiceNote({
                             </Button>
                           </Tooltip>
                         )}
-                        <Button
+                        <RowDeleteButton
                           aria-label="删除"
                           variant="ghost"
                           size="icon-sm"
                           data-testid="voice-note-archive-delete"
                           onClick={() => void removeNote(note.id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                          tone="default"
+                          iconClassName="h-3.5 w-3.5"
+                        />
                       </div>
                       {/* 分组输入位:只为本行展开;回车与按钮同一条上行路径(updateVoiceNote) */}
                       {groupEditing === note.id && (

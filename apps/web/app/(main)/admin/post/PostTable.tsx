@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
@@ -100,7 +101,7 @@ export function PostTable({
             </Button>
           </HasPermi>
           <HasPermi code="system:post:remove">
-            <Button
+            <RowDeleteButton
               aria-label="删除岗位"
               size="sm"
               variant="ghost"
@@ -110,9 +111,9 @@ export function PostTable({
                   if (ok) onDelete(p.id)
                 })
               }}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+              tone="default"
+              iconClassName="h-3.5 w-3.5"
+            />
           </HasPermi>
         </div>
       ),

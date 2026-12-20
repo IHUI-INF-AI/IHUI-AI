@@ -12,13 +12,13 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { toast } from 'sonner'
 import {
   MessageSquareMore,
   RefreshCw,
   Smartphone,
   Copy,
-  Trash2,
   Ban,
   Send,
   History,
@@ -643,10 +643,15 @@ export default function SmsReceivePage() {
                     <Copy className="h-4 w-4" />
                     复制号码
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => void handleRelease()}>
-                    <Trash2 className="h-4 w-4" />
+                  <RowDeleteButton
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleRelease()}
+                    tone="default"
+                    iconClassName="h-4 w-4"
+                  >
                     释放
-                  </Button>
+                  </RowDeleteButton>
                   <Button variant="outline" size="sm" onClick={() => void handleBlock()}>
                     <Ban className="h-4 w-4" />
                     拉黑

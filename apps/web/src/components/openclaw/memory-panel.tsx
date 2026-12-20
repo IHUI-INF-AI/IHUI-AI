@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
-import { Brain, Search, Plus, Trash2, Loader2, MessageSquareText } from 'lucide-react'
+import { Brain, Search, Plus, Loader2, MessageSquareText } from 'lucide-react'
 
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -146,15 +147,16 @@ export function MemoryPanel() {
               ))}
             </ul>
           )}
-          <Button
+          <RowDeleteButton
             variant="outline"
             size="sm"
             onClick={() => clearMutation.mutate()}
             disabled={clearMutation.isPending || count === 0}
+            tone="default"
+            iconClassName="h-4 w-4"
           >
-            <Trash2 className="h-4 w-4" />
             {t('clearMemory')}
-          </Button>
+          </RowDeleteButton>
         </CardContent>
       </Card>
 

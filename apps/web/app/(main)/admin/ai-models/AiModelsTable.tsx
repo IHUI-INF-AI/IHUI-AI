@@ -5,7 +5,8 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { Eye, Pencil, Trash2, Zap } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Eye, Pencil, Zap } from 'lucide-react'
 import { Button, Switch, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { formatNumber } from '@/lib/date-utils'
@@ -375,9 +376,13 @@ export function AiModelsTable({
             </Button>
           </Tooltip>
           <Tooltip content="删除">
-            <Button variant="ghost" size="sm" onClick={() => onDelete(item)}>
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+            <RowDeleteButton
+              variant="ghost"
+              size="sm"
+              onClick={() => onDelete(item)}
+              tone="default"
+              iconClassName="h-3.5 w-3.5"
+            />
           </Tooltip>
         </div>
       ),

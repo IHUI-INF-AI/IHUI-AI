@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Mic, Square, Play, Pause, Trash2, Download } from 'lucide-react'
+import { Mic, Square, Play, Pause, Download } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
@@ -223,14 +224,14 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
               </Button>
             </Tooltip>
             <Tooltip content={t('remove')} className={NESTED_FLOATING_Z_CLASS}>
-              <Button
+              <RowDeleteButton
                 variant="ghost"
                 size="icon-sm"
                 onClick={deleteRecording}
                 data-testid="voice-record-remove"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+                tone="default"
+                iconClassName="h-4 w-4"
+              />
             </Tooltip>
           </div>
         </div>

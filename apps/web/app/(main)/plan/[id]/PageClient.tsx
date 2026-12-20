@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Trash2, Pencil, Plus } from 'lucide-react'
+import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
@@ -254,15 +255,16 @@ export default function PlanDetailPage() {
             <Pencil className="h-3.5 w-3.5" />
             编辑
           </Button>
-          <Button
+          <RowDeleteButton
             variant="outline"
             size="sm"
             className="text-muted-foreground hover:text-destructive"
             onClick={handleDelete}
+            tone="default"
+            iconClassName="h-3.5 w-3.5"
           >
-            <Trash2 className="h-3.5 w-3.5" />
             删除
-          </Button>
+          </RowDeleteButton>
         </div>
       </div>
 

@@ -5,8 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus, Trash2, ChevronDown } from 'lucide-react'
+import { Loader2, Plus, ChevronDown } from 'lucide-react'
 import { Button, Input, Card, CardContent, Textarea, NativeSelect } from '@ihui/ui-react'
 import type {
   SubagentDispatchInput,
@@ -382,15 +383,15 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                     setDagNodes(next)
                   }}
                 />
-                <Button
+                <RowDeleteButton
                   aria-label="删除任务节点"
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => setDagNodes((prev) => prev.filter((_, i) => i !== idx))}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-3 w-3"
+                />
               </div>
             ))}
           </div>
@@ -440,15 +441,15 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                     setDagEdges(next)
                   }}
                 />
-                <Button
+                <RowDeleteButton
                   aria-label="删除依赖连线"
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => setDagEdges((prev) => prev.filter((_, i) => i !== idx))}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
+                  tone="default"
+                  iconClassName="h-3 w-3"
+                />
               </div>
             ))}
           </div>

@@ -5,8 +5,9 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { formatLocalDateTime } from '@/lib/date-utils'
-import { MessageSquare, Edit, Trash2 } from 'lucide-react'
+import { MessageSquare, Edit } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -162,7 +163,7 @@ export function FeedbackTable({
             {t('edit')}
           </Button>
           <HasPermi code="ai:userfeedback:remove">
-            <Button
+            <RowDeleteButton
               aria-label="删除反馈"
               size="sm"
               variant="ghost"
@@ -171,9 +172,9 @@ export function FeedbackTable({
                 e.stopPropagation()
                 onDelete(fb)
               }}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+              tone="default"
+              iconClassName="h-4 w-4"
+            />
           </HasPermi>
         </div>
       ),

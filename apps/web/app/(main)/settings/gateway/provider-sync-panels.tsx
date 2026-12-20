@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -32,7 +33,7 @@ import {
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Loader2, ChevronRight, History, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { Loader2, ChevronRight, History, RotateCcw, Save } from 'lucide-react'
 
 import type { ModelSyncHistoryRecord, SyncStatsResult } from './types'
 import { createDateFormatter } from '@/lib/date-format'
@@ -580,15 +581,16 @@ export function CleanupHistoryButton() {
   return (
     <>
       <Tooltip content={tm('cleanup')}>
-        <Button
+        <RowDeleteButton
           size="sm"
           variant="ghost"
           onClick={() => setOpen(true)}
           className="h-6 px-2 text-size-badge text-muted-foreground"
+          tone="default"
+          iconClassName="mr-1 h-3 w-3"
         >
-          <Trash2 className="mr-1 h-3 w-3" />
           {tm('cleanup')}
-        </Button>
+        </RowDeleteButton>
       </Tooltip>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">

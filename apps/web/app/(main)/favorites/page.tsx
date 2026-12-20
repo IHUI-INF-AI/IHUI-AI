@@ -5,12 +5,13 @@
 'use client'
 
 import * as React from 'react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Star, Folder, FileText, Trash2, Loader2 } from 'lucide-react'
+import { Star, Folder, FileText, Loader2 } from 'lucide-react'
 
 import { listFavorites, deleteFavorite } from '@ihui/api-client'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -148,15 +149,15 @@ export default function FavoritesPage() {
                 </span>
                 <Tooltip content={t('remove')}>
                   <span className="inline-flex">
-                    <Button
+                    <RowDeleteButton
                       variant="ghost"
                       size="icon-xs"
                       className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                       onClick={() => removeMut.mutate(item)}
                       disabled={removeMut.isPending}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                      tone="default"
+                      iconClassName="h-3.5 w-3.5"
+                    />
                   </span>
                 </Tooltip>
               </li>

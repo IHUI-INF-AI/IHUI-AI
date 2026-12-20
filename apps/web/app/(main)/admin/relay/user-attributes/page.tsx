@@ -15,10 +15,11 @@
  * 避免把业务标签硬编码进代码或塞进 email 等字段。key 仅允许 [a-z0-9_],value ≤ 255。
  */
 import { unwrapApiResult } from '@/lib/api-result'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Loader2, Plus, Tags, Trash2, UserSearch } from 'lucide-react'
+import { Loader2, Plus, Tags, UserSearch } from 'lucide-react'
 
 import { Badge, Button, Input, Label, Loader2 as LoaderIcon } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -161,7 +162,7 @@ export default function UserAttributesPage() {
       key: 'action',
       title: '操作',
       render: (attr) => (
-        <Button
+        <RowDeleteButton
           aria-label="删除用户属性"
           size="xs"
           variant="outline"
@@ -175,9 +176,10 @@ export default function UserAttributesPage() {
               if (ok) deleteMut.mutate({ uid: queryUserId, key: attr.attrKey })
             })
           }}
-        >
-          <Trash2 className="h-3 w-3" aria-hidden />
-        </Button>
+          tone="default"
+          iconClassName="h-3 w-3"
+          iconProps={{ 'aria-hidden': true }}
+        />
       ),
     },
   ]

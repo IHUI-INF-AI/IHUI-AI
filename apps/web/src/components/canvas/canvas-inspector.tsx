@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Copy, Layers, Lock, Palette, Trash2, Unlock, X } from 'lucide-react'
+import { Copy, Layers, Lock, Palette, Unlock, X } from 'lucide-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button, Input } from '@ihui/ui-react'
 import {
   canvasInputPortsOf,
@@ -188,16 +189,17 @@ export function CanvasInspector({
           <Layers className="h-3.5 w-3.5" />
           <span>置于顶层</span>
         </Button>
-        <Button
+        <RowDeleteButton
           type="button"
           size="sm"
           variant="outline"
           className="col-span-2 text-destructive"
           onClick={onDelete}
+          tone="default"
+          iconClassName="h-3.5 w-3.5"
         >
-          <Trash2 className="h-3.5 w-3.5" />
           <span>删除节点</span>
-        </Button>
+        </RowDeleteButton>
       </div>
     </aside>
   )
