@@ -6,11 +6,7 @@ import { useEffect, useState } from 'react'
 import { getBalance, type WalletBalance } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
-
-function fmt(n: number | undefined): string {
-  if (typeof n !== 'number') return '—'
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+import { formatMoney as fmt } from '../../../lib/format-number'
 
 export default function WalletPage() {
   const { t } = useI18n()

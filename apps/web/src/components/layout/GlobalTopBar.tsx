@@ -381,12 +381,20 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
     }
     if (action.toggleWorkPanel) {
       const store = useWorkPanelStore.getState()
-      // 桌面端「浏览器」：打开面板时确保有那唯一一个「浏览器」标签(2026-10-24);
-      // 没有就建一个空标签，避免出现面板空着、要再点一次 + 才有浏览器的两段式。
-      const opening = !store.open
-      toggleWorkPanel()
-      if (opening && isTauri() && !store.tabs.some((t) => t.state.mode === 'docked')) {
-        store.openDockedTab('about:blank')
+      if (isTauri()) {
+        // 桌面端「内置浏览器」一律落到停靠浏览器：即使面板已开着旧浏览器标签也切到停靠档，
+        // 不允许第一次点击落在没有原生宿位的旧标签上。
+        const docked = store.tabs.find((t) => t.state.mode === 'docked')
+        if (!docked) {
+          store.openDockedTab('about:blank')
+        } else if (store.open && store.activeTabId === docked.id) {
+          toggleWorkPanel()
+        } else {
+          if (!store.open) toggleWorkPanel()
+          store.setActiveTab(docked.id)
+        }
+      } else {
+        toggleWorkPanel()
       }
     }
     if (action.href) {

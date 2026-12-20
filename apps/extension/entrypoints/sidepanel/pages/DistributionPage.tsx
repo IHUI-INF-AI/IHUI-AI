@@ -18,11 +18,7 @@ import {
 import { Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb } from '../../../lib/open-in-web'
-
-function fmtMoney(n: number | undefined): string {
-  if (typeof n !== 'number') return '—'
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+import { formatMoney as fmtMoney } from '../../../lib/format-number'
 
 export default function DistributionPage() {
   const { t } = useI18n()

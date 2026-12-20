@@ -35,6 +35,7 @@ import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { formatLocaleDateTime as dateText } from '../lib/format-date'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Status = '' | 'submitted' | 'graded' | 'late' | 'resubmit'
@@ -69,11 +70,6 @@ const STATUS_LABEL: Record<string, string> = {
   graded: '已批改',
   late: '迟交',
   resubmit: '需重交',
-}
-
-function dateText(value: string): string {
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('zh-CN')
 }
 
 export function EduHomeworkManagementScreen() {

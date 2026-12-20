@@ -17,8 +17,13 @@
 import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
-import { FLOATING_BAR_ELEVATION, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
-import { BAR_CLIP, BAR_SURFACE } from '../theme/bar-surface'
+import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  floatingBarFace,
+  floatingBarOutline,
+  floatingBarShell,
+  floatingBarThicknessBase,
+} from '@ihui/ui-native'
 import {
   TAB_BAR_FONT_SIZE_ACTIVE_PX,
   TAB_BAR_FONT_SIZE_PX,
@@ -157,23 +162,29 @@ export const tabBarStyles = {
   } satisfies ViewStyle,
 
   /**
-   * 悬浮胶囊外框:圆角 + 卡面底色(theme/bar-surface.ts)+ 与顶栏统一的悬浮投影。
-   * 投影只写在容器层;裁剪在子层 `clip`,两层分开避免阴影被自身圆角硬切。
+   * 悬浮胶囊外框:与顶栏共用 `@ihui/ui-native` 的厚度壳几何(圆角 + 实体厚度底座 +
+   * 同弧描边)+ `FLOATING_BAR_ELEVATION` 悬浮投影。投影只写在容器层;裁剪在子层 `clip`,
+   * 外层不再画描边,避免描边与厚度底座在圆角处错位。
    */
   container: {
     height: TAB_BAR_HEIGHT,
-    ...BAR_SURFACE,
-    ...FLOATING_BAR_ELEVATION,
+    ...floatingBarShell(tk, TAB_BAR_RADIUS),
   } satisfies ViewStyle,
 
-  /** 内容裁剪层:圆角内裁图标行。 */
+  /** 内容裁剪层:与顶栏同一份圆角卡面,底部让出 3dp(露出 2dp 灰唇 + 1dp 描边)。 */
   clip: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    ...BAR_CLIP,
+    ...floatingBarFace(tk, TAB_BAR_RADIUS),
   } satisfies ViewStyle,
+
+  /** 实体厚度底座:同宽同圆角下移 3dp,扣掉描边后仍露出 2dp 灰唇并连续包住下圆角。 */
+  thicknessBase: floatingBarThicknessBase(tk, TAB_BAR_RADIUS),
+
+  /** 外轮廓描边:罩住卡面 + 厚度并集,下圆角描边与厚度共用同一条圆弧。 */
+  outline: floatingBarOutline(tk, TAB_BAR_RADIUS),
 
   item: {
     flex: 1,

@@ -18,6 +18,7 @@ import type {
   NormalizedAttendanceRecord,
 } from './attendance-sync-types.js'
 import { parsePlatformDateTime } from './attendance-sync-types.js'
+import { asRecord } from '@ihui/types'
 
 export interface AttendancePullInput {
   /** 业务日 YYYY-MM-DD */
@@ -77,12 +78,6 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   const out: T[][] = []
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
   return out
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null
 }
 
 function asArray(value: unknown): unknown[] {

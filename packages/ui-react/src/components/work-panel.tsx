@@ -439,20 +439,31 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
         {/* 顶部工具栏:导航按钮 + 主页 + 地址栏 + 查找/收藏/元素点选/开发者工具/外开/修复 + 关闭 */}
         <div className="flex items-center gap-1 px-2 py-0.5">
           <div className="flex shrink-0 items-center gap-0.5">
-            <ToolbarButton onClick={onBack} disabled={!canBack} title={labels.back}>
+            <ToolbarButton
+              onClick={onBack}
+              disabled={!canBack}
+              title={labels.back}
+              aria-label={labels.back}
+            >
               <ArrowLeft className="h-4 w-4" />
             </ToolbarButton>
-            <ToolbarButton onClick={onForward} disabled={!canForward} title={labels.forward}>
+            <ToolbarButton
+              onClick={onForward}
+              disabled={!canForward}
+              title={labels.forward}
+              aria-label={labels.forward}
+            >
               <ArrowRight className="h-4 w-4" />
             </ToolbarButton>
             <ToolbarButton
               onClick={isLoading ? onStop : onReload}
               title={isLoading ? labels.stop : labels.reload}
+              aria-label={isLoading ? labels.stop : labels.reload}
             >
               {isLoading ? <X className="h-4 w-4" /> : <RotateCw className="h-4 w-4" />}
             </ToolbarButton>
             {onHome && (
-              <ToolbarButton onClick={onHome} title={labels.home}>
+              <ToolbarButton onClick={onHome} title={labels.home} aria-label={labels.home}>
                 <Home className="h-4 w-4" />
               </ToolbarButton>
             )}
@@ -490,7 +501,11 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
           </div>
 
           {onFind && (
-            <ToolbarButton onClick={onFind} title={labels.findInPage}>
+            <ToolbarButton
+              onClick={onFind}
+              title={labels.findInPage}
+              aria-label={labels.findInPage}
+            >
               <Search className="h-4 w-4" />
             </ToolbarButton>
           )}
@@ -498,6 +513,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             <ToolbarButton
               onClick={onToggleFavorite}
               title={isFavorite ? labels.unfavorite : labels.favorite}
+              aria-label={isFavorite ? labels.unfavorite : labels.favorite}
               className={isFavorite ? 'text-amber-500 hover:text-amber-500' : undefined}
             >
               <Star className={cn('h-4 w-4', isFavorite && 'fill-current')} />
@@ -508,6 +524,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
               ref={dropdownTriggerRef}
               onClick={() => setDropdownOpen((v) => !v)}
               title={labels.favoritesAndHistory}
+              aria-label={labels.favoritesAndHistory}
               aria-haspopup="dialog"
               aria-expanded={dropdownOpen}
               aria-controls={dropdownPanelId}
@@ -521,6 +538,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             <ToolbarButton
               onClick={onPickToggle}
               title={isPicking ? labels.picking : labels.pickElement}
+              aria-label={isPicking ? labels.picking : labels.pickElement}
               aria-pressed={isPicking}
               className={
                 isPicking
@@ -532,19 +550,27 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             </ToolbarButton>
           )}
           {onDevtools && (
-            <ToolbarButton onClick={onDevtools} title={labels.devtools}>
+            <ToolbarButton
+              onClick={onDevtools}
+              title={labels.devtools}
+              aria-label={labels.devtools}
+            >
               <Code2 className="h-4 w-4" />
             </ToolbarButton>
           )}
           {(onOpenExternal || onRepair) && <ToolbarSeparator />}
           {onOpenExternal && (
-            <ToolbarButton onClick={onOpenExternal} title={labels.openExternal}>
+            <ToolbarButton
+              onClick={onOpenExternal}
+              title={labels.openExternal}
+              aria-label={labels.openExternal}
+            >
               <Globe className="h-4 w-4" />
             </ToolbarButton>
           )}
           {/* 修复页面:只在停靠档传了 onRepair 时出现。文案走业务中文,不露参数名。 */}
           {onRepair && (
-            <ToolbarButton onClick={onRepair} title="修复页面">
+            <ToolbarButton onClick={onRepair} title="修复页面" aria-label="修复页面">
               <Wrench className="h-4 w-4" />
             </ToolbarButton>
           )}
@@ -850,7 +876,12 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
               })}
             </div>
             {onNewTab && (
-              <ToolbarButton onClick={onNewTab} title={labels.newTab} size="sm">
+              <ToolbarButton
+                onClick={onNewTab}
+                title={labels.newTab}
+                size="sm"
+                aria-label={labels.newTab}
+              >
                 <Plus className="h-3.5 w-3.5" />
               </ToolbarButton>
             )}

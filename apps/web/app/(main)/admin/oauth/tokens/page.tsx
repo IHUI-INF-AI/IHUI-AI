@@ -31,7 +31,7 @@ import {
 } from './helpers'
 import type { FormState, Item } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { finishMutationSave } from '@/lib/mutation-feedback'
+import { finishMutationSave, finishMutationDelete } from '@/lib/mutation-feedback'
 
 export default function AuthTokensPage() {
   const qc = useQueryClient()
@@ -78,11 +78,12 @@ export default function AuthTokensPage() {
   })
   const delMut = useMutation({
     mutationFn: (id: string) => apiOrThrow(`${RESOURCE}/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', PERM] })
-      toast.success('删除成功')
-      setDelId(null)
-    },
+    onSuccess: () =>
+      finishMutationDelete({
+        invalidate: () => qc.invalidateQueries({ queryKey: ['admin', PERM] }),
+        clearSelection: () => setDelId(null),
+        toast,
+      }),
     onError: (e: Error) => toast.error(e.message),
   })
 

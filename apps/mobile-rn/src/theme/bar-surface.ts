@@ -7,12 +7,13 @@
  *
  * 2026-12-14 李总「本项目彻底不用液态玻璃了,给我设置为纯色,别给我留任何残留」:
  * 本文件原有材质(半透明底 + 背景模糊 + 冷调 scrim + 原生覆盖层)全部撤销,
- * 现在只剩三样东西:
- * - `BAR_SURFACE`:不透明 `surface.card` 底 + panel 圆角 + 中性描边;
- * - `BAR_CLIP`:圆角裁内容(几何,不是材质);
+ * 现在只剩两样东西:
+ * - `BAR_SURFACE`:不透明 `surface.card` 底 + panel 圆角 + 中性描边(离线横幅等提示面复用);
  * - `BAR_FLOAT_SHADOW`:真正悬浮的提示条用的投影(不是停靠栏)。
- * 顶栏 / 底栏的**统一悬浮投影**走 `FLOATING_BAR_ELEVATION`(design-tokens 唯一源),
- * 分别落在 HeaderSurface 外框与 TabBar 胶囊容器层,投影与收圆裁剪分层不互裁。
+ * 顶栏 / 底栏的悬浮卡面、实体厚度底座与外轮廓描边统一由 `@ihui/ui-native` 的
+ * `floatingBarFace / floatingBarThicknessBase / floatingBarOutline` 提供(改圆角收口只改那一处),
+ * 统一悬浮投影走 `FLOATING_BAR_ELEVATION`(design-tokens 唯一源),落在 HeaderSurface 外框与
+ * TabBar 胶囊容器层,投影与收圆分层不互裁。
  *
  * 文件名与导出名沿用以避免 400+ 调用点连锁改动,但里面**没有任何玻璃实现**:
  * 没有模糊、没有透光、没有受光层、没有折射、没有 scrim。
@@ -35,12 +36,6 @@ export const BAR_SURFACE: ViewStyle = {
   borderRadius: rnRadiusFor.panel,
   borderWidth: STROKE_WIDTH.base,
   borderColor: tk.line.container,
-}
-
-/** 圆角裁剪层:只裁内部内容,不承担任何材质。 */
-export const BAR_CLIP: ViewStyle = {
-  borderRadius: rnRadiusFor.panel,
-  overflow: 'hidden',
 }
 
 /**

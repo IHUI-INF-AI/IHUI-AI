@@ -47,6 +47,7 @@ import type {
   WechatSendOptions,
 } from './types.js'
 import { localRejected, transportError } from './types.js'
+import { asRecord } from '@ihui/types'
 
 type JsonRecord = Record<string, unknown>
 
@@ -56,13 +57,6 @@ export function resolveBridgeActionTimeoutMs(action: WechatBridgeAction): number
   const configured = Number(process.env.WECHAT_HUB_MOMENT_TIMEOUT_MS)
   return Number.isFinite(configured) && configured > 0 ? configured : 360_000
 }
-
-function asRecord(value: unknown): JsonRecord | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : null
-}
-
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []

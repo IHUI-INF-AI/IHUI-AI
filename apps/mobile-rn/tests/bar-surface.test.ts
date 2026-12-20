@@ -52,6 +52,12 @@ describe('顶栏/底栏透明悬浮 chrome 结构(统一投影与裁剪分层)',
       /floatingBarOutline[\s\S]*?borderRadius:\s*radius[\s\S]*?borderWidth:\s*STROKE_WIDTH\.base/,
     )
     expect(appearance, '旧的直角矩形厚度条不得回潮').not.toMatch(/floatingBarThicknessEdge/)
+    expect(appearance, '可见灰唇未固定为 2dp').toMatch(
+      /FLOATING_BAR_THICKNESS_VISIBLE\s*=\s*rnSpacing\['2xs'\]/,
+    )
+    expect(appearance, '总下探量未按「可见灰唇 2dp + 外描边 1dp」计算').toMatch(
+      /FLOATING_BAR_THICKNESS\s*=\s*FLOATING_BAR_THICKNESS_VISIBLE\s*\+\s*STROKE_WIDTH\.base/,
+    )
 
     const header = read('../../packages/app/src/components/PageHeader.tsx')
     expect(header, '顶栏未用共享圆角卡面').toMatch(/floatingBarFace\(tk, shellRadius\)/)
