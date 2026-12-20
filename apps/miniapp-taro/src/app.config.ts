@@ -92,8 +92,6 @@ export default defineAppConfig({
         'order/refund',
         'order/refund-list',
         'cart/index',
-        'wallet/recharge/index',
-        'wallet/top-up/index',
         'wallet/withdrawal/index',
         'wallet/commission/index',
         'wallet/index',

@@ -182,7 +182,7 @@ export const ROLE_EXEMPTIONS = [
     rnKey: 'wallet.rechargeMethod',
     webKeys: ['purchase.payMethod'],
     reason:
-      'RN 充值支付方式;同一 RN 文件被 purchase 与 wallet/recharge 两条 web 路由映射,web 两页各用一个同值键(支付方式) —— 非 RN 漂移',
+      'RN 充值支付方式 vs Web purchase 页支付方式;旧 /wallet/recharge 网页已退役,两键同义 —— 非 RN 漂移',
   },
   {
     rn: 'packages/app/src/features/points/PointsScreen.tsx',

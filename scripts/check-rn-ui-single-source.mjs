@@ -4429,7 +4429,7 @@ function selfTest() {
       text: 'const s = StyleSheet.create({\n  userAvatar: {\n    width: 48,\n    height: 48,\n    borderRadius: rnRadiusFor.full,\n  },\n})',
       id: 'R37',
       want: 1,
-      rel: 'packages/app/src/features/app-topup/AppTopupScreen.tsx',
+      rel: 'packages/app/src/features/wallet/WalletScreen.tsx',
     },
     {
       text: 'const s = StyleSheet.create({\n  miniAvatar: {\n    width: 22,\n    height: 22,\n    borderRadius: rnRadiusFor.panel,\n  },\n})',

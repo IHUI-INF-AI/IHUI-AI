@@ -49,7 +49,7 @@ function literalKeys(file: string): string[] {
   return [...read(file).matchAll(/\btt\(\s*'([^']+)'/g)].map((m) => m[1] as string)
 }
 
-const FILES = ['pages/plaza/index/index.tsx', 'pkg-shop/wallet/recharge/recharge-props.ts']
+const FILES = ['pages/plaza/index/index.tsx']
 
 describe('XUI-063 miniapp 文案 key 漂移', () => {
   it('页面用到的每个字面量 key 在 5 语源文案里都存在', () => {

@@ -581,7 +581,6 @@ export type { ChatMessageListProps, ChatMessageBubbleProps } from './features/ch
 export { ContextUsagePanel } from './features/chat/ContextUsagePanel'
 /** 批次 35(2026-08-15):账号注销/充值/分类详情/课程星球/开发者入口/分销订单/知识星球/学习中心/更多课程/需求广场(10 屏迁移自 mobile-rn) */
 export { AccountCancelScreen } from './features/account-cancel/AccountCancelScreen'
-export { AppTopupScreen } from './features/app-topup/AppTopupScreen'
 export { CategoryDetailScreen } from './features/category-detail/CategoryDetailScreen'
 export { CoursePlanetScreen } from './features/course-planet/CoursePlanetScreen'
 export type { CoursePlanetMenuEntry } from './features/course-planet/CoursePlanetScreen'
@@ -604,9 +603,6 @@ export { StudyPublishScreen } from './features/study-publish/StudyPublishScreen'
 export type { StudyPublishScreenProps } from './features/study-publish/StudyPublishScreen'
 export type { StudyCategory } from './features/study-publish/StudyPublishScreen'
 export type { StageOption } from './features/study-publish/StudyPublishScreen'
-/** 批次 3(2026-11-05):充值比例档位给 RN 端显式传参消费(共享屏条件渲染纯段同源) */
-export { TOPUP_TIERS } from './features/app-topup/view-model'
-
 /** 批次 38(2026-08-15):StudyIndex 学习视频 */
 export { StudyIndexScreen } from './features/study-index/StudyIndexScreen'
 export type { StudyIndexScreenProps } from './features/study-index/StudyIndexScreen'
@@ -1136,7 +1132,6 @@ export type {
 /** 批次 35(2026-08-15):账号注销/充值/分类详情/课程星球/开发者入口/分销订单/知识星球/学习中心/更多课程/需求广场(props 类型单一来源 @ihui/types) */
 export type {
   AccountCancelScreenProps,
-  AppTopupScreenProps,
   CategoryDetailScreenProps,
   CoursePlanetScreenProps,
   DevEnterCoverScreenProps,

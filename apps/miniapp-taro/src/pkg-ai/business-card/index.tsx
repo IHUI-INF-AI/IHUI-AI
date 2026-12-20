@@ -70,7 +70,7 @@ export default function BusinessCardIndex() {
   }, [card, tt])
 
   const buyToken = useCallback(() => {
-    Taro.navigateTo({ url: '/pkg-shop/wallet/recharge/index' })
+    Taro.navigateTo({ url: '/pkg-shop/wallet/index' })
   }, [])
 
   const goManage = useCallback(() => {

@@ -443,7 +443,7 @@ function collectMiniapp(face = FACE) {
  *       多级目录(实测 HEAD 面唯一那枚嵌套屏 `tools/pdf/PdfToolsHubScreen` 就同时踩了
  *       「目录层级」与「路径断行」两型)。
  *   形 3 目录-only + 同行屏名:只写到 `features/<domain>`(如
- *       `对齐 RN SharedAppTopupScreen(packages/app/src/features/app-topup)`)。
+ *       `对齐 RN SharedWalletScreen(packages/app/src/features/wallet)`)。
  *   形 4 对齐动词 + 裸屏名(可带 `Shared` 前缀):如
  *       `/* 会员状态卡对齐 SharedVipScreen …`、`对齐 RN HomeScreen root(...)`。
  *   形 3/形 4 是"名字"而非"路径",所以加两道闸,缺一道就不认:

@@ -45,7 +45,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   AnnouncementDetail: '/pkg-content/announcement/detail/index',
   ApiSettings: '/pkg-about/about/api-settings/index',
   AppPermission: '/pkg-about/about/app-permission/index',
-  AppTopup: '/pkg-shop/wallet/recharge/index',
   ArticleDetail: '/pkg-content/news/detail',
   ArticleList: '/pkg-content/news/list',
   AskCreate: '/pages/ask/create',

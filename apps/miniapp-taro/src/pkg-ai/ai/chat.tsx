@@ -2297,7 +2297,7 @@ export default function ChatPage() {
   }, [])
 
   const handleRecharge = useCallback(() => {
-    Taro.navigateTo({ url: '/pkg-shop/wallet/recharge/index' })
+    Taro.navigateTo({ url: '/pkg-shop/wallet/index' })
   }, [])
 
   /** TTS 朗读(对齐原 ai_assistant.vue 朗读,简化实现:跳转 voice 页传 text 参数) */
