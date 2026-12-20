@@ -26,7 +26,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, PageShell, ErrorToast } from '@ihui/rn-app'
 import { mediaDevices, RTCPeerConnection, type MediaStream } from 'react-native-webrtc'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -180,15 +180,8 @@ export function EduAiVoiceScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={t('eduAi.voice.title')}
-          />
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={t('eduAi.voice.title')}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <BrandHero

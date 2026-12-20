@@ -24,7 +24,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
+import { BrandHero, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -129,16 +129,9 @@ export function ChatSettingsScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label="聊天参数"
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>聊天参数</Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel="聊天参数"
+      title={'聊天参数'}
     >
       {loading ? (
         <View style={styles.center}>

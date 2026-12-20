@@ -30,7 +30,7 @@ import {
   eduHomeworkSubmissionStats,
   eduTermList,
 } from '@ihui/api-client'
-import { BrandHero, BackChevron, CategoryMenu, PageShell } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -166,21 +166,10 @@ export function EduHomeworkManagementScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={t('eduHomework.pageTitle')}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>
-            {t('eduHomework.pageTitle')}
-          </Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            按学期/班级查看提交统计与作业清单
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={t('eduHomework.pageTitle')}
+      title={t('eduHomework.pageTitle')}
+      subtitle={'按学期/班级查看提交统计与作业清单'}
     >
       <View style={styles.filterBar}>
         <CategoryMenu

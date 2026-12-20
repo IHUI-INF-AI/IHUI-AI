@@ -25,7 +25,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -144,21 +144,10 @@ export function KnowledgeGraphScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={t('knowledgeGraph.title')}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>
-            {t('knowledgeGraph.title')}
-          </Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            {graph.stats.entity_count} 个实体 · {graph.stats.relation_count} 条关系
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={t('knowledgeGraph.title')}
+      title={t('knowledgeGraph.title')}
+      subtitle={`${graph.stats.entity_count}个实体 · ${graph.stats.relation_count}条关系`}
     >
       {loading ? (
         <View style={styles.center}>

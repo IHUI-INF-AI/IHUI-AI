@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Bot, Code2, Cpu, FileText, Package, type LucideIcon } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
+import { BrandHero, ErrorState, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -115,19 +115,10 @@ export function FeatureCenterScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label="功能中心"
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>功能中心</Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            接口、智能体、文档、模型与 SDK，一处看全
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel="功能中心"
+      title={'功能中心'}
+      subtitle={'接口、智能体、文档、模型与 SDK，一处看全'}
     >
       {loading ? (
         <View style={styles.center}>

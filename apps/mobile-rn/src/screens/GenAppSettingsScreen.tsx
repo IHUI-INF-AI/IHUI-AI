@@ -24,7 +24,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -100,19 +100,10 @@ export function GenAppSettingsScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={route.params?.title || app?.name || '应用设置'}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={1}>
-            {app?.name || route.params?.title || '应用设置'}
-          </Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>应用信息与数据表入口</Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={route.params?.title || app?.name || '应用设置'}
+      title={app?.name || route.params?.title || '应用设置'}
+      subtitle={'应用信息与数据表入口'}
     >
       {loading ? (
         <View style={styles.center}>

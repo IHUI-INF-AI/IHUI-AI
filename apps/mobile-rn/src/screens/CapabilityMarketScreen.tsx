@@ -21,14 +21,7 @@ import {
 } from '@ihui/api-client/endpoints/mcp'
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
 import { Button, Loading } from '@ihui/ui-native'
-import {
-  BrandHero,
-  BackChevron,
-  CategoryMenu,
-  SegmentedTabs,
-  SearchInput,
-  PageShell,
-} from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, SegmentedTabs, SearchInput, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -116,36 +109,26 @@ export function CapabilityMarketScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
+      onBack={() => navigation.goBack()}
+      backLabel={t('capabilityMarket.title')}
+      title={t('capabilityMarket.title')}
+      subtitle={
+        tab === 'market' ? `MCP 工具 / 资源 / 提示词，共 ${total} 项` : 'IHUI 落位路径能力清单'
+      }
+      actions={
+        tab === 'market' && categories.length > 0 ? (
+          <CategoryMenu
+            items={[
+              { id: 'all', label: '全部' },
+              ...categories.map((cat) => ({ id: cat, label: cat })),
+            ]}
+            selectedId={category || 'all'}
+            onSelect={(id) => setCategory(id === 'all' ? '' : id)}
             colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={t('capabilityMarket.title')}
+            placeholder="全部"
+            testID="capability-market-category"
           />
-          <Text style={[styles.title, { color: tk.text.primary }]}>
-            {t('capabilityMarket.title')}
-          </Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            {tab === 'market'
-              ? `MCP 工具 / 资源 / 提示词，共 ${total} 项`
-              : 'IHUI 落位路径能力清单'}
-          </Text>
-          {/* 页面级单轴分类筛选统一放页头右侧动作槽;能力总览 tab 不显示 */}
-          {tab === 'market' && categories.length > 0 ? (
-            <CategoryMenu
-              items={[
-                { id: 'all', label: '全部' },
-                ...categories.map((cat) => ({ id: cat, label: cat })),
-              ]}
-              selectedId={category || 'all'}
-              onSelect={(id) => setCategory(id === 'all' ? '' : id)}
-              colorScheme={resolvedTheme}
-              placeholder="全部"
-              testID="capability-market-category"
-            />
-          ) : null}
-        </PageShell.Header>
+        ) : null
       }
     >
       <View style={styles.tabs}>

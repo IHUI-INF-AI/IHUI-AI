@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, BackChevron, HeaderIconButton, PageShell } from '@ihui/rn-app'
+import { BrandHero, HeaderIconButton, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -106,24 +106,17 @@ export function MyAppsScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={t('apps.myApps')}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>{t('apps.myApps')}</Text>
-          <HeaderIconButton
-            icon={Store}
-            onPress={() => navigation.navigate('AppSquare' as never)}
-            accessibilityLabel="应用广场"
-            colorScheme={resolvedTheme}
-          />
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            AI 生成的声明式应用，保存即生效；共 {total} 个
-          </Text>
-        </PageShell.Header>
+      onBack={() => navigation.goBack()}
+      backLabel={t('apps.myApps')}
+      title={t('apps.myApps')}
+      subtitle={`AI 生成的声明式应用，保存即生效；共 ${total}个`}
+      actions={
+        <HeaderIconButton
+          icon={Store}
+          onPress={() => navigation.navigate('AppSquare' as never)}
+          accessibilityLabel="应用广场"
+          colorScheme={resolvedTheme}
+        />
       }
     >
       {loading && items.length === 0 ? (

@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -102,19 +102,10 @@ export function VideoTasksScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label="视频任务"
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>视频任务</Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            共 {total} 条即梦视频生成记录
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel="视频任务"
+      title={'视频任务'}
+      subtitle={`共 ${total}条即梦视频生成记录`}
     >
       {loading ? (
         <View style={styles.center}>

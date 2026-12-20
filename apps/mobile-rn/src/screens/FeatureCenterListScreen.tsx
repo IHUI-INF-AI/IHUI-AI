@@ -25,7 +25,7 @@ import { openExternal, Loading, Button } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
+import { BrandHero, ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -91,16 +91,9 @@ export function FeatureCenterListScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={heading}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>{heading}</Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={heading}
+      title={heading}
     >
       {loading ? (
         <View style={styles.center}>

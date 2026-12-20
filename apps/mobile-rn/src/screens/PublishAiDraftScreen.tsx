@@ -25,7 +25,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
+import { BrandHero, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -150,19 +150,10 @@ export function PublishAiDraftScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label="AI 出稿"
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>一句话出稿</Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            Brief → 标题/正文/话题 → 落发布草稿
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel="AI 出稿"
+      title={'一句话出稿'}
+      subtitle={'Brief → 标题/正文/话题 → 落发布草稿'}
     >
       {loading ? (
         <View style={styles.center}>
@@ -196,9 +187,7 @@ export function PublishAiDraftScreen() {
             ]}
           />
 
-          <Text style={[styles.label, { color: tk.text.secondary }]}>
-            {t('aiDraft.toneLabel')}
-          </Text>
+          <Text style={[styles.label, { color: tk.text.secondary }]}>{t('aiDraft.toneLabel')}</Text>
           <View style={styles.chipRow}>
             {TONES.map((item) => (
               <OptionChip

@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
-import { BrandHero, BackChevron, ErrorState, ErrorToast, PageShell } from '@ihui/rn-app'
+import { BrandHero, ErrorState, ErrorToast, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -119,19 +119,10 @@ export function ExamSignUpScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={t('examRegistration.title')}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>
-            {t('examRegistration.title')}
-          </Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>共 {total} 条报名记录</Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={t('examRegistration.title')}
+      title={t('examRegistration.title')}
+      subtitle={`共 ${total}条报名记录`}
     >
       {loading ? (
         <View style={styles.center}>

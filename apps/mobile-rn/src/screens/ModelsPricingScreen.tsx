@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell, SearchInput } from '@ihui/rn-app'
+import { BrandHero, PageShell, SearchInput } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -105,19 +105,10 @@ export function ModelsPricingScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label="模型价目表"
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>模型价目表</Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            公开售价与上游倍率，共 {total} 个模型
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel="模型价目表"
+      title={'模型价目表'}
+      subtitle={`公开售价与上游倍率，共 ${total}个模型`}
     >
       <BrandHero
         colorScheme={resolvedTheme}

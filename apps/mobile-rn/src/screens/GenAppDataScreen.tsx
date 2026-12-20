@@ -15,7 +15,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Button, Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -139,21 +139,10 @@ export function GenAppDataScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={params.collectionName || params.title || '数据管理'}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={1}>
-            {params.collectionName || params.title || '数据管理'}
-          </Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            共 {total} 条记录{canManage ? '，你是数据管理员' : ''}
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={params.collectionName || params.title || '数据管理'}
+      title={params.collectionName || params.title || '数据管理'}
+      subtitle={`共 ${total}条记录${canManage ? '，你是数据管理员' : ''}`}
     >
       <BrandHero
         colorScheme={resolvedTheme}

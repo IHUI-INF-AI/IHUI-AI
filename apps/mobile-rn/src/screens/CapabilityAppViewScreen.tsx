@@ -23,7 +23,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -102,21 +102,10 @@ export function CapabilityAppViewScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={app?.title || route.params?.title || '能力应用'}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>
-            {app?.title || route.params?.title || '能力应用'}
-          </Text>
-          {app?.description ? (
-            <Text style={[styles.subtitle, { color: tk.text.secondary }]}>{app.description}</Text>
-          ) : null}
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={app?.title || route.params?.title || '能力应用'}
+      title={app?.title || route.params?.title || '能力应用'}
+      subtitle={app?.description || undefined}
     >
       {loading ? (
         <View style={styles.center}>

@@ -26,7 +26,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-import { BrandHero, BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
+import { BrandHero, ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -120,22 +120,13 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={mode === 'available' ? '可用渠道公示' : '渠道状态'}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>
-            {mode === 'available' ? '可用渠道公示' : '渠道状态'}
-          </Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            {mode === 'available'
-              ? '公开售价与倍率，不含上游 Key 与选路细节'
-              : '每分钟刷新一次，只展示脱敏状态与延迟'}
-          </Text>
-        </PageShell.Header>
+      onBack={() => navigation.goBack()}
+      backLabel={mode === 'available' ? '可用渠道公示' : '渠道状态'}
+      title={mode === 'available' ? '可用渠道公示' : '渠道状态'}
+      subtitle={
+        mode === 'available'
+          ? '公开售价与倍率，不含上游 Key 与选路细节'
+          : '每分钟刷新一次，只展示脱敏状态与延迟'
       }
     >
       {loading ? (

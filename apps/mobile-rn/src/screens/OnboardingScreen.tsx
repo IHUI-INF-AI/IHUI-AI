@@ -13,7 +13,7 @@ import { useCallback, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import {
   STROKE_WIDTH,
@@ -98,19 +98,10 @@ export function OnboardingScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label="新手指引"
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>新手指引</Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            五步跑通从模型到 Agent 的完整链路（已完成 {completed}/{STEPS.length}）
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel="新手指引"
+      title={'新手指引'}
+      subtitle={`五步跑通从模型到 Agent 的完整链路（已完成 ${completed}/${STEPS.length}）`}
     >
       <ScrollView contentContainerStyle={styles.list}>
         <BrandHero

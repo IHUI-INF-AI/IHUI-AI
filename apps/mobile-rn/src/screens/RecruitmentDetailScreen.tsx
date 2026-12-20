@@ -15,7 +15,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -82,15 +82,8 @@ export function RecruitmentDetailScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={route.params?.title || plan?.title || '招聘详情'}
-          />
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={route.params?.title || plan?.title || '招聘详情'}
     >
       {loading ? (
         <View style={styles.center}>

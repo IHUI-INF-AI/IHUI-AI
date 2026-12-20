@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -110,19 +110,10 @@ export function LearnTopicsScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label={t('learn.topic.title')}
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>{t('learn.topic.title')}</Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            课程专题与付费专题，同 Web 取数
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel={t('learn.topic.title')}
+      title={t('learn.topic.title')}
+      subtitle={'课程专题与付费专题，同 Web 取数'}
     >
       {loading ? (
         <View style={styles.center}>

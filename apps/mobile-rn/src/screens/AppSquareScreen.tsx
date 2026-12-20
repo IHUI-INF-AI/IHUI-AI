@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, BackChevron, CategoryMenu, SearchInput, PageShell } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, SearchInput, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -100,26 +100,18 @@ export function AppSquareScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label="应用广场"
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>应用广场</Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            浏览社区发布的声明式应用，共 {total} 个
-          </Text>
-          {/* 页面级单轴排序筛选统一放页头右侧动作槽 */}
-          <CategoryMenu
-            items={SORTS.map((item) => ({ id: item.key, label: item.label }))}
-            selectedId={sort}
-            onSelect={(id) => setSort(id as (typeof SORTS)[number]['key'])}
-            colorScheme={resolvedTheme}
-            testID="app-square-sort"
-          />
-        </PageShell.Header>
+      onBack={() => navigation.goBack()}
+      backLabel="应用广场"
+      title={'应用广场'}
+      subtitle={`浏览社区发布的声明式应用，共 ${total}个`}
+      actions={
+        <CategoryMenu
+          items={SORTS.map((item) => ({ id: item.key, label: item.label }))}
+          selectedId={sort}
+          onSelect={(id) => setSort(id as (typeof SORTS)[number]['key'])}
+          colorScheme={resolvedTheme}
+          testID="app-square-sort"
+        />
       }
     >
       <BrandHero

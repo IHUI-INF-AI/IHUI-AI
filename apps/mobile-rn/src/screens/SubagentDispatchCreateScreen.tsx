@@ -23,7 +23,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
+import { BrandHero, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -152,19 +152,10 @@ export function SubagentDispatchCreateScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      header={
-        <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron
-            colorScheme={resolvedTheme}
-            onPress={() => navigation.goBack()}
-            label="新建派单"
-          />
-          <Text style={[styles.title, { color: tk.text.primary }]}>新建 Subagent 派单</Text>
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            配置目标、受影响文件、角色与编排模式
-          </Text>
-        </PageShell.Header>
-      }
+      onBack={() => navigation.goBack()}
+      backLabel="新建派单"
+      title={'新建 Subagent 派单'}
+      subtitle={'配置目标、受影响文件、角色与编排模式'}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <BrandHero
