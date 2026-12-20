@@ -5,6 +5,7 @@
 import {
   pgTable,
   uuid,
+  bigserial,
   varchar,
   text,
   integer,
@@ -126,10 +127,32 @@ export const newsReports = pgTable(
   (t) => ({ kindPeriodIdx: index('ix_news_reports_kind_period').on(t.kind, t.period) }),
 )
 
+/**
+ * 资讯变更账本（2026-12-20）：由 news_articles 触发器写入，记录公开状态、精选状态与可见字段变化。
+ * 供 /api/news/agent/ledger 做原子增删改同步（snapshot 一次，ledger 持续追平）；seq 是单调水位。
+ */
+export const newsArticleChangeLog = pgTable(
+  'news_article_change_log',
+  {
+    seq: bigserial('seq', { mode: 'number' }).primaryKey(),
+    articleId: uuid('article_id').notNull(),
+    changedAt: timestamp('changed_at', { withTimezone: true }).defaultNow().notNull(),
+    selectedBefore: boolean('selected_before').default(false).notNull(),
+    selectedAfter: boolean('selected_after').default(false).notNull(),
+    activeBefore: boolean('active_before').default(false).notNull(),
+    activeAfter: boolean('active_after').default(false).notNull(),
+    reason: varchar('reason', { length: 24 }).default('update').notNull(),
+  },
+  (t) => ({
+    articleIdx: index('ix_news_article_change_log_article').on(t.articleId, t.seq),
+  }),
+)
+
 export type NewsCategory = typeof newsCategories.$inferSelect
 export type NewNewsCategory = typeof newsCategories.$inferInsert
 export type NewsArticle = typeof newsArticles.$inferSelect
 export type NewNewsArticle = typeof newsArticles.$inferInsert
 export type NewsHotTopic = typeof newsHotTopics.$inferSelect
 export type NewsReport = typeof newsReports.$inferSelect
+export type NewsArticleChangeLog = typeof newsArticleChangeLog.$inferSelect
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

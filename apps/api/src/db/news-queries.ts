@@ -2,15 +2,17 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { eq, and, or, desc, asc, sql, ilike, inArray } from 'drizzle-orm'
+import { eq, and, or, desc, asc, gt, sql, ilike, inArray } from 'drizzle-orm'
 import { db } from './index.js'
 import {
   newsCategories,
   newsArticles,
+  newsArticleChangeLog,
   newsHotTopics,
   newsReports,
   type NewsCategory,
   type NewsArticle,
+  type NewsArticleChangeLog,
   type NewsHotTopic,
   type NewsReport,
 } from '@ihui/database'
@@ -105,7 +107,7 @@ export async function findPublishedArticles(opts: {
   /** 复合游标：(发布时间, ID) 严格大于该位置，用于增量拉取不漏同毫秒文章 */
   after?: { time: Date; id: string }
 }): Promise<{ list: ArticleWithCategory[]; total: number; page: number; pageSize: number }> {
-  const articleTime = sql`coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt})`
+  const articleTime = sql`date_trunc('milliseconds', coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt}))`
   const conds = [eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)]
   if (opts.categoryId) conds.push(eq(newsArticles.categoryId, opts.categoryId))
   if (opts.since) {
@@ -170,6 +172,80 @@ export async function findPublishedArticles(opts: {
     categoryName: r.categoryName,
   }))
   return { list, total: totalRows[0]?.count ?? 0, page: opts.page, pageSize: opts.pageSize }
+}
+
+// =============================================================================
+// Agent 镜像同步（3.2）：snapshot 分页 + 变更账本
+// =============================================================================
+
+/** 按 (原文时间, ID) 升序翻页读取当前公开资讯；返回 limit+1 条用于判断 hasMore。 */
+export async function findNewsMirrorSnapshot(opts: {
+  scope: 'selected' | 'all'
+  limit: number
+  after?: { time: Date; id: string }
+}): Promise<{ list: ArticleWithCategory[]; hasMore: boolean }> {
+  const articleTime = sql`date_trunc('milliseconds', coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt}))`
+  const conds = [eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)]
+  if (opts.scope === 'selected') conds.push(eq(newsArticles.isSelected, true))
+  if (opts.after) {
+    conds.push(
+      sql`(${articleTime}, ${newsArticles.id}) > (${opts.after.time.toISOString()}::timestamptz, ${opts.after.id}::uuid)`,
+    )
+  }
+  const safeLimit = Math.max(1, Math.min(opts.limit, 100))
+  const rows = await db
+    .select({ article: newsArticles, categoryName: newsCategories.name })
+    .from(newsArticles)
+    .leftJoin(newsCategories, eq(newsArticles.categoryId, newsCategories.id))
+    .where(and(...conds))
+    .orderBy(asc(articleTime), asc(newsArticles.id))
+    .limit(safeLimit + 1)
+  const hasMore = rows.length > safeLimit
+  const list: ArticleWithCategory[] = rows.slice(0, safeLimit).map((r) => ({
+    ...r.article,
+    categoryName: r.categoryName,
+  }))
+  return { list, hasMore }
+}
+
+/** 当前账本最高水位（seq 与最后变更时间）；空账本返回 seq=0。 */
+export async function findNewsMirrorHead(): Promise<{ seq: number; changedAt: Date | null }> {
+  const rows = await db
+    .select({ seq: newsArticleChangeLog.seq, changedAt: newsArticleChangeLog.changedAt })
+    .from(newsArticleChangeLog)
+    .orderBy(desc(newsArticleChangeLog.seq))
+    .limit(1)
+  const row = rows[0]
+  return row ? { seq: Number(row.seq), changedAt: row.changedAt } : { seq: 0, changedAt: null }
+}
+
+/** 按 seq 升序读取水位之后的变更事件；返回 limit+1 条用于判断 hasMore。 */
+export async function findNewsLedgerEvents(
+  afterSeq: number,
+  limit: number,
+): Promise<{ events: NewsArticleChangeLog[]; hasMore: boolean }> {
+  const safeLimit = Math.max(1, Math.min(limit, 100))
+  const rows = await db
+    .select()
+    .from(newsArticleChangeLog)
+    .where(gt(newsArticleChangeLog.seq, afterSeq))
+    .orderBy(asc(newsArticleChangeLog.seq))
+    .limit(safeLimit + 1)
+  return { events: rows.slice(0, safeLimit), hasMore: rows.length > safeLimit }
+}
+
+/** 账本事件对应的文章当前状态（含已下架/未精选行，用于判断 upsert 还是 remove）。 */
+export async function findArticlesForMirrorLedger(
+  ids: readonly string[],
+): Promise<ArticleWithCategory[]> {
+  const unique = Array.from(new Set(ids)).slice(0, 200)
+  if (unique.length === 0) return []
+  const rows = await db
+    .select({ article: newsArticles, categoryName: newsCategories.name })
+    .from(newsArticles)
+    .leftJoin(newsCategories, eq(newsArticles.categoryId, newsCategories.id))
+    .where(inArray(newsArticles.id, unique))
+  return rows.map((r) => ({ ...r.article, categoryName: r.categoryName }))
 }
 
 /** 按 id 批量取回已发布资讯(用于本地收藏列表;按发布时间倒序,最多 100 条) */
