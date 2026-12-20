@@ -182,7 +182,7 @@ describe('NewsSubscriptionsDesk', () => {
     render(<NewsSubscriptionsDesk />)
     fireEvent.click(screen.getByRole('button', { name: /复制 OPML 地址/ }))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
-    expect(writeText.mock.calls[0][0]).toContain('/api/news/feeds.opml')
+    expect(writeText.mock.calls[0]?.[0]).toContain('/api/news/feeds.opml')
     expect(screen.getByRole('button', { name: /已复制/ })).toBeTruthy()
   })
 

@@ -17,7 +17,7 @@
     "build:analyze": "pnpm exec next experimental-analyze",
     "start": "next start -p 8801",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node --max-old-space-size=16384 node_modules/typescript/bin/tsc --noEmit",
     "typecheck:e2e": "tsc -p e2e/tsconfig.json --noEmit",
     "test": "node scripts/clean-vite-temp.mjs && vitest run --passWithNoTests",
     "test:e2e": "playwright test",
