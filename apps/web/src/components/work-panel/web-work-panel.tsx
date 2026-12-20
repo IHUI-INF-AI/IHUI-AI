@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { WorkPanel, WebViewFrame, TapTarget, Button, Input, InputShell } from '@ihui/ui-react'
@@ -1563,7 +1564,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('pageScreenshotFailed', {
-          error: e instanceof Error ? e.message : String(e),
+          error: errorMessageOr(e, String(e)),
         }),
       )
     }
@@ -1594,7 +1595,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('sendScreenshotFailed', {
-          error: e instanceof Error ? e.message : String(e),
+          error: errorMessageOr(e, String(e)),
         }),
       )
     }

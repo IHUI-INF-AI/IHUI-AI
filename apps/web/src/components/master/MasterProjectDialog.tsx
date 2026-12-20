@@ -15,6 +15,7 @@
  * （只读档案，和工具面同一份摘要实现）接成一个可切换、可复制、可一键交给总管的弹层；
  * 选中的项目路径记在本地，下次打开直接回到上次看的那个项目。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Check, Copy, FolderGit2, LogIn, RefreshCw, Sparkles, X } from 'lucide-react'
 
@@ -130,7 +131,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        setCatalogError(error instanceof Error ? error.message : '项目列表读取失败')
+        setCatalogError(errorMessageOr(error, '项目列表读取失败'))
       })
       .finally(() => {
         if (!cancelled) setCatalogLoading(false)
@@ -154,7 +155,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        setBriefError(error instanceof Error ? error.message : '项目档案读取失败')
+        setBriefError(errorMessageOr(error, '项目档案读取失败'))
       })
       .finally(() => {
         if (!cancelled) setBriefLoading(false)

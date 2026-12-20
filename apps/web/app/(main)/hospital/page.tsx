@@ -6,6 +6,7 @@
 
 // AI 健康板块（/hospital）：全身 3D 解剖点选 → 健康智能体对话 + 健康指标跟踪（手动记录 + 设备同步）。
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { HeartPulse, Stethoscope } from 'lucide-react'
@@ -55,7 +56,7 @@ export default function HospitalPage() {
       setAuthRequired(false)
       setData(res.data)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('loadFailed'))
+      setError(errorMessageOr(e, t('loadFailed')))
     } finally {
       setLoading(false)
     }

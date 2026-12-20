@@ -6,6 +6,7 @@
 
 // 健康板块 · 结构解读 + 健康智能体对话：点选 3D 结构后带上下文提问（/api/health/chat）。
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Bot, Loader2, Send, Stethoscope, X } from 'lucide-react'
@@ -116,7 +117,7 @@ export function StructureChat({ selection, onSelect, authRequired, onLogin }: St
       }
       setMessages((prev) => [...prev, { role: 'assistant', content: res.data.content }])
     } catch (e) {
-      const raw = e instanceof Error ? e.message : ''
+      const raw = errorMessageOr(e, '')
       if (isTransientHealthChatError(raw)) {
         setMessages((prev) => [
           ...prev,

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -116,7 +117,7 @@ export default function MemberDashboardPage() {
   const loading =
     allow && (summaryQ.isLoading || statsQ.isLoading || couponsQ.isLoading || ordersQ.isLoading)
   const err = summaryQ.error || statsQ.error || couponsQ.error || ordersQ.error
-  const errorText = err ? (err instanceof Error ? err.message : String(err)) : ''
+  const errorText = err ? errorMessageOr(err, String(err)) : ''
 
   const cards = [
     { label: t('memberDashboard.level'), value: summary.levelName ?? '-', href: CARD_HREFS.level },
