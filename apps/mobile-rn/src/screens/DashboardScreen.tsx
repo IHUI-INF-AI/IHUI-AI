@@ -19,6 +19,7 @@ import { NavChrome } from '../components/NavChrome'
 import Empty from '../components/common/Empty'
 import Loading from '../components/common/Loading'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import { createNumberFormatter } from '@ihui/shared/utils/number-format'
 
 /** 大屏自动刷新周期(聚焦期间;离开屏幕即停表) */
 const AUTO_REFRESH_MS = 30_000
@@ -156,7 +157,7 @@ export function DashboardScreen() {
     (n: number | null | undefined): string =>
       n === null || n === undefined || Number.isNaN(n)
         ? '—'
-        : new Intl.NumberFormat(locale).format(n),
+        : createNumberFormatter(locale).format(n),
     [locale],
   )
 
