@@ -6,14 +6,12 @@
 
 import { useAiTask } from '@/lib/ai-task-query'
 import * as React from 'react'
-import Image from 'next/image'
-import { Download, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -24,16 +22,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { toMediaImageUrl } from '@/lib/media-proxy'
+import { AiGenerateButton, AiPromptField, ImageGenGallery } from './generation-ui'
 
 const MODELS = ['mystic', 'classic', 'realism'] as const
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 interface FreepikSubmitResult {
   data?: { task_id?: string }
@@ -113,17 +107,7 @@ export function ImageGenFreepik() {
         <p className="text-body text-muted-foreground">{t('freepikImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="freepik-img-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="freepik-img-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="freepik-img-prompt" value={prompt} onChange={setPrompt} />
         <div className="space-y-2">
           <Label>{t('model')}</Label>
           <Select value={model} onValueChange={setModel}>
@@ -139,10 +123,7 @@ export function ImageGenFreepik() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
         {poll && (
           <div className="space-y-3">
@@ -161,30 +142,7 @@ export function ImageGenFreepik() {
             {status === 'COMPLETED' && images.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noResult')}</p>
             ) : null}
-            <div className="grid grid-cols-2 gap-3">
-              {images.map((url) => (
-                <div key={url} className="space-y-1">
-                  <Image
-                    src={toMediaImageUrl(url)}
-                    alt={prompt}
-                    width={800}
-                    height={600}
-                    unoptimized
-                    className="h-auto w-full rounded-md"
-                  />
-                  <a
-                    href={url}
-                    download
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-label text-primary hover:underline"
-                  >
-                    <Download className="h-3 w-3" />
-                    {t('download')}
-                  </a>
-                </div>
-              ))}
-            </div>
+            <ImageGenGallery images={images} prompt={prompt} />
           </div>
         )}
       </CardContent>
