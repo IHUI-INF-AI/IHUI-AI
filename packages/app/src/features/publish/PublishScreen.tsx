@@ -3,27 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { badgeTextStyle, badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
@@ -295,24 +280,15 @@ export function PublishScreen({
                     {canCancel ? (
                       // 同上(守门 131):cardActions 是 row,两颗钮各自 hug 内容(padding 定义盒子),
                       // 面档整档下移到内层 ⇒ 钮尺寸、间距与淡出范围不变;busy 判定留在原条件里未改。
-                      <Pressable
+                      <Button
+                        variant="outline"
+                        size="mini"
                         onPress={() => onCancelTask(item)}
                         disabled={busy}
-                        accessibilityRole="button"
                         accessibilityLabel={t('publish.cancelTask')}
                       >
-                        {({ pressed }) => (
-                          <View
-                            style={[
-                              styles.actionBtn,
-                              styles.actionBtnGhost,
-                              pressed && !busy ? styles.pressed : null,
-                            ]}
-                          >
-                            <Text style={styles.actionBtnGhostText}>{t('publish.cancelTask')}</Text>
-                          </View>
-                        )}
-                      </Pressable>
+                        <Text style={styles.actionBtnGhostText}>{t('publish.cancelTask')}</Text>
+                      </Button>
                     ) : null}
                     {canRetry ? (
                       <Button
@@ -440,15 +416,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       marginTop: rnSpacing.sm, // mt-2
       gap: rnSpacing.sm, // gap-2
-    },
-    actionBtn: {
-      borderRadius: rnRadiusFor.control, // rounded-md
-      paddingHorizontal: rnSpacing['sm-loose'], // px-2.5
-      paddingVertical: rnSpacing.xs, // py-1
-    },
-    actionBtnGhost: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container, // border-line-container
     },
     actionBtnGhostText: {
       fontSize: rnType.label.size, // text-xs
