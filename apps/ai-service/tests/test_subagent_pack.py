@@ -76,7 +76,14 @@ async def test_call_scheduled_or_cross_session_tool_is_denied(
 ) -> None:
     seen = _record(monkeypatch)
 
-    for tool in ("schedule_task", "send_team_message", "skill", "db_query"):
+    for tool in (
+        "schedule_task",
+        "send_team_message",
+        "skill",
+        "db_query",
+        "request_business_form",
+        "invoke_tools_batch",
+    ):
         result = await subagent_tool_pack.handle(
             {"action": "call", "tool": tool, "arguments": {}}, user_id="u1", user_role=1
         )
