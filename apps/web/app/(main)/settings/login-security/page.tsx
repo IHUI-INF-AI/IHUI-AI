@@ -18,7 +18,6 @@ import {
   AlertTriangle,
   Copy,
   Check,
-  Trash2,
 } from 'lucide-react'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -703,20 +702,17 @@ export default function LoginSecurityPage() {
                           : s('passkeyNeverUsed')}
                       </p>
                     </div>
-                    <Button
+                    <RowDeleteButton
                       variant="ghost"
                       size="sm"
+                      tone="default"
                       className="text-destructive"
                       onClick={() => revokePasskey(pk.id)}
                       disabled={revokingPasskeyId === pk.id}
+                      loading={revokingPasskeyId === pk.id}
                     >
-                      {revokingPasskeyId === pk.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
                       {revokingPasskeyId === pk.id ? s('passkeyRemoving') : s('passkeyRemove')}
-                    </Button>
+                    </RowDeleteButton>
                   </li>
                 ))}
               </ul>

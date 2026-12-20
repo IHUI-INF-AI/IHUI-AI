@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, Trash2, ArrowRightCircle } from 'lucide-react'
+import { Loader2, ArrowRightCircle } from 'lucide-react'
 import { Button, Input, Label, cn, TapTarget } from '@ihui/ui-react'
 import {
   Dialog,
@@ -36,6 +36,7 @@ import { fetchApi } from '@/lib/api'
 import { extractSessionDeliverables, mergeFilesChanged } from '@/types/agent-delivery'
 import type { TaskDeliverables } from '@/types/agent-delivery'
 import { DeliveryReviewPanel, DeliveryFileChangeList } from './DeliveryReviewPanel'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /**
  * 手动流转候选 = 全枚举派生(G-462 拆档后十档,不再抄字面量副本)。
@@ -458,21 +459,20 @@ export function TaskDetailDialog({
         )}
 
         <DialogFooter className="flex flex-wrap items-center justify-between gap-2 min-[640px]:flex-nowrap">
-          <Button
+          <RowDeleteButton
             type="button"
             variant="destructive"
             size="sm"
+            tone="default"
             onClick={handleDelete}
             disabled={deleting || submitting}
+            loading={deleting}
             className="shrink-0"
+            iconClassName="h-4 w-4 shrink-0"
+            loadingIconClassName="h-4 w-4 shrink-0"
           >
-            {deleting ? (
-              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-            ) : (
-              <Trash2 className="h-4 w-4 shrink-0" />
-            )}
             <span className="whitespace-nowrap">{t('delete')}</span>
-          </Button>
+          </RowDeleteButton>
           <div className="flex flex-nowrap items-center gap-2">
             <Button
               type="button"

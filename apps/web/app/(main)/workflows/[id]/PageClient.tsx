@@ -20,7 +20,6 @@ import {
   Edit3,
   Save,
   X,
-  Trash2,
   ToggleLeft,
   ToggleRight,
   Info,
@@ -273,22 +272,20 @@ export default function WorkflowDetailPage() {
             >
               {t('editor.cancel')}
             </Button>
-            <Button
+            <RowDeleteButton
               variant="destructive"
+              size="default"
+              tone="default"
               onClick={() => {
                 deleteMut.mutate(undefined, {
                   onSuccess: () => setDeleteConfirmOpen(false),
                 })
               }}
               disabled={deleteMut.isPending}
+              loading={deleteMut.isPending}
             >
-              {deleteMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4" />
-              )}
               {t('detail.delete')}
-            </Button>
+            </RowDeleteButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -16,7 +16,6 @@ import {
   XCircle,
   PlayCircle,
   Download,
-  Trash2,
   Eraser,
   Ban,
   BarChart3,
@@ -43,6 +42,7 @@ import {
   type MediaTaskStats,
 } from '@/components/media/task-parts'
 import { TaskKanban } from '@/components/media/task-kanban'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /** 对话内媒体任务统一中心(2026-09-09 立,2026-09-09 E5 增下载/分页/i18n)。
  *  展示 /api/media/tasks 落库的 video/music/tts/image 任务,
@@ -199,12 +199,13 @@ export default function MediaTasksPage() {
     }
   }
 
-  const fmt = (v: string) => formatIntlDate(v, locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const fmt = (v: string) =>
+    formatIntlDate(v, locale, {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
 
   const statusFilters = [
     { key: '', label: t('statusAll') },
@@ -522,21 +523,19 @@ export default function MediaTasksPage() {
                               </Button>
                             )}
                             {task.task_id && (
-                              <Button
+                              <RowDeleteButton
                                 variant="ghost"
                                 size="sm"
+                                tone="default"
                                 className="h-6 px-1.5 text-size-badge text-muted-foreground hover:text-destructive"
                                 disabled={deleting === task.task_id}
                                 onClick={() => deleteTask(task.task_id)}
+                                loading={deleting === task.task_id}
                                 aria-label={t('delete')}
+                                iconClassName="h-3 w-3"
                               >
-                                {deleting === task.task_id ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Trash2 className="h-3 w-3" />
-                                )}
                                 {deleting === task.task_id ? t('deleting') : t('delete')}
-                              </Button>
+                              </RowDeleteButton>
                             )}
                           </div>
                         </div>
