@@ -9,8 +9,9 @@
  * - AI 对话的实际承载组件是全局 docked 的 AISidePanel,通过 useAiPanelStore.open 控制
  * - /chat 路由本身只是 AI 面板的快捷入口,不应在主工作区重复渲染"任务列表"等 AI 相关 UI
  *   (用户反馈:右侧"任务列表"几行文字与 AI 面板完全重复,属于冗余)
- * - 已登录时,/chat 复用 /dashboard 的真实工作台(已自动打开 AI 面板,体验一致)
- *   保持 /chat URL 仍可访问,导航/书签/SEO 都不破坏
+ * - 已登录且带会话/接力/回合深链时,/chat 复用 /dashboard 承载深链同步;裸 /chat 不再把
+ *   教育总览(dashboard)当成"首页"展示,改为回到真正的项目首页 /(2026-12-21 修复登录后
+ *   误落教育总览的问题),保持 /chat 入口可访问,登录/深链/书签都不破坏
  *
  * 2026-07-31 修复(用户反馈 web 端登录弹窗"乱七八糟"挡住 AI 对话内容):
  * - 未登录时,/chat 路由不复用营销首页(避免 marketing 首页 + AI 面板被弹窗挡的内容混乱)
@@ -22,7 +23,7 @@
  */
 import * as React from 'react'
 import { Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { MessageSquare, Sparkles } from 'lucide-react'
 
@@ -118,6 +119,34 @@ function ChatConversationSync() {
   return null
 }
 
+/**
+ * /chat 已登录落点分流(2026-12-21 立):
+ * - 带 handoff / conversationId / turn 深链:保留原工作台与 ChatConversationSync;
+ * - 裸 /chat(含仅带 perf 等无关 query):回到项目首页 /,不再展示 /dashboard 教育总览。
+ */
+function ChatHomeSurface() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const hasDeepLink = Boolean(
+    searchParams.get('handoff') ||
+      searchParams.get('conversationId') ||
+      searchParams.get('turn'),
+  )
+
+  React.useEffect(() => {
+    if (!hasDeepLink) router.replace('/')
+  }, [hasDeepLink, router])
+
+  if (!hasDeepLink) return null
+
+  return (
+    <>
+      <ChatConversationSync />
+      <DashboardPage />
+    </>
+  )
+}
+
 export default function ChatPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   // 「还没查完」≠「确认未登录」(2026-10-26,与 admin/layout 同口径):冷启动 auth bootstrap
@@ -171,16 +200,11 @@ export default function ChatPage() {
     )
   }
 
-  // 已登录:AI 面板背后承载真实工作台(问候/公告/学习进度/模块);
-  // 2026-12-07 收敛:不再复用营销首页 /home,避免同一份 7 段内容在 /、/home、/chat 三处重复。
+  // 已登录:裸 /chat 交回项目首页 /;仅深链进入时才渲染工作台并同步会话。
   return (
-    <>
-      {/* 深链同步:/chat?conversationId=xxx 跳转对应会话(useSearchParams 需 Suspense 包裹) */}
-      <Suspense fallback={null}>
-        <ChatConversationSync />
-      </Suspense>
-      <DashboardPage />
-    </>
+    <Suspense fallback={null}>
+      <ChatHomeSurface />
+    </Suspense>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
