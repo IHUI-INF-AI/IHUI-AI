@@ -29,6 +29,8 @@ import {
   setDefaultStoredBankCard,
   toBankCardItem,
 } from '../services/bank-card-store.js'
+import { ensureDailyCreditRow } from '../db/gamification-queries.js'
+import { availableOf } from '../services/daily-credits.js'
 
 /**
  * 智汇值路由 — /api/zhihui-value/*（唯一账户与流水入口）
@@ -161,9 +163,11 @@ const zhihuiValueRoutes: FastifyPluginAsync = async (server) => {
   server.get('/account', async (request, reply) => {
     const userId = request.userId!
 
+    // 跨日首次读取也必须先对齐今日赠送，否则同一天内 account 与 statistics/我的页会差 1 份赠送额。
+    const credit = await ensureDailyCreditRow(userId)
     const [accountRows, totals, wd] = await Promise.all([
       db
-        .select()
+        .select({ frozenCents: zhihuiValueAccounts.frozenCents })
         .from(zhihuiValueAccounts)
         .where(eq(zhihuiValueAccounts.userId, userId))
         .limit(1),
@@ -171,23 +175,19 @@ const zhihuiValueRoutes: FastifyPluginAsync = async (server) => {
       withdrawalSummary(userId),
     ])
     const available = await availableWithdrawal(userId)
-    const acc = accountRows[0]
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
-    const dailyCents = acc && acc.dailyDate === today ? acc.dailyCents : 0
-    const balanceCents = acc?.balanceCents ?? 0
-    const reservedCents = acc?.reservedCents ?? 0
+    const frozenCents = accountRows[0]?.frozenCents ?? 0
 
     return reply.send(
       success({
-        balanceCents,
-        dailyCents,
-        reservedCents,
-        frozenCents: acc?.frozenCents ?? 0,
-        availableCents: Math.max(0, balanceCents + dailyCents - reservedCents),
-        totalEarnedCents: acc?.totalEarnedCents ?? 0,
-        totalSpentCents: acc?.totalSpentCents ?? 0,
-        level: acc?.level ?? 1,
-        experience: acc?.experience ?? 0,
+        balanceCents: credit.points,
+        dailyCents: credit.dailyPoints,
+        reservedCents: credit.reservedPoints ?? 0,
+        frozenCents,
+        availableCents: availableOf(credit),
+        totalEarnedCents: credit.totalEarned,
+        totalSpentCents: credit.totalSpent,
+        level: credit.level,
+        experience: credit.experience,
         commissionTotalCents: totals.totalCommissionCents,
         withdrawableCents: available,
         withdrawalPendingCents: wd.pendingAmount,
@@ -199,8 +199,9 @@ const zhihuiValueRoutes: FastifyPluginAsync = async (server) => {
   // GET /balance — 兼容轻量查询（只读余额与累计口径）
   server.get('/balance', async (request, reply) => {
     const userId = request.userId!
+    const credit = await ensureDailyCreditRow(userId)
     const [acc] = await db
-      .select()
+      .select({ frozenCents: zhihuiValueAccounts.frozenCents })
       .from(zhihuiValueAccounts)
       .where(eq(zhihuiValueAccounts.userId, userId))
       .limit(1)
@@ -224,7 +225,7 @@ const zhihuiValueRoutes: FastifyPluginAsync = async (server) => {
       )
     return reply.send(
       success({
-        balanceCents: acc?.balanceCents ?? 0,
+        balanceCents: credit.points,
         frozenCents: acc?.frozenCents ?? 0,
         totalRechargeCents: toCount(rechargeSum?.total),
         totalWithdrawCents: toCount(withdrawSum?.total),
@@ -698,3 +699,4 @@ export const adminZhihuiValueRoutes: FastifyPluginAsync = async (server) => {
 }
 
 export default zhihuiValueRoutes
+
