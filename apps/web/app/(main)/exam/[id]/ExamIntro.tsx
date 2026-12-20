@@ -4,13 +4,14 @@
 
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { ArrowLeft, Clock, FileText, Play, Trophy } from 'lucide-react'
 
-import { useTheme } from '@/hooks/use-theme'
-
-import { ExamIntroScreen } from '@ihui/rn-app/features/exam-intro/ExamIntroScreen'
-
+import { Button, Card, CardContent } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import type { PaperDetail } from './types'
 
 interface Props {
@@ -21,35 +22,72 @@ interface Props {
   onStart: () => void
 }
 
-/**
- * web 端「试卷介绍」适配器:真渲染共享屏 ExamIntroScreen(web + 小程序,不含 RN)。
- * 仅做取词/取数与 3 项统计映射;不向 web 新增参与/规则/历史段。
- */
+/** 试卷介绍（Web 原生版，2026-12-20 收口）。 */
 export function ExamIntro({ paper, isPending, isError, error, onStart }: Props) {
   const t = useTranslations('exam')
   const router = useRouter()
-  const { resolvedTheme } = useTheme()
 
   return (
-    <ExamIntroScreen
-      headerTitle={t('title')}
-      title={paper.title}
-      stats={[
-        { label: t('questionCountLabel'), value: String(paper.questions.length) },
-        { label: t('totalScore', { score: paper.totalScore }), value: String(paper.totalScore) },
-        { label: t('duration', { minutes: paper.duration }), value: `${paper.duration}m` },
-      ]}
-      state="ready"
-      loadingText={t('loading')}
-      errorText={isError ? ((error as Error)?.message ?? '') : ''}
-      retryText={t('back')}
-      startText={t('startExam')}
-      startingText={t('startExam')}
-      starting={isPending}
-      onStart={onStart}
-      onRetry={onStart}
-      onBack={() => router.push('/exam')}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-    />
+    <PageShell backFallbackHref="/exam" className="mx-auto w-full max-w-3xl space-y-5">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/exam">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t('back')}
+          </Link>
+        </Button>
+      </div>
+
+      <header className="space-y-1">
+        <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+          {t('title')}
+        </p>
+        <h1 className="text-display font-semibold tracking-tight">{paper.title}</h1>
+      </header>
+
+      <Card>
+        <CardContent className="grid gap-3 p-4 min-[640px]:grid-cols-3 min-[640px]:p-5">
+          <div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
+            <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            <div>
+              <p className="text-label text-muted-foreground">{t('questionCountLabel')}</p>
+              <p className="text-title font-semibold">{paper.questions.length}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
+            <Trophy className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            <div>
+              <p className="text-label text-muted-foreground">
+                {t('totalScore', { score: paper.totalScore })}
+              </p>
+              <p className="text-title font-semibold">{paper.totalScore}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
+            <Clock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            <div>
+              <p className="text-label text-muted-foreground">
+                {t('duration', { minutes: paper.duration })}
+              </p>
+              <p className="text-title font-semibold">{paper.duration}m</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {isError ? (
+        <ErrorState message={(error as Error)?.message ?? ''} onRetry={onStart} />
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={isPending} onClick={onStart}>
+          <Play className="h-4 w-4" aria-hidden="true" />
+          {t('startExam')}
+        </Button>
+        <Button variant="outline" onClick={() => router.push('/exam')}>
+          {t('back')}
+        </Button>
+      </div>
+    </PageShell>
   )
 }

@@ -10,9 +10,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { useTheme } from 'next-themes'
 import { Radio, PlayCircle, Loader2, Calendar, ExternalLink } from 'lucide-react'
-import { LiveQuickActions } from '@ihui/rn-app/features/live-list/LiveQuickActions'
 
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -85,7 +83,6 @@ export default function LivePage() {
   const subsT = useTranslations('subscriptions')
   const locale = useLocale()
   const router = useRouter()
-  const { resolvedTheme } = useTheme()
 
   const [category, setCategory] = React.useState<string | null>(null)
   const [page, setPage] = React.useState(1)
@@ -131,13 +128,13 @@ export default function LivePage() {
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Radio} domain="edu">
-      {/* 快捷动作条:与小程序/RN 共用同一段(LiveQuickActions);web 无直播日历页 ⇒ 不传 onPressCalendar */}
-      <LiveQuickActions
-        labels={{ host: t('hostLink'), calendar: '', subscriptions: subsT('title') }}
-        onPressHost={() => router.push('/live/host')}
-        onPressSubscriptions={() => router.push('/subscriptions')}
-        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      />
+      {/* 快捷动作条（Web 原生版） */}
+      <div className="flex flex-wrap gap-2 pb-2">
+        <Button onClick={() => router.push('/live/host')}>{t('hostLink')}</Button>
+        <Button variant="outline" onClick={() => router.push('/subscriptions')}>
+          {subsT('title')}
+        </Button>
+      </div>
 
       {/* 分类筛选 chips */}
       <div className="flex flex-wrap items-center gap-2">

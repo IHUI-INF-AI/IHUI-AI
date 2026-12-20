@@ -4,16 +4,18 @@
 
 'use client'
 
-// ai-entry-exempt: 空态由 AiWorldCollectionScreen 的 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
-import { useCallback, useMemo } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { Eye, Loader2, Sparkles } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { useTheme } from '@/hooks/use-theme'
-import { AiWorldCollectionScreen } from '@ihui/rn-app/pilot'
+import { Button, Card, CardContent } from '@ihui/ui-react'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface AiWorldItem {
   id: string
@@ -28,17 +30,10 @@ interface ListData {
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e) : '')
 
-/**
- * AI 世界「我的收藏」承载器:登录门 + 取数 + 导航注入,渲染体走共享屏
- * AiWorldCollectionScreen(variant=favorites)。
- * 文案沿用旧页的中文字面量(该页从未走 i18n,收编不新增 i18n 债务);
- * 空态里的 AiAssistButton(问 AI 为什么空)未保留 —— 屏的空态无自定义槽,属已定档形态降级。
- */
+/** AI 世界「我的收藏」（Web 原生版，2026-12-20 收口）。 */
 export default function AiWorldFavoritesPage() {
   const router = useRouter()
-  const t = useTranslations()
-  const { allow } = useAuthGate()
-  const { resolvedTheme } = useTheme()
+  const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ai-world', 'favorites'],
@@ -46,45 +41,88 @@ export default function AiWorldFavoritesPage() {
     enabled: allow,
   })
 
-  const items = useMemo(
-    () =>
-      (data?.list ?? []).map((item) => ({
-        id: item.id,
-        title: item.title,
-        coverImage: item.coverImage,
-        viewCount: item.viewCount,
-        date: item.createdAt,
-      })),
-    [data],
-  )
-
-  const onBack = useCallback(() => router.push('/news/ai-world'), [router])
-  const onLogin = useCallback(() => router.push('/login'), [router])
-  const onPressItem = useCallback((id: string) => router.push(`/news/ai-world/${id}`), [router])
-  const onRefresh = useCallback(() => void refetch(), [refetch])
+  const items = data?.list ?? []
 
   return (
-    <AiWorldCollectionScreen
-      t={t}
-      onBack={onBack}
-      variant="favorites"
-      title="收藏的项目"
-      subtitle="你收藏的 AI 世界项目"
-      emptyText="暂无收藏"
-      loginRequiredText={allow ? '' : '请先登录后查看收藏的项目'}
-      loginLabel="去登录"
-      onLogin={onLogin}
-      loading={allow && isLoading}
-      refreshing={false}
-      error={allow && error ? messageOf(error) : ''}
-      onRetry={() => {
-        onRefresh()
-      }}
-      onRefresh={onRefresh}
-      items={items}
-      onPressItem={onPressItem}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-    />
+    <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-4xl space-y-5">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={() => router.push('/news/ai-world')}>
+          返回
+        </Button>
+      </div>
+
+      <header className="space-y-1">
+        <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+          IHUI AI
+        </p>
+        <h1 className="text-display font-semibold tracking-tight">收藏的项目</h1>
+        <p className="text-body text-muted-foreground">你收藏的 AI 世界项目</p>
+      </header>
+
+      {!ready ? (
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          加载中...
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message="请先登录后查看收藏的项目" actionLabel="去登录" />
+      ) : isLoading ? (
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          加载中...
+        </div>
+      ) : error ? (
+        <ErrorState message={messageOf(error)} onRetry={() => void refetch()} />
+      ) : items.length === 0 ? (
+        <Empty
+          icon={Sparkles}
+          title="暂无收藏"
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.favorites_empty' }} />}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+          {items.map((item) => (
+            <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
+              <Card className="h-full transition-colors hover:bg-accent/40">
+                <CardContent className="flex gap-3 p-4">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-muted/40 p-2">
+                    {item.coverImage ? (
+                      <Image
+                        src={item.coverImage}
+                        alt={item.title}
+                        width={48}
+                        height={48}
+                        unoptimized
+                        className="h-12 w-12 object-contain"
+                      />
+                    ) : (
+                      <Sparkles className="h-5 w-5 text-primary" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <h2 className="line-clamp-2 text-body font-medium group-hover:text-primary">
+                      {item.title}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        {item.viewCount}
+                      </span>
+                      <span>
+                        {new Intl.DateTimeFormat('zh-CN', {
+                          year: 'numeric',
+                          month: '2-digit',
+                          day: '2-digit',
+                        }).format(new Date(item.createdAt))}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
+    </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

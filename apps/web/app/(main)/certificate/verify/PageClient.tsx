@@ -7,9 +7,10 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { useTheme } from 'next-themes'
+import { Loader2, ShieldCheck, ShieldX } from 'lucide-react'
 
-import { CertVerifyScreen, type CertVerifyResult } from '@ihui/rn-app/pilot'
+import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import {
   CERT_NOT_FOUND_RESULT,
@@ -22,30 +23,27 @@ interface CertVerifyResponse {
   certificate: WebCertRow | null
 }
 
-/**
- * 证书验证页 · web 消费共享屏(2026-11-07)。
- *
- * 取数契约保持改造前 web 现读:`GET /certificates/verify?no=`;成功且 `certificate`
- * 为空时**不渲染结果卡**(与改造前一致),请求失败才落到共享屏无效卡片。
- * 响应无颁发机构 ⇒ 不传 `issuer`,共享屏省略来源行。
- */
+type CertResult = ReturnType<typeof toCertResult> | typeof CERT_NOT_FOUND_RESULT
+
+/** 证书验证页（Web 原生版，2026-12-20 收口）。 */
 export default function CertVerifyPageClient() {
   const t = useTranslations('certVerify')
   const router = useRouter()
-  const { resolvedTheme } = useTheme()
 
-  const [result, setResult] = React.useState<CertVerifyResult | null>(null)
+  const [certNo, setCertNo] = React.useState('')
+  const [result, setResult] = React.useState<CertResult | null>(null)
   const [loading, setLoading] = React.useState(false)
   const tShared = React.useMemo(() => createCertVerifyT(t), [t])
-  const colorScheme = resolvedTheme === 'dark' ? 'dark' : 'light'
 
-  const onVerify = React.useCallback(async (certNo: string) => {
+  const onVerify = React.useCallback(async (value: string) => {
+    const no = value.trim()
+    if (!no) return
     setLoading(true)
     try {
       const data = await apiOrThrow<CertVerifyResponse>(
-        `/certificates/verify?no=${encodeURIComponent(certNo)}`,
+        `/certificates/verify?no=${encodeURIComponent(no)}`,
       )
-      setResult(data.certificate ? toCertResult(data.certificate) : null)
+      setResult(data.certificate ? toCertResult(data.certificate) : CERT_NOT_FOUND_RESULT)
     } catch {
       setResult(CERT_NOT_FOUND_RESULT)
     } finally {
@@ -59,18 +57,81 @@ export default function CertVerifyPageClient() {
   }, [router])
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-8rem)] min-h-[480px] w-full max-w-md flex-col overflow-hidden py-4">
-      <CertVerifyScreen
-        t={tShared}
-        initialCertNo=""
-        result={result}
-        loading={loading}
-        error=""
-        onVerify={onVerify}
-        onBack={goBack}
-        colorScheme={colorScheme}
-      />
-    </div>
+    <PageShell backFallbackHref="/" className="mx-auto w-full max-w-2xl space-y-5">
+      <header className="space-y-1">
+        <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+          IHUI AI
+        </p>
+        <h1 className="text-display font-semibold tracking-tight">{t('title')}</h1>
+        <p className="text-body text-muted-foreground">{t('subtitle')}</p>
+      </header>
+
+      <Card>
+        <CardContent className="space-y-4 p-4 min-[640px]:p-5">
+          <div className="space-y-2">
+            <label htmlFor="cert-no" className="text-label font-medium text-muted-foreground">
+              {t('certNoLabel')}
+            </label>
+            <Input
+              id="cert-no"
+              value={certNo}
+              onChange={(e) => setCertNo(e.target.value)}
+              placeholder={t('certNoPlaceholder')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void onVerify(certNo)
+              }}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={loading || !certNo.trim()} onClick={() => void onVerify(certNo)}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {t('verifyBtn')}
+            </Button>
+            <Button variant="outline" onClick={goBack}>
+              {tShared('common.back')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {result ? (
+        result.valid ? (
+          <Card>
+            <CardContent className="space-y-4 p-4 min-[640px]:p-5">
+              <div className="flex items-center gap-2 text-success">
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                <span className="text-title font-semibold">{t('verified')}</span>
+              </div>
+              <dl className="divide-y divide-line-divider">
+                {[
+                  { label: t('certTitle'), value: result.title },
+                  { label: t('certNo'), value: result.certNo },
+                  { label: t('holderName'), value: result.holder || '—' },
+                  { label: t('issueDate'), value: result.issuedAt || '—' },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <dt className="text-body text-muted-foreground">{row.label}</dt>
+                    <dd className="text-body font-medium">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="space-y-2 p-4 min-[640px]:p-5">
+              <div className="flex items-center gap-2 text-destructive">
+                <ShieldX className="h-5 w-5" aria-hidden="true" />
+                <span className="text-title font-semibold">{t('notFound')}</span>
+              </div>
+              <p className="text-body text-muted-foreground">{t('notFoundHint')}</p>
+            </CardContent>
+          </Card>
+        )
+      ) : null}
+    </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

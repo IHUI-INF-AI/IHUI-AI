@@ -67,7 +67,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 // 共享屏「问 AI」全局打开器桥(2026-12-08):web 端注册一次,packages/app 的空态/错误态
 // 自动获得出口(点了打开右侧 AI 面板并把上下文预填进输入框,不自动发送)。
-import { registerAiAskOpener } from '@ihui/rn-app/components/ai-ask-bridge'
+import { registerAiAskOpener } from '@ihui/shared/utils/ai-ask-bridge'
 import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
 import { useMounted } from '@/hooks/use-mounted'
 import { useAutoAiPip } from '@/hooks/use-auto-ai-pip'

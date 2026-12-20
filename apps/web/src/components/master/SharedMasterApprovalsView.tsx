@@ -2,24 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-/**
- * Web 侧「待你确认」宿主（2026-12-09 立，M-10 收口第一刀）。
- *
- * 为什么有这一层：审批的画已经上收到 `@ihui/rn-app` 的 `MasterApprovalsScreen`，
- * 三端同一份卡片与同一道「逐字输入名称」闸。Web 不再和注册表控制台共用一套
- * 五视图 + 多抽屉，只做宿主：取待确认、提交批准/驳回、成功后刷新。
- *
- * 历史记录仍在注册表控制台里；这一页只回答「现在有什么等你点头」。
- */
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { MasterApprovalsScreen, type MasterApprovalSummary } from '@ihui/rn-app'
+import { Check, Loader2, RefreshCw, ShieldAlert, X } from 'lucide-react'
 
+import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { masterApi } from './master-api'
-import { useDocumentColorScheme } from '@/hooks/use-document-color-scheme'
-import { toMasterApprovalSummary as toSummary } from '@ihui/shared/utils/master-approval'
 
 interface RawApproval {
   id: string
@@ -37,18 +29,70 @@ interface ApprovalListPayload {
   total?: number
 }
 
-/** 共享屏的文案键与共享语言包同源（`masterApprovals.*` 已在五语言里）；Web 用 next-intl 取。 */
+interface ApprovalSummary {
+  id: string
+  action?: string
+  status: string
+  definitionName: string
+  reason: string | null
+  expiresAt: string | null
+  requestedAt: string | null
+  impactFindings: Array<{ domain?: string; count?: number; hint?: string }>
+}
+
 const FAILED_KEY = 'masterApprovals.failed'
 
+function toSummary(row: RawApproval): ApprovalSummary {
+  return {
+    id: row.id,
+    action: row.action,
+    status: row.status,
+    definitionName: row.definitionName ?? '',
+    reason: row.reason ?? null,
+    expiresAt: row.expiresAt ?? null,
+    requestedAt: row.requestedAt ?? null,
+    impactFindings: row.impactSnapshot?.findings ?? [],
+  }
+}
+
+function shortWhen(iso: string | null | undefined, locale: string): string {
+  if (!iso) return ''
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return ''
+  const mins = Math.round((at.getTime() - Date.now()) / 60000)
+  if (mins <= 0) return locale === 'zh' ? '已到期' : 'expired'
+  if (mins < 60) return locale === 'zh' ? `还剩 ${mins} 分钟` : `${mins}m left`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return locale === 'zh' ? `还剩 ${hours} 小时` : `${hours}h left`
+  const days = Math.floor(hours / 24)
+  return locale === 'zh' ? `还剩 ${days} 天` : `${days}d left`
+}
+
+function impactLine(findings: ApprovalSummary['impactFindings']): string {
+  return findings
+    .map((item) => {
+      const count = typeof item.count === 'number' ? `${item.count} 项` : ''
+      return [item.domain, count].filter(Boolean).join(' ')
+    })
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** 「待你确认」Web 原生审批视图（2026-12-20 收口）。 */
 export function SharedMasterApprovalsView() {
   const translate = useTranslations()
-  // RN 屏按完整键名回调；缺参由 next-intl 的 getMessageFallback 兜住，不走键路径。
-  const t = (key: string, values?: Record<string, unknown>) =>
-    translate(key as never, values as never)
-  const [items, setItems] = useState<MasterApprovalSummary[]>([])
+  const t = useCallback(
+    (key: string, values?: Record<string, unknown>) =>
+      translate(key as never, values as never),
+    [translate],
+  )
+  const [items, setItems] = useState<ApprovalSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const colorScheme = useDocumentColorScheme()
+  const [openId, setOpenId] = useState('')
+  const [typedName, setTypedName] = useState('')
+  const [busy, setBusy] = useState('')
+  const [failure, setFailure] = useState<{ id: string; message: string } | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -59,7 +103,6 @@ export function SharedMasterApprovalsView() {
       )
       setItems((data?.items ?? []).map(toSummary))
     } catch {
-      // 存键不存文案：界面语言切换时错误提示跟着变。
       setError(FAILED_KEY)
     } finally {
       setLoading(false)
@@ -70,33 +113,171 @@ export function SharedMasterApprovalsView() {
     void load()
   }, [load])
 
-  const decide = useCallback(
-    async (id: string, path: 'approve' | 'reject', body: Record<string, unknown>) => {
-      await masterApi(`/api/agent-registry/approvals/${encodeURIComponent(id)}/${path}`, {
-        method: 'POST',
-        body: JSON.stringify(body),
-      })
-      await load()
+  const pending = useMemo(() => items.filter((item) => item.status === 'pending'), [items])
+
+  const submit = useCallback(
+    async (kind: 'approve' | 'reject', item: ApprovalSummary) => {
+      if (busy) return
+      if (kind === 'approve' && typedName.trim() !== item.definitionName) return
+      setBusy(`${item.id}:${kind}`)
+      setFailure(null)
+      try {
+        if (kind === 'approve') {
+          await masterApi(`/api/agent-registry/approvals/${encodeURIComponent(item.id)}/approve`, {
+            method: 'POST',
+            body: JSON.stringify({
+              typedName: item.definitionName,
+              reason: t('masterApprovals.approveReason'),
+            }),
+          })
+        } else {
+          await masterApi(`/api/agent-registry/approvals/${encodeURIComponent(item.id)}/reject`, {
+            method: 'POST',
+            body: JSON.stringify({ reason: t('masterApprovals.rejectReason') }),
+          })
+        }
+        setOpenId('')
+        setTypedName('')
+        await load()
+      } catch {
+        setFailure({ id: item.id, message: t('masterApprovals.failed') })
+      } finally {
+        setBusy('')
+      }
     },
-    [load],
+    [busy, typedName, t, load],
   )
+
+  const locale = t('masterApprovals.locale') === 'en' ? 'en' : 'zh'
 
   return (
     <div className="h-full min-h-0 bg-master-surface" data-testid="web-master-approvals">
-      <MasterApprovalsScreen
-        t={t}
-        colorScheme={colorScheme}
-        items={items}
-        loading={loading}
-        error={error ? t(error) : null}
-        onRefresh={() => void load()}
-        onApprove={(id, typedName, reason) => decide(id, 'approve', { typedName, reason })}
-        onReject={(id, reason) => decide(id, 'reject', { reason })}
-        testID="master-approvals-screen"
-      />
+      <div className="mx-auto w-full max-w-3xl space-y-4" data-testid="master-approvals-screen">
+        <header className="flex items-center justify-between gap-2">
+          <h1 className="text-title font-semibold">{t('masterApprovals.title')}</h1>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t('masterApprovals.refresh')}
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden="true" />
+          </Button>
+        </header>
+
+        {loading && items.length === 0 ? (
+          <div className="flex items-center justify-center py-12 text-muted-foreground">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            {t('common.loading')}
+          </div>
+        ) : error && items.length === 0 ? (
+          <ErrorState message={t(error)} onRetry={() => void load()} />
+        ) : pending.length === 0 ? (
+          <Empty
+            icon={Check}
+            title={t('masterApprovals.empty')}
+            description={t('masterApprovals.emptyHint')}
+          />
+        ) : (
+          <div className="space-y-3">
+            {pending.map((item) => {
+              const open = openId === item.id
+              const matched = typedName.trim() === item.definitionName
+              const when = shortWhen(item.expiresAt, locale)
+              const impact = impactLine(item.impactFindings)
+              return (
+                <Card key={item.id}>
+                  <CardContent className="space-y-3 p-4 min-[640px]:p-5">
+                    <div className="flex items-start gap-2">
+                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                      <h2 className="text-body font-semibold">
+                        {t('masterApprovals.deleteTitle', { name: item.definitionName })}
+                      </h2>
+                    </div>
+
+                    {impact ? (
+                      <p className="text-label text-muted-foreground">{impact}</p>
+                    ) : null}
+                    {when ? <p className="text-label text-muted-foreground">{when}</p> : null}
+                    {item.reason ? (
+                      <p className="line-clamp-2 text-label text-muted-foreground">
+                        {t('masterApprovals.reasonLabel')}
+                        {item.reason}
+                      </p>
+                    ) : null}
+
+                    {failure?.id === item.id ? (
+                      <p className="text-label text-destructive">{failure.message}</p>
+                    ) : null}
+
+                    {open ? (
+                      <div className="space-y-3 rounded-xl bg-muted/50 p-3">
+                        <p className="text-label text-muted-foreground">
+                          {t('masterApprovals.confirmHint', { name: item.definitionName })}
+                        </p>
+                        <Input
+                          value={typedName}
+                          onChange={(e) => setTypedName(e.target.value)}
+                          placeholder={item.definitionName}
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          aria-label={t('masterApprovals.confirmHint', {
+                            name: item.definitionName,
+                          })}
+                        />
+                        {typedName.length > 0 && !matched ? (
+                          <p className="text-label text-destructive">
+                            {t('masterApprovals.mismatch')}
+                          </p>
+                        ) : null}
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={busy !== ''}
+                            onClick={() => void submit('reject', item)}
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                            {t('masterApprovals.reject')}
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            disabled={!matched || busy !== ''}
+                            onClick={() => void submit('approve', item)}
+                          >
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                            {busy === `${item.id}:approve`
+                              ? t('masterApprovals.busy')
+                              : t('masterApprovals.approve')}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex justify-end">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setOpenId(item.id)
+                            setTypedName('')
+                            setFailure(null)
+                          }}
+                        >
+                          {t('masterApprovals.review')}
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
 
 export default SharedMasterApprovalsView
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

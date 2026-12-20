@@ -5,15 +5,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Circle, Plus } from 'lucide-react'
+import { Circle, Loader2, Plus, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'
-import { Button } from '@ihui/ui-react'
-import { CircleIndexScreen } from '@ihui/rn-app'
+import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface CircleRow {
   id: string
@@ -32,12 +32,11 @@ interface CirclesData {
 
 const PAGE_SIZE = 20
 
+/** 圈子广场（Web 原生版，2026-12-20 收口）。 */
 export default function CirclesPageClient() {
-  const t = useTranslations()
   const tCircles = useTranslations('circles')
-  const router = useRouter()
 
-  const { data, isLoading, isFetching, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['circles', 1],
     queryFn: () => apiOrThrow<CirclesData>(`/api/circles?page=1&pageSize=${PAGE_SIZE}`),
   })
@@ -51,38 +50,60 @@ export default function CirclesPageClient() {
       icon={Circle}
       domain="edu"
       actions={
-        <Link href="/community/circles/post">
-          <Button>
+        <Button asChild>
+          <Link href="/community/circles/post">
             <Plus className="h-4 w-4" />
             {tCircles('post.title')}
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       }
     >
-      <CircleIndexScreen
-        t={t}
-        title={tCircles('title')}
-        items={circles.map((c) => ({
-          id: c.id,
-          name: c.name,
-          description: c.description ?? '',
-          coverImage: c.coverImage ?? null,
-          memberCount: c.memberCount,
-          postCount: c.postCount,
-        }))}
-        loading={isLoading}
-        refreshing={isFetching && !isLoading}
-        error={error ? String((error as Error).message) : ''}
-        onRefresh={() => refetch()}
-        onRetry={() => refetch()}
-        onPressItem={(item) => router.push(`/community/circles/${item.id}`)}
-        onCreatePost={() => router.push('/community/circles/post')}
-        onBack={() => router.push('/community/circles')}
-        hideHeader
-        hideFab
-        numColumns={3}
-      />
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          {tCircles('loading')}
+        </div>
+      ) : error ? (
+        <ErrorState
+          message={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
+      ) : circles.length === 0 ? (
+        <Empty icon={Circle} title={tCircles('empty')} />
+      ) : (
+        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+          {circles.map((c) => (
+            <Link key={c.id} href={`/community/circles/${c.id}`} className="group block">
+              <Card className="h-full overflow-hidden transition-colors hover:bg-accent/40">
+                <div
+                  className="h-28 w-full bg-muted bg-cover bg-center"
+                  style={
+                    c.coverImage ? { backgroundImage: `url(${c.coverImage})` } : undefined
+                  }
+                  aria-hidden="true"
+                />
+                <CardContent className="space-y-2 p-4">
+                  <h2 className="line-clamp-1 text-title font-semibold group-hover:text-primary">
+                    {c.name}
+                  </h2>
+                  {c.description ? (
+                    <p className="line-clamp-2 text-label text-muted-foreground">
+                      {c.description}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-label text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                      {tCircles('memberCount', { count: c.memberCount })}
+                    </span>
+                    <span>{tCircles('postCount', { count: c.postCount })}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
     </FeaturePageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

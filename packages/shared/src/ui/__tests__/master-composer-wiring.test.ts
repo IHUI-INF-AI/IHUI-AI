@@ -119,19 +119,19 @@ describe('master tier picker single implementation', () => {
     expect(src).not.toMatch(/style=\{\s*\(/)
   })
 
-  it('Web 与 RN 都只保留薄壳，不再各自画一套档位界面', () => {
+  it('Web 走原生选择器，RN 保留共享薄壳，两端都不得直引 react-native 渲染', () => {
     const web = stripComments(read(WEB_PICKER))
     const rn = stripComments(read(RN_PICKER))
-    expect(web).toContain("from '@ihui/rn-app/components/MasterTierPicker'")
+    expect(web).not.toContain("@ihui/rn-app")
+    expect(web).not.toContain("react-native")
+    expect(web).toContain("from './master-persona-options'")
+    expect(web).toContain('MODEL_TIER_OPTIONS')
+    expect(web).toContain('MODEL_TIER_PANEL_HINT')
+    expect(web).toContain('role="listbox"')
     expect(rn).toContain("from '@ihui/rn-app/components/MasterTierPicker'")
-    for (const [name, src] of [
-      ['web', web],
-      ['rn', rn],
-    ] as const) {
-      expect(src, `${name} 壳不得再直接渲染档位图标`).not.toMatch(/\bGauge\b/)
-      expect(src, `${name} 壳不得再遍历选项自绘面板`).not.toContain('MODEL_TIER_OPTIONS.map')
-      expect(src, `${name} 壳不得再自建弹层`).not.toMatch(/\bAppModal\b|\bPortalPanel\b/)
-    }
+    expect(rn).not.toMatch(/\bGauge\b/)
+    expect(rn).not.toContain('MODEL_TIER_OPTIONS.map')
+    expect(rn).not.toMatch(/\bAppModal\b|\bPortalPanel\b/)
   })
 })
 
@@ -229,21 +229,19 @@ describe('master composer single implementation (Web + RN)', () => {
     expect(src).toContain('<InputShellProvider>')
   })
 
-  it('Web 与 RN 宿主都只是薄壳，统一渲染同一个 MasterComposer', () => {
+  it('RN 宿主是共享薄壳，Web 宿主走 Web 原生输入卡且不引 RN 包', () => {
     const web = stripComments(read(WEB_COMPOSER))
     const rn = stripComments(read(RN_SLOT))
-    expect(web).toContain("from '@ihui/rn-app/components/MasterComposer'")
-    expect(web).toContain('<MasterComposer')
+    expect(web).not.toContain("@ihui/rn-app")
+    expect(web).not.toContain("react-native")
+    expect(web).toContain('<textarea')
+    expect(web).toContain('data-testid="master-composer-send"')
+    expect(web).toContain('data-testid="master-composer-stop"')
+    expect(web).toContain('data-testid="master-composer-interrupt"')
     expect(rn).toContain("from '@ihui/rn-app/components/MasterComposer'")
     expect(rn).toContain('<MasterComposer')
-    // RN 薄壳不得再私藏第二张输入卡
     expect(rn).not.toContain("from '../InputArea'")
     expect(rn).not.toContain('<InputArea')
-    // Web 薄壳不得再退回 DOM 手写第二张输入卡
-    expect(web).not.toContain('<textarea')
-    expect(web).not.toContain('WebInputCore')
-    expect(web).not.toContain('MessageInput')
-    expect(web).toContain("from '@ihui/rn-app/components/MasterComposer'")
     expect(read('apps/web/src/components/chat/chat-stream-panel.tsx')).toContain('composerSlot')
     expect(read('apps/web/src/components/master/MasterChatPanel.tsx')).toContain(
       '<WebMasterComposer',

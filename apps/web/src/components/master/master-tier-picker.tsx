@@ -2,33 +2,54 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-/**
- * 总管对话 · 模型档位选择器（Web 薄壳，2026-12-18 收编）。
- *
- * 界面本体已收成唯一共享实现 `@ihui/rn-app/components/MasterTierPicker`，
- * Web 经 react-native-web 承载，与 RN 原生端渲染同一份代码；本文件只保留
- * Web 自己的总管偏好取数、保存与 toast 反馈。
- */
 'use client'
 
-import { useState } from 'react'
-import { useTheme } from 'next-themes'
-import { MasterTierPicker as SharedMasterTierPicker } from '@ihui/rn-app/components/MasterTierPicker'
-
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { Check, ChevronDown, Gauge } from 'lucide-react'
+
 import { toast } from '@/components/common/Toaster'
 import { useMasterPersona } from '@/hooks/use-master-persona'
+import { cn } from '@/lib/utils'
 import { describeMasterError } from './master-error-text'
-import { modelTierLabel, type MasterModelTier } from './master-persona-options'
+import {
+  MODEL_TIER_OPTIONS,
+  MODEL_TIER_PANEL_HINT,
+  modelTierLabel,
+  normalizeModelTier,
+  type MasterModelTier,
+} from './master-persona-options'
 
+/** 总管对话 · 模型档位选择器（Web 原生版，2026-12-20 收口）。 */
 export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
   const t = useTranslations('masterTierPicker')
   const { persona, save } = useMasterPersona()
-  const { resolvedTheme } = useTheme()
   const [saving, setSaving] = useState(false)
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+
+  const tier = normalizeModelTier(persona.modelTier)
+  const blocked = disabled || saving
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
 
   const choose = async (next: MasterModelTier) => {
-    if (saving || disabled) return
+    setOpen(false)
+    if (blocked || next === tier) return
     setSaving(true)
     try {
       await save({ ...persona, modelTier: next === 'auto' ? null : next })
@@ -43,13 +64,66 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
   }
 
   return (
-    <SharedMasterTierPicker
-      value={persona.modelTier}
-      saving={saving}
-      disabled={disabled}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      onSelect={(next) => choose(next)}
-    />
+    <div className="relative" ref={rootRef}>
+      <button
+        type="button"
+        data-testid="master-tier-picker-trigger"
+        aria-label={`模型档位：${modelTierLabel(tier)}，点击切换`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={blocked}
+        onClick={() => setOpen((current) => !current)}
+        className={cn(
+          'inline-flex h-8 items-center gap-1 rounded-md border border-line-divider bg-muted/40 px-2.5 text-caption text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-50',
+        )}
+      >
+        <Gauge className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+        <span className="max-w-24 truncate">{modelTierLabel(tier)}</span>
+        <ChevronDown
+          className={cn('h-3 w-3 transition-transform', open ? 'rotate-180' : '')}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open ? (
+        <div
+          role="listbox"
+          aria-label="模型档位"
+          className="absolute bottom-full right-0 z-popover mb-1.5 w-[260px] rounded-xl border border-line-divider bg-card p-1.5 shadow-lg"
+        >
+          <p className="px-2 pb-1.5 pt-1 text-label leading-snug text-muted-foreground">
+            {MODEL_TIER_PANEL_HINT}
+          </p>
+          <div className="space-y-1">
+            {MODEL_TIER_OPTIONS.map((option) => {
+              const active = tier === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => void choose(option.value)}
+                  className={cn(
+                    'w-full rounded-lg px-2.5 py-2 text-left transition-colors',
+                    active ? 'bg-muted' : 'hover:bg-muted/60',
+                  )}
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="text-body font-medium">{option.label}</span>
+                    {active ? (
+                      <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    ) : null}
+                  </span>
+                  <span className="mt-0.5 block text-label leading-snug text-muted-foreground">
+                    {option.hint}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : null}
+    </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

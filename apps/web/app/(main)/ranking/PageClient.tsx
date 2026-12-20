@@ -5,85 +5,123 @@
 'use client'
 
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { Loader2, Trophy, Medal } from 'lucide-react'
 
-import { RankingScreen, type RankingItem, type RankingRange } from '@ihui/rn-app/pilot'
-import { toRankingRows } from '@ihui/shared'
 import { fetchApi } from '@/lib/api'
-import { useTheme } from '@/hooks/use-theme'
+import {
+  Card,
+  CardContent,
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from '@ihui/ui-react'
+import { BackButton } from '@/components/common'
 
-type WebRange = 'week' | 'month' | 'total'
-
-const TO_SCREEN: Record<WebRange, RankingRange> = {
-  week: 'weekly',
-  month: 'monthly',
-  total: 'allTime',
+interface RankItem {
+  id: string
+  rank: number
+  nickname: string
+  score: number
 }
 
-const TO_WEB: Record<RankingRange, WebRange> = {
-  weekly: 'week',
-  monthly: 'month',
-  allTime: 'total',
+type RankRange = 'week' | 'month' | 'total'
+
+const RANGES: RankRange[] = ['week', 'month', 'total']
+
+/** i18n 静态映射表 — 用于消除 range.{r} 形式的动态拼接 */
+const RANGE_KEY: Record<RankRange, string> = {
+  week: 'range.week',
+  month: 'range.month',
+  total: 'range.total',
 }
 
-/**
- * 排行榜：共享屏 RankingScreen 的 Web 承载器。
- * 2026-12-07 收编：原 127 行 Web 版（Tabs + Table）改为共享屏，
- * 本文件只做 /api/ranking 取数、range 名词映射、score→points 字段映射。
- */
 export default function RankingPageClient() {
-  const t = useTranslations()
-  const router = useRouter()
-  const { resolvedTheme } = useTheme()
-  const [range, setRange] = React.useState<WebRange>('week')
+  const t = useTranslations('rankingPage')
+  const [range, setRange] = React.useState<RankRange>('week')
 
-  const rankingQ = useQuery({
+  const { data: list = [], isLoading } = useQuery({
     queryKey: ['ranking', range],
     queryFn: async () => {
-      // 2026-12-16 修正:接口是 `/api/ranking/users`(period 词表),响应是信封 `{ list }`。
-      // 旧写法打 `/api/ranking?range=` 并把信封当数组取 ⇒ 榜单永远空。
-      // 信封与字段兼容统一走 @ihui/shared toRankingRows(与 RN 端同一份实现)。
-      const r = await fetchApi<unknown>(`/api/ranking/users?period=${range}&limit=50`)
-      return r.success ? toRankingRows(r.data) : []
+      const r = await fetchApi<RankItem[]>(`/api/ranking?range=${range}`)
+      if (r.success && r.data) return r.data
+      return []
     },
   })
 
-  const items = React.useMemo<RankingItem[]>(
-    () =>
-      (rankingQ.data ?? []).map((row) => ({
-        id: row.id,
-        rank: row.rank,
-        nickname: row.nickname,
-        avatar: row.avatar,
-        points: row.points,
-      })),
-    [rankingQ.data],
-  )
-
-  const top3 = React.useMemo(() => items.filter((i) => i.rank <= 3), [items])
-  const rest = React.useMemo(() => items.filter((i) => i.rank > 3), [items])
-
   return (
-    <RankingScreen
-      t={t}
-      top3={top3}
-      rest={rest}
-      range={TO_SCREEN[range]}
-      onSelectRange={(next) => setRange(TO_WEB[next] ?? 'week')}
-      loading={rankingQ.isLoading}
-      refreshing={rankingQ.isFetching && !rankingQ.isLoading}
-      error={rankingQ.error instanceof Error ? rankingQ.error.message : ''}
-      onRefresh={() => void rankingQ.refetch()}
-      onRetry={() => void rankingQ.refetch()}
-      onBack={() => router.back()}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      title={t('rankingPage.title')}
-      subtitle={t('rankingPage.subtitle')}
-      emptyText={t('rankingPage.empty')}
-      showStudyHours={false}
-    />
+    <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
+      <BackButton />
+      <header className="space-y-1">
+        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <Trophy className="h-6 w-6 text-primary" />
+          {t('title')}
+        </h1>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+      </header>
+
+      <Tabs value={range} onValueChange={(v) => setRange(v as RankRange)}>
+        <TabsList>
+          {RANGES.map((r) => (
+            <TabsTrigger key={r} value={r}>
+              {t(RANGE_KEY[r])}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        {RANGES.map((r) => (
+          <TabsContent key={r} value={r}>
+            <Card>
+              <CardContent className="p-0">
+                {isLoading ? (
+                  <div className="flex items-center justify-center py-8 text-muted-foreground">
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    {t('loading')}
+                  </div>
+                ) : list.length === 0 ? (
+                  <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/50">
+                        <TableHead className="w-20 px-4 py-2.5">{t('col.rank')}</TableHead>
+                        <TableHead className="px-4 py-2.5">{t('col.user')}</TableHead>
+                        <TableHead className="px-4 py-2.5 text-right">{t('col.score')}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {list.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell className="px-4 py-2.5 font-medium">
+                            {item.rank <= 3 ? (
+                              <Medal className="h-5 w-5 text-amber-500" />
+                            ) : (
+                              item.rank
+                            )}
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5">{item.nickname}</TableCell>
+                          <TableCell className="px-4 py-2.5 text-right font-medium">
+                            {item.score}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        ))}
+      </Tabs>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

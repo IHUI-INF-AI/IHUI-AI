@@ -4,39 +4,28 @@
 
 'use client'
 
-/**
- * 公告列表 —— 共享屏 AnnouncementScreen 的 Web 承载器。
- *
- * 2026-12-07 收编:该屏早已存在(移动端在用),Web 一直自己写 Tailwind 版,
- * 属"屏在、线没接"。承接后页头仍由 FeaturePageShell 提供(屏侧 hideHeader),
- * Web 只补三个它需要而移动端不需要的槽位:类型徽章、日期格式化、前置图标盒。
- *
- * 视觉验证:改前 / 改后同机同登录态各截一次,1440 宽度像素差 0.11%(阈值 2%)。
- */
-
 import { useMemo } from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Megaphone } from 'lucide-react'
-
-import { AnnouncementScreen } from '@ihui/rn-app/pilot'
+import { Loader2, Megaphone, Pin } from 'lucide-react'
 
 import { FeaturePageShell } from '@/components/layout'
-import { useTheme } from '@/hooks/use-theme'
-import { api, type Announcement, ANN_TYPE_KEY } from '@/lib/content'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { Badge, Card, CardContent } from '@ihui/ui-react'
+import { api, type Announcement, ANN_TYPE_BADGE, ANN_TYPE_KEY } from '@/lib/content'
+import { cn } from '@/lib/utils'
 
 type AnnTypeKey =
   'types.info' | 'types.warning' | 'types.maintenance' | 'types.update' | 'types.unknown'
 
+/** 平台公告列表（Web 原生版，2026-12-20 收口）。 */
 export default function AnnouncementsPage() {
-  const t = useTranslations()
   const tA = useTranslations('announcements')
   const locale = useLocale()
-  const router = useRouter()
-  const { resolvedTheme } = useTheme()
 
-  const { data, isLoading, error, refetch, isRefetching } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['announcements'],
     queryFn: () => api<{ list: Announcement[] }>('/api/announcements').then((d) => d.list ?? []),
   })
@@ -59,27 +48,6 @@ export default function AnnouncementsPage() {
     [data],
   )
 
-  const items = useMemo(
-    () =>
-      list.map((a) => ({
-        id: a.id,
-        title: a.title,
-        // 列表接口回的是完整 content（无 summary 字段），截前 120 字做摘要，
-        // 与 CLI 端点 left(content, 100) 同思路，避免整段正文塞进列表行。
-        content: (a.content ?? a.summary ?? '').slice(0, 120),
-        publishTime: a.publishedAt,
-        pinned: !!a.isPinned,
-        type: a.type,
-      })),
-    [list],
-  )
-
-  const badgeLabels = useMemo(() => {
-    const m: Record<string, string> = {}
-    for (const a of list) m[a.id] = tA((ANN_TYPE_KEY[a.type] ?? 'types.unknown') as AnnTypeKey)
-    return m
-  }, [list, tA])
-
   return (
     <FeaturePageShell
       title={tA('title')}
@@ -87,25 +55,52 @@ export default function AnnouncementsPage() {
       icon={Megaphone}
       domain="edu"
     >
-      <AnnouncementScreen
-        t={t}
-        items={items}
-        loading={isLoading}
-        refreshing={isRefetching}
-        error={error ? (error as Error).message : ''}
-        onRefresh={() => {
-          void refetch()
-        }}
-        onPressItem={(item) => router.push(`/news/announcements/${item.id}`)}
-        onBack={() => router.back()}
-        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-        hideHeader
-        badgeLabels={badgeLabels}
-        formatDate={fmt}
-        showIcon
-        publishTimeInline
-      />
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          {tA('loading')}
+        </div>
+      ) : error ? (
+        <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+      ) : list.length === 0 ? (
+        <Empty icon={Megaphone} title={tA('empty')} />
+      ) : (
+        <div className="space-y-3">
+          {list.map((a) => (
+            <Link key={a.id} href={`/news/announcements/${a.id}`} className="group block">
+              <Card className="transition-colors hover:bg-accent/40">
+                <CardContent className="space-y-2 p-4 min-[640px]:p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        'rounded-md px-2 py-0.5 text-label font-medium',
+                        ANN_TYPE_BADGE[a.type] ?? ANN_TYPE_BADGE.info,
+                      )}
+                    >
+                      {tA((ANN_TYPE_KEY[a.type] ?? 'types.unknown') as AnnTypeKey)}
+                    </span>
+                    {a.isPinned ? (
+                      <Badge variant="secondary" className="gap-1">
+                        <Pin className="h-3 w-3" aria-hidden="true" />
+                        {tA('pinned')}
+                      </Badge>
+                    ) : null}
+                    <span className="ml-auto text-label text-muted-foreground">
+                      {fmt(a.publishedAt)}
+                    </span>
+                  </div>
+                  <h2 className="line-clamp-1 text-title font-semibold group-hover:text-primary">
+                    {a.title}
+                  </h2>
+                  <p className="line-clamp-2 text-body leading-relaxed text-muted-foreground">
+                    {(a.content ?? a.summary ?? '').slice(0, 120)}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
     </FeaturePageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

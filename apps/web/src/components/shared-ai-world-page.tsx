@@ -2,38 +2,36 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-/**
- * AI 世界 —— Web 侧共享承载器(2026-12-09 立)。
- *
- * 立因:此前 `apps/web/app/(main)/news/ai-world/` 整块自实现(NewsFeed 580 / RankingTable 277 /
- * ItemList 222 / ItemCard 234 / CategorySidebar 87 / TrendingBadge 74 ≈ 1474 行),而与移动端
- * 已有的共享屏 `packages/app/src/features/ai-world/AiWorldScreen.tsx`(862 行)完全重复。
- *
- * 本文件是该共享屏唯一的 Web 承载层:取数、路由、tab 状态、分页与筛选全在这里,屏本身零取数。
- * 两处平台注入:
- * - renderBenchmark:权威跑分表(AuthoritativeBenchmark,1144 行)是 Web 专属深水区,
- *   共享屏只留入口,由本层整块注入;
- * - renderHeaderExtra:热门应用导航卡(HotAppsCard)同为 Web 增强,RN 端不传则不占位。
- *
- * 平台边界:本文件可 import next-intl / Web 请求壳;屏不许。
- */
 'use client'
 
+/**
+ * AI 世界 —— Web 原生承载器（2026-12-20 Web 原生渲染红线收口）。
+ *
+ * 取数、路由、tab 状态、分页与筛选保持原样；界面改为 @ihui/ui-react 与 Web 原生元素，
+ * 不再经 react-native-web 转出 RN 共享屏。权威跑分表与热门应用卡继续由本层注入。
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-
 import {
-  AiWorldScreen,
-  type AiWorldCategoryOption,
-  type AiWorldChipOption,
-  type AiWorldEntry,
-  type AiWorldRankingItem,
-  type AiWorldTab,
-} from '@ihui/rn-app/features/ai-world/AiWorldScreen'
+  AppWindow,
+  BarChart3,
+  Code,
+  Eye,
+  FileText,
+  Newspaper,
+  RefreshCw,
+  Search,
+  Star,
+  Trophy,
+  Wrench,
+  X,
+} from 'lucide-react'
+
+import { Button, Card, Input } from '@ihui/ui-react'
 import type { TFunction } from '@ihui/types'
-import { useTheme } from '@/hooks/use-theme'
 
 import {
   fetchAiWorld,
@@ -44,6 +42,60 @@ import {
 import type { ItemKind, LeaderboardId } from '../../app/(main)/news/ai-world/types'
 import { AuthoritativeBenchmark } from '../../app/(main)/news/ai-world/AuthoritativeBenchmark'
 import { HotAppsCard } from '../../app/(main)/news/ai-world/HotAppsCard'
+
+type AiWorldTab = 'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
+
+interface AiWorldEntry {
+  id: string
+  kind: 'news' | 'paper' | 'project' | 'tool' | 'app'
+  title: string
+  summary: string | null
+  coverImage: string | null
+  source: string
+  viewCount: number
+  region?: 'cn' | 'global' | null
+  stars?: number | null
+}
+
+interface AiWorldRankingItem {
+  id: string
+  rank: number
+  modelName: string
+  provider: string | null
+  score: string | null
+  votes: number | null
+}
+
+interface AiWorldCategoryOption {
+  id: string
+  name: string
+  slug: string
+}
+
+interface AiWorldChipOption {
+  key: string
+  label: string
+}
+
+const TABS: readonly AiWorldTab[] = [
+  'benchmark',
+  'tools',
+  'apps',
+  'news',
+  'papers',
+  'projects',
+  'rankings',
+]
+
+const TAB_ICON: Record<AiWorldTab, typeof Wrench> = {
+  benchmark: BarChart3,
+  tools: Wrench,
+  apps: AppWindow,
+  news: Newspaper,
+  papers: FileText,
+  projects: Code,
+  rankings: Trophy,
+}
 
 const TAB_KIND: Partial<Record<AiWorldTab, ItemKind>> = {
   tools: 'tool',
@@ -102,10 +154,99 @@ function toEntry(item: {
   }
 }
 
+function formatCompact(value: number | null | undefined): string {
+  if (!value || value <= 0) return ''
+  return Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label transition ${
+        active
+          ? 'bg-accent text-accent-foreground'
+          : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function EntryCard({
+  item,
+  layout,
+  onOpen,
+}: {
+  item: AiWorldEntry
+  layout: 'grid' | 'list'
+  onOpen?: (item: AiWorldEntry) => void
+}) {
+  const [coverError, setCoverError] = useState(false)
+  useEffect(() => setCoverError(false), [item.coverImage])
+  const stars = formatCompact(item.stars)
+  const cover =
+    item.coverImage && !coverError ? (
+      <div className="relative h-36 w-full overflow-hidden rounded-lg bg-muted">
+        <Image
+          src={item.coverImage}
+          alt=""
+          fill
+          unoptimized
+          className="object-cover"
+          onError={() => setCoverError(true)}
+        />
+      </div>
+    ) : null
+
+  const body = (
+    <Card className="h-full p-4 transition hover:bg-muted/40">
+      <div className={layout === 'list' ? 'flex flex-col gap-3 min-[640px]:flex-row' : 'flex flex-col gap-3'}>
+        {cover ? <div className={layout === 'list' ? 'w-full shrink-0 min-[640px]:w-56' : ''}>{cover}</div> : null}
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <h3 className="line-clamp-2 text-body font-semibold">{item.title}</h3>
+          {item.summary ? (
+            <p className="line-clamp-2 text-label text-muted-foreground">{item.summary}</p>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
+            <span>{item.source}</span>
+            <span className="inline-flex items-center gap-1">
+              <Eye className="h-3 w-3" aria-hidden="true" />
+              {item.viewCount}
+            </span>
+            {stars ? (
+              <span className="inline-flex items-center gap-1">
+                <Star className="h-3 w-3" aria-hidden="true" />
+                {stars}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </Card>
+  )
+
+  if (!onOpen) return body
+  return (
+    <button type="button" onClick={() => onOpen(item)} className="block h-full w-full text-left">
+      {body}
+    </button>
+  )
+}
+
 export function SharedAiWorldPage() {
   const t = useTranslations() as unknown as TFunction
-  const { resolvedTheme } = useTheme()
-  const colorScheme = resolvedTheme === 'dark' ? 'dark' : 'light'
   const router = useRouter()
 
   const [tab, setTab] = useState<AiWorldTab>('benchmark')
@@ -136,7 +277,10 @@ export function SharedAiWorldPage() {
   itemsRef.current = items
 
   const feedQuery = useQuery({ queryKey: ['ai-world-feed'], queryFn: fetchAiWorld })
-  const allCategories = (feedQuery.data?.categories ?? []) as AiWorldCategoryOption[]
+  const allCategories = useMemo(
+    () => (feedQuery.data?.categories ?? []) as AiWorldCategoryOption[],
+    [feedQuery.data?.categories],
+  )
 
   const categories = useMemo(() => {
     const allowed = TAB_CATEGORY_SLUGS[tab]
@@ -189,7 +333,6 @@ export function SharedAiWorldPage() {
         }
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [kind, category, search, region, tab],
   )
 
@@ -198,8 +341,7 @@ export function SharedAiWorldPage() {
     setItems([])
     setTotal(0)
     void loadPage(0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, category, search, region])
+  }, [tab, category, search, region, loadPage, isItemTab])
 
   useEffect(() => {
     setCategory(null)
@@ -285,63 +427,266 @@ export function SharedAiWorldPage() {
   }
 
   const hotApps = useMemo(() => HOT_APPS.map((a) => ({ ...a, hot: a.hot ?? false })), [])
+  const filterActive = Boolean(search || category || region !== 'all')
+  const layout: 'grid' | 'list' = tab === 'tools' || tab === 'apps' ? 'grid' : 'list'
 
   return (
-    <AiWorldScreen
-      t={t}
-      colorScheme={colorScheme}
-      loading={loading && isItemTab}
-      refreshing={refreshing}
-      filterLoading={filterLoading}
-      error={error}
-      tab={tab}
-      onSwitchTab={handleSwitchTab}
-      onBack={() => router.back()}
-      onPressFavorites={() => router.push('/news/ai-world/favorites')}
-      search={searchInput}
-      onSearchChange={setSearchInput}
-      filterActive={Boolean(search || category || region !== 'all')}
-      onClearFilter={() => {
-        setSearchInput('')
-        setSearch('')
-        setCategory(null)
-        setRegion('all')
-      }}
-      categories={categories}
-      activeCategorySlug={category}
-      onSelectCategory={setCategory}
-      items={items}
-      onRefresh={() => {
-        setRefreshing(true)
-        void loadPage(0)
-      }}
-      onPressItem={(item) => router.push(`/news/ai-world/${item.id}`)}
-      showRegion={tab === 'apps' || tab === 'tools'}
-      region={region}
-      onSelectRegion={setRegion}
-      hasMore={hasMore}
-      loadingMore={loadingMore}
-      onEndReached={() => {
-        if (hasMore && !loadingMore) void loadPage(items.length)
-      }}
-      onPressBenchmark={() => setTab('benchmark')}
-      renderBenchmark={() => <AuthoritativeBenchmark />}
-      renderHeaderExtra={() => <HotAppsCard hotApps={hotApps} onNavigate={handleHotAppNavigate} />}
-      leaderboards={boards}
-      activeLeaderboard={rankBoard}
-      onSelectLeaderboard={(key) => {
-        setRankBoard(key)
-        setRankCategory('')
-      }}
-      rankCategories={rankCategories}
-      activeRankCategory={rankCategory}
-      onSelectRankCategory={setRankCategory}
-      rankings={rankings}
-      rankLoading={rankLoading}
-      rankError={rankError}
-      onRetryRankings={() => setRankReloadKey((k) => k + 1)}
-      onRetry={() => void loadPage(0)}
-    />
+    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4" data-testid="ai-world-hero">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-display font-bold tracking-tight">{t('aiWorld.title')}</h1>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => router.push('/news/ai-world/favorites')}>
+          <Star className="h-4 w-4" aria-hidden="true" />
+          {t('aiWorld.favorites')}
+        </Button>
+      </div>
+
+      <HotAppsCard hotApps={hotApps} onNavigate={handleHotAppNavigate} />
+
+      <div className="flex flex-wrap items-center gap-1 rounded-xl bg-muted/50 p-1">
+        {TABS.map((key) => {
+          const Icon = TAB_ICON[key]
+          const active = tab === key
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => handleSwitchTab(key)}
+              aria-current={active ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-body transition ${
+                active
+                  ? 'bg-card font-medium text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
+              }`}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {t(`aiWorld.${key}`)}
+            </button>
+          )
+        })}
+      </div>
+
+      {tab === 'benchmark' ? (
+        <div className="space-y-4">
+          <AuthoritativeBenchmark />
+        </div>
+      ) : null}
+
+      {tab === 'rankings' ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-1.5" data-testid="ai-world-leaderboard-bar">
+            {boards.map((board) => (
+              <Chip
+                key={board.key}
+                active={rankBoard === board.key}
+                onClick={() => {
+                  setRankBoard(board.key)
+                  setRankCategory('')
+                }}
+              >
+                {board.label}
+              </Chip>
+            ))}
+          </div>
+          {rankCategories.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5" data-testid="ai-world-rank-category-bar">
+              <Chip active={!rankCategory} onClick={() => setRankCategory('')}>
+                {t('aiWorld.categoryAll')}
+              </Chip>
+              {rankCategories.map((c) => (
+                <Chip
+                  key={c.key}
+                  active={rankCategory === c.key}
+                  onClick={() => setRankCategory(c.key)}
+                >
+                  {c.label}
+                </Chip>
+              ))}
+            </div>
+          ) : null}
+          {rankLoading ? (
+            <div className="space-y-2" aria-busy="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
+              ))}
+            </div>
+          ) : rankError ? (
+            <Card className="flex flex-col items-center gap-3 p-8 text-center">
+              <p className="text-body text-muted-foreground">{rankError}</p>
+              <Button variant="outline" size="sm" onClick={() => setRankReloadKey((k) => k + 1)}>
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('aiWorld.rankEmpty')}
+              </Button>
+            </Card>
+          ) : rankings.length === 0 ? (
+            <Card className="p-8 text-center text-body text-muted-foreground">
+              {t('aiWorld.rankEmpty')}
+            </Card>
+          ) : (
+            <Card className="overflow-hidden">
+              <table className="w-full text-left text-body">
+                <thead className="bg-muted/50 text-label text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2.5">#</th>
+                    <th className="px-4 py-2.5">{t('aiWorld.rankings')}</th>
+                    <th className="px-4 py-2.5">Provider</th>
+                    <th className="px-4 py-2.5">Score</th>
+                    <th className="px-4 py-2.5">{t('aiWorld.votes')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rankings.map((r) => (
+                    <tr key={r.id} className="border-t border-line-divider">
+                      <td className="px-4 py-2.5 text-muted-foreground">{r.rank}</td>
+                      <td className="px-4 py-2.5 font-medium">{r.modelName}</td>
+                      <td className="px-4 py-2.5 text-muted-foreground">{r.provider ?? '-'}</td>
+                      <td className="px-4 py-2.5">{r.score ?? '-'}</td>
+                      <td className="px-4 py-2.5 text-muted-foreground">
+                        {typeof r.votes === 'number' ? r.votes.toLocaleString() : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          )}
+        </div>
+      ) : null}
+
+      {isItemTab ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full max-w-sm">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={t('aiWorld.searchPlaceholder')}
+                aria-label={t('aiWorld.searchPlaceholder')}
+                className="pl-9"
+              />
+            </div>
+            {filterActive ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSearchInput('')
+                  setSearch('')
+                  setCategory(null)
+                  setRegion('all')
+                }}
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                清除筛选
+              </Button>
+            ) : null}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              onClick={() => {
+                setRefreshing(true)
+                void loadPage(0)
+              }}
+              disabled={refreshing}
+            >
+              <RefreshCw className={refreshing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} aria-hidden="true" />
+            </Button>
+          </div>
+
+          {categories.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5" data-testid="ai-world-category-bar">
+              <Chip active={!category} onClick={() => setCategory(null)}>
+                {t('aiWorld.categoryAll')}
+              </Chip>
+              {categories.map((c) => (
+                <Chip key={c.id} active={category === c.slug} onClick={() => setCategory(c.slug)}>
+                  {c.name}
+                </Chip>
+              ))}
+            </div>
+          ) : null}
+
+          {tab === 'apps' || tab === 'tools' ? (
+            <div className="flex flex-wrap gap-1.5" data-testid="ai-world-region-bar">
+              {(
+                [
+                  ['all', 'regionAll'],
+                  ['cn', 'regionCn'],
+                  ['global', 'regionGlobal'],
+                ] as const
+              ).map(([key, labelKey]) => (
+                <Chip key={key} active={region === key} onClick={() => setRegion(key)}>
+                  {t(`aiWorld.${labelKey}`)}
+                </Chip>
+              ))}
+            </div>
+          ) : null}
+
+          {loading || (filterLoading && items.length === 0) ? (
+            <div
+              className={layout === 'grid' ? 'grid gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3' : 'space-y-3'}
+              aria-busy="true"
+            >
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />
+              ))}
+            </div>
+          ) : error ? (
+            <Card className="flex flex-col items-center gap-3 p-8 text-center">
+              <p className="text-body text-muted-foreground">{error}</p>
+              <Button variant="outline" size="sm" onClick={() => void loadPage(0)}>
+                {t('aiWorld.rankEmpty')}
+              </Button>
+            </Card>
+          ) : items.length === 0 ? (
+            <Card className="flex flex-col items-center gap-1 p-10 text-center">
+              <p className="text-body font-medium">{t('aiWorld.empty')}</p>
+              <p className="text-label text-muted-foreground">{t('aiWorld.emptyHint')}</p>
+            </Card>
+          ) : (
+            <>
+              <div
+                className={
+                  layout === 'grid'
+                    ? 'grid gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3'
+                    : 'space-y-3'
+                }
+              >
+                {items.map((item) => (
+                  <EntryCard
+                    key={item.id}
+                    item={item}
+                    layout={layout}
+                    onOpen={(entry) => router.push(`/news/ai-world/${entry.id}`)}
+                  />
+                ))}
+              </div>
+              {hasMore ? (
+                <div className="flex justify-center pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={loadingMore}
+                    onClick={() => {
+                      if (hasMore && !loadingMore) void loadPage(items.length)
+                    }}
+                  >
+                    {loadingMore ? '…' : '加载更多'}
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export default SharedAiWorldPage

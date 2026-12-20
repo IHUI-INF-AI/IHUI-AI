@@ -4,39 +4,39 @@
 
 'use client'
 
-import { useParams, useRouter } from 'next/navigation'
+import { useMemo } from 'react'
+import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { useTheme } from 'next-themes'
+import { useTranslations } from 'next-intl'
+import { Calendar, Loader2, Tag } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { AgreementScreen } from '@ihui/rn-app/pilot'
+import { Card, CardContent } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
+import { htmlToBlocks } from '@ihui/shared/utils/agreement-html'
 import {
   agreementFallbackTitle,
   normalizeAgreementType,
   toAgreementContentView,
   type AgreementPayload,
 } from '@/lib/rn-pilot/agreement-view-model'
-import { useSharedScreenT } from '@/lib/rn-pilot/use-shared-screen-t'
+
+function formatEffectiveDate(value: string | null | undefined): string {
+  if (!value) return '-'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return '-'
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 /**
- * 协议详情页 · web 消费共享屏(2026-11-08 收编)。
- *
- * 本文件只做「路由归一化 + 取数 + 文案注入」,正文渲染整屏交给
- * `@ihui/rn-app/pilot` 的 AgreementScreen(RN/小程序同源),web 不再自持一份
- * 手写的协议版式。
- *
- * 口径保持:
- *  - 取数 `GET /api/agreements/current?type=…`,失败/空数据 ⇒ 共享屏静态兜底分支;
- *  - 回退标题沿用改造前 web 的 zh 文案(TYPE_TITLE.zh),未知 type 原样透传;
- *  - 返回目标沿用改造前的 `<Link href="/">`,即 `router.push('/')`。
+ * 协议详情页（Web 原生版，2026-12-20 收口）。
+ * 正文与元信息全部使用 Web 设计系统组件渲染，保留原有取数、类型归一化与静态兜底口径。
  */
 export default function AgreementTypePage() {
   const params = useParams<{ type: string }>()
   const rawType = params.type ?? ''
   const apiType = normalizeAgreementType(rawType)
-  const router = useRouter()
-  const { resolvedTheme } = useTheme()
-  const t = useSharedScreenT()
+  const t = useTranslations()
 
   const { data, isLoading } = useQuery({
     queryKey: ['agreement', apiType],
@@ -45,19 +45,136 @@ export default function AgreementTypePage() {
     retry: false,
   })
 
-  const colorScheme = resolvedTheme === 'dark' ? 'dark' : 'light'
+  const agreement = toAgreementContentView(data)
+  const fallbackTitle = agreementFallbackTitle(apiType, rawType)
+  const title = agreement?.title || fallbackTitle || t('agreement.userAgreement')
+  const blocks = useMemo(() => (agreement ? htmlToBlocks(agreement.content) : []), [agreement])
+
+  if (isLoading) {
+    return (
+      <PageShell backFallbackHref="/" className="mx-auto w-full max-w-4xl">
+        <div className="flex items-center justify-center gap-2 py-12 text-body text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          {t('agreement.loading')}
+        </div>
+      </PageShell>
+    )
+  }
+
+  if (!agreement) {
+    const sections = [
+      { title: t('agreementSections.sectionTerms'), body: t('agreementSections.sectionTermsBody') },
+      { title: t('agreementSections.sectionRights'), body: t('agreementSections.sectionRightsBody') },
+      {
+        title: t('agreementSections.sectionObligations'),
+        body: t('agreementSections.sectionObligationsBody'),
+      },
+    ]
+    return (
+      <PageShell backFallbackHref="/" className="mx-auto w-full max-w-4xl space-y-5">
+        <header className="space-y-2" data-testid="agreement-hero">
+          <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+            IHUI AI
+          </p>
+          <h1 className="text-display font-semibold tracking-tight">{title}</h1>
+          <p className="text-body text-muted-foreground">{t('agreement.subtitle')}</p>
+        </header>
+        <Card>
+          <CardContent className="space-y-1 p-4 min-[640px]:p-4">
+            <p className="text-body text-muted-foreground">
+              {t('legalDoc.updatedAt')}: 2026-07-19
+            </p>
+          </CardContent>
+        </Card>
+        {sections.map((section) => (
+          <Card key={section.title}>
+            <CardContent className="space-y-2 p-4 min-[640px]:p-4">
+              <h2 className="text-heading font-semibold">{section.title}</h2>
+              <p className="whitespace-pre-line text-body leading-relaxed text-foreground/90">
+                {section.body}
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </PageShell>
+    )
+  }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-8rem)] min-h-[480px] w-full max-w-4xl flex-col overflow-hidden px-4 py-4">
-      <AgreementScreen
-        t={t}
-        agreement={toAgreementContentView(data)}
-        loading={isLoading}
-        fallbackTitle={agreementFallbackTitle(apiType, rawType)}
-        onBack={() => router.push('/')}
-        colorScheme={colorScheme}
-      />
-    </div>
+    <PageShell backFallbackHref="/" className="mx-auto w-full max-w-4xl space-y-5">
+      <header className="space-y-2" data-testid="agreement-hero">
+        <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+          IHUI AI
+        </p>
+        <h1 className="text-display font-semibold tracking-tight">{title}</h1>
+        <p className="text-body text-muted-foreground">{t('agreement.subtitle')}</p>
+      </header>
+
+      {agreement.version || agreement.effectiveDate ? (
+        <Card>
+          <CardContent className="flex flex-col gap-2 p-4 min-[640px]:p-4">
+            {agreement.version ? (
+              <div className="flex items-center gap-2 text-body">
+                <Tag className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <span className="text-muted-foreground">{t('agreement.version')}</span>
+                <span>{agreement.version}</span>
+              </div>
+            ) : null}
+            {agreement.effectiveDate ? (
+              <div className="flex items-center gap-2 text-body">
+                <Calendar className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <span className="text-muted-foreground">{t('agreement.effectiveDate')}</span>
+                <span>{formatEffectiveDate(agreement.effectiveDate)}</span>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardContent className="space-y-3 p-4 min-[640px]:p-4">
+          {blocks.length === 0 ? (
+            <p className="whitespace-pre-line text-body leading-relaxed text-foreground/90">
+              {agreement.content}
+            </p>
+          ) : (
+            blocks.map((block, index) => {
+              if (block.type === 'heading') {
+                const HeadingTag = (`h${block.level}` as 'h1' | 'h2' | 'h3')
+                return (
+                  <HeadingTag
+                    key={`heading-${index}`}
+                    className={
+                      block.level === 1
+                        ? 'text-heading font-semibold'
+                        : block.level === 2
+                          ? 'text-title font-semibold'
+                          : 'text-body font-semibold'
+                    }
+                  >
+                    {block.text}
+                  </HeadingTag>
+                )
+              }
+              if (block.type === 'listItem') {
+                return (
+                  <div key={`list-${index}`} className="flex gap-2 text-body leading-relaxed">
+                    <span className="shrink-0 text-muted-foreground">
+                      {block.ordered ? `${block.index}.` : '•'}
+                    </span>
+                    <p className="flex-1">{block.text}</p>
+                  </div>
+                )
+              }
+              return (
+                <p key={`paragraph-${index}`} className="text-body leading-relaxed text-foreground/90">
+                  {block.text}
+                </p>
+              )
+            })
+          )}
+        </CardContent>
+      </Card>
+    </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

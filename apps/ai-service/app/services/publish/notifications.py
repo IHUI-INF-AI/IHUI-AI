@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -101,6 +102,14 @@ async def _write_to_db(
         await conn.close()
 
 
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(str(value))
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
 async def _push_sio(room: str, event: str, data: dict[str, Any]) -> bool:
     """通过 Socket.IO 推送通知,返回是否成功。"""
     try:
@@ -142,6 +151,21 @@ async def notify_publish_complete(
 
     # 写入 DB 通知表(供前端轮询/SSE 兜底)
     db_ok = await _write_to_db(task_id, user_id, status, summary, data)
+
+    # 推一条给 AI 总管（绑定过微信的会自动到微信）；失败不影响发布通知主链路
+    if user_id and _is_uuid(user_id):
+        try:
+            from app.services.master_notify import notify_master  # noqa: PLC0415
+
+            await notify_master(
+                user_id=user_id,
+                text=f"【发布完成】{summary or status}",
+                source="publish_complete",
+            )
+        except Exception as e:  # noqa: BLE001 -- 总管推送是附属通道，不能拖垮发布流程
+            logger.warning(
+                "[publish.notifications] master notify failed: %s: %s", type(e).__name__, e
+            )
 
     logger.info(
         "[publish.notifications] task=%s status=%s sio=%s db=%s",

@@ -4,7 +4,6 @@
 
 'use client'
 
-import { formatWithDateFormatter } from '@/lib/date-format'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -13,8 +12,6 @@ import { ArrowLeft, Check, X, Loader2, Award } from 'lucide-react'
 
 import { getMyRecords } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import type { TFunction } from '@ihui/types'
-import { ExamResultReviewList, ExamResultStats } from '@ihui/rn-app/pilot'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -47,53 +44,12 @@ interface RecordsData {
   total: number
 }
 
-/**
- * 共享段(packages/app `exam-result-sections`)的 key → 本端 `exam.result.*` 词表。
- * 统计网格 / 全量解析的**渲染**已在共享段里,这里只做词表适配,不重复任何 UI。
- */
-function buildSharedTranslator(
-  tExam: (key: string, values?: Record<string, string | number>) => string,
-): TFunction {
-  return (key, options) => {
-    switch (key) {
-      case 'examResult.statCorrect':
-        return tExam('result.correct')
-      case 'examResult.statWrong':
-        return tExam('result.wrong')
-      case 'examResult.statUnanswered':
-        return tExam('result.unanswered')
-      case 'examResult.duration':
-        return tExam('result.duration')
-      case 'examResult.durationUnit':
-        return tExam('result.minutes', { n: Number(options?.n ?? 0) })
-      case 'examResult.countUnit':
-        return String(options?.n ?? 0)
-      case 'examResult.reviewTitle':
-        return tExam('result.detailsTitle')
-      case 'examResult.noReview':
-        return tExam('result.detailsEmpty')
-      case 'examResult.questionIdx':
-        return String(options?.n ?? '')
-      case 'examResult.reviewCorrect':
-        return tExam('result.reviewCorrect')
-      case 'examResult.reviewWrong':
-        return tExam('result.reviewWrong')
-      case 'examResult.yourAnswer':
-        return tExam('result.yourAnswer')
-      case 'examResult.unansweredAnswer':
-        return tExam('result.unansweredAnswer')
-      case 'examResult.correctAnswer':
-        return tExam('result.correctAnswer')
-      case 'examResult.analysis':
-        return tExam('result.analysis')
-      case 'examResult.reviewScore':
-        return tExam('result.points', { n: Number(options?.n ?? 0) })
-      default:
-        return key
-    }
-  }
+function formatAnswer(value: string | string[] | undefined) {
+  if (Array.isArray(value)) return value.join('、') || '—'
+  return value || '—'
 }
 
+/** 试卷成绩与解析（Web 原生版，2026-12-20 收口）。 */
 export default function ExamResultPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('exam')
@@ -111,18 +67,7 @@ export default function ExamResultPage() {
   })
 
   const result = data?.list?.[0] ?? null
-  const sharedT = buildSharedTranslator(
-    t as unknown as (key: string, values?: Record<string, string | number>) => string,
-  )
-  const reviews = (result?.details ?? []).map((d: ResultDetail) => ({
-    id: d.questionId,
-    title: d.title,
-    yourAnswer: d.userAnswer,
-    correctAnswer: d.correctAnswer,
-    isCorrect: d.isCorrect,
-    score: d.score,
-    analysis: d.analysis,
-  }))
+  const details = result?.details ?? []
 
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -132,36 +77,37 @@ export default function ExamResultPage() {
     minute: '2-digit',
   })
   const fmt = (v?: string | null) => {
-    return formatWithDateFormatter(v, dateFmt)
+    if (!v) return '-'
+    const d = new Date(v)
+    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
   }
 
-  if (isLoading)
+  const backLink = (
+    <Link
+      href={`/exam/${id}`}
+      className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {t('back')}
+    </Link>
+  )
+
+  if (isLoading) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
-        <Link
-          href={`/exam/${id}`}
-          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('back')}
-        </Link>
+        {backLink}
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       </div>
     )
+  }
 
-  if (error || !result)
+  if (error || !result) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
-        <Link
-          href={`/exam/${id}`}
-          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('back')}
-        </Link>
+        {backLink}
         {error ? (
           <ErrorState
             message={(error as Error).message || tc('loadFailed')}
@@ -173,16 +119,22 @@ export default function ExamResultPage() {
         )}
       </div>
     )
+  }
+
+  const statItems = [
+    {
+      label: t('result.correct'),
+      value: result.correctCount,
+      className: 'text-emerald-600',
+    },
+    { label: t('result.wrong'), value: result.wrongCount, className: 'text-destructive' },
+    { label: t('result.unanswered'), value: result.unansweredCount, className: 'text-muted-foreground' },
+    { label: t('result.duration'), value: t('result.minutes', { n: result.duration }), className: '' },
+  ]
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
-      <Link
-        href={`/exam/${id}`}
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('back')}
-      </Link>
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
+      {backLink}
 
       <Card>
         <CardHeader className="text-center">
@@ -208,24 +160,15 @@ export default function ExamResultPage() {
             {result.isPassed ? t('passed') : t('failed')}
           </p>
         </CardHeader>
-        {/* 错/未答/正确/用时 四格 —— 渲染归共享段(exam-result-sections),词表由 buildSharedTranslator 适配 */}
-        <CardContent className="pt-0">
-          <ExamResultStats
-            item={{
-              id: result.examId,
-              score: result.score,
-              totalScore: result.totalScore,
-              passed: result.isPassed,
-              correctCount: result.correctCount,
-              wrongCount: result.wrongCount,
-              unansweredCount: result.unansweredCount,
-              totalCount: result.correctCount + result.wrongCount + result.unansweredCount,
-              duration: result.duration,
-            }}
-            t={sharedT}
-          />
-        </CardContent>
-        <CardContent className="pt-0">
+        <CardContent className="space-y-4 pt-0">
+          <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
+            {statItems.map((item) => (
+              <div key={item.label} className="rounded-xl bg-muted/50 p-3 text-center">
+                <p className={cn('text-title font-semibold', item.className)}>{item.value}</p>
+                <p className="text-label text-muted-foreground">{item.label}</p>
+              </div>
+            ))}
+          </div>
           <div className="flex items-center gap-2 text-label text-muted-foreground">
             <Award className="h-3.5 w-3.5" />
             {t('result.submittedAt', { time: fmt(result.submittedAt) })}
@@ -233,9 +176,66 @@ export default function ExamResultPage() {
         </CardContent>
       </Card>
 
-      {/* 全量解析(题干 + 你的答案 + 正确答案 + 解析 + 本题得分) —— 渲染归共享段 */}
-      <ExamResultReviewList reviews={reviews} t={sharedT} />
+      <div className="space-y-3">
+        <h2 className="text-title font-semibold">{t('result.detailsTitle')}</h2>
+        {details.length === 0 ? (
+          <div className="rounded-xl bg-muted/40 p-6 text-center text-body text-muted-foreground">
+            {t('result.detailsEmpty')}
+          </div>
+        ) : (
+          details.map((d, index) => (
+            <Card key={`${d.questionId}-${index}`}>
+              <CardContent className="space-y-3 p-4 min-[640px]:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="min-w-0 flex-1 text-body font-medium">
+                    {index + 1}. {d.title}
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+                        d.isCorrect
+                          ? 'bg-emerald-500/10 text-emerald-600'
+                          : 'bg-destructive/10 text-destructive',
+                      )}
+                    >
+                      {d.isCorrect ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {d.isCorrect ? t('result.reviewCorrect') : t('result.reviewWrong')}
+                    </span>
+                    <span className="text-label text-muted-foreground">
+                      {t('result.points', { n: d.score })}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1 text-body">
+                  <p>
+                    <span className="text-muted-foreground">{t('result.yourAnswer')}</span>
+                    <span className={d.isCorrect ? '' : 'text-destructive'}>
+                      {formatAnswer(d.userAnswer)}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">{t('result.correctAnswer')}</span>
+                    <span className="text-emerald-600">{formatAnswer(d.correctAnswer)}</span>
+                  </p>
+                </div>
+
+                {d.analysis ? (
+                  <div className="rounded-xl bg-muted/50 p-3 text-body leading-relaxed">
+                    <span className="font-medium">{t('result.analysis')}</span>
+                    {d.analysis}
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

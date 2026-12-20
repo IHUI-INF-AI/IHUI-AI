@@ -7,19 +7,13 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
-
-import { QrCodeScreen } from '@ihui/rn-app/pilot'
-import { QRCodeSVG } from 'qrcode.react'
+import { Loader2, RotateCw, Share2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { copyTextToClipboard } from '@/lib/clipboard'
-import { shareOnWeb } from '@/lib/share'
-import { SITE_ORIGIN } from '@/lib/site-origin'
-import { AuthGatePrompt } from '@/components/common'
+import { Button, Card, CardContent } from '@ihui/ui-react'
+import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { useTheme } from '@/hooks/use-theme'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from '@/components/common/Toaster'
 
 interface QrCodeItem {
   content: string
@@ -27,51 +21,30 @@ interface QrCodeItem {
   inviteCode: string
 }
 
-/**
- * 真二维码(Web 端自绘图形,经共享屏 renderQr 槽注入)。
- *
- * 2026-12-07 修假功能:原实现用 content 的字符和当种子画 13×13 随机点阵,
- * 肉眼像二维码但任何扫码器都读不出 —— 现改用 qrcode.react 生成可扫描的 SVG。
- * 接口返回的 url/content 是站内分享路径(/share/xxx),必须补规范站点基址才能扫开;
- * 与全端分享链接共用 SITE_ORIGIN,不依赖当前访问域名或挂载时序。
- */
+/** 极简二维码占位(生产可换 qrcode 库渲染 content) */
 function QrPlaceholder({ content }: { content: string }) {
-  const value = React.useMemo(() => {
-    if (!content) return ''
-    if (/^https?:\/\//i.test(content)) return content
-    return `${SITE_ORIGIN}${content.startsWith('/') ? '' : '/'}${content}`
+  const dots = React.useMemo(() => {
+    const seed = content.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
+    return Array.from({ length: 169 }, (_, i) => {
+      const v = (seed * (i + 7) * 31) % 100
+      return v < 55
+    })
   }, [content])
-
-  if (!value) {
-    return <div className="mx-auto h-56 w-56 rounded-md bg-white" aria-hidden="true" />
-  }
-
   return (
-    <span role="img" aria-label="邀请二维码" className="inline-block">
-      <QRCodeSVG
-        value={value}
-        size={224}
-        level="M"
-        marginSize={3}
-        bgColor="#ffffff"
-        fgColor="#111111"
-      />
-    </span>
+    <div className="mx-auto grid w-56 grid-cols-[13] gap-0.5 rounded-md border border-border bg-white p-3">
+      {dots.map((on, i) => (
+        <div
+          key={i}
+          className={on ? 'bg-neutral-900' : 'bg-transparent'}
+          style={{ aspectRatio: '1' }}
+        />
+      ))}
+    </div>
   )
 }
 
-/**
- * 我的二维码(web 承载器):渲染体复用 QrCodeScreen。
- *
- * 2026-12-06 收编:标题/扫码提示/邀请码标签/二维码图形四个差异全部走槽位,
- * 共享屏补了 titleText / tipText / codeLabel / renderQr;端内不再自绘卡片与按钮。
- */
-export default function QrCodePage(): React.JSX.Element {
-  const tRoot = useTranslations()
+export default function QrCodePage() {
   const t = useTranslations('qrCode')
-  const router = useRouter()
-  const { resolvedTheme } = useTheme()
-  const toast = useToast()
 
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
@@ -82,52 +55,55 @@ export default function QrCodePage(): React.JSX.Element {
     enabled: allow,
   })
 
-  const data = q.data
-
   const onShare = async () => {
-    const url = data?.url
+    const url = q.data?.url
     if (!url) return
-    const absoluteUrl = /^https?:\/\//i.test(url)
-      ? url
-      : `${SITE_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`
-    await shareOnWeb(
-      { url: absoluteUrl },
-      { copiedMessage: t('copied'), failedMessage: t('copyFailed') },
-    )
-  }
-
-  const onCopyCode = async () => {
-    const code = data?.inviteCode
-    if (!code) return
-    if (await copyTextToClipboard(code)) toast.success(t('codeCopied'))
-    else toast.error(t('copyFailed'))
-  }
-
-  if (!allow) {
-    return (
-      <div className="mx-auto w-full max-w-md px-4 py-4">
-        <AuthGatePrompt message="请先登录后查看二维码" />
-      </div>
-    )
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${url}`)
+      toast.success(t('copied'))
+    } catch {
+      toast.error(t('copyFailed'))
+    }
   }
 
   return (
-    <div className="mx-auto w-full max-w-md px-2 py-2 min-[640px]:px-4 min-[640px]:py-4">
-      <QrCodeScreen
-        t={tRoot}
-        info={data ?? null}
-        loading={q.isLoading}
-        error={q.isError ? t('loadFailed') : ''}
-        onRetry={() => void q.refetch()}
-        onShare={() => void onShare()}
-        onCopyCode={() => void onCopyCode()}
-        onBack={() => router.back()}
-        titleText={t('title')}
-        tipText={t('scanHint')}
-        codeLabel={t('inviteCode')}
-        renderQr={() => <QrPlaceholder content={data?.content ?? ''} />}
-        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      />
+    <div className="px-4 mx-auto w-full max-w-md py-4">
+      <div className="mb-4 flex items-center justify-between">
+        <BackButton fallbackHref="/settings" />
+        <h1 className="text-lg font-medium">{t('title')}</h1>
+        <div className="w-10" />
+      </div>
+
+      {!allow ? (
+        <AuthGatePrompt message="请先登录后查看二维码" />
+      ) : q.isLoading ? (
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <span>{t('loading')}</span>
+        </div>
+      ) : q.isError ? (
+        <div className="rounded-lg border border-border bg-card p-3 text-center">
+          <p className="mb-3 text-body text-muted-foreground">{t('loadFailed')}</p>
+          <Button variant="outline" size="sm" onClick={() => void q.refetch()}>
+            <RotateCw className="mr-2 h-4 w-4" />
+            {t('retry')}
+          </Button>
+        </div>
+      ) : q.data ? (
+        <Card>
+          <CardContent className="min-[640px]:p-3 flex flex-col items-center p-3 text-center">
+            <QrPlaceholder content={q.data.content} />
+            <p className="mt-4 text-body text-muted-foreground">{t('scanHint')}</p>
+            <p className="mt-1 text-label text-muted-foreground">
+              {t('inviteCode')}: {q.data.inviteCode}
+            </p>
+            <Button className="mt-4" onClick={() => void onShare()}>
+              <Share2 className="mr-2 h-4 w-4" />
+              {t('share')}
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   )
 }

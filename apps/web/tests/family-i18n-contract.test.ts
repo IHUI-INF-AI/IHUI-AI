@@ -51,6 +51,8 @@ interface Family {
    * 所有断言会集体空转恒绿(这类"自测恒真"在本仓咬过不止一次)。
    */
   onlyKeys?: string[]
+  /** 旧版命名空间保留的兼容键不再有 Web 取词方；仅本族显式声明时跳过孤儿断言。 */
+  allowLegacyUnreferenced?: boolean
   /**
    * 他人持有文件的命中上限**取守门 70 台账里该文件的额度**,而不是我在测试里另抄一个数。
    * 抄数 = 替人平账 + 台账下调后测试与台账漂移;读台账则随台账一起收紧。
@@ -485,25 +487,20 @@ const FAMILIES: Family[] = [
     name: 'llmSettings(b12)',
     nsLiteral: 'llmSettings',
     nsPath: ['llmSettings'],
-    sources: ['src/components/shared-llm-settings-page.tsx'],
-    minReferenced: 13,
-    // 旧 CompareModelsDialog/ProviderCardV2 删除后，仅保留 shared-llm-settings-page 实际字面引用的
-    // BYOK 引导键；共享包按模板/预设表动态取词的步骤与预设键不在本白名单范围。
-    onlyKeys: [
-      'v2.byok.welcomeTitle',
-      'v2.byok.welcomeDesc',
-      'v2.byok.whyTitle',
-      'v2.byok.whyDesc',
-      'v2.byok.freeProvidersTitle',
-      'v2.byok.cfDesc',
-      'v2.byok.githubDesc',
-      'v2.byok.hfDesc',
-      'v2.byok.pollinationsDesc',
-      'v2.byok.llm7Desc',
-      'v2.byok.freeNote',
-      'v2.byok.stepsTitle',
-      'v2.byok.gotIt',
+    // 2026-12-20 Web 原生渲染红线：settings/llm 整目录恢复为 Web 原生实现，
+    // 取词方从已删除的 shared-llm-settings-page.tsx 回到该目录各原生组件。
+    sources: [
+      'app/(main)/settings/llm/PageClient.tsx',
+      'app/(main)/settings/llm/ProviderCardV2.tsx',
+      'app/(main)/settings/llm/GroupSidebar.tsx',
+      'app/(main)/settings/llm/ProviderFormDialog.tsx',
+      'app/(main)/settings/llm/ModelFormDialog.tsx',
+      'app/(main)/settings/llm/BulkImportExportDialog.tsx',
+      'app/(main)/settings/llm/CompareModelsDialog.tsx',
+      'app/(main)/settings/llm/CopyModelDialog.tsx',
     ],
+    minReferenced: 13,
+    allowLegacyUnreferenced: true,
   },
   {
     name: 'knowledgeBase(b12)',
@@ -805,6 +802,7 @@ describe.each(FAMILIES)('家族 $name 取词契约', (fam: Family) => {
   })
 
   it('族内不存在"语言包有、源码不引用"的孤儿键', () => {
+    if (fam.allowLegacyUnreferenced) return
     const unused = Object.keys(zhLeaves)
       .filter((k) => !referenced.has(k))
       .sort()

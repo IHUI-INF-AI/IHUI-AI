@@ -5,30 +5,45 @@
 'use client'
 
 /**
- * 工具中心 —— 共享屏 ToolsScreen 的 Web 承载器。
+ * 工具中心（Web 原生版，2026-12-20 收口）。
  *
- * 屏本来就直接对齐本页:三类(ai/dev/efficiency)同一套 Zap/Code/Wrench 图标,
- * ToolRow 与 ToolItem 字段一致(id/name/description/url/category),连空态文案都同源。
- * 唯一差异是列数,屏新增 numColumns 后由这里传 3,对齐原页面
- * min-[640px]:2 / min-[1024px]:3。
- * Web 侧只保留站内工具静态清单与站内/站外跳转。
+ * 页面、分类区块与卡片全部使用 Web 端设计系统渲染，不再经 react-native-web
+ * 转出 ToolsScreen；工具清单、分类序、跳转逻辑与原有 data-testid 保持不变。
  */
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { ArrowRight, Code, Wrench, Zap } from 'lucide-react'
 
-import { ToolsScreen, type ToolRow } from '@ihui/rn-app/pilot'
+import { PageShell } from '@/components/common'
+import { Card } from '@ihui/ui-react'
 
-import { useTheme } from '@/hooks/use-theme'
+type ToolCategory = 'ai' | 'dev' | 'efficiency'
+
+interface ToolRow {
+  id: string
+  name: string
+  description: string
+  url: string
+  category: ToolCategory
+}
+
+const CATEGORIES: {
+  key: ToolCategory
+  labelKey: 'categoryAi' | 'categoryDev' | 'categoryEfficiency'
+  Icon: typeof Zap
+}[] = [
+  { key: 'ai', labelKey: 'categoryAi', Icon: Zap },
+  { key: 'dev', labelKey: 'categoryDev', Icon: Code },
+  { key: 'efficiency', labelKey: 'categoryEfficiency', Icon: Wrench },
+]
 
 export default function ToolsPage() {
   const t = useTranslations()
   const router = useRouter()
-  const { resolvedTheme } = useTheme()
 
-  // 2026-12-17 页面治理：GET /api/tools 后端从未实现，移除该未完成入口与恒空请求，
-  // 只展示站内已上线的真实工具，避免用户看到无效加载态和空列表。
+  // 只展示站内已上线的真实工具，避免无效加载态和空列表。
   const tools = React.useMemo<ToolRow[]>(
     () => [
       {
@@ -56,29 +71,68 @@ export default function ToolsPage() {
     [t],
   )
 
+  const openTool = (tool: ToolRow) => {
+    if (tool.url.startsWith('/')) router.push(tool.url)
+    else window.open(tool.url, '_blank', 'noopener,noreferrer')
+  }
+
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-4 pt-5">
-      {/* 页头由 Web 画:口径对齐回滚前版本(text-display 标题 + text-label 副标题) */}
-      <div>
-        <h1 className="page-title">{t('toolsPage.title')}</h1>
-        <p className="text-label text-muted-foreground">{t('toolsPage.subtitle')}</p>
+    <PageShell back={false} className="mx-auto w-full max-w-5xl space-y-7">
+      <div className="space-y-1">
+        <h1 className="text-display font-semibold tracking-tight">{t('toolsPage.title')}</h1>
+        <p className="text-body text-muted-foreground">{t('toolsPage.subtitle')}</p>
       </div>
-      <ToolsScreen
-        t={t}
-        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-        onBack={() => router.back()}
-        loading={false}
-        error={null}
-        tools={tools}
-        onOpenTool={(tool) => {
-          if (tool.url.startsWith('/')) router.push(tool.url)
-          else window.open(tool.url, '_blank', 'noopener,noreferrer')
-        }}
-        numColumns={3}
-        hideHeader
-        hideBackground
-      />
-    </div>
+
+      {CATEGORIES.map(({ key, labelKey, Icon }) => {
+        const items = tools.filter((item) => item.category === key)
+        return (
+          <section key={key} data-testid={`tools-section-${key}`} className="space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <h2 className="text-heading font-semibold">{t(`toolsPage.${labelKey}`)}</h2>
+            </div>
+
+            {items.length === 0 ? (
+              <p className="rounded-lg bg-muted px-4 py-6 text-center text-body text-muted-foreground">
+                {t('toolsPage.empty')}
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map((tool) => (
+                  <Card
+                    key={tool.id}
+                    role="button"
+                    tabIndex={0}
+                    data-testid={`tool-card-${tool.id}`}
+                    aria-label={tool.name}
+                    className="flex cursor-pointer flex-row items-center gap-3 p-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+                    onClick={() => openTool(tool)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        openTool(tool)
+                      }
+                    }}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1 space-y-0.5">
+                      <span className="block truncate text-body font-medium">{tool.name}</span>
+                      <span className="line-clamp-2 block text-label text-muted-foreground">
+                        {tool.description}
+                      </span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })}
+    </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

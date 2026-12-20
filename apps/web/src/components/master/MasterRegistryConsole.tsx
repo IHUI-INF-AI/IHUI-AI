@@ -17,9 +17,8 @@ import { MasterExpandBoard } from './MasterExpandBoard'
 import { MasterHealthBoard } from './MasterHealthBoard'
 import { MasterLedgerBoard } from './MasterLedgerBoard'
 import { MasterMonetizeBoard } from './MasterMonetizeBoard'
-import { SharedMasterTasksView } from './SharedMasterTasksView'
-import type { MasterTaskStatusGroup } from '@ihui/rn-app'
-import { SharedAgentTeamsPage } from '@/components/shared-agent-teams-page'
+import { SharedMasterTasksView, type MasterTaskStatusGroup } from './SharedMasterTasksView'
+import { MasterTeamsPanel } from './MasterTeamsPanel'
 import { useRegistryConsole } from './registry-console-data'
 import { ApprovalConfirmDialog, type ConsoleView } from './registry-console-shared'
 import { RegistryApprovalList } from './registry-approval-list'
@@ -155,7 +154,7 @@ export function MasterRegistryConsole({
 
             {ctx.view === 'monetize' && <MasterMonetizeBoard onClose={dismissWorkspace} />}
 
-            {ctx.view === 'collab' && <SharedAgentTeamsPage onAfterHandoff={dismissWorkspace} />}
+            {ctx.view === 'collab' && <MasterTeamsPanel />}
 
             {ctx.view === 'chat' && (
               // 2026-12-11 用户定档「必须全局使用全局唯一的 AI 面板」:
