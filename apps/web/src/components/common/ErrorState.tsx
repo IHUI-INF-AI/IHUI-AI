@@ -4,6 +4,7 @@
 
 'use client'
 
+import type { ReactNode } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -38,7 +39,9 @@ const BOX_CLASS: Record<number, string> = { 64: 'h-16 w-16' }
 const RADIUS_CLASS: Record<typeof EMPTY_ICON_RADIUS_TIER, string> = { '2xl': 'rounded-2xl' }
 const ICON_CLASS: Record<number, string> = { 32: 'h-8 w-8' }
 const TITLE_CLASS: Record<typeof EMPTY_TITLE_TIER, string> = { title: 'text-base font-medium' }
-const DESC_CLASS: Record<typeof EMPTY_DESC_TIER, string> = { body: 'text-body text-muted-foreground' }
+const DESC_CLASS: Record<typeof EMPTY_DESC_TIER, string> = {
+  body: 'text-body text-muted-foreground',
+}
 
 export interface ErrorStateProps {
   /** 主标题(错误说明),默认「加载失败」。 */
@@ -49,6 +52,8 @@ export interface ErrorStateProps {
   onRetry?: () => void
   /** 重试按钮文案,默认「重试」。 */
   retryLabel?: string
+  /** 额外操作(如「让 AI 排查」),与重试按钮同一操作区展示。 */
+  actions?: ReactNode
   /** 紧凑档:卡片/设置块内使用(图标 20 + 一行文案 + 文字重试)。 */
   dense?: boolean
   className?: string
@@ -59,32 +64,45 @@ export function ErrorState({
   hint,
   onRetry,
   retryLabel = '重试',
+  actions,
   dense = false,
   className,
 }: ErrorStateProps) {
   if (dense) {
     return (
-      <div className={cn('flex flex-col items-center gap-2 py-4 text-center', className)}>
+      <div
+        role="alert"
+        aria-live="assertive"
+        className={cn('flex flex-col items-center gap-2 py-4 text-center', className)}
+      >
         <AlertTriangle className="h-5 w-5 text-destructive" />
         <p className="text-body text-muted-foreground">{message}</p>
         {hint ? (
           <p className="max-w-full break-words text-label text-muted-foreground">{hint}</p>
         ) : null}
-        {onRetry ? (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="flex items-center gap-1 rounded-md text-body font-medium text-primary transition-colors hover:text-primary/80"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            {retryLabel}
-          </button>
+        {onRetry || actions ? (
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+            {onRetry ? (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="flex items-center gap-1 rounded-md text-body font-medium text-primary transition-colors hover:text-primary/80"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {retryLabel}
+              </button>
+            ) : null}
+            {actions}
+          </div>
         ) : null}
       </div>
     )
   }
   return (
     <div
+      role="alert"
+      aria-live="assertive"
+      aria-atomic="true"
       className={cn(
         'flex flex-col items-center justify-center text-center',
         PAD_Y_CLASS[EMPTY_PADDING_Y_PX],
@@ -105,11 +123,16 @@ export function ErrorState({
         <h3 className={TITLE_CLASS[EMPTY_TITLE_TIER]}>{message}</h3>
         {hint ? <p className={DESC_CLASS[EMPTY_DESC_TIER]}>{hint}</p> : null}
       </div>
-      {onRetry ? (
-        <Button type="button" variant="default" className="mt-2" onClick={onRetry}>
-          <RefreshCw className="h-4 w-4" />
-          <span>{retryLabel}</span>
-        </Button>
+      {onRetry || actions ? (
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+          {onRetry ? (
+            <Button type="button" variant="default" onClick={onRetry}>
+              <RefreshCw className="h-4 w-4" />
+              <span>{retryLabel}</span>
+            </Button>
+          ) : null}
+          {actions}
+        </div>
       ) : null}
     </div>
   )

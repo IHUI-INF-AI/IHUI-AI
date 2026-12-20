@@ -17,6 +17,7 @@ import type { ReasoningEffortFallbackNotice as ReasoningEffortNotice } from '@/c
 // D115(2026-10-24):review 结论帧的端内投影,store 只持引用不复制 schema。
 import type { ReviewFinding } from '@/components/chat/message-list/review-findings-card'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
+import type { WorkspaceContextSnapshot } from '@/lib/workspace-context'
 import type { ExpertAutoRouteMode } from '@ihui/api-client'
 import type {
   SubagentSpawnEvent,
@@ -574,6 +575,10 @@ export interface ChatState {
    *  不持久化(执行期瞬时态,刷新后需重新点 Reply)。 */
   quotedMessage: { id: string; role: ChatMessage['role']; content: string } | null
 
+  /** 工作区页面上下文快照：用户在输入区点击「引用当前页面」后挂载，发送时随正文注入，
+   *  发送成功后清除。不持久化（页面位置过期快，刷新后需重新引用）。 */
+  workspaceContext: WorkspaceContextSnapshot | null
+
   /** D22 网页搜索 UI 开关(2026-09-19 立):开启后普通问答(未选插件工具)也携带
    *  web_search 最小工具集,mergeAgentTools() 消费;与 selectedTools 互不替代。
    *  持久化(用户偏好,跨刷新保留)。 */
@@ -617,6 +622,7 @@ export interface ChatState {
 
   /** 设置引用回复目标(null=清除,输入区引用 chip 随之消失) */
   setQuotedMessage: (q: { id: string; role: ChatMessage['role']; content: string } | null) => void
+  setWorkspaceContext: (context: WorkspaceContextSnapshot | null) => void
   /** 设置网页搜索开关(同步 localStorage 'ihui_web_search_enabled' 供 SSR 前恢复) */
   setWebSearchEnabled: (v: boolean) => void
   /** 设置专家包自动路由档位(写 localStorage 'ihui_expert_auto_route' 供 SSR 前恢复) */
@@ -1074,8 +1080,10 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // D115(2026-10-24):review 结论帧(执行期瞬时态,不持久化)
   reviewFindingsByMessageId: {},
   streamingAssistantId: null,
-  // D22 引用回复(执行期瞬时态,不持久化)
+  // D22 引用回复:执行期瞬时态,不持久化
   quotedMessage: null,
+  // 工作区页面上下文:执行期瞬时态,不持久化
+  workspaceContext: null,
   // D22 网页搜索开关:SSR 安全惰性读取(服务端恒 false;客户端 store 创建早于组件 hydration,
   // 首渲染即恢复用户偏好,与 partialize 持久化路径互为双保险)
   webSearchEnabled:
@@ -1629,6 +1637,9 @@ const buildChatState: ChatStateCreator = (set, get) => ({
 
   // D22 引用回复:写入/清除引用目标(输入区 chip 由 MessageInput 订阅渲染)
   setQuotedMessage: (q) => set({ quotedMessage: q }),
+
+  // 工作区页面上下文:写入/清除当前页面快照(输入区 chip 由 ContextChipsRow 渲染)
+  setWorkspaceContext: (context) => set({ workspaceContext: context }),
 
   // D22 网页搜索开关:同步 localStorage(初始 state 惰性读取的回写路径)
   setWebSearchEnabled: (v) => {

@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -104,4 +108,48 @@ describe('全站工作区布局守门', () => {
     expect(paperIndex).toContain('<WorkspaceToolbar')
     expect(paperIndex).toContain('quant-workspace-header')
   })
+
+  it('使用 WorkspaceScrollArea 的页面必须处于 WorkspaceFrame 承载链内，禁止裸用滚动区', () => {
+    const offenders: string[] = []
+    const scanRoots = ['app/(main)', 'src/features', 'src/components']
+    const files: Array<{ relative: string; source: string }> = []
+    for (const root of scanRoots) {
+      for (const file of walk(path.join(webRoot, root))) {
+        const relative = path.relative(webRoot, file).split(path.sep).join('/')
+        if (relative === 'src/components/layout/workspace-frame.tsx') continue
+        files.push({ relative, source: fs.readFileSync(file, 'utf8') })
+      }
+    }
+    for (const { relative, source } of files) {
+      const usesScrollArea = /<WorkspaceScrollArea\b/.test(source)
+      const usesFrame = /<WorkspaceFrame\b/.test(source)
+      if (/data-workspace-scroll-area/.test(source)) {
+        offenders.push(
+          `${relative} 直接手写 data-workspace-scroll-area（应由 WorkspaceScrollArea 提供）`,
+        )
+      }
+      if (!usesScrollArea || usesFrame) continue
+      // 子组件可以只渲染滚动区，但必须在同目录存在引用它的 WorkspaceFrame 宿主（如 index.tsx）。
+      const base = relative
+        .split('/')
+        .pop()!
+        .replace(/\.(tsx?|jsx?)$/, '')
+      const dir = relative.slice(
+        0,
+        relative.length - base.length - relative.split('/').pop()!.length,
+      )
+      const hasFrameHost = files.some(
+        (other) =>
+          other.relative !== relative &&
+          other.relative.startsWith(dir) &&
+          other.source.includes('<WorkspaceFrame') &&
+          new RegExp(`from ['"]\\./${base}['"]`).test(other.source),
+      )
+      if (!hasFrameHost) {
+        offenders.push(`${relative} 使用了 WorkspaceScrollArea 但不在 WorkspaceFrame 承载链内`)
+      }
+    }
+    expect(offenders, offenders.join('\n')).toEqual([])
+  })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

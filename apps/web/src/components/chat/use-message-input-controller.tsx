@@ -684,6 +684,10 @@ export function useMessageInputController(props: MessageInputProps) {
 
   const setQuotedMessage = chatStore((s) => s.setQuotedMessage)
 
+  const workspaceContext = chatStore((s) => s.workspaceContext)
+
+  const setWorkspaceContext = chatStore((s) => s.setWorkspaceContext)
+
   React.useEffect(() => {
     const onAddTextRef = (e: Event) => {
       const detail = (
@@ -1305,6 +1309,8 @@ export function useMessageInputController(props: MessageInputProps) {
     removeSelectedTool,
     quotedMessage,
     setQuotedMessage,
+    workspaceContext,
+    setWorkspaceContext,
     submitLatestRef,
     pendingFileHandoffs,
     CONVERSATION_DRAG_TYPE,

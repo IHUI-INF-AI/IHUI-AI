@@ -66,7 +66,7 @@ export function NewsSubscriptionsDesk() {
     <PageShell
       back={false}
       padded={false}
-      className="news-desk mx-auto w-full max-w-[1120px] space-y-4 px-4 py-4 sm:px-6"
+      className="news-desk mx-auto w-full max-w-[1120px] space-y-4 px-4 py-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

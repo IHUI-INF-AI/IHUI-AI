@@ -4,10 +4,12 @@
 
 'use client'
 
-import { useEffect } from 'react'
-import { AlertCircle, RefreshCw } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Bot } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
+import { ErrorState } from '@/components/common/ErrorState'
+import { handoffWorkspaceErrorToAi } from '@/components/layout/workspace-error-boundary'
 import { useNavigationStore } from '@/stores/navigation'
 
 /**
@@ -24,25 +26,40 @@ export default function MainError({
   reset: () => void
 }) {
   const t = useTranslations('common')
+  const [aiHandedOff, setAiHandedOff] = useState(false)
 
   useEffect(() => {
     console.error('[main-route-error]', error)
     // 页面崩溃时重置 pending 状态,防止 skeleton 覆盖层永久遮挡内容区
     useNavigationStore.getState().end()
+    setAiHandedOff(false)
   }, [error])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto p-3 text-center">
-      <AlertCircle className="h-12 w-12 text-destructive" />
-      <div className="space-y-1">
-        <h1 className="text-heading font-semibold">{t('errorTitle')}</h1>
-        {/* 2026-08-01 错误中文化:不直接渲染 error.message(可能英文),始终显示中文兜底 */}
-        <p className="text-body text-muted-foreground">{t('errorDescription')}</p>
-      </div>
-      <Button onClick={reset}>
-        <RefreshCw className="h-4 w-4" />
-        {t('retry')}
-      </Button>
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-3">
+      <ErrorState
+        message={t('errorTitle')}
+        hint={t('errorDescription')}
+        onRetry={reset}
+        retryLabel={t('retry')}
+        actions={
+          <Button
+            variant="outline"
+            data-main-error-ai=""
+            disabled={aiHandedOff}
+            onClick={() => {
+              handoffWorkspaceErrorToAi({
+                errorMessage: error?.message || '未知错误',
+                componentStack: error?.stack || '',
+              })
+              setAiHandedOff(true)
+            }}
+          >
+            <Bot className="h-4 w-4" />
+            {aiHandedOff ? '已转交 AI 排查' : '让 AI 排查'}
+          </Button>
+        }
+      />
     </div>
   )
 }

@@ -6,7 +6,7 @@
 
 import { memo, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
-import { ArrowUp, Square, Zap, ListFilter, ListTodo } from 'lucide-react'
+import { ArrowUp, Square, Zap, ListFilter, ListTodo, Monitor } from 'lucide-react'
 import {
   ICON_BUTTON_ACTION_BASE_CLASS,
   ICON_BUTTON_ACTION_DISABLED_CLASS,
@@ -25,6 +25,7 @@ import { AgentNoticeBar } from '@/components/chat/agent-notice-bar'
 import { BrowserCheckpointNotice } from '@/components/chat/browser-checkpoint-notice'
 
 import { ContextChipsRow } from '@/components/chat/context-chips-row'
+import { captureWorkspaceContext } from '@/lib/workspace-context'
 
 // D68 统一多源建议面板(2026-09-26):六源聚合 + 逐源来源标注 + 部分失败三句降级 +
 // 粘贴引用有效性预览;"旧三浮层入口不回归"为硬验收,FileMentionPopover /
@@ -205,6 +206,7 @@ const MemoContextChipsRow = memo(ContextChipsRow, (prev, next) => {
     prev.references.length === 0 &&
     prev.tools.length === 0 &&
     !prev.quoted &&
+    !prev.workspaceContext &&
     !prev.hasMentions &&
     prev.pastePreviews.length === 0 &&
     prev.queueItems.length === 0
@@ -212,6 +214,7 @@ const MemoContextChipsRow = memo(ContextChipsRow, (prev, next) => {
     next.references.length === 0 &&
     next.tools.length === 0 &&
     !next.quoted &&
+    !next.workspaceContext &&
     !next.hasMentions &&
     next.pastePreviews.length === 0 &&
     next.queueItems.length === 0
@@ -289,6 +292,8 @@ function MessageInputImpl(props: MessageInputProps) {
     polish,
     promptTemplates,
     quotedMessage,
+    workspaceContext,
+    setWorkspaceContext,
     removeSelectedTool,
     reorderPendingMessage,
     reportAttachmentRejections,
@@ -414,6 +419,8 @@ function MessageInputImpl(props: MessageInputProps) {
           onRemoveTool={removeSelectedTool}
           quoted={quotedMessage}
           onClearQuoted={() => setQuotedMessage(null)}
+          workspaceContext={workspaceContext}
+          onClearWorkspaceContext={() => setWorkspaceContext(null)}
           hasMentions={hasMentions}
           onRemoveMention={mentionWiring.removeSelection}
           pastePreviews={pastedRefPreviews}
@@ -663,6 +670,27 @@ function MessageInputImpl(props: MessageInputProps) {
                   store 的两个入口(testid 不同名:status / trigger)。 */}
               <div className="ai-input-toolbar-left flex min-w-0 items-center gap-1">
                 <AgentProgressTrigger variant="status" />
+                {/* 引用当前页面：把用户正在看的业务页面标题、路径、筛选与可见文字一并交给 AI，
+                    避免每个问题都要手工复述「我在哪一页、看到了什么」。 */}
+                <button
+                  type="button"
+                  data-testid="workspace-context-attach"
+                  disabled={isStreaming}
+                  aria-label={workspaceContext ? '更新当前页面上下文' : '引用当前页面'}
+                  title={workspaceContext ? '更新当前页面上下文' : '引用当前页面'}
+                  onClick={() => {
+                    if (isStreaming) return
+                    const context = captureWorkspaceContext()
+                    if (context) setWorkspaceContext(context)
+                  }}
+                  className={cn(
+                    ICON_BUTTON_ACTION_BASE_CLASS,
+                    isStreaming && ICON_BUTTON_ACTION_DISABLED_CLASS,
+                    workspaceContext && 'bg-muted text-primary',
+                  )}
+                >
+                  <Monitor className="h-4 w-4" aria-hidden />
+                </button>
                 {/* "添加"下拉菜单(2026-07-25 终极整合,2026-07-30 提取到 AddMenuPopover 子组件)
                   行为零变更:关闭时重置 menu 态 / disabled 状态 / 所有回调透传 */}
                 <MemoAddMenuPopover

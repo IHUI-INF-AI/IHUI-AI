@@ -9,7 +9,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { X, ChevronDown, XCircle, Search, Pin, PinOff } from 'lucide-react'
+import { X, ChevronDown, XCircle, Search, Pin, PinOff, RotateCcw } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
@@ -22,7 +23,7 @@ import { destroyDockedBrowser, onDockedBrowserTabs } from '@/lib/tauri-bridge'
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
-import { Dropdown } from '@/components/feedback'
+import { Dropdown, type DropdownItem } from '@/components/feedback'
 // 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
 import { Tooltip } from '@/components/feedback'
 import { resolvePathLabelSpec, resolvePathDynamicLabel } from '@/lib/path-labels'
@@ -73,6 +74,8 @@ interface CtxMenuState {
   y: number
   path: string
 }
+
+type ConfirmCloseState = { kind: 'single'; path: string } | { kind: 'all'; paths: string[] }
 
 /**
  * 标签栏搜索按钮(2026-07-28 立;2026-12-19 统一入口):
@@ -127,35 +130,61 @@ export const TagsViewChevronButton = React.memo(function TagsViewChevronButton()
   const tags = useTagsViewStore((s) => s.tags)
   const activePath = useTagsViewStore((s) => s.activePath)
   const closeAll = useTagsViewStore((s) => s.closeAll)
+  const recentClosed = useTagsViewStore((s) => s.recentClosed)
+  const reopenLastClosed = useTagsViewStore((s) => s.reopenLastClosed)
+  const navigate = useNavigateWithProgress()
 
-  if (tags.length === 0) return null
+  if (tags.length === 0 && recentClosed.length === 0) return null
+
+  const items: DropdownItem[] = [
+    ...(recentClosed.length > 0
+      ? [
+          {
+            key: 'reopen',
+            label: tCommon('reopenClosed'),
+            icon: RotateCcw,
+            trailing: <span className="text-label text-muted-foreground">Alt+Shift+T</span>,
+            onSelect: () => {
+              const reopened = reopenLastClosed()
+              if (reopened) navigate(buildHref(reopened))
+            },
+          },
+        ]
+      : []),
+    {
+      key: 'copy',
+      label: tCommon('copyPath'),
+      onSelect: () => {
+        // 复制当前 activePath 到剪贴板(SSR 安全:可选链 + catch 吞权限拒绝)
+        if (activePath) {
+          void copyTextToClipboard(activePath)
+        }
+      },
+    },
+    {
+      key: 'refresh',
+      label: tCommon('refresh'),
+      onSelect: () => router.refresh(),
+    },
+    {
+      key: 'all',
+      label: tCommon('closeAll'),
+      danger: true,
+      onSelect: () => {
+        // 有未保存页面时由 TagsView 的确认弹窗接管；无未保存时立即关闭全部。
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('ihui:tags-request-close-all'))
+        } else {
+          closeAll()
+        }
+      },
+    },
+  ]
 
   return (
     <Dropdown
       align="end"
-      items={[
-        {
-          key: 'copy',
-          label: tCommon('copyPath'),
-          onSelect: () => {
-            // 复制当前 activePath 到剪贴板(SSR 安全:可选链 + catch 吞权限拒绝)
-            if (activePath) {
-              void copyTextToClipboard(activePath)
-            }
-          },
-        },
-        {
-          key: 'refresh',
-          label: tCommon('refresh'),
-          onSelect: () => router.refresh(),
-        },
-        {
-          key: 'all',
-          label: tCommon('closeAll'),
-          danger: true,
-          onSelect: () => closeAll(),
-        },
-      ]}
+      items={items}
       trigger={
         // 2026-07-30 第十轮"做减法 v6"(用户反馈"Plus/chevron-down/窗口控制 按钮应跟搜索按钮一致"):
         // - 改 w-7 → w-9(36px) 跟搜索按钮对齐,4 类按钮全部 36x36 正方形
@@ -199,6 +228,7 @@ export function TagsView() {
   // 订阅 pinnedPaths(Chrome 风格 pin 功能,2026-07-31 立)
   const pinnedPaths = useTagsViewStore((s) => s.pinnedPaths)
   const togglePin = useTagsViewStore((s) => s.togglePin)
+  const [confirmClose, setConfirmClose] = React.useState<ConfirmCloseState | null>(null)
 
   // 2026-12-03:「浏览器」独立页签(用户定案:浏览器不能算在「首页」里,标签就叫「浏览器」)。
   // 三层事实源,按可用性降级:
@@ -379,31 +409,97 @@ export function TagsView() {
     })
   }, [pathname, searchParams, addTag])
 
-  // Feature 6: Alt+W 关闭当前 active 标签(Ctrl+W 会被浏览器拦截关闭标签页,故用 Alt+W)
+  // 标签快捷键（Chrome 风格）：
+  // - Alt+W：关闭当前标签；有未保存修改时先弹确认，不再直接丢修改
+  // - Alt+Shift+T：重新打开最近关闭的页面（带原查询参数）
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      const key = (e.key ?? '').toLowerCase() // WebView2 偶发 key 为 undefined(IME/合成事件)
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && key === 't') {
+        e.preventDefault()
+        const reopened = useTagsViewStore.getState().reopenLastClosed()
+        if (reopened) navigate(buildHref(reopened))
+        return
+      }
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-      if ((e.key ?? '').toLowerCase() !== 'w') return // WebView2 偶发 key 为 undefined(IME/合成事件)
-      const current = useTagsViewStore.getState().activePath
+      if (key !== 'w') return
+      const state = useTagsViewStore.getState()
+      const current = state.activePath
       if (!current) return
       e.preventDefault()
-      removeTag(current)
+      if (state.dirtyPaths.has(current)) {
+        setConfirmClose({ kind: 'single', path: current })
+        return
+      }
+      state.removeTag(current)
       const next = useTagsViewStore.getState().activePath
       navigate(next ?? '/')
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [navigate, removeTag])
+  }, [navigate])
+
+  // 关闭全部入口：有未保存的普通标签时先确认，确认后再统一关闭并跳到剩余标签。
+  React.useEffect(() => {
+    const handler = () => {
+      const state = useTagsViewStore.getState()
+      const dirty = state.tags
+        .filter((tag) => !state.pinnedPaths.has(tag.path) && state.dirtyPaths.has(tag.path))
+        .map((tag) => tag.path)
+      if (dirty.length > 0) {
+        setConfirmClose({ kind: 'all', paths: dirty })
+        return
+      }
+      const before = state.activePath
+      state.closeAll()
+      const after = useTagsViewStore.getState().activePath
+      if (after !== before) navigate(after ?? '/')
+    }
+    window.addEventListener('ihui:tags-request-close-all', handler)
+    return () => window.removeEventListener('ihui:tags-request-close-all', handler)
+  }, [navigate])
+
+  const performClose = (path: string) => {
+    const wasActive = useTagsViewStore.getState().activePath === path
+    removeTag(path)
+    if (wasActive) {
+      const next = useTagsViewStore.getState().activePath
+      navigate(next ?? '/')
+    }
+  }
+
+  const requestClose = (path: string) => {
+    if (useTagsViewStore.getState().dirtyPaths.has(path)) {
+      setConfirmClose({ kind: 'single', path })
+      return
+    }
+    performClose(path)
+  }
+
+  const performCloseAll = () => {
+    const before = useTagsViewStore.getState().activePath
+    closeAll()
+    const after = useTagsViewStore.getState().activePath
+    setConfirmClose(null)
+    if (after !== before) navigate(after ?? '/')
+  }
+
+  const requestCloseAll = () => {
+    const state = useTagsViewStore.getState()
+    const dirty = state.tags
+      .filter((tag) => !state.pinnedPaths.has(tag.path) && state.dirtyPaths.has(tag.path))
+      .map((tag) => tag.path)
+    if (dirty.length > 0) {
+      setConfirmClose({ kind: 'all', paths: dirty })
+      return
+    }
+    performCloseAll()
+  }
 
   const handleClose = (e: React.MouseEvent, path: string) => {
     e.preventDefault()
     e.stopPropagation()
-    const willNavigate = path === activePath
-    removeTag(path)
-    if (willNavigate) {
-      const next = useTagsViewStore.getState().activePath
-      navigate(next ?? '/')
-    }
+    requestClose(path)
   }
 
   // Feature 3: 右键上下文菜单(自己渲染一个轻量菜单,不引新依赖;若位置溢出则贴 viewport 边缘)
@@ -739,7 +835,7 @@ export function TagsView() {
             type="button"
             role="menuitem"
             onClick={() => {
-              closeAll()
+              requestCloseAll()
               setCtxMenu(null)
             }}
             className={cn(
@@ -750,6 +846,62 @@ export function TagsView() {
             <XCircle className="h-4 w-4" />
             {tCommon('closeAll')}
           </button>
+        </div>
+      )}
+      {confirmClose && (
+        <div
+          role="presentation"
+          className="fixed inset-0 z-popover flex items-center justify-center bg-background/50 p-4"
+          onClick={() => setConfirmClose(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tagsview-close-confirm-title"
+            aria-describedby="tagsview-close-confirm-desc"
+            data-testid="tagsview-close-confirm"
+            className="w-full max-w-sm rounded-xl border border-line-container bg-popover p-4 text-popover-foreground shadow-elevation-md"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="tagsview-close-confirm-title" className="text-body font-semibold">
+              {confirmClose.kind === 'single'
+                ? tCommon('unsavedCloseTitle')
+                : tCommon('unsavedCloseAllTitle')}
+            </h2>
+            <p id="tagsview-close-confirm-desc" className="mt-1 text-label text-muted-foreground">
+              {confirmClose.kind === 'single'
+                ? tCommon('unsavedCloseDesc')
+                : tCommon('unsavedCloseAllDesc')}
+            </p>
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                data-testid="tagsview-close-confirm-cancel"
+                onClick={() => setConfirmClose(null)}
+              >
+                {tCommon('unsavedCloseCancel')}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                data-testid="tagsview-close-confirm-ok"
+                onClick={() => {
+                  if (confirmClose.kind === 'single') {
+                    const path = confirmClose.path
+                    setConfirmClose(null)
+                    performClose(path)
+                  } else {
+                    performCloseAll()
+                  }
+                }}
+              >
+                {confirmClose.kind === 'single'
+                  ? tCommon('unsavedCloseConfirm')
+                  : tCommon('unsavedCloseAllConfirm')}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

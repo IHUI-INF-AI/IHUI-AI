@@ -5,7 +5,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, act } from '@testing-library/react'
+import { render, cleanup, act, fireEvent } from '@testing-library/react'
 
 // Mock next/link:渲染为原生 a 标签,避免 RSC 边界
 // 透传 draggable + onContextMenu(测试 Feature 3 右键菜单 / Feature 4 拖拽需要)
@@ -190,7 +190,13 @@ import { useTagsViewStore } from '@/stores/tags-view'
 describe('TagsView 视觉守门', () => {
   beforeEach(() => {
     // 重置 store,确保每个 test 独立
-    useTagsViewStore.setState({ tags: [], activePath: null, dirtyPaths: new Set() })
+    useTagsViewStore.setState({
+      tags: [],
+      activePath: null,
+      dirtyPaths: new Set(),
+      pinnedPaths: new Set(),
+      recentClosed: [],
+    })
     // 重置 mock locale 为 zh-CN(防止上一条用例切换到 en 后影响下一条)
     __setMockLocale('zh-CN')
   })
@@ -232,7 +238,9 @@ describe('TagsView 视觉守门', () => {
     //   与全局边框同色、对比度刚好可辨,不占元素内部空间。
     // 2026-08-17 重构误回退成 outline-black/dark:outline-white,本测试随定稿方案同步恢复断言。
     expect(link!.className, 'active tag 应用 outline-2 宽度').toContain('outline-2')
-    expect(link!.className, 'active tag 应用 outline-line-container 主题灰').toContain('outline-line-container')
+    expect(link!.className, 'active tag 应用 outline-line-container 主题灰').toContain(
+      'outline-line-container',
+    )
     expect(link!.className, 'active tag 不应再用纯黑描边').not.toContain('outline-black')
     expect(link!.className, 'active tag 不应再用纯白描边').not.toContain('dark:outline-white')
   })
@@ -563,6 +571,66 @@ describe('TagsView 视觉守门', () => {
       useTagsViewStore.getState().tags.map((t) => t.path),
       'Ctrl+W 不应被本组件拦截',
     ).toEqual(tagsBeforeCtrlW)
+  })
+
+  // ─── 标签导航增强：未保存确认 + 最近关闭恢复 ───
+  it('关闭未保存标签先弹确认，取消保留，确认后可从最近关闭恢复', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/', title: '首页' })
+      useTagsViewStore.getState().addTag({ path: '/a', title: 'A', query: { tab: 'detail' } })
+      useTagsViewStore.getState().setDirty('/a', true)
+    })
+    const { container } = render(<TagsView />)
+    const closeBtn = container.querySelector(
+      'a[href="/a?tab=detail"] [role="button"]',
+    ) as HTMLElement
+    expect(closeBtn).not.toBeNull()
+
+    act(() => {
+      fireEvent.click(closeBtn)
+    })
+    expect(useTagsViewStore.getState().tags.some((t) => t.path === '/a')).toBe(true)
+    expect(container.querySelector('[data-testid="tagsview-close-confirm"]')).not.toBeNull()
+
+    act(() => {
+      fireEvent.click(container.querySelector('[data-testid="tagsview-close-confirm-cancel"]')!)
+    })
+    expect(container.querySelector('[data-testid="tagsview-close-confirm"]')).toBeNull()
+    expect(useTagsViewStore.getState().tags.some((t) => t.path === '/a')).toBe(true)
+
+    act(() => {
+      fireEvent.click(closeBtn)
+    })
+    act(() => {
+      fireEvent.click(container.querySelector('[data-testid="tagsview-close-confirm-ok"]')!)
+    })
+    expect(useTagsViewStore.getState().tags.some((t) => t.path === '/a')).toBe(false)
+    expect(useTagsViewStore.getState().recentClosed.some((t) => t.path === '/a')).toBe(true)
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'T', altKey: true, shiftKey: true, bubbles: true }),
+      )
+    })
+    expect(useTagsViewStore.getState().tags.some((t) => t.path === '/a')).toBe(true)
+    expect(useTagsViewStore.getState().activePath).toBe('/a')
+  })
+
+  it('Alt+W 遇到未保存标签时只弹确认，不会直接关闭', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/', title: '首页' })
+      useTagsViewStore.getState().addTag({ path: '/a', title: 'A' })
+      useTagsViewStore.getState().setDirty('/a', true)
+    })
+    const { container } = render(<TagsView />)
+    act(() => {
+      useTagsViewStore.setState({ activePath: '/a' })
+    })
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', altKey: true, bubbles: true }))
+    })
+    expect(useTagsViewStore.getState().tags.some((t) => t.path === '/a')).toBe(true)
+    expect(container.querySelector('[data-testid="tagsview-close-confirm"]')).not.toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

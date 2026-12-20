@@ -19,7 +19,7 @@
 // input-queue-remove-N,引用卡与工具卡内部自带的 testid 亦原样不动。
 
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ChevronUp, MessageCircle, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, MessageCircle, Monitor, X } from 'lucide-react'
 
 import type { ReferenceItem } from '@/hooks/use-message-references'
 import type { MentionSelection } from '@ihui/shared/chat/mention-engine'
@@ -46,6 +46,9 @@ export interface ContextChipsRowProps {
   /** D22 引用回复快照;null 即无 */
   quoted: { id: string; role: 'user' | 'assistant' | 'system'; content: string } | null
   onClearQuoted: () => void
+  /** 当前所在工作区页面快照；null/缺省即未引用页面 */
+  workspaceContext?: { title: string; path: string } | null
+  onClearWorkspaceContext?: () => void
   /**
    * 提及 chips 是否非空(显示性元数据):MentionChips 自己订阅 context-mention
    * store 渲染,容器不复制那份数组,只用这个布尔参与「全空不渲染」判定。
@@ -78,6 +81,8 @@ export function ContextChipsRow({
   onRemoveTool,
   quoted,
   onClearQuoted,
+  workspaceContext,
+  onClearWorkspaceContext,
   hasMentions,
   onRemoveMention,
   pastePreviews,
@@ -94,6 +99,7 @@ export function ContextChipsRow({
     references.length > 0 ||
     tools.length > 0 ||
     quoted !== null ||
+    Boolean(workspaceContext) ||
     hasMentions ||
     pastePreviews.length > 0 ||
     queueItems.length > 0
@@ -113,6 +119,32 @@ export function ContextChipsRow({
       )}
       {/* 已选工具卡(重形态保留) */}
       {tools.length > 0 && <SelectedToolsPanel tools={tools} onRemove={onRemoveTool} />}
+      {/* 工作区页面上下文条：把用户当前所在页面交给 AI，发送后自动清除 */}
+      {workspaceContext && (
+        <div
+          data-testid="workspace-context-chip"
+          className="flex items-center gap-2 rounded-lg border border-line-container bg-card px-3 py-2 text-body"
+        >
+          <Monitor className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-label font-medium text-foreground">当前页面</p>
+            <p className="truncate text-label text-muted-foreground">
+              {workspaceContext.title} · {workspaceContext.path}
+            </p>
+          </div>
+          {onClearWorkspaceContext ? (
+            <button
+              type="button"
+              onClick={onClearWorkspaceContext}
+              data-testid="workspace-context-clear"
+              aria-label="移除当前页面上下文"
+              className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          ) : null}
+        </div>
+      )}
       {/* D22 引用回复条(testid 逐字保留) */}
       {quoted && (
         <div
