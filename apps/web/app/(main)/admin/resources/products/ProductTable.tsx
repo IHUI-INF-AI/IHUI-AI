@@ -4,13 +4,14 @@
 
 'use client'
 
-import { Edit, Trash2, Package } from 'lucide-react'
+import { Edit, Package } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { Product } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: Product[]
@@ -94,15 +95,7 @@ export function ProductTable({ list, isLoading, error, deletePending, onEdit, on
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(p)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(p)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

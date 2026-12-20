@@ -3,22 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Trash2, Award } from 'lucide-react'
+import { Award } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import {
-  Button,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { SOURCE_LABEL_KEY } from './helpers'
 import { Tooltip } from '@/components/feedback'
 import { formatDateOnly } from '@/lib/date-utils'
 import type { Certificate } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Certificate[]
@@ -119,15 +113,7 @@ export function CertificateTable({
             </Select>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(c)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(c)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

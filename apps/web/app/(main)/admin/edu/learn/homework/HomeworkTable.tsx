@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Edit, Trash2, ClipboardList } from 'lucide-react'
+import { Edit, ClipboardList } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -12,6 +12,7 @@ import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_MAP } from './helpers'
 import type { Homework } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Homework[]
@@ -82,15 +83,7 @@ export function HomeworkTable({ rows, isLoading, error, onEdit, onDelete, delete
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(h)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(h)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

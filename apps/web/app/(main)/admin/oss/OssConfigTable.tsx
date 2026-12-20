@@ -4,12 +4,13 @@
 
 'use client'
 
-import { Edit, Trash2, Star } from 'lucide-react'
+import { Edit, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { OssDriver } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: OssDriver[]
@@ -83,16 +84,9 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
             <Edit className="h-4 w-4" />
             {t('edit')}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            disabled={deletePending}
-            onClick={() => onDelete(c)}
-          >
-            <Trash2 className="h-4 w-4" />
+          <RowDeleteButton disabled={deletePending} onClick={() => onDelete(c)}>
             {t('delete')}
-          </Button>
+          </RowDeleteButton>
         </div>
       ),
     },

@@ -36,6 +36,7 @@ import {
   formatDate,
   formatDateDisplay,
 } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /** 周视图列头的单字星期标签(索引 = Date#getDay(),0=周日) */
 const WEEKDAY_SHORT_KEYS = [
@@ -451,15 +452,13 @@ export function StudyPlanDetail({
                             >
                               {t('edit')}
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 text-label text-destructive hover:text-destructive"
+                            <RowDeleteButton
                               onClick={() => onDeleteParentItem(item)}
+                              className="h-6 text-label"
+                              iconClassName="mr-1 h-3 w-3"
                             >
-                              <Trash2 className="mr-1 h-3 w-3" />
                               {t('delete')}
-                            </Button>
+                            </RowDeleteButton>
                           </>
                         )}
                         {isStudentMode && (

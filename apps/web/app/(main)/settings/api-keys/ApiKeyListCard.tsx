@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { KeyRound, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { KeyRound, Loader2, Plus, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   Badge,
@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { PERM_LABELS } from './PermissionSelector'
 import { IDLE_CONFIRM, type ApiKeyInfo, type ConfirmState } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /** 脱敏展示 key:保留首尾,中间省略。 */
 function maskKey(key: string): string {
@@ -200,10 +201,7 @@ export function ApiKeyListCard({
                     </Tooltip>
                     <Tooltip content={tc('delete')}>
                       <span className="inline-flex">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive hover:text-destructive"
+                        <RowDeleteButton
                           disabled={pendingDelete}
                           onClick={() =>
                             ask(
@@ -214,9 +212,7 @@ export function ApiKeyListCard({
                               onDelete,
                             )
                           }
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        />
                       </span>
                     </Tooltip>
                   </div>

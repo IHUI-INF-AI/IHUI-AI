@@ -4,12 +4,13 @@
 
 'use client'
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2, Shield } from 'lucide-react'
+import { Edit, Shield } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { badgeCls, dotCls } from './helpers'
 import type { AgentRule } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: AgentRule[]
@@ -82,15 +83,7 @@ export function RulesTable({ rows, isLoading, error, onEdit, onDelete, deletePen
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(rule)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(rule)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

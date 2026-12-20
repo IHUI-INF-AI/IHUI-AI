@@ -6,7 +6,7 @@
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Cloud, Plus, Edit, Trash2, Check, X } from 'lucide-react'
+import { Cloud, Plus, Edit, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { Button, Input, Card, CardContent, NativeSelect } from '@ihui/ui-react'
@@ -16,6 +16,7 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { PasswordInput } from '@/components/ui/password-input'
 import { useConfirm } from '@/hooks/use-confirm'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const PAGE_SIZE = 20
 
@@ -133,11 +134,8 @@ export default function AdminOssConfigPage() {
           >
             <Edit className="h-4 w-4" />
           </Button>
-          <Button
+          <RowDeleteButton
             aria-label="删除存储配置"
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
             disabled={delMut.isPending}
             onClick={() => {
               void confirm({
@@ -147,9 +145,7 @@ export default function AdminOssConfigPage() {
                 if (ok) delMut.mutate(c.id)
               })
             }}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          />
         </div>
       ),
     },

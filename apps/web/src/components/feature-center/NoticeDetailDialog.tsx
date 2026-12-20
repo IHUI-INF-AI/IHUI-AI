@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, Copy, Check, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Copy, Check } from 'lucide-react'
 
 import type { NoticeDetailData } from '@ihui/types'
 import { noticeDetailCopyText } from '@ihui/shared/notifications'
@@ -15,6 +15,7 @@ import { Modal } from '@/components/feedback'
 import { formatDate } from '@/lib/date-utils'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { NOTICE_TYPE_META } from './NotificationCenter'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface NoticeDetailDialogProps {
   /** null = 关闭;非空 = 显示该条全文 */
@@ -94,16 +95,13 @@ export function NoticeDetailDialog({
                 {copied ? t('copied') : t('copy')}
               </Button>
               {onDelete && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-destructive hover:text-destructive"
+                <RowDeleteButton
                   onClick={() => onDelete(detail.id)}
                   data-testid="notice-detail-delete"
+                  iconClassName="mr-1 h-3.5 w-3.5"
                 >
-                  <Trash2 className="mr-1 h-3.5 w-3.5" />
                   {tc('delete')}
-                </Button>
+                </RowDeleteButton>
               )}
             </div>
             <div className="flex items-center gap-2">

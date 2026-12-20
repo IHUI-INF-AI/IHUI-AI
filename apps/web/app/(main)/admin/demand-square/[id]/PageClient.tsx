@@ -11,7 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { CheckCircle2, Trash2, XCircle } from 'lucide-react'
+import { CheckCircle2, XCircle } from 'lucide-react'
 
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
@@ -22,6 +22,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { STATUS_CLASS, STATUS_KEY, fmtDate, fmtPrice } from '../helpers'
 import type { DemandRow } from '../types'
 import { AdminPageContainer } from '@/components/common'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -249,15 +250,9 @@ export default function DemandSquareDetailPage() {
 
       <div className="border-t pt-4">
         {!confirmDelete ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            onClick={() => setConfirmDelete(true)}
-          >
-            <Trash2 className="mr-1 h-4 w-4" />
+          <RowDeleteButton onClick={() => setConfirmDelete(true)} iconClassName="mr-1 h-4 w-4">
             {tc('delete')}
-          </Button>
+          </RowDeleteButton>
         ) : (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-destructive/5 p-3">
             <span className="font-[weight:inherit] text-body">{t('deleteConfirm')}</span>

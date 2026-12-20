@@ -13,7 +13,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Pause, Pencil, Play, Plus, RefreshCw, Trash2, Zap } from 'lucide-react'
+import { Loader2, Pause, Pencil, Play, Plus, RefreshCw, Zap } from 'lucide-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Button, Badge, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
@@ -35,6 +35,7 @@ import {
   type AutomationTerminalReason,
   type AutomationTerminalTone,
 } from '@ihui/shared/utils/automation-terminal-reason'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /** 周几代码 → i18n 键(静态映射) */
 const WEEKDAY_LABEL_KEYS = {
@@ -221,17 +222,16 @@ export default function AutomationsPage() {
               {t('loading')}
             </div>
           ) : loadError ? (
-            <ErrorState
-              message={loadError}
-              onRetry={() => void load()}
-              retryLabel="重试"
-            />
+            <ErrorState message={loadError} onRetry={() => void load()} retryLabel="重试" />
           ) : items.length === 0 ? (
             <Empty icon={Zap} title={t('empty')} />
           ) : (
             <div className="flex flex-col gap-3">
               {items.map((a) => (
-                <div key={a.id} className="rounded-lg bg-card p-3 transition-colors hover:bg-muted/30">
+                <div
+                  key={a.id}
+                  className="rounded-lg bg-card p-3 transition-colors hover:bg-muted/30"
+                >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
@@ -246,7 +246,9 @@ export default function AutomationsPage() {
                           </Badge>
                         )}
                         <TerminalBadge reason={a.terminalReason} />
-                        <span className="text-label text-muted-foreground">{describeSchedule(a)}</span>
+                        <span className="text-label text-muted-foreground">
+                          {describeSchedule(a)}
+                        </span>
                       </div>
                       {a.lastRunAt && (
                         <div className="text-label text-muted-foreground">
@@ -280,8 +282,14 @@ export default function AutomationsPage() {
                           </Button>
                         </span>
                       </Tooltip>
-                      <Tooltip content={a.status === 'active' ? t('action.pause') : t('action.resume')}>
-                        <Button variant="outline" size="sm" onClick={() => void handleToggleStatus(a)}>
+                      <Tooltip
+                        content={a.status === 'active' ? t('action.pause') : t('action.resume')}
+                      >
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void handleToggleStatus(a)}
+                        >
                           {a.status === 'active' ? (
                             <Pause className="h-4 w-4" />
                           ) : (
@@ -304,15 +312,9 @@ export default function AutomationsPage() {
                         </Button>
                       </Tooltip>
                       <Tooltip content={t('action.delete')}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => setDeleting(a)}
-                        >
-                          <Trash2 className="h-4 w-4" />
+                        <RowDeleteButton onClick={() => setDeleting(a)}>
                           {t('action.delete')}
-                        </Button>
+                        </RowDeleteButton>
                       </Tooltip>
                     </div>
                   </div>

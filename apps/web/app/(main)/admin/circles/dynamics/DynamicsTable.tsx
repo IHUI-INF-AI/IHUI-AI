@@ -5,13 +5,14 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { MessageSquare, Trash2, FileText, CheckCircle2, XCircle } from 'lucide-react'
+import { MessageSquare, FileText, CheckCircle2, XCircle } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { CirclePost, CirclePostStatus } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: CirclePost[]
@@ -193,15 +194,12 @@ export function DynamicsTable({
               {canAudit && (
                 <Tooltip content={t('delete')}>
                   <span className="inline-flex">
-                    <Button
-                      variant="ghost"
-                      size="sm"
+                    <RowDeleteButton
                       onClick={() => onDelete(item)}
-                      className="shrink-0 text-destructive hover:text-destructive"
                       disabled={deletePending}
-                    >
-                      <Trash2 className="h-4 w-4 shrink-0" />
-                    </Button>
+                      className="shrink-0"
+                      iconClassName="h-4 w-4 shrink-0"
+                    />
                   </span>
                 </Tooltip>
               )}

@@ -20,7 +20,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Loader2, Pencil, Plus } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -60,6 +60,7 @@ import { resolveCapabilityRequest } from '../spec/capabilities'
 import { validateSpec, type ValidateResult } from '../spec/validate'
 import { FieldRow } from './fields'
 import { Tooltip } from '@/components/feedback'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /** 选项值兜底显示:导出包只带值时不至于渲染空标签。 */
 function localizeOptionLabel(value: string, fallback: string): string {
@@ -599,16 +600,14 @@ export function GenericCrudPage({
                           </Button>
                         )}
                         {deleteAction && (
-                          <Button
+                          <RowDeleteButton
                             data-testid="gen-crud-delete"
                             size="xs"
-                            variant="ghost"
-                            className="text-destructive hover:text-destructive"
                             onClick={() => setDeletingRow(row)}
+                            iconClassName="mr-1 h-3.5 w-3.5"
                           >
-                            <Trash2 className="mr-1 h-3.5 w-3.5" />
                             {deleteAction.label}
-                          </Button>
+                          </RowDeleteButton>
                         )}
                       </div>
                     </TableCell>

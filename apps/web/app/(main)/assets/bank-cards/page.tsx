@@ -6,21 +6,14 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, CreditCard, Loader2, Plus, Trash2, X } from 'lucide-react'
+import { AlertCircle, CreditCard, Loader2, Plus, X } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, Empty, PageShell, Skeleton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  Checkbox,
-  Input,
-  Label,
-} from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent, Checkbox, Input, Label } from '@ihui/ui-react'
 import type { BankCardInput, BankCardItem } from '@ihui/types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 type LoadMode = 'initial' | 'refresh' | 'silent'
 
@@ -369,11 +362,15 @@ export default function BankCardsPage() {
                           </div>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="truncate text-title font-semibold">{item.bankName}</span>
+                              <span className="truncate text-title font-semibold">
+                                {item.bankName}
+                              </span>
                               {item.readOnly ? (
                                 <Badge variant="secondary">{tb('readOnly')}</Badge>
                               ) : null}
-                              {item.isDefault ? <Badge variant="default">{tb('default')}</Badge> : null}
+                              {item.isDefault ? (
+                                <Badge variant="default">{tb('default')}</Badge>
+                              ) : null}
                             </div>
                             <div className="mt-1 font-mono text-label tracking-wide text-muted-foreground">
                               {maskNumber(item.number)}
@@ -429,11 +426,8 @@ export default function BankCardsPage() {
                               {busy ? tb('saving') : tb('setDefault')}
                             </Button>
                           ) : null}
-                          <Button
+                          <RowDeleteButton
                             type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="text-destructive hover:text-destructive"
                             data-testid={`bank-card-delete-${item.id}`}
                             disabled={busy}
                             onClick={() => {
@@ -441,9 +435,8 @@ export default function BankCardsPage() {
                               setConfirmId(item.id)
                             }}
                           >
-                            <Trash2 className="h-4 w-4" />
                             {tc('delete')}
-                          </Button>
+                          </RowDeleteButton>
                         </div>
                       ) : null}
                     </CardContent>

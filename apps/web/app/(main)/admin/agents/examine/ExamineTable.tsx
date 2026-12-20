@@ -4,7 +4,7 @@
 
 'use client'
 import { useTranslations } from 'next-intl'
-import { ShieldCheck, Edit, Trash2, MessageCircle } from 'lucide-react'
+import { ShieldCheck, Edit, MessageCircle } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
@@ -13,6 +13,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_STYLE, STATUS_KEY } from './helpers'
 import type { Examine } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface ExamineTableProps {
   list: Examine[]
@@ -92,14 +93,7 @@ export function ExamineTable({ list, isLoading, onEdit, onDelete, onChat }: Exam
             </HasPermi>
             <HasPermi code="ai:examine:remove">
               <Tooltip content={tc('delete')}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(item)}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(item)} />
               </Tooltip>
             </HasPermi>
           </div>

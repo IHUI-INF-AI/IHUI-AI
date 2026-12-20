@@ -8,9 +8,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { MessageSquare, Loader2, Trash2, FileText, Newspaper, BookOpen } from 'lucide-react'
+import { MessageSquare, Loader2, FileText, Newspaper, BookOpen } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
 import { ConfirmDialog } from '@/components/feedback'
 import { CommentItem } from '@/components/business'
 import { useAuthStore } from '@/stores/auth'
@@ -18,6 +17,7 @@ import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatLocaleDate } from '@/lib/format'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface MyComment {
   id: string
@@ -137,16 +137,13 @@ export default function MyCommentsPage() {
                         {comment.targetTitle ?? comment.targetType}
                       </span>
                     </Link>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="shrink-0 text-destructive hover:text-destructive"
+                    <RowDeleteButton
                       disabled={delMut.isPending}
                       onClick={() => setDeleteTarget(comment)}
+                      className="shrink-0"
                     >
-                      <Trash2 className="h-4 w-4" />
                       {t('delete')}
-                    </Button>
+                    </RowDeleteButton>
                   </div>
                   <CommentItem
                     avatar={user?.avatar}

@@ -17,7 +17,7 @@ import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, Edit, FolderTree, Loader2, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, Edit, FolderTree, Loader2, Plus } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -39,6 +39,7 @@ import { apiOrThrow } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
 import { useTreeSelectLabels } from '@/hooks/use-tree-select-labels'
 import { cn } from '@/lib/utils'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface AdminCategory {
   id: string
@@ -174,15 +175,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
             </Tooltip>
             <Tooltip content={labels.delete}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setPendingDelete(cat)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => setPendingDelete(cat)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

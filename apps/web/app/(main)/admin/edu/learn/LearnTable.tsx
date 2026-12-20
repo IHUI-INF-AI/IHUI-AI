@@ -6,12 +6,13 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2, BookOpen, ListOrdered } from 'lucide-react'
+import { Edit, BookOpen, ListOrdered } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { Lesson } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Lesson[]
@@ -112,15 +113,7 @@ export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePen
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(l)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(l)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

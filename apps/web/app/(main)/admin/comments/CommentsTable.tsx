@@ -21,6 +21,7 @@ import { Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
 import { fetchCommentDetail, deleteComment, formatTime, initials } from './helpers'
 import type { CommentItem } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: CommentItem[]
@@ -125,15 +126,10 @@ export function CommentsTable({
           </Tooltip>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <Button
-                variant="ghost"
-                size="sm"
+              <RowDeleteButton
                 onClick={() => onDelete(item)}
-                className="text-destructive hover:text-destructive"
                 disabled={deletePending || item.isDeleted}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              />
             </span>
           </Tooltip>
         </div>

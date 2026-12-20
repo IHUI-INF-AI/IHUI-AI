@@ -4,20 +4,28 @@
 
 'use client'
 
-import { Download, Edit, Newspaper, Plus, Trash2 } from 'lucide-react'
+import { Download, Edit, Newspaper, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 
 import { PAGE_SIZE, selectClass, type Article } from './types'
 import type { useNewsArticles } from './useNewsArticles'
 import { formatDate } from '@/lib/date-utils'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 type Props = ReturnType<typeof useNewsArticles>
 
@@ -155,15 +163,12 @@ export function NewsArticleTable(props: Props) {
           <HasPermi code="system:news:remove">
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
+                <RowDeleteButton
                   onClick={() => handleDelete(article)}
-                  className="shrink-0 text-destructive hover:text-destructive"
                   disabled={deleteMut.isPending}
-                >
-                  <Trash2 className="h-4 w-4 shrink-0" />
-                </Button>
+                  className="shrink-0"
+                  iconClassName="h-4 w-4 shrink-0"
+                />
               </span>
             </Tooltip>
           </HasPermi>

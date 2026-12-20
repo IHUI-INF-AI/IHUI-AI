@@ -5,13 +5,14 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Users, Edit, Trash2 } from 'lucide-react'
+import { Users, Edit } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_CLASS } from './helpers'
 import type { ClassGroup } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: ClassGroup[]
@@ -102,15 +103,7 @@ export function EduClassTable({
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(c)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(c)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

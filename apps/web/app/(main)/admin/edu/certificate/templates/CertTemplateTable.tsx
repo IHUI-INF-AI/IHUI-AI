@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2, FileText } from 'lucide-react'
+import { Edit, FileText } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { formatDateOnly } from '@/lib/date-utils'
 import type { Template } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Template[]
@@ -97,15 +98,7 @@ export function CertTemplateTable({
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(row.id)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(row.id)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>
@@ -122,12 +115,7 @@ export function CertTemplateTable({
       loading={isLoading}
       errorState={
         error ? (
-          <ErrorState
-            dense
-            message="证书模板加载失败"
-            hint={error}
-            onRetry={onRetry}
-          />
+          <ErrorState dense message="证书模板加载失败" hint={error} onRetry={onRetry} />
         ) : undefined
       }
       emptyState={

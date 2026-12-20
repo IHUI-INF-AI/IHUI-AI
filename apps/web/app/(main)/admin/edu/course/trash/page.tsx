@@ -13,7 +13,7 @@ import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { BookOpen, Button, ChevronLeft, RotateCcw, Trash2 } from '@ihui/ui-react'
+import { BookOpen, Button, ChevronLeft, RotateCcw } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AdminPageContainer } from '@/components/common'
@@ -21,6 +21,7 @@ import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Course {
   id: string
@@ -129,20 +130,16 @@ export default function EduCourseTrashPage() {
           </Tooltip>
           <Tooltip content={t('destroy')}>
             <span className="inline-flex">
-              <Button
-                variant="ghost"
-                size="sm"
+              <RowDeleteButton
                 onClick={() => {
                   void confirmDialog({ title: t('confirmDestroy') }).then((ok) => {
                     if (ok) destroyMut.mutate(c.id)
                   })
                 }}
-                className="text-destructive hover:text-destructive"
                 disabled={destroyMut.isPending}
               >
-                <Trash2 className="h-4 w-4" />
                 {t('destroy')}
-              </Button>
+              </RowDeleteButton>
             </span>
           </Tooltip>
         </div>

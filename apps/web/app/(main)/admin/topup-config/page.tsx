@@ -8,7 +8,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Trash2, Save, Calculator, Loader2, AlertCircle, RefreshCw, X } from 'lucide-react'
+import { Plus, Save, Calculator, Loader2, AlertCircle, RefreshCw, X } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Card,
@@ -25,6 +25,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /**
  * 前端 UI 层 tier(带 id 用于 React key),保存时剥离 id 字段以对齐后端 TopupTier schema。
@@ -256,15 +257,12 @@ export default function AdminTopupConfigPage() {
       align: 'right',
       render: (t) => (
         <>
-          <Button
-            variant="ghost"
+          <RowDeleteButton
             size="icon-xs"
-            className="text-destructive hover:text-destructive"
             onClick={() => removeTier(t.id)}
             aria-label="删除规则"
-          >
-            <Trash2 className="h-3 w-3" />
-          </Button>
+            iconClassName="h-3 w-3"
+          />
         </>
       ),
     },
@@ -388,15 +386,12 @@ export default function AdminTopupConfigPage() {
                     className="h-8 w-32"
                   />
                   <span className="text-label text-muted-foreground">元</span>
-                  <Button
-                    variant="ghost"
+                  <RowDeleteButton
                     size="icon-xs"
-                    className="text-destructive hover:text-destructive"
                     onClick={() => removeMethod(key)}
                     aria-label={'移除 ' + key}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
+                    iconClassName="h-3 w-3"
+                  />
                 </div>
               ))
             )}

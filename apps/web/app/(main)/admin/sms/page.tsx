@@ -8,9 +8,18 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { MessageSquare, Plus, Search, Send, Trash2 } from 'lucide-react'
+import { MessageSquare, Plus, Search, Send } from 'lucide-react'
 
-import { Badge, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Badge,
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Textarea } from '@/components/form'
 import { AdminPageContainer } from '@/components/common'
@@ -22,6 +31,7 @@ import { cn } from '@/lib/utils'
 
 import { EMPTY_FORM, PAGE_SIZE, RESOURCE, fetchTemplates, fmtDate } from './helpers'
 import type { SmsForm, SmsTemplate } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function SmsTemplatesPage() {
   const qc = useQueryClient()
@@ -148,15 +158,9 @@ export default function SmsTemplatesPage() {
           <Button size="sm" variant="ghost" onClick={() => openEdit(row)}>
             编辑
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            onClick={() => setDeleteTarget(row)}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
+          <RowDeleteButton onClick={() => setDeleteTarget(row)} iconClassName="h-3.5 w-3.5">
             删除
-          </Button>
+          </RowDeleteButton>
         </div>
       ),
     },

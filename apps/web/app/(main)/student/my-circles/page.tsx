@@ -10,14 +10,15 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Users, Loader2, Trash2, Eye } from 'lucide-react'
+import { Users, Loader2, Eye } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface MyCircle {
   id: string
@@ -124,16 +125,13 @@ export default function MyCirclesPage() {
                     <Link href={`/community/circles/${circle.id}`} className="min-w-0 flex-1">
                       <h3 className="font-medium hover:text-primary">{circle.name}</h3>
                     </Link>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="shrink-0 text-destructive hover:text-destructive"
+                    <RowDeleteButton
                       disabled={delMut.isPending}
                       onClick={() => handleLeave(circle)}
+                      className="shrink-0"
                     >
-                      <Trash2 className="h-4 w-4" />
                       {tc('leave')}
-                    </Button>
+                    </RowDeleteButton>
                   </div>
                   {circle.description && (
                     <p className="text-body text-muted-foreground">{circle.description}</p>

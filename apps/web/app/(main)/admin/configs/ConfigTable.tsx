@@ -5,13 +5,14 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2 } from 'lucide-react'
+import { Edit } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { TruncatedText } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { CATEGORY_KEY } from './helpers'
 import type { Config } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: Config[]
@@ -95,16 +96,9 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
             <Edit className="h-4 w-4" />
             {t('edit')}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            disabled={delPending}
-            onClick={() => onDelete(c)}
-          >
-            <Trash2 className="h-4 w-4" />
+          <RowDeleteButton disabled={delPending} onClick={() => onDelete(c)}>
             {t('delete')}
-          </Button>
+          </RowDeleteButton>
         </div>
       ),
     },

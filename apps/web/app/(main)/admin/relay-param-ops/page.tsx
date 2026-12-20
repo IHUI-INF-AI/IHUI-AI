@@ -10,7 +10,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Trash2, Save, Loader2, AlertCircle, RefreshCw, Play, Pencil } from 'lucide-react'
+import { Plus, Save, Loader2, AlertCircle, RefreshCw, Play, Pencil } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Card,
@@ -35,6 +35,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useConfirm } from '@/hooks/use-confirm'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /** 后端 ParamOpRule 契约(简化版,ops 用 unknown[] 避免 any)。 */
 interface ParamOpRule {
@@ -312,10 +313,8 @@ export default function AdminRelayParamOpsPage() {
             >
               <Play className="h-3 w-3" /> {t('dryRun')}
             </Button>
-            <Button
-              variant="ghost"
+            <RowDeleteButton
               size="icon-xs"
-              className="text-destructive hover:text-destructive"
               onClick={() => {
                 void confirm({
                   title: t('deleteConfirm', { name: r.name }),
@@ -325,9 +324,8 @@ export default function AdminRelayParamOpsPage() {
                 })
               }}
               aria-label={t('delete')}
-            >
-              <Trash2 className="h-3 w-3" />
-            </Button>
+              iconClassName="h-3 w-3"
+            />
           </div>
         </>
       ),

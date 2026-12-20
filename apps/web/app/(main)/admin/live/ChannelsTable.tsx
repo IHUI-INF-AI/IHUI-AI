@@ -8,12 +8,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmDeleteAction } from '@/components/feedback'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2, Radio } from 'lucide-react'
+import { Edit, Radio } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { type Channel, api } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function ChannelsTable({
   channels,
@@ -121,15 +122,7 @@ export function ChannelsTable({
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDelete(ch)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deleteMut.isPending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => handleDelete(ch)} disabled={deleteMut.isPending} />
               </span>
             </Tooltip>
           </div>

@@ -6,7 +6,7 @@
 
 import { useTranslations, useLocale } from 'next-intl'
 import { formatShortDateWithYear } from '@/lib/date-utils'
-import { Pin, Edit, Trash2 } from 'lucide-react'
+import { Pin, Edit } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -14,6 +14,7 @@ import { TYPE_BADGE } from './helpers'
 import { ANN_TYPE_KEY } from '@/lib/content'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { Announcement } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: Announcement[]
@@ -108,10 +109,7 @@ export function AnnouncementTable({
             <Edit className="h-4 w-4" />
             {t('edit')}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
+          <RowDeleteButton
             disabled={deletePending}
             onClick={() => {
               void confirm({ title: t('deleteConfirm'), variant: 'destructive' }).then((ok) => {
@@ -119,9 +117,8 @@ export function AnnouncementTable({
               })
             }}
           >
-            <Trash2 className="h-4 w-4" />
             {t('delete')}
-          </Button>
+          </RowDeleteButton>
         </div>
       ),
     },

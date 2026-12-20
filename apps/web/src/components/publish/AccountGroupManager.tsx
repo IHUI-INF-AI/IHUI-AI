@@ -19,7 +19,7 @@
  */
 
 import * as React from 'react'
-import { Plus, Pencil, Trash2, Loader2, Users, ChevronRight, X } from 'lucide-react'
+import { Plus, Pencil, Loader2, Users, ChevronRight, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   Button,
@@ -48,6 +48,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import type { PublishAccount } from '@/hooks/use-publish-accounts'
 import { PlatformIcon } from './platform-icon'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface AccountGroupManagerProps {
   readonly accounts: readonly PublishAccount[]
@@ -308,15 +309,13 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                     >
                       <Pencil className="h-3 w-3" />
                     </Button>
-                    <Button
+                    <RowDeleteButton
                       aria-label="删除分组"
                       size="xs"
-                      variant="ghost"
-                      className="px-2 text-label text-destructive hover:text-destructive"
                       onClick={() => setDeleteTarget(g)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
+                      className="px-2 text-label"
+                      iconClassName="h-3 w-3"
+                    />
                   </div>
                 </div>
 

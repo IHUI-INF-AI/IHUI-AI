@@ -4,7 +4,7 @@
 
 'use client'
 import Image from 'next/image'
-import { Edit, Trash2, FolderTree } from 'lucide-react'
+import { Edit, FolderTree } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Checkbox } from '@ihui/ui-react'
@@ -12,6 +12,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { PERM } from './helpers'
 import type { Category } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Category[]
@@ -139,15 +140,7 @@ export function CategoryTable({
             <HasPermi code={`${PERM}remove`}>
               <Tooltip content={t('delete')}>
                 <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onDelete(r)}
-                    className="text-destructive hover:text-destructive"
-                    disabled={deletePending}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <RowDeleteButton onClick={() => onDelete(r)} disabled={deletePending} />
                 </span>
               </Tooltip>
             </HasPermi>
