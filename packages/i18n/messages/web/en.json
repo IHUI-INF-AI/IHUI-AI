@@ -10981,7 +10981,13 @@
       "stable": "Stable",
       "voteCount": "Votes",
       "winRate": "Win Rate",
-      "close": "Close"
+      "close": "Close",
+      "tagLongContext": "Long context",
+      "tagLargeOutput": "Large output",
+      "tagLowCost": "Low cost",
+      "tagHighWinRate": "High win rate",
+      "tagTopTier": "Top tier",
+      "tagMultimodal": "Multimodal"
     },
     "feed": {
       "categoryAll": "All",

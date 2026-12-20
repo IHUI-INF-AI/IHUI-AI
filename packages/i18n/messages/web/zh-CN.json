@@ -10981,7 +10981,13 @@
       "stable": "持平",
       "voteCount": "投票数",
       "winRate": "胜率",
-      "close": "关闭"
+      "close": "关闭",
+      "tagLongContext": "长上下文",
+      "tagLargeOutput": "大输出",
+      "tagLowCost": "低价",
+      "tagHighWinRate": "高胜率",
+      "tagTopTier": "顶级梯队",
+      "tagMultimodal": "多模态"
     },
     "feed": {
       "categoryAll": "全部",
