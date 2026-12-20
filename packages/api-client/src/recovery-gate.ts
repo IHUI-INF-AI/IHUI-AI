@@ -84,6 +84,8 @@
  * 这不是优先级排序,而是票面①的判据本身:其余四条都只说明"这条流还在正常走",
  * 它们先到/后到都不构成"服务端重新承认了权威"。
  */
+import { isRecord } from '@ihui/types'
+
 export const RECOVERY_DELIVERY_KINDS = {
   /** 恢复通道:服务端显式以恢复流重新授予权威 —— 唯一可解门 */
   RECOVERY: 'recovery',
@@ -283,10 +285,6 @@ export interface RecoveryGate {
 // ----------------------------------------------------------------------------
 // 读取侧的守卫(零 any;未知输入一律走这几把尺子)
 // ----------------------------------------------------------------------------
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /** 线格式两族键(camelCase / snake_case)同视,与 `readFrameWatermark` 同一取向。 */
 function readWireField(source: Record<string, unknown>, camel: string, snake: string): unknown {

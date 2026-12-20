@@ -25,6 +25,8 @@
  * `chat.createSession` / `files.readSessionResource`)。域段与每段首字母仍必须小写 ——
  * `Chat.SEND` 这种整段大写依旧拒,不把"大小写都能过"当成宽容。
  */
+import { isRecord } from '@ihui/types'
+
 export const CAPABILITY_PERMISSION_PATTERN = /^[a-z][a-z0-9-]*(?:\.[a-z][A-Za-z0-9-]*)+$/
 
 /** 清单 id:点分或连字符分段的稳定标识(例:`ihui.canvas`) */
@@ -154,8 +156,7 @@ export interface ManifestParseOptions {
 }
 
 export type CapabilityManifestParseResult =
-  | { ok: true; manifest: CapabilityManifest }
-  | { ok: false; issues: readonly ManifestIssue[] }
+  { ok: true; manifest: CapabilityManifest } | { ok: false; issues: readonly ManifestIssue[] }
 
 const CONTRIBUTION_KEYS = new Set([
   'views',
@@ -164,10 +165,6 @@ const CONTRIBUTION_KEYS = new Set([
   'sidebarNavItems',
   'sessionResources',
 ])
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function readString(
   source: Record<string, unknown>,
@@ -249,7 +246,11 @@ export function parseCapabilityManifest(
 
   let schemaVersion = 1
   if (raw.schemaVersion !== undefined) {
-    if (typeof raw.schemaVersion !== 'number' || !Number.isInteger(raw.schemaVersion) || raw.schemaVersion < 1) {
+    if (
+      typeof raw.schemaVersion !== 'number' ||
+      !Number.isInteger(raw.schemaVersion) ||
+      raw.schemaVersion < 1
+    ) {
       issues.push({ path: '$.schemaVersion', code: 'type', message: '必须是正整数' })
     } else {
       schemaVersion = raw.schemaVersion
@@ -270,7 +271,11 @@ export function parseCapabilityManifest(
       continue
     }
     if (seenPermissions.has(permission)) {
-      issues.push({ path: `$.permissions[${index}]`, code: 'duplicate', message: `重复权限: ${permission}` })
+      issues.push({
+        path: `$.permissions[${index}]`,
+        code: 'duplicate',
+        message: `重复权限: ${permission}`,
+      })
       continue
     }
     seenPermissions.add(permission)
@@ -327,7 +332,11 @@ function parseContributions(raw: unknown, issues: ManifestIssue[]): CapabilityCo
   }
   for (const key of Object.keys(raw)) {
     if (!CONTRIBUTION_KEYS.has(key)) {
-      issues.push({ path: `$.contributes.${key}`, code: 'unknown-field', message: '未登记的贡献点' })
+      issues.push({
+        path: `$.contributes.${key}`,
+        code: 'unknown-field',
+        message: '未登记的贡献点',
+      })
     }
   }
 
@@ -348,7 +357,10 @@ function parseContributions(raw: unknown, issues: ManifestIssue[]): CapabilityCo
         const viewId = readString(entry, 'id', path, issues)
         const viewEntry = readString(entry, 'entry', path, issues)
         const location = entry.location
-        if (typeof location !== 'string' || !CAPABILITY_VIEW_LOCATIONS.includes(location as CapabilityViewLocation)) {
+        if (
+          typeof location !== 'string' ||
+          !CAPABILITY_VIEW_LOCATIONS.includes(location as CapabilityViewLocation)
+        ) {
           issues.push({
             path: `${path}.location`,
             code: 'unknown-location',
@@ -358,7 +370,11 @@ function parseContributions(raw: unknown, issues: ManifestIssue[]): CapabilityCo
         }
         if (viewId !== undefined) {
           if (viewIds.has(viewId)) {
-            issues.push({ path: `${path}.id`, code: 'duplicate', message: `重复视图 id: ${viewId}` })
+            issues.push({
+              path: `${path}.id`,
+              code: 'duplicate',
+              message: `重复视图 id: ${viewId}`,
+            })
             continue
           }
           viewIds.add(viewId)
@@ -432,9 +448,21 @@ function parseContributions(raw: unknown, issues: ManifestIssue[]): CapabilityCo
   return {
     views,
     filePreviewers,
-    chatMentionProviders: parseMentionProviders(raw.chatMentionProviders, '$.contributes.chatMentionProviders', issues),
-    sidebarNavItems: parseSidebarItems(raw.sidebarNavItems, '$.contributes.sidebarNavItems', issues),
-    sessionResources: parseSessionResources(raw.sessionResources, '$.contributes.sessionResources', issues),
+    chatMentionProviders: parseMentionProviders(
+      raw.chatMentionProviders,
+      '$.contributes.chatMentionProviders',
+      issues,
+    ),
+    sidebarNavItems: parseSidebarItems(
+      raw.sidebarNavItems,
+      '$.contributes.sidebarNavItems',
+      issues,
+    ),
+    sessionResources: parseSessionResources(
+      raw.sessionResources,
+      '$.contributes.sessionResources',
+      issues,
+    ),
   }
 }
 
@@ -462,7 +490,11 @@ function forEachContributionEntry(
   }
 }
 
-function parseMentionProviders(raw: unknown, path: string, issues: ManifestIssue[]): CapabilityMentionProvider[] {
+function parseMentionProviders(
+  raw: unknown,
+  path: string,
+  issues: ManifestIssue[],
+): CapabilityMentionProvider[] {
   const output: CapabilityMentionProvider[] = []
   forEachContributionEntry(raw, path, issues, (entry, _entryPath, entryId) => {
     output.push({
@@ -474,7 +506,11 @@ function parseMentionProviders(raw: unknown, path: string, issues: ManifestIssue
   return output
 }
 
-function parseSidebarItems(raw: unknown, path: string, issues: ManifestIssue[]): CapabilitySidebarItem[] {
+function parseSidebarItems(
+  raw: unknown,
+  path: string,
+  issues: ManifestIssue[],
+): CapabilitySidebarItem[] {
   const output: CapabilitySidebarItem[] = []
   forEachContributionEntry(raw, path, issues, (entry, entryPath, entryId) => {
     const viewId = readString(entry, 'viewId', entryPath, issues)
@@ -484,7 +520,11 @@ function parseSidebarItems(raw: unknown, path: string, issues: ManifestIssue[]):
   return output
 }
 
-function parseSessionResources(raw: unknown, path: string, issues: ManifestIssue[]): CapabilitySessionResource[] {
+function parseSessionResources(
+  raw: unknown,
+  path: string,
+  issues: ManifestIssue[],
+): CapabilitySessionResource[] {
   const output: CapabilitySessionResource[] = []
   forEachContributionEntry(raw, path, issues, (entry, _entryPath, entryId) => {
     output.push({
@@ -515,7 +555,8 @@ function parseAgentPlugins(raw: unknown, issues: ManifestIssue[]): AgentPluginCo
       continue
     }
     const enablement = entry.enablement
-    if (enablement !== undefined && !isValidEnablement(enablement, `${path}.enablement`, issues)) continue
+    if (enablement !== undefined && !isValidEnablement(enablement, `${path}.enablement`, issues))
+      continue
     if (type === 'local') {
       const pluginPath = readString(entry, 'path', path, issues)
       if (pluginPath === undefined) continue
@@ -559,7 +600,8 @@ function parseNativeModules(raw: unknown, issues: ManifestIssue[]): NativeModule
       continue
     }
     const enablement = entry.enablement
-    if (enablement !== undefined && !isValidEnablement(enablement, `${path}.enablement`, issues)) continue
+    if (enablement !== undefined && !isValidEnablement(enablement, `${path}.enablement`, issues))
+      continue
     output.push({
       id: moduleId,
       ...(typeof entry.resourceId === 'string' ? { resourceId: entry.resourceId } : {}),
@@ -589,7 +631,11 @@ export function isValidEnablement(
   }
   const type = raw.type
   if (typeof type !== 'string' || !ENABLEMENT_TYPES.has(type)) {
-    issues.push({ path: `${path}.type`, code: 'unknown-enablement', message: `未登记的启用条件: ${String(type)}` })
+    issues.push({
+      path: `${path}.type`,
+      code: 'unknown-enablement',
+      message: `未登记的启用条件: ${String(type)}`,
+    })
     return false
   }
   if (type === 'configuration') {
@@ -606,11 +652,19 @@ export function isValidEnablement(
     }
     for (const [os, range] of Object.entries(raw.versions)) {
       if (os !== 'win32' && os !== 'darwin' && os !== 'linux') {
-        issues.push({ path: `${path}.versions`, code: 'pattern', message: `未登记的操作系统: ${os}` })
+        issues.push({
+          path: `${path}.versions`,
+          code: 'pattern',
+          message: `未登记的操作系统: ${os}`,
+        })
         return false
       }
       if (typeof range !== 'string' || range === '') {
-        issues.push({ path: `${path}.versions.${os}`, code: 'type', message: '版本范围必须是非空字符串' })
+        issues.push({
+          path: `${path}.versions.${os}`,
+          code: 'type',
+          message: '版本范围必须是非空字符串',
+        })
         return false
       }
     }
@@ -621,12 +675,17 @@ export function isValidEnablement(
   }
   const expressions = raw.expressions
   if (!Array.isArray(expressions) || expressions.length === 0) {
-    issues.push({ path: `${path}.expressions`, code: 'type', message: 'expressions 必须是非空数组' })
+    issues.push({
+      path: `${path}.expressions`,
+      code: 'type',
+      message: 'expressions 必须是非空数组',
+    })
     return false
   }
   let ok = true
   for (let index = 0; index < expressions.length; index += 1) {
-    if (!isValidEnablement(expressions[index], `${path}.expressions[${index}]`, issues, depth + 1)) ok = false
+    if (!isValidEnablement(expressions[index], `${path}.expressions[${index}]`, issues, depth + 1))
+      ok = false
   }
   return ok
 }
@@ -708,7 +767,10 @@ export function satisfiesVersionRange(range: string, version: string | undefined
   if (version === undefined || version === '') return false
   const current = parseVersion(version)
   if (current === undefined) return false
-  const clauses = range.split(',').map((clause) => clause.trim()).filter((clause) => clause !== '')
+  const clauses = range
+    .split(',')
+    .map((clause) => clause.trim())
+    .filter((clause) => clause !== '')
   if (clauses.length === 0) return true
   for (const clause of clauses) {
     const predicates = parseVersionClause(clause)
@@ -774,7 +836,8 @@ function parseVersion(text: string): readonly [number, number, number] | undefin
   const major = Number(match[1] ?? 0)
   const minor = Number(match[2] ?? 0)
   const patch = Number(match[3] ?? 0)
-  if (!Number.isFinite(major) || !Number.isFinite(minor) || !Number.isFinite(patch)) return undefined
+  if (!Number.isFinite(major) || !Number.isFinite(minor) || !Number.isFinite(patch))
+    return undefined
   return [major, minor, patch]
 }
 
