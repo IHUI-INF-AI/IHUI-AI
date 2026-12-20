@@ -63,6 +63,15 @@ export type LayoutChangeEvent = {
 export type NativeSyntheticEvent<T> = { nativeEvent: T }
 export type StatusBarStyle = 'default' | 'light-content' | 'dark-content'
 export type AccessibilityRole = string
+/** RN 无障碍状态与命中扩张类型(共享层 HeaderIconButton 等签名使用) */
+export type AccessibilityState = {
+  disabled?: boolean
+  selected?: boolean
+  checked?: boolean | 'mixed'
+  busy?: boolean
+  expanded?: boolean
+}
+export type Insets = { top: number; right: number; bottom: number; left: number }
 /** Pressable 按下态回调参数(ui-native/button.tsx 跨端类型位) */
 export type PressableStateCallbackType = { pressed: boolean }
 export type Transitions = Record<string, unknown>

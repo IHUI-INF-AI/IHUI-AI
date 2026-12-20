@@ -28,8 +28,8 @@ import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { logger } from '@/utils/logger'
 import { getTopBarMetrics } from '@/utils/system-info'
 import ThemeRoot from '@/components/ThemeRoot'
+import NavBar from '@/components/NavBar'
 import {
-  NavBar,
   SystemNotice,
   PrivateMessageList,
   MessageDetail,
@@ -261,7 +261,8 @@ export default function MessageIndex() {
     [t],
   )
 
-  const setTabUnread = useCallback((key: string, count: number | undefined) => {    setTabs((prev) =>
+  const setTabUnread = useCallback((key: string, count: number | undefined) => {
+    setTabs((prev) =>
       prev.map((tab) => {
         if (tab.key !== key) return tab
         if (typeof count === 'number' && count > 0) return { ...tab, unread: count }

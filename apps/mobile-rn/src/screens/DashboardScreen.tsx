@@ -7,11 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, View } from 'react-native'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { fetchApi, getAdminStats, type AdminStats } from '@ihui/api-client'
-import {
-  DashboardScreen as SharedDashboardScreen,
-  getTokens,
-  type DashboardMetricItem,
-} from '@ihui/rn-app'
+import { getRnTokens as getTokens } from '@ihui/design-tokens'
+import { DashboardScreen as SharedDashboardScreen, type DashboardMetricItem } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
