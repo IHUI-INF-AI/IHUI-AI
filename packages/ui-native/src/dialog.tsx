@@ -5,9 +5,9 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from './rn'
 import { AppModal } from './app-modal'
-import { ModalPanel, modalScrim } from './modal-panel'
+import { ModalPanel } from './modal-panel'
 import { useAppColorScheme } from './color-scheme'
-import { cn, rnRadiusFor } from '@ihui/design-tokens'
+import { cn, rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
 import { DIALOG_MAX_WIDTH_TIER } from '@ihui/shared/ui/dialog-spec'
 import type { DialogHeightRatio } from './dialog-geometry'
 import { useDialogMaxHeightStyle } from './use-dialog-height'
@@ -53,12 +53,13 @@ export function Dialog({
 }: DialogProps) {
   const maxHeightStyle = useDialogMaxHeightStyle(heightRatio)
   const dark = useAppColorScheme() === 'dark'
+  const tk = dark ? rnDarkTokens : rnLightTokens
   return (
     <AppModal sameWindow visible={visible} variant="fade" onRequestClose={() => onClose?.()}>
       {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
       <Pressable
         className="flex-1 items-center justify-center"
-        style={{ backgroundColor: modalScrim(dark) }}
+        style={{ backgroundColor: tk.overlay.modal }}
         onPress={onClose}
       >
         {/* 面层走统一玻璃面(顶栏/底栏/弹层同一套令牌);没有原生取样器时回落 card 实底 */}
