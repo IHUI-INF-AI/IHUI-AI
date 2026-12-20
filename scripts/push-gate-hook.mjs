@@ -23,6 +23,13 @@ const PEER_PENDING_FILE = path.join(MAIN_REPO, '.ihui-agent', 'state', 'push-gat
 const PEER_SYNC_WORKER = path.join(MAIN_REPO, 'scripts', 'push-peer-sync.mjs');
 const PEER_COOLDOWN_MS = Math.max(5000, Number(process.env.IHUI_PUSH_GATE_PEER_COOLDOWN_MS) || 60000);
 
+const GIT_LOCAL_ENV_KEYS = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_QUARANTINE_PATH', 'GIT_NAMESPACE', 'GIT_PREFIX', 'GIT_CEILING_DIRECTORIES']
+function cleanGitEnv() {
+  // pre-receive 钩子里 GIT_DIR=. 等局部变量会随子进程继承，导致后台 worker 在仓库根执行 git 时报 not a git repository
+  const e = { ...process.env }
+  for (const k of GIT_LOCAL_ENV_KEYS) delete e[k]
+  return e
+}
 function readPeerPending() {
   try { return JSON.parse(fs.readFileSync(PEER_PENDING_FILE, 'utf8')) || {}; } catch { return {}; }
 }
@@ -52,7 +59,7 @@ function queuePeerPending(url, update) {
         detached: true,
         stdio: 'ignore',
         windowsHide: true,
-        env: process.env,
+        env: cleanGitEnv(),
       });
       child.unref();
     }
