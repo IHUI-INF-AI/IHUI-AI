@@ -26,6 +26,7 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import type { CheckinAccount } from '@ihui/api-client'
+import { formatIsoDateTimeText } from '@ihui/shared/utils/date-utils'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { Tooltip } from '@/components/feedback'
 import { toggleSetValue } from '@/lib/toggle-set'
@@ -107,7 +108,7 @@ export function AccountTable({
 }: AccountTableProps) {
   const t = useTranslations('checkinAssistant')
 
-  const formatTime = (iso: string | null) => (iso ? iso.replace('T', ' ').slice(0, 19) : t('none'))
+  const formatTime = (iso: string | null) => formatIsoDateTimeText(iso, t('none'))
   // 短时间:MM-DD HH:mm
   const formatShortTime = (iso: string) => iso.slice(5, 16).replace('T', ' ')
 

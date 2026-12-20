@@ -46,7 +46,7 @@ import {
   subscribeModalDim,
   type ModalDimState,
 } from '@/lib/modal-overlay-watcher'
-import { armWindowDragOnFirstMove, isDraggableBlankArea } from '@/lib/window-drag'
+import { startWindowDragFromMouseDown } from '@/lib/window-drag'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
 import { TopBarNotificationBell } from './topbar-notification-bell'
@@ -487,9 +487,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
    * 按下即拖的实现与理由见 lib/window-drag.ts。
    */
   const handleDragRegionMouseDown = (e: React.MouseEvent) => {
-    if (!isDesktop || e.button !== 0) return
-    if (!isDraggableBlankArea(e.target as HTMLElement)) return
-    armWindowDragOnFirstMove(e.screenX, e.screenY)
+    startWindowDragFromMouseDown(e, isDesktop)
   }
 
   /**

@@ -15,10 +15,10 @@ import { WorkspaceErrorBoundary } from '@/components/layout/workspace-error-boun
 import {
   buildWorkspaceScrollKey,
   currentWorkspaceSearch,
-  flushWorkspaceScrollMemory,
   recallWorkspaceScroll,
   rememberWorkspaceScroll,
 } from '@/lib/workspace-scroll-memory'
+import { useFlushWorkspaceScrollMemory } from '@/hooks/use-flush-workspace-scroll-memory'
 
 /**
  * MainShell — (main) 路由组的工作区卡片容器(2026-07-30 第十四次修订:精简)
@@ -72,19 +72,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
     [getMainScrollKey],
   )
 
-  React.useEffect(() => {
-    const flush = () => flushWorkspaceScrollMemory()
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') flush()
-    }
-    window.addEventListener('pagehide', flush)
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => {
-      window.removeEventListener('pagehide', flush)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      flush()
-    }
-  }, [])
+  useFlushWorkspaceScrollMemory()
 
   return (
     // 外层 wrapper:底部 + 右侧各 8px 间距(与 GlobalTopBar 顶部 8px + 左右 8px 互补,

@@ -16,7 +16,7 @@ import {
 } from '@/lib/nav-styles'
 import { Button, ThemeLogo } from '@ihui/ui-react'
 import { useDesktop } from '@/hooks/use-desktop'
-import { armWindowDragOnFirstMove, isDraggableBlankArea } from '@/lib/window-drag'
+import { startWindowDragFromMouseDown } from '@/lib/window-drag'
 import { Tooltip } from '@/components/feedback'
 import { rnRadius } from '@ihui/design-tokens'
 
@@ -111,9 +111,7 @@ export function SidebarHeader({
   // Button 等真控件,避免 Tauri 原生拖拽循环吞掉它们的 click(曾致"展开按钮点了没反应")。
   // logo 的"点一下跳首页"由位移阈值保护:无位移 → 不启动拖拽 → click 照常派发。
   const handleLogoMouseDown = (e: React.MouseEvent) => {
-    if (!isDesktop || e.button !== 0) return
-    if (!isDraggableBlankArea(e.target as HTMLElement)) return
-    armWindowDragOnFirstMove(e.screenX, e.screenY)
+    startWindowDragFromMouseDown(e, isDesktop)
   }
 
   if (variant === 'mobile') {

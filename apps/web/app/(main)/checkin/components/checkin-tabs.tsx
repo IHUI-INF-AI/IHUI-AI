@@ -24,6 +24,7 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { EChart } from '@/components/charts/EChart'
+import { formatIsoDateTimeText } from '@ihui/shared/utils/date-utils'
 import { TruncatedText } from '@/components/common/TruncatedText'
 
 export interface CheckinBoardData {
@@ -79,7 +80,7 @@ export function CheckinTabs({
   onRefreshCreditsSnapshots,
 }: CheckinTabsProps) {
   const t = useTranslations('checkinAssistant')
-  const formatTime = (iso: string | null) => (iso ? iso.replace('T', ' ').slice(0, 19) : t('none'))
+  const formatTime = (iso: string | null) => formatIsoDateTimeText(iso, t('none'))
   const truncate = (text: string, max: number) =>
     text.length > max ? `${text.slice(0, max)}…` : text
   const renderResult = (ok: boolean | null) =>

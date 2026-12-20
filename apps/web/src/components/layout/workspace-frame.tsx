@@ -15,6 +15,7 @@ import {
   recallWorkspaceScroll,
   rememberWorkspaceScroll,
 } from '@/lib/workspace-scroll-memory'
+import { useFlushWorkspaceScrollMemory } from '@/hooks/use-flush-workspace-scroll-memory'
 
 const BACK_TO_TOP_THRESHOLD = 480
 
@@ -189,19 +190,7 @@ export function WorkspaceScrollArea({
   }, [getKey, syncBackToTop])
 
   // 页面隐藏或卸载时立即落盘，避免防抖窗口内刷新/切页丢失阅读位置。
-  React.useEffect(() => {
-    const flush = () => flushWorkspaceScrollMemory()
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') flush()
-    }
-    window.addEventListener('pagehide', flush)
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => {
-      window.removeEventListener('pagehide', flush)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      flush()
-    }
-  }, [])
+  useFlushWorkspaceScrollMemory()
 
   const handleScroll = React.useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
