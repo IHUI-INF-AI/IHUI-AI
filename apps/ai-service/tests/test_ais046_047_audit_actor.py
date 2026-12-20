@@ -129,7 +129,7 @@ async def test_persist_entry_writes_user_id_column(monkeypatch: pytest.MonkeyPat
         action="POST /api/hooks/x",
         details={"status": 200},
         agent_id="system",
-        user_id="u-me",
+        user_id="11111111-1111-4111-8111-111111111111",
     )
     await audit_service._persist_entry(entry)
 
@@ -137,5 +137,7 @@ async def test_persist_entry_writes_user_id_column(monkeypatch: pytest.MonkeyPat
     sql, args = captured[0]
     assert "user_id" in sql, f"INSERT 列缺 user_id:{sql}"
     # 参数序:action / resource_type / resource_id / details / created_at / user_id
-    assert args[5] == "u-me", f"user_id 参数应为主体值,实得 {args[5]!r}"
+    assert args[5] == "11111111-1111-4111-8111-111111111111", (
+        f"user_id 参数应为主体值,实得 {args[5]!r}"
+    )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

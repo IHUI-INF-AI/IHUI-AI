@@ -43,7 +43,9 @@ def _audit_user_uuid(value: str | None) -> str | None:
     if not raw:
         return None
     try:
-        return str(_uuid.UUID(raw))
+        parsed = _uuid.UUID(raw)
+        # 全零 UUID 是未配置占位值，不是 users 表里的真实用户；带外键写入会整条失败。
+        return None if parsed.int == 0 else str(parsed)
     except (ValueError, AttributeError, TypeError):
         pass
     if raw.lower() in _SYSTEM_IDENTITIES:
@@ -51,10 +53,23 @@ def _audit_user_uuid(value: str | None) -> str | None:
 
         fallback = str(getattr(settings, "system_owner_uuid", "") or "").strip()
         try:
-            return str(_uuid.UUID(fallback))
+            parsed = _uuid.UUID(fallback)
         except (ValueError, AttributeError, TypeError):
             return None
+        return None if parsed.int == 0 else str(parsed)
     return None
+
+
+def _is_audit_user_fk_violation(exc: BaseException) -> bool:
+    """识别 audit_logs.user_id 外键拒绝，供落库面降级为空主体保留整条记录。"""
+    if str(getattr(exc, "constraint_name", "") or "") == "audit_logs_user_id_users_id_fk":
+        return True
+    if getattr(exc, "sqlstate", None) != "23503":
+        return False
+    text = str(exc).lower()
+    return "user_id" in text and (
+        "foreign key" in text or "audit_logs_user_id_users_id_fk" in text
+    )
 
 # L5-5:持有 fire-and-forget 落库 task 引用,防止 GC 在 task 完成前回收(与 agent_loop_v2 同模式)
 _pending_persist_tasks: set[asyncio.Task[Any]] = set()
@@ -260,21 +275,30 @@ class AuditService:
 
             pool = await get_db_pool()
             user_uuid = _audit_user_uuid(entry.user_id)
-            async with pool.acquire() as conn:
-
-                await conn.execute(
-                    """
+            insert_sql = """
                     INSERT INTO audit_logs
                         (action, resource_type, resource_id, details, created_at, user_id)
                     VALUES ($1, $2, $3, $4::jsonb, $5::timestamptz, $6)
-                    """,
-                    entry.action[:32],
-                    entry.agent_id[:64] if entry.agent_id else None,
-                    entry.trace_id[:64] if entry.trace_id else None,
-                    json.dumps(entry.details, ensure_ascii=False),
-                    ts,
-                    user_uuid,
-                )
+                    """
+            base_args = (
+                entry.action[:32],
+                entry.agent_id[:64] if entry.agent_id else None,
+                entry.trace_id[:64] if entry.trace_id else None,
+                json.dumps(entry.details, ensure_ascii=False),
+                ts,
+            )
+            async with pool.acquire() as conn:
+                try:
+                    await conn.execute(insert_sql, *base_args, user_uuid)
+                except Exception as exc:
+                    if user_uuid is None or not _is_audit_user_fk_violation(exc):
+                        raise
+                    # 主体 UUID 不在 users 表（旧号/系统占位）时，别让外键把整条审计
+                    # 记录拒掉：保留动作与详情，主体降级为空，与列 ON DELETE SET NULL 同语义。
+                    logger.warning(
+                        "audit user_id 对应用户不存在，改为空主体保留审计记录: %s", exc
+                    )
+                    await conn.execute(insert_sql, *base_args, None)
         except Exception as e:
 
             logger.warning("audit persist to db failed(降级,内存保留): %s", e)
