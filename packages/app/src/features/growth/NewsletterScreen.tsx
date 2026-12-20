@@ -212,7 +212,7 @@ export function NewsletterScreen({
                 />
                 <Text style={styles.agreeText}>
                   {t('newsletter.form.privacyPrefix')}{' '}
-                  <Text style={styles.privacyLink} onPress={onOpenPrivacy}>
+                  <Text style={styles.privacyLink} onPress={onOpenPrivacy} accessibilityRole="link">
                     {t('newsletter.form.privacyLink')}
                   </Text>
                 </Text>
