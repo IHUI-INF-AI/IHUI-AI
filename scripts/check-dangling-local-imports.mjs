@@ -902,7 +902,7 @@ export function resolveAliasSpec(relPath, rawSpec, aliasIndex) {
  *  `aliasIndex`(Map<pkgDir, entries[]>)为 null/空 ⇒ 别名导入一律不参与(与旧行为逐字相同)。
  *  `jsSink`(可选)非空时顺手递出本文件的 `.js` 字面说明符落点,供 D4 在同一次解析里配对使用 ——
  *  刻意不另开一遍全树解析(两遍解析必给两个"谁 import 了谁"的口径,而 D1/D4 判的是同一批语句)。 */
-export function auditFile(relPath, readFile, hasPath, aliasIndex, jsSink, cjsBlindSink) {
+export function auditFile(relPath, readFile, hasPath, aliasIndex, jsSink, cjsBlindSink, exportCache) {
   const exists = hasPath || ((p) => readFile(p) !== null && readFile(p) !== undefined)
   const text = readFile(relPath)
   if (text === null || text === undefined) return []
@@ -951,7 +951,14 @@ export function auditFile(relPath, readFile, hasPath, aliasIndex, jsSink, cjsBli
       continue
     }
     if (NON_CODE_EXT.test(target)) continue // 资源模块:只核存在性,没有导出名单可对
-    const { names, opaque, cjsDynamic } = parseExports(readFile(target) ?? '')
+    let parsedExports
+    if (exportCache && exportCache.has(target)) {
+      parsedExports = exportCache.get(target)
+    } else {
+      parsedExports = parseExports(readFile(target) ?? '')
+      if (exportCache) exportCache.set(target, parsedExports)
+    }
+    const { names, opaque, cjsDynamic } = parsedExports
     if (opaque) continue
     /**
      * CJS 导出面静态不可判定(`module.exports = someVar` / require 透传 / 对象含展开或计算键):
@@ -1838,8 +1845,9 @@ export function buildAliasIndex(readFile, paths) {
  *  内容取不到"文件名 —— 未判定必须点名,不得被"没进违规表"洗成通过)。 */
 export function auditTree(readFile, files, hasPath, aliasIndex, jsSink, d5Sink, d7Sink, cjsBlindSink) {
   const byFile = new Map()
+  const exportCache = new Map()
   for (const f of files) {
-    const v = auditFile(f, readFile, hasPath, aliasIndex, jsSink, cjsBlindSink)
+    const v = auditFile(f, readFile, hasPath, aliasIndex, jsSink, cjsBlindSink, exportCache)
     const d5 = auditDuplicateBarrelExports(f, readFile(f))
     if (d5 === null) {
       if (d5Sink) d5Sink.push(f)
