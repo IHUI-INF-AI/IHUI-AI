@@ -33,6 +33,7 @@ import type {
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
+import { parseOpenAiStreamFrame } from './openai-stream-frames.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import { isCreditFailure } from './failure-classify.js'
 import { isAuthFailureBy } from './auth-failure.js'
@@ -125,17 +126,8 @@ function translateStreamChunk(
   rawFrame: string,
   _state: StreamState,
 ): TranslatedChunk | null {
-  let s = rawFrame.trim()
-  if (s.startsWith('data:')) s = s.slice(5).trim()
-  if (!s || s === '[DONE]') return null // [DONE] 由转发层统一补发
-  let obj: unknown
-  try {
-    obj = JSON.parse(s)
-  } catch {
-    return null // 心跳/注释等非 JSON 帧:忽略
-  }
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null
-  const rec = obj as Record<string, unknown>
+  const rec = parseOpenAiStreamFrame(rawFrame)
+  if (!rec) return null
   const type = typeof rec['type'] === 'string' ? rec['type'] : ''
   if (type === 'response.output_text.delta' && typeof rec['delta'] === 'string') {
     return {

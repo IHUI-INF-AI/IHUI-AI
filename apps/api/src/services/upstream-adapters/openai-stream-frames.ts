@@ -2,15 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { AdapterAccountContext, StreamState, TranslatedChunk } from '../relay-upstream-adapters.js'
+import type {
+  AdapterAccountContext,
+  StreamState,
+  TranslatedChunk,
+} from '../relay-upstream-adapters.js'
 
 type ErrorFrameExtractor = (rec: Record<string, unknown>) => TranslatedChunk | null
 
-/** 解析 OpenAI 兼容 SSE 帧；上游业务错误帧交给各适配器的 extractErrorFrame 判定。 */
-export function translateOpenAiStreamFrame(
-  rawFrame: string,
-  extractErrorFrame: ErrorFrameExtractor,
-): TranslatedChunk | null {
+/** 解析 OpenAI 兼容 SSE 帧(DONE / 心跳 / 非对象均返回 null)。 */
+export function parseOpenAiStreamFrame(rawFrame: string): Record<string, unknown> | null {
   let s = rawFrame.trim()
   if (s.startsWith('data:')) s = s.slice(5).trim()
   if (!s || s === '[DONE]') return null // [DONE] 由转发层统一补发
@@ -21,7 +22,16 @@ export function translateOpenAiStreamFrame(
     return null // 心跳/注释等非 JSON 帧:忽略
   }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null
-  const rec = obj as Record<string, unknown>
+  return obj as Record<string, unknown>
+}
+
+/** 解析 OpenAI 兼容 SSE 帧；上游业务错误帧交给各适配器的 extractErrorFrame 判定。 */
+export function translateOpenAiStreamFrame(
+  rawFrame: string,
+  extractErrorFrame: ErrorFrameExtractor,
+): TranslatedChunk | null {
+  const rec = parseOpenAiStreamFrame(rawFrame)
+  if (!rec) return null
   return extractErrorFrame(rec) ?? { openaiChunk: rec }
 }
 

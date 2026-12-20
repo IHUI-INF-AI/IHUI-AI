@@ -42,6 +42,7 @@ import type {
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
+import { translateOpenAiStreamFrame } from './openai-stream-frames.js'
 import { isCreditFailure } from './failure-classify.js'
 import { isAuthFailureBy, isAuthErrorBy } from './auth-failure.js'
 
@@ -275,20 +276,7 @@ function translateStreamChunk(
   rawFrame: string,
   _state: StreamState,
 ): TranslatedChunk | null {
-  let s = rawFrame.trim()
-  if (s.startsWith('data:')) s = s.slice(5).trim()
-  if (!s || s === '[DONE]') return null
-  let obj: unknown
-  try {
-    obj = JSON.parse(s)
-  } catch {
-    return null
-  }
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null
-  const rec = obj as Record<string, unknown>
-  const err = extractErrorFrame(rec)
-  if (err) return err
-  return { openaiChunk: rec }
+  return translateOpenAiStreamFrame(rawFrame, extractErrorFrame)
 }
 
 function translateNonStream(

@@ -208,7 +208,7 @@ export default function PaperTradingView() {
     : '开启自动托管：后台每分钟持续自动判断，直到你手动停止。'
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-[#07111f] text-slate-100">
+    <div className="relative isolate z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-[#07111f] text-slate-100">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2 lg:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <Link
