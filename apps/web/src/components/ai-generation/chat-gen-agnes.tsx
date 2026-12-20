@@ -5,13 +5,13 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Label, Textarea } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { AiGenerateButton, AiPromptField, AiTextResult } from './generation-ui'
 import {
   ChatAdvancedParams,
   CHAT_ADVANCED_DEFAULTS,
@@ -29,9 +29,6 @@ const MODELS = [
   'agnes-2.5-pro-beta',
   'agnes-3.0-flash',
 ] as const
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 // OpenAI 原生响应 { choices: [{ message: { content } }] },extractText 不覆盖此顶层结构,需自行提取
 function extractChatText(data: unknown): string {
@@ -88,17 +85,7 @@ export const ChatGenAgnes = React.memo(function ChatGenAgnes() {
         <p className="text-body text-muted-foreground">{t('agnesChatSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="agnes-chat-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="agnes-chat-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={4}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="agnes-chat-prompt" value={prompt} onChange={setPrompt} rows={4} />
         <ModelSelect
           models={models}
           value={model}
@@ -107,17 +94,13 @@ export const ChatGenAgnes = React.memo(function ChatGenAgnes() {
           isLoading={isLoading}
         />
         <ChatAdvancedParams values={advanced} onChange={setAdvanced} />
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generateText')}
-        </Button>
+        <AiGenerateButton
+          pending={mutation.isPending}
+          onClick={onSubmit}
+          label={t('generateText')}
+        />
 
-        {answer ? (
-          <div className="space-y-1">
-            <div className="text-body font-medium">{t('result')}</div>
-            <div className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-body">{answer}</div>
-          </div>
-        ) : null}
+        <AiTextResult answer={answer} />
       </CardContent>
     </Card>
   )

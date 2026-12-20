@@ -20,10 +20,12 @@ export function AiPromptField({
   id,
   value,
   onChange,
+  rows = 3,
 }: {
   id: string
   value: string
   onChange: (value: string) => void
+  rows?: number
 }) {
   const t = useTranslations('aiGeneration')
   return (
@@ -34,7 +36,7 @@ export function AiPromptField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('promptPlaceholder')}
-        rows={3}
+        rows={rows}
         className={GENERATION_TEXTAREA_CLS}
       />
     </div>
@@ -66,12 +68,20 @@ export function AiImageUrlField({
 }
 
 /** AI 生成表单共用的提交按钮。 */
-export function AiGenerateButton({ pending, onClick }: { pending: boolean; onClick: () => void }) {
+export function AiGenerateButton({
+  pending,
+  onClick,
+  label,
+}: {
+  pending: boolean
+  onClick: () => void
+  label?: string
+}) {
   const t = useTranslations('aiGeneration')
   return (
     <Button onClick={onClick} disabled={pending} aria-busy={pending}>
       {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-      {pending ? t('generating') : t('generate')}
+      {pending ? t('generating') : (label ?? t('generate'))}
     </Button>
   )
 }
@@ -141,6 +151,31 @@ export function VideoGenTaskResult({
         </video>
       ))}
     </div>
+  )
+}
+
+/** 文本生成结果区。 */
+export function AiTextResult({ answer }: { answer: string }) {
+  const t = useTranslations('aiGeneration')
+  if (!answer) return null
+  return (
+    <div className="space-y-1">
+      <div className="text-body font-medium">{t('result')}</div>
+      <div className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-body">{answer}</div>
+    </div>
+  )
+}
+
+/** 音乐生成结果列表。 */
+export function AiAudioList({ audios }: { audios: readonly string[] }) {
+  return (
+    <>
+      {audios.map((url) => (
+        <audio key={url} src={toMediaStreamUrl(url)} controls className="w-full">
+          <track kind="captions" />
+        </audio>
+      ))}
+    </>
   )
 }
 

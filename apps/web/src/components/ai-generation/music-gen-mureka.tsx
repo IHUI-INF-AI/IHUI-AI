@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -24,16 +23,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { toMediaStreamUrl } from '@/lib/media-proxy'
+import { AiAudioList, AiGenerateButton, AiPromptField } from './generation-ui'
 
 const MODELS = ['mureka-6', 'mureka-5'] as const
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 interface MurekaSubmitResult {
   id?: string
@@ -109,17 +104,7 @@ export function MusicGenMureka() {
         <p className="text-body text-muted-foreground">{t('murekaMusicSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="mureka-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="mureka-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="mureka-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>{t('model')}</Label>
@@ -147,10 +132,7 @@ export function MusicGenMureka() {
             {t('instrumental')}
           </Label>
         </div>
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
         {upstreamId && (
           <div className="space-y-3">
@@ -169,11 +151,7 @@ export function MusicGenMureka() {
             {taskStatus === 'succeeded' && audios.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noResult')}</p>
             ) : null}
-            {audios.map((url) => (
-              <audio key={url} src={toMediaStreamUrl(url)} controls className="w-full">
-                <track kind="captions" />
-              </audio>
-            ))}
+            <AiAudioList audios={audios} />
           </div>
         )}
       </CardContent>

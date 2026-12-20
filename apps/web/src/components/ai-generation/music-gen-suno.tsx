@@ -14,7 +14,6 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -26,11 +25,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { toMediaStreamUrl } from '@/lib/media-proxy'
+import { AiAudioList, AiGenerateButton, AiPromptField } from './generation-ui'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import {
   AdvancedParamsPanel,
@@ -61,9 +59,6 @@ const SUNO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
     ],
   },
 ]
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export function MusicGenSuno() {
   const t = useTranslations('aiGeneration')
@@ -140,17 +135,7 @@ export function MusicGenSuno() {
         <p className="text-body text-muted-foreground">{t('sunoMusicSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="suno-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="suno-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="suno-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>{t('style')}</Label>
@@ -194,10 +179,7 @@ export function MusicGenSuno() {
           </Label>
         </div>
         <AdvancedParamsPanel fields={SUNO_FIELDS} values={advanced} onChange={setAdvanced} />
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
         {taskId && (
           <div className="space-y-3">
@@ -225,11 +207,7 @@ export function MusicGenSuno() {
             {task?.status === 'succeeded' && audios.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noResult')}</p>
             ) : null}
-            {audios.map((url) => (
-              <audio key={url} src={toMediaStreamUrl(url)} controls className="w-full">
-                <track kind="captions" />
-              </audio>
-            ))}
+            <AiAudioList audios={audios} />
           </div>
         )}
       </CardContent>

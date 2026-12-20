@@ -5,13 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -22,16 +20,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
+import { AiGenerateButton, AiPromptField } from './generation-ui'
 
 const LENGTHS = ['30000', '60000', '120000'] as const
 const MODELS = ['music_v1', 'music_v1_5'] as const
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 // ElevenLabs 音乐:同步接口,直接返回 base64 data URL 音频
 export function MusicGenElevenlabs() {
@@ -74,17 +69,7 @@ export function MusicGenElevenlabs() {
         <p className="text-body text-muted-foreground">{t('elevenlabsMusicSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="elevenlabs-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="elevenlabs-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="elevenlabs-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>{t('model')}</Label>
@@ -117,10 +102,7 @@ export function MusicGenElevenlabs() {
             </Select>
           </div>
         </div>
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
         {mutation.isError ? (
           <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
