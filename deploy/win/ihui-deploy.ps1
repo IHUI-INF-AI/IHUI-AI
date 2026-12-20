@@ -6922,11 +6922,11 @@ try {
     } else {
         $g98Proc = $script:G98Proc
         $g98Exited = $false
-        # 2026-12-21:构建成功后启动、全轮收尾时收集,窗口约 2 分钟;最多等 2s,不阻塞主链。
-        try { $g98Exited = $g98Proc.WaitForExit(2000) } catch { $g98Exited = $false }
+        # 2026-12-21:只等 200ms 收结果(正常完成时零额外等待);未完成不杀进程、不让主链等,
+        # 让它继续跑完写结果文件(此前 2s 强杀导致每轮都拿不到证明,还白花 2s)。
+        try { $g98Exited = $g98Proc.WaitForExit(200) } catch { $g98Exited = $false }
         if (-not $g98Exited) {
-            try { if (-not $g98Proc.HasExited) { $g98Proc.Kill($true) } } catch { try { Stop-Process -Id $g98Proc.Id -Force -ErrorAction SilentlyContinue } catch {} }
-            Log "[G-204] 门 98 后台证明 2s 仍未结束 ⇒ 本轮不等待(不阻塞主链),下一轮重验"
+            Log ("[G-204] 门 98 后台证明仍在运行(pid={0})⇒ 不阻塞主链,进程继续在后台跑完;输出:{1}" -f $g98Proc.Id, $script:G98OutFile)
         } else {
             $g98Rc = $g98Proc.ExitCode
             $g98Out = @()
