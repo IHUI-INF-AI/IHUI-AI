@@ -869,8 +869,6 @@
   "/assets/bank-cards": ["appUpdate", "common", "dataTable", "pwaInstall"],
   "/assets/recharge/fail": [],
   "/assets/recharge/success": ["wallet"],
-  "/assets/withdraw": ["appUpdate", "common", "dataTable", "distribution", "pwaInstall", "wallet"],
-  "/assets/withdraw/records": ["appUpdate", "common", "dataTable", "pwaInstall", "wallet"],
   "/automations": [
     "a11y",
     "appUpdate",
