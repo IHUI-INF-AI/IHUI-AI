@@ -53,7 +53,11 @@ import {
   readOfficialQueryPages,
 } from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
-import { prepareHrssPageInfo, readOfficialPageInfoSafe } from './official-channel/official-page-guard.js'
+import {
+  prepareHrssPageInfo,
+  probeHrssInPage,
+  readOfficialPageInfoSafe,
+} from './official-channel/official-page-guard.js'
 import {
   generateStopApplicationMaterial,
   shouldAutoGenerateStopMaterial,
@@ -589,6 +593,15 @@ export async function inspectOfficialChannelTarget(
     if (loggedIn === true && autoOpenedFromSaved) {
       restoredFromSavedSession = true
     }
+    const probeHrssIfNeeded = async () => {
+      if (channel !== 'hrss' || loggedIn === true) return
+      if (/personLogin|\/login(?:[/?#]|$)/i.test(url)) return
+      const probed = await probeHrssInPage(session!).catch(() => null)
+      if (probed?.ok) {
+        loggedIn = true
+      }
+    }
+    await probeHrssIfNeeded()
     if (
       loggedIn !== true &&
       !autoOpenedFromSaved &&
@@ -609,6 +622,7 @@ export async function inspectOfficialChannelTarget(
         title = info.title || target.title
         text = info.text || ''
         loggedIn = detectLogin({ url, title, text })
+        await probeHrssIfNeeded()
         restoredFromSavedSession = loggedIn === true
       }
     }

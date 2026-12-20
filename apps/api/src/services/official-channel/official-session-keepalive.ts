@@ -15,14 +15,13 @@
  */
 import {
   MEDICAL_REFRESH_PATH,
-  buildHrssProbeExpression,
   buildMedicalRefreshExpression,
 } from './official-session-keepalive-scripts.js'
 import { open, stat, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { CdpSession, listAllCdpTargets, type CdpTarget } from './cdp-client.js'
-import { prepareHrssPageInfo } from './official-page-guard.js'
+import { prepareHrssPageInfo, probeHrssInPage } from './official-page-guard.js'
 import {
   isOfficialChannelUrl,
   type OfficialChannel,
@@ -320,21 +319,6 @@ async function refreshMedicalInPage(
 ): Promise<{ ok: boolean; code?: string; message?: string }> {
   const result = await session.evaluate<PageRefreshResult>(
     buildMedicalRefreshExpression(15000),
-    20000,
-  )
-  const record = asRecord(result)
-  return {
-    ok: record?.ok === true,
-    code: textOf(record?.code) || undefined,
-    message: textOf(record?.message).slice(0, 300) || undefined,
-  }
-}
-
-async function probeHrssInPage(
-  session: CdpSession,
-): Promise<{ ok: boolean; code?: string; message?: string }> {
-  const result = await session.evaluate<PageRefreshResult>(
-    buildHrssProbeExpression(15000),
     20000,
   )
   const record = asRecord(result)
