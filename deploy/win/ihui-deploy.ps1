@@ -5944,6 +5944,9 @@ if ($webBg) {
                     if ($sj.active -eq $webTarget) {
                         $webSwitchSeen = $true
                         Log "OK    web 蓝绿状态已切换 active=$webTarget(旧色排空与 ai-service 重启并行进行)"
+                        # 切流一完成就写构建标记：edge-bundle-watch 以该文件 mtime 判定 manifest 新鲜度，
+                        # 若等到部署收尾才写，守望会被提前触发却看到 nosha 直接放行，随后边缘判陈旧退回原始分片。
+                        try { Set-BuildMarker -Sha $buildSha } catch { Log "WARN  切流后提前写构建标记失败(不阻断):$($_.Exception.Message)" }
                         # R50：切流后立刻后台触发边缘合并包重建 + 边缘服务重启。
                         # 原来要等外部守望下一轮拉起，切换后 2~6 分钟里合并包清单被判过期，
                         # 边缘退回未优化的原始分片 HTML/JS（首屏明显变慢）。部署服务以系统身份运行，
