@@ -47,10 +47,24 @@ describe('admin 插件登录管理路由', () => {
       await getAuth()
       return { message: 'done:' + id, url: 'https://demo.example/billing' }
     },
+    async refresh(auth) {
+      return { access: 'route-refreshed', expires: Date.now() + 3600_000 }
+    },
+    async checkin() {
+      return { outcome: 'claimed', credit: 50, streak: 2, message: 'ok' }
+    },
     methods: [{
       type: 'api', label: 'Demo Key',
       authorize: async (inputs) => ({ type: 'api', key: inputs.apiKey }),
     }],
+  },
+  provider: {
+    id: 'demo-provider',
+    async models(_provider, { auth }) {
+      return {
+        'demo-1': { id: 'demo-1', name: auth ? 'Demo One' : 'Guest', limit: { context: 32000, output: 4096 }, tool_call: true },
+      }
+    },
   },
 }`,
     )
@@ -173,5 +187,91 @@ describe('admin 插件登录管理路由', () => {
     })
     expect(actionAfterLogout.statusCode).toBe(400)
     expect(actionAfterLogout.json().message).toContain('尚未登录')
+  })
+
+  it('续期、签到、provider.models 与运行时负载标签路由均不回显凭据', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-auth/start',
+      payload: {
+        provider: 'demo-provider',
+        methodIndex: 0,
+        inputs: { apiKey: 'route-adv-secret' },
+      },
+    })
+    const refresh = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-auth/refresh',
+      payload: { provider: 'demo-provider' },
+    })
+    expect(refresh.statusCode).toBe(200)
+    expect(refresh.json().data).toMatchObject({ provider: 'demo-provider', refreshed: true })
+    expect(refresh.body).not.toContain('route-adv-secret')
+    expect(refresh.body).not.toContain('route-refreshed')
+
+    const checkin = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-auth/checkin',
+      payload: { provider: 'demo-provider' },
+    })
+    expect(checkin.statusCode).toBe(200)
+    expect(checkin.json().data).toMatchObject({
+      outcome: 'claimed',
+      credit: 50,
+      streak: 2,
+      message: 'ok',
+    })
+
+    const providers = await app.inject({
+      method: 'GET',
+      url: '/api/admin/relay/plugin-auth-providers',
+    })
+    expect(providers.json().data.list[0]).toMatchObject({
+      supportsRefresh: true,
+      supportsCheckin: true,
+      supportsModels: true,
+      lastCheckin: { outcome: 'claimed' },
+    })
+
+    const models = await app.inject({ method: 'GET', url: '/api/admin/relay/plugin-auth-models' })
+    expect(models.statusCode).toBe(200)
+    expect(models.json().data.list).toEqual([
+      expect.objectContaining({
+        provider: 'demo-provider',
+        plugin: 'AuthRoutePlugin',
+        supported: true,
+        models: [
+          {
+            id: 'demo-1',
+            name: 'Demo One',
+            contextLimit: 32000,
+            outputLimit: 4096,
+            toolCall: true,
+          },
+        ],
+      }),
+    ])
+    expect(models.body).not.toContain('route-adv-secret')
+
+    const runtime = await app.inject({
+      method: 'GET',
+      url: '/api/admin/relay/plugin-runtime-state',
+    })
+    expect(runtime.statusCode).toBe(200)
+    expect(Array.isArray(runtime.json().data.list)).toBe(true)
+
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-auth/checkin',
+      payload: { provider: 'unknown' },
+    })
+    expect(bad.statusCode).toBe(400)
+    expect(bad.json().message).toContain('未找到插件登录提供方')
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-auth/logout',
+      payload: { provider: 'demo-provider' },
+    })
   })
 })

@@ -6,6 +6,7 @@
 import { Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { PluginAuthUsageCard, type AuthUsageView } from './plugin-auth-usage'
+import { PluginAuthCheckinButton, type AuthCheckinView } from './plugin-auth-checkin'
 
 export interface AuthPromptView {
   key: string
@@ -32,6 +33,8 @@ export interface AuthProviderView {
   signedIn: boolean
   credentialType?: string
   methodIndex?: number
+  supportsCheckin?: boolean
+  lastCheckin?: AuthCheckinView
   methods: AuthMethodView[]
 }
 
@@ -63,6 +66,8 @@ interface Props {
   usageError?: string
   onRefreshUsage?: () => void
   onUsageAction?: (id: string) => void
+  onCheckin?: () => void
+  checkinBusy?: boolean
 }
 
 const FIELD_CLASS =
@@ -89,6 +94,8 @@ export function PluginAuthRow({
   usageError,
   onRefreshUsage,
   onUsageAction,
+  onCheckin,
+  checkinBusy = false,
 }: Props) {
   const method = row.methods.find((m) => m.index === methodIndex) ?? row.methods[0]
   return (
@@ -123,6 +130,13 @@ export function PluginAuthRow({
           <Button size="sm" variant="outline" onClick={onLogout} disabled={busy}>
             退出登录
           </Button>
+        ) : null}
+        {row.signedIn && (row.supportsCheckin || row.lastCheckin) ? (
+          <PluginAuthCheckinButton
+            lastCheckin={row.lastCheckin}
+            busy={checkinBusy}
+            onCheckin={onCheckin ?? (() => {})}
+          />
         ) : null}
       </div>
 
