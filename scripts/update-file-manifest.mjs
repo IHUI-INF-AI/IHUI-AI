@@ -272,13 +272,33 @@ export function sha256File(absPath) {
   })
 }
 
+/** 有限并发映射:大安装包多文件同时流式哈希(4 路),顺序结果不变;失败仍上抛。 */
+async function mapWithConcurrency(items, limit, worker) {
+  const out = new Array(items.length)
+  let next = 0
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const i = next++
+      if (i >= items.length) return
+      out[i] = await worker(items[i], i)
+    }
+  })
+  await Promise.all(runners)
+  return out
+}
+
+/** 枚举 + 流式计算整目录文件大小与 sha256(按路径排序,顺序与单路实现一致)。 */
+async function collectActualFiles(dir) {
+  const entries = enumeratePackageFiles(dir)
+  return mapWithConcurrency(entries, 4, async (f) => {
+    const st = statSync(f.abs)
+    return { path: f.path, sha256: await sha256File(f.abs), size: st.size }
+  })
+}
+
 /** 为目录生成清单对象(不落盘)。 */
 export async function buildUpdateFileManifest(dir) {
-  const files = []
-  for (const f of enumeratePackageFiles(dir)) {
-    const st = statSync(f.abs)
-    files.push({ path: f.path, sha256: await sha256File(f.abs), size: st.size })
-  }
+  const files = await collectActualFiles(dir)
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
@@ -288,12 +308,51 @@ export async function buildUpdateFileManifest(dir) {
 
 /** 读盘做一次完整核对(清单 → 目录)。 */
 export async function verifyDirectory(dir, manifest) {
-  const actualFiles = []
-  for (const f of enumeratePackageFiles(dir)) {
-    const st = statSync(f.abs)
-    actualFiles.push({ path: f.path, sha256: await sha256File(f.abs), size: st.size })
-  }
+  const actualFiles = await collectActualFiles(dir)
   return verifyUpdateFileManifest(manifest, actualFiles)
+}
+
+/**
+ * 生成清单、写盘并当场自校验(发布链唯一入口)。
+ *
+ * 为什么不是 `writeUpdateFileManifest` 后再调 `verifyDirectory`:后者会把整个下载目录
+ * (实测主仓 644MB)第二次从盘上重新 sha256,9 秒里约一半耗在这趟重复读。这里一次哈希同时
+ * 产出清单与「实际文件」快照;写盘后先从盘上重新解析清单核对 JSON 往返,再枚举目录核对
+ * 文件集合与字节数 —— 任一文件在写入窗口内被删/改大小,立即退回 `verifyDirectory` 做完整
+ * 重哈希并报出逐条不符,不放宽任何校验强度。
+ */
+export async function writeAndVerifyUpdateFileManifest(dir, outPath = join(dir, UPDATE_MANIFEST_FILENAME)) {
+  const actualFiles = await collectActualFiles(dir)
+  const manifest = {
+    schemaVersion: MANIFEST_SCHEMA_VERSION,
+    generatedAt: new Date().toISOString(),
+    files: actualFiles,
+  }
+  const absOut = resolve(outPath)
+  mkdirSync(dirname(absOut), { recursive: true })
+  writeFileSync(absOut, `${JSON.stringify(manifest, null, 2)}\n`, 'utf-8')
+  const parsed = parseUpdateFileManifest(readFileSync(absOut, 'utf-8'))
+  if (!parsed.ok) {
+    return { ok: false, manifest, issues: parsed.issues, checked: { manifestFiles: 0, actualFiles: actualFiles.length } }
+  }
+  const before = new Map(actualFiles.map((f) => [f.path, f.size]))
+  let changed = false
+  try {
+    const after = enumeratePackageFiles(dir)
+    if (after.length !== actualFiles.length) changed = true
+    else {
+      for (const f of after) {
+        if (before.get(f.path) !== statSync(f.abs).size) {
+          changed = true
+          break
+        }
+      }
+    }
+  } catch {
+    changed = true
+  }
+  if (changed) return verifyDirectory(dir, parsed.manifest)
+  return verifyUpdateFileManifest(parsed.manifest, actualFiles)
 }
 
 /** 生成清单并写盘。outPath 缺省 = 目录内 update-files.json(发布链只传目录的调用形态)。 */

@@ -20,7 +20,7 @@ import {
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { Checklist, type ChecklistItemData } from './checklist'
 import { FAILURE_KIND_META, FAILURE_SOURCE_LABEL } from './failure-kind-meta'
 import { toolArgsSummary } from './tool-args-summary'
@@ -245,11 +245,12 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
     setMenuPos({ x, y })
   }, [menu])
 
+  // 打开时入栈；Esc 由栈顶层统一消费。
+  useLayerEscape(menu.visible, stackId, closeMenu)
+
   // 点击外部 / 右键其他位置 关闭菜单
   React.useEffect(() => {
     if (!menu.visible) return
-    // 层栈注册:menu.visible → 入栈(成为栈顶);close/unmount → 出栈。
-    pushOverlay(stackId)
     const onMouseDown = (e: MouseEvent) => {
       const el = menuRef.current
       if (el && !el.contains(e.target as Node)) closeMenu()
@@ -258,26 +259,16 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
       const el = containerRef.current
       if (el && !el.contains(e.target as Node)) closeMenu()
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        // 只让栈顶那一层消费 Esc:多层同时打开时,一次 Esc 关最上层
-        if (!isTopOverlay(stackId)) return
-        closeMenu()
-      }
-    }
     const id = window.setTimeout(() => {
       document.addEventListener('mousedown', onMouseDown)
       document.addEventListener('contextmenu', onContextMenu)
     }, 0)
-    document.addEventListener('keydown', onKey)
     return () => {
       window.clearTimeout(id)
       document.removeEventListener('mousedown', onMouseDown)
       document.removeEventListener('contextmenu', onContextMenu)
-      document.removeEventListener('keydown', onKey)
-      popOverlay(stackId)
     }
-  }, [menu.visible, closeMenu, stackId])
+  }, [menu.visible, closeMenu])
 
   return (
     <div

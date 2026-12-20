@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CloseButton } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useLayerEscape } from '@/hooks/use-layer-escape'
 
 /**
  * Drawer 抽屉组件(关闭时焦点归还约束)
@@ -74,24 +74,14 @@ export function Drawer({
   const autoId = React.useId()
   const stackId = `drawer:${autoId}`
 
-  // 层栈注册:open → 入栈(成为栈顶);close/unmount → 出栈。
-  React.useEffect(() => {
-    if (!open) return
-    pushOverlay(stackId)
-    return () => popOverlay(stackId)
-  }, [open, stackId])
+  // 打开时入栈；Esc 由栈顶层统一消费。
+  useLayerEscape(open, stackId, onClose)
 
   React.useEffect(() => {
     if (!open) return
     triggerRef.current = document.activeElement as HTMLElement
 
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        // 只让栈顶那一层消费 Esc:多层同时打开时,一次 Esc 关最上层
-        if (!isTopOverlay(stackId)) return
-        onClose()
-        return
-      }
       if (e.key === 'Tab' && panelRef.current) {
         const focusable = Array.from(
           panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
@@ -120,7 +110,7 @@ export function Drawer({
       document.removeEventListener('keydown', handler)
       triggerRef.current?.focus()
     }
-  }, [open, onClose, stackId])
+  }, [open, stackId])
 
   if (!open) return null
 

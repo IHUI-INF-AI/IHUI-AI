@@ -21,7 +21,7 @@ import { useTranslations } from 'next-intl'
 import { Button, CloseButton, ShareGlyph, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { Tooltip } from '@/components/feedback'
 import type { ContextMenuAction, ContextMenuItem } from '@/hooks/use-context-menu'
 
@@ -173,14 +173,10 @@ export const MessageContextMenu = React.memo(function MessageContextMenu({
     setAdjustedPosition({ x, y })
   }, [visible, position])
 
-  // 层栈注册:visible → 入栈(成为栈顶);close/unmount → 出栈。
-  React.useEffect(() => {
-    if (!visible) return
-    pushOverlay(stackId)
-    return () => popOverlay(stackId)
-  }, [visible, stackId])
+  // 打开时入栈；Esc 由栈顶层统一消费。
+  useLayerEscape(visible, stackId, onClose)
 
-  // 点击外部关闭 + Esc 关闭
+  // 点击外部关闭
   React.useEffect(() => {
     if (!visible) return
     const onClickOutside = (e: MouseEvent) => {
@@ -189,27 +185,17 @@ export const MessageContextMenu = React.memo(function MessageContextMenu({
         onClose()
       }
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        // 只让栈顶那一层消费 Esc:多层同时打开时,一次 Esc 关最上层
-        if (!isTopOverlay(stackId)) return
-        e.preventDefault()
-        onClose()
-      }
-    }
     // 延迟绑定,避免打开时的同一次右键立即触发关闭
     const id = window.setTimeout(() => {
       document.addEventListener('mousedown', onClickOutside)
       document.addEventListener('contextmenu', onClickOutside)
     }, 0)
-    document.addEventListener('keydown', onKey)
     return () => {
       window.clearTimeout(id)
       document.removeEventListener('mousedown', onClickOutside)
       document.removeEventListener('contextmenu', onClickOutside)
-      document.removeEventListener('keydown', onKey)
     }
-  }, [visible, onClose, stackId])
+  }, [visible, onClose])
 
   if (!visible) return null
 
@@ -354,7 +340,8 @@ export const MessageSearchBar = React.memo(function MessageSearchBar({
       </span>
       <Tooltip content={t('searchPrev')}>
         <span className="inline-flex">
-          <Button size="icon"
+          <Button
+            size="icon"
             onClick={handlePrev}
             disabled={prevDisabled}
             aria-label={t('searchPrev')}
@@ -363,14 +350,16 @@ export const MessageSearchBar = React.memo(function MessageSearchBar({
               prevDisabled &&
                 'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
             )}
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             <ChevronUp aria-hidden />
           </Button>
         </span>
       </Tooltip>
       <Tooltip content={t('searchNext')}>
         <span className="inline-flex">
-          <Button size="icon"
+          <Button
+            size="icon"
             onClick={handleNext}
             disabled={nextDisabled}
             aria-label={t('searchNext')}
@@ -379,7 +368,8 @@ export const MessageSearchBar = React.memo(function MessageSearchBar({
               nextDisabled &&
                 'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
             )}
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             <ChevronDown aria-hidden />
           </Button>
         </span>

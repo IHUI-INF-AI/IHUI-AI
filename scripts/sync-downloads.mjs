@@ -45,8 +45,7 @@ import { fileURLToPath } from 'node:url'
 import {
   UPDATE_MANIFEST_FILENAME,
   renderVerifyReport,
-  verifyDirectory,
-  writeUpdateFileManifest,
+  writeAndVerifyUpdateFileManifest,
 } from './update-file-manifest.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -581,11 +580,28 @@ async function getLatestMtime(dir) {
  * @param {boolean} dryRun
  */
 async function writeManifest(platforms, dryRun) {
+  // 单端同步(--platform=desktop|extension)只重算该端资源,不得把另一端已有条目抹掉:
+  // 否则 web prebuild 每跑一次 --platform=extension 就会清空 desktop 清单(生产下载页/更新器读不到)。
+  let prevPlatforms = {}
+  if (platformFilter) {
+    try {
+      const prev = await readJson(MANIFEST_PATH)
+      if (prev && typeof prev === 'object' && prev.platforms && typeof prev.platforms === 'object') {
+        prevPlatforms = prev.platforms
+      }
+    } catch {
+      prevPlatforms = {}
+    }
+  }
+  const merged = {
+    desktop: platforms.desktop ?? prevPlatforms.desktop,
+    extension: platforms.extension ?? prevPlatforms.extension,
+  }
   const manifest = {
     syncedAt: new Date().toISOString(),
     platforms: {
-      ...(platforms.desktop ? { desktop: platforms.desktop } : {}),
-      ...(platforms.extension ? { extension: platforms.extension } : {}),
+      ...(merged.desktop ? { desktop: merged.desktop } : {}),
+      ...(merged.extension ? { extension: merged.extension } : {}),
     },
   }
 
@@ -798,15 +814,14 @@ ${C.bold}路径映射:${C.reset}
   // 不做"只在 debug 跑"也不做"失败只打日志继续"。
   if (!dryRun && existsSync(DOWNLOADS_DIR)) {
     const manifestPath = join(DOWNLOADS_DIR, UPDATE_MANIFEST_FILENAME)
-    const fileManifest = await writeUpdateFileManifest(DOWNLOADS_DIR, manifestPath)
-    const verdict = await verifyDirectory(DOWNLOADS_DIR, fileManifest)
+    const verdict = await writeAndVerifyUpdateFileManifest(DOWNLOADS_DIR, manifestPath)
     console.log(renderVerifyReport(verdict, DOWNLOADS_DIR))
     if (!verdict.ok) {
       throw new Error(`更新包逐文件自校验失败:${verdict.issues.length} 项不符,已中止发布`)
     }
     log(
       'ok',
-      `逐文件 sha256 清单已发布: ${join('apps/web/public/downloads', UPDATE_MANIFEST_FILENAME)}(${fileManifest.files.length} 个文件)`,
+      `逐文件 sha256 清单已发布: ${join('apps/web/public/downloads', UPDATE_MANIFEST_FILENAME)}(${verdict.checked.manifestFiles} 个文件)`,
     )
   }
 

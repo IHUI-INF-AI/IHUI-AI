@@ -59,7 +59,10 @@ param(
     # 到点由下一轮轮询统一部署。旧形 behind>0 就立即部署,origin/main 持续推送时变成
     # "10-15 晚 9 次 + 次日晨 3 次、每 ~10 分钟一次完整重建+全服务重启",每次都制造
     # 公网 502/ERR 报警窗口(监控日志逐条可证)。手动 -deployLatest 不走本守护,不受节流。
-    [int]$MinDeployIntervalMin = 30,
+    # [2026-12-20 效率治理] 30→10 分钟:构建/推送门/净面同步优化后全轮已从 >10 分钟压到约
+    # 4 分钟,30 分钟批间隔让每个提交平均白等 15 分钟;10 分钟仍能攒批且两轮间隔(10+构建)
+    # 远大于切流健康观测窗口。手动 -deployLatest 仍不受节流。
+    [int]$MinDeployIntervalMin = 10,
     # 取证通道:给定目录时**只**跑"锁处置"这一段并打印 JSON 结论,绝不发起部署、绝不碰
     # deploy\win\.deploy-loop.lock。由 deploy/tests/deploy-loop-lock-preemption.test.mjs 驱动。
     # 为什么入口在本文件而不是全放在夹具里:本票要证的是**本文件**拿到判据结论之后做的事
