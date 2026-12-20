@@ -25,7 +25,7 @@ import {
   Button,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
+import { formatWithDateFormatterOrRaw, createDateFormatter } from '@/lib/date-format'
 import { buildQs, type PageData } from '@/lib/edu'
 
 /**
@@ -71,10 +71,7 @@ export default function SecurityLogPage() {
     login_blocked_by_ip_allowlist: t('eventIpBlocked'),
   }
 
-  const dateFmt = React.useMemo(
-    () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }),
-    [locale],
-  )
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'mediumDateTime'), [locale])
   const fmtTime = (iso: string) => formatWithDateFormatterOrRaw(iso, dateFmt, '')
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))

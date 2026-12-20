@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
+import { formatWithDateFormatterOrRaw, createDateFormatter } from '@/lib/date-format'
 import {
   Card,
   CardContent,
@@ -125,11 +125,7 @@ export default function EduAiPolicyPage() {
     enabled: !!selectedId,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDay')
   const fmtDate = (v?: string | null) => formatWithDateFormatterOrRaw(v, dateFmt, '-')
 
   const levelLabel = (lv?: string | null) => {

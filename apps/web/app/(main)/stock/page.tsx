@@ -31,6 +31,7 @@ import { Alert } from '@/components/feedback'
 import { Empty, AuthGatePrompt, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 单次分析结果（与后端 StockAnalysisResult 对应；createdAt 经 JSON 序列化为 ISO 字符串） */
 interface StockAnalysisResult {
@@ -70,13 +71,7 @@ const QUESTION_MAX_LENGTH = 2000
 function formatTime(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
+  return createDateFormatter(undefined, 'yearMonthDayTime').format(date)
 }
 
 async function fetchBalance(): Promise<TokenBalance> {

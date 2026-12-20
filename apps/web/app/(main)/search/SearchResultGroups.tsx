@@ -13,6 +13,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@ihui
 import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { formatSize } from './helpers'
 import type { UserResult, ProjectResult, FileResult, TabKey } from './types'
+import { createDateFormatter } from '@/lib/date-format'
 
 type IconType = React.ComponentType<{ className?: string }>
 
@@ -91,12 +92,7 @@ interface Props {
 export function SearchResultGroups({ q, tab, isLoading, error, users, projects, files }: Props) {
   const t = useTranslations('search')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'monthDayTime')
   const total = users.length + projects.length + files.length
   const showGroup = (key: TabKey) => tab === 'all' || tab === key
 

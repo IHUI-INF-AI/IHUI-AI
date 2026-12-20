@@ -16,6 +16,7 @@ import { fetchVisualization } from '@/lib/context-api'
 import { TokenPieChart } from '@/components/context/TokenPieChart'
 import { TokenHistoryChart } from '@/components/context/TokenHistoryChart'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { createDateFormatter } from '@/lib/date-format'
 
 export default function ContextVisualizationPage() {
   // 2026-10-15 登录态门(与 knowledge-base 同型):未就绪/未登录不发注定 401 的查询
@@ -140,12 +141,9 @@ export default function ContextVisualizationPage() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-label font-medium">
-                            {new Intl.DateTimeFormat(locale, {
-                              month: '2-digit',
-                              day: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            }).format(new Date(e.timestamp))}
+                            {createDateFormatter(locale, 'monthDayTime').format(
+                              new Date(e.timestamp),
+                            )}
                           </p>
                           <p className="text-label text-muted-foreground tabular-nums">
                             {e.beforeTokens.toLocaleString()} → {e.afterTokens.toLocaleString()}{' '}

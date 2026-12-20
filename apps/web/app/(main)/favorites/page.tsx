@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createDateFormatter } from '@/lib/date-format'
 
 type ResourceType = 'project' | 'file' | 'doc' | 'post' | 'comment'
 
@@ -78,12 +79,7 @@ export default function FavoritesPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['favorites'] }),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'monthDayTime')
   const items = data ?? []
 
   return (

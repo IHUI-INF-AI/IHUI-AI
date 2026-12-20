@@ -12,6 +12,7 @@ import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import type { AiWorldItem } from './types'
 import { cn } from '@/lib/utils'
 import { asTrimmedString as asText } from '@ihui/shared/utils/trim-string'
+import { createDateFormatter } from '@/lib/date-format'
 
 const SOURCE_TONES = [
   'bg-sky-500/15 text-sky-700 dark:text-sky-300',
@@ -44,9 +45,7 @@ function timeAgoText(iso: string | null | undefined): string {
   if (diff < 24 * 60 * minute) return `${Math.floor(diff / (60 * minute))} 小时前`
   if (diff < 7 * 24 * 60 * minute) return `${Math.floor(diff / (24 * 60 * minute))} 天前`
   try {
-    return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(
-      new Date(time),
-    )
+    return createDateFormatter('zh-CN', 'monthDay').format(new Date(time))
   } catch {
     return iso.slice(0, 10)
   }

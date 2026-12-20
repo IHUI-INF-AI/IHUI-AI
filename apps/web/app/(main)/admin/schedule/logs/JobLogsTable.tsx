@@ -10,6 +10,7 @@ import { FileClock } from 'lucide-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { normalizeStatus } from './helpers'
 import type { JobLog } from './types'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Props {
   list: JobLog[]
@@ -27,18 +28,7 @@ const BADGE: Record<string, string> = {
 export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
   const t = useTranslations('admin.scheduleLogs')
   const locale = useLocale()
-  const dtf = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      }),
-    [locale],
-  )
+  const dtf = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTimeSeconds'), [locale])
 
   function fmt(v?: string): string {
     if (!v) return '-'

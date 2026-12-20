@@ -44,6 +44,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 // 一键接入配置生成器(2026-09-16,对齐 Sub2API useKeyModal)
 import { KeyUseDialog } from '@/components/developer/KeyUseDialog'
 import { KeysData, SCOPES, maskKey, QuotaLabels, formatToken, formatBalance } from './key-helpers'
+import { createDateFormatter } from '@/lib/date-format'
 
 export default function RelayKeysPage() {
   const { confirm, ConfirmDialogRenderer } = useConfirm()
@@ -86,7 +87,7 @@ export default function RelayKeysPage() {
   // 一键接入配置生成器弹窗状态(2026-09-16)
   const [useOpen, setUseOpen] = React.useState(false)
   const [useTarget, setUseTarget] = React.useState<{ id: string; name: string } | null>(null)
-  const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const dateFmt = createDateFormatter(locale, 'shortDateTime')
   const num = new Intl.NumberFormat(locale)
   // 金额一律走 Intl:币种符号由 locale 决定,不焊进文案
   const money = new Intl.NumberFormat(locale, {

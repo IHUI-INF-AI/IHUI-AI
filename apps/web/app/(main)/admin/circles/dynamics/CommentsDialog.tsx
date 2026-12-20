@@ -13,19 +13,14 @@ import { Avatar } from '@/components/data/Avatar'
 import { fetchDynamicComments, PAGE_SIZE } from './helpers'
 import type { CirclePost } from './types'
 import { ListPager } from '@/components/common'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Props {
   post: CirclePost | null
   onClose: () => void
 }
 
-const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const dateFormatter = createDateFormatter('zh-CN', 'yearMonthDayTime')
 
 export function CommentsDialog({ post, onClose }: Props) {
   const t = useTranslations('admin.circlesDynamics')

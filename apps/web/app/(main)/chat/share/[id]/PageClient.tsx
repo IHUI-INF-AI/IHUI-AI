@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -71,13 +71,7 @@ export default function ChatSharePage() {
     enabled: !!params.id,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
   const fmt = (v: string) => {
     return formatWithDateFormatter(v, dateFmt)
   }

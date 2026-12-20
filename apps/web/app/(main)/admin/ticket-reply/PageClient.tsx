@@ -12,12 +12,13 @@ import { fetchApi } from '@/lib/api'
 import type { TicketReply, TicketReplyListData } from './types'
 import { PageShell, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { createDateFormatter } from '@/lib/date-format'
 
 export default function AdminTicketReplyPage() {
   const locale = useLocale()
   const sp = useSearchParams()
   const ticketId = sp.get('ticketId') ?? ''
-  const dtf = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const dtf = createDateFormatter(locale, 'shortDateTime')
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'ticket-reply', ticketId],

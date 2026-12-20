@@ -28,6 +28,7 @@ import { FeaturePageShell } from '@/components/layout'
 import { LiveStreamPlayer, isEmbeddablePageUrl } from '@/components/media'
 import { Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface LiveCategory {
   id: string
@@ -69,13 +70,7 @@ function formatTime(value: string | null, locale: string): string {
   if (!value) return '-'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '-'
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  return createDateFormatter(locale, 'yearMonthDayTime').format(d)
 }
 
 export default function LivePage() {
@@ -89,7 +84,11 @@ export default function LivePage() {
   const [selected, setSelected] = React.useState<LiveChannel | null>(null)
   const [dialogOpen, setDialogOpen] = React.useState(false)
 
-  const { data: categoriesData, error: categoriesError, refetch: refetchCategories } = useQuery({
+  const {
+    data: categoriesData,
+    error: categoriesError,
+    refetch: refetchCategories,
+  } = useQuery({
     queryKey: ['eduAi', 'live', 'categories'],
     queryFn: () => apiOrThrow<LiveCategoryListData>(`/api/live/categories`),
   })

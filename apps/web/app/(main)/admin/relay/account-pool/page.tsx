@@ -65,6 +65,7 @@ import {
   formatQuotaLine,
   type ModelsResult,
 } from './account-pool-shared'
+import { createDateFormatter } from '@/lib/date-format'
 
 export default function AdminRelayAccountPoolPage() {
   const locale = useLocale()
@@ -130,7 +131,7 @@ export default function AdminRelayAccountPoolPage() {
   const list = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = createDateFormatter(locale, 'shortDateTime')
   const poolHealth = data?.poolHealth ?? null
   const showRefillBanner =
     poolHealth !== null && ((poolHealth.needRefill ?? false) || (poolHealth.expiredCount ?? 0) > 0)

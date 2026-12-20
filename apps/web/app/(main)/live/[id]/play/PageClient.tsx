@@ -18,6 +18,7 @@ import { Card, CardContent, Button, ShareButton } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface ChannelDetail {
   id: string
@@ -99,12 +100,7 @@ export default function LivePlayPage() {
     )
   }
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'monthLongDayTime')
 
   const backLink = (
     <Link

@@ -13,18 +13,13 @@ import { FiatWithdrawalsTab } from './FiatWithdrawalsTab'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { createCurrencyFormatter } from '@/lib/format'
+import { createDateFormatter } from '@/lib/date-format'
 
 export default function AdminOrdersPage() {
   const t = useTranslations('admin.orders')
   const locale = useLocale()
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
   const currencyFmt = createCurrencyFormatter()
 
   return (

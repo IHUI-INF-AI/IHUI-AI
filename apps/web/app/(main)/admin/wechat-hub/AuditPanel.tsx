@@ -13,15 +13,10 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createDateFormatter } from '@/lib/date-format'
 
 function formatTime(value: string): string {
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).format(new Date(value))
+  return createDateFormatter('zh-CN', 'monthDayTimeSeconds').format(new Date(value))
 }
 
 export default function AuditPanel({ accountId }: { accountId: string }) {

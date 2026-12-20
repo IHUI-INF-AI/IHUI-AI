@@ -17,6 +17,7 @@ import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-ap
 import type { GenAppDetail } from '@/gen-app/types'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { createDateFormatter } from '@/lib/date-format'
 const STATUS_STYLE: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   published: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
@@ -27,12 +28,7 @@ function fmtDate(value: string | null | undefined, locale: string): string {
   if (!value) return '—'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '—'
-  return new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  return createDateFormatter(locale, 'monthDayTime').format(d)
 }
 
 export function GenAppsPanel() {

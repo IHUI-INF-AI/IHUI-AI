@@ -14,6 +14,7 @@ import { Button } from '@ihui/ui-react'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface HistoryItem {
   id: string
@@ -43,12 +44,7 @@ export default function HistoryPage() {
     enabled: allow,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'monthDayTime')
 
   const clearAllMutation = useMutation({
     mutationFn: async () => {

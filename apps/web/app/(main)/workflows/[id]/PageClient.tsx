@@ -55,6 +55,7 @@ import { cn } from '@/lib/utils'
 import { TRIGGER_KEYS, INSTANCE_STATUS_KEYS, DETAIL_TAB_KEYS } from '../helpers'
 import { WorkflowEditor } from '../editor/WorkflowEditor'
 import type { WorkflowStep } from '../editor/types'
+import { createDateFormatter } from '@/lib/date-format'
 
 type TriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
 type InstStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
@@ -223,14 +224,7 @@ export default function WorkflowDetailPage() {
     setEditInfoMode(true)
   }
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTimeSeconds')
   const fmt = (v?: string) => {
     if (!v) return '-'
     const d = new Date(v)

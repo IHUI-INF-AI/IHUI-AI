@@ -16,19 +16,14 @@ import { RefundDetailDialog } from './RefundDetailDialog'
 import { apiOrThrow } from '@/lib/api'
 import type { RefundDetail } from '../types'
 import { createCurrencyFormatter } from '@/lib/format'
+import { createDateFormatter } from '@/lib/date-format'
 
 export default function RefundDetailPage() {
   const t = useTranslations('admin.refund')
   const locale = useLocale()
   const params = useParams<{ id: string }>()
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
   const currencyFmt = createCurrencyFormatter()
 
   const { data, isLoading, error } = useQuery({

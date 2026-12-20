@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
+import { formatWithDateFormatterOrRaw, createDateFormatter } from '@/lib/date-format'
 import { useAuthStore } from '@/stores/auth'
 import { Button } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -192,13 +192,7 @@ export default function VoicesPage() {
     setExpanded((cur) => (cur === id ? null : id))
   }
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
   const fmt = (v?: string) => formatWithDateFormatterOrRaw(v, dateFmt, '-')
 
   return (

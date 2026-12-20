@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface TagDetail {
   id: string
@@ -80,7 +81,7 @@ export default function TagDetailPageClient() {
 
   const list: TagResource[] = resourcesQuery.data?.list ?? []
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
+  const dateFmt = createDateFormatter(locale, 'monthDay')
 
   const groups = React.useMemo(() => {
     const map = new Map<string, TagResource[]>()

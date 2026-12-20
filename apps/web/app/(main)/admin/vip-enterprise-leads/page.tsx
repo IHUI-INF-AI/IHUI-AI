@@ -13,6 +13,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react
 import { LogPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { apiOrThrow } from '@/lib/api'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface EnterpriseLead {
   id: string
@@ -35,13 +36,7 @@ const STATUS_LABEL = ['待跟进', '已联系', '已签约', '已放弃']
 
 function formatTime(value: string) {
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(value))
+    return createDateFormatter('zh-CN', 'yearMonthDayTime').format(new Date(value))
   } catch {
     return value
   }

@@ -15,6 +15,7 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface ChannelDetail {
   id: string
@@ -48,13 +49,7 @@ export default function LiveDetailPage() {
 
   const channel = data?.channel ?? null
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthLongDayTime')
   const fmt = (v?: string | null) => {
     if (!v) return '-'
     const d = new Date(v)

@@ -16,6 +16,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import type { HistoryItem } from '@ihui/types'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { createDateFormatter } from '@/lib/date-format'
 
 // 图标映射按 targetType 取值并带兜底(FileText)：targetType 在共享契约里是开放值域，
 // 后端上报白名单只是它的子集，所以这里用 Record<string, …> 而不是再锁一份本地联合类型。
@@ -56,12 +57,7 @@ export default function MemberHistoryPage() {
   })
 
   const items = data ?? []
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'monthDayTime')
 
   return (
     <div className="px-4 space-y-4">

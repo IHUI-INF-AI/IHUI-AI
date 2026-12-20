@@ -15,6 +15,7 @@ import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, DEPT_RESOURCE, type HrCandidate, type HrProbationDue } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 面试方式 → 文案键(const 字面量映射;守门 213/235 禁止渲染侧内联拼接 t(`mode_${x}`)) */
 const MODE_KEY = {
@@ -30,7 +31,7 @@ const fmtTime = (v: string | null | undefined) => {
   if (!v) return '-'
   const d = new Date(v)
   if (Number.isNaN(d.getTime())) return v
-  return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short' }).format(d)
+  return createDateFormatter('zh-CN', 'shortDateTime').format(d)
 }
 
 interface HrInterview {

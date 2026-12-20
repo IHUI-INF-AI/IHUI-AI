@@ -20,6 +20,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { ListPager, PageShell } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { createDateFormatter } from '@/lib/date-format'
 
 // --- 类型定义(与后端 schema 对齐,JSON 序列化后 Date → string) ---
 interface Conversation {
@@ -80,7 +81,7 @@ export default function ConversationsPage() {
     }
   }, [editingId])
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const dateFmt = createDateFormatter(locale, 'shortDateTime')
   const num = new Intl.NumberFormat(locale)
 
   const { data, isLoading, error } = useQuery({

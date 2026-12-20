@@ -30,6 +30,7 @@ import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable } from '@/components/data/DataTable'
 import { createCurrencyFormatter } from '@/lib/format'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface AiCostSummary {
   totalCost: string | number
@@ -260,7 +261,7 @@ export default function AiCostPage() {
   // 这样宽度恒 ≤ 100%:余量片折叠很多模型时,它本就该比单模型更长。
   const maxModelCost = Math.max(...modelChart.rows.map((m) => m.cost), 1)
   const maxDayCost = Math.max(...d.byDay.map((r) => Number(r.cost) || 0), 1)
-  const dayFmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })
+  const dayFmt = createDateFormatter(locale, 'monthShortDay')
 
   const cards = [
     {

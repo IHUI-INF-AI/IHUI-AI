@@ -60,6 +60,7 @@ import type { InvoiceApplication } from './types'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { createCurrencyFormatter } from '@/lib/format'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 计费模式 → i18n 字面量键(禁模板拼接 `t(\`billing.mode_${mode}\`)`;四档与 ai_pricing.billing_mode 对齐) */
 const BILLING_MODE_KEY: Record<PricingRuleMode, string> = {
@@ -107,26 +108,13 @@ export default function BillingPage() {
   const [invoicePage, setInvoicePage] = React.useState(1)
 
   const currencyFmt = React.useMemo(() => createCurrencyFormatter(locale), [locale])
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
   // 基础价:最多 6 位小数(basePrice 存分口径,尾零由 Intl 自动裁)
   const priceFmt = React.useMemo(
     () => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }),
     [locale],
   )
-  const dayFmt = React.useMemo(
-    () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }),
-    [locale],
-  )
+  const dayFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDay'), [locale])
 
   const invoicesQuery = useQuery({
     queryKey: ['settings', 'billing', 'invoices', invoicePage],

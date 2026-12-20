@@ -15,6 +15,7 @@ import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 type TargetType = 'user' | 'project' | 'tag' | 'category'
 
@@ -91,7 +92,7 @@ export default function SubscriptionsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['subscriptions'] }),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
+  const dateFmt = createDateFormatter(locale, 'monthDay')
   const items = data ?? []
 
   return (

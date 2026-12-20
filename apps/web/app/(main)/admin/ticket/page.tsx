@@ -32,6 +32,7 @@ import type {
 } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { createDateFormatter } from '@/lib/date-format'
 
 const PAGE_SIZE = 15
 const STATUS_BADGE: Record<TicketStatus, string> = {
@@ -72,7 +73,7 @@ export default function AdminTicketPage() {
   })
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const dtf = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const dtf = createDateFormatter(locale, 'shortDateTime')
 
   const columns: Column<Ticket>[] = [
     {

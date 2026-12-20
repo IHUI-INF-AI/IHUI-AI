@@ -35,6 +35,7 @@ import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useCertificatesQuery } from '@/hooks/use-saas-tenants'
 import type { CertStatus, TenantCertificate as Certificate } from '@ihui/api-client'
 import { AdminPageContainer } from '@/components/common'
+import { createDateFormatter } from '@/lib/date-format'
 
 function StatusBadge({ status }: { status: CertStatus }) {
   const t = useTranslations('admin.saas.certificates')
@@ -97,14 +98,7 @@ export default function CertificatesPage() {
     refetchInterval: 60_000,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTimeSeconds')
 
   if (error) {
     return (

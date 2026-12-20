@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast'
 import { PublishCalendar, type ScheduledTask } from '@/components/publish/PublishCalendar'
 import { reschedulePublishTask } from '@ihui/api-client'
 import { PageShell } from '@/components/common'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Task {
   id: number
@@ -82,11 +83,7 @@ export default function CalendarPage() {
       if (r.success && r.data?.ok) {
         toast.success(
           t('calendar.rescheduled', {
-            date: new Intl.DateTimeFormat('zh-CN', {
-              year: 'numeric',
-              month: '2-digit',
-              day: '2-digit',
-            }).format(newDate),
+            date: createDateFormatter('zh-CN', 'yearMonthDay').format(newDate),
           }),
         )
         void load()

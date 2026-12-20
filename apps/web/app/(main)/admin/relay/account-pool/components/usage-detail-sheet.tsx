@@ -22,6 +22,7 @@ import {
 } from '../account-pool-shared'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
+import { createDateFormatter } from '@/lib/date-format'
 
 /**
  * 调用日志侧滑(2026-12-12 从 3000 行页面抽出)
@@ -37,10 +38,7 @@ export function UsageDetailSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const locale = useLocale()
-  const fmt = React.useMemo(
-    () => new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }),
-    [locale],
-  )
+  const fmt = React.useMemo(() => createDateFormatter(locale, 'shortDateTime'), [locale])
 
   const usageQuery = useQuery({
     queryKey: ['admin', 'relay', 'account-pool', 'usage', account?.id ?? ''],

@@ -16,6 +16,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { api, type Announcement, ANN_TYPE_BADGE, ANN_TYPE_KEY } from '@/lib/content'
 import { cn } from '@/lib/utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 type AnnTypeKey =
   'types.info' | 'types.warning' | 'types.maintenance' | 'types.update' | 'types.unknown'
@@ -31,7 +32,7 @@ export default function AnnouncementsPage() {
   })
 
   const fmt = useMemo(() => {
-    const f = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' })
+    const f = createDateFormatter(locale, 'yearMonthDay')
     return (v?: string) => {
       if (!v) return '-'
       const d = new Date(v)

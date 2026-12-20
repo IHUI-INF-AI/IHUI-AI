@@ -25,6 +25,7 @@ import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { QuotaBar as QuotaBarShared } from '@/components/subagents/QuotaBar'
 import type { AgentRole, DispatchPriority } from '@ihui/shared/subagents/index'
 import { dispatchStatusLabel } from '@ihui/shared/subagents/index'
+import { createDateFormatter } from '@/lib/date-format'
 
 // /subagents/all 会带扩展状态(queued/interrupted/preempted/quota_exceeded),
 // 用 string 键兜住,查到不认识的扩展态按原字面量直显,不落成 "undefined"(2026-11-08 P2)。
@@ -72,17 +73,7 @@ function QuotaBar({
 export default function SubagentDetailClient() {
   const t = useTranslations('subagentDetail')
   const locale = useLocale()
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
   const searchParams = useSearchParams()
   const id = searchParams.get('id') ?? ''
   const router = useRouter()

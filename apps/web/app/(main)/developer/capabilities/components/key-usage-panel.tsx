@@ -14,16 +14,11 @@ import {
   type DeveloperApiKeyWithQuota,
   type DeveloperPublishUsage,
 } from '@ihui/api-client/endpoints/developer-capabilities'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 时间一律用 Intl.DateTimeFormat(AGENTS.md §4),不手拼字符串。 */
 function formatDateTime(value: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value))
+  return createDateFormatter(locale, 'yearMonthDayTime').format(new Date(value))
 }
 
 type UsageState =

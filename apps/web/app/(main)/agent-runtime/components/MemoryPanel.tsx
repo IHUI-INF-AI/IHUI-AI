@@ -11,6 +11,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { getMemoryStatus } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { createDateFormatter } from '@/lib/date-format'
 
 type MemoryLayerName = 'working' | 'episodic' | 'semantic' | 'procedural'
 
@@ -47,12 +48,7 @@ const LAYER_META: Record<
   procedural: { labelKey: 'memProcedural', icon: Workflow },
 }
 
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const timeFmt = createDateFormatter('zh-CN', 'monthDayTime')
 
 function truncate(s: string, max = 50): string {
   return s.length > max ? s.slice(0, max) + '…' : s

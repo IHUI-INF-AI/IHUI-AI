@@ -27,6 +27,7 @@ import {
   useResumeTenant,
 } from '@/hooks/use-saas-tenant-mutations'
 import type { Tenant, TenantForm } from './types'
+import { createDateFormatter } from '@/lib/date-format'
 
 type PendingMap = { [slug: string]: 'pause' | 'resume' | 'backup' | 'delete' | null }
 
@@ -64,13 +65,7 @@ export default function AdminSaasPage() {
     })
   }, [data, search, stateFilter])
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault()

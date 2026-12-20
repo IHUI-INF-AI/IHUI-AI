@@ -4,6 +4,7 @@
 
 import { apiOrThrow } from '@/lib/api'
 import type { GroupForm, GroupsListData, MemberGroup } from './types'
+import { createDateFormatter } from '@/lib/date-format'
 
 export const PAGE_SIZE = 10
 
@@ -28,11 +29,7 @@ export function groupToForm(item: MemberGroup): GroupForm {
 
 export function formatTime(iso: string): string {
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date(iso))
+    return createDateFormatter('zh-CN', 'yearMonthDay').format(new Date(iso))
   } catch {
     return iso
   }

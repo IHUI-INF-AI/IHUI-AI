@@ -16,6 +16,7 @@ import { BookOpen, Search, FileText, ChevronLeft, ChevronRight, Loader2 } from '
 import { getKnowledgeBaseCategories, listKnowledgeBases } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Input } from '@ihui/ui-react'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface KBCategory {
   id: string
@@ -78,7 +79,7 @@ export default function KnowledgeBasePageClient() {
     },
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })
+  const dateFmt = createDateFormatter(locale, 'monthShortDay')
   const fmt = (v?: string) => {
     if (!v) return '-'
     const d = new Date(v)

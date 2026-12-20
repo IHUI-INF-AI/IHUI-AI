@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { CreditCard, Plus, Star, Loader2, Pencil, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { formatWithDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -112,7 +112,7 @@ export default function BusinessCardPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['business-card'] }),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
+  const dateFmt = createDateFormatter(locale, 'monthDay')
   const fmt = (v?: string) => formatWithDateFormatter(v, dateFmt, '')
 
   return (

@@ -31,6 +31,7 @@ import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface TimelineEvent {
   kind: 'step' | 'compaction' | 'checkpoint' | 'cost' | 'injection'
@@ -149,15 +150,7 @@ export default function AgentTimelinePage() {
   )
 
   const fmtTime = (iso: string) =>
-    iso
-      ? new Intl.DateTimeFormat(undefined, {
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        }).format(new Date(iso))
-      : '-'
+    iso ? createDateFormatter(undefined, 'monthDayTimeSeconds').format(new Date(iso)) : '-'
   const fmtCost = (c: number) => (c > 0 ? `$${c.toFixed(6)}` : '-')
 
   return (

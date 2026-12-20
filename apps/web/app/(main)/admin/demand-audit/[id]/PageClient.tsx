@@ -22,7 +22,7 @@ import {
 } from '@/components/data'
 import { textareaClass } from '../helpers'
 import { apiOrThrow } from '@/lib/api'
-import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
+import { formatWithDateFormatterOrRaw, createDateFormatter } from '@/lib/date-format'
 import type { ListData } from '../types'
 
 const STATUS_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'danger'> = {
@@ -40,13 +40,7 @@ export default function DemandAuditDetailPage() {
   const params = useParams<{ id: string }>()
   const qc = useQueryClient()
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
 
   // 列表页 API 无单条详情端点，按任务要求使用「列表 API + filter」方式获取
   const { data, isLoading, error } = useQuery({

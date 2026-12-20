@@ -16,6 +16,7 @@ import {
 } from '@ihui/ui-react'
 import { normalizeStatus } from './helpers'
 import type { JobLog } from './types'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Props {
   open: boolean
@@ -41,18 +42,7 @@ function Field({ label, value }: { label: string; value?: React.ReactNode }) {
 export function JobLogDetailDialog({ open, log, onClose }: Props) {
   const t = useTranslations('admin.scheduleLogs')
   const locale = useLocale()
-  const dtf = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      }),
-    [locale],
-  )
+  const dtf = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTimeSeconds'), [locale])
 
   function fmt(v?: string): string {
     if (!v) return '-'

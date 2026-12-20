@@ -17,6 +17,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface LogItem {
   id: string
@@ -60,13 +61,7 @@ export default function LogsPage() {
   const [keyword, setKeyword] = React.useState('')
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'monthDayTimeSeconds')
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()

@@ -10,6 +10,7 @@ import { History } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
+import { createDateFormatter } from '@/lib/date-format'
 
 /**
  * 研究任务本地历史(2026-09-07 工作线 B)。
@@ -95,12 +96,7 @@ export function HistoryPanel({ activeId, onSelect }: HistoryPanelProps) {
             >
               <span className="line-clamp-1 font-medium">{it.query}</span>
               <span className="text-size-badge text-muted-foreground">
-                {new Intl.DateTimeFormat(undefined, {
-                  month: '2-digit',
-                  day: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                }).format(new Date(it.savedAt))}
+                {createDateFormatter(undefined, 'monthDayTime').format(new Date(it.savedAt))}
               </span>
             </TapTarget>
           </li>

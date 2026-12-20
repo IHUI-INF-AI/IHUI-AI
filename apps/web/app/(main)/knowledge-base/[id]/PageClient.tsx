@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { extractToc } from '@/lib/content'
 import { MarkdownViewer } from '@/components/media'
 import { Card, CardContent } from '@ihui/ui-react'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface KBArticle {
   id: string
@@ -50,11 +51,7 @@ export default function KBDetailPage() {
     },
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  const dateFmt = createDateFormatter(locale, 'longDate')
   const fmt = (v?: string | null) => {
     if (!v) return '-'
     const d = new Date(v)

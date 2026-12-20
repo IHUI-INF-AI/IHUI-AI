@@ -40,6 +40,7 @@ import {
   useResumeTenant,
 } from '@/hooks/use-saas-tenant-mutations'
 import type { Tenant } from '../types'
+import { createDateFormatter } from '@/lib/date-format'
 
 type ConfirmAction = { type: 'pause' | 'resume' | 'backup' | 'delete'; tenant: Tenant } | null
 
@@ -61,14 +62,7 @@ export default function TenantDetailPage() {
   )
   const [confirmAction, setConfirmAction] = React.useState<ConfirmAction>(null)
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTimeSeconds')
 
   const handleConfirm = () => {
     if (!confirmAction) return

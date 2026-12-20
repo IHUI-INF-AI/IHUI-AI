@@ -18,6 +18,7 @@ import type { DispatchStatus, AgentRole } from '@ihui/shared/subagents/index'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import DispatchHistoryPanel from '@/components/subagents/DispatchHistoryPanel'
+import { createDateFormatter } from '@/lib/date-format'
 
 const STATUS_BADGE: Record<DispatchStatus, string> = {
   pending: 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300',
@@ -55,16 +56,7 @@ export default function SubagentsListPage() {
   const t = useTranslations('subagentsPage')
   const tq = useTranslations('subagentQueue')
   const locale = useLocale()
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'monthDayTime'), [locale])
   const router = useRouter()
   // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
   const { allow } = useAuthGate()
