@@ -64,7 +64,7 @@ export function NewsFeedStreamCard({
         <button
           type="button"
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
           {copiedKey === copyKey ? '已复制' : `复制 ${formatLabel}`}
@@ -123,7 +123,7 @@ export function NewsFeedTopicCard({
   const copyKey = `topic-${topic.slug}`
   const formatLabel = newsFeedFormatLabel(format)
   return (
-    <article className="flex items-center justify-between gap-2 rounded-xl bg-card px-3 py-2 shadow-sm">
+    <article className="flex items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 shadow-sm">
       <div className="min-w-0">
         <h3 className="truncate text-body-sm font-medium text-foreground">{topic.label}</h3>
         <p className="truncate text-badge text-muted-foreground">

@@ -120,7 +120,7 @@ export function NewsSubscriptionsDesk() {
                     aria-pressed={active}
                     onClick={() => setFormat(option.id)}
                     className={cn(
-                      'rounded-lg px-3 py-1.5 text-caption font-medium transition-colors',
+                      'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
                       active
                         ? 'bg-card text-foreground shadow-sm'
                         : 'text-muted-foreground hover:text-foreground',
