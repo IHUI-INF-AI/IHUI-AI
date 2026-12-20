@@ -8,7 +8,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'Computer Use 可视化驾驶舱 | IHUI AI',
+    absolute: '浏览器控制驾驶舱 | IHUI AI',
   },
   description:
     'IHUI AI Computer Use 浏览器可视化驾驶舱:真实驱动 headless Chromium,打开网页、交互元素快照、点击/输入、截图、提取文本,对齐 Claude Computer Use。',
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'zh_CN',
-    title: 'Computer Use 可视化驾驶舱 | IHUI AI',
+    title: '浏览器控制驾驶舱 | IHUI AI',
     description:
       'IHUI AI Computer Use:真实浏览器快速打开页面、交互元素快照、点击/输入、截图、提取文本。',
     url: 'https://www.aizhs.top/computer-use',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Computer Use 可视化驾驶舱 | IHUI AI',
+    title: '浏览器控制驾驶舱 | IHUI AI',
     description: 'IHUI AI Computer Use,浏览器可视化自动驾驶舱。',
     images: ['/og-image.png'],
   },

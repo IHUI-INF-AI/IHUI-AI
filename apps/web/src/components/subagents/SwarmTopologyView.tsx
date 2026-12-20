@@ -90,7 +90,7 @@ export function SwarmTopologyView({ topology, className }: SwarmTopologyViewProp
       <div
         className={`font-[weight:inherit] flex items-center justify-center py-10 text-body text-muted-foreground ${className ?? ''}`}
       >
-        Swarm 拓扑为空
+        协作拓扑为空
       </div>
     )
   }
@@ -101,7 +101,7 @@ export function SwarmTopologyView({ topology, className }: SwarmTopologyViewProp
     <div
       className={`overflow-auto rounded-md border border-line-container bg-background ${className ?? ''}`}
     >
-      <svg width={width} height={height} role="img" aria-label="Swarm 拓扑可视化">
+      <svg width={width} height={height} role="img" aria-label="协作拓扑可视化">
         <defs>
           <marker
             id="swarm-arrow"

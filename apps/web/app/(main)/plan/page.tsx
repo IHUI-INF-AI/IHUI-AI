@@ -43,7 +43,7 @@ export default function PlanListPage() {
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-heading">Plan 模式</h1>
+          <h1 className="page-heading">计划模式</h1>
           <p className="page-subtitle">
             单一计划文档管理 · 目标 + 修改范围 + 步骤追踪 · 适用于中小型功能与模块级重构
           </p>
@@ -51,7 +51,7 @@ export default function PlanListPage() {
         <Button asChild>
           <Link href="/plan/new">
             <Plus className="h-4 w-4" />
-            新建 Plan
+            新建计划
           </Link>
         </Button>
       </div>
@@ -99,7 +99,7 @@ export default function PlanListPage() {
           icon={FileText}
           title={plans.length === 0 ? '还没有任何计划' : '当前筛选下无计划'}
           description={
-            plans.length === 0 ? '创建第一个 Plan,开始拆解目标与步骤' : '试试切换其他状态筛选'
+            plans.length === 0 ? '创建第一个计划,开始拆解目标与步骤' : '试试切换其他状态筛选'
           }
           action={
             plans.length === 0 ? (
@@ -107,7 +107,7 @@ export default function PlanListPage() {
                 <Button asChild>
                   <Link href="/plan/new">
                     <Plus className="h-4 w-4" />
-                    新建 Plan
+                    新建计划
                   </Link>
                 </Button>
                 {/* 没有计划时可以直接让 AI 帮你拆目标(§0b 空态默认能交给 AI) */}

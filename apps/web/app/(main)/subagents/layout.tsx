@@ -8,7 +8,7 @@ import type { Metadata } from 'next'
 // 2026-12-07 修正：本目录下还有子页，canonical 指到父级会把子页判成父页副本，故只留 title；
 // 子页各自决定自己的 canonical。
 export const metadata: Metadata = {
-  title: 'Subagent 派单',
+  title: '子代理派单',
 }
 
 export default function SubagentsLayout({ children }: { children: React.ReactNode }) {

@@ -656,18 +656,6 @@
     "ctxCloseOthers": "关闭其他标签页",
     "ctxCloseRight": "关闭右侧标签页",
     "ctxCopied": "已复制网址",
-    "contextMenuAria": "网页右键菜单",
-    "contextCopySelection": "复制选中文本",
-    "contextSelectionCopied": "已复制选中文本",
-    "contextSearchSelection": "用 {engine} 搜索所选内容",
-    "contextSendSelection": "发送选中文本到对话",
-    "contextSelectionSent": "已将选中文本添加到对话",
-    "contextOpenLinkNewTab": "在新标签页打开链接",
-    "contextLinkCopied": "已复制链接地址",
-    "contextOpenImageNewTab": "在新标签页打开图片",
-    "contextCopyImage": "复制图片地址",
-    "contextImageCopied": "已复制图片地址",
-    "contextSelectAll": "全选",
     "reopenNone": "没有可恢复的标签页",
     "tabActionFailed": "操作失败：{error}",
     "pageToolsSendScreenshot": "截图并发送到对话",
@@ -6176,7 +6164,7 @@
       "subtitle": "市场技能与私有技能的使用数据分析",
       "tags": "标签",
       "title": "技能使用统计",
-      "topTitle": "热门技能排行 Top 10",
+      "topTitle": "热门技能排行前 10",
       "totalInstallCount": "总调用次数",
       "totalSkills": "总技能数",
       "trendMonth": "近30天",
@@ -8408,7 +8396,7 @@
         "statusFailed": "失败",
         "statusRunning": "运行中",
         "statusSpawned": "已派发",
-        "title": "Subagent 派单",
+        "title": "子代理派单",
         "toolCallsCount": "{n}次",
         "toolCallsTitle": "{n} 次工具调用",
         "toolsCount": "工具调用 ({n})"
@@ -9634,7 +9622,7 @@
       "iteration": "迭代",
       "loading": "加载中...",
       "name": "名称",
-      "notStarted": "未启动 Swarm",
+      "notStarted": "未启动协作集群",
       "optimizationSuggestions": "优化建议",
       "performanceMetrics": "性能指标",
       "refresh": "刷新",
@@ -10235,7 +10223,7 @@
     "subtitle": "Token 用量、成本与缓存命中率监控",
     "title": "AI 成本总览",
     "toMetrics": "AI 指标",
-    "topUsers": "用户成本排行 Top 10",
+    "topUsers": "用户成本排行前 10",
     "totalCalls": "总调用",
     "totalCost": "总成本",
     "totalTokens": "总 Token",
@@ -11139,7 +11127,7 @@
     "adoptHint": "把选中候选内容写入当前对话"
   },
   "myQuests": {
-    "title": "My Quests 看板",
+    "title": "我的任务看板",
     "total": "共 {count} 个任务",
     "currentWorkspace": "当前工作空间",
     "empty": "暂无已登记的任务(目标一经设定自动登记)",
@@ -11186,7 +11174,7 @@
     "resumeFailed": "恢复失败: {message}"
   },
   "memoryCards": {
-    "title": "Typed Memory 记忆库",
+    "title": "分类记忆库",
     "rule": "规则",
     "fact": "事实",
     "preference": "偏好",
@@ -15900,7 +15888,7 @@
       "scheduler": "调度器",
       "skillEvolution": "技能进化",
       "sourceSkills": "来源技能",
-      "subtitle": "Meta-Learner 元学习与自进化运行状态管理",
+      "subtitle": "元学习与自进化运行状态管理",
       "success": "成功",
       "systemStatus": "系统状态",
       "title": "自进化系统",
@@ -15937,7 +15925,7 @@
       "subtitle": "监控编排中枢运行状态、仪表盘与事件流",
       "success": "成功",
       "time": "时间",
-      "title": "Orchestration 编排中心",
+      "title": "编排中心",
       "total": "总数",
       "type": "类型",
       "unhealthy": "异常",
@@ -19588,7 +19576,7 @@
       "rankHeader": "排名",
       "ratioHeader": "占比",
       "subtitle": "访问量最高的 5 个移动端页面",
-      "title": "Top 5 页面",
+      "title": "访问量前 5 页面",
       "visitsHeader": "访问数"
     },
     "weekdays": [
@@ -20163,7 +20151,7 @@
     "shellSubtitle": "模型管理与用量统计",
     "shellTitle": "模型中心",
     "skills": {
-      "allTitle": "全部 Skills",
+      "allTitle": "全部技能",
       "categories": {
         "code": "代码",
         "communication": "沟通",
@@ -20175,7 +20163,7 @@
         "weather": "天气"
       },
       "featured": "精选",
-      "featuredTitle": "精选 Skills",
+      "featuredTitle": "精选技能",
       "install": "安装",
       "installs": "{count} 安装",
       "items": {
@@ -20216,9 +20204,9 @@
           "desc": "搜索网络获取最新信息"
         }
       },
-      "searchPlaceholder": "搜索 Skills...",
-      "subtitle": "浏览和安装 Skills 扩展能力",
-      "title": "Skills 市场"
+      "searchPlaceholder": "搜索技能...",
+      "subtitle": "浏览和安装技能扩展能力",
+      "title": "技能市场"
     },
     "sort": {
       "contextDesc": "上下文长度",
@@ -20411,7 +20399,7 @@
       "community": "社区",
       "unknown": "未知"
     },
-    "title": "深度研究 Deep Research",
+    "title": "深度研究",
     "phasePlanning": "规划问题",
     "phaseRetrieving": "多源检索",
     "phaseDeepening": "深度调查(追问)",
@@ -20460,7 +20448,7 @@
     "loadFailed": "加载长期记忆失败"
   },
   "computerUse": {
-    "title": "Computer Use 可视化驾驶舱",
+    "title": "浏览器控制驾驶舱",
     "statusClosed": "浏览器未打开",
     "opFailed": "操作失败",
     "openFailed": "打开失败",
@@ -20529,7 +20517,7 @@
     "error": "错误",
     "tokens": "Token 用量",
     "durationMs": "耗时(ms)",
-    "topologyTitle": "Swarm 拓扑",
+    "topologyTitle": "协作拓扑",
     "activityTitle": "活动流",
     "none": "无"
   },
@@ -21948,10 +21936,8 @@
     "ruleLink": "智汇值规则",
     "txTitle": "智汇值流水",
     "amount": "变动",
-    "balance": "交易后余额",
-    "current": "当前可用智汇值",
-    "currentBreakdown": "固定余额 {balance} + 今日赠送 {daily} - 预扣 {reserved}",
-    "ledgerNote": "明细里的余额为每笔交易完成时的快照；每日赠送仅当日有效、次日清零，不逐笔写入明细。",
+    "balance": "智汇值余额",
+    "current": "当前智汇值",
     "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；仅当日有效，次日清零",
     "description": "描述",
     "empty": "暂无数据",
@@ -22349,7 +22335,7 @@
       "accountHealth": "账号健康度",
       "activeAccounts": "活跃账号",
       "avgDuration": "平均耗时",
-      "failureReasons": "失败原因 TOP5",
+      "failureReasons": "失败原因前 5",
       "lastPublished": "最后发布",
       "noData": "暂无数据",
       "period30d": "30 天",
@@ -23593,7 +23579,7 @@
         "compaction": "Token 压缩",
         "providers": "Provider 健康"
       },
-      "title": "AI 网关 Dashboard"
+      "title": "AI 网关"
     },
     "history": {
       "empty": "暂无登录记录",
@@ -25837,8 +25823,8 @@
     },
     "newPage": {
       "backAria": "返回计划列表",
-      "title": "新建 Plan",
-      "submit": "创建 Plan"
+      "title": "新建计划",
+      "submit": "创建计划"
     }
   },
   "subagent": {
@@ -28026,7 +28012,7 @@
     "saving": "保存中...",
     "statTotalRules": "总规则数",
     "statActiveRules7d": "7天活跃规则",
-    "topRulesTitle": "最常用规则 Top {n}",
+    "topRulesTitle": "最常用规则前 {n} 条",
     "ruleList": "规则列表",
     "noHitRecords": "暂无命中记录",
     "timesCount": "{n} 次",
@@ -29466,7 +29452,7 @@
       "itemCount": "明细条目",
       "avgAmount": "单均金额",
       "categoryRank": "品类支出排行",
-      "supplierRank": "供应商支出 Top10",
+      "supplierRank": "供应商支出前 10",
       "monthlyTrend": "月度趋势",
       "countItem": "条目",
       "countDoc": "单"
@@ -31358,7 +31344,7 @@
     "unknownTime": "未知时间",
     "actionAuthFailed": "身份验证失败",
     "actionFailed": "操作失败: {message}",
-    "title": "Super Agent 面板",
+    "title": "超级智能体",
     "subtitle": "实时监控与任务管理",
     "refreshing": "刷新中",
     "refresh": "刷新",
@@ -34910,10 +34896,10 @@
     "statusFailed": "失败",
     "statusCancelled": "已取消",
     "statusPaused": "已暂停",
-    "empty": "Swarm 拓扑为空",
-    "aria": "Swarm 拓扑可视化",
+    "empty": "协作拓扑为空",
+    "aria": "协作拓扑可视化",
     "pageBack": "返回列表",
-    "pageTitle": "Swarm 拓扑",
+    "pageTitle": "协作拓扑",
     "pageSubtitle": "多智能体网络可视化 · 节点按角色着色 · 边显示条件",
     "pageCount": "拓扑图（{nodes} 节点 / {edges} 边）",
     "pageLoading": "加载中…",
@@ -35163,7 +35149,7 @@
     "hostOnlineFailed": "被控端上线失败"
   },
   "planProgress": {
-    "title": "Plan 任务进度",
+    "title": "计划任务进度",
     "noTasks": "暂无任务,可稍后在“计划工作台”生成任务后刷新查看。",
     "placeholder": "输入 plan_id 打开计划"
   },
@@ -35360,9 +35346,9 @@
     "roleReviewer": "评审员",
     "roleArchitect": "架构师",
     "roleDebugger": "调试员",
-    "title": "Subagent 派单",
+    "title": "子代理派单",
     "subtitle": "多智能体团队调度 · 对齐 AI 工作台",
-    "swarmTopology": "Swarm 拓扑",
+    "swarmTopology": "协作拓扑",
     "newDispatch": "新建派单",
     "statsLoadFailed": "统计加载失败",
     "activeDispatches": "活跃派单({count})",

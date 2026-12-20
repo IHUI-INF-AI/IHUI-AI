@@ -9,7 +9,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: {
-    absolute: '云运行 Cloud Runs | IHUI AI',
+    absolute: '云运行 | IHUI AI',
   },
   description:
     'IHUI AI 云托管 Agent 运行(Cloud Runs)记录:查看云端 Agent 会话的运行列表、状态、任务与完整输出,对齐 OpenAI Codex Cloud 的运行回放。',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'zh_CN',
-    title: '云运行 Cloud Runs | IHUI AI',
+    title: '云运行 | IHUI AI',
     description: 'IHUI AI 云托管 Agent 运行记录:列表浏览云端运行状态与完整输出。',
     url: 'https://www.aizhs.top/cloud-run',
     siteName: 'IHUI AI',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: '云运行 Cloud Runs | IHUI AI',
+    title: '云运行 | IHUI AI',
     description: 'IHUI AI 云托管 Agent 运行记录,浏览云端运行状态与输出。',
     images: ['/og-image.png'],
   },

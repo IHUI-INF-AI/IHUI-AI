@@ -9,7 +9,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: {
-    absolute: '深度研究 Deep Research | IHUI AI',
+    absolute: '深度研究 | IHUI AI',
   },
   description:
     'IHUI AI 深度研究(Deep Research)Agent:输入课题即可规划问题、多源检索、深度调查与综合成稿,一键生成带来源清单的 Markdown 研究报告,对齐 Claude/Perplexity 深度研究。',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'zh_CN',
-    title: '深度研究 Deep Research | IHUI AI',
+    title: '深度研究 | IHUI AI',
     description:
       'IHUI AI 深度研究 Agent:规划问题 → 多源检索 → 深度调查 → 综合成稿,一键生成带来源的 Markdown 研究报告。',
     url: 'https://www.aizhs.top/deep-research',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: '深度研究 Deep Research | IHUI AI',
+    title: '深度研究 | IHUI AI',
     description: 'IHUI AI 深度研究 Agent,一键生成带来源的 Markdown 研究报告。',
     images: ['/og-image.png'],
   },

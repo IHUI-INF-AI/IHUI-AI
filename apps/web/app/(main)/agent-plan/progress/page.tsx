@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// Agent Plan 任务进度(Plan Mode 审批门控闭环可视化,遵循统一工程规范)。
+// Agent 计划任务进度(Plan Mode 审批门控闭环可视化,遵循统一工程规范)。
 // 后端未提供 plan 列表端点(GET /api/agent-plan/{id} 需已知 plan_id),故本页以
 // "最近查看(浏览器 localStorage)"作伪列表 + 手动输入 plan_id 打开:
 //   GET /api/agent-plan/{id}                      计划详情(状态/内容/结果)
@@ -191,7 +191,7 @@ export default function AgentPlanProgressPage() {
         </button>
         <div className="mb-6 flex items-center gap-2">
           <FileText className="h-5 w-5 text-primary" />
-          <h1 className="text-display font-bold">Plan 任务进度</h1>
+          <h1 className="text-display font-bold">计划任务进度</h1>
         </div>
 
         {error && (
@@ -382,7 +382,7 @@ export default function AgentPlanProgressPage() {
     <div className="mx-auto max-w-4xl px-4 py-4">
       <div className="mb-4 flex items-center gap-2">
         <FileText className="h-5 w-5 text-primary" />
-        <h1 className="text-display font-bold">Plan 任务进度</h1>
+        <h1 className="text-display font-bold">计划任务进度</h1>
       </div>
       <p className="mb-4 text-body text-muted-foreground">
         查看计划任务勾选态与版本演进。输入 plan_id 打开某份计划,或点击下方最近查看。

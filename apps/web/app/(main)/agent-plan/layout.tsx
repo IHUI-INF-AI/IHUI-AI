@@ -8,7 +8,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'Agent Plan 计划模式 | IHUI AI',
+    absolute: 'Agent 计划模式 | IHUI AI',
   },
   description:
     'IHUI AI Agent Plan 计划模式:AI 先拆解任务、生成可执行计划,再逐步执行并实时展示进度,让复杂 Agent 任务可规划、可追踪、可复现。',
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'zh_CN',
-    title: 'Agent Plan 计划模式 | IHUI AI',
+    title: 'Agent 计划模式 | IHUI AI',
     description: 'IHUI AI Agent Plan:AI 先生成计划再逐步执行,复杂任务可规划可追踪。',
     url: 'https://www.aizhs.top/agent-plan',
     siteName: 'IHUI AI',
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Agent Plan 计划模式 | IHUI AI',
+    title: 'Agent 计划模式 | IHUI AI',
     description: 'IHUI AI Agent Plan 计划模式,复杂 Agent 任务可规划可追踪。',
     images: ['/og-image.png'],
   },

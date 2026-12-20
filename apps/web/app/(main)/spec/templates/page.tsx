@@ -24,7 +24,7 @@ export default function SpecTemplatesPage() {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="page-title">Spec 模板</h1>
+          <h1 className="page-title">规格模板</h1>
           <p className="mt-0.5 text-body text-muted-foreground">选择模板快速生成对应规格文档</p>
         </div>
       </div>

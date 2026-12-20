@@ -656,18 +656,6 @@
     "ctxCloseOthers": "關閉其他分頁",
     "ctxCloseRight": "關閉右側分頁",
     "ctxCopied": "已複製網址",
-    "contextMenuAria": "網頁右鍵選單",
-    "contextCopySelection": "複製選取文字",
-    "contextSelectionCopied": "已複製選取文字",
-    "contextSearchSelection": "用 {engine} 搜尋選取內容",
-    "contextSendSelection": "將選取文字傳送到對話",
-    "contextSelectionSent": "已將選取文字加入對話",
-    "contextOpenLinkNewTab": "在新分頁開啟連結",
-    "contextLinkCopied": "已複製連結網址",
-    "contextOpenImageNewTab": "在新分頁開啟圖片",
-    "contextCopyImage": "複製圖片網址",
-    "contextImageCopied": "已複製圖片網址",
-    "contextSelectAll": "全選",
     "reopenNone": "沒有可恢復的分頁",
     "tabActionFailed": "操作失敗：{error}",
     "pageToolsSendScreenshot": "頁面截圖並傳送到對話",
@@ -6176,7 +6164,7 @@
       "subtitle": "市場技能與私有技能的使用數據分析",
       "tags": "標簽",
       "title": "技能使用統計",
-      "topTitle": "熱門技能排行 Top 10",
+      "topTitle": "熱門技能排行前 10",
       "totalInstallCount": "總調用次數",
       "totalSkills": "總技能數",
       "trendMonth": "近30天",
@@ -8408,7 +8396,7 @@
         "statusFailed": "失敗",
         "statusRunning": "運行中",
         "statusSpawned": "已派發",
-        "title": "Subagent 派單",
+        "title": "子代理派單",
         "toolCallsCount": "{n}次",
         "toolCallsTitle": "{n} 次工具調用",
         "toolsCount": "工具調用 ({n})"
@@ -9634,7 +9622,7 @@
       "iteration": "迭代",
       "loading": "加載中...",
       "name": "名稱",
-      "notStarted": "未啟動 Swarm",
+      "notStarted": "未啟動協作集群",
       "optimizationSuggestions": "優化建議",
       "performanceMetrics": "性能指標",
       "refresh": "刷新",
@@ -10235,7 +10223,7 @@
     "subtitle": "Token 用量、成本與緩存命中率監控",
     "title": "AI 成本總覽",
     "toMetrics": "AI 指標",
-    "topUsers": "用戶成本排行 Top 10",
+    "topUsers": "用戶成本排行前 10",
     "totalCalls": "總調用",
     "totalCost": "總成本",
     "totalTokens": "總 Token",
@@ -11176,7 +11164,7 @@
     "resumeFailed": "恢復失敗: {message}"
   },
   "memoryCards": {
-    "title": "Typed Memory 記憶庫",
+    "title": "分類記憶庫",
     "rule": "規則",
     "fact": "事實",
     "preference": "偏好",
@@ -15890,7 +15878,7 @@
       "scheduler": "調度器",
       "skillEvolution": "技能進化",
       "sourceSkills": "來源技能",
-      "subtitle": "Meta-Learner 元學習與自進化運行狀態管理",
+      "subtitle": "元學習與自進化運行狀態管理",
       "success": "成功",
       "systemStatus": "系統狀態",
       "title": "自進化系統",
@@ -15927,7 +15915,7 @@
       "subtitle": "監控編排中樞運行狀態、儀表盤與事件流",
       "success": "成功",
       "time": "時間",
-      "title": "Orchestration 編排中心",
+      "title": "編排中心",
       "total": "總數",
       "type": "類型",
       "unhealthy": "異常",
@@ -19578,7 +19566,7 @@
       "rankHeader": "排名",
       "ratioHeader": "佔比",
       "subtitle": "訪問量最高的 5 個移動端頁面",
-      "title": "Top 5 頁面",
+      "title": "訪問量前 5 頁面",
       "visitsHeader": "訪問數"
     },
     "weekdays": [
@@ -20153,7 +20141,7 @@
     "shellSubtitle": "模型管理與用量統計",
     "shellTitle": "模型中心",
     "skills": {
-      "allTitle": "全部 Skills",
+      "allTitle": "全部技能",
       "categories": {
         "code": "代碼",
         "communication": "溝通",
@@ -20165,7 +20153,7 @@
         "weather": "天氣"
       },
       "featured": "精選",
-      "featuredTitle": "精選 Skills",
+      "featuredTitle": "精選技能",
       "install": "安裝",
       "installs": "{count} 安裝",
       "items": {
@@ -20206,9 +20194,9 @@
           "desc": "搜索網絡獲取最新信息"
         }
       },
-      "searchPlaceholder": "搜索 Skills...",
-      "subtitle": "瀏覽和安裝 Skills 擴展能力",
-      "title": "Skills 市場"
+      "searchPlaceholder": "搜尋技能...",
+      "subtitle": "瀏覽和安裝技能擴展能力",
+      "title": "技能市場"
     },
     "sort": {
       "contextDesc": "上下文長度",
@@ -20401,7 +20389,7 @@
       "community": "社群",
       "unknown": "未知"
     },
-    "title": "深度研究 Deep Research",
+    "title": "深度研究",
     "phasePlanning": "規劃問題",
     "phaseRetrieving": "多方檢索",
     "phaseDeepening": "深度調查(追問)",
@@ -20450,7 +20438,7 @@
     "loadFailed": "載入長期記憶失敗"
   },
   "computerUse": {
-    "title": "Computer Use 可視化駕駛艙",
+    "title": "瀏覽器控制駕駛艙",
     "statusClosed": "瀏覽器未開啟",
     "opFailed": "操作失敗",
     "openFailed": "開啟失敗",
@@ -20519,7 +20507,7 @@
     "error": "錯誤",
     "tokens": "Token 用量",
     "durationMs": "耗時(ms)",
-    "topologyTitle": "Swarm 拓撲",
+    "topologyTitle": "協作拓撲",
     "activityTitle": "活動流",
     "none": "無"
   },
@@ -22337,7 +22325,7 @@
       "accountHealth": "賬號健康度",
       "activeAccounts": "活躍賬號",
       "avgDuration": "平均耗時",
-      "failureReasons": "失敗原因 TOP5",
+      "failureReasons": "失敗原因前 5",
       "lastPublished": "最後發布",
       "noData": "暫無數據",
       "period30d": "30 天",
@@ -23581,7 +23569,7 @@
         "compaction": "Token 壓縮",
         "providers": "Provider 健康"
       },
-      "title": "AI 網關 Dashboard"
+      "title": "AI 網關"
     },
     "history": {
       "empty": "暫無登錄記錄",
@@ -25825,8 +25813,8 @@
     },
     "newPage": {
       "backAria": "返回計畫清單",
-      "title": "新建 Plan",
-      "submit": "建立 Plan"
+      "title": "新建計劃",
+      "submit": "建立計劃"
     }
   },
   "subagent": {
@@ -28014,7 +28002,7 @@
     "saving": "保存中...",
     "statTotalRules": "總規則數",
     "statActiveRules7d": "7天活躍規則",
-    "topRulesTitle": "最常用規則 Top {n}",
+    "topRulesTitle": "最常用規則前 {n} 條",
     "ruleList": "規則列表",
     "noHitRecords": "暫無命中記錄",
     "timesCount": "{n} 次",
@@ -29454,7 +29442,7 @@
       "itemCount": "明細條目",
       "avgAmount": "單均金額",
       "categoryRank": "品類支出排行",
-      "supplierRank": "供應商支出 Top10",
+      "supplierRank": "供應商支出前 10",
       "monthlyTrend": "月度趨勢",
       "countItem": "條目",
       "countDoc": "單"
@@ -31346,7 +31334,7 @@
     "unknownTime": "未知時間",
     "actionAuthFailed": "驗證失敗",
     "actionFailed": "操作失敗: {message}",
-    "title": "Super Agent 面板",
+    "title": "超級智能體",
     "subtitle": "即時監控與任務管理",
     "refreshing": "重新整理中",
     "refresh": "重新整理",
@@ -31399,7 +31387,7 @@
     "acceptRule": "接受規則"
   },
   "myQuests": {
-    "title": "My Quests 看板",
+    "title": "我的任務看板",
     "total": "共 {count} 個任務",
     "currentWorkspace": "目前工作空間",
     "empty": "暫無已登記任務(目標一經設定即自動登記)",
@@ -34908,10 +34896,10 @@
     "statusFailed": "失敗",
     "statusCancelled": "已取消",
     "statusPaused": "已暫停",
-    "empty": "Swarm 拓撲為空",
-    "aria": "Swarm 拓撲視覺化",
+    "empty": "協作拓撲為空",
+    "aria": "協作拓撲視覺化",
     "pageBack": "返回列表",
-    "pageTitle": "Swarm 拓撲",
+    "pageTitle": "協作拓撲",
     "pageSubtitle": "多智慧體網路視覺化 · 節點依角色著色 · 邊顯示條件",
     "pageCount": "拓撲圖（{nodes} 節點 / {edges} 邊）",
     "pageLoading": "載入中…",
@@ -35161,7 +35149,7 @@
     "hostOnlineFailed": "受控端上線失敗"
   },
   "planProgress": {
-    "title": "Plan 任務進度",
+    "title": "計劃任務進度",
     "noTasks": "暫無任務,可稍後在「計畫工作臺」生成任務後重新整理查看。",
     "placeholder": "輸入 plan_id 開啟計畫"
   },
@@ -35358,9 +35346,9 @@
     "roleReviewer": "評審員",
     "roleArchitect": "架構師",
     "roleDebugger": "除錯員",
-    "title": "Subagent 派單",
+    "title": "子代理派單",
     "subtitle": "多智能體團隊調度 · 對齊 AI 工作臺",
-    "swarmTopology": "Swarm 拓撲",
+    "swarmTopology": "協作拓撲",
     "newDispatch": "新建派單",
     "statsLoadFailed": "統計載入失敗",
     "activeDispatches": "活躍派單({count})",

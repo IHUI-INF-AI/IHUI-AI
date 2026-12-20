@@ -73,13 +73,13 @@ export default function SpecListPage() {
     <PageShell className="mx-auto w-full max-w-5xl space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">Spec 模式</h1>
+          <h1 className="page-title">规格模式</h1>
           <p className="page-subtitle">代码规格文档生成 · 四阶段生命周期管理</p>
         </div>
         <Button asChild>
           <Link href="/spec/generate">
             <Plus className="h-4 w-4" />
-            生成 Spec
+            生成规格
           </Link>
         </Button>
       </div>

@@ -39,7 +39,7 @@ export default function SpecGeneratePage() {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="page-title">生成 Spec</h1>
+          <h1 className="page-title">生成规格</h1>
           <p className="mt-0.5 text-body text-muted-foreground">
             选择范围与模板,自动生成代码规格文档
           </p>

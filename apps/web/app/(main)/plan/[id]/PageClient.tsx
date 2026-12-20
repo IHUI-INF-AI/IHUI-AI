@@ -212,7 +212,7 @@ export default function PlanDetailPage() {
           <Button variant="ghost" size="icon" onClick={() => setEditing(false)} aria-label="返回">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <h1 className="page-title">编辑 Plan</h1>
+          <h1 className="page-title">编辑计划</h1>
         </div>
         <div className="rounded-lg bg-card p-3">
           <PlanForm
