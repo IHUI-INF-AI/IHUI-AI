@@ -277,7 +277,8 @@ export function buildNewsTopicChronicle(input: {
   const dayIndex = new Map(daily.map((entry, index) => [entry.date, index]))
   for (const item of normalized) {
     const index = dayIndex.get(item.day)
-    if (index !== undefined) daily[index].count += 1
+    const day = index === undefined ? undefined : daily[index]
+    if (day) day.count += 1
   }
 
   let majorEvents = allEvents.filter((event) => event.important)
@@ -291,7 +292,8 @@ export function buildNewsTopicChronicle(input: {
     .slice(0, NEWS_TOPIC_CHRONICLE_MAX_EVENTS)
   for (const event of selectedEvents) {
     const index = dayIndex.get(newsChronicleDayKey(event.publishedAt))
-    if (index !== undefined) daily[index].eventCount += 1
+    const day = index === undefined ? undefined : daily[index]
+    if (day) day.eventCount += 1
   }
   selectedEvents.sort((left, right) => {
     const timeDiff = toTime(right.publishedAt) - toTime(left.publishedAt)
