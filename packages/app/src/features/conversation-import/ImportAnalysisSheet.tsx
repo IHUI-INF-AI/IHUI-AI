@@ -27,7 +27,7 @@ import type {
   ImportAnalysisScenario,
 } from '@ihui/shared/import-analysis/scenarios'
 
-import { cardSurfaceRaised, Button, DIALOG_HEIGHT_RATIOS, Sheet, Tappable } from '@ihui/ui-native'
+import { Button, DIALOG_HEIGHT_RATIOS, OptionChip, Sheet } from '@ihui/ui-native'
 /**
  * 导入会话「用场景分析」弹层(RN 端,2026-10-03)
  *
@@ -161,9 +161,9 @@ export function ImportAnalysisSheet({
       heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}
       scroll={false}
       headerAction={
-        <Tappable accessibilityRole="button" onPress={onClose}>
+        <Button variant="ghost" size="mini" onPress={onClose}>
           <Text style={styles.close}>{t('conversationImport.analysisClose')}</Text>
-        </Tappable>
+        </Button>
       }
     >
       <Text style={styles.desc}>{t('conversationImport.analysisDesc')}</Text>
@@ -204,15 +204,16 @@ export function ImportAnalysisSheet({
             </>
           )}
 
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="ghost"
+            size="mini"
             style={styles.browseToggle}
             onPress={() => setBrowseOpen((v) => !v)}
           >
             <Text style={styles.linkText}>
               {t('conversationImport.analysisBrowseAll', { count: catalog.all.length })}
             </Text>
-          </Tappable>
+          </Button>
 
           {browseOpen && (
             <View style={styles.browseBox}>
@@ -318,20 +319,25 @@ function ScenarioRow({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <Tappable
-      accessibilityRole="button"
-      style={[styles.scenarioRow, active ? styles.scenarioRowActive : null]}
+    <OptionChip
+      role="radio"
+      selected={active}
+      variant="outline"
+      style={styles.scenarioRow}
       onPress={onPress}
-    >
-      <Text style={styles.scenarioTitle} numberOfLines={2}>
-        {title}
-      </Text>
-      {subtitle !== '' && (
-        <Text style={styles.scenarioSubtitle} numberOfLines={2}>
-          {subtitle}
-        </Text>
-      )}
-    </Tappable>
+      label={
+        <>
+          <Text style={styles.scenarioTitle} numberOfLines={2}>
+            {title}
+          </Text>
+          {subtitle !== '' && (
+            <Text style={styles.scenarioSubtitle} numberOfLines={2}>
+              {subtitle}
+            </Text>
+          )}
+        </>
+      }
+    />
   )
 }
 
@@ -360,11 +366,14 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     scenarioRow: {
-      ...cardSurfaceRaised(tk),
-      padding: rnSpacing['sm-loose'],
+      alignSelf: 'stretch',
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
+      borderRadius: rnRadiusFor.card,
     },
-    scenarioRowActive: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
     scenarioTitle: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -375,7 +384,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    browseToggle: { paddingVertical: rnSpacing['xs-loose'] },
+    browseToggle: {
+      justifyContent: 'flex-start',
+      paddingHorizontal: 0,
+      paddingVertical: rnSpacing['xs-loose'],
+    },
     browseBox: {
       gap: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,

@@ -29,13 +29,15 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
+import { PageHeaderTitle } from '../../components/PageHeader'
 import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Tappable, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
+import { Button, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
  * 按 MyResourceItem 同款惯例落逐字段同构类型,薄壳直接传 api-client 返回值)。
@@ -167,8 +169,10 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     sessionBtn: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'flex-start',
       gap: rnSpacing.xs,
       marginTop: rnSpacing.xs,
+      paddingHorizontal: 0,
     },
     sessionText: {
       fontSize: rnType.caption.size,
@@ -266,6 +270,15 @@ export function ArtifactsScreen({
     [tk],
   )
 
+  const header = (
+    <PageShell.Header>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <PageHeaderTitle icon={PackageOpen} colorScheme={colorScheme}>
+        {t('artifacts.title')}
+      </PageHeaderTitle>
+    </PageShell.Header>
+  )
+
   const renderItem = (item: ArtifactItem) => {
     const tone = ARTIFACT_KIND_PALETTE[item.kind]
     const canDownload = (onDownload ?? null) !== null && item.kind !== 'video_ref'
@@ -286,16 +299,17 @@ export function ArtifactsScreen({
             <Text style={styles.metaText}>{formatArtifactCreated(item.created_at, t)}</Text>
           </View>
           {onViewSession ? (
-            <Tappable
+            <Button
               testID={`session-link-${item.id}`}
+              variant="ghost"
+              size="mini"
               style={styles.sessionBtn}
-              accessibilityRole="button"
               accessibilityLabel={t('artifacts.viewSession')}
               onPress={() => onViewSession(item)}
             >
               <MessageSquare size={ICON_SIZES.xs} color={tk.brand.DEFAULT} />
               <Text style={styles.sessionText}>{t('artifacts.viewSession')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
         <View style={styles.actionRow}>
@@ -330,14 +344,7 @@ export function ArtifactsScreen({
   }
 
   return (
-    <PageShell
-      style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('artifacts.title')}
-      titleIcon={PackageOpen}
-      colorScheme={colorScheme}
-    >
+    <PageShell style={styles.container} header={header}>
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
