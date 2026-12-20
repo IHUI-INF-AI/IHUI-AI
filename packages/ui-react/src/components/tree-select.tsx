@@ -8,7 +8,7 @@ import * as React from 'react'
 import { Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
 import { cn } from '../lib/utils'
-import { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'
+import { SearchInput } from './search-input'
 import { TapTarget } from './tap-target'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 

@@ -9,5 +9,47 @@ export default [
   {
     ignores: ['dist/**'],
   },
+  {
+    // 2026-12-20 Web 原生渲染红线:UI 包只做 Web 原生组件,禁止转出 RN 共享屏/RN 基础包。
+    // SearchInput 曾在此处转出 RN 适配壳,导致约 190 个 Web 页经 react-native-web 吃到 RN 样式。
+    files: ['src/**/*.{ts,tsx,js,jsx}'],
+    ignores: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx,js,jsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@ihui/rn-app',
+              message: 'Web UI 包禁止转出 RN 共享屏,请在 @ihui/ui-react 内实现 Web 原生组件',
+            },
+            {
+              name: '@ihui/ui-native',
+              message: 'Web UI 包禁止依赖 RN 基础组件包,请使用 @ihui/ui-react / Web 原生组件',
+            },
+            {
+              name: 'react-native',
+              message: 'Web UI 包禁止依赖 react-native,请使用 Web 原生组件',
+            },
+            {
+              name: 'react-native-web',
+              message: 'Web UI 包禁止经 react-native-web 转出 RN 视图,请使用 Web 原生组件',
+            },
+          ],
+          patterns: [
+            {
+              group: [
+                '@ihui/rn-app/*',
+                '@ihui/ui-native/*',
+                'react-native/*',
+                'react-native-web/*',
+              ],
+              message: 'Web UI 包禁止经子路径引入 RN 共享屏/RN 基础包',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

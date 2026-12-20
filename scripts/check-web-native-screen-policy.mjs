@@ -8,10 +8,16 @@
  * check-web-native-screen-policy.mjs — Web 原生渲染红线守门(2026-12-20 李总定规)。
  *
  * 规范:Web 桌面端只允许 Web 原生组件渲染(apps/web 内 React DOM + @ihui/ui-react /
- * Tailwind / Web 设计系统),严禁在 apps/web/app/** 与 apps/web/src/** 生产代码中
- * import/require @ihui/rn-app、@ihui/ui-native、react-native、react-native-web,
+ * Tailwind / Web 设计系统),严禁在 Web 页面及其 Web 依赖包(apps/web/app、apps/web/src、
+ * apps/extension/entrypoints、apps/extension/src、packages 各中性包 src 中除 RN 专属视图包
+ * app/ui-native 外的全部源码)生产代码中 import/require
+ * @ihui/rn-app、@ihui/ui-native、react-native、react-native-web,
  * 禁止新增「RN 共享屏 + Web 薄壳」页面,禁止经 react-native-web 转出 RN 界面。
  * 跨端共享只共享类型、API client、hooks、纯逻辑、i18n 词包、业务常量;不共享 RN 视图层。
+ *
+ * 2026-12-20 补漏立因:此前只扫 apps/web,漏掉了 @ihui/ui-react 的 SearchInput 仍在
+ * 转出 @ihui/rn-app/components/SearchInputWeb(底层经 react-native-web 渲染 RN 组件),
+ * 导致近 190 个 Web 页面仍被 RN 移动端样式污染。现在把 Web 依赖包一并纳入扫描面。
  *
  * 判据(AST,零正则误伤注释/字符串):
  *   - 非 type-only 的 ImportDeclaration / ExportDeclaration 模块名命中禁止包;
@@ -39,7 +45,29 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SCAN_ROOTS = ['apps/web/app', 'apps/web/src']
+const SCAN_ROOTS = [
+  'apps/web/app',
+  'apps/web/src',
+  'apps/extension/entrypoints',
+  'apps/extension/src',
+  // Web 依赖包全覆盖:凡是 Web 可能消费的中性包都在扫描面内,不只盯 apps/web 自身。
+  // RN 专属视图包(app / ui-native)不在此列,它们本来就是 RN 实现。
+  'packages/agent-sdk/src',
+  'packages/api-client/src',
+  'packages/attendance-core/src',
+  'packages/auth/src',
+  'packages/browser-platform/src',
+  'packages/context-compaction/src',
+  'packages/database/src',
+  'packages/design-tokens/src',
+  'packages/dom-actions/src',
+  'packages/i18n/src',
+  'packages/ptc-runtime/src',
+  'packages/sdk/src',
+  'packages/shared/src',
+  'packages/types/src',
+  'packages/ui-react/src',
+]
 const FILE_RE = /\.(tsx?|jsx?)$/
 const TEST_PATH_RE = /(?:^|\/)(?:__tests__|tests?|e2e)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/
 const FORBIDDEN = [
@@ -69,18 +97,31 @@ export function collectViolationsFromSource(source, fileName = 'file.tsx') {
   const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
 
   const visit = (node) => {
-    if (ts.isImportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+    if (
+      ts.isImportDeclaration(node) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
       const typeOnly = Boolean(node.importClause?.isTypeOnly)
       const spec = node.moduleSpecifier.text
       if (!typeOnly && isForbidden(spec)) out.push({ line: lineOf(node), spec })
-    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+    } else if (
+      ts.isExportDeclaration(node) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
       const spec = node.moduleSpecifier.text
       if (!node.isTypeOnly && isForbidden(spec)) out.push({ line: lineOf(node), spec })
     } else if (ts.isCallExpression(node) && node.expression && node.arguments?.length) {
       const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require'
       const isDynamicImport = node.expression.kind === ts.SyntaxKind.ImportKeyword
       const arg = node.arguments[0]
-      if ((isRequire || isDynamicImport) && arg && ts.isStringLiteralLike(arg) && isForbidden(arg.text)) {
+      if (
+        (isRequire || isDynamicImport) &&
+        arg &&
+        ts.isStringLiteralLike(arg) &&
+        isForbidden(arg.text)
+      ) {
         out.push({ line: lineOf(node), spec: arg.text })
       }
     }
@@ -236,6 +277,16 @@ function selfTest() {
       src: "import { Button } from '@ihui/ui-react'\nimport { PageShell } from '@/components/common'\n",
       expect: 0,
     },
+    {
+      name: 'Web 依赖包(@ihui/ui-react)转出 RN 适配壳命中',
+      src: "export { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'\n",
+      expect: 1,
+    },
+    {
+      name: 'Web 依赖包相对 import 自身原生组件放行',
+      src: "import { SearchInput } from './search-input'\n",
+      expect: 0,
+    },
   ]
   let failed = 0
   for (const c of cases) {
@@ -264,7 +315,9 @@ function main() {
     const files = listFilesAtGitFace('staged')
     const actual = scanFiles(files, (rel) => readGitFace(':', rel))
     const total = [...actual.values()].reduce((a, l) => a + l.length, 0)
-    console.log(`[web-native-screen-policy] 面=${face} 检查暂存文件=${files.length} 命中文件=${actual.size} 违例=${total}`)
+    console.log(
+      `[web-native-screen-policy] 面=${face} 检查暂存文件=${files.length} 命中文件=${actual.size} 违例=${total}`,
+    )
     const baseline = loadBaseline()
     const today = new Date().toISOString().slice(0, 10)
     const { violations, shrunk, expired } = compareToBaseline(actual, baseline, today, true)
@@ -283,15 +336,22 @@ function main() {
       )
       process.exit(1)
     }
-    if (shrunk.length) console.log(`ℹ️ 本次索引面清理了 ${shrunk.length} 个存量文件(可运行 --staged --update-baseline 缩表)`)
+    if (shrunk.length)
+      console.log(
+        `ℹ️ 本次索引面清理了 ${shrunk.length} 个存量文件(可运行 --staged --update-baseline 缩表)`,
+      )
     return
   }
 
   const files = face === 'worktree' ? listFilesInWorktree() : listFilesAtGitFace('HEAD')
-  const actual = scanFiles(files, (rel) => (face === 'worktree' ? fs.readFileSync(path.join(ROOT, rel), 'utf8') : readGitFace('HEAD', rel)))
+  const actual = scanFiles(files, (rel) =>
+    face === 'worktree' ? fs.readFileSync(path.join(ROOT, rel), 'utf8') : readGitFace('HEAD', rel),
+  )
   const totalFiles = actual.size
   const total = [...actual.values()].reduce((a, l) => a + l.length, 0)
-  console.log(`[web-native-screen-policy] 面=${face} 扫描生产文件=${files.length} 命中文件=${totalFiles} 违例=${total}`)
+  console.log(
+    `[web-native-screen-policy] 面=${face} 扫描生产文件=${files.length} 命中文件=${totalFiles} 违例=${total}`,
+  )
   if (updateBaseline) {
     const baseline = loadBaseline()
     return writeBaseline(actual, baseline, face)
@@ -318,7 +378,9 @@ function main() {
     process.exit(1)
   }
   if (expired.length) process.exit(1)
-  console.log(`✅ Web 原生渲染红线通过:无新增 ${FORBIDDEN_LABEL} 引用,存量 ${totalFiles} 文件 / ${total} 处未增加`)
+  console.log(
+    `✅ Web 原生渲染红线通过:无新增 ${FORBIDDEN_LABEL} 引用,存量 ${totalFiles} 文件 / ${total} 处未增加`,
+  )
 }
 
 function writeBaseline(actual, existing, face) {
@@ -330,7 +392,8 @@ function writeBaseline(actual, existing, face) {
   )
 }
 
-const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const invokedDirectly =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (invokedDirectly) main()
 else if (process.env.WEB_NATIVE_POLICY_TEST === '1') selfTest()
 

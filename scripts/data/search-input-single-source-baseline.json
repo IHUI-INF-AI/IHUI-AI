@@ -7,7 +7,7 @@
     {
       "id": "S1",
       "label": "搜索框第二实现文件",
-      "fix": "全项目唯一实现 = packages/app/src/components/SearchInput.tsx(Web/扩展经 SearchInputWeb.tsx 适配壳);禁止再建 search-input / SearchInput 实现文件"
+      "fix": "全项目按端原生各一份实现:Web/扩展 = packages/ui-react/src/components/search-input.tsx,RN = packages/app/src/components/SearchInput.tsx;禁止再建 search-input / SearchInput 实现文件"
     },
     {
       "id": "S2",
