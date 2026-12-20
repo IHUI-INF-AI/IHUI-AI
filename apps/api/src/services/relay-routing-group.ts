@@ -13,6 +13,7 @@
  * 不把组解析失败放大成 500。管理面 CRUD 在本文件，路由层只管参数校验与回包。
  */
 import { and, asc, count, eq, gte, inArray, sql } from 'drizzle-orm'
+import { createHash } from 'node:crypto'
 import {
   aiModelConfig,
   aiModelConfigModels,
@@ -33,6 +34,26 @@ import {
   type IntentTier,
 } from './relay-intent-router.js'
 import { creditOfRow } from './relay-pool-policy.js'
+import {
+  analyzeRoutingRequest,
+  buildClassifierPrompt,
+  collectIntentCandidates,
+  collectPausedModels,
+  matchRuleByIntentAnswer,
+  normalizeRoutingGroupRules,
+  normalizeRoutingGroupStays,
+  parseClassifierAnswer,
+  type RoutingGroupRule,
+  type RoutingGroupStays,
+  type RoutingRequestFacts,
+} from './relay-routing-group-rules.js'
+import {
+  ROUTING_GROUP_AUTO_IDLE_MS,
+  hoistMemberToFront,
+  recallRoutingGroupSession,
+  rememberRoutingGroupSession,
+  resetRoutingGroupSessionForTest,
+} from './relay-routing-group-session.js'
 
 export const ROUTING_GROUP_PREFIX = 'group/'
 
@@ -101,6 +122,18 @@ export interface ResolvedRoutingGroup {
   slug: string
   strategy: RoutingGroupStrategy
   members: RoutingGroupMemberPlan[]
+  /** 会话保持模式（缺省 auto，见 relay-routing-group-rules.ts） */
+  stays?: RoutingGroupStays
+  /** 路由组规则（有序，第一条命中生效） */
+  rules?: RoutingGroupRule[]
+  /** 意图判断模型（provider/model 或 group/<slug>；空 = 不询问外部模型） */
+  classifier?: string | null
+  /** 自定义意图判断提示词 */
+  classifyPrompt?: string | null
+  /** 判断模型是否附带图片（当前仅作为能力声明，附图片段由调用方决定） */
+  classifyImage?: boolean
+  /** 意图判断超时秒数（1-60） */
+  classifyTimeout?: number
 }
 
 function normalizeStrategy(raw: string | null | undefined): RoutingGroupStrategy {
@@ -149,6 +182,12 @@ export async function resolveRoutingGroup(slug: string): Promise<ResolvedRouting
       .select({
         id: aiRelayRoutingGroups.id,
         strategy: aiRelayRoutingGroups.strategy,
+        stays: aiRelayRoutingGroups.stays,
+        rules: aiRelayRoutingGroups.rules,
+        classifier: aiRelayRoutingGroups.classifier,
+        classifyPrompt: aiRelayRoutingGroups.classifyPrompt,
+        classifyImage: aiRelayRoutingGroups.classifyImage,
+        classifyTimeout: aiRelayRoutingGroups.classifyTimeout,
       })
       .from(aiRelayRoutingGroups)
       .where(and(eq(aiRelayRoutingGroups.slug, slug), eq(aiRelayRoutingGroups.enabled, true)))
@@ -169,7 +208,10 @@ export async function resolveRoutingGroup(slug: string): Promise<ResolvedRouting
             eq(aiRelayRoutingGroupMembers.enabled, true),
           ),
         )
-        .orderBy(asc(aiRelayRoutingGroupMembers.priority), asc(aiRelayRoutingGroupMembers.createdAt))
+        .orderBy(
+          asc(aiRelayRoutingGroupMembers.priority),
+          asc(aiRelayRoutingGroupMembers.createdAt),
+        )
       const members: RoutingGroupMemberPlan[] = rows
         .map((r) => ({
           model: r.model.trim(),
@@ -178,7 +220,26 @@ export async function resolveRoutingGroup(slug: string): Promise<ResolvedRouting
         }))
         .filter((m) => m.model.length > 0)
       if (members.length > 0) {
-        value = { slug, strategy: normalizeStrategy(group.strategy), members }
+        const timeoutRaw = Number(group.classifyTimeout)
+        value = {
+          slug,
+          strategy: normalizeStrategy(group.strategy),
+          members,
+          stays: normalizeRoutingGroupStays(group.stays),
+          rules: normalizeRoutingGroupRules(group.rules),
+          classifier:
+            typeof group.classifier === 'string' && group.classifier.trim()
+              ? group.classifier.trim()
+              : null,
+          classifyPrompt:
+            typeof group.classifyPrompt === 'string' && group.classifyPrompt.trim()
+              ? group.classifyPrompt
+              : null,
+          classifyImage: Boolean(group.classifyImage),
+          classifyTimeout: Number.isFinite(timeoutRaw)
+            ? Math.min(60, Math.max(1, Math.trunc(timeoutRaw)))
+            : 15,
+        }
       }
     }
     pruneGroupCache()
@@ -208,6 +269,20 @@ export interface PlanOrderOptions {
   stickyKey?: string
   /** 当前时刻（测试注入；默认 Date.now） */
   now?: number
+  /** 调用方 Agent 身份（规则 agents 条件） */
+  agent?: string
+  /** 本轮请求的 reasoning_effort（规则 reasoning / minEffort / when 条件） */
+  reasoningEffort?: string | number
+  /** 显式工作目录（规则 folders / exceptFolders 条件；没有时从系统提示词里找） */
+  cwd?: string
+  /** 显式标记子代理请求（规则 when="subagent"/"not subagent"；没有时按系统提示词判断） */
+  isSubagent?: boolean
+  /** 意图判断模型调用器（由转发器注入：走本网关把提示词发给 classifier 指定的模型） */
+  classifierCall?: ClassifierCall
+  /** 成员上下文窗口查询（测试注入；不注入时读模型指标缓存） */
+  contextLengthOf?: (model: string) => number | null
+  /** 预览模式：不写会话记忆、不写分类器缓存/冷却 */
+  dryRun?: boolean
 }
 
 /** 加权无放回抽样：weight 越大越可能排在前面；全 0 权重退化为原顺序。 */
@@ -294,6 +369,8 @@ export interface RoutingStrategyMetric {
   earliestResetAt: number | null
   /** pace：可服务账号剩余积分合计 */
   remainingCredit: number | null
+  /** 模型上下文窗口（ai_model_config_models.context_length 最大值；未知 null）——溢出换成员用 */
+  contextLength?: number | null
 }
 
 type ModelMetric = RoutingStrategyMetric
@@ -321,9 +398,10 @@ function readQuotaSnapshotMeta(
   const snap = (extraMetadata as Record<string, unknown>)['quotaSnapshot']
   if (!snap || typeof snap !== 'object' || Array.isArray(snap)) return null
   const rec = snap as Record<string, unknown>
-  const remaining = typeof rec['remaining'] === 'number' && Number.isFinite(rec['remaining'])
-    ? rec['remaining']
-    : null
+  const remaining =
+    typeof rec['remaining'] === 'number' && Number.isFinite(rec['remaining'])
+      ? rec['remaining']
+      : null
   return { resetsAtMs: parseResetsAtMs(rec['resetsAt']), remaining }
 }
 
@@ -346,6 +424,7 @@ async function loadModelMetrics(models: string[]): Promise<Map<string, ModelMetr
       calls: null,
       earliestResetAt: null,
       remainingCredit: null,
+      contextLength: null,
     })
   }
 
@@ -355,14 +434,20 @@ async function loadModelMetrics(models: string[]): Promise<Map<string, ModelMetr
         modelId: aiModelConfigModels.modelId,
         configId: aiModelConfigModels.configId,
         price: sql<string>`coalesce(${aiModelConfigModels.inputPricePer1k}, 0) + coalesce(${aiModelConfigModels.outputPricePer1k}, 0)`,
+        contextLength: aiModelConfigModels.contextLength,
       })
       .from(aiModelConfigModels)
       .where(inArray(aiModelConfigModels.modelId, missing))
     for (const row of priceRows) {
       const v = Number(row.price)
-      if (!Number.isFinite(v)) continue
       const cur = fresh.get(row.modelId)
-      if (cur && (cur.price === null || v < cur.price)) cur.price = v
+      if (!cur) continue
+      const ctx = Number(row.contextLength)
+      if (Number.isFinite(ctx) && ctx > 0) {
+        cur.contextLength = Math.max(cur.contextLength ?? 0, ctx)
+      }
+      if (!Number.isFinite(v)) continue
+      if (cur.price === null || v < cur.price) cur.price = v
     }
 
     const since = new Date(now - 24 * 3600 * 1000)
@@ -466,7 +551,8 @@ async function loadModelMetrics(models: string[]): Promise<Map<string, ModelMetr
         for (const code of codes) {
           const stat = providerStat.get(code)
           if (!stat) continue
-          if (stat.creditKnown > 0) cur.remainingCredit = (cur.remainingCredit ?? 0) + stat.creditSum
+          if (stat.creditKnown > 0)
+            cur.remainingCredit = (cur.remainingCredit ?? 0) + stat.creditSum
           if (stat.earliestResetAt !== null) {
             cur.earliestResetAt =
               cur.earliestResetAt === null
@@ -540,42 +626,204 @@ export function planIntentOrder(
   return sortMembersByMetric(members, (model) => strategyScoreOf('cheap', metricOf(model)))
 }
 
-// ── 路由组会话粘性（2026-12-20，对标 Magpie 会话粘性 / prompt cache 保护）──
-// rotate / weight 会不断换成员；同一会话（affinityKey / userId）若每轮换模型，上游 prompt cache 全废。
-// 这里记「会话键 → 上次选中成员」30 分钟，期间同一会话把该成员排到第一位；成员被移出组则自然回落。
+// ── 路由组规则决策（2026-12-21，对标 Magpie routing group rules / stays / 意图判断模型）──
 
-const STICKY_TTL_MS = 30 * 60 * 1000
-const STICKY_CACHE_MAX = 2_000
-const stickyPicks = new Map<string, { model: string; expiresAt: number }>()
+export interface ClassifierCallArgs {
+  model: string
+  system: string
+  user: string
+  timeoutMs: number
+}
 
-/** 清空会话粘性表（单测用）。 */
+export interface ClassifierCallResult {
+  ok: boolean
+  content?: string
+  error?: string
+  latencyMs?: number
+}
+
+/** 意图判断模型调用器（由转发器注入，走本网关把提示词发给 classifier 模型）。 */
+export type ClassifierCall = (args: ClassifierCallArgs) => Promise<ClassifierCallResult>
+
+export interface RoutingGroupDecisionTrace {
+  turn: {
+    isNewTurn: boolean
+    isToolContinuation: boolean
+    tokens: number
+    hasImage: boolean
+    imageCount: number
+    isCompaction: boolean
+    isSubagent: boolean
+    agent?: string
+    reasoningEffort: string
+    folders: string[]
+  }
+  rule: { ruleIndex: number; use: string; useEffort?: string; intent?: string } | null
+  ruleSkipped: { ruleIndex: number; use: string; reason: string } | null
+  classifier: {
+    asked: boolean
+    fromCache?: boolean
+    model?: string
+    intents: string[]
+    answer: number | null
+    answerIntent?: string | null
+    error?: string
+    latencyMs?: number
+  } | null
+  paused: string[]
+  session: {
+    mode: RoutingGroupStays
+    applied: boolean
+    model?: string
+    sameTurn?: boolean
+    reason: string
+  } | null
+  overflow: { from: string; to: string } | null
+}
+
+export interface RoutingGroupDecision {
+  ordered: RoutingGroupMemberPlan[]
+  /** 命中规则的 useEffort（本轮强制推理强度；undefined = 不覆盖） */
+  effort?: string
+  /** stays=strict：锁定一个成员，不做成员级故障转移 */
+  noFallback: boolean
+  trace: RoutingGroupDecisionTrace
+}
+
+const CLASSIFIER_CACHE_TTL_MS = 10 * 60 * 1000
+const CLASSIFIER_COOLDOWN_MS = 30 * 1000
+const CLASSIFIER_CACHE_MAX = 2_000
+const classifierCache = new Map<string, { answer: number; expiresAt: number }>()
+const classifierCooldown = new Map<string, number>()
+
+/** 清空路由组全部内存状态（会话粘性 + 轮次记忆 + 分类器缓存与冷却；单测用）。 */
 export function resetRoutingGroupStickyForTest(): void {
-  stickyPicks.clear()
+  resetRoutingGroupSessionForTest()
+  classifierCache.clear()
+  classifierCooldown.clear()
 }
 
-function stickyMapKey(slug: string, key: string): string {
-  return `${slug}\u0000${key}`
+function classifierCacheKey(model: string, intents: string[], message: string): string {
+  return createHash('sha256')
+    .update(`${model}\u0000${intents.map((i) => i.toLowerCase()).join('\u0001')}\u0000${message}`)
+    .digest('hex')
 }
 
-function stickyLookup(slug: string, key: string, now: number): string | null {
-  const mapKey = stickyMapKey(slug, key)
-  const hit = stickyPicks.get(mapKey)
-  if (!hit) return null
-  if (hit.expiresAt <= now) {
-    stickyPicks.delete(mapKey)
-    return null
+async function askRoutingGroupClassifier(
+  group: ResolvedRoutingGroup,
+  facts: RoutingRequestFacts,
+  intents: string[],
+  now: number,
+  call: ClassifierCall | undefined,
+  dryRun: boolean,
+): Promise<NonNullable<RoutingGroupDecisionTrace['classifier']>> {
+  const model = (group.classifier ?? '').trim()
+  if (!model) return { asked: false, intents, answer: null, error: '未配置意图判断模型' }
+  if (model === `group/${group.slug}`) {
+    return {
+      asked: false,
+      model,
+      intents,
+      answer: null,
+      error: '不能把所在路由组自己当意图判断模型',
+    }
   }
-  return hit.model
-}
-
-function stickyRemember(slug: string, key: string, model: string, now: number): void {
-  const mapKey = stickyMapKey(slug, key)
-  if (!stickyPicks.has(mapKey) && stickyPicks.size >= STICKY_CACHE_MAX) {
-    const oldest = stickyPicks.keys().next().value
-    if (oldest !== undefined) stickyPicks.delete(oldest)
+  const prompt = buildClassifierPrompt({
+    intents,
+    message: facts.text,
+    promptOverride: group.classifyPrompt,
+  })
+  if (!prompt) {
+    return {
+      asked: false,
+      model,
+      intents,
+      answer: null,
+      error: '消息没有文字可判断（纯图片或意图为空）',
+    }
   }
-  stickyPicks.delete(mapKey)
-  stickyPicks.set(mapKey, { model, expiresAt: now + STICKY_TTL_MS })
+  const key = classifierCacheKey(model, intents, facts.text)
+  const cached = classifierCache.get(key)
+  if (cached && cached.expiresAt > now) {
+    return {
+      asked: true,
+      fromCache: true,
+      model,
+      intents,
+      answer: cached.answer,
+      answerIntent: cached.answer > 0 ? (intents[cached.answer - 1] ?? null) : null,
+    }
+  }
+  if (cached) classifierCache.delete(key)
+  const coolUntil = classifierCooldown.get(model) ?? 0
+  if (coolUntil > now) {
+    return {
+      asked: false,
+      model,
+      intents,
+      answer: null,
+      error: `判断模型刚失败过（冷却中，约 ${Math.ceil((coolUntil - now) / 1000)} 秒后恢复）`,
+    }
+  }
+  if (!call) return { asked: false, model, intents, answer: null, error: '未接入判断模型调用器' }
+  const timeoutMs = Math.min(60, Math.max(1, group.classifyTimeout ?? 15)) * 1000
+  const startedAt = Date.now()
+  let result: ClassifierCallResult
+  try {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    result = await Promise.race([
+      call({ model, system: prompt.system, user: prompt.user, timeoutMs }),
+      new Promise<ClassifierCallResult>((resolve) => {
+        timer = setTimeout(
+          () => resolve({ ok: false, error: `超时（${Math.round(timeoutMs / 1000)} 秒）` }),
+          timeoutMs,
+        )
+      }),
+    ])
+    if (timer) clearTimeout(timer)
+  } catch (error) {
+    result = { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+  const latencyMs = Date.now() - startedAt
+  if (!result.ok || typeof result.content !== 'string') {
+    if (!dryRun) classifierCooldown.set(model, now + CLASSIFIER_COOLDOWN_MS)
+    return {
+      asked: true,
+      model,
+      intents,
+      answer: null,
+      error: result.error ?? '判断模型调用失败',
+      latencyMs,
+    }
+  }
+  const answer = parseClassifierAnswer(result.content, intents.length)
+  if (answer === null) {
+    // 非法回答不冷却（与 Magpie 同口径）
+    return {
+      asked: true,
+      model,
+      intents,
+      answer: null,
+      error: `判断模型回答无法解析：${result.content.slice(0, 80)}`,
+      latencyMs,
+    }
+  }
+  if (!dryRun) {
+    classifierCooldown.delete(model)
+    classifierCache.set(key, { answer, expiresAt: now + CLASSIFIER_CACHE_TTL_MS })
+    if (classifierCache.size > CLASSIFIER_CACHE_MAX) {
+      const oldest = classifierCache.keys().next().value
+      if (oldest !== undefined) classifierCache.delete(oldest)
+    }
+  }
+  return {
+    asked: true,
+    model,
+    intents,
+    answer,
+    answerIntent: answer > 0 ? (intents[answer - 1] ?? null) : null,
+    latencyMs,
+  }
 }
 
 /** 按策略算出基础尝试顺序（不含会话粘性后处理）。 */
@@ -597,7 +845,231 @@ async function computeRoutingGroupOrder(
   if (group.members.length <= 1) return group.members.slice()
   const metrics = await loadModelMetrics(group.members.map((m) => m.model))
   const strategy = group.strategy
-  return sortMembersByMetric(group.members, (model) => strategyScoreOf(strategy, metrics.get(model)))
+  return sortMembersByMetric(group.members, (model) =>
+    strategyScoreOf(strategy, metrics.get(model)),
+  )
+}
+
+/**
+ * 路由组完整决策（2026-12-21，对标 Magpie routing group rules）：
+ * 1. 读出本轮事实（新轮/工具续轮、tokens、图片、推理强度、压缩、子代理、目录、Agent）；
+ * 2. 同一轮的后续请求（工具往返）沿用轮次记忆里的模型，不重问判断模型；95% 上下文溢出换更大窗口成员；
+ * 3. 新一轮按规则顺序匹配：基础条件 → 按需询问意图判断模型（缓存 10 分钟/失败冷却 30 秒/超时）→ 首条命中的
+ *    use 规则把指定成员置顶并带上 useEffort；pause 规则把成员本轮移出组；
+ * 4. 没有规则命中时才看会话保持（auto 空闲 30 分钟内 / session 与 strict 整个会话沿用）；
+ * 5. 写回轮次记忆（dryRun 时不写）。
+ */
+export async function planRoutingGroupDecision(
+  group: ResolvedRoutingGroup,
+  opts: PlanOrderOptions = {},
+): Promise<RoutingGroupDecision> {
+  const now = opts.now ?? Date.now()
+  const rules = group.rules ?? []
+  const stays = normalizeRoutingGroupStays(group.stays)
+  const noFallback = stays === 'strict'
+  const facts = analyzeRoutingRequest(opts.messages ?? [], {
+    agent: opts.agent,
+    reasoningEffort: opts.reasoningEffort,
+    cwd: opts.cwd,
+    isSubagent: opts.isSubagent,
+    now: new Date(now),
+  })
+  const trace: RoutingGroupDecisionTrace = {
+    turn: {
+      isNewTurn: facts.isNewTurn,
+      isToolContinuation: facts.isToolContinuation,
+      tokens: facts.tokens,
+      hasImage: facts.hasImage,
+      imageCount: facts.imageCount,
+      isCompaction: facts.isCompaction,
+      isSubagent: facts.isSubagent,
+      ...(facts.agent ? { agent: facts.agent } : {}),
+      reasoningEffort: facts.reasoningEffort,
+      folders: facts.folders,
+    },
+    rule: null,
+    ruleSkipped: null,
+    classifier: null,
+    paused: [],
+    session: null,
+    overflow: null,
+  }
+  const sessionKey = (opts.stickyKey ?? '').trim()
+  const hasSession = sessionKey !== '' && stays !== 'off'
+  const recalled = hasSession
+    ? recallRoutingGroupSession({
+        slug: group.slug,
+        sessionKey,
+        firstUserHash: facts.firstUserHash,
+        turnKey: facts.turnKey,
+        now,
+      })
+    : null
+
+  // ── A. 同一轮的后续请求：沿用本轮决定（不再询问判断模型）──
+  if (hasSession && recalled && recalled.sameTurn && facts.isToolContinuation) {
+    const base = await computeRoutingGroupOrder(group, opts)
+    let ordered = hoistMemberToFront(base, recalled.model)
+    if (ordered) {
+      const effort = recalled.effort
+      // 上下文溢出（≥95%）：只换到上下文更大的成员
+      const ctxOf = async (model: string): Promise<number | null> => {
+        if (opts.contextLengthOf) return opts.contextLengthOf(model)
+        const metrics = await loadModelMetrics([recalled.model, model])
+        const ctx = metrics.get(model)?.contextLength ?? null
+        return ctx && ctx > 0 ? ctx : null
+      }
+      try {
+        const currentCtx = await ctxOf(recalled.model)
+        if (currentCtx && facts.tokens >= currentCtx * 0.95) {
+          let bestModel: string | null = null
+          let bestCtx = currentCtx
+          for (const member of ordered) {
+            const ctx = await ctxOf(member.model)
+            if (ctx !== null && ctx > bestCtx) {
+              bestCtx = ctx
+              bestModel = member.model
+            }
+          }
+          if (bestModel) {
+            const swapped = hoistMemberToFront(ordered, bestModel)
+            if (swapped) {
+              ordered = swapped
+              trace.overflow = { from: recalled.model, to: bestModel }
+            }
+          }
+        }
+      } catch {
+        // 指标读不到不影响本轮沿用
+      }
+      trace.session = {
+        mode: stays,
+        applied: true,
+        model: ordered[0]?.model ?? recalled.model,
+        sameTurn: true,
+        reason: trace.overflow
+          ? '同一轮沿用；上下文已用掉 95%，换到窗口更大的成员'
+          : '同一轮沿用本轮开始时的决定',
+      }
+      if (!opts.dryRun) {
+        rememberRoutingGroupSession({
+          slug: group.slug,
+          sessionKey,
+          firstUserHash: facts.firstUserHash,
+          turnKey: facts.turnKey,
+          model: ordered[0]?.model ?? recalled.model,
+          ...(effort ? { effort } : {}),
+          ruleIndex: recalled.ruleIndex,
+          now,
+        })
+      }
+      return { ordered, ...(effort ? { effort } : {}), noFallback, trace }
+    }
+    trace.session = { mode: stays, applied: false, reason: '上次选中的成员已不在组里，重新选' }
+  }
+
+  // ── B. 新一轮 / 没有记忆：规则 → 判断模型 → pause → 会话保持 ──
+  const paused = collectPausedModels(rules, facts)
+  let base = await computeRoutingGroupOrder(group, opts)
+  if (paused.length > 0) {
+    const remaining = base.filter((m) => !paused.includes(m.model))
+    if (remaining.length > 0) {
+      base = remaining
+      trace.paused = paused
+    } else {
+      // 全被暂停 = 等同于没有可用成员，本轮忽略暂停以免请求直接失败（与原成员顺序一致）
+      trace.paused = []
+    }
+  }
+
+  const intents = collectIntentCandidates(rules, facts)
+  let answer: number | null = null
+  if (intents.length > 0) {
+    const classifier = await askRoutingGroupClassifier(
+      group,
+      facts,
+      intents,
+      now,
+      opts.classifierCall,
+      Boolean(opts.dryRun),
+    )
+    trace.classifier = classifier
+    answer = classifier.answer
+  }
+  const match = matchRuleByIntentAnswer(rules, facts, intents, answer)
+  let ordered: RoutingGroupMemberPlan[] = base
+  let effort: string | undefined
+  let ruleApplied = false
+  if (match.use) {
+    if (paused.includes(match.use)) {
+      trace.ruleSkipped = {
+        ruleIndex: match.ruleIndex,
+        use: match.use,
+        reason: '规则指定的模型本轮被暂停',
+      }
+    } else {
+      const hoisted = hoistMemberToFront(base, match.use)
+      if (hoisted) {
+        ordered = hoisted
+        effort = match.useEffort
+        ruleApplied = true
+        trace.rule = {
+          ruleIndex: match.ruleIndex,
+          use: match.use,
+          ...(match.useEffort ? { useEffort: match.useEffort } : {}),
+          ...(match.matchedIntent ? { intent: match.matchedIntent } : {}),
+        }
+      } else {
+        trace.ruleSkipped = {
+          ruleIndex: match.ruleIndex,
+          use: match.use,
+          reason: '规则指定的模型不在这个路由组的成员里',
+        }
+      }
+    }
+  }
+
+  if (!ruleApplied && hasSession && recalled && !recalled.sameTurn) {
+    const keepAllowed =
+      stays === 'session' ||
+      stays === 'strict' ||
+      (stays === 'auto' && recalled.idleMs <= ROUTING_GROUP_AUTO_IDLE_MS)
+    if (keepAllowed) {
+      const hoisted = hoistMemberToFront(ordered, recalled.model)
+      if (hoisted) {
+        ordered = hoisted
+        effort = recalled.effort
+        trace.session = {
+          mode: stays,
+          applied: true,
+          model: recalled.model,
+          sameTurn: false,
+          reason:
+            stays === 'auto'
+              ? `距上次请求 ${Math.round(recalled.idleMs / 1000)} 秒（≤30 分钟），沿用上次成员的缓存`
+              : '整个会话沿用首个决定',
+        }
+      }
+    }
+  }
+
+  if (hasSession) {
+    const firstModel = ordered[0]?.model
+    if (firstModel && !opts.dryRun) {
+      rememberRoutingGroupSession({
+        slug: group.slug,
+        sessionKey,
+        firstUserHash: facts.firstUserHash,
+        turnKey: facts.turnKey,
+        model: firstModel,
+        ...(effort ? { effort } : {}),
+        ruleIndex: ruleApplied ? match.ruleIndex : -1,
+        now,
+      })
+    }
+  }
+
+  return { ordered, ...(effort ? { effort } : {}), noFallback, trace }
 }
 
 /**
@@ -606,33 +1078,14 @@ async function computeRoutingGroupOrder(
  * - intent（对标 Magpie 意图路由）：简单输入走最便宜成员，复杂输入保持优先级顺序；
  * - 动态策略（cheap / fast / usage / smart / pace）走真数排序；
  * - 其余（order / rotate / weight）直接走 planRoutingGroupOrder；
- * - rotate / weight 且给了 stickyKey 时做会话粘性：30 分钟内同一会话优先复用上次选中的成员。
+ * - 规则、意图判断模型、会话保持（stays）、pause 与上下文溢出统一由 planRoutingGroupDecision 处理。
  */
 export async function planRoutingGroupForRequest(
   group: ResolvedRoutingGroup,
   opts: PlanOrderOptions = {},
 ): Promise<RoutingGroupMemberPlan[]> {
-  const ordered = await computeRoutingGroupOrder(group, opts)
-  if (group.strategy !== 'rotate' && group.strategy !== 'weight') return ordered
-  if (!opts.stickyKey || ordered.length === 0) return ordered
-  const now = opts.now ?? Date.now()
-  const prev = stickyLookup(group.slug, opts.stickyKey, now)
-  const first = ordered[0]
-  const pickedModel = first?.model
-  if (prev) {
-    const idx = ordered.findIndex((m) => m.model === prev)
-    if (idx >= 0) {
-      if (idx > 0) {
-        const [hit] = ordered.splice(idx, 1)
-        if (hit) ordered.unshift(hit)
-      }
-      stickyRemember(group.slug, opts.stickyKey, prev, now)
-      return ordered
-    }
-    // 上次粘住的成员已被移出组：落到本次第一个，并重新记粘性
-  }
-  if (pickedModel) stickyRemember(group.slug, opts.stickyKey, pickedModel, now)
-  return ordered
+  const decision = await planRoutingGroupDecision(group, opts)
+  return decision.ordered
 }
 
 export interface RoutingGroupPlanPreview {
@@ -648,6 +1101,14 @@ export interface RoutingGroupPlanPreview {
   } | null
   /** 本次请求的最终尝试顺序 */
   ordered: RoutingGroupMemberPlan[]
+  /** 会话保持模式 */
+  stays: RoutingGroupStays
+  /** 路由组规则（原样回显） */
+  rules: RoutingGroupRule[]
+  /** 本轮命中规则带出的强制推理强度 */
+  effort?: string
+  /** 规则/判断模型/轮次/会话保持/溢出的完整决策轨迹 */
+  trace?: RoutingGroupDecisionTrace
   /** 每个成员的当前打分（越小越优先；null = 该策略不打分或无指标） */
   members: Array<{
     model: string
@@ -668,15 +1129,19 @@ export async function previewRoutingGroupPlan(
   opts: PlanOrderOptions = {},
 ): Promise<RoutingGroupPlanPreview> {
   const intentVerdict =
-    group.strategy === 'intent' ? await classifyIntentAsync(extractIntentText(opts.messages ?? [])) : null
-  const ordered = await planRoutingGroupForRequest(group, opts)
+    group.strategy === 'intent'
+      ? await classifyIntentAsync(extractIntentText(opts.messages ?? []))
+      : null
+  const decision = await planRoutingGroupDecision(group, { ...opts, dryRun: true })
+  const ordered = decision.ordered
   let metrics = new Map<string, ModelMetric>()
-  const scoredStrategy: RoutingGroupStrategy | null =
-    DYNAMIC_ROUTING_STRATEGIES.includes(group.strategy)
-      ? group.strategy
-      : group.strategy === 'intent' && intentVerdict?.tier === 'simple'
-        ? 'cheap'
-        : null
+  const scoredStrategy: RoutingGroupStrategy | null = DYNAMIC_ROUTING_STRATEGIES.includes(
+    group.strategy,
+  )
+    ? group.strategy
+    : group.strategy === 'intent' && intentVerdict?.tier === 'simple'
+      ? 'cheap'
+      : null
   if (scoredStrategy && group.members.length > 0) {
     metrics = await loadModelMetrics(group.members.map((m) => m.model))
   }
@@ -694,7 +1159,17 @@ export async function previewRoutingGroupPlan(
       metric,
     }
   })
-  return { slug: group.slug, strategy: group.strategy, intent: intentVerdict, ordered, members }
+  return {
+    slug: group.slug,
+    strategy: group.strategy,
+    intent: intentVerdict,
+    ordered,
+    stays: normalizeRoutingGroupStays(group.stays),
+    rules: group.rules ?? [],
+    ...(decision.effort ? { effort: decision.effort } : {}),
+    trace: decision.trace,
+    members,
+  }
 }
 
 // ── 管理面 CRUD ──
@@ -716,6 +1191,12 @@ export interface CreateRoutingGroupInput {
   strategy?: string
   remark?: string | null
   members?: RoutingGroupMemberInput[]
+  stays?: string
+  classifier?: string | null
+  classifyPrompt?: string | null
+  classifyImage?: boolean
+  classifyTimeout?: number
+  rules?: unknown
 }
 
 export interface UpdateRoutingGroupInput {
@@ -724,6 +1205,125 @@ export interface UpdateRoutingGroupInput {
   enabled?: boolean
   remark?: string | null
   members?: RoutingGroupMemberInput[]
+  stays?: string
+  classifier?: string | null
+  classifyPrompt?: string | null
+  classifyImage?: boolean
+  classifyTimeout?: number
+  rules?: unknown
+}
+
+function normalizeClassifierInput(raw: unknown): string | null | undefined {
+  if (raw === undefined) return undefined
+  if (raw === null) return null
+  const v = String(raw).trim()
+  return v ? v.slice(0, 200) : null
+}
+
+function normalizeClassifyPromptInput(raw: unknown): string | null | undefined {
+  if (raw === undefined) return undefined
+  if (raw === null) return null
+  const v = String(raw).trim()
+  return v ? v.slice(0, 4000) : null
+}
+
+function normalizeClassifyTimeoutInput(raw: unknown): number | undefined {
+  if (raw === undefined) return undefined
+  const n = Number(raw)
+  if (!Number.isFinite(n)) return undefined
+  return Math.min(60, Math.max(1, Math.trunc(n)))
+}
+
+function routingGroupRefsOfMembers(models: string[]): string[] {
+  const refs: string[] = []
+  for (const m of models) {
+    const ref = parseRoutingGroupModel(m)
+    if (ref && !refs.includes(ref)) refs.push(ref)
+  }
+  return refs
+}
+
+/** group/<slug> 嵌套最多 8 层（对标 Magpie 8 级上限）。 */
+export const ROUTING_GROUP_MAX_DEPTH = 8
+
+/**
+ * 校验某路由组的成员引用：不能引用自己、不能形成环、嵌套链不超过 8 层。
+ * 违规抛 Error('ROUTING_GROUP_SELF_REFERENCE' | 'ROUTING_GROUP_CYCLE' | 'ROUTING_GROUP_TOO_DEEP')。
+ */
+export async function assertRoutingGroupMembersValid(
+  slug: string,
+  memberModels: string[],
+): Promise<void> {
+  const refs = routingGroupRefsOfMembers(memberModels)
+  if (refs.includes(slug)) throw new Error('ROUTING_GROUP_SELF_REFERENCE')
+  if (refs.length === 0) return
+  const all = await listRoutingGroups()
+  const graph = new Map<string, string[]>()
+  for (const g of all) {
+    graph.set(
+      g.slug,
+      g.members.map((m) => parseRoutingGroupModel(m.model)).filter((x): x is string => Boolean(x)),
+    )
+  }
+  graph.set(slug, refs)
+  const queue: Array<{ slug: string; depth: number }> = refs.map((r) => ({ slug: r, depth: 1 }))
+  const visited = new Set<string>()
+  while (queue.length > 0) {
+    const cur = queue.shift()!
+    if (cur.slug === slug) throw new Error('ROUTING_GROUP_CYCLE')
+    if (cur.depth > ROUTING_GROUP_MAX_DEPTH) throw new Error('ROUTING_GROUP_TOO_DEEP')
+    if (visited.has(cur.slug)) continue
+    visited.add(cur.slug)
+    for (const next of graph.get(cur.slug) ?? []) {
+      queue.push({ slug: next, depth: cur.depth + 1 })
+    }
+  }
+}
+
+/** 找出哪些路由组把 group/<slug> 当成员（删除前检查，对标 Magpie 被包含的路由组不能直接删）。 */
+export async function findRoutingGroupsReferencing(
+  slug: string,
+): Promise<Array<{ slug: string; displayName: string | null }>> {
+  const all = await listRoutingGroups()
+  const out: Array<{ slug: string; displayName: string | null }> = []
+  for (const g of all) {
+    if (g.slug === slug) continue
+    if (g.members.some((m) => parseRoutingGroupModel(m.model) === slug)) {
+      out.push({ slug: g.slug, displayName: g.displayName ?? null })
+    }
+  }
+  return out
+}
+
+/** 复制路由组（规则、会话保持、判断模型、成员全部照抄；新 slug 由调用方给）。 */
+export async function copyRoutingGroup(
+  sourceSlug: string,
+  newSlug: string,
+  displayName?: string | null,
+): Promise<RoutingGroupWithMembers | null> {
+  if (!isValidRoutingGroupSlug(newSlug)) throw new Error('INVALID_SLUG')
+  const all = await listRoutingGroups()
+  const source = all.find((g) => g.slug === sourceSlug)
+  if (!source) return null
+  const created = await createRoutingGroup({
+    slug: newSlug,
+    displayName: displayName ?? `${source.displayName ?? source.slug} 副本`,
+    strategy: source.strategy,
+    remark: source.remark,
+    stays: source.stays,
+    classifier: source.classifier,
+    classifyPrompt: source.classifyPrompt,
+    classifyImage: source.classifyImage,
+    classifyTimeout: source.classifyTimeout,
+    rules: source.rules,
+    members: source.members.map((m) => ({
+      model: m.model,
+      weight: m.weight,
+      priority: m.priority,
+      enabled: m.enabled,
+    })),
+  })
+  return created
 }
 
 function normalizeMemberInputs(inputs: RoutingGroupMemberInput[]) {
@@ -766,6 +1366,12 @@ export async function createRoutingGroup(
   input: CreateRoutingGroupInput,
 ): Promise<RoutingGroupWithMembers> {
   if (!isValidRoutingGroupSlug(input.slug)) throw new Error('INVALID_SLUG')
+  if (input.members?.length) {
+    await assertRoutingGroupMembersValid(
+      input.slug,
+      input.members.map((m) => String(m.model ?? '').trim()),
+    )
+  }
   const inserted = await db
     .insert(aiRelayRoutingGroups)
     .values({
@@ -773,6 +1379,18 @@ export async function createRoutingGroup(
       displayName: input.displayName ?? null,
       strategy: normalizeStrategy(input.strategy),
       remark: input.remark ?? null,
+      ...(input.stays !== undefined ? { stays: normalizeRoutingGroupStays(input.stays) } : {}),
+      ...(input.classifier !== undefined
+        ? { classifier: normalizeClassifierInput(input.classifier) ?? null }
+        : {}),
+      ...(input.classifyPrompt !== undefined
+        ? { classifyPrompt: normalizeClassifyPromptInput(input.classifyPrompt) ?? null }
+        : {}),
+      ...(input.classifyImage !== undefined ? { classifyImage: Boolean(input.classifyImage) } : {}),
+      ...(input.classifyTimeout !== undefined
+        ? { classifyTimeout: normalizeClassifyTimeoutInput(input.classifyTimeout) ?? 15 }
+        : {}),
+      ...(input.rules !== undefined ? { rules: normalizeRoutingGroupRules(input.rules) } : {}),
     })
     .returning()
   const group = inserted[0] as AiRelayRoutingGroup
@@ -801,6 +1419,23 @@ export async function updateRoutingGroup(
   if (patch.strategy !== undefined) values.strategy = normalizeStrategy(patch.strategy)
   if (patch.enabled !== undefined) values.enabled = patch.enabled
   if (patch.remark !== undefined) values.remark = patch.remark
+  if (patch.stays !== undefined) values.stays = normalizeRoutingGroupStays(patch.stays)
+  if (patch.classifier !== undefined)
+    values.classifier = normalizeClassifierInput(patch.classifier) ?? null
+  if (patch.classifyPrompt !== undefined) {
+    values.classifyPrompt = normalizeClassifyPromptInput(patch.classifyPrompt) ?? null
+  }
+  if (patch.classifyImage !== undefined) values.classifyImage = Boolean(patch.classifyImage)
+  if (patch.classifyTimeout !== undefined) {
+    values.classifyTimeout = normalizeClassifyTimeoutInput(patch.classifyTimeout) ?? 15
+  }
+  if (patch.rules !== undefined) values.rules = normalizeRoutingGroupRules(patch.rules)
+  if (patch.members !== undefined) {
+    await assertRoutingGroupMembersValid(
+      row.slug,
+      patch.members.map((m) => String(m.model ?? '').trim()),
+    )
+  }
   const updated = await db
     .update(aiRelayRoutingGroups)
     .set(values)
@@ -821,8 +1456,19 @@ export async function updateRoutingGroup(
   return { ...group, members }
 }
 
-/** 删除路由组（成员级联删除）。返回是否真删掉。 */
+/** 删除路由组（成员级联删除）。被别的路由组当成员引用时抛 Error('ROUTING_GROUP_IN_USE:<slugs>')。 */
 export async function deleteRoutingGroup(id: string): Promise<boolean> {
+  const target = await db
+    .select({ slug: aiRelayRoutingGroups.slug })
+    .from(aiRelayRoutingGroups)
+    .where(eq(aiRelayRoutingGroups.id, id))
+    .limit(1)
+  const slug = target[0]?.slug
+  if (!slug) return false
+  const referencing = await findRoutingGroupsReferencing(slug)
+  if (referencing.length > 0) {
+    throw new Error(`ROUTING_GROUP_IN_USE:${referencing.map((g) => g.slug).join(',')}`)
+  }
   const deleted = await db
     .delete(aiRelayRoutingGroups)
     .where(eq(aiRelayRoutingGroups.id, id))

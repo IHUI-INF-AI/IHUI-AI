@@ -9,6 +9,8 @@ import {
   integer,
   boolean,
   timestamp,
+  jsonb,
+  text,
   index,
   unique,
 } from 'drizzle-orm/pg-core'
@@ -35,6 +37,25 @@ export const aiRelayRoutingGroups = pgTable(
     strategy: varchar('strategy', { length: 16 }).default('order').notNull(),
     /** 停用后 group/<slug> 不再解析（按未知模型处理） */
     enabled: boolean('enabled').default(true).notNull(),
+    /**
+     * 会话保持模式（2026-12-21 对标 Magpie stays）：
+     * auto（默认，一轮内保持+跨轮缓存期保持）| session（整个会话）| turn（一轮之内）| off（每次重选）| strict（绝不换成员）
+     */
+    stays: varchar('stays', { length: 16 }).default('auto').notNull(),
+    /** 意图判断模型（provider/model 或 group/<slug>；规则带 intent 时必填，缺省用内置规则+内置小模型） */
+    classifier: varchar('classifier', { length: 200 }),
+    /** 自定义意图判断提示词（可空，最多 4000 字） */
+    classifyPrompt: text('classify_prompt'),
+    /** 判断模型是否附带首张小图（默认关） */
+    classifyImage: boolean('classify_image').default(false).notNull(),
+    /** 意图判断超时秒数（1-60，默认 15） */
+    classifyTimeout: integer('classify_timeout').default(15).notNull(),
+    /**
+     * 路由组规则（有序数组，第一条命中生效，2026-12-21 对标 Magpie routing group rules）：
+     * [{ use?, useEffort?, pause?, tokens?, hasImage?, reasoning?, minEffort?, agents?, intent?,
+     *    compact?, folders?, exceptFolders?, time?, days?, when? }]
+     */
+    rules: jsonb('rules').default([]).notNull(),
     /** 备注 */
     remark: varchar('remark', { length: 500 }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

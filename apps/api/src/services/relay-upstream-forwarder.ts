@@ -57,11 +57,13 @@ import { startStopwatch } from '../utils/elapsed-ms.js'
 // 插件系统(2026-09-17,补强 59):upstream_header_inject 解释器接线(带 30s 缓存,失败降级不注入)
 import { getEnabledPlugins, applyUpstreamHeaderPlugins } from './relay-plugins-service.js'
 import {
+  ROUTING_GROUP_MAX_DEPTH,
   nextRoutingGroupRotateSeed,
   parseAutoGroupModel,
   parseRoutingGroupModel,
-  planRoutingGroupForRequest,
+  planRoutingGroupDecision,
   resolveRoutingGroup,
+  type ClassifierCallResult,
 } from './relay-routing-group.js'
 // 插件 JS 中间件 onRequest（2026-12-20，对标 Magpie 网关中间件；总开关 RELAY_PLUGIN_MIDDLEWARE，默认关）
 import {
@@ -506,6 +508,108 @@ function buildOutboundBody(
   return req.bodyOverride ? { ...req.bodyOverride, model: rawModel, stream: req.stream } : chatBody
 }
 
+// 意图判断模型调用（2026-12-21，对标 Magpie classify）：走本网关非流式调 classifier 指定的模型，
+// 最多同时嵌两层（判断模型本身可以是别的路由组，但禁止把所在组自己当判断模型——在 plan 侧已拦）。
+let routingClassifierInFlight = 0
+
+function extractClassifierContent(data: unknown): string {
+  if (!data || typeof data !== 'object') return ''
+  const rec = data as Record<string, unknown>
+  const choices = rec['choices']
+  if (Array.isArray(choices) && choices[0] && typeof choices[0] === 'object') {
+    const message = (choices[0] as Record<string, unknown>)['message']
+    if (message && typeof message === 'object') {
+      const content = (message as Record<string, unknown>)['content']
+      if (typeof content === 'string') return content
+      if (Array.isArray(content)) {
+        return content
+          .map((part) =>
+            part &&
+            typeof part === 'object' &&
+            typeof (part as Record<string, unknown>)['text'] === 'string'
+              ? String((part as Record<string, unknown>)['text'])
+              : '',
+          )
+          .join('')
+      }
+    }
+  }
+  // Anthropic Messages 形态兜底
+  const blocks = rec['content']
+  if (Array.isArray(blocks)) {
+    return blocks
+      .map((part) =>
+        part &&
+        typeof part === 'object' &&
+        typeof (part as Record<string, unknown>)['text'] === 'string'
+          ? String((part as Record<string, unknown>)['text'])
+          : '',
+      )
+      .join('')
+  }
+  return ''
+}
+
+async function callRoutingClassifierModel(args: {
+  model: string
+  system: string
+  user: string
+  timeoutMs: number
+  userId?: string
+  affinityKey?: string
+}): Promise<ClassifierCallResult> {
+  if (routingClassifierInFlight >= 2) return { ok: false, error: '判断模型嵌套过深（最多两层）' }
+  routingClassifierInFlight += 1
+  const startedAt = Date.now()
+  try {
+    const result = await forwardToChannel({
+      endpoint: 'chat',
+      model: args.model,
+      messages: [
+        { role: 'system', content: args.system },
+        { role: 'user', content: args.user },
+      ],
+      stream: false,
+      temperature: 0,
+      maxTokens: 2048,
+      ...(args.userId ? { userId: args.userId } : {}),
+      ...(args.affinityKey ? { affinityKey: args.affinityKey } : {}),
+    })
+    if (!result) {
+      return { ok: false, error: '判断模型没有可用渠道', latencyMs: Date.now() - startedAt }
+    }
+    if (!result.ok) {
+      return {
+        ok: false,
+        error: result.reason || '判断模型调用失败',
+        latencyMs: Date.now() - startedAt,
+      }
+    }
+    try {
+      const data = (await result.response.json()) as unknown
+      return {
+        ok: true,
+        content: extractClassifierContent(data),
+        latencyMs: Date.now() - startedAt,
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error: `判断模型响应解析失败：${error instanceof Error ? error.message : String(error)}`,
+        latencyMs: Date.now() - startedAt,
+      }
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+      latencyMs: Date.now() - startedAt,
+    }
+  } finally {
+    routingClassifierInFlight -= 1
+  }
+}
+
 export async function forwardToChannel(
   req: UpstreamForwardRequest,
   routingGroupDepth = 0,
@@ -513,23 +617,40 @@ export async function forwardToChannel(
   // 路由组 group/<slug>（2026-12-20，对标 Magpie routing group）：解析出成员与策略，
   // 按 plan 出的顺序逐个走原有转发链路（渠道 key 池 → 账号池 → 回退 ai-service），
   // 第一个 ok 即返回；全部失败返回最后一个失败结果。流式语义不变：返回的是尚未读的 Response。
-  // 组可嵌套，但限制深度防止自引用死循环（>=4 层按未知模型处理）。
+  // 组可嵌套，最多 8 层（对标 Magpie 8 级嵌套上限，环路在管理面写入时已拒绝）。
   const groupSlug = parseRoutingGroupModel(req.model)
-  if (groupSlug && routingGroupDepth < 4) {
+  if (groupSlug && routingGroupDepth < ROUTING_GROUP_MAX_DEPTH) {
     const group = await resolveRoutingGroup(groupSlug)
     if (!group || group.members.length === 0) return null
-    const ordered = await planRoutingGroupForRequest(group, {
+    const decision = await planRoutingGroupDecision(group, {
       rotateSeed: nextRoutingGroupRotateSeed(groupSlug),
       messages: req.messages,
-      // 会话粘性（2026-12-20，对标 Magpie prompt cache 保护）：rotate / weight 下同一 API Key（或同一用户）
-      // 30 分钟内优先复用上次选中的成员，避免同会话每轮换模型把上游 prompt cache 打废。
       stickyKey: req.affinityKey ?? req.userId,
+      ...(req.caller?.agent ? { agent: req.caller.agent } : {}),
+      ...(req.reasoningEffort !== undefined ? { reasoningEffort: req.reasoningEffort } : {}),
+      classifierCall: (args) =>
+        callRoutingClassifierModel({
+          ...args,
+          ...(req.userId ? { userId: req.userId } : {}),
+          ...(req.affinityKey ? { affinityKey: req.affinityKey } : {}),
+        }),
     })
+    const ordered = decision.ordered
+    // 规则 useEffort：本轮强制推理强度（覆盖 Agent 原本传的值；未命中规则则不覆盖）
+    const memberReq =
+      decision.effort !== undefined
+        ? { ...req, reasoningEffort: decision.effort as UpstreamForwardRequest['reasoningEffort'] }
+        : req
     let last: ForwardResult = null
     for (const member of ordered) {
-      const attempt = await forwardToChannel({ ...req, model: member.model }, routingGroupDepth + 1)
+      const attempt = await forwardToChannel(
+        { ...memberReq, model: member.model },
+        routingGroupDepth + 1,
+      )
       if (attempt && attempt.ok) return attempt
       if (attempt) last = attempt
+      // stays=strict：锁定本轮成员，不做成员级故障转移（失败直接交还 Agent）
+      if (decision.noFallback) break
     }
     return last
   }
@@ -611,7 +732,9 @@ export async function forwardToChannel(
     const poolResult = await forwardToAccountPool(
       poolReq,
       rawModel,
-      poolState ? { middlewareState: poolState, ...(req.caller ? { caller: req.caller } : {}) } : undefined,
+      poolState
+        ? { middlewareState: poolState, ...(req.caller ? { caller: req.caller } : {}) }
+        : undefined,
     ).catch((err) => {
       // 承载层内部本就 catch{ return null };能在这一层看到的抛错是"账号池调用本身炸了"
       poolThrew = err
@@ -691,9 +814,10 @@ export async function forwardToChannel(
   // channel.upstreamModel,这里按需重序列化;同名仍是复用同一份(保持 F-627 的意图)。
   const bodyCache = new Map<string, string>()
   const serializedForChannel = (channel: SelectedChannelKey): string => {
-    const raw = channel.upstreamModel && channel.upstreamModel !== body['model']
-      ? { ...body, model: channel.upstreamModel }
-      : body
+    const raw =
+      channel.upstreamModel && channel.upstreamModel !== body['model']
+        ? { ...body, model: channel.upstreamModel }
+        : body
     const name = channel.upstreamModel
     if (channel.providerCode === 'pollinations' && raw['stream'] !== true) {
       return JSON.stringify(stripFalseStreamForProvider(channel.providerCode, raw))
@@ -825,9 +949,12 @@ export async function forwardToChannel(
             if (err instanceof MiddlewareRejectError) {
               return { ok: false, reason: err.message, lastHttpStatus: err.status }
             }
-            logger.warn('[relay-upstream-forwarder] onProvider/onAccount 插件异常，已按原 body 继续', {
-              error: err instanceof Error ? err.message : String(err),
-            })
+            logger.warn(
+              '[relay-upstream-forwarder] onProvider/onAccount 插件异常，已按原 body 继续',
+              {
+                error: err instanceof Error ? err.message : String(err),
+              },
+            )
           }
         }
         const init = {
