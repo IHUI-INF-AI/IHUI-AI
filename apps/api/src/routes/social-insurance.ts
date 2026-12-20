@@ -124,6 +124,7 @@ import {
   listOfficialDataApiCatalog,
   invokeOfficialDataApi,
   findOfficialDataApiDef,
+  OfficialDataApiError,
 } from '../services/official-channel/official-data-apis.js'
 import {
   invokeOfficialApiRaw,
@@ -183,10 +184,15 @@ const moneySchema = z.string().regex(/^\d+(\.\d{1,2})?$/, '金额必须是非负
 const monthSchema = z.string().regex(/^\d{4}-\d{2}$/, '月份必须是 YYYY-MM')
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期必须是 YYYY-MM-DD')
 
-function sendErr(err: unknown, reply: { status: (c: number) => { send: (b: unknown) => void } }) {
+function sendErr(
+  err: unknown,
+  reply: { status: (c: number) => { send: (b: unknown) => unknown } },
+): unknown {
+  if (err instanceof OfficialDataApiError) {
+    return reply.status(err.statusCode).send(error(err.statusCode, err.message, err.code))
+  }
   if (err instanceof Error) {
-    reply.status(500).send(error(500, err.message, 'SOCIAL_INSURANCE_FAILED'))
-    return
+    return reply.status(500).send(error(500, err.message, 'SOCIAL_INSURANCE_FAILED'))
   }
   throw err
 }
@@ -308,7 +314,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await loadUnitPackage(period, parsed.data.region)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -368,7 +374,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           }),
         )
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -437,7 +443,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
             .send(error(409, '同一账期、同一类型下该官方流水号已登记', 'DUPLICATE_RECEIPT'))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -465,7 +471,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         }
         reply.send(success({ deleted: deleted[0]?.id ?? parsed.data.id }))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -495,7 +501,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           }),
         )
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -514,7 +520,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         const result = await runOfficialSessionKeepaliveOnce()
         return reply.send(success(result))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -539,7 +545,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         const discovered = await readOfficialApiCatalog().catch(() => [])
         return reply.send(success({ items, bridgeReady, discovered }))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -601,7 +607,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           }),
         )
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -664,7 +670,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           }),
         )
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -719,7 +725,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           }),
         )
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -796,7 +802,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           reply.status(400).send(error(400, (err as Error).message, code))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -838,7 +844,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           reply.status(409).send(error(409, (err as Error).message, code))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -875,7 +881,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           reply.status(409).send(error(409, (err as Error).message, code))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -911,7 +917,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           reply.status(409).send(error(409, (err as Error).message, code))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -974,7 +980,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           reply.status(409).send(error(409, (err as Error).message, code))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1018,7 +1024,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           reply.status(409).send(error(409, (err as Error).message, code))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1038,7 +1044,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success({ jobType: raw, script: await loadOfficialScript(raw) }))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1083,7 +1089,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           reply.status(400).send(error(400, err.message, 'INVALID_STEPS'))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1116,7 +1122,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           reply.status(404).send(error(404, err.message, 'EVIDENCE_NOT_FOUND'))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1192,7 +1198,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           child.unref()
           reply.send(success({ launched: true, path: CLIENT_EXE, via: 'direct' }))
         } catch (err) {
-          sendErr(err, reply)
+          return sendErr(err, reply)
         }
       }
     },
@@ -1324,7 +1330,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
               .returning()
         reply.send(success({ profile: row, source: '实名认证信息', filled: ['insuredName', 'insuredIdCard', 'insuredPhone'] }))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1430,7 +1436,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           }),
         )
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1500,7 +1506,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           .returning()
         reply.send(success({ profile: row }))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1618,7 +1624,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           .returning()
         reply.send(success({ payment: row }))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1658,7 +1664,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           reply.status(404).send(error(404, (err as Error).message, code))
           return
         }
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1853,7 +1859,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await workbenchOverview(period)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1879,7 +1885,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await listEmployees(parsed.data)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1901,7 +1907,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           )
           .send(text)
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1922,7 +1928,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         const row = await createEmployee(parsed.data, userIdOf(request))
         reply.send(success(row))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1943,7 +1949,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         const result = await importEmployees(parsed.data.rows, userIdOf(request))
         reply.send(success(result))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1964,7 +1970,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await updateEmployee(id, parsed.data, userIdOf(request))))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -1987,7 +1993,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await stopEmployee(id, parsed.data.leftMonth ?? null)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2007,7 +2013,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await removeEmployees(parsed.data.ids)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2027,7 +2033,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await listWageDeclarations(parsed.data.period)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2052,7 +2058,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await createWageDeclaration({ ...parsed.data, operatorId: userIdOf(request) })))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2068,7 +2074,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await getWageDeclaration(id)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2089,7 +2095,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await updateWageItem(id, String(parsed.data.wageBase))))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2105,7 +2111,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await deleteWageItem(id)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2126,7 +2132,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await submitWageDeclaration(id, parsed.data.officialRef)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2146,7 +2152,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await listDeclarations(parsed.data.period)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2168,7 +2174,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await refreshDeclaration({ ...parsed.data, operatorId: userIdOf(request) })))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2189,7 +2195,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await markDeclarationSubmitted(id, parsed.data.officialRef)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2210,7 +2216,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await voidDeclaration(id, parsed.data.reason ?? '')))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2230,7 +2236,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await listPaymentOrders(parsed.data.period)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2252,7 +2258,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await createPaymentOrder({ ...parsed.data, operatorId: userIdOf(request) })))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2285,7 +2291,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           ),
         )
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2306,7 +2312,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await failPaymentOrder(id, parsed.data.message ?? '')))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2322,7 +2328,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await recordBankVoucher(id)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2337,7 +2343,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await listBankVouchers()))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2358,7 +2364,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await voidBankVoucher(id, parsed.data.reason ?? '')))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2378,7 +2384,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await listCertificates(parsed.data.period)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2410,7 +2416,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await registerCertificate({ ...parsed.data, operatorId: userIdOf(request) })))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2425,7 +2431,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await listAgreements()))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2455,7 +2461,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await createAgreement(parsed.data, userIdOf(request))))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )
@@ -2476,7 +2482,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         reply.send(success(await setAgreementStatus(id, parsed.data.status)))
       } catch (err) {
-        sendErr(err, reply)
+        return sendErr(err, reply)
       }
     },
   )

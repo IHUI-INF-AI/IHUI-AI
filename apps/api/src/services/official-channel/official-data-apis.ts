@@ -13,6 +13,19 @@
 import type { OfficialChannel } from './official-domains.js'
 import { invokeOfficialApiRaw, type OfficialApiCallResult } from './official-api-bridge.js'
 
+/** 官方数据接口的预期失败(参数错误/未登录/官方页面超时),路由据此返回明确状态码与中文提示 */
+export class OfficialDataApiError extends Error {
+  readonly statusCode: number
+  readonly code: string
+
+  constructor(message: string, statusCode = 502, code = 'OFFICIAL_API_FAILED') {
+    super(message)
+    this.name = 'OfficialDataApiError'
+    this.statusCode = statusCode
+    this.code = code
+  }
+}
+
 export type OfficialAutoField =
   | 'psnNo'
   | 'name'
@@ -528,14 +541,22 @@ export function buildOfficialApiPayload(
     }
     if (value === undefined || value === null) {
       if (param.required) {
-        throw new Error(`缺少必填参数：${param.label || param.name}`)
+        throw new OfficialDataApiError(
+          `缺少必填参数：${param.label || param.name}`,
+          400,
+          'OFFICIAL_API_PARAM_INVALID',
+        )
       }
       continue
     }
     if (param.type === 'number') {
       const numeric = typeof value === 'number' ? value : Number(value)
       if (!Number.isFinite(numeric)) {
-        throw new Error(`参数「${param.label || param.name}」必须是数字`)
+        throw new OfficialDataApiError(
+          `参数「${param.label || param.name}」必须是数字`,
+          400,
+          'OFFICIAL_API_PARAM_INVALID',
+        )
       }
       payload[param.name] = numeric
     } else {
@@ -602,7 +623,11 @@ export async function resolveMedicalDataContext(options?: {
     payload: { data: {} },
   })
   if (!profileResult.ok) {
-    throw new Error(profileResult.message || '读取医保个人基础信息失败,请确认已登录医保个人网厅')
+    throw new OfficialDataApiError(
+      profileResult.message || '读取医保个人基础信息失败,请确认已登录医保个人网厅',
+      502,
+      'OFFICIAL_API_UNAVAILABLE',
+    )
   }
   const profilePayload = asRecord(medicalBusinessPayload(profileResult)) ?? {}
   const base = asRecord(profilePayload.psnBasInfoDTO) ?? profilePayload
@@ -611,7 +636,7 @@ export async function resolveMedicalDataContext(options?: {
     const message =
       (profileResult.body as { message?: string } | undefined)?.message ||
       '官方返回中没有个人参保编号'
-    throw new Error(message)
+    throw new OfficialDataApiError(message, 502, 'OFFICIAL_API_UNAVAILABLE')
   }
   const certType = pickString(base.psnCertType) || '01'
   const ctx: OfficialMedicalDataContext = {
@@ -673,7 +698,13 @@ export async function invokeOfficialDataApi(
   input: InvokeOfficialDataApiInput,
 ): Promise<OfficialApiCallResult & { key: string; paramsSent: Record<string, unknown> }> {
   const def = findOfficialDataApiDef(input.key)
-  if (!def) throw new Error(`未知的官方数据接口:${input.key}`)
+  if (!def) {
+    throw new OfficialDataApiError(
+      `未知的官方数据接口:${input.key}`,
+      404,
+      'OFFICIAL_API_NOT_FOUND',
+    )
+  }
   let ctx: OfficialMedicalDataContext = { certType: '01' }
   if (def.channel === 'medical') {
     const wantedInsutype =
