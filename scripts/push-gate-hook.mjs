@@ -217,6 +217,31 @@ function forward(update) {
   return { ok: true };
 }
 
+const DEPLOY_NOW_MARKER = path.join(MAIN_REPO, 'deploy', 'win', '.deploy-now.request')
+function requestImmediateDeploy(updates) {
+  // 推送成功即唤醒部署守护，跳过兜底攒批间隔；旧守护进程内存里仍是 30 分钟配置，
+  // 只改脚本默认值不生效，marker 是它一定会轮询到的即时通道（部署锁在持时它会自动让路）。
+  try {
+    const main = (updates || []).find((u) => u.ref === 'refs/heads/main' && u.newrev && !/^0+$/.test(u.newrev))
+    if (!main) return
+    if (!fs.existsSync(path.dirname(DEPLOY_NOW_MARKER))) return
+    // 推送不覆盖尚未被消费的旧请求：保留较早 requestedAt 即可，内容无实质差异。
+    if (fs.existsSync(DEPLOY_NOW_MARKER)) return
+    const payload = {
+      requestedAt: new Date().toISOString(),
+      reason: `push accepted ${main.newrev.slice(0, 10)}`,
+      by: 'push-gate-hook',
+      sha: main.newrev,
+    }
+    const tmp = `${DEPLOY_NOW_MARKER}.tmp-${process.pid}`
+    fs.writeFileSync(tmp, `${JSON.stringify(payload)}\n`, 'utf8')
+    fs.renameSync(tmp, DEPLOY_NOW_MARKER)
+    log(`DEPLOY-NOW-REQUESTED ${main.newrev.slice(0, 10)}`)
+  } catch (e) {
+    log(`DEPLOY-NOW-REQUEST-FAIL ${e?.message || e}`)
+  }
+}
+
 const input = readStdin();
 // 转发腿使用 GIT_CONFIG_GLOBAL=空 直连真实远端；若本仓 .git/config 又写入 pushInsteadOf，
 // git 会把转发 URL 改回中继仓，再次触发整轮门禁并超时堆积（2026-12-20 实测 69 个挂起进程）。
@@ -246,5 +271,6 @@ if (!result.ok) {
 }
 const ups = (result.updates || []).map((u) => `${u.ref} ${u.oldrev.slice(0, 10)}->${u.newrev.slice(0, 10)}`).join('; ');
 log(`ACCEPT (${ms}ms) ${ups}${result.stats ? ` changed=${result.stats.changed ?? 0} code=${result.stats.code ?? 0}` : ''}`);
+requestImmediateDeploy(result.updates);
 process.exit(0);
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
