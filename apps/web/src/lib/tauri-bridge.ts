@@ -1562,6 +1562,11 @@ export function clearDockedBrowserPermissions(origin?: string): Promise<string |
   return invokeDockAction('embedded_browser_dock_permission_clear', origin ? { origin } : {})
 }
 
+/** 清除停靠浏览器 Cookie 与站点数据（本地存储/IndexedDB/Cache Storage/Service Worker），成功后重载当前页。 */
+export function clearDockedBrowserSiteData(): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_clear_site_data')
+}
+
 /** 拖拽标签后同步原生会话顺序。 */
 export function dockedBrowserReorderTabs(ids: number[]): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_reorder_tabs', { ids })

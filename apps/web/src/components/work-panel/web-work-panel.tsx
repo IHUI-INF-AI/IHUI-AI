@@ -96,6 +96,7 @@ import {
   getDockedBrowserPermissions,
   setDockedBrowserPermission,
   clearDockedBrowserPermissions,
+  clearDockedBrowserSiteData,
   dockedBrowserReorderTabs,
   setDockedBrowserPageVisible,
   getBrowserSettings,
@@ -1278,6 +1279,15 @@ export function WebWorkPanel() {
     // 清除站点权限时同步撤掉对应站点尚未作答的授权条，避免对已清空的挂起请求继续作答。
     setPermissionRequests((prev) => (origin ? prev.filter((req) => req.origin !== origin) : []))
     toast.success(twRef.current('permissionCleared'))
+  }, [])
+
+  const handleClearSiteData = React.useCallback(async () => {
+    const err = await clearDockedBrowserSiteData()
+    if (err) {
+      toast.error(twRef.current('settingsClearDataFailed', { error: err }))
+      return
+    }
+    toast.success(twRef.current('settingsSiteDataCleared'))
   }, [])
 
   const openSettings = React.useCallback(() => {
@@ -3624,6 +3634,7 @@ export function WebWorkPanel() {
             setSettingsOpen(false)
             handleRepair()
           }}
+          onClearSiteData={() => void handleClearSiteData()}
           onClearHistory={() => void handleClearHistory()}
           onClearSitePermissions={() => void handleClearPermissions()}
           onClose={() => setSettingsOpen(false)}
