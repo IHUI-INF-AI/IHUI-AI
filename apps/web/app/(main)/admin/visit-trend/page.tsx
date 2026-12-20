@@ -29,6 +29,7 @@ import { AdminPageContainer, Empty } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TapTarget, Button } from '@ihui/ui-react'
+import { createNumberFormatter } from '@/lib/format'
 
 const FALLBACK: VisitTrendResponse = {
   granularity: 'day',
@@ -62,7 +63,7 @@ export default function VisitTrendPage() {
     },
     retry: false,
   })
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
   const stats = data ?? FALLBACK
   const unavailable = isLoading || isError
   const peak = Math.max(1, ...stats.trend.map((p) => p.pv))

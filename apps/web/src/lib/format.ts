@@ -57,6 +57,14 @@ function padTwo(part: number): string {
   return String(part).padStart(2, '0')
 }
 
+/** 构造数字格式化器；不传 locale/options 时与原生 Intl.NumberFormat 默认行为一致（最多三位小数）。 */
+export function createNumberFormatter(
+  locale?: string | null,
+  options?: Intl.NumberFormatOptions,
+): Intl.NumberFormat {
+  return new Intl.NumberFormat(locale ?? undefined, options)
+}
+
 /** 普通数字：默认最多两位小数、带千分位。 */
 export function formatNumber(
   value: unknown,
@@ -64,7 +72,7 @@ export function formatNumber(
 ): string {
   const number = toFiniteNumber(value)
   if (number === null) return options.empty ?? DEFAULT_EMPTY
-  return new Intl.NumberFormat(options.locale ?? DEFAULT_LOCALE, {
+  return createNumberFormatter(options.locale ?? DEFAULT_LOCALE, {
     useGrouping: options.group ?? true,
     minimumFractionDigits: options.minimumFractionDigits ?? 0,
     maximumFractionDigits: options.maximumFractionDigits ?? 2,
@@ -78,7 +86,7 @@ export function formatMoney(
 ): string {
   const number = toFiniteNumber(value)
   if (number === null) return options.empty ?? DEFAULT_EMPTY
-  return new Intl.NumberFormat(options.locale ?? DEFAULT_LOCALE, {
+  return createNumberFormatter(options.locale ?? DEFAULT_LOCALE, {
     style: 'currency',
     currency: options.currency ?? 'CNY',
     useGrouping: options.group ?? true,
@@ -95,7 +103,7 @@ export function createCurrencyFormatter(
   locale: string = DEFAULT_LOCALE,
   currency: string = 'CNY',
 ): Intl.NumberFormat {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency })
+  return createNumberFormatter(locale, { style: 'currency', currency })
 }
 
 /** 比例转百分比：0.1234 → 12.3%。 */
@@ -106,7 +114,7 @@ export function formatPercent(
   const number = toFiniteNumber(value)
   if (number === null) return options.empty ?? DEFAULT_EMPTY
   const ratio = options.input === 'percent' ? number / 100 : number
-  return new Intl.NumberFormat(options.locale ?? DEFAULT_LOCALE, {
+  return createNumberFormatter(options.locale ?? DEFAULT_LOCALE, {
     style: 'percent',
     useGrouping: options.group ?? true,
     minimumFractionDigits: options.digits ?? 1,

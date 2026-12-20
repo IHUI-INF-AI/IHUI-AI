@@ -32,6 +32,7 @@ import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
+import { createNumberFormatter } from '@/lib/format'
 
 interface PeriodAgg {
   callCount: number
@@ -147,7 +148,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
   const locale = useLocale()
   const [range, setRange] = React.useState<Range>('today')
   const trendDays = range === 'today' ? 1 : range === '7d' ? 7 : 30
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
   const qc = useQueryClient()
   const { realtimeConnected, snapshot } = useRelayOpsWs()
 

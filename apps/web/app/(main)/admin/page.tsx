@@ -17,6 +17,7 @@ import { AdminDistributionCharts } from './AdminDistributionCharts'
 import { AdminExtraCharts } from './AdminExtraCharts'
 import { AdminDataMonitor } from './AdminDataMonitor'
 import { AdminPageContainer } from '@/components/common'
+import { createNumberFormatter } from '@/lib/format'
 
 export default function AdminDashboardPage() {
   const t = useTranslations('dashboard.admin')
@@ -28,8 +29,8 @@ export default function AdminDashboardPage() {
   })
 
   const stats = data ?? EMPTY_STATS
-  const numFmt = new Intl.NumberFormat(locale)
-  const curFmt = new Intl.NumberFormat(locale, {
+  const numFmt = createNumberFormatter(locale)
+  const curFmt = createNumberFormatter(locale, {
     style: 'currency',
     currency: 'CNY',
     maximumFractionDigits: 0,

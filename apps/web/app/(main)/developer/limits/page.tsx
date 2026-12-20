@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createNumberFormatter } from '@/lib/format'
 
 interface LimitItem {
   key: string
@@ -42,7 +43,7 @@ function UsageBar({ used, total }: { used: number; total: number }) {
 
 export default function LimitsPage() {
   const locale = useLocale()
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
@@ -73,7 +74,6 @@ export default function LimitsPage() {
         </Button>
       </div>
 
-      
       {/* 2026-09-30 登录态门:未登录时用登录引导替换数据区 */}
       {allow ? (
         <>

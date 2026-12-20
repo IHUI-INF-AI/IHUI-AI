@@ -8,11 +8,12 @@ import * as React from 'react'
 import { Sparkles, Loader2 } from 'lucide-react'
 import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import { cn } from '@/lib/utils'
+import { createNumberFormatter } from '@/lib/format'
 
 export type ResourceBudgetVariant = 'inline' | 'block'
 
 // 大数字格式化(12345 → "12,345"),模块级单例避免每次 render 重建
-const numberFormatter = new Intl.NumberFormat('en-US')
+const numberFormatter = createNumberFormatter('en-US')
 
 interface ResourceBudgetProps {
   used: number

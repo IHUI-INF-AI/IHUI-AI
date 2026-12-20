@@ -14,6 +14,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createNumberFormatter } from '@/lib/format'
 
 interface Stats {
   totalAgents?: number
@@ -50,7 +51,7 @@ export default function AgentStatsPage() {
     enabled: allow,
   })
 
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
   const stats = data ?? {}
 
   const cards: {

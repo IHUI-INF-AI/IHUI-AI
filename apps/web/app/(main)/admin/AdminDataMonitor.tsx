@@ -24,6 +24,7 @@ import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
+import { createNumberFormatter } from '@/lib/format'
 
 interface VisitSummary {
   summary?: { totalPv: number; totalUv: number; ipCount?: number; memberCount?: number }
@@ -78,7 +79,7 @@ function hotPageLabel(url: string): string {
  */
 export function AdminDataMonitor() {
   const locale = useLocale()
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
   const today = daysAgo(0)
   const weekAgo = daysAgo(7)
 

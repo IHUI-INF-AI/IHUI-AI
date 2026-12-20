@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
+import { createNumberFormatter } from '@/lib/format'
 
 /** 详情面读数(与 GET /api/admin/relay/logs/:id 的 data 同形) */
 interface RawTextReadout {
@@ -102,7 +103,7 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
   const t = useTranslations('relayLogs')
   const { copy, copied } = useClipboard()
   const locale = useLocale()
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -174,7 +175,7 @@ export function LogDetailDialog({
   })
 
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' })
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
 
   return (
     <Dialog open={!!logId} onOpenChange={onOpenChange}>

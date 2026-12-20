@@ -14,6 +14,7 @@ import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Empty, PageShell } from '@/components/common'
+import { createNumberFormatter } from '@/lib/format'
 
 interface TierInfo {
   fromTokens: number
@@ -79,7 +80,7 @@ export default function RelayBenefitsPage() {
   const locale = useLocale()
   const { success: toastSuccess, error: toastError } = useToast()
   const qc = useQueryClient()
-  const num = new Intl.NumberFormat(locale)
+  const num = createNumberFormatter(locale)
   const [model, setModel] = React.useState('gpt-4o')
   const [code, setCode] = React.useState('')
 
@@ -158,9 +159,7 @@ export default function RelayBenefitsPage() {
               dense
             />
           )}
-          {tier && tier.tiers.length === 0 && (
-            <Empty title={t('tierEmpty')} variant="dense" />
-          )}
+          {tier && tier.tiers.length === 0 && <Empty title={t('tierEmpty')} variant="dense" />}
           {tier && tier.tiers.length > 0 && (
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-3">
@@ -233,11 +232,7 @@ export default function RelayBenefitsPage() {
             </Button>
           </div>
           {claimM.isError && (
-            <ErrorState
-              message="优惠券领取失败"
-              hint={(claimM.error as Error).message}
-              dense
-            />
+            <ErrorState message="优惠券领取失败" hint={(claimM.error as Error).message} dense />
           )}
           <p className="text-label font-medium text-muted-foreground">{t('couponList')}</p>
           {couponsQ.isLoading ? (

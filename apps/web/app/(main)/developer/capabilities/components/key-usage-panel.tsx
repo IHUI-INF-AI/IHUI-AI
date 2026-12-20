@@ -15,6 +15,7 @@ import {
   type DeveloperPublishUsage,
 } from '@ihui/api-client/endpoints/developer-capabilities'
 import { createDateFormatter } from '@/lib/date-format'
+import { createNumberFormatter } from '@/lib/format'
 
 /** 时间一律用 Intl.DateTimeFormat(AGENTS.md §4),不手拼字符串。 */
 function formatDateTime(value: string, locale: string): string {
@@ -40,7 +41,7 @@ function PublishUsageSummary({
   locale: string
 }): React.JSX.Element {
   const t = useTranslations('developer.capabilities')
-  const amount = new Intl.NumberFormat(locale, {
+  const amount = createNumberFormatter(locale, {
     style: 'currency',
     currency: usage.currency || 'CNY',
   }).format(usage.amountCents / 100)
@@ -176,7 +177,7 @@ export function KeyUsagePanel({ apiKey }: { apiKey: DeveloperApiKeyWithQuota }):
                 t('windowUnlimited')
               ) : (
                 <span className="font-medium text-foreground tabular-nums">
-                  {new Intl.NumberFormat(locale).format(limit)}
+                  {createNumberFormatter(locale).format(limit)}
                 </span>
               )}
             </span>

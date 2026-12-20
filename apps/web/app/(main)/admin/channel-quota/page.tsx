@@ -28,6 +28,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createNumberFormatter } from '@/lib/format'
 
 interface ChannelQuota {
   id: string
@@ -45,7 +46,7 @@ interface ChannelQuota {
 
 type EditableField = 'dailyCallLimit' | 'monthlyCallLimit' | 'dailyTokenLimit' | 'monthlyTokenLimit'
 
-const fmt = (n: number): string => new Intl.NumberFormat().format(n)
+const fmt = (n: number): string => createNumberFormatter().format(n)
 const usageRate = (used: number, limit: number | null): number =>
   limit !== null && limit > 0 ? Math.min(100, (used / limit) * 100) : 0
 

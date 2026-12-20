@@ -15,6 +15,7 @@ import { AdminPageContainer } from '@/components/common'
 import { Card, CardContent, CardHeader, CardTitle, Button, Input } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { createNumberFormatter } from '@/lib/format'
 
 interface EventRankItem {
   event: string
@@ -71,7 +72,7 @@ export default function BehaviorAnalyticsPage() {
   const locale = useLocale()
   const [start, setStart] = React.useState(daysAgo(7))
   const [end, setEnd] = React.useState(daysAgo(0))
-  const numFmt = new Intl.NumberFormat(locale)
+  const numFmt = createNumberFormatter(locale)
   const qs = (extra = '') => `?startTime=${start}&endTime=${end}${extra}`
 
   const summaryQ = useQuery({
