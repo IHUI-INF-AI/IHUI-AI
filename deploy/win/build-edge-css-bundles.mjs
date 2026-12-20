@@ -28,7 +28,7 @@ const ROUTES = [
   '/models-pricing', '/login',
 ]
 
-function request(_client, path, headers) {
+function requestOnce(_client, path, headers) {
   return new Promise((resolve, reject) => {
     const u = new URL(BASE);
     const h = { host: HOST, ...headers };
@@ -49,6 +49,20 @@ function request(_client, path, headers) {
     req.on('error', reject);
     req.end();
   });
+}
+
+// 部署切流瞬间上游偶发单路由超时/连接重置：逐路由重试，避免整轮 CSS 合并包重建白跑并长时间占锁。
+async function request(client, path, headers) {
+  let lastErr
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await requestOnce(client, path, headers)
+    } catch (err) {
+      lastErr = err
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 800 * attempt))
+    }
+  }
+  throw lastErr
 }
 
 function stylesheetLinks(html) {

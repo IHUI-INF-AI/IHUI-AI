@@ -182,8 +182,21 @@ async function syncEdgeScriptVersion() {
   }
 }
 
+const LOCK_WAIT_MS = Math.max(0, Number(process.env.IHUI_EDGE_WATCH_LOCK_WAIT_MS ?? 180000) || 0)
+
+async function acquireLockWithWait() {
+  if (takeLock()) return true
+  const deadline = Date.now() + LOCK_WAIT_MS
+  log(`lock busy, waiting up to ${Math.round(LOCK_WAIT_MS / 1000)}s for another watch/build`)
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 3000))
+    if (takeLock()) return true
+  }
+  return false
+}
+
 async function main() {
-  if (!takeLock()) { log('skip: another watch/build holds the lock'); return }
+  if (!(await acquireLockWithWait())) { log('skip: another watch/build holds the lock'); return }
   try {
     await syncEdgeScriptVersion()
     let manifest
