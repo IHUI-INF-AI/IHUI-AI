@@ -83,6 +83,7 @@ const NavLink = React.memo(function NavLink({
         <Link
           href={item.href}
           ref={refCb}
+          prefetch={false}
           onClick={handleClick}
           onPointerEnter={prefetchTarget}
           onFocus={prefetchTarget}
@@ -97,16 +98,16 @@ const NavLink = React.memo(function NavLink({
     )
   }
 
-  // <Link> 自身仍保留默认视口预取。<Link> 的 auto 策略经 links.js/ link.js 解析为 PPR,
-  // 且 dev 下 links.js onLinkVisibilityChanged 有 `NODE_ENV !== 'production'` 早退
-  // (instance.isVisible 恒 false → rescheduleLinkPrefetch 直接 return),故 <Link> 自身的
-  // 视口/悬停预取在 dev 下不生效 —— 上面的 onPointerEnter/onFocus → router.prefetch(full)
-  // 才是 dev 下的实际预取路径。生产环境两者都生效,互为补充。
+  // 2026-12-20 首屏减负:关闭 <Link> 的「视口可见即自动预取」,只保留悬停/聚焦时显式 full 预取。
+  // 侧栏常驻十几枚导航链接,生产环境默认预取会在首屏水合后同时发出十几条 RSC 请求
+  // (每条都带整页词库/页面树),与首屏主资源抢带宽并拖慢边缘/源站;悬停预取仍保证
+  // 鼠标移入到点击之间命中完整缓存,键盘 Tab 聚焦同样触发。
   return (
     <Link
       key={item.href}
       href={item.href}
       ref={refCb}
+      prefetch={false}
       onClick={handleClick}
       onPointerEnter={prefetchTarget}
       onFocus={prefetchTarget}

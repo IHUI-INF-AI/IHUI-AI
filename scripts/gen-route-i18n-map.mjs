@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​‌‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌​‌‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 生成两份首屏 i18n 词库真相源：
 //   1) apps/web/src/i18n/shell-ns.json  —— 全局壳（根布局 + GlobalShell 可达组件）真正取词的命名空间
@@ -28,15 +28,19 @@ const SRC_DIR = path.join(ROOT, 'apps/web/src')
 const PKG_APP_SRC = path.join(ROOT, 'packages/app/src')
 const SHELL_OUT = process.argv[2] || path.join(ROOT, 'apps/web/src/i18n/shell-ns.json')
 const MAP_OUT = process.argv[3] || path.join(ROOT, 'apps/web/src/i18n/route-ns-map.json')
+// 壳层动态分包专用词库(不进首屏,加载完成后的空闲时段由 I18nProvider 分批补回)
+const DEFERRED_OUT = path.join(path.dirname(SHELL_OUT), 'shell-deferred-ns.json')
 const SKIP_DIR = new Set(['node_modules', '__tests__', 'tests', '.next', 'dist'])
 const CODE_EXT = /\.(tsx|ts)$/
 // 命名空间可带点路径（如 `useTranslations('operation.hotNews')`），首屏裁剪只认顶层命名空间。
-const NS_RE = /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_.-]+)?['"]/g
+const NS_RE =
+  /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_.-]+)?['"]/g
 // 共享屏（packages/app）根翻译器取词：t('ns.key') → 命名空间 ns。
 const QUALIFIED_KEY_RE = /\bt\(\s*['"]([A-Za-z0-9_-]+)\.[A-Za-z0-9_.-]*['"]/g
 const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g
 const DYN_IMPORT_RE = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g
-const PILOT_NAMED_IMPORT_RE = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+['"]@ihui\/rn-app\/pilot['"]/g
+const PILOT_NAMED_IMPORT_RE =
+  /import\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+['"]@ihui\/rn-app\/pilot['"]/g
 const PILOT_EXPORT_RE = /export\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]/g
 
 function walk(dir, out = []) {
@@ -50,7 +54,13 @@ function walk(dir, out = []) {
 }
 
 function tryResolve(base) {
-  const cands = [base, `${base}.tsx`, `${base}.ts`, path.join(base, 'index.tsx'), path.join(base, 'index.ts')]
+  const cands = [
+    base,
+    `${base}.tsx`,
+    `${base}.ts`,
+    path.join(base, 'index.tsx'),
+    path.join(base, 'index.ts'),
+  ]
   for (const c of cands) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c
   return null
 }
@@ -84,7 +94,10 @@ function pilotTargetsFor(symbol) {
       if (!resolved) continue
       const names = new Set()
       for (const part of m[1].split(',')) {
-        const p = part.replace(/\/\/.*$/gm, '').trim().replace(/^type\s+/, '')
+        const p = part
+          .replace(/\/\/.*$/gm, '')
+          .trim()
+          .replace(/^type\s+/, '')
         if (!p) continue
         const asMatch = p.match(/\bas\s+([A-Za-z0-9_$]+)$/)
         names.add(asMatch ? asMatch[1] : p.trim())
@@ -98,7 +111,7 @@ function pilotTargetsFor(symbol) {
   return pilotExportIndex.get(symbol) || []
 }
 
-function collectNamespaces(entryFiles, depth = 3) {
+function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
   const ns = new Set()
   const seen = new Set()
   const queue = entryFiles.map((f) => [f, depth])
@@ -122,18 +135,26 @@ function collectNamespaces(entryFiles, depth = 3) {
       const target = resolveImport(m[1], file)
       if (target && !seen.has(target)) queue.push([target, left - 1])
     }
-    for (const m of text.matchAll(DYN_IMPORT_RE)) {
-      const target = resolveImport(m[1], file)
-      if (target && !seen.has(target)) queue.push([target, left - 1])
+    if (followDynamic) {
+      for (const m of text.matchAll(DYN_IMPORT_RE)) {
+        const target = resolveImport(m[1], file)
+        if (target && !seen.has(target)) queue.push([target, left - 1])
+      }
     }
     if (text.includes('@ihui/rn-app/pilot')) {
       for (const m of text.matchAll(PILOT_NAMED_IMPORT_RE)) {
         for (const part of m[1].split(',')) {
-          const p = part.replace(/\/\/.*$/gm, '').trim().replace(/^type\s+/, '')
+          const p = part
+            .replace(/\/\/.*$/gm, '')
+            .trim()
+            .replace(/^type\s+/, '')
           if (!p) continue
           const orig = p.split(/\s+as\s+/)[0].trim()
           const alias = p.match(/\bas\s+([A-Za-z0-9_$]+)$/)
-          for (const target of [...pilotTargetsFor(orig), ...(alias ? pilotTargetsFor(alias[1]) : [])]) {
+          for (const target of [
+            ...pilotTargetsFor(orig),
+            ...(alias ? pilotTargetsFor(alias[1]) : []),
+          ]) {
             if (!seen.has(target)) queue.push([target, left - 1])
           }
         }
@@ -201,16 +222,30 @@ const shellFileCandidates = [
   path.join(APP_DIR, 'layout.tsx'),
   path.join(SRC_DIR, 'components/layout/GlobalShell.tsx'),
 ]
-const shellNs = [...collectNamespaces(shellFileCandidates, 12)].sort()
+// 壳层只收静态可达的命名空间：动态面板（next/dynamic 的智能体选择器、语音、权限弹层、
+// 无限画布等）关闭态根本不渲染，把它们的词库塞进每个路由首屏只会白增几十 KB；
+// 真打开时由 I18nProvider 的 /i18n-messages?ns= 定向补丁自愈。
+const shellStaticSet = new Set(collectNamespaces(shellFileCandidates, 12, false))
+const shellNs = [...shellStaticSet].sort()
+// 动态可达但首屏不渲染的命名空间(会话内面板/弹层),供客户端空闲补词,避免首次打开面板闪「暂不可用」
+const shellDeferredNs = [...collectNamespaces(shellFileCandidates, 12, true)]
+  .filter((ns) => !shellStaticSet.has(ns))
+  .sort()
 
 const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)))
 fs.writeFileSync(MAP_OUT, JSON.stringify(sorted, null, 0))
 fs.writeFileSync(SHELL_OUT, JSON.stringify(shellNs, null, 0))
+fs.writeFileSync(DEFERRED_OUT, JSON.stringify(shellDeferredNs, null, 0))
 const keys = Object.keys(sorted)
 console.log('routes:', keys.length)
 console.log('routes with empty ns:', keys.filter((k) => sorted[k].length === 0).length)
 console.log('collisions merged:', collisions.length)
-console.log('shell ns:', shellNs.length)
-console.log('avg ns per route:', (keys.reduce((a, k) => a + sorted[k].length, 0) / keys.length).toFixed(1))
+console.log('shell ns:', shellNs.length, 'deferred:', shellDeferredNs.length)
+console.log(
+  'avg ns per route:',
+  (keys.reduce((a, k) => a + sorted[k].length, 0) / keys.length).toFixed(1),
+)
 console.log('written:', MAP_OUT)
 console.log('written:', SHELL_OUT)
+console.log('written:', DEFERRED_OUT)
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

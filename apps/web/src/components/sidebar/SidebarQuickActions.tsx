@@ -71,6 +71,12 @@ export function SidebarQuickActions({
     window.dispatchEvent(new CustomEvent('global-shortcut:new-chat'))
   }
 
+  // 2026-12-20 首屏减负:快捷入口默认 <Link> 视口预取同样会在首屏水合后并发发 RSC 请求,
+  // 改为悬停/聚焦显式 full 预取(与 NavLink 同口径):点击仍命中缓存,首屏不再抢带宽。
+  const prefetchFull = (href: string) => () => {
+    router.prefetch(href, { kind: 'full' } as Parameters<typeof router.prefetch>[1])
+  }
+
   return (
     <>
       {/* AI总管入口(2026-11-28 用户定档):
@@ -188,6 +194,9 @@ export function SidebarQuickActions({
           <Tooltip content={t('pluginMarket')} side="right">
             <Link
               href="/plugins"
+              prefetch={false}
+              onPointerEnter={prefetchFull('/plugins')}
+              onFocus={prefetchFull('/plugins')}
               onClick={onCloseMobile}
               aria-label={t('pluginMarket')}
               aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
@@ -222,6 +231,9 @@ export function SidebarQuickActions({
           <Tooltip content={t('automationsNav')} side="right">
             <Link
               href="/automations"
+              prefetch={false}
+              onPointerEnter={prefetchFull('/automations')}
+              onFocus={prefetchFull('/automations')}
               onClick={onCloseMobile}
               aria-label={t('automationsNav')}
               aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
@@ -258,6 +270,9 @@ export function SidebarQuickActions({
           <Tooltip content={tart('navEntry')} side="right">
             <Link
               href="/artifacts"
+              prefetch={false}
+              onPointerEnter={prefetchFull('/artifacts')}
+              onFocus={prefetchFull('/artifacts')}
               onClick={onCloseMobile}
               aria-label={tart('navEntry')}
               aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}

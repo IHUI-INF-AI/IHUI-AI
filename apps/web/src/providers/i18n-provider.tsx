@@ -33,6 +33,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { mergeMessages } from '@ihui/i18n/loader'
 import type { Messages } from '@ihui/i18n/types'
+import deferredShellNamespaces from '@/i18n/shell-deferred-ns.json'
 import { useLanguageStore } from '@/stores/language'
 import { writeLocaleCookie } from '@/lib/locale-cookie'
 import { isTauri, setWindowTitle } from '@/lib/tauri-bridge'
@@ -216,6 +217,77 @@ export function I18nProvider({
       cancelled = true
     }
   }, [pathname, locale, loadedLocale, messagesComplete])
+
+  // 2026-12-20 首屏词库再瘦身：GlobalShell 静态图里通过 next/dynamic 才会挂载的面板词库
+  // 不再随每个路由首屏下发；文档 load 完成后的空闲时段按接口上限 12 个/批定向补回，
+  // 用户打开面板前词库已经就位。未命中或接口失败时仍由下方 MISSING_MESSAGE 自愈兜底。
+  const messagesRef = useRef(messages)
+  messagesRef.current = messages
+  useEffect(() => {
+    if (messagesComplete || typeof window === 'undefined' || !locale || loadedLocale !== locale) {
+      return
+    }
+    let cancelled = false
+    let idleId: number | null = null
+    let timerId: ReturnType<typeof setTimeout> | null = null
+    let started = false
+    const deferred = deferredShellNamespaces as string[]
+    const run = async () => {
+      if (cancelled || started) return
+      started = true
+      for (let i = 0; i < deferred.length && !cancelled; i += 12) {
+        const missing = deferred
+          .slice(i, i + 12)
+          .filter((ns) => !(ns in (messagesRef.current as Record<string, unknown>)))
+        if (missing.length === 0) continue
+        try {
+          const res = await fetch(
+            `/i18n-messages?locale=${encodeURIComponent(locale)}&ns=${encodeURIComponent(missing.join(','))}`,
+            { credentials: 'same-origin' },
+          )
+          if (!res.ok || cancelled) continue
+          const data = (await res.json()) as { messages: AbstractIntlMessages | null }
+          const patch = data?.messages
+          if (!patch || cancelled) continue
+          setMessages((prev) => {
+            const next: AbstractIntlMessages = { ...prev }
+            for (const [k, v] of Object.entries(patch)) {
+              next[k] = mergeNamespace(
+                next[k],
+                v,
+              ) as AbstractIntlMessages[keyof AbstractIntlMessages]
+            }
+            return next
+          })
+        } catch {
+          // 后台补词失败不打扰用户：真打开面板时仍有 MISSING_MESSAGE 自愈
+        }
+      }
+    }
+    const schedule = () => {
+      if (cancelled) return
+      const w = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+        cancelIdleCallback?: (id: number) => void
+      }
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(() => void run(), { timeout: 3000 })
+      } else {
+        timerId = setTimeout(() => void run(), 1500)
+      }
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
+    return () => {
+      cancelled = true
+      window.removeEventListener('load', schedule)
+      if (idleId !== null)
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(
+          idleId,
+        )
+      if (timerId !== null) clearTimeout(timerId)
+    }
+  }, [locale, loadedLocale, messagesComplete])
 
   // 2026-12-11 首帧语言守卫收尾：layout 的 bootstrap 脚本对非中文偏好挂了
   // data-i18n-pending（避免先看到中文）。服务端已直出词库时 messages 首帧就是目标语言
