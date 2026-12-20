@@ -6,10 +6,9 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { History, Loader2, LogIn, Trash2, FileText, Folder } from 'lucide-react'
+import { History, Loader2, LogIn, FileText, Folder } from 'lucide-react'
 
 import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
-import { Button } from '@ihui/ui-react'
 
 import { BackButton } from '@/components/common'
 import { useAuthStore } from '@/stores/auth'
@@ -17,6 +16,7 @@ import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import type { HistoryItem } from '@ihui/types'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { createDateFormatter } from '@/lib/date-format'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 // 图标映射按 targetType 取值并带兜底(FileText)：targetType 在共享契约里是开放值域，
 // 后端上报白名单只是它的子集，所以这里用 Record<string, …> 而不是再锁一份本地联合类型。
@@ -71,20 +71,17 @@ export default function MemberHistoryPage() {
           <p className="mt-0.5 text-body text-muted-foreground">最近浏览过的内容</p>
         </div>
         {items.length > 0 && (
-          <Button
+          <RowDeleteButton
             variant="outline"
             size="sm"
             onClick={() => clearMut.mutate()}
             disabled={clearMut.isPending}
-            className="whitespace-nowrap text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="whitespace-nowrap"
+            iconClassName="h-4 w-4 shrink-0"
+            loadingIconClassName="h-4 w-4 shrink-0"
           >
-            {clearMut.isPending ? (
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-            ) : (
-              <Trash2 className="h-4 w-4 shrink-0" />
-            )}
             <span className="whitespace-nowrap">清空</span>
-          </Button>
+          </RowDeleteButton>
         )}
       </div>
 

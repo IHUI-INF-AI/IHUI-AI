@@ -9,7 +9,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, Trash2, Settings, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Loader2, Settings, AlertCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -27,6 +27,7 @@ import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ManageRow } from './ManageRow'
 import { toggleSetValue } from '@/lib/toggle-set'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface DocSummary {
   id: number
@@ -166,19 +167,17 @@ export default function KnowledgeRagManagePage() {
                 {t('selectAll')} ({selected.size}/{docs.length})
               </span>
             </label>
-            <Button
+            <RowDeleteButton
               variant="destructive"
               size="sm"
+              tone="default"
               disabled={selected.size === 0 || batchDeleteMut.isPending}
               onClick={() => setConfirmOpen(true)}
+              iconClassName="mr-1.5 h-4 w-4"
+              loadingIconClassName="mr-1.5 h-4 w-4"
             >
-              {batchDeleteMut.isPending ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="mr-1.5 h-4 w-4" />
-              )}
               {t('batchDelete')}
-            </Button>
+            </RowDeleteButton>
           </div>
           {isLoading ? (
             <div className="empty-state-center">

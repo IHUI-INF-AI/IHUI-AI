@@ -15,17 +15,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  Bookmark,
-  Check,
-  Eye,
-  Loader2,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-} from 'lucide-react'
+import { Bookmark, Check, Eye, Loader2, Pencil, Plus, RefreshCw, Search } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
@@ -45,6 +35,7 @@ import {
   type KnowledgeCardKind,
   type KnowledgeCardSummary,
 } from '@ihui/api-client'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const KIND_VALUES: KnowledgeCardKind[] = ['experience', 'fact', 'practices', 'pitfall']
 
@@ -343,19 +334,18 @@ export default function KnowledgeCardsPage() {
           )}
           {t('markUsed')}
         </Button>
-        <Button
+        <RowDeleteButton
           variant="ghost"
           size="sm"
+          tone="default"
           onClick={() => void handleDelete(card)}
           disabled={deletingId === card.id}
+          loading={deletingId === card.id}
+          iconClassName="h-4 w-4"
+          iconProps={{ 'aria-hidden': true }}
         >
-          {deletingId === card.id ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          ) : (
-            <Trash2 className="h-4 w-4" aria-hidden />
-          )}
           {t('delete')}
-        </Button>
+        </RowDeleteButton>
       </div>
     </li>
   )

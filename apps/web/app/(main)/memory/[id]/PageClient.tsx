@@ -7,7 +7,7 @@
 import { useEffect, useId, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Brain, Loader2, Trash2, AlertCircle, Save, Pencil, X } from 'lucide-react'
+import { ArrowLeft, Brain, Loader2, AlertCircle, Save, Pencil, X } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import {
   fetchMemory,
@@ -19,6 +19,7 @@ import {
 } from '@/lib/memory-api'
 import type { MemoryEntry } from '@ihui/types'
 import { cn } from '@/lib/utils'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const textareaCls =
   'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus resize-y'
@@ -231,20 +232,17 @@ export default function MemoryDetailPage() {
                   <Pencil className="h-4 w-4" />
                   编辑
                 </Button>
-                <Button
+                <RowDeleteButton
                   variant="ghost"
                   size="sm"
+                  tone="default"
                   className="text-muted-foreground hover:text-destructive"
                   onClick={handleDelete}
                   disabled={deleting}
+                  loading={deleting}
                 >
-                  {deleting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-4 w-4" />
-                  )}
                   删除
-                </Button>
+                </RowDeleteButton>
               </>
             )}
           </div>

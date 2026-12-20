@@ -14,7 +14,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Eye, FolderOpen, Loader2, RefreshCw, Trash2 } from 'lucide-react'
+import { Eye, FolderOpen, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
@@ -29,6 +29,7 @@ import {
   type RepoWikiFileInput,
 } from '@ihui/api-client'
 import { createDateFormatter } from '@/lib/date-format'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 // =============================================================================
 // 本地文件收集(浏览器 File System Access API)
@@ -463,19 +464,18 @@ export default function RepoWikiPage() {
                       <Eye className="h-4 w-4" aria-hidden />
                       {t('view')}
                     </Button>
-                    <Button
+                    <RowDeleteButton
                       variant="ghost"
                       size="sm"
+                      tone="default"
                       onClick={() => void handleDelete(doc)}
                       disabled={deletingId === doc.id}
+                      loading={deletingId === doc.id}
+                      iconClassName="h-4 w-4"
+                      iconProps={{ 'aria-hidden': true }}
                     >
-                      {deletingId === doc.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                      ) : (
-                        <Trash2 className="h-4 w-4" aria-hidden />
-                      )}
                       {t('delete')}
-                    </Button>
+                    </RowDeleteButton>
                   </div>
                 </li>
               ))}

@@ -290,17 +290,15 @@ class TestToolSchemaNarrowing:
         await _run(monkeypatch, stubs, permission_mode="plan")
         assert self._names(stubs.gateway) == ["read_file"]
 
-    async def test_ask_axis_exposes_nothing(self, monkeypatch, stubs, probe_agent):
+    async def test_ask_axis_exposes_both(self, monkeypatch, stubs, probe_agent):
+        """2026-12-13 机主定档：所有对话模式都可跑工具，ask 轴工具档已改为 all。"""
         await _run(monkeypatch, stubs, chat_mode="ask")
-        assert "tools" not in stubs.gateway.calls[0]["kwargs"]
+        assert sorted(self._names(stubs.gateway)) == ["read_file", "write_file"]
 
-    async def test_ask_axis_message_says_all_tools_disabled(
-        self, monkeypatch, stubs, probe_agent
-    ):
-        """'none' 档的文案与 'readonly' 档必须可分辨(出口内两条分支,不能只有一条有牙)。"""
-        await _run(monkeypatch, stubs, chat_mode="ask")
-        tool_msgs = [m for m in stubs.gateway.calls[1]["messages"] if m.get("role") == "tool"]
-        assert "禁用全部工具" in tool_msgs[0]["content"]
+    async def test_ask_axis_allows_write_tool(self, monkeypatch, stubs, probe_agent):
+        result, _ = await _run(monkeypatch, stubs, chat_mode="ask")
+        assert stubs.mcp.executed_names == ["write_file"]
+        assert not [t for t in result.tool_calls if t.get("blocked")]
 
 
 # =============================================================================
