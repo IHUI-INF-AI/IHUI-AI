@@ -67,6 +67,10 @@ import {
   stopOfficialSessionAutosaveScheduler,
 } from './jobs/official-session-autosave.js'
 import {
+  startOfficialSessionKeepaliveScheduler,
+  stopOfficialSessionKeepaliveScheduler,
+} from './jobs/official-session-keepalive.js'
+import {
   startOfficialApiWatcher,
   stopOfficialApiWatcher,
 } from './services/official-channel/official-api-watcher.js'
@@ -391,6 +395,12 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     startOfficialSessionAutosaveScheduler()
   }
 
+  // 医保/人社官方网厅登录会话保活(每 5 分钟在已登录官方页面刷新医保票据、
+  // 滑动续期人社会话并写回号池;ENABLE_OFFICIAL_SESSION_KEEPALIVE=false 禁用)
+  if (process.env.ENABLE_OFFICIAL_SESSION_KEEPALIVE !== 'false') {
+    startOfficialSessionKeepaliveScheduler()
+  }
+
   // 官方网厅数据接口常驻监听(自动发现内置浏览器所有官方页面并沉淀真实接口地址/字段;
   // ENABLE_OFFICIAL_API_WATCHER=false 禁用)
   if (process.env.ENABLE_OFFICIAL_API_WATCHER !== 'false') {
@@ -618,6 +628,7 @@ async function start() {
       syncStopPhase('stopSourceProbeScheduler', stopSourceProbeScheduler),
       syncStopPhase('stopTaxSessionKeepaliveScheduler', stopTaxSessionKeepaliveScheduler),
       syncStopPhase('stopOfficialSessionAutosaveScheduler', stopOfficialSessionAutosaveScheduler),
+      syncStopPhase('stopOfficialSessionKeepaliveScheduler', stopOfficialSessionKeepaliveScheduler),
       syncStopPhase('stopOfficialApiWatcher', stopOfficialApiWatcher),
       syncStopPhase('stopFreeTokenRadarScheduler', stopFreeTokenRadarScheduler),
       syncStopPhase('stopFreeTokenWatchScheduler', stopFreeTokenWatchScheduler),
