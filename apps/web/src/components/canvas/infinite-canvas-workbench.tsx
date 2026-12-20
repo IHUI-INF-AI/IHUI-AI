@@ -84,13 +84,6 @@ interface CanvasAiLogEntry {
   time: number
 }
 
-interface CanvasAiActivityDetail {
-  active?: boolean
-  phase?: string
-  toolName?: string
-  args?: Record<string, unknown> | null
-}
-
 const AI_LOG_TIME_FORMAT = new Intl.DateTimeFormat('zh-CN', {
   hour: '2-digit',
   minute: '2-digit',
