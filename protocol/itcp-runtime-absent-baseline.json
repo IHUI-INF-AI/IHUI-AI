@@ -1,8 +1,8 @@
 {
   "schema": "itcp-runtime-absent/v1",
   "note": "runtime _TOOLS 有、protocol/itcp-registry.json 无契约的工具。本清单逐条显式登记(null 契约是登记过的读数,不是没看见);新增 absent 必须同笔登记,消失必须同笔摘除,否则对账测试判红。",
-  "generatedAt": "2026-12-08",
-  "count": 120,
+  "generatedAt": "2026-12-20",
+  "count": 124,
   "families": {
     "misc": "零散工具(未归类,代码注册)",
     "agent": "总管治理(agent 注册与调度,handler 内置归属校验)",
@@ -22,7 +22,7 @@
     "workflow": "工作流编排(代码注册)"
   },
   "entries": {
-    "agent": ["agent_ops", "agent_registry", "agent_teams"],
+    "agent": ["agent_ops", "agent_registry", "agent_teams", "master_schedule"],
     "bg": ["bg_command_output", "bg_task_status"],
     "browser": [
       "browser_click_element",
@@ -31,6 +31,7 @@
       "browser_extract_dom",
       "browser_hover",
       "browser_network_requests",
+      "browser_new_tab",
       "browser_scroll",
       "browser_select_option",
       "browser_selfcheck",
@@ -76,6 +77,7 @@
       "audio_transcription",
       "auto_rebuild_codebase",
       "cancel_scheduled_task",
+      "canvas_ops",
       "configure_automation_task",
       "context_recall",
       "db_query",
@@ -123,7 +125,7 @@
       "workspace_agents"
     ],
     "schedule": ["schedule_task", "schedule_wakeup"],
-    "search": ["search_codebase", "search_web"],
+    "search": ["aihot_search", "search_codebase", "search_web"],
     "send": ["send_team_message", "send_to_session"],
     "subagent": ["subagent_job", "subagent_roles", "subagent_tools"],
     "terminal": ["terminal", "terminal_list", "terminal_signal"],

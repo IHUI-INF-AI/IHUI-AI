@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { buildNewsTrends, beijingDayKey, normalizeNewsTrends } from '../trends'
+import { buildNewsTrends, buildTopicMomentum, beijingDayKey, normalizeNewsTrends } from '../trends'
 
 const NOW = Date.parse('2026-12-20T04:00:00.000Z') // 北京时间 2026-12-20 12:00
 
@@ -155,6 +155,48 @@ describe('资讯 N 日情报趋势共享模型', () => {
     expect(weekTopic?.dailyCounts).toEqual([0, 0, 0, 0, 0, 0, 1])
   })
 
+  it('主题动量对比最近 3 日与前 3 日，并从逐日序列确定性推导', () => {
+    const momentumCandidates = [
+      {
+        title: 'OpenAI 前窗一条',
+        publishedAt: '2026-12-15T02:00:00.000Z',
+        topicTags: ['openai'],
+      },
+      {
+        title: 'OpenAI 近三日第一条',
+        publishedAt: '2026-12-18T02:00:00.000Z',
+        topicTags: ['openai'],
+      },
+      {
+        title: 'OpenAI 近三日第二条',
+        publishedAt: '2026-12-19T02:00:00.000Z',
+        topicTags: ['openai'],
+      },
+      {
+        title: 'OpenAI 近三日第三条',
+        publishedAt: '2026-12-20T02:00:00.000Z',
+        topicTags: ['openai'],
+      },
+    ]
+    const result = buildNewsTrends(momentumCandidates, { days: 7, nowMs: NOW })
+    const openai = result.topicCatalog.find((t) => t.slug === 'openai')
+    expect(openai?.dailyCounts).toEqual([0, 1, 0, 0, 1, 1, 1])
+    expect(openai?.momentum).toEqual({
+      recentDays: 3,
+      recentCount: 3,
+      priorCount: 1,
+      delta: 2,
+      changePercent: 200,
+    })
+    expect(buildTopicMomentum([0, 0, 0, 0, 0, 0])).toEqual({
+      recentDays: 3,
+      recentCount: 0,
+      priorCount: 0,
+      delta: 0,
+      changePercent: null,
+    })
+  })
+
   it('归一化把缺失的 topicCatalog 回落为全量空目录，并保留合法最新资讯', () => {
     const legacy = normalizeNewsTrends({
       days: 30,
@@ -186,6 +228,13 @@ describe('资讯 N 日情报趋势共享模型', () => {
     expect(legacy.topicCatalog.find((t) => t.slug === 'openai')?.dailyCounts.slice(0, 4)).toEqual([
       1, 0, 0, 1,
     ])
+    expect(legacy.topicCatalog.find((t) => t.slug === 'openai')?.momentum).toEqual({
+      recentDays: 3,
+      recentCount: 0,
+      priorCount: 0,
+      delta: 0,
+      changePercent: null,
+    })
     expect(legacy.topicCatalog.find((t) => t.slug === 'google')).toMatchObject({
       count: 3,
       previousCount: 1,
