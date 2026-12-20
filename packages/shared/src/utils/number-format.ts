@@ -22,6 +22,14 @@
  * 与「0 与缺席不可互换」(packages/types/src/api-contracts.ts)一致 —— 旧实现把
  * n === 0 一并归入空值,会把真实的 0 热度 / 0 刻度静默抹成空白。
  */
+export function formatCompact(n: number | null | undefined, locale: string): string {
+  if (n === null || n === undefined) return ''
+  if (n < 10000) return String(n)
+  return new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(n)
+}
 /** 构造数字格式化器；不传 locale/options 时与原生 Intl.NumberFormat 默认行为一致（最多三位小数）。 */
 export function createNumberFormatter(
   locale?: string | null,
@@ -41,14 +49,6 @@ export function createCurrencyFormatter(
   return createNumberFormatter(locale, { style: 'currency', currency })
 }
 
-export function formatCompact(n: number | null | undefined, locale: string): string {
-  if (n === null || n === undefined) return ''
-  if (n < 10000) return String(n)
-  return new Intl.NumberFormat(locale, {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(n)
-}
 /** 按指定小数位四舍五入（默认两位；金额/坐标/缩放同一口径）。 */
 export function roundTo(value: number, digits = 2): number {
   const factor = 10 ** digits

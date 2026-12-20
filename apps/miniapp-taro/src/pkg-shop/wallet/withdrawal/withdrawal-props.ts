@@ -6,10 +6,11 @@
 // 提现壳页的纯映射(无 Taro/RN 依赖,供页面与单测共用)。
 
 import type { WithdrawMethodOption, WithdrawScreenTexts } from '@ihui/types'
+import { createNumberFormatter } from '@ihui/shared/utils/number-format'
 
 export type Tt = (key: string, fallback: string, params?: Record<string, string | number>) => string
 
-const priceFmt = new Intl.NumberFormat('zh-CN', {
+const priceFmt = createNumberFormatter('zh-CN', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })

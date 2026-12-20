@@ -15,6 +15,7 @@ import { createAlipayMiniappPayment, getWalletBalance, get, post } from '@/api'
 import { requestWxPayment, requestAliPayment, type AnyPayParams } from '@/utils/pay'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
+import { createNumberFormatter } from '@ihui/shared/utils/number-format'
 
 type PayMethod = 'wechat' | 'alipay' | 'balance'
 
@@ -49,7 +50,7 @@ interface OrderRow {
 /** 支付窗口：订单没有落 expires_at 时按"下单后 15 分钟"算（与页面文案一致）。 */
 const COUNTDOWN_TOTAL = 15 * 60
 const COUNTDOWN_WINDOW_MS = COUNTDOWN_TOTAL * 1000
-const priceFmt = new Intl.NumberFormat('zh-CN', {
+const priceFmt = createNumberFormatter('zh-CN', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })

@@ -17,14 +17,13 @@ import {
   Pencil,
   PlayCircle,
   RotateCcw,
-  Trash2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { agentAvatarStatus } from '@ihui/shared'
 import { AgentAvatar } from './agent-avatar'
-import { MasterButton } from './master-button'
+import { MasterButton, MasterDeleteButton } from './master-button'
 import { MasterDispatchButton } from './master-dispatch-composer'
 import { masterLastRunLabelKey } from './master-run-label-keys'
 import { masterRoleLabelKey } from './master-role-label-keys'
@@ -134,7 +133,11 @@ export function AgentDefinitionCard({
                 STATUS_STYLES[item.status] ?? 'bg-master-soft text-master-ink-muted'
               }`}
             >
-              {item.status === 'active' ? t('statusActive') : item.status === 'disabled' ? t('statusDisabled') : t('statusUnavailable')}
+              {item.status === 'active'
+                ? t('statusActive')
+                : item.status === 'disabled'
+                  ? t('statusDisabled')
+                  : t('statusUnavailable')}
             </span>
           </div>
           {item.description && (
@@ -143,7 +146,11 @@ export function AgentDefinitionCard({
             </p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
-            <span>{SCOPE_LABELS[item.scope] ? t(SCOPE_LABELS[item.scope] ?? 'unknownScope') : t('unknownScope')}</span>
+            <span>
+              {SCOPE_LABELS[item.scope]
+                ? t(SCOPE_LABELS[item.scope] ?? 'unknownScope')
+                : t('unknownScope')}
+            </span>
             <span>· {roleT(masterRoleLabelKey(item.role))}</span>
             <span>· v{item.version}</span>
             <span>· {t('toolsCount', { count: item.tools.length })}</span>
@@ -151,14 +158,18 @@ export function AgentDefinitionCard({
             {retention && <span className="text-master-orange">· {retention}</span>}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-caption tabular-nums text-master-ink-subtle">
-            <span>{runsTotal > 0 ? t('dispatchedTimes', { count: runsTotal }) : t('neverDispatched')}</span>
+            <span>
+              {runsTotal > 0 ? t('dispatchedTimes', { count: runsTotal }) : t('neverDispatched')}
+            </span>
             {runs7d > 0 && <span>· {t('recent7d', { count: runs7d })}</span>}
             {/* 全失败也要给 0%，不能被 successRate>0 挡掉。 */}
             {runs7d > 0 && item.stats && (
               <span>· {t('successRate', { rate: Math.round(item.stats.successRate * 100) })}</span>
             )}
             {costText && <span>· {t('cost7d', { points: costText })}</span>}
-            {runsTotal > 0 && lastRunAt && <span>· {t('lastAt', { time: dateText(lastRunAt) })}</span>}
+            {runsTotal > 0 && lastRunAt && (
+              <span>· {t('lastAt', { time: dateText(lastRunAt) })}</span>
+            )}
             {lastRunLabel && <span>· {lastRunLabel}</span>}
           </div>
         </div>
@@ -212,10 +223,9 @@ export function AgentDefinitionCard({
               )}
               {active ? t('actionDisable') : t('actionEnable')}
             </MasterButton>
-            <MasterButton onClick={onDelete} disabled={busy || item.isBuiltin} tone="danger">
-              <Trash2 className="h-3.5 w-3.5" />
+            <MasterDeleteButton onClick={onDelete} disabled={busy || item.isBuiltin}>
               {t('actionDelete')}
-            </MasterButton>
+            </MasterDeleteButton>
           </>
         )}
       </div>
