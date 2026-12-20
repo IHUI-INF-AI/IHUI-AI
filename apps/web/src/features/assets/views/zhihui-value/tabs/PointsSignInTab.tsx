@@ -4,24 +4,19 @@
 
 'use client'
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Calendar, Check, Flame, Gift, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatDateTimeFields } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useSignInMutation, useSignInToday } from '@/hooks/use-sign-in-today'
 import { AuthGatePrompt } from '@/components/common'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatZhihui, formatZhihuiSigned } from '../format'
 
-interface SignInToday {
-  signedIn: boolean
-  consecutiveDays: number
-  todayReward: number
-  week: { date: string; day: number; reward: number; signed: boolean }[]
-}
 interface SignInHistoryItem {
   signInDate: string
   rewardPoints: number
@@ -44,14 +39,9 @@ const WEEKDAY_KEY: Record<number, string> = {
 export function PointsSignInTab({ active }: { active: boolean }) {
   const t = useTranslations('points.signIn')
   const locale = useLocale()
-  const qc = useQueryClient()
   const { allow } = useAuthGate()
 
-  const todayQ = useQuery({
-    queryKey: ['sign-in', 'today'],
-    queryFn: () => apiOrThrow<SignInToday>('/api/zhihui-value/checkin/today'),
-    enabled: allow && active,
-  })
+  const todayQ = useSignInToday(allow && active)
   const historyQ = useQuery({
     queryKey: ['sign-in', 'history'],
     queryFn: () =>
@@ -59,18 +49,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
     enabled: allow && active,
   })
 
-  const signMut = useMutation({
-    mutationFn: () =>
-      apiOrThrow<{ record: { consecutiveDays: number }; points: { balanceCents: number } }>(
-        '/api/zhihui-value/checkin',
-        { method: 'POST' },
-      ).then((d) => ({ points: d.points.balanceCents, consecutiveDays: d.record.consecutiveDays })),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['sign-in'] })
-      qc.invalidateQueries({ queryKey: ['zhihui-value'] })
-      qc.invalidateQueries({ queryKey: ['zhihui-value', 'leaderboard'] })
-    },
-  })
+  const signMut = useSignInMutation()
 
   if (!allow) {
     return <AuthGatePrompt message="请先登录后签到并查看记录" />
@@ -159,7 +138,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
       {signMut.isError && <div className="form-error-box">{(signMut.error as Error).message}</div>}
       {signMut.isSuccess && (
         <div className="rounded-lg bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
-          {t('signInSuccess', { points: formatZhihui(signMut.data.points) })}
+          {t('signInSuccess', { points: formatZhihui(signMut.data.record.rewardPoints) })}
         </div>
       )}
 

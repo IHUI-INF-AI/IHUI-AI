@@ -67,19 +67,30 @@ export default function PointsPage() {
       api<{
         balanceCents: number
         dailyCents: number
+        dailyCredit?: {
+          date: string
+          granted: number
+          used: number
+          remaining: number
+          expiresAt?: string
+        }
         reservedCents: number
         availableCents: number
         totalEarnedCents: number
         totalSpentCents: number
-      }>('/api/zhihui-value/account').then((d) => ({
-        current: d.availableCents,
-        totalEarned: d.totalEarnedCents,
-        totalSpent: d.totalSpentCents,
-        dailyRemaining: d.dailyCents,
-        dailyGranted: 0,
-        permanentBalance: d.balanceCents,
-        reserved: d.reservedCents,
-      })),
+      }>('/api/zhihui-value/account').then((d) => {
+        const daily = d.dailyCredit
+        return {
+          current: d.availableCents,
+          totalEarned: d.totalEarnedCents,
+          totalSpent: d.totalSpentCents,
+          dailyRemaining: daily ? daily.remaining : d.dailyCents,
+          dailyGranted: daily ? daily.granted : 0,
+          dailyExpiresAt: daily?.expiresAt ?? null,
+          permanentBalance: d.balanceCents,
+          reserved: d.reservedCents,
+        }
+      }),
   })
   const txQ = useQuery({
     queryKey: ['zhihui-value', 'tx'],

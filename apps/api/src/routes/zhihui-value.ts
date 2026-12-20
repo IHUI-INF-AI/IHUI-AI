@@ -29,8 +29,8 @@ import {
   setDefaultStoredBankCard,
   toBankCardItem,
 } from '../services/bank-card-store.js'
-import { ensureDailyCreditRow } from '../db/gamification-queries.js'
-import { availableOf } from '../services/daily-credits.js'
+import { ensureDailyCreditRow, resolveDailyGrantPoints } from '../db/gamification-queries.js'
+import { availableOf, dailyCreditStateOf } from '../services/daily-credits.js'
 
 /**
  * 智汇值路由 — /api/zhihui-value/*（唯一账户与流水入口）
@@ -165,6 +165,7 @@ const zhihuiValueRoutes: FastifyPluginAsync = async (server) => {
 
     // 跨日首次读取也必须先对齐今日赠送，否则同一天内 account 与 statistics/我的页会差 1 份赠送额。
     const credit = await ensureDailyCreditRow(userId)
+    const grantPoints = await resolveDailyGrantPoints(userId)
     const [accountRows, totals, wd] = await Promise.all([
       db
         .select({ frozenCents: zhihuiValueAccounts.frozenCents })
@@ -181,6 +182,8 @@ const zhihuiValueRoutes: FastifyPluginAsync = async (server) => {
       success({
         balanceCents: credit.points,
         dailyCents: credit.dailyPoints,
+        dailyDate: credit.dailyPointsDate,
+        dailyCredit: dailyCreditStateOf(credit, new Date(), grantPoints),
         reservedCents: credit.reservedPoints ?? 0,
         frozenCents,
         availableCents: availableOf(credit),

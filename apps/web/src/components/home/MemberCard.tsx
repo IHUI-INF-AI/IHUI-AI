@@ -7,13 +7,13 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { CalendarCheck, LogIn, UserCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
-import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
+import { useSignInMutation, useSignInToday } from '@/hooks/use-sign-in-today'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { getUserStatistics } from '@ihui/api-client'
 import { aggregateUsageFaces, toUsageFaceOutcome } from '@/lib/usage-face-semantics'
@@ -29,7 +29,7 @@ interface HomeUserStats {
 
 export function MemberCard() {
   const t = useTranslations('home.memberCard')
-  const qc = useQueryClient()
+  const tSignIn = useTranslations('points.signIn')
   const user = useAuthStore((s) => s.user)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
@@ -52,31 +52,29 @@ export function MemberCard() {
     [statsOutcome],
   )
 
-  // 签到状态统一走 react-query,与 stats/wallet 同缓存源,避免独立 fetch 不同步
-  const { data: checkInStatus } = useQuery({
-    queryKey: ['home', 'check-in-status'],
-    queryFn: async () => {
-      const r = await fetchApi<{ signedIn: boolean }>('/api/user/check-in/status')
-      return r.success && r.data ? r.data.signedIn : false
-    },
-    enabled: isAuthenticated,
-    retry: false,
-  })
-  const checkedIn = checkInStatus ?? false
+  // 签到统一走智汇值签到接口：与每日签到弹窗、智汇值中心共享同一查询缓存，
+// 既能正确发放每日签到奖励，也避免首页旧接口只写签到记录、不发智汇值。
+  const { data: today } = useSignInToday(isAuthenticated)
+  const checkedIn = today?.signedIn ?? false
+  const checkInMut = useSignInMutation()
 
-  const checkInMut = useMutation({
-    mutationFn: async () => {
-      const r = await fetchApi<{ signedIn: boolean }>('/api/user/check-in', { method: 'POST' })
-      if (!r.success) throw new Error(r.error)
-      return r.data?.signedIn ?? true
-    },
-    onSuccess: (signedIn) => {
-      qc.setQueryData(['home', 'check-in-status'], signedIn)
-      void qc.invalidateQueries({ queryKey: ['home', 'user-stats'] })
-      toast.success(t('checkInSuccess'))
-    },
-    onError: (e: Error) => toast.error(t('checkInFailed'), { description: e.message }),
-  })
+  const handleCheckIn = () => {
+    checkInMut.mutate(undefined, {
+      onSuccess: (data) => {
+        toast.success(
+          tSignIn('signInSuccess', { points: formatPrice(data.record.rewardPoints) }),
+        )
+      },
+      onError: (e: Error) => {
+        const status = (e as { status?: number }).status
+        if (status === 409) {
+          toast.info(tSignIn('alreadySigned'))
+          return
+        }
+        toast.error(t('checkInFailed'), { description: e.message })
+      },
+    })
+  }
 
   // G-652 聚合出口分区渲染:fatal=整体红(整块替换,绝不渲染数字面);
   // aggregate=分区渲染,可选面 transport 失败的区显示"暂不可用 + 失败 N 次",绝不显示 0。
@@ -141,8 +139,8 @@ export function MemberCard() {
               </Link>
               <Button
                 variant="bare"
-                onClick={() => checkInMut.mutate()}
-                disabled={checkedIn}
+                onClick={handleCheckIn}
+                disabled={checkedIn || checkInMut.isPending}
                 className={`h-auto mt-3 inline-flex items-center gap-1.5 rounded-md border border-line-container px-4 py-1.5 text-label transition-colors ${
                   checkedIn
                     ? 'border-line-container text-muted-foreground'
