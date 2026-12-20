@@ -251,7 +251,7 @@ export default function CommunityPageClient() {
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder={t('searchPlaceholder')}
-              className="ui-control h-10 w-full rounded-md border border-border bg-card pl-9 pr-[76px] text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="ui-control h-10 w-full rounded-md border border-border bg-card pl-10 pr-16 text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <span className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
               <button
