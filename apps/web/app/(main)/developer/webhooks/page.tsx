@@ -18,6 +18,7 @@ import { WebhookDialog } from './WebhookDialog'
 import type { WebhookItem } from './types'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'
+import { createDateFormatter } from '@/lib/date-format'
 
 export default function WebhooksPage() {
   const locale = useLocale()
@@ -27,13 +28,7 @@ export default function WebhooksPage() {
   const [url, setUrl] = React.useState('')
   const [events, setEvents] = React.useState<string[]>([])
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
 
   const {
     data: list = [],

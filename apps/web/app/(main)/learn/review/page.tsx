@@ -18,6 +18,7 @@ import {
   type ReviewStats,
   type ReviewResult,
 } from '@/api/edu-api'
+import { createDateFormatter } from '@/lib/date-format'
 
 type QualityLabelKey =
   'qualityForgotten' | 'qualityFailed' | 'qualityUncertain' | 'qualityGood' | 'qualityPerfect'
@@ -247,10 +248,9 @@ export default function ReviewPage() {
                     <div className="rounded-md bg-muted/50 p-2">
                       <div className="text-muted-foreground">{t('nextReview')}</div>
                       <div className="mt-1 font-medium">
-                        {new Intl.DateTimeFormat('zh-CN', {
-                          month: '2-digit',
-                          day: '2-digit',
-                        }).format(new Date(result.nextReview))}
+                        {createDateFormatter('zh-CN', 'monthDay').format(
+                          new Date(result.nextReview),
+                        )}
                       </div>
                     </div>
                     <div className="rounded-md bg-muted/50 p-2">

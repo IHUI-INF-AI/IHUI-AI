@@ -16,6 +16,7 @@ import { DataTable, type Column, Badge } from '@/components/data'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useConfirm } from '@/hooks/use-confirm'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface OnlineUser {
   id: string
@@ -74,13 +75,7 @@ export default function OnlineUsersPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const dateFmt = new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter('zh-CN', 'yearMonthDayTime')
 
   const columns: Column<OnlineUser>[] = [
     {

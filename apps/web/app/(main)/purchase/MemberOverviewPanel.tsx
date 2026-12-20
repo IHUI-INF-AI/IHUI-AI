@@ -20,7 +20,7 @@ import { formatPrice } from '@ihui/shared/utils/format'
 
 import { Card, CardContent } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
-import { formatWithDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface MemberSummary {
@@ -68,16 +68,7 @@ export function MemberOverviewPanel() {
     enabled: allow,
   })
 
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'monthDayTime'), [locale])
 
   const summary = (summaryQ.data ?? {}) as MemberSummary
   const ordersData = ordersQ.data ?? { total: 0, list: [] }

@@ -17,6 +17,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { extractToc, markdownComponents } from '@/lib/content'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface HelpArticleRaw {
   slug?: string
@@ -74,11 +75,7 @@ export default function HelpArticlePage() {
   )
   const toc = useMemo(() => extractToc(article?.content ?? ''), [article?.content])
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  const dateFmt = createDateFormatter(locale, 'longDate')
   const fmt = (value?: string | null) => {
     if (!value) return '-'
     const d = new Date(value)

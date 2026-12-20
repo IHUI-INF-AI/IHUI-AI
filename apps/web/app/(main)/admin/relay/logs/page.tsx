@@ -31,6 +31,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { LogDetailDialog } from './LogDetailDialog'
+import { createDateFormatter } from '@/lib/date-format'
 
 const PAGE_SIZE = 20
 const selectClass =
@@ -127,7 +128,7 @@ export default function AdminRelayLogsPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = createDateFormatter(locale, 'shortDateTime')
   const numFmt = new Intl.NumberFormat(locale)
   const statsRows = statsData?.rows ?? []
   const totalCalls = statsRows.reduce((s, r) => s + r.callCount, 0)

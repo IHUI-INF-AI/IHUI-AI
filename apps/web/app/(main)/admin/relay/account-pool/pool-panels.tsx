@@ -51,6 +51,7 @@ import {
   pickList,
   pickTotal,
 } from './account-pool-shared'
+import { createDateFormatter } from '@/lib/date-format'
 
 export function ProxyPoolPanel() {
   const locale = useLocale()
@@ -85,7 +86,7 @@ export function ProxyPoolPanel() {
 
   const rows = pickList(data)
   const total = pickTotal(data)
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = createDateFormatter(locale, 'shortDateTime')
   const invalidate = () => qc.invalidateQueries({ queryKey: ['admin', 'relay', 'proxy-pool'] })
 
   const createMut = useMutation({
@@ -433,7 +434,7 @@ export function ModelCatalogPanel() {
   }, [isError, error])
 
   const rows = pickList(data)
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = createDateFormatter(locale, 'shortDateTime')
   const invalidate = () => qc.invalidateQueries({ queryKey: ['admin', 'relay', 'model-catalog'] })
 
   const createMut = useMutation({

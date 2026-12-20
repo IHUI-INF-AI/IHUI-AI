@@ -27,6 +27,7 @@ import { DOWNLOADS_CONFIG, PLATFORM_META } from '@/config/downloads.config'
 import { PageShell } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { createDateFormatter } from '@/lib/date-format'
 
 type PlatformKey =
   'web' | 'desktop' | 'ios' | 'android-apk' | 'mobile' | 'wechat-miniapp' | 'extension' | 'cli'
@@ -94,7 +95,7 @@ const PENDING_PLATFORMS = [
   },
 ]
 
-const dateFmt = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' })
+const dateFmt = createDateFormatter('zh-CN', 'monthDay')
 
 export default function DownloadsPage() {
   const t = useTranslations('admin.downloads')

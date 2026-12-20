@@ -15,6 +15,7 @@ import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ConfirmDialog } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Binding {
   id: string
@@ -36,17 +37,7 @@ export default function ConnectedAccountsPage() {
   const qc = useQueryClient()
   const [confirmId, setConfirmId] = React.useState<string | null>(null)
 
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()

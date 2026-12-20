@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { CirclePost, CirclePostStatus } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Props {
   list: CirclePost[]
@@ -24,13 +25,7 @@ interface Props {
   onAudit: (item: CirclePost, status: Exclude<CirclePostStatus, 'deleted'>) => void
 }
 
-const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const dateFormatter = createDateFormatter('zh-CN', 'yearMonthDayTime')
 
 const STATUS_STYLE: Record<CirclePostStatus, string> = {
   published: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',

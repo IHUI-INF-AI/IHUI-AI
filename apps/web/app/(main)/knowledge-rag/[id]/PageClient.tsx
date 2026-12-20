@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -65,11 +65,7 @@ export default function KnowledgeRagDetailPage() {
     select: (list: SearchHit[]) => list.filter((h) => String(h.docId) !== String(id)).slice(0, 5),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  const dateFmt = createDateFormatter(locale, 'longDate')
   const fmtDate = (v?: string | null) => {
     return formatWithDateFormatter(v, dateFmt)
   }

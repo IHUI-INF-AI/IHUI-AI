@@ -15,6 +15,7 @@ import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface CircleDetail {
   id: string
@@ -73,12 +74,7 @@ export default function CircleDetailPage() {
     enabled: !!params.id,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'monthDayTime')
   const circle = circleData?.circle
   const posts = postsData?.list ?? []
 

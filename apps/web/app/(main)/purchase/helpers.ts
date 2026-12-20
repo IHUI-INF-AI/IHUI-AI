@@ -14,6 +14,7 @@ import { windowPercent } from '@/lib/window-percent'
 export { windowPercent }
 import { formatCny } from '@/lib/display-currency'
 import { formatQuotaTokens } from '@/lib/number-format'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 分 → 人民币显示(整数元;不足 1 元保留 2 位小数)。 */
 export function formatCents(cents: number): string {
@@ -31,10 +32,7 @@ type CountdownTranslator = (
 ) => string
 
 /** 秒 → 倒计时显示(如 3小时20分 / 12分30秒)。 */
-export function formatCountdown(
-  seconds: number,
-  t: CountdownTranslator,
-): string {
+export function formatCountdown(seconds: number, t: CountdownTranslator): string {
   const s = Math.max(0, Math.floor(seconds))
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
@@ -49,11 +47,7 @@ export function formatDate(iso: string | null | undefined, locale = 'zh-CN'): st
   if (!iso) return '-'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '-'
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(d)
+  return createDateFormatter(locale, 'yearMonthDay').format(d)
 }
 
 /** 窗口已用比例(0-100);不限或未配置返回 0。 */

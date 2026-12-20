@@ -16,6 +16,7 @@ import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface DeletionStatus {
   isScheduled: boolean
@@ -26,11 +27,7 @@ interface DeletionStatus {
 function formatDate(iso: string | null): string {
   if (!iso) return ''
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date(iso))
+    return createDateFormatter('zh-CN', 'yearMonthDay').format(new Date(iso))
   } catch {
     return iso
   }

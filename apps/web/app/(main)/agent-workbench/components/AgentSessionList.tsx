@@ -19,6 +19,7 @@ import { fetchApi } from '@/lib/api'
 import { truncateText } from '@ihui/shared/utils/truncate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Session {
   id: string
@@ -51,12 +52,7 @@ const SESSION_STATUS: Record<Session['status'], { label: string; className: stri
   aborted: { label: '已中断', className: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
 }
 
-const dateFmt = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const dateFmt = createDateFormatter('zh-CN', 'monthDayTime')
 
 const timeFmt = new Intl.DateTimeFormat('zh-CN', {
   hour: '2-digit',

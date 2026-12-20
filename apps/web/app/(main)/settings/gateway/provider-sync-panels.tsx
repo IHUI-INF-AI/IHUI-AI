@@ -32,16 +32,10 @@ import {
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import {
-  Loader2,
-  ChevronRight,
-  History,
-  RotateCcw,
-  Save,
-  Trash2,
-} from 'lucide-react'
+import { Loader2, ChevronRight, History, RotateCcw, Save, Trash2 } from 'lucide-react'
 
-import type  { ModelSyncHistoryRecord, SyncStatsResult } from './types'
+import type { ModelSyncHistoryRecord, SyncStatsResult } from './types'
+import { createDateFormatter } from '@/lib/date-format'
 
 export function SyncHealthPanel() {
   const tm = useTranslations('settings.gateway.modelSync')
@@ -133,17 +127,7 @@ export function SyncHistoryTimeline() {
     staleTime: 30_000,
   })
 
-  const timeFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat('zh-CN', {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      }),
-    [],
-  )
+  const timeFmt = React.useMemo(() => createDateFormatter('zh-CN', 'monthDayTimeSeconds'), [])
 
   return (
     <div>
@@ -264,7 +248,13 @@ export function SummaryCard({
 
 // v4 3.1:重新启用按钮(用于 SyncHealthPanel 中永久禁用的 provider)
 // 点击 → 确认 Dialog → 调 resetProviderSync → toast + invalidate health query
-export function ResetProviderButton({ provider, disabled }: { provider: string; disabled?: boolean }) {
+export function ResetProviderButton({
+  provider,
+  disabled,
+}: {
+  provider: string
+  disabled?: boolean
+}) {
   const tm = useTranslations('settings.gateway.modelSync')
   const queryClient = useQueryClient()
   const [open, setOpen] = React.useState(false)
@@ -431,16 +421,7 @@ export function SyncStatsCard() {
     { value: 90, label: tm('last90days') },
   ]
 
-  const timeFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat('zh-CN', {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [],
-  )
+  const timeFmt = React.useMemo(() => createDateFormatter('zh-CN', 'monthDayTime'), [])
 
   return (
     <Card>
@@ -478,7 +459,13 @@ export function SyncStatsCard() {
   )
 }
 
-export function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl.DateTimeFormat }) {
+export function SyncStatsGrid({
+  data,
+  timeFmt,
+}: {
+  data: SyncStatsResult
+  timeFmt: Intl.DateTimeFormat
+}) {
   const tm = useTranslations('settings.gateway.modelSync')
   const successRatePct = (data.success_rate * 100).toFixed(1)
   const rateTone = data.success_rate > 0.9 ? 'emerald' : data.success_rate > 0.7 ? 'amber' : 'red'

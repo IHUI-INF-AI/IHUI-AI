@@ -16,6 +16,7 @@ import { AuthGatePrompt } from '@/components/common'
 import { searchKnowledgeBase } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Input } from '@ihui/ui-react'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface KBArticle {
   id: string
@@ -76,7 +77,7 @@ function SearchContent() {
     enabled: allow && q.trim().length > 0,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })
+  const dateFmt = createDateFormatter(locale, 'monthShortDay')
   const fmt = (v?: string) => {
     if (!v) return '-'
     const d = new Date(v)

@@ -23,6 +23,7 @@ import {
 } from './status-badge'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 账号是否已接入 AI 总管（metadata.master.enabled === true）。 */
 function isMasterEnabled(metadata: Record<string, unknown>): boolean {
@@ -45,12 +46,7 @@ function hasMasterNotifyChat(metadata: Record<string, unknown>): boolean {
 
 function formatTime(value: string | null): string {
   if (!value) return '从未'
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value))
+  return createDateFormatter('zh-CN', 'monthDayTime').format(new Date(value))
 }
 
 export default function AccountsPanel({
@@ -144,11 +140,7 @@ export default function AccountsPanel({
                         {BACKEND_LABELS[account.backend] ?? account.backend}
                         {account.externalId ? ` · ${account.externalId}` : ''}
                         {account.allowlistEnabled ? ' · 白名单' : ''}
-                        {masterEnabled
-                          ? masterBound
-                            ? ' · AI 总管'
-                            : ' · AI 总管待绑定'
-                          : ''}
+                        {masterEnabled ? (masterBound ? ' · AI 总管' : ' · AI 总管待绑定') : ''}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
@@ -167,7 +159,8 @@ export default function AccountsPanel({
                   ) : null}
                   {masterEnabled && !masterBound ? (
                     <p className="font-[weight:inherit] break-words text-label text-amber-700 dark:text-amber-300">
-                      还没绑定收件会话：在微信里打开 ClawBot 给总管发一句「/master」才会开始主动推送。
+                      还没绑定收件会话：在微信里打开 ClawBot
+                      给总管发一句「/master」才会开始主动推送。
                     </p>
                   ) : null}
                   {account.lastError ? (

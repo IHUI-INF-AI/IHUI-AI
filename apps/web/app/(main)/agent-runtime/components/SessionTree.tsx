@@ -19,6 +19,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { createDateFormatter } from '@/lib/date-format'
 
 export interface SessionMessage {
   role: string
@@ -49,12 +50,7 @@ const STATUS_BADGE: Record<SessionNode['status'], { labelKey: string; cls: strin
   error: { labelKey: 'sessionError', cls: 'bg-red-500/15 text-red-600' },
 }
 
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const timeFmt = createDateFormatter('zh-CN', 'monthDayTime')
 
 function shortId(id: string): string {
   return id.length > 8 ? id.slice(0, 8) + '…' : id

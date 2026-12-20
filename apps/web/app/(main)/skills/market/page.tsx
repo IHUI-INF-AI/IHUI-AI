@@ -43,6 +43,7 @@ import {
   SKILL_MARKET_PAGE_SIZE,
 } from '@/lib/skills-market-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createDateFormatter } from '@/lib/date-format'
 
 const TAGS = ['code', 'content', 'devops', 'design', 'media', 'video', 'ai', 'docs']
 
@@ -664,12 +665,7 @@ function NotificationsDialog({ open, onClose }: { open: boolean; onClose: () => 
                   <BellRing className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span className="font-medium">{n.skillName}</span>
                   <span className="ml-auto text-label text-muted-foreground">
-                    {new Intl.DateTimeFormat('zh-CN', {
-                      month: '2-digit',
-                      day: '2-digit',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    }).format(new Date(n.timestamp))}
+                    {createDateFormatter('zh-CN', 'monthDayTime').format(new Date(n.timestamp))}
                   </span>
                 </div>
                 <p className="mt-1 text-muted-foreground">{n.message}</p>

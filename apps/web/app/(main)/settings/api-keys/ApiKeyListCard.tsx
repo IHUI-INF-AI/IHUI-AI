@@ -25,6 +25,7 @@ import { Tooltip } from '@/components/feedback'
 import { PERM_LABELS } from './PermissionSelector'
 import { IDLE_CONFIRM, type ApiKeyInfo, type ConfirmState } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 脱敏展示 key:保留首尾,中间省略。 */
 function maskKey(key: string): string {
@@ -59,17 +60,7 @@ export function ApiKeyListCard({
   const tc = useTranslations('common')
   const [confirm, setConfirm] = React.useState<ConfirmState>(IDLE_CONFIRM)
 
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [],
-  )
+  const dateFmt = React.useMemo(() => createDateFormatter('zh-CN', 'yearMonthDayTime'), [])
 
   const closeConfirm = () => setConfirm((s) => ({ ...s, open: false, pending: false }))
 

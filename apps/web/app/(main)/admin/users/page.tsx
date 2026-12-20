@@ -31,6 +31,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from '@/hooks/use-react-table'
+import { createDateFormatter } from '@/lib/date-format'
 
 // 列定义:与 UserTable 列 ID 对齐,用于 react-table 排序/列状态管理
 const userColumns: ColumnDef<AdminUser>[] = [
@@ -187,13 +188,7 @@ export default function AdminUsersPage() {
     [setSorting],
   )
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
 
   const handleReorder = React.useCallback((newOrder: string[]) => {
     setStoredOrder(newOrder)

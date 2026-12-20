@@ -30,15 +30,9 @@ import {
   type ProviderHealthStatus,
 } from '@/lib/models-api'
 import { ProviderStatusBadge } from '../../models/ProviderStatusBadge'
-import {
-  Loader2,
-  RefreshCw,
-  ChevronRight,
-  Eye,
-  Clock,
-} from 'lucide-react'
+import { Loader2, RefreshCw, ChevronRight, Eye, Clock } from 'lucide-react'
 
-import type  { ModelSyncResult } from './types'
+import type { ModelSyncResult } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 // 筛选项的**取值**是状态机(与后端 ProviderHealthStatus 对齐),**文案**走 i18n。
@@ -64,6 +58,7 @@ import {
   SyncConfigPanel,
   SyncStatsCard,
 } from './provider-sync-panels'
+import { createDateFormatter } from '@/lib/date-format'
 
 export function ProvidersHealthTab() {
   const t = useTranslations('settings.gateway.providers')
@@ -172,17 +167,7 @@ export function ProvidersHealthTab() {
     return filter === 'all' ? list : list.filter((p) => p.status === filter)
   }, [data, filter])
 
-  const timeFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat('zh-CN', {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      }),
-    [],
-  )
+  const timeFmt = React.useMemo(() => createDateFormatter('zh-CN', 'monthDayTimeSeconds'), [])
 
   return (
     <div className="space-y-3">

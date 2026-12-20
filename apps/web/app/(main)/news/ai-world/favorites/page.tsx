@@ -16,6 +16,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface AiWorldItem {
   id: string
@@ -77,7 +78,9 @@ export default function AiWorldFavoritesPage() {
         <Empty
           icon={Sparkles}
           title="暂无收藏"
-          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.favorites_empty' }} />}
+          action={
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.favorites_empty' }} />
+          }
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
@@ -109,11 +112,9 @@ export default function AiWorldFavoritesPage() {
                         {item.viewCount}
                       </span>
                       <span>
-                        {new Intl.DateTimeFormat('zh-CN', {
-                          year: 'numeric',
-                          month: '2-digit',
-                          day: '2-digit',
-                        }).format(new Date(item.createdAt))}
+                        {createDateFormatter('zh-CN', 'yearMonthDay').format(
+                          new Date(item.createdAt),
+                        )}
                       </span>
                     </div>
                   </div>

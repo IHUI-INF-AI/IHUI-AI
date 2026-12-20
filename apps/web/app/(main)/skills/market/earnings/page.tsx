@@ -27,6 +27,7 @@ import { fetchMySkillSettlement, fetchSkillEarnings } from '@/lib/skills-market-
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatPrice } from '@ihui/shared/utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 function shanghaiMonth(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -64,13 +65,7 @@ export default function SkillEarningsPage() {
   })
 
   const data: SkillEarningsResponse | undefined = query.data
-  const dateFmt = new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter('zh-CN', 'yearMonthDayTime')
 
   // 新旧接口滚动期兼容：旧接口没有净值/退款字段，缺省时按“毛额=净额”显示，
   // 不把 undefined 折成 NaN；退款状态缺省按在购处理（旧接口只返回 paid）。

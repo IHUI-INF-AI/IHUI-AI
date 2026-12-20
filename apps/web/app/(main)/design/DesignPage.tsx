@@ -58,6 +58,7 @@ import { HtmlSourceEditor } from './HtmlSourceEditor'
 import { PreviewCanvas } from './PreviewCanvas'
 import { InspectorPanel } from './InspectorPanel'
 import { TemplateDialog } from './TemplateDialog'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface DesignPageProps {
   onComment?: (c: { elementId: string; comment: string; html: string }) => void
@@ -139,17 +140,7 @@ export default function DesignPage({ onComment }: DesignPageProps) {
   const currentPreviewIdRef = useRef(currentPreviewId)
   currentPreviewIdRef.current = currentPreviewId
 
-  const dateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(undefined, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [],
-  )
+  const dateFormatter = useMemo(() => createDateFormatter(undefined, 'yearMonthDayTime'), [])
 
   const pushHistory = useCallback((snapshot: string) => {
     const prev = historyRef.current
@@ -425,9 +416,7 @@ export default function DesignPage({ onComment }: DesignPageProps) {
       setSelected(null)
       setAiMsg(t('design.aiGenerate.success'))
     } catch (err) {
-      setAiMsg(
-        `${t('design.aiGenerate.failed')}: ${errorMessage(err)}`,
-      )
+      setAiMsg(`${t('design.aiGenerate.failed')}: ${errorMessage(err)}`)
     } finally {
       setAiGenerating(false)
     }

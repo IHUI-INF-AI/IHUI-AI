@@ -34,6 +34,7 @@ import { Tooltip } from '@/components/feedback'
 // 剪贴板唯一出口(web 端实例,内部走 @ihui/shared 工厂)—— 不在页面里另写 navigator.clipboard
 import { useClipboard } from '@/hooks/use-clipboard'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
+import { createDateFormatter } from '@/lib/date-format'
 
 const PAGE_SIZE = 20
 const selectClass =
@@ -219,7 +220,7 @@ export default function AdminRelayModelsPage() {
       ),
     },
   ]
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = createDateFormatter(locale, 'shortDateTime')
 
   const toggleMutation = useMutation({
     mutationFn: async (id: number) => {

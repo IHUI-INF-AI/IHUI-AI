@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -115,13 +115,7 @@ function PaymentConfirmContent() {
     onSettled: handlePollSettled,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
   const fmt = (v?: string | null) => {
     return formatWithDateFormatter(v, dateFmt)
   }

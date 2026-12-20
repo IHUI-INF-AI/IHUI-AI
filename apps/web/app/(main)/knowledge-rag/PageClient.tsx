@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -71,11 +71,7 @@ export default function KnowledgeRagPageClient() {
   const isLoading = isSearchMode ? searchQuery.isLoading : listQuery.isLoading
   const error = isSearchMode ? searchQuery.error : listQuery.error
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthShortDay')
   const fmtDate = (v?: string | null) => {
     return formatWithDateFormatter(v, dateFmt)
   }

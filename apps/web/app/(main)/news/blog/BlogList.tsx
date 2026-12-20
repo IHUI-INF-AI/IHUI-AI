@@ -11,6 +11,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Card, CardContent, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { BlogPostMeta } from '@/lib/blog'
+import { createDateFormatter } from '@/lib/date-format'
 
 /**
  * 博客列表 UI（客户端组件，2026-12-11 立）。
@@ -23,11 +24,7 @@ import type { BlogPostMeta } from '@/lib/blog'
 export function BlogList({ posts, categories }: { posts: BlogPostMeta[]; categories: string[] }) {
   const t = useTranslations('blog')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  const dateFmt = createDateFormatter(locale, 'longDate')
 
   return (
     <>

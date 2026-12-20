@@ -19,6 +19,7 @@ import { TeamList } from './TeamList'
 import { TeamDialog } from './TeamDialog'
 import type { TeamMember } from './types'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createDateFormatter } from '@/lib/date-format'
 
 export default function TeamPage() {
   const locale = useLocale()
@@ -28,11 +29,7 @@ export default function TeamPage() {
   const [email, setEmail] = React.useState('')
   const [role, setRole] = React.useState<TeamMember['role']>('developer')
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDay')
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()

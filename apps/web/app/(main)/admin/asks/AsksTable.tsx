@@ -15,6 +15,7 @@ import { STATUS_META } from './helpers'
 import type { AskItem } from './types'
 import { useDataTableLabels } from '@/hooks/use-data-table-labels'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Props {
   list: AskItem[]
@@ -52,15 +53,7 @@ export function AsksTable({
   const dtLabels = useDataTableLabels()
   const t = useTranslations('admin.asks')
   const locale = useLocale()
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDay'), [locale])
 
   const columns = React.useMemo<DataTableColumn<AskItem>[]>(
     () => [

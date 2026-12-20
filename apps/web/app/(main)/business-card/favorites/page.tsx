@@ -10,7 +10,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Star, Loader2, ArrowLeft, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { formatWithDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt, Empty } from '@/components/common'
@@ -64,7 +64,7 @@ export default function CardFavoritesPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['business-card'] }),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
+  const dateFmt = createDateFormatter(locale, 'monthDay')
   const fmt = (v?: string) => formatWithDateFormatter(v, dateFmt, '')
 
   const items = data ?? []

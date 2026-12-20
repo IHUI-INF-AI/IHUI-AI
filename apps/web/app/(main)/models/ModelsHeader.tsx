@@ -13,10 +13,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '@ihui/
 
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
-import { fetchProvidersHealthSummary, PROVIDERS_HEALTH_SUMMARY_TTL, PROVIDERS_HEALTH_BUDGET_MS } from '@/lib/models-api'
+import {
+  fetchProvidersHealthSummary,
+  PROVIDERS_HEALTH_SUMMARY_TTL,
+  PROVIDERS_HEALTH_BUDGET_MS,
+} from '@/lib/models-api'
 import type { ProvidersHealthResponse } from '@/lib/models-api'
 import { Tooltip } from '@/components/feedback'
 import { ProviderStatusBadge } from './ProviderStatusBadge'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Props {
   /** 当前可见模型总数(已应用 provider 过滤) */
@@ -251,17 +256,7 @@ function ProviderStatusDialog({
   isRefreshing: boolean
 }) {
   const tChat = useTranslations('chat')
-  const timeFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat('zh-CN', {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      }),
-    [],
-  )
+  const timeFmt = React.useMemo(() => createDateFormatter('zh-CN', 'monthDayTimeSeconds'), [])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

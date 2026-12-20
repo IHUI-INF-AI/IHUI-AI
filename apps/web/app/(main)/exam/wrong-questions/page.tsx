@@ -48,6 +48,7 @@ import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import type { WrongQuestionListItem as WrongQuestion } from '@ihui/types'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface WrongQuestionListData {
   list: WrongQuestion[]
@@ -76,17 +77,7 @@ export default function WrongQuestionsPage() {
   const [filter, setFilter] = React.useState<'all' | 'unresolved' | 'resolved'>('all')
   const [page, setPage] = React.useState(1)
 
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
 
   const { data: statsEnvelope } = useQuery({
     queryKey: ['exam', 'wrong-questions', 'stats'],

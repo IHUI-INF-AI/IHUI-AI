@@ -39,6 +39,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Tooltip } from '@/components/feedback'
 import { useConfirm } from '@/hooks/use-confirm'
+import { createDateFormatter } from '@/lib/date-format'
 
 const PAGE_SIZE = 20
 const selectClass =
@@ -261,7 +262,7 @@ export default function AdminRelayKeyPoolPage() {
       ),
     },
   ]
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = createDateFormatter(locale, 'shortDateTime')
 
   const act = useMutation({
     mutationFn: async (vars: { url: string; method: string }) => {

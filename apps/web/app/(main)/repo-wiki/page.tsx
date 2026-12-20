@@ -28,6 +28,7 @@ import {
   type RepoWikiDocSummary,
   type RepoWikiFileInput,
 } from '@ihui/api-client'
+import { createDateFormatter } from '@/lib/date-format'
 
 // =============================================================================
 // 本地文件收集(浏览器 File System Access API)
@@ -165,13 +166,7 @@ interface PickerWindow {
 
 function formatDate(iso: string): string {
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso))
+    return createDateFormatter('zh-CN', 'yearMonthDayTime').format(new Date(iso))
   } catch {
     return iso
   }

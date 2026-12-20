@@ -36,6 +36,7 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useConfirm } from '@/hooks/use-confirm'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 后端 ParamOpRule 契约(简化版,ops 用 unknown[] 避免 any)。 */
 interface ParamOpRule {
@@ -60,9 +61,7 @@ interface DryRunResult {
 const fmtTime = (iso?: string): string => {
   if (!iso) return '-'
   try {
-    return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short' }).format(
-      new Date(iso),
-    )
+    return createDateFormatter('zh-CN', 'shortDateTime').format(new Date(iso))
   } catch {
     return iso
   }

@@ -23,6 +23,7 @@ import {
   type Announcement,
   type AnnouncementDetail,
 } from '@/lib/content'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface ListItem extends Announcement {
   isRead?: boolean
@@ -51,11 +52,7 @@ export default function AnnouncementDetailPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['announcements'] }),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  const dateFmt = createDateFormatter(locale, 'longDate')
   const fmt = (v?: string) => {
     if (!v) return '-'
     const d = new Date(v)
@@ -113,7 +110,10 @@ export default function AnnouncementDetailPage() {
   }
 
   return (
-    <PageShell backFallbackHref="/news/announcements" className="mx-auto w-full max-w-3xl space-y-5">
+    <PageShell
+      backFallbackHref="/news/announcements"
+      className="mx-auto w-full max-w-3xl space-y-5"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/news/announcements"
@@ -138,9 +138,7 @@ export default function AnnouncementDetailPage() {
             {isRead ? tAnn('markedRead') : tAnn('markRead')}
           </Button>
           {readMut.isError ? (
-            <span className="text-label text-destructive">
-              {(readMut.error as Error)?.message}
-            </span>
+            <span className="text-label text-destructive">{(readMut.error as Error)?.message}</span>
           ) : null}
         </div>
       </div>

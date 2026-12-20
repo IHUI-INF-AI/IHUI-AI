@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface RelayKey {
   id: string
@@ -78,7 +79,7 @@ function StatCard({
 export default function RelayOverviewPage() {
   const t = useTranslations('devRelay')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const dateFmt = createDateFormatter(locale, 'shortDateTime')
   const num = new Intl.NumberFormat(locale)
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
@@ -188,9 +189,7 @@ export default function RelayOverviewPage() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-label font-medium">{t('byokTitle')}</p>
-              <p className="mt-0.5 text-size-caption text-muted-foreground">
-                {t('byokDesc')}
-              </p>
+              <p className="mt-0.5 text-size-caption text-muted-foreground">{t('byokDesc')}</p>
             </div>
           </div>
           <Button asChild variant="outline" size="sm" className="shrink-0">

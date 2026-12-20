@@ -48,6 +48,7 @@ import {
 import ChannelFormDialog from './ChannelFormDialog'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { createDateFormatter } from '@/lib/date-format'
 
 const PAGE_SIZE = 10
 
@@ -62,12 +63,7 @@ type EnabledFilter = 'all' | 'true' | 'false'
 
 function timeFmt(value: string | null): string {
   if (!value) return '—'
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value))
+  return createDateFormatter('zh-CN', 'monthDayTime').format(new Date(value))
 }
 
 export default function PageClient() {

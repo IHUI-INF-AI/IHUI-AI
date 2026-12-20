@@ -27,6 +27,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchMySkillPurchases, requestSkillRefund } from '@/lib/skills-market-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatPrice } from '@ihui/shared/utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 const REQUEST_STATUS_LABEL: Record<string, string> = {
   pending: '审核中',
@@ -67,13 +68,7 @@ export default function MySkillPurchasesPage() {
   })
 
   const items = query.data?.items ?? []
-  const dateFmt = new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter('zh-CN', 'yearMonthDayTime')
 
   function openRequest(item: SkillMyPurchaseItem) {
     setTarget(item)

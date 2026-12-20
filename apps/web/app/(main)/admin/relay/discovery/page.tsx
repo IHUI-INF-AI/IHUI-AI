@@ -37,6 +37,7 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
+import { createDateFormatter } from '@/lib/date-format'
 
 const PAGE_SIZE = 20
 const selectClass =
@@ -218,7 +219,7 @@ export default function AdminRelayDiscoveryPage() {
       ),
     },
   ]
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = createDateFormatter(locale, 'shortDateTime')
 
   const scanMutation = useMutation({
     mutationFn: async (body: { providerCode: string; configId: number }) => {

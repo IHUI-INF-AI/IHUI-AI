@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Play, Square, Pause, Copy, Trash2 } from 'lucide-react'
@@ -68,12 +68,7 @@ const STATUS_BADGE: Record<AgentStatus, { labelKey: string; className: string }>
   error: { labelKey: 'filterError', className: 'bg-destructive/10 text-destructive' },
 }
 
-const dateFmt = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const dateFmt = createDateFormatter('zh-CN', 'monthDayTime')
 
 export function normalizeAgent(a: RawAgent): Agent {
   return {

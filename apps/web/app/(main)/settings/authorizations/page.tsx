@@ -32,6 +32,7 @@ import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { fetchApi } from '@/lib/api'
 import { buildQs, type PageData } from '@/lib/edu'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface SessionInfo {
   id: string
@@ -60,13 +61,7 @@ export default function AuthorizationsPage() {
   const [logoutAllBusy, setLogoutAllBusy] = React.useState(false)
   const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
-  const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFormatter = createDateFormatter('zh-CN', 'yearMonthDayTime')
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   React.useEffect(() => {
