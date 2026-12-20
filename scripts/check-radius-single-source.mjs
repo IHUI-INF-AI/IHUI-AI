@@ -90,11 +90,7 @@ import { RADIUS_EXEMPT_MARKER_RE } from './lib/radius-exempt-marker.mjs'
 import { maskComments } from './lib/design-token-blocks.mjs'
 // 2026-11-03:注册区标记 / 块头形态 / 顶层块配平 一律取自生成器那一份(§22c),
 // 本门不得再写一遍字面量 —— 生成器改标记的那一刻,门若另抄一份就会指向别的块。
-import {
-  THEME_REGION_MARK,
-  THEME_SELECTORS,
-  topLevelRanges,
-} from './sync-miniapp-tokens.mjs'
+import { THEME_REGION_MARK, THEME_SELECTORS, topLevelRanges } from './sync-miniapp-tokens.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE_FILE = join(ROOT, 'scripts/radius-single-source-baseline.json')
@@ -331,6 +327,14 @@ export const OUT_OF_SCOPE = [
   {
     re: /^apps\/desktop\/src-tauri\/offline\//,
     why: '桌面端离线壳的产物层(非源码):index.html 由 apps/desktop/scripts/build-offline-page.mjs 生成(1.4MB 模板+内联 CSS),shell.css 由 apps/desktop/scripts/sync-offline-shell.mjs 抓取线上站点当时加载的 CSS 拼接而成(重抓即覆盖,来源见同目录 source/meta.json 的 sourceUrl/capturedAt),圆角是编译/抓取结果,随重生成即收敛;门该审的是源码不是产物。登记于 2026-12-16(shell.css 2 处胶囊 + index.html 与 shell.css 圆角取用全落此目录);本条在 check-radius-role-conformance 与 check-radius-single-source 两门逐字同源,改一条必须同步另一条',
+    bExempt: true,
+  },
+  {
+    // 2026-12-20 根治推送门 150 号 229 秒超时与机械假红:该目录是前端构建产出的边缘节点
+    // js-bundles/css-bundles(约 33MB 压缩后 CSS/JS),圆角是编译/压缩后的产物值,不是源码。
+    // 同口径登记进 check-radius-role-conformance,避免同一份产物被一台尺子放行、另一台判红。
+    re: /^deploy\/win\/public-edge\//,
+    why: '边缘节点静态构建产物(js-bundles/css-bundles),由前端构建生成并随部署覆盖,不是 UI 源码;角色档判据只审源码,构建产物圆角随源码重生成即收敛',
     bExempt: true,
   },
   {
@@ -966,9 +970,7 @@ export function extractMiniappThemeRegion(css) {
 /** 区外出现的 radius 声明名(注释先遮掉;`var(--radius-*)` 引用没有冒号,不算声明) */
 export function radiusDeclNames(css) {
   const out = new Set()
-  for (const m of maskComments(css).matchAll(
-    /(--radius(?:-(?:xs|sm|md|lg|xl|2xl))?)\s*:/g,
-  ))
+  for (const m of maskComments(css).matchAll(/(--radius(?:-(?:xs|sm|md|lg|xl|2xl))?)\s*:/g))
     out.add(m[1])
   return [...out]
 }
