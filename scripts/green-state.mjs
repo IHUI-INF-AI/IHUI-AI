@@ -13,6 +13,9 @@
  *
  * 退出码:0 成功 / 1 拒绝(无记号、或 HEAD 已是记号态) / 2 未判定(记号坏、git 读不到)。
  *
+ *   --mark 未显式给 --sha 时,优先取部署日志最后一条「部署完成,HEAD=<sha>」(旧版守护未传
+ *   --sha 也不会把并发新 HEAD 误记成绿色态),取不到才回退实时 HEAD。
+ *
  * 用法:
  *   node scripts/green-state.mjs --mark --apply [--note "deploy loop ok"] [--sha <实际构建sha>]
  *   node scripts/green-state.mjs --show [--json]
@@ -27,6 +30,7 @@ import { gitRaw } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const STATE_PATH = join(ROOT, '.ihui-agent', 'state', 'last-green.json')
+export const DEPLOY_LOG_PATH = join(ROOT, 'deploy', 'win', 'deploy-loop.log')
 export const ROLLBACK_SCRIPT = join(ROOT, 'deploy', 'win', 'ihui-deploy.ps1')
 export const EXIT_OK = 0
 export const EXIT_REFUSED = 1
@@ -90,6 +94,27 @@ function headSha() {
   return r.ok ? r.out.trim() : ''
 }
 
+/**
+ * 解析本次要记的绿色态 sha:
+ * 显式 --sha 严格校验;未给时先取部署日志里最后一条「部署完成,HEAD=<sha>」,
+ * 它才是真正完成切流的版本(并发提交让实时 HEAD 超前时不会误记未部署版本);
+ * 日志里没有(首次/被截断)才回退实时 HEAD。
+ */
+export function resolveMarkSha({ explicitSha = null, logText = '', head = '' } = {}) {
+  if (explicitSha !== null && explicitSha !== undefined) {
+    const s = String(explicitSha).trim()
+    return { sha: SHA_RE.test(s) ? s : '', source: 'explicit' }
+  }
+  let last = ''
+  for (const line of String(logText ?? '').split(/\r?\n/)) {
+    const m = /部署完成,HEAD=([0-9a-f]{7,40})/.exec(line)
+    if (m) last = m[1]
+  }
+  if (last) return { sha: last, source: 'deploy-log' }
+  const h = String(head ?? '').trim()
+  return { sha: SHA_RE.test(h) ? h : '', source: 'head' }
+}
+
 function selfTest() {
   const assert = (c, m) => {
     if (!c) throw new Error(`self-test 失败:${m}`)
@@ -141,21 +166,24 @@ function main(argv) {
 
   if (has('--mark')) {
     // 2026-12-21:部署回合结束前可能出现并发新提交,直接读实时 HEAD 会把未部署的新 HEAD
-    // 记成绿色态;部署守护从「部署完成,HEAD=」解析出实际构建 sha 后用 --sha 传入。
+    // 记成绿色态。新版守护用 --sha 传实际构建 sha;旧版守护没传时本器从部署日志的最后一条
+    // 「部署完成,HEAD=」取值,仍取不到才回退实时 HEAD。
     const explicitSha = val('--sha')
-    let sha = ''
-    if (explicitSha !== null) {
-      sha = String(explicitSha).trim()
-      if (!SHA_RE.test(sha)) {
-        console.error(`❌ 未判定:--sha 非法(${sha || '空'})`)
-        process.exitCode = EXIT_UNKNOWN
-        return
-      }
-    } else {
-      sha = headSha()
+    let logText = ''
+    if (explicitSha === null) {
+      try {
+        logText = readFileSync(DEPLOY_LOG_PATH, 'utf8')
+      } catch {}
     }
+    const resolved = resolveMarkSha({
+      explicitSha,
+      logText,
+      head: explicitSha === null ? headSha() : '',
+    })
+    const sha = resolved.sha
     if (!sha) {
-      console.error('❌ 未判定:读不到 HEAD')
+      if (explicitSha !== null) console.error(`❌ 未判定:--sha 非法(${String(explicitSha).trim() || '空'})`)
+      else console.error('❌ 未判定:读不到 HEAD')
       process.exitCode = EXIT_UNKNOWN
       return
     }
@@ -241,7 +269,7 @@ function main(argv) {
   }
 }
 
-export const __test__ = { parseState, decideRollback }
+export const __test__ = { parseState, decideRollback, resolveMarkSha }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   main(process.argv.slice(2))

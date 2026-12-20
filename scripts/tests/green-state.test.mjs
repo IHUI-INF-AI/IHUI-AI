@@ -43,3 +43,24 @@ test('⑤ 回滚判定:有记号且 HEAD 不同 ⇒ 放行', () => {
   assert.equal(d.action, 'allowed')
   assert.match(d.why, /绿色态/)
 })
+
+test('⑥ 绿色态 sha:优先显式 --sha,其次部署日志最后一条成功 HEAD,最后回退 HEAD', () => {
+  assert.deepEqual(
+    gs.resolveMarkSha({ explicitSha: 'fa8063af2d7', logText: '部署完成,HEAD=caee669a0e', head: 'deadbeef' }),
+    { sha: 'fa8063af2d7', source: 'explicit' },
+  )
+  assert.equal(gs.resolveMarkSha({ explicitSha: 'zzz' }).sha, '')
+  const log = [
+    '部署完成,HEAD=1111111111 活跃组=win',
+    '部署完成,HEAD=caee669a0ea4458ca193fa3db128d46ffdda2fa2 活跃组=win(8801/8802/8803) ===',
+  ].join('\n')
+  assert.deepEqual(gs.resolveMarkSha({ logText: log, head: 'deadbee1234' }), {
+    sha: 'caee669a0ea4458ca193fa3db128d46ffdda2fa2',
+    source: 'deploy-log',
+  })
+  assert.deepEqual(gs.resolveMarkSha({ logText: 'no deploy line', head: 'deadbee1234' }), {
+    sha: 'deadbee1234',
+    source: 'head',
+  })
+  assert.equal(gs.resolveMarkSha({ logText: '', head: 'bad' }).sha, '')
+})
