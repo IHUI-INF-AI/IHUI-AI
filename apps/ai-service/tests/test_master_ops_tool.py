@@ -2402,6 +2402,79 @@ async def test_current_session_requires_master_context() -> None:
     assert calls == []
 
 
+@pytest.mark.asyncio
+async def test_run_list_cursor_uses_offset_and_returns_next_cursor() -> None:
+    """run_list 的 cursor 必须翻译成 api 的 offset，回执要给出可继续翻页的 nextCursor。"""
+    seen: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen.append(body)
+        offset = int(body.get("offset") or 0)
+        total = 5
+        items = [
+            {"id": f"run-{index}", "status": "succeeded"}
+            for index in range(offset, min(offset + int(body.get("limit") or 20), total))
+        ]
+        return httpx.Response(
+            200,
+            json={"code": 0, "data": {"action": "run_list", "result": {"items": items, "total": total}}},
+        )
+
+    tool = _tool(handler)
+
+    page1 = await tool.handle({"action": "run_list", "limit": 2}, user_id="user-1")
+    assert page1["ok"] is True
+    assert seen[-1] == {"action": "run_list", "limit": 2}
+    assert page1["data"]["count"] == 2
+    assert page1["data"]["offset"] == 0
+    assert page1["data"]["hasMore"] is True
+    assert page1["data"]["nextCursor"] == "2"
+
+    page2 = await tool.handle(
+        {"action": "run_list", "limit": 2, "cursor": "2"}, user_id="user-1"
+    )
+    assert page2["ok"] is True
+    assert seen[-1] == {"action": "run_list", "limit": 2, "offset": 2}
+    assert [item["id"] for item in page2["data"]["items"]] == ["run-2", "run-3"]
+    assert page2["data"]["nextCursor"] == "4"
+
+    page3 = await tool.handle(
+        {"action": "run_list", "limit": 2, "cursor": "4"}, user_id="user-1"
+    )
+    assert page3["ok"] is True
+    assert page3["data"]["count"] == 1
+    assert page3["data"]["hasMore"] is False
+    assert page3["data"]["nextCursor"] is None
+
+
+@pytest.mark.asyncio
+async def test_run_list_invalid_cursor_rejected_before_api_call() -> None:
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        return httpx.Response(200, json={"code": 0, "data": {"action": "run_list", "result": {}}})
+
+    tool = _tool(handler)
+    envelope = await tool.handle(
+        {"action": "run_list", "cursor": "not-a-cursor"}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "AGENT_RUN_CURSOR_INVALID"
+    assert calls == []
+
+
+def test_ops_schema_properties_all_reachable_by_action() -> None:
+    """INPUT_SCHEMA 里声明的字段必须至少被一个动作白名单接住，防止再出现静默丢参。"""
+    from app.services.master_tools import ops
+
+    union = set().union(*ops._ACTION_ARGS.values())
+    declared = set(ops.INPUT_SCHEMA["properties"]) - {"action"}
+    assert declared <= union, f"schema 声明了但没有任何动作接收: {sorted(declared - union)}"
+
+
 def test_build_payload_drops_args_owned_by_other_actions() -> None:
     """按 action 收口:查账本时带上 dispatch 的键必须就地丢掉(2026-12-15 实测)。
 

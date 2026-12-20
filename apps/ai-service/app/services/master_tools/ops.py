@@ -359,10 +359,8 @@ INPUT_SCHEMA: dict[str, Any] = {
             ),
         },
         "delivery": {"type": "string", "description": "投递方式:auto 自动、steer 插话、queue 排队、continue 续跑", "enum": ["auto", "steer", "queue", "continue"]},
-        "reason": {"type": "string", "maxLength": 500, "description": "操作原因/审计备注（可选）"},
-        "includeEvents": {"type": "boolean", "default": False},
         "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
-        "cursor": {"type": "string", "description": "分页游标（上一页回执里的 nextCursor）"},
+        "cursor": {"type": "string", "description": "运行列表分页游标：把上一页回执里的 nextCursor 原样回传即可"},
         "runStatus": {
             "type": "string",
             "description": "运行状态过滤:queued 排队、running 运行中、paused 暂停、succeeded 成功、failed 失败、canceled 取消、timeout 超时、blocked 阻塞",
@@ -1004,6 +1002,25 @@ class AgentOpsTool:
             if action_args is not None and key not in action_args:
                 continue
             payload[key] = value
+        if action == "run_list":
+            # api 的 run_list 只认 offset（整数），不认 cursor；此前 cursor 被原样透传后
+            # 被 zod 静默忽略、回执也没有 nextCursor，模型翻第二页永远拿到同一批。
+            # 这里把工具游标翻译成 offset，回执再按真实条数生成下一页游标。
+            cursor = str(payload.pop("cursor", "") or "").strip()
+            if cursor:
+                if not cursor.isdigit():
+                    raise OpsToolError(
+                        "AGENT_RUN_CURSOR_INVALID",
+                        f"run_list 的分页游标无效: {cursor!r}",
+                        suggestion="把上一页回执里的 nextCursor 原样回传；第一页不要传 cursor",
+                    )
+                offset = int(cursor)
+                if offset > 10000:
+                    raise OpsToolError(
+                        "AGENT_RUN_CURSOR_INVALID",
+                        "run_list 分页位置超过上限（10000），请收窄筛选条件",
+                    )
+                payload["offset"] = offset
         return payload
 
     async def handle(
@@ -1091,16 +1108,39 @@ class AgentOpsTool:
         # 几乎必定引用，而不是自己再想一遍「该说什么」。
         if str(arguments.get("action") or "") == "run_list" and isinstance(result, dict):
             items = result.get("items")
-            if isinstance(items, list) and not items:
+            if isinstance(items, list):
+                raw_total = result.get("total")
+                try:
+                    total = int(raw_total)
+                except (TypeError, ValueError):
+                    total = 0
+                offset = int(payload.get("offset") or 0)
+                next_offset = offset + len(items)
+                has_more = bool(items) and total > next_offset
                 result = {
                     **result,
-                    "empty": True,
-                    "nextSteps": [
-                        "换范围再查：按时间（昨天 / 最近七天）、按智能体名、或按状态（失败 / 在跑）",
-                        "现在就派第一件活，跑完它就会出现在账本里",
-                        "也可以去「我的任务」页面看，那里读的是同一份账本",
-                    ],
+                    "count": len(items),
+                    "offset": offset,
+                    "hasMore": has_more,
+                    "nextCursor": str(next_offset) if has_more else None,
                 }
+                if not items:
+                    result = {
+                        **result,
+                        "empty": True,
+                        "nextSteps": (
+                            [
+                                "这已经是最后一页或本页没有更多；往回看请用上一页的游标，或收窄筛选条件",
+                                "换范围再查：按时间（昨天 / 最近七天）、按智能体名、或按状态（失败 / 在跑）",
+                            ]
+                            if offset > 0
+                            else [
+                                "换范围再查：按时间（昨天 / 最近七天）、按智能体名、或按状态（失败 / 在跑）",
+                                "现在就派第一件活，跑完它就会出现在账本里",
+                                "也可以去「我的任务」页面看，那里读的是同一份账本",
+                            ]
+                        ),
+                    }
         return envelope(data=result)
 
     async def _run_history(
