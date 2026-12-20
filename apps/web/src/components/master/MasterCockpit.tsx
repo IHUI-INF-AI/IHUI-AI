@@ -49,11 +49,12 @@ const AUTO_OPEN_PANEL_MIN_WIDTH = 1280
 const COCKPIT_WIDE_MIN_WIDTH = 1536
 
 /**
- * 舱内工作区抽屉的内容（2026-12-14 立，2026-12-18 收敛为一条页签）：
+ * 固定在主工作区内的总管工作区内容（2026-12-14 立，2026-12-18 收敛为一条页签，
+ * 2026-12-20 由全屏模态抽屉改为页面内固定面板）：
  * `ConsoleView` 是工作区所有视图，含 2026-12-18 并入的运营四屏（health 体检 / ledger 经营账本 /
- * expand 扩编 / monetize 变现路径）——同一层 960px 抽屉、同一条可横滑页签，原地互切，
+ * expand 扩编 / monetize 变现路径）——同一层面板、同一条可横滑页签，原地互切，
  * 不再「工作区 960 一套、运营 720 一套」各开各门。
- * `schedule`（2026-12-17）是定时任务深链：不占抽屉，直接弹「待办」弹层。
+ * `schedule`（2026-12-17）是定时任务深链：不占工作区，直接弹「待办」弹层。
  */
 type CockpitOverlay = ConsoleView | 'schedule'
 
@@ -169,10 +170,27 @@ export function MasterCockpit({
     if (initialRunId) setTaskRunId(initialRunId)
   }, [initialRunId])
 
+  // 总管工作区是固定主工作区里的页面内容，不是盖住侧栏与顶部页签的全屏模态抽屉。
+  // 打开任务/协作/运营四屏时整页显示工作区，关闭（X 或 Esc）回驾驶舱本体。
+  if (opsView && opsView !== 'schedule') {
+    return (
+      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-master-surface text-master-ink">
+        <MasterCockpitOpsDrawer
+          initialView={opsView}
+          taskStatusGroup={taskStatusGroup}
+          taskRunId={taskRunId}
+          onClose={closeOps}
+          onViewChange={setOpsView}
+        />
+      </div>
+    )
+  }
+
   return (
     // 根节点禁止加 isolate / transform / z-index 等会创建独立堆叠上下文的类：
-    // 工作区抽屉是 fixed + z-modal，必须直接和右侧全局面板的 z-sticky/按钮比层级；
-    // 一旦被驾驶舱根节点圈进局部堆叠上下文，面板里的按钮就会穿透抽屉浮在上面。
+    // 待办、项目档案、记忆、偏好等弹层仍是 fixed + z-modal，必须直接和右侧全局面板的
+    // z-sticky/按钮比层级；一旦被驾驶舱根节点圈进局部堆叠上下文，面板里的按钮就会
+    // 穿透弹层浮在上面。总管工作区本身已固定在页面内容槽内，不再是全屏抽屉。
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-master-soft-2 text-master-ink">
       {/* 2026-12-16：原页底两团 blur-3xl 装饰光斑移除 —— 驾驶舱只留纯色画布。
           2026-12-18 李总定档：页底回归纯白（亮）/ 纯黑（暗），由 master-soft-2 令牌承载，
@@ -270,16 +288,6 @@ export function MasterCockpit({
           />
         </aside>
       </div>
-
-      {opsView && opsView !== 'schedule' ? (
-        <MasterCockpitOpsDrawer
-          initialView={opsView}
-          taskStatusGroup={taskStatusGroup}
-          taskRunId={taskRunId}
-          onClose={closeOps}
-          onViewChange={setOpsView}
-        />
-      ) : null}
 
       {opsView === 'schedule' ? (
         <MasterScheduleDialog

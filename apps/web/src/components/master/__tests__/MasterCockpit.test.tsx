@@ -234,13 +234,20 @@ describe('MasterCockpit', () => {
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('health')
   })
 
-  it('工作区抽屉不被驾驶舱局部堆叠上下文圈住：祖先链无 isolate，抽屉保持 z-modal', () => {
+  it('工作区固定在页面主工作区内显示：不盖住侧栏与顶部页签，也不是固定定位的模态抽屉', () => {
     render(<MasterCockpit />)
     fireEvent.click(screen.getByRole('button', { name: '运营' }))
 
-    const drawer = screen.getByRole('dialog', { name: '总管工作区' })
-    expect(drawer.className).toContain('z-modal')
-    let current: HTMLElement | null = drawer
+    const workspace = screen.getByRole('region', { name: '总管工作区' })
+    expect(workspace.className).toContain('flex')
+    expect(workspace.className).not.toMatch(/(^|\s)fixed(\s|$)/)
+    expect(workspace.className).not.toContain('inset-0')
+    expect(workspace.className).not.toContain('z-modal')
+    expect(workspace.getAttribute('aria-modal')).toBeNull()
+    expect(screen.queryByRole('dialog', { name: '总管工作区' })).toBeNull()
+    // 驾驶舱本体让位给工作区整页内容，不再在底层垫一层被遮挡的驾驶舱。
+    expect(screen.queryByLabelText('智能体库')).toBeNull()
+    let current: HTMLElement | null = workspace
     while (current && current !== document.body) {
       expect(current.className).not.toMatch(/(^|\s)isolate(\s|$)/)
       current = current.parentElement
@@ -404,26 +411,21 @@ describe('MasterCockpit', () => {
    * 少了这一条，抽屉上面再开「智能体履历」时一次 Esc 会把两层一起关掉 ——
    * 用户明明只想退最上面那层，回头发现底下的活也跟着没了。
    */
-  it('工作区抽屉打开后焦点落在「收起工作区」，Tab 在面板内循环，Esc 关闭后焦点回到「运营」', () => {
+  it('工作区面板不再套模态焦点陷阱，页签可自然聚焦，Esc 仍收起工作区', () => {
     render(<MasterCockpit />)
     const trigger = screen.getByRole('button', { name: '运营' })
-    trigger.focus()
     fireEvent.click(trigger)
 
-    const close = screen.getByRole('button', { name: '收起工作区' })
-    const link = screen.getByRole('link', { name: '回工作空间' })
+    expect(screen.getByRole('region', { name: '总管工作区' })).toBeTruthy()
     const ledger = screen.getByRole('button', { name: '工作区切到经营账本' })
-    expect(document.activeElement).toBe(close)
-
     ledger.focus()
+    expect(document.activeElement).toBe(ledger)
     fireEvent.keyDown(document, { key: 'Tab' })
-    expect(document.activeElement).toBe(link)
-    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    // 非模态页面：Tab 不再被强行圈回面板首项。
     expect(document.activeElement).toBe(ledger)
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('master-workspace')).toBeNull()
-    expect(document.activeElement).toBe(trigger)
   })
 
   it('Esc 收起工作区抽屉', () => {

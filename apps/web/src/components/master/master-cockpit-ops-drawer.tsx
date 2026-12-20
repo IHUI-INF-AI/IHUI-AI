@@ -5,13 +5,13 @@
 'use client'
 
 /**
- * 总管驾驶舱的工作区抽屉（2026-12-20 从 MasterCockpit 抽出）。
+ * 总管驾驶舱的工作区面板（2026-12-20 从 MasterCockpit 抽出，同日由全屏模态抽屉改为
+ * 固定在主工作区卡片内显示的面板）。
  *
- * 运营四屏与任务/审批/协作共用一个 960px 抽屉；打开时焦点进入「收起工作区」，
- * Tab 圈在面板内循环，Esc 走浮层层栈只退最上面这层，关闭后焦点还给打开它的按钮。
+ * 任务/审批/协作与运营四屏共用同一条页签；不再用 fixed inset-0 盖住左侧导航与顶部
+ * 页签，而是在 MasterCockpit 的页面内容槽内整页铺开，Esc 仍只退最上面这层。
  */
 
-import * as React from 'react'
 import Link from 'next/link'
 import { X } from 'lucide-react'
 
@@ -19,7 +19,7 @@ import type { WebMasterTaskStatusGroup as MasterTaskStatusGroup } from './WebMas
 import { TapTarget } from '@ihui/ui-react'
 
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
-import { useMasterOverlayTrap } from './use-master-overlay-trap'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 
 const OPS_OVERLAY_ID = 'master-cockpit-ops'
 
@@ -38,63 +38,45 @@ export function MasterCockpitOpsDrawer({
   onClose,
   onViewChange,
 }: MasterCockpitOpsDrawerProps) {
-  const panelRef = React.useRef<HTMLDivElement>(null)
-  const closeRef = React.useRef<HTMLButtonElement>(null)
-  // 浮层层栈 + 焦点圈定：Tab 不逃出抽屉、Esc 只退栈顶、关闭后焦点归还触发按钮。
-  useMasterOverlayTrap(OPS_OVERLAY_ID, panelRef, onClose, closeRef)
+  // 页面内工作区不是模态框：不再圈定 Tab 焦点，但 Esc 仍走浮层层栈只退最上面这层。
+  useMasterLayerEscape(true, OPS_OVERLAY_ID, onClose)
 
   return (
     <div
-      className="fixed inset-0 z-modal flex bg-black/25"
-      role="dialog"
-      aria-modal="true"
+      data-testid="master-ops-workspace"
+      role="region"
       aria-label="总管工作区"
+      className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-master-surface text-master-ink"
     >
-      <button
-        type="button"
-        aria-label="关闭工作区"
-        className="min-w-0 flex-1 cursor-default"
-        onClick={onClose}
-      />
-      {/* 宽度从 760 提到 960：任务表、审批历史、协作团队都要放表格，
-          760 下多一列就横向挤压；960 在 1280 屏上仍留出左侧驾驶舱的轮廓。
-          2026-12-18：运营四屏并入同一个 960 抽屉，不再另开 720 窄抽屉 ——
-          从任务看失败 → 体检看惯犯 → 账本看成本，全程原地切页签。 */}
-      <div
-        ref={panelRef}
-        className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg"
-      >
-        <div className="flex h-10 shrink-0 items-center justify-between px-3">
-          <span className="text-body font-medium">总管工作区</span>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/workspace"
-              className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
-            >
-              回工作空间
-            </Link>
-            <TapTarget
-              ref={closeRef}
-              type="button"
-              onClick={onClose}
-              aria-label="收起工作区"
-              className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </TapTarget>
-          </div>
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 px-3">
+        <span className="text-body font-medium">总管工作区</span>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/workspace"
+            className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
+          >
+            回工作空间
+          </Link>
+          <TapTarget
+            type="button"
+            onClick={onClose}
+            aria-label="收起工作区"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+          >
+            <X className="h-4 w-4" aria-hidden />
+          </TapTarget>
         </div>
-        <div className="min-h-0 flex-1">
-          <MasterRegistryConsole
-            embedded
-            keepPanelOpen
-            initialView={initialView}
-            initialTaskStatusGroup={taskStatusGroup}
-            initialRunId={taskRunId}
-            onCloseWorkspace={onClose}
-            onViewChange={onViewChange}
-          />
-        </div>
+      </div>
+      <div className="min-h-0 flex-1">
+        <MasterRegistryConsole
+          embedded
+          keepPanelOpen
+          initialView={initialView}
+          initialTaskStatusGroup={taskStatusGroup}
+          initialRunId={taskRunId}
+          onCloseWorkspace={onClose}
+          onViewChange={onViewChange}
+        />
       </div>
     </div>
   )
