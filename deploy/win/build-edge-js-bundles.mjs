@@ -61,7 +61,7 @@ const PATTERN_SPECS = existsSync(PATTERN_ROUTE_FILE) ? JSON.parse(readFileSync(P
 const TURBO_RUNTIME_RE = /\/turbopack-[^/]+\.js$/
 const WEBPACK_RUNTIME_RE = /\/webpack-[0-9a-f]+\.js$/
 
-function request(_client, path, headers) {
+function requestOnce(_client, path, headers) {
   return new Promise((resolve, reject) => {
     const u = new URL(BASE);
     const h = { host: HOST, ...headers };
@@ -78,10 +78,24 @@ function request(_client, path, headers) {
         resolve({ status: res.statusCode, headers: res.headers, body: buf });
       });
     });
-    req.setTimeout(20000, () => req.destroy(new Error('timeout ' + path)));
+    req.setTimeout(45000, () => req.destroy(new Error('timeout ' + path)));
     req.on('error', reject);
     req.end();
   });
+}
+
+// 构建器要顺序扫描数百条路由两遍，偶发单条连接重置/超时不应让整轮重建作废；GET 幂等，失败短暂退避后重试。
+async function request(client, path, headers) {
+  let lastErr
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await requestOnce(client, path, headers)
+    } catch (err) {
+      lastErr = err
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 500))
+    }
+  }
+  throw lastErr
 }
 
 function externalChunkScripts(html) {
@@ -99,10 +113,26 @@ function externalChunkScripts(html) {
   return urls
 }
 
-function wrapChunk(src) {
+function patchTurbopackRuntime(src) {
+  // R40：核心 chunk 合并进 head/tail 后，运行时的 chunk 加载 Promise 已由注册桩 resolve；
+  // 但原运行时只看 loadingStarted、不看 resolved，导致已合并 chunk 仍需查 DOM 占位脚本，
+  // 而 <script type="text/plain" src> 仍会被浏览器真实请求（每页 50+ 个 411B 桩请求，
+  // 在公网单请求可拖到数秒并占满连接）。这里让 resolved chunk 直接短路返回已就绪 Promise，
+  // 配合 makeCoreStubRegistrar 去掉 DOM 占位脚本，彻底不再发无意义的桩请求。
+  const s = src.toString('utf8')
+  const needle = 'function G(e,t){let r=J(t);if(r.loadingStarted)return r.promise;'
+  const replacement = 'function G(e,t){let r=J(t);if(r.resolved)return r.promise;if(r.loadingStarted)return r.promise;'
+  if (!s.includes(needle)) {
+    throw new Error('Turbopack 运行时锚点未命中，拒绝生成会重复拉取已合并 chunk 的边包')
+  }
+  return Buffer.from(s.replace(needle, replacement), 'utf8')
+}
+
+function wrapChunk(src, url) {
+  const out = !WEBPACK_RUNTIME_RE.test(url || '') && TURBO_RUNTIME_RE.test(url || '') ? patchTurbopackRuntime(src) : src
   // 每个 chunk 顶部都有 "use strict"；拼在一起时各自包进函数，既保住严格模式，
   // 又避免不同 chunk 的顶层词法声明互相冲突；.call(self) 保持顶层 this 指向全局。
-  return Buffer.concat([Buffer.from(';(function(){\n'), src, Buffer.from('\n}).call(self);\n')])
+  return Buffer.concat([Buffer.from(';(function(){\n'), out, Buffer.from('\n}).call(self);\n')])
 }
 
 function brotliQ11(buf) {
@@ -203,11 +233,13 @@ function makeIdleScheduler(idleName) {
 
 function makeCoreStubRegistrar(urls) {
   const list = urls.map((u) => '/__edge/chunks/' + u.replace(/^\/_next\//, ''))
+  // R40：只向运行时登记并 resolve 已合并 chunk 的加载 Promise，不再插入 DOM <script> 占位：
+  // 占位标签即使 type="text/plain" 也会被浏览器真实发起网络请求，公网每次首屏会多出
+  // 50+ 个桩请求并长时间占用连接。运行时已改为 resolved 短路（见 patchTurbopackRuntime）。
   const code = ';(function(){var T=globalThis.TURBOPACK;if(!T){T=globalThis.TURBOPACK=[]}if(typeof T.push!=="function"||typeof document==="undefined")return;' +
-    'var U=' + JSON.stringify(list) + ';var h=document.head||document.documentElement;' +
+    'var U=' + JSON.stringify(list) + ';' +
     'for(var i=0;i<U.length;i++){(function(u){' +
-    'T.push([{getAttribute:function(n){return n==="src"?u:null}},{otherChunks:[],runtimeModuleIds:[]}]);' +
-    'var s=document.createElement("script");s.type="text/plain";s.setAttribute("src",u);s.setAttribute("data-ihui-chunk-stub","1");h.appendChild(s)' +
+    'T.push([{getAttribute:function(n){return n==="src"?u:null}},{otherChunks:[],runtimeModuleIds:[]}])' +
     '})(U[i])}})();\n'
   return Buffer.from(code, 'utf8')
 }
@@ -306,7 +338,7 @@ async function main() {
     for (const url of urls) {
       const cached = chunkCache.get(url)
       if (!cached) throw new Error(`internal: chunk not prefetched ${url}`)
-      parts.push(wrapChunk(cached))
+      parts.push(wrapChunk(cached, url))
       // R26d：运行时 chunk 一装好就同步预注册全部核心 chunk 的加载 Promise，并放入 inert script 占位，
       // Turbopack 动态加载时不再发 70+ 个请求，也不会有等 chunk 造成的 React #412。
       // webpack 的 JSONP 运行时自己维护 installedChunks，续载异步 chunk 仍走 /_next/static/chunks/ 上游，不适用此桩。
@@ -339,20 +371,20 @@ async function main() {
   // webpack 构建里 webpack-<hash>.js 本就排在 HTML 脚本序最后，rIdx 指向它：head 为其余共用 chunk、
   // tail 仅含运行时，按 head → extra → tail 的 defer 顺序注入后与原 HTML 的注册顺序完全一致。
   function makeHeadBundle() {
-    const parts = [...(CHUNK_BASE_PREFIX.length ? [CHUNK_BASE_PREFIX] : []), ...core.slice(0, rIdx).map((u) => wrapChunk(chunkCache.get(u)))]
+    const parts = [...(CHUNK_BASE_PREFIX.length ? [CHUNK_BASE_PREFIX] : []), ...core.slice(0, rIdx).map((u) => wrapChunk(chunkCache.get(u), u))]
     return emitBundle('head', parts)
   }
   function makeTailBundle() {
     const parts = []
     for (let i = rIdx; i < core.length; i++) {
-      parts.push(wrapChunk(chunkCache.get(core[i])))
+      parts.push(wrapChunk(chunkCache.get(core[i]), core[i]))
       if (i === rIdx && !isWebpack) parts.push(makeCoreStubRegistrar(core))
     }
     return emitBundle('tail', parts)
   }
   function makeExtraBundle(extras) {
     if (!extras.length) return null
-    const parts = [...(isWebpack ? [] : [makeCoreStubRegistrar(extras)]), ...extras.map((u) => wrapChunk(chunkCache.get(u)))]
+    const parts = [...(isWebpack ? [] : [makeCoreStubRegistrar(extras)]), ...extras.map((u) => wrapChunk(chunkCache.get(u), u))]
     return emitBundle('route', parts)
   }
 

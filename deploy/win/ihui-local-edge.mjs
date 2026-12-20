@@ -827,7 +827,7 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
           if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
           // R45：登录后应用页的内联 self.__next_f 数据脚本约 379KB，是页面 HTML Br 后 137-144KB 的主体。
           // 外置到内容哈希 URL 后 HTML 本体只剩 ~20KB，解析不再被内联数据卡住，flight 独立缓存且可复用。
-          const flighted = externalizeFlightHtml(body, true)
+          const flighted = externalizeFlightHtml(body, true, bundleKey)
           if (flighted !== body) { body = flighted; rewrote = true }
           if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
           appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
@@ -1039,7 +1039,38 @@ function restoreFlightAssetRef(entry) {
   if (!cache.has(ref.name)) cache.set(ref.name, ref.asset)
 }
 
-function externalizeFlightHtml(raw, live = false) {
+function bundleCoveredChunkNames(routePath) {
+  if (!jsBundleManifest || !routePath) return null
+  const route = jsBundleManifest.routes && jsBundleManifest.routes[routePath]
+  if (!route) return null
+  const chunks = [...(jsBundleManifest.coreChunks || []), ...(Array.isArray(jsBundleManifest.idleChunks) ? jsBundleManifest.idleChunks : [])]
+  if (route.head && route.tail) chunks.push(...(route.extraChunks || []))
+  else if (route.app) chunks.push(...(route.extraChunks || []))
+  else return null
+  const names = new Set()
+  for (const u of chunks) {
+    if (typeof u !== 'string') continue
+    const base = u.slice(u.lastIndexOf('/') + 1)
+    if (base) names.add(base)
+  }
+  return names.size ? names : null
+}
+
+// R26m：Next 16 / React 19 会把 next/dynamic 的 SSR 预载模块序列化成 Flight 里的
+// <script src="/__edge/chunks/..." async> 主机节点。这些 chunk 若已合并进当前路由的
+// head/tail/extra 包，客户端水合时 React 仍会逐个创建 async script 发起冗余请求
+// （核心块命中 stub 也要等网络）。只在确认该 chunk 已被本路由合并包覆盖时把宿主节点
+// 置为 null（保留行结构，并覆盖独立成行的脚本节点；未覆盖的动态块保持原样），避免影响真正按需加载的模块。
+function stripBundledFlightChunkScripts(scriptBody, routePath) {
+  const covered = bundleCoveredChunkNames(routePath)
+  if (!covered) return scriptBody
+  return scriptBody.replace(
+    /\[\\"\$\\",\\"script\\",\\"script-\d+\\",\{\\"src\\":\\"\/__edge\/chunks\/static\/chunks\/([^\\"]+)\\"[^}]*\}\]/g,
+    (whole, file) => (covered.has(file) ? 'null' : whole),
+  )
+}
+
+function externalizeFlightHtml(raw, live = false, routePath = '') {
   if (!raw) return raw
   const html = raw.toString('utf8')
   if (flightAssetPathOfHtml(html)) return raw
@@ -1053,7 +1084,8 @@ function externalizeFlightHtml(raw, live = false) {
   // R26b：flight 里记录的客户端 chunk URL 同步改走 /__edge/chunks/，与 Turbopack 运行时同前缀，
   // 避免 React/Next 预载逻辑仍按旧的 /_next/static/chunks 路径请求（会被 Service Worker 的旧缓存命中并重复执行）。
   // R26k：只改写 .js chunk 地址，CSS chunk 地址保持原样：flight 预载逻辑会等待 CSS 链接，改写后形成重复 CSS 请求并拖到流关闭之后（React #412）。
-  const scriptBody = `${firstBody}\n${secondBody}`.replace(/\/_next\/static\/chunks\/([A-Za-z0-9_.-]+\.js)/g, '/__edge/chunks/static/chunks/$1')
+  let scriptBody = `${firstBody}\n${secondBody}`.replace(/\/_next\/static\/chunks\/([A-Za-z0-9_.-]+\.js)/g, '/__edge/chunks/static/chunks/$1')
+  scriptBody = stripBundledFlightChunkScripts(scriptBody, routePath)
   const { name, prefix } = registerFlightAsset(scriptBody, live)
   const assetPath = `${prefix}${name}`
   // R43：flight 外置脚本必须早于其余 Next/Turbopack 分片执行。
@@ -2766,7 +2798,7 @@ function requestLoginEntry(url, headers) {
           raw = rewriteXiaofangResponsiveHtml(raw)
           // 动态详情缓存页保留飞行脚本内联：缓存命中/304 后无需再额外拉一次 flight 请求，
           // 首屏总请求数更少；精确公开营销页继续外置以复用跨页不可变脚本。
-          if (bundleKey === routePath) raw = externalizeFlightHtml(raw)
+          if (bundleKey === routePath) raw = externalizeFlightHtml(raw, false, bundleKey)
           if (outHeaders.link && raw) {
             outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, raw.toString('utf8'), requestLocale)
           }
