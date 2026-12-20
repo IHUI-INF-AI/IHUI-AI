@@ -3819,6 +3819,13 @@
       "when": 1797793200000,
       "tag": "20261221030000_ai_relay_routing_group_rules",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 548,
+      "when": 1797804000000,
+      "tag": "20261221060000_relay_backup_sync_and_auto_groups",
+      "breakpoints": true
     }
   ]
 }

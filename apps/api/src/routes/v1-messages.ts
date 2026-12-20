@@ -57,6 +57,8 @@ import {
   runEventMiddleware,
 } from '../services/relay-plugin-middleware.js'
 import { forwardToPiProvider } from '../services/relay-pi-provider-forward.js'
+import { resolveFastModePlan } from '../services/relay-fast-mode.js'
+import { recordContextRequest } from '../services/relay-context-breakdown.js'
 import type { UpstreamForwardRequest } from '../services/relay-upstream-forwarder.js'
 import { callerFromHeaders } from '../utils/relay-caller-context.js'
 import {
@@ -671,6 +673,27 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
 
       // Anthropic → OpenAI 转换
       const openaiReq = anthropicRequestToOpenAI(body)
+      // fast mode(2026-12-21,对标 Magpie):Claude 原生 speed:"fast" 或请求头 X-IHUI-Fast-Mode;
+      // 出站 OpenAI 兼容体带 service_tier,原生 Anthropic(Pi)体带 speed。
+      const rawRequest = (request.body ?? {}) as Record<string, unknown>
+      const fastModePlan = resolveFastModePlan({
+        requestedServiceTier:
+          typeof rawRequest['service_tier'] === 'string' ? rawRequest['service_tier'] : undefined,
+        requestedSpeed: typeof rawRequest['speed'] === 'string' ? rawRequest['speed'] : undefined,
+        headerValue: request.headers['x-ihui-fast-mode'],
+        envValue: process.env['RELAY_FAST_MODE'],
+        model: body.model,
+      })
+      // 用量›上下文拆解(2026-12-21,对标 Magpie):Anthropic 原生形态同样采集(仅内存最近 10 条)。
+      const anthropicCaller = callerFromHeaders(request.headers)
+      recordContextRequest({
+        model: body.model,
+        agent: anthropicCaller?.agent,
+        endpoint: 'anthropic-messages',
+        messages: body.messages as unknown as Array<Record<string, unknown>>,
+        system: body.system,
+        tools: body.tools,
+      })
       // 隐私脱敏占位符(2026-12-20,对标 Magpie privacy mask):开关打开后出站消息先替占位符,
       // 响应回来还原;原文仅在本次请求内存。脱敏抛错 fail-closed 返回 503。
       let privacySession: PrivacyMaskSession | null = null
@@ -703,6 +726,8 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
       // 让 ai-service 跳过产品级注入(工作区记忆/知识卡片/记忆子图/交付物规则),
       // 否则平台内部提示与系统账号历史记忆会拼进客户请求,表现为答非所问。
       openaiBody.external_relay = true
+      if (fastModePlan.serviceTier !== undefined) openaiBody.service_tier = fastModePlan.serviceTier
+      if (fastModePlan.anthropicSpeed) openaiBody.speed = fastModePlan.anthropicSpeed
       if (openaiReq.max_tokens !== undefined) openaiBody.max_tokens = openaiReq.max_tokens
       if (openaiReq.temperature !== undefined) openaiBody.temperature = openaiReq.temperature
       if (openaiReq.top_p !== undefined) openaiBody.top_p = openaiReq.top_p

@@ -22,6 +22,10 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
 import { cn } from '@/lib/utils'
 import { RelayInsightsPanel } from './components/relay-insights-panel'
+import { RoutingGroupsAdminPanel } from './components/routing-groups-admin-panel'
+import { ContextBreakdownPanel } from './components/context-breakdown-panel'
+import { AutoGroupsPanel } from './components/auto-groups-panel'
+import { BackupSyncPanel } from './components/backup-sync-panel'
 import { PrivacyMaskPanel } from './components/privacy-mask-panel'
 import { PrivacyAuditPanel } from './components/privacy-audit-panel'
 import { PluginSearchPanel } from './components/plugin-search-panel'
@@ -167,6 +171,10 @@ export default function InsightsPage() {
       )}
 
       <RelayInsightsPanel />
+      <RoutingGroupsAdminPanel />
+      <ContextBreakdownPanel />
+      <AutoGroupsPanel />
+      <BackupSyncPanel />
       <PrivacyMaskPanel />
       <PrivacyAuditPanel />
       <PluginSearchPanel />

@@ -84,6 +84,8 @@ export interface NormalizedChatRequest {
   user?: string
   /** 服务等级(OpenAI service_tier;上游不支持时忽略) */
   serviceTier?: string
+  /** Anthropic 原生快速档(2026-12-21,对标 Magpie Claude speed:"fast") */
+  anthropicSpeed?: 'fast'
   /**
    * 采样面补集(与 relay-upstream-forwarder 的 UpstreamForwardRequest 同键同型,
    * 2026-10-23 补齐:客户端面早有这三枚,归一契约缺位让消费方无处可接)。

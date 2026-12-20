@@ -1,0 +1,380 @@
+#!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * relay-gateway-cli —— 网关管理命令行（2026-12-21，对标 Magpie CLI）。
+ *
+ * 覆盖本轮新增的路由组管理 / 上下文拆解 / 自动组隐藏 / 加密备份同步：
+ *  - route list | show | plan | copy | delete
+ *  - context [--json]
+ *  - auto-groups list | hide | restore
+ *  - backup status | export | import | upload | download | test
+ *
+ * 认证令牌依次取 --token / IHUI_ADMIN_TOKEN / ~/.ihui/settings.json 的 apiKey；
+ * 网关地址依次取 --api / IHUI_API_URL / settings.json 的 apiUrl / http://127.0.0.1:8802。
+ * 任何输出都不回显令牌；备份口令建议放 IHUI_BACKUP_PASSPHRASE，避免出现在命令历史。
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { resolve } from 'node:path'
+
+const USAGE = `用法:
+  node scripts/relay-gateway-cli.mjs [全局选项] <命令> [参数]
+全局选项: --api <url> --token <管理员令牌> --json
+  route list
+  route show <slug>
+  route plan <slug> --message <文本> [--agent <id>] [--effort <档位>] [--cwd <目录>] [--subagent]
+  route copy <slug> <新slug> [--name <展示名>]
+  route delete <slug>
+  context
+  auto-groups list
+  auto-groups hide <slug>
+  auto-groups restore <slug>
+  backup status
+  backup export --passphrase <口令> [--out <文件>]
+  backup import <文件> --passphrase <口令> [--mode merge|replace]
+  backup upload [--passphrase <口令>]
+  backup download [--passphrase <口令>] [--mode merge|replace]
+  backup test`
+
+const VALUE_OPTS = new Set([
+  '--api',
+  '--token',
+  '--out',
+  '--passphrase',
+  '--mode',
+  '--name',
+  '--message',
+  '--agent',
+  '--effort',
+  '--cwd',
+])
+const FLAG_OPTS = new Set(['--json', '--subagent'])
+
+function parseArgv(argv) {
+  const opts = {}
+  const pos = []
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i]
+    if (a === '--help' || a === '-h') {
+      opts.help = true
+    } else if (FLAG_OPTS.has(a)) {
+      opts[a.slice(2)] = true
+    } else if (VALUE_OPTS.has(a)) {
+      const v = argv[i + 1]
+      if (v === undefined) throw new Error(`选项 ${a} 缺少值`)
+      opts[a.slice(2)] = v
+      i += 1
+    } else if (a.startsWith('--')) {
+      throw new Error(`未知选项: ${a}`)
+    } else {
+      pos.push(a)
+    }
+  }
+  return { opts, pos }
+}
+
+function loadSettings() {
+  const p = resolve(process.env.IHUI_SETTINGS_PATH || `${homedir()}/.ihui/settings.json`)
+  if (!existsSync(p)) return {}
+  try {
+    return JSON.parse(readFileSync(p, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
+function resolveConnection(opts) {
+  const settings = loadSettings()
+  const api = String(
+    opts.api || process.env.IHUI_API_URL || settings.apiUrl || 'http://127.0.0.1:8802',
+  ).replace(/\/+$/, '')
+  const token = String(opts.token || process.env.IHUI_ADMIN_TOKEN || settings.apiKey || '').trim()
+  return { api, token }
+}
+
+async function callApi(ctx, method, path, body) {
+  if (!ctx.token)
+    throw Object.assign(
+      new Error('未找到管理员令牌：请传 --token、设置 IHUI_ADMIN_TOKEN 或先完成 ihui login'),
+      { exitCode: 2 },
+    )
+  let res
+  try {
+    res = await fetch(`${ctx.api}${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${ctx.token}`,
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    })
+  } catch (e) {
+    throw new Error(`请求网关失败（${ctx.api}）：${e instanceof Error ? e.message : String(e)}`)
+  }
+  let payload = null
+  try {
+    payload = await res.json()
+  } catch {
+    payload = null
+  }
+  if (!res.ok || !payload || payload.success === false) {
+    const msg = (payload && (payload.error || payload.message)) || `HTTP ${res.status}`
+    throw new Error(
+      `网关返回错误（${res.status}）：${typeof msg === 'string' ? msg : JSON.stringify(msg)}`,
+    )
+  }
+  return payload.data
+}
+
+function printJson(data) {
+  process.stdout.write(`${JSON.stringify(data, null, 2)}\n`)
+}
+
+function printRouteList(list) {
+  if (!list.length) {
+    process.stdout.write('暂无路由组\n')
+    return
+  }
+  for (const g of list) {
+    const members = Array.isArray(g.members) ? g.members.length : 0
+    process.stdout.write(
+      `group/${g.slug}  ${g.displayName || ''}  策略=${g.strategy}  成员=${members}  ${g.enabled === false ? '已停用' : '启用'}\n`,
+    )
+  }
+}
+
+function passphraseOf(opts) {
+  return opts.passphrase || process.env.IHUI_BACKUP_PASSPHRASE || ''
+}
+
+async function run(ctx, opts, pos) {
+  const [cmd, sub, ...rest] = pos
+  if (cmd === 'route') {
+    if (sub === 'list') {
+      const data = await callApi(ctx, 'GET', '/api/admin/relay/routing-groups')
+      const list = Array.isArray(data?.list) ? data.list : []
+      if (opts.json) return printJson(list)
+      return printRouteList(list)
+    }
+    if (sub === 'show') {
+      const slug = rest[0]
+      if (!slug) throw new Error('用法: route show <slug>')
+      const data = await callApi(ctx, 'GET', '/api/admin/relay/routing-groups')
+      const list = Array.isArray(data?.list) ? data.list : []
+      const hit = list.find((g) => g.slug === slug || `group/${g.slug}` === slug)
+      if (!hit) throw new Error(`未找到路由组: ${slug}`)
+      if (opts.json) return printJson(hit)
+      return printJson(hit)
+    }
+    if (sub === 'plan') {
+      const slug = rest[0]
+      if (!slug || !opts.message) throw new Error('用法: route plan <slug> --message <文本>')
+      const body = {
+        messages: [{ role: 'user', content: opts.message }],
+        ...(opts.agent ? { agent: opts.agent } : {}),
+        ...(opts.effort ? { reasoningEffort: opts.effort } : {}),
+        ...(opts.cwd ? { cwd: opts.cwd } : {}),
+        ...(opts.subagent ? { isSubagent: true } : {}),
+      }
+      const data = await callApi(
+        ctx,
+        'POST',
+        `/api/admin/relay/routing-groups/${encodeURIComponent(slug)}/plan`,
+        body,
+      )
+      if (opts.json) return printJson(data)
+      const order = Array.isArray(data?.plan?.attempts)
+        ? data.plan.attempts.map((a) => a.model || a.ref || '').join(' → ')
+        : ''
+      const trace = data?.decision?.trace || data?.trace || ''
+      process.stdout.write(
+        `路由组 ${slug} 计划：${data?.model || order || data?.decision?.model || '（无成员）'}\n`,
+      )
+      if (order) process.stdout.write(`尝试顺序：${order}\n`)
+      if (trace)
+        process.stdout.write(
+          `意图来源：${typeof trace === 'string' ? trace : JSON.stringify(trace)}\n`,
+        )
+      return
+    }
+    if (sub === 'copy') {
+      const [slug, newSlug] = rest
+      if (!slug || !newSlug) throw new Error('用法: route copy <slug> <新slug> [--name <展示名>]')
+      const body = { slug: newSlug, ...(opts.name ? { displayName: opts.name } : {}) }
+      const data = await callApi(
+        ctx,
+        'POST',
+        `/api/admin/relay/routing-groups/${encodeURIComponent(slug)}/copy`,
+        body,
+      )
+      if (opts.json) return printJson(data)
+      process.stdout.write(`已复制为 group/${data?.slug || newSlug}\n`)
+      return
+    }
+    if (sub === 'delete') {
+      const slug = rest[0]
+      if (!slug) throw new Error('用法: route delete <slug>')
+      const data = await callApi(ctx, 'GET', '/api/admin/relay/routing-groups')
+      const list = Array.isArray(data?.list) ? data.list : []
+      const hit = list.find((g) => g.slug === slug || `group/${g.slug}` === slug)
+      if (!hit) throw new Error(`未找到路由组: ${slug}`)
+      const del = await callApi(
+        ctx,
+        'DELETE',
+        `/api/admin/relay/routing-groups/${encodeURIComponent(hit.id)}`,
+      )
+      if (opts.json) return printJson(del)
+      process.stdout.write(`已删除路由组 ${hit.slug}\n`)
+      return
+    }
+    throw new Error(`未知 route 子命令: ${sub || ''}`)
+  }
+
+  if (cmd === 'context') {
+    const data = await callApi(ctx, 'GET', '/api/admin/relay/context-breakdown')
+    if (opts.json) return printJson(data)
+    const entries = Array.isArray(data?.entries) ? data.entries : []
+    const agents = Array.isArray(data?.byAgent) ? data.byAgent : []
+    process.stdout.write(`最近请求：${entries.length} 条；按智能体：${agents.length} 个\n`)
+    for (const e of entries.slice(0, 5)) {
+      const total = e.totalTokens ?? e.total ?? 0
+      const score = e.score ?? e.efficiency ?? '-'
+      process.stdout.write(
+        `  ${e.model || e.endpoint || '请求'}  约 ${total} token  评分 ${score}\n`,
+      )
+    }
+    return
+  }
+
+  if (cmd === 'auto-groups') {
+    if (sub === 'list') {
+      const data = await callApi(ctx, 'GET', '/api/admin/relay/auto-groups')
+      if (opts.json) return printJson(data)
+      const available = Array.isArray(data?.available) ? data.available : []
+      const hidden = Array.isArray(data?.hidden) ? data.hidden : []
+      process.stdout.write(`自动组可用 ${available.length} 个，已隐藏 ${hidden.length} 个\n`)
+      if (hidden.length) process.stdout.write(`已隐藏：${hidden.join(', ')}\n`)
+      return
+    }
+    if (sub === 'hide' || sub === 'restore') {
+      const slug = rest[0]
+      if (!slug) throw new Error(`用法: auto-groups ${sub} <slug>`)
+      const data = await callApi(ctx, 'POST', `/api/admin/relay/auto-groups/${sub}`, { slug })
+      if (opts.json) return printJson(data)
+      process.stdout.write(sub === 'hide' ? `已隐藏自动组 ${slug}\n` : `已恢复自动组 ${slug}\n`)
+      return
+    }
+    throw new Error(`未知 auto-groups 子命令: ${sub || ''}`)
+  }
+
+  if (cmd === 'backup') {
+    if (sub === 'status') {
+      const data = await callApi(ctx, 'GET', '/api/admin/relay/backup/settings')
+      if (opts.json) return printJson(data)
+      process.stdout.write(
+        `远端类型：${data?.provider || 'none'}；自动备份：${data?.autoBackup ? '开启' : '关闭'}；周期：${data?.intervalMinutes ?? '-'} 分钟\n`,
+      )
+      if (data?.lastSyncAt)
+        process.stdout.write(
+          `最近同步：${data.lastSyncAt} ${data.lastSyncStatus || ''} ${data.lastSyncMessage || ''}\n`,
+        )
+      return
+    }
+    if (sub === 'export') {
+      const passphrase = passphraseOf(opts)
+      if (!passphrase)
+        throw new Error('备份口令缺失：请传 --passphrase 或设置 IHUI_BACKUP_PASSPHRASE')
+      const data = await callApi(ctx, 'POST', '/api/admin/relay/backup/export', { passphrase })
+      const out = opts.out || data.filename || 'ihui-relay-backup.json'
+      writeFileSync(resolve(out), JSON.stringify(data.envelope, null, 2), 'utf8')
+      if (opts.json) return printJson({ out, filename: data.filename, checksum: data.checksum })
+      process.stdout.write(`已导出加密备份：${out}（校验和 ${data.checksum}）\n`)
+      return
+    }
+    if (sub === 'import') {
+      const file = rest[0]
+      const passphrase = passphraseOf(opts)
+      if (!file || !passphrase)
+        throw new Error('用法: backup import <文件> --passphrase <口令> [--mode merge|replace]')
+      if (!existsSync(resolve(file))) throw new Error(`文件不存在: ${file}`)
+      const envelope = JSON.parse(readFileSync(resolve(file), 'utf8'))
+      const mode = opts.mode === 'replace' ? 'replace' : 'merge'
+      const data = await callApi(ctx, 'POST', '/api/admin/relay/backup/import', {
+        envelope,
+        passphrase,
+        mode,
+      })
+      if (opts.json) return printJson(data)
+      process.stdout.write(
+        `已导入（${mode}）：新建 ${data?.routingGroups?.created ?? 0} 个、更新 ${data?.routingGroups?.updated ?? 0} 个、跳过 ${data?.routingGroups?.skipped ?? 0} 个路由组\n`,
+      )
+      return
+    }
+    if (sub === 'upload') {
+      const passphrase = passphraseOf(opts)
+      const data = await callApi(
+        ctx,
+        'POST',
+        '/api/admin/relay/backup/upload',
+        passphrase ? { passphrase } : {},
+      )
+      if (opts.json) return printJson(data)
+      process.stdout.write(
+        `已上传 ${data?.provider}：${data?.groups ?? 0} 个路由组 / ${data?.hiddenAutoGroups ?? 0} 个隐藏组（${data?.bytes ?? 0} 字节）\n`,
+      )
+      return
+    }
+    if (sub === 'download') {
+      const passphrase = passphraseOf(opts)
+      const mode = opts.mode === 'replace' ? 'replace' : 'merge'
+      const data = await callApi(ctx, 'POST', '/api/admin/relay/backup/download', {
+        ...(passphrase ? { passphrase } : {}),
+        mode,
+      })
+      if (opts.json) return printJson(data)
+      if (data?.remoteEmpty) return process.stdout.write('远端还没有备份文件\n')
+      process.stdout.write(
+        `已从 ${data?.provider || '远端'} 还原（${mode}），路由组 ${data?.restore?.routingGroups?.created ?? 0} 新建 / ${data?.restore?.routingGroups?.updated ?? 0} 更新\n`,
+      )
+      return
+    }
+    if (sub === 'test') {
+      const data = await callApi(ctx, 'POST', '/api/admin/relay/backup/test', {})
+      if (opts.json) return printJson(data)
+      process.stdout.write(
+        `远端 ${data?.provider || ''} ${data?.reachable ? '可达' : '不可达'}，${data?.hasBackup ? '已有备份' : '尚无备份'}\n`,
+      )
+      return
+    }
+    throw new Error(`未知 backup 子命令: ${sub || ''}`)
+  }
+
+  throw new Error(`未知命令: ${cmd || ''}`)
+}
+
+async function main() {
+  let parsed
+  try {
+    parsed = parseArgv(process.argv.slice(2))
+  } catch (e) {
+    process.stderr.write(`${e.message}\n${USAGE}\n`)
+    process.exit(2)
+  }
+  if (parsed.opts.help || parsed.pos.length === 0) {
+    process.stdout.write(`${USAGE}\n`)
+    process.exit(0)
+  }
+  const ctx = resolveConnection(parsed.opts)
+  try {
+    await run(ctx, parsed.opts, parsed.pos)
+  } catch (e) {
+    process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`)
+    process.exit(e && e.exitCode ? e.exitCode : 1)
+  }
+}
+
+await main()
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -624,6 +624,12 @@ import adminRelayAgentConfigRoutes from './admin/relay-agent-config.js'
 import adminRelayUserAttributesRoutes from './admin/relay-user-attributes.js'
 // 运营洞察(2026-09-17,补强 62,差异化)
 import adminRelayInsightsRoutes from './admin/relay-insights.js'
+// 用量›上下文拆解(2026-12-21,对标 Magpie context breakdown)
+import adminRelayContextBreakdownRoutes from './admin/relay-context-breakdown.js'
+// 加密备份与多电脑同步(2026-12-21,对标 Magpie backup & sync)
+import adminRelayBackupRoutes from './admin/relay-backup.js'
+// auto 组隐藏/恢复(2026-12-21,对标 Magpie auto group)
+import adminRelayAutoGroupsRoutes from './admin/relay-auto-groups.js'
 // 数据管理(2026-09-17,补强 56)
 import adminRelayDataManagementRoutes from './admin/relay-data-management.js'
 // 企业合规闭环(2026-09-17,补强 61,差异化:认证/发票/合同/对公结算)
@@ -1643,6 +1649,12 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminRelayUserAttributesRoutes, { prefix: '/api/admin' })
   // 运营洞察(2026-09-17,补强 62,差异化)
   server.register(adminRelayInsightsRoutes, { prefix: '/api/admin' })
+  // 用量›上下文拆解(2026-12-21,对标 Magpie context breakdown)
+  server.register(adminRelayContextBreakdownRoutes, { prefix: '/api/admin' })
+  // 加密备份与多电脑同步(2026-12-21,对标 Magpie backup & sync)
+  server.register(adminRelayBackupRoutes, { prefix: '/api/admin' })
+  // auto 组隐藏/恢复(2026-12-21,对标 Magpie auto group)
+  server.register(adminRelayAutoGroupsRoutes, { prefix: '/api/admin' })
   // 数据管理(2026-09-17,补强 56)
   server.register(adminRelayDataManagementRoutes, { prefix: '/api/admin' })
   // 企业合规闭环(2026-09-17,补强 61,差异化:认证/发票/合同/对公结算)

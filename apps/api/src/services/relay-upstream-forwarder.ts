@@ -65,6 +65,7 @@ import {
   resolveRoutingGroup,
   type ClassifierCallResult,
 } from './relay-routing-group.js'
+import { isAutoGroupHidden } from './relay-auto-group-prefs.js'
 // 插件 JS 中间件 onRequest（2026-12-20，对标 Magpie 网关中间件；总开关 RELAY_PLUGIN_MIDDLEWARE，默认关）
 import {
   isRelayPluginMiddlewareEnabled,
@@ -113,6 +114,8 @@ export interface UpstreamForwardRequest {
   user?: string
   /** 服务等级(仅透传) */
   serviceTier?: string
+  /** Anthropic 原生快速档(2026-12-21,对标 Magpie Claude speed:"fast";仅原生 Anthropic 上游消费) */
+  anthropicSpeed?: 'fast'
   topK?: number
   repetitionPenalty?: number
   logitBias?: Record<string, number>
@@ -656,8 +659,11 @@ export async function forwardToChannel(
   }
   // auto/<model> 同名自动组（2026-12-20，对标 Magpie auto/<model>）：剥前缀交回原链路，
   // 裸模型名在账号池侧跨端口选号、渠道侧按模型名合并候选，即同名模型自动池化。
+  // 2026-12-21：隐藏的自动组（admin API 隐藏）不再解析，按未知模型处理。
   const autoModel = parseAutoGroupModel(req.model)
-  if (autoModel) return forwardToChannel({ ...req, model: autoModel }, routingGroupDepth)
+  if (autoModel && !(await isAutoGroupHidden(autoModel))) {
+    return forwardToChannel({ ...req, model: autoModel }, routingGroupDepth)
+  }
   // pi 插件 Provider（2026-12-20，对标 Magpie 插件 Provider）：`pi/<provider>/<model>` 直转插件包
   // 注册的 Provider，不查渠道表/账号池；非 pi 模型返回 null，原链路零影响。
   const piResult = await forwardToPiProvider(req)

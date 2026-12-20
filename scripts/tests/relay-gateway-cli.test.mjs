@@ -1,0 +1,270 @@
+#!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// relay-gateway-cli 单测（2026-12-21）：用本机临时 HTTP 桩验证各子命令的请求路径/载荷/输出与退出码。
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { execFile } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const SCRIPT = resolve(HERE, '..', 'relay-gateway-cli.mjs')
+
+function runCli(args, env) {
+  return new Promise((resolveRun) => {
+    execFile(
+      process.execPath,
+      [SCRIPT, ...args],
+      { env: { ...process.env, ...env }, timeout: 15000 },
+      (error, stdout, stderr) => {
+        resolveRun({
+          code: error && typeof error.code === 'number' ? error.code : error ? 1 : 0,
+          stdout,
+          stderr,
+        })
+      },
+    )
+  })
+}
+
+async function withServer(handler, fn) {
+  const calls = []
+  const server = createServer(async (req, res) => {
+    let raw = ''
+    for await (const chunk of req) raw += chunk
+    const body = raw ? JSON.parse(raw) : undefined
+    calls.push({ method: req.method, url: req.url, auth: req.headers.authorization, body })
+    const result = handler({
+      method: req.method,
+      url: req.url,
+      body,
+      auth: req.headers.authorization,
+    })
+    res.writeHead(result.status ?? 200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify(result.body))
+  })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const port = server.address().port
+  try {
+    await fn(`http://127.0.0.1:${port}`, calls)
+  } finally {
+    await new Promise((r) => server.close(r))
+  }
+}
+
+function baseEnv(api, extra = {}) {
+  return {
+    IHUI_API_URL: api,
+    IHUI_ADMIN_TOKEN: 'secret-token-abc',
+    IHUI_SETTINGS_PATH: join(tmpdir(), `ihui-no-settings-${process.pid}.json`),
+    IHUI_BACKUP_PASSPHRASE: '',
+    ...extra,
+  }
+}
+
+test('route list / plan 调用真实管理接口且不回显令牌', async () => {
+  await withServer(
+    ({ method, url, body }) => {
+      if (method === 'GET' && url === '/api/admin/relay/routing-groups') {
+        return {
+          body: {
+            success: true,
+            data: {
+              list: [
+                {
+                  id: 'id-1',
+                  slug: 'daily',
+                  displayName: '日常',
+                  strategy: 'order',
+                  members: [{ model: 'a' }],
+                  enabled: true,
+                },
+              ],
+            },
+          },
+        }
+      }
+      if (method === 'POST' && url === '/api/admin/relay/routing-groups/daily/plan') {
+        return {
+          body: {
+            success: true,
+            data: {
+              plan: { attempts: [{ model: 'a' }] },
+              decision: { trace: '规则命中' },
+              echo: body,
+            },
+          },
+        }
+      }
+      return { status: 404, body: { success: false, error: 'not found' } }
+    },
+    async (api, calls) => {
+      const list = await runCli(['route', 'list', '--json'], baseEnv(api))
+      assert.equal(list.code, 0, list.stderr)
+      assert.match(list.stdout, /"slug": "daily"/)
+      assert.equal(calls[0].auth, 'Bearer secret-token-abc')
+      assert.ok(!list.stdout.includes('secret-token-abc'))
+
+      const plan = await runCli(
+        [
+          'route',
+          'plan',
+          'daily',
+          '--message',
+          '你好',
+          '--agent',
+          'claude',
+          '--effort',
+          'high',
+          '--cwd',
+          '/w',
+          '--subagent',
+          '--json',
+        ],
+        baseEnv(api),
+      )
+      assert.equal(plan.code, 0, plan.stderr)
+      const payload = calls[1].body
+      assert.deepEqual(payload.messages, [{ role: 'user', content: '你好' }])
+      assert.equal(payload.agent, 'claude')
+      assert.equal(payload.reasoningEffort, 'high')
+      assert.equal(payload.cwd, '/w')
+      assert.equal(payload.isSubagent, true)
+      assert.match(plan.stdout, /规则命中/)
+    },
+  )
+})
+
+test('context / auto-groups hide / restore 走对端点', async () => {
+  await withServer(
+    ({ method, url }) => {
+      if (method === 'GET' && url === '/api/admin/relay/context-breakdown') {
+        return {
+          body: {
+            success: true,
+            data: { entries: [{ model: 'm', totalTokens: 1200, score: 88 }], byAgent: [] },
+          },
+        }
+      }
+      if (method === 'GET' && url === '/api/admin/relay/auto-groups') {
+        return { body: { success: true, data: { available: ['a'], hidden: ['b'] } } }
+      }
+      if (method === 'POST' && url === '/api/admin/relay/auto-groups/hide')
+        return { body: { success: true, data: { slug: 'x' } } }
+      if (method === 'POST' && url === '/api/admin/relay/auto-groups/restore')
+        return { body: { success: true, data: { slug: 'x' } } }
+      return { status: 404, body: { success: false, error: 'not found' } }
+    },
+    async (api, calls) => {
+      const ctx = await runCli(['context'], baseEnv(api))
+      assert.equal(ctx.code, 0, ctx.stderr)
+      assert.match(ctx.stdout, /最近请求：1 条/)
+
+      const list = await runCli(['auto-groups', 'list', '--json'], baseEnv(api))
+      assert.equal(list.code, 0, list.stderr)
+      assert.match(list.stdout, /"hidden"/)
+
+      const hide = await runCli(['auto-groups', 'hide', 'x'], baseEnv(api))
+      assert.equal(hide.code, 0, hide.stderr)
+      assert.deepEqual(calls.at(-1).body, { slug: 'x' })
+      const restore = await runCli(['auto-groups', 'restore', 'x'], baseEnv(api))
+      assert.equal(restore.code, 0, restore.stderr)
+      assert.equal(calls.at(-1).url, '/api/admin/relay/auto-groups/restore')
+    },
+  )
+})
+
+test('backup export / import / status 完成文件与请求闭环', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ihui-cli-test-'))
+  try {
+    await withServer(
+      ({ method, url, body }) => {
+        if (method === 'GET' && url === '/api/admin/relay/backup/settings') {
+          return {
+            body: {
+              success: true,
+              data: { provider: 'webdav', autoBackup: true, intervalMinutes: 1440 },
+            },
+          }
+        }
+        if (method === 'POST' && url === '/api/admin/relay/backup/export') {
+          assert.equal(body.passphrase, 'pass123')
+          return {
+            body: {
+              success: true,
+              data: {
+                filename: 'b.json',
+                checksum: 'abc',
+                envelope: { format: 'ihui-relay-backup', version: 1 },
+              },
+            },
+          }
+        }
+        if (method === 'POST' && url === '/api/admin/relay/backup/import') {
+          return {
+            body: {
+              success: true,
+              data: { mode: body.mode, routingGroups: { created: 1, updated: 2, skipped: 0 } },
+            },
+          }
+        }
+        return { status: 404, body: { success: false, error: 'not found' } }
+      },
+      async (api, calls) => {
+        const status = await runCli(['backup', 'status'], baseEnv(api))
+        assert.equal(status.code, 0, status.stderr)
+        assert.match(status.stdout, /webdav/)
+
+        const out = join(dir, 'backup.json')
+        const exp = await runCli(
+          ['backup', 'export', '--out', out],
+          baseEnv(api, { IHUI_BACKUP_PASSPHRASE: 'pass123' }),
+        )
+        assert.equal(exp.code, 0, exp.stderr)
+        assert.match(exp.stdout, /已导出加密备份/)
+        assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), {
+          format: 'ihui-relay-backup',
+          version: 1,
+        })
+
+        const imp = await runCli(
+          ['backup', 'import', out, '--passphrase', 'pass123', '--mode', 'replace'],
+          baseEnv(api),
+        )
+        assert.equal(imp.code, 0, imp.stderr)
+        assert.deepEqual(calls.at(-1).body, {
+          envelope: { format: 'ihui-relay-backup', version: 1 },
+          passphrase: 'pass123',
+          mode: 'replace',
+        })
+        assert.match(imp.stdout, /新建 1 个、更新 2 个/)
+      },
+    )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('缺失令牌退出码 2，网关错误透传中文提示且不含令牌', async () => {
+  await withServer(
+    () => ({ status: 403, body: { success: false, error: '仅管理员可访问' } }),
+    async (api) => {
+      const env = baseEnv(api)
+      const noToken = await runCli(['route', 'list'], { ...env, IHUI_ADMIN_TOKEN: '' })
+      assert.equal(noToken.code, 2)
+      assert.match(noToken.stderr, /未找到管理员令牌/)
+
+      const denied = await runCli(['route', 'list'], env)
+      assert.equal(denied.code, 1)
+      assert.match(denied.stderr, /仅管理员可访问/)
+      assert.ok(!denied.stderr.includes('secret-token-abc'))
+    },
+  )
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -131,7 +131,8 @@ import {
   type PrivacyMaskSession,
 } from '../services/relay-privacy-mask.js'
 // fast mode 选择侧(2026-12-20,对标 Magpie fast mode)
-import { resolveEffectiveServiceTier } from '../services/relay-fast-mode.js'
+import { resolveFastModePlan } from '../services/relay-fast-mode.js'
+import { recordContextRequest } from '../services/relay-context-breakdown.js'
 // 插件 JS 中间件 onResponse(2026-12-20 立,对标 Magpie 网关中间件)
 import {
   isRelayPluginMiddlewareEnabled,
@@ -962,6 +963,8 @@ async function streamChatCompletion(
     parallelToolCalls?: boolean
     user?: string
     serviceTier?: string
+    /** Anthropic 原生快速档(2026-12-21,对标 Magpie Claude speed:"fast") */
+    anthropicSpeed?: 'fast'
     /** 账号池上游静默忽略的语义参数(n>1/logprobs 交回 ai-service 链路) */
     n?: number
     logprobs?: boolean
@@ -1004,6 +1007,7 @@ async function streamChatCompletion(
     parallelToolCalls,
     user,
     serviceTier,
+    anthropicSpeed,
     n,
     logprobs,
     topLogprobs,
@@ -1206,6 +1210,7 @@ async function streamChatCompletion(
         parallelToolCalls,
         user,
         serviceTier,
+        anthropicSpeed,
         n,
         logprobs,
         topLogprobs,
@@ -2213,11 +2218,23 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     } = body
     // 三个输出预算字段等价:显式 maxTokens > 标准 max_tokens > OpenAI 新名 max_completion_tokens
     const maxTokens = maxTokensCamel ?? max_tokens ?? max_completion_tokens
-    // fast mode(2026-12-20 立,对标 Magpie fast mode):选择侧判定抽到 relay-fast-mode.ts(可单测)
-    const effectiveServiceTier = resolveEffectiveServiceTier({
-      requested: service_tier,
+    // fast mode(2026-12-20 立,2026-12-21 扩档对标 Magpie priority/fast/ultrafast):
+    // Claude → Anthropic 原生 speed:"fast" + service_tier priority;ultrafast → service_tier ultrafast。
+    const fastModePlan = resolveFastModePlan({
+      requestedServiceTier: service_tier,
       headerValue: request.headers['x-ihui-fast-mode'],
       envValue: process.env['RELAY_FAST_MODE'],
+      model,
+    })
+    const effectiveServiceTier = fastModePlan.serviceTier
+    const anthropicSpeed = fastModePlan.anthropicSpeed
+    // 用量›上下文拆解(2026-12-21,对标 Magpie):只留最近 10 条内存快照,不落库全文。
+    recordContextRequest({
+      model,
+      agent: callerFromHeaders(request.headers)?.agent,
+      endpoint: flavor === 'text' ? 'completions' : 'chat',
+      messages,
+      tools,
     })
 
     // OpenAI 协议扩展:json_schema 注入 system 提示 + seed 透传 + stream_usage 检测
@@ -2471,6 +2488,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         parallelToolCalls: parallel_tool_calls,
         user,
         serviceTier: effectiveServiceTier,
+        anthropicSpeed,
         n,
         logprobs,
         topLogprobs: top_logprobs,
@@ -2613,6 +2631,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             parallelToolCalls: parallel_tool_calls,
             user,
             serviceTier: effectiveServiceTier,
+            anthropicSpeed,
             n,
             logprobs,
             topLogprobs: top_logprobs,

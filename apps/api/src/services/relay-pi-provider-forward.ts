@@ -82,6 +82,9 @@ function buildOpenAIPayload(req: UpstreamForwardRequest, modelId: string): Recor
     ['stop', 'stop'],
   ]
   for (const [source, target] of mappings) copyField(payload, target, req[source])
+  if (payload['service_tier'] === undefined && typeof base['service_tier'] === 'string') {
+    payload['service_tier'] = base['service_tier']
+  }
   return payload
 }
 
@@ -229,6 +232,9 @@ function buildAnthropicPayload(req: UpstreamForwardRequest, modelId: string): Re
     const name = typeof fn['name'] === 'string' ? fn['name'] : ''
     if (name) payload['tool_choice'] = { type: 'tool', name }
   }
+  // fast mode(2026-12-21,对标 Magpie):Anthropic 原生体走 speed:"fast"(Claude 快速档)。
+  const anthropicSpeed = base['speed'] ?? req.anthropicSpeed
+  if (anthropicSpeed === 'fast') payload['speed'] = 'fast'
   return payload
 }
 
