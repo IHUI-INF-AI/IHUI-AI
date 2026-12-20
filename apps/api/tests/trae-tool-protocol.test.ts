@@ -157,5 +157,52 @@ describe('Trae 工具协议桥', () => {
     expect(hint).toContain('file_path:string*')
     expect(hint).not.toContain('很长的描述很长的描述')
   })
+
+  it('函数调用式自然语言(kwargs) → 解析为 tool_calls', () => {
+    const calls = parseTraeToolCalls(
+      'grep(file_name="final_report.pdf", pattern="budget analysis")',
+      new Set(['grep']),
+    )
+    expect(calls).toHaveLength(1)
+    expect(calls![0]!.function.name).toBe('grep')
+    expect(JSON.parse(calls![0]!.function.arguments)).toEqual({
+      file_name: 'final_report.pdf',
+      pattern: 'budget analysis',
+    })
+  })
+
+  it('函数调用式单引号 + 前后说明文字 → 仍只提取显式调用', () => {
+    const calls = parseTraeToolCalls(
+      "好的，先查一下：grep(file_name='a.txt', pattern='hello', case_sensitive=true)",
+      new Set(['grep', 'read_file']),
+    )
+    expect(calls).toHaveLength(1)
+    expect(JSON.parse(calls![0]!.function.arguments)).toEqual({
+      file_name: 'a.txt',
+      pattern: 'hello',
+      case_sensitive: true,
+    })
+  })
+
+  it('同一 JSON 响应里的完全同参重复调用 → 只保留一条', () => {
+    const calls = parseTraeToolCalls(
+      '{"tool_calls":[{"name":"grep","arguments":{"file_name":"a.pdf","pattern":"x"}},{"name":"grep","arguments":{"pattern":"x","file_name":"a.pdf"}}]}',
+      new Set(['grep']),
+    )
+    expect(calls).toHaveLength(1)
+    expect(JSON.parse(calls![0]!.function.arguments)).toEqual({
+      file_name: 'a.pdf',
+      pattern: 'x',
+    })
+  })
+
+  it('普通文本里提到函数名或参数不是合法字面量 → 不误判', () => {
+    expect(
+      parseTraeToolCalls('你可以调用 grep(file_name) 查看文件里的内容。', new Set(['grep'])),
+    ).toBeNull()
+    expect(
+      parseTraeToolCalls('说明：grep(file_name=某个变量) 不是一次调用', new Set(['grep'])),
+    ).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

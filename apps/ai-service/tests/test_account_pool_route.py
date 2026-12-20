@@ -6,6 +6,9 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import pytest
 
 import app.core.account_pool_route as route
@@ -71,6 +74,31 @@ def test_pool_prefix_is_not_rewritten():
         assert route.gateway_model_of(name) == name
     assert route.gateway_model_of("ihui/glm-5.3") is None
     assert route.account_pool_resolution("ihui/glm-5.3") is None
+
+
+def test_every_relay_provider_prefix_routes_to_account_pool():
+    """apps/api 的全部账号池渠道句柄都必须被判成账号池模型。
+
+    单一真相源 = apps/api/src/services/relay-account-format.ts 的 ``RELAY_PROVIDERS``。
+    2026-12-20 实测:``trae/Doubao-Seed-2.1-Pro`` 漏在表外,ai-service 回落时
+    掉进默认 openai 路由并挂满 API 侧 60s 超时,评测客户端 4 次重试叠成 300s
+    TimeoutError。以后新增平台只改 RELAY_PROVIDERS 而漏这里,本用例直接点名。
+    """
+    repo_root = Path(__file__).resolve().parents[3]
+    source = repo_root / "apps/api/src/services/relay-account-format.ts"
+    assert source.is_file(), f"账号池渠道单一真相源不存在: {source}"
+    match = re.search(
+        r"export const RELAY_PROVIDERS = \[(.*?)\] as const",
+        source.read_text(encoding="utf-8"),
+        flags=re.S,
+    )
+    assert match, "relay-account-format.ts 未找到 RELAY_PROVIDERS 数组"
+    providers = re.findall(r"['\"]([a-z0-9_-]+)['\"]", match.group(1))
+    assert len(providers) >= 10, f"RELAY_PROVIDERS 解析异常: {providers}"
+    for provider in providers:
+        model = f"{provider}/probe-model"
+        assert route.gateway_model_of(model) == model, f"账号池渠道前缀漏登记: {model}"
+        assert route.account_pool_resolution(model) is not None, f"{model} 未改写到账号池网关"
 
 
 def test_retired_and_local_prefixes_stay():

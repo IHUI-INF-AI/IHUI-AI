@@ -107,6 +107,19 @@ _OFFICIAL_VENDOR_PREFIXES: tuple[str, ...] = (
     "cursor/",
     "loomy/",
     "zcode/",
+    # 2026-12-20:补齐 apps/api `RELAY_PROVIDERS` 的全部账号池渠道句柄。
+    # 此前 trae/、qoder/ 等不在表里 ⇒ ai-service 回落时把它们判成默认 openai
+    # 直连路径，Trae 评测请求一挂 60s 才 503（外层 4 次重试叠成 300s 客户端超时）。
+    # 测试 test_account_pool_route 直接读取 relay-account-format.ts 的 RELAY_PROVIDERS
+    # 做单一真相源对账，以后新增平台漏登记会当场红。
+    "trae/",
+    "qoder/",
+    "codearts/",
+    "opencode/",
+    "minimax/",
+    "codex/",
+    "lingma/",
+    "grokbot/",
 )
 
 # 与 apps/api/src/services/account-pool-gateway.ts 的头名逐字相同（HTTP 不区分大小写）。

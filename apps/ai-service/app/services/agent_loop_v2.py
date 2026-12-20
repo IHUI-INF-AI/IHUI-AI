@@ -3357,6 +3357,36 @@ def _flight_airport_codes_from_context(
     return []
 
 
+def dedupe_identical_tool_calls(tool_calls: list[ToolCall]) -> list[ToolCall]:
+    """同一轮模型响应里的完全同参重复工具调用只保留第一次。
+
+    2026-12-20:Trae 在 BFCL ``multi_turn_base_0`` turn1 单次响应输出 3 条
+    完全相同的 ``grep(final_report.pdf, budget analysis)``,执行三次把回执
+    列表撑长,判分器按逐条回执比对直接判 ``execution_response_mismatch``。
+    同参重复对只读工具是纯噪声,对写工具也没有第二次执行价值;这里在进入
+    各领域归一/执行前统一去重(不改变首次调用的任何参数)。
+    """
+    seen: set[tuple[str, str]] = set()
+    kept: list[ToolCall] = []
+    dropped = 0
+    for tc in tool_calls:
+        name = str(getattr(tc, "name", "") or "").strip()
+        args = getattr(tc, "args", None)
+        try:
+            args_key = json.dumps(args, ensure_ascii=False, sort_keys=True, default=str)
+        except Exception:  # noqa: BLE001 - 参数不可序列化时退回 repr,不阻断执行
+            args_key = repr(args)
+        key = (name, args_key)
+        if key in seen:
+            dropped += 1
+            continue
+        seen.add(key)
+        kept.append(tc)
+    if dropped:
+        logger.info("同批完全重复工具调用已去重: 丢弃 %d 条", dropped)
+    return kept
+
+
 class AgentLoopV2:
     """完整 ReAct 工具调用循环。
 
@@ -12387,6 +12417,7 @@ class AgentLoopV2:
                         args=tc_raw.get("args", {}),
                     )
                     tool_calls.append(tc)
+                tool_calls = dedupe_identical_tool_calls(tool_calls)
                 # 写后收尾(2026-12-12):同一批次里已经出现写操作时，尾部
                 # pwd/ls/cd/read 只会改变上下文或浪费轮次；用户明确说“然后查看/
                 # 验证”时保留。实测 BFCL 文件题靠这一步避免“写对了、cwd 被带偏”。

@@ -409,6 +409,145 @@ function callsFromParsed(parsed: unknown, allowed: Set<string>): TraeParsedToolC
   return single ? [single] : null
 }
 
+function splitTopLevelArgs(src: string): string[] | null {
+  const parts: string[] = []
+  let start = 0
+  let depth = 0
+  let quote = ''
+  let escaped = false
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i]!
+    if (quote !== '') {
+      if (escaped) escaped = false
+      else if (c === '\\') escaped = true
+      else if (c === quote) quote = ''
+      continue
+    }
+    if (c === '"' || c === "'") {
+      quote = c
+      continue
+    }
+    if (c === '(' || c === '[' || c === '{') depth++
+    else if (c === ')' || c === ']' || c === '}') depth--
+    else if (c === ',' && depth === 0) {
+      parts.push(src.slice(start, i))
+      start = i + 1
+    }
+  }
+  if (quote !== '' || depth !== 0) return null
+  parts.push(src.slice(start))
+  return parts
+}
+
+function parseKeywordArgs(src: string): Record<string, unknown> | null {
+  if (src === '') return {}
+  if (src.startsWith('{')) {
+    const parsed = relaxJson(src)
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null
+  }
+  const parts = splitTopLevelArgs(src)
+  if (!parts || parts.length === 0) return null
+  const args: Record<string, unknown> = {}
+  for (const part of parts) {
+    const m = /^\s*([A-Za-z_$][\w$-]*)\s*=\s*([\s\S]+?)\s*$/.exec(part)
+    if (!m) return null
+    const key = m[1]!
+    const rawValue = m[2]!
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(rawValue)
+    } catch {
+      parsed = relaxJson(rawValue)
+    }
+    if (parsed === null && rawValue.trim() !== 'null') return null
+    args[key] = parsed
+  }
+  return args
+}
+
+/**
+ * 2026-12-20:Trae 模型偶尔不输出 JSON 协议,直接在正文里写工具调用语法
+ * `grep(file_name="report.pdf", pattern="budget")`。只在工具名命中允许清单、
+ * 且括号内是合法 JSON 对象或全部为 `key=字面量` 时转换;普通文章里提到
+ * 函数名不会误触发(必须有显式括号参数,值须可解析)。
+ */
+function parseFunctionStyleCalls(text: string, allowed: Set<string>): TraeParsedToolCall[] | null {
+  const names = Array.from(allowed).sort((a, b) => b.length - a.length)
+  if (names.length === 0) return null
+  const escapedNames = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const re = new RegExp(`(?<![A-Za-z0-9_$.])(${escapedNames.join('|')})\\s*\\(`, 'g')
+  const calls: TraeParsedToolCall[] = []
+  let match: RegExpExecArray | null
+  while ((match = re.exec(text)) !== null) {
+    const name = match[1]!
+    const open = match.index + match[0].length - 1
+    let depth = 0
+    let quote = ''
+    let escaped = false
+    let end = -1
+    for (let i = open; i < text.length; i++) {
+      const c = text[i]!
+      if (quote !== '') {
+        if (escaped) escaped = false
+        else if (c === '\\') escaped = true
+        else if (c === quote) quote = ''
+        continue
+      }
+      if (c === '"' || c === "'") quote = c
+      else if (c === '(') depth++
+      else if (c === ')') {
+        depth--
+        if (depth === 0) {
+          end = i
+          break
+        }
+      }
+    }
+    if (end < 0) continue
+    const inner = text.slice(open + 1, end).trim()
+    const args = parseKeywordArgs(inner)
+    if (args === null) continue
+    // 无参调用容易和正文里顺带提到的函数名混淆,要求整段文本就是这一条调用。
+    if (inner === '' && text.trim() !== `${name}()`) continue
+    const call = normalizeOneCall({ name, arguments: args }, allowed)
+    if (call) calls.push(call)
+    re.lastIndex = end + 1
+  }
+  return calls.length > 0 ? calls : null
+}
+
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
+  if (value !== null && typeof value === 'object') {
+    const obj = value as Record<string, unknown>
+    return `{${Object.keys(obj)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`)
+      .join(',')}}`
+  }
+  return JSON.stringify(value)
+}
+
+function dedupeTraeCalls(calls: TraeParsedToolCall[] | null): TraeParsedToolCall[] | null {
+  if (!calls || calls.length < 2) return calls
+  const seen = new Set<string>()
+  const unique = calls.filter((call) => {
+    let argsKey = call.function.arguments
+    try {
+      argsKey = canonicalJson(JSON.parse(call.function.arguments))
+    } catch {
+      // 参数不是合法 JSON 时按原字符串比较，至少能去掉完全相同的复制。
+    }
+    const key = `${call.function.name}\u0000${argsKey}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  return unique.length > 0 ? unique : null
+}
+
 /**
  * 解析模型输出中的工具调用请求。
  * 返回 null 表示"不是工具调用"(调用方应把原文当普通 content 返回)。
@@ -425,14 +564,18 @@ export function parseTraeToolCalls(
   // 1) 整段就是一个 JSON
   const whole = relaxJson(clean)
   const wholeCalls = callsFromParsed(whole, allowed)
-  if (wholeCalls) return wholeCalls
+  if (wholeCalls) return dedupeTraeCalls(wholeCalls)
 
   // 2) 文本里夹着 JSON 对象(模型偶尔会先写一句"好的")
   for (const candidate of balancedObjects(clean)) {
     const parsed = relaxJson(candidate)
     const calls = callsFromParsed(parsed, allowed)
-    if (calls) return calls
+    if (calls) return dedupeTraeCalls(calls)
   }
+
+  // 3) 函数调用式自然语言(如 grep(file_name="a", pattern="b"))
+  const fnCalls = parseFunctionStyleCalls(clean, allowed)
+  if (fnCalls) return dedupeTraeCalls(fnCalls)
 
   return null
 }
