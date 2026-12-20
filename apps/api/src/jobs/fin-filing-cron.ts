@@ -14,13 +14,16 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { scanFilingDeadlines } from '../services/fin-filing-watch.js'
+import { stopScheduledTaskList } from './scheduled-task-control'
 
 const scheduledTasks: ScheduledTask[] = []
 
 export function startFinFilingCronScheduler(): void {
   if (scheduledTasks.length > 0) return
   if (process.env.ENABLE_FIN_JOBS === 'false') {
-    logger.info('[fin-jobs] ENABLE_FIN_JOBS=false,跳过调度(startFinFilingCronScheduler 仍可手动调用)')
+    logger.info(
+      '[fin-jobs] ENABLE_FIN_JOBS=false,跳过调度(startFinFilingCronScheduler 仍可手动调用)',
+    )
     return
   }
   const task = cron.schedule(
@@ -48,6 +51,6 @@ export function startFinFilingCronScheduler(): void {
 }
 
 export function stopFinFilingCronScheduler(): void {
-  for (const t of scheduledTasks.splice(0)) t.stop()
+  stopScheduledTaskList(scheduledTasks)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -23,6 +23,7 @@ import { classifyOfficialLogin } from '../services/official-channel/profile-hint
 import { isLoggedInOfficialPage } from '../services/official-channel/portal-reader.js'
 import { saveOfficialSessionFromTarget } from '../services/official-channel/official-session-vault.js'
 import { logger } from '../utils/logger.js'
+import { stopScheduledTask } from './scheduled-task-control'
 
 let task: ScheduledTask | null = null
 let running = false
@@ -44,8 +45,8 @@ export async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionA
     let checked = 0
     let saved = 0
     for (const target of targets.slice(0, 12)) {
-      const channel = OFFICIAL_CHANNELS.find(
-        (item): item is OfficialChannel => isOfficialChannelUrl(item, target.url),
+      const channel = OFFICIAL_CHANNELS.find((item): item is OfficialChannel =>
+        isOfficialChannelUrl(item, target.url),
       )
       if (!channel) continue
       let session: CdpSession | null = null
@@ -64,11 +65,7 @@ export async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionA
             ? classifyOfficialLogin({ url, title, text }) === true
             : isLoggedInOfficialPage({ url, title, text })
         if (!loggedIn) continue
-        const meta = await saveOfficialSessionFromTarget(
-          channel,
-          session,
-          { url, title, text },
-        )
+        const meta = await saveOfficialSessionFromTarget(channel, session, { url, title, text })
         if (meta) saved += 1
       } catch {
         // 单个页面不可达或正在跳转不影响其他页面
@@ -100,9 +97,6 @@ export function startOfficialSessionAutosaveScheduler(): void {
 }
 
 export function stopOfficialSessionAutosaveScheduler(): void {
-  if (task) {
-    task.stop()
-    task = null
-  }
+  task = stopScheduledTask(task)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

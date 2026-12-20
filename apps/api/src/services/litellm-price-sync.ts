@@ -31,6 +31,7 @@ import { and, desc, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { aiPricing } from '@ihui/database'
 import { logger } from '../utils/logger.js'
+import { clearSchedulerInterval, clearSchedulerTimeout } from '../jobs/scheduled-task-control'
 
 const LITELLM_PRICE_URL =
   'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json'
@@ -293,9 +294,7 @@ export function startLiteLLMPriceSyncScheduler(): void {
         )
       }
     } catch (err) {
-      logger.warn(
-        `[model-price-sweep] 巡检异常: ${errorMessage(err)}`,
-      )
+      logger.warn(`[model-price-sweep] 巡检异常: ${errorMessage(err)}`)
     }
   }
   firstRunTimer = setTimeout(() => {
@@ -309,13 +308,7 @@ export function startLiteLLMPriceSyncScheduler(): void {
 
 /** 停止定时同步(进程关闭时调用) */
 export function stopLiteLLMPriceSyncScheduler(): void {
-  if (firstRunTimer) {
-    clearTimeout(firstRunTimer)
-    firstRunTimer = null
-  }
-  if (dailyTimer) {
-    clearInterval(dailyTimer)
-    dailyTimer = null
-  }
+  firstRunTimer = clearSchedulerTimeout(firstRunTimer)
+  dailyTimer = clearSchedulerInterval(dailyTimer)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

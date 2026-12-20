@@ -21,6 +21,7 @@ import { repricePlaceholderModels } from '../services/model-price-resolver.js'
 import { upsertPricing } from '../services/pricing-service.js'
 import { cleanupPointHolds } from '../services/points-service.js'
 import { db } from '../db/index.js'
+import { stopScheduledTaskWithLog } from './scheduled-task-control'
 
 let task: ScheduledTask | null = null
 let holdSweepTask: ScheduledTask | null = null
@@ -103,15 +104,9 @@ export function startPricingGuardScheduler(): void {
 }
 
 export function stopPricingGuardScheduler(): void {
-  if (task) {
-    task.stop()
-    task = null
-    logger.info('[pricing-guard] cron scheduler stopped')
-  }
-  if (holdSweepTask) {
-    holdSweepTask.stop()
-    holdSweepTask = null
-    logger.info('[point-holds] sweep cron stopped')
-  }
+  task = stopScheduledTaskWithLog(task, () => logger.info('[pricing-guard] cron scheduler stopped'))
+  holdSweepTask = stopScheduledTaskWithLog(holdSweepTask, () =>
+    logger.info('[point-holds] sweep cron stopped'),
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

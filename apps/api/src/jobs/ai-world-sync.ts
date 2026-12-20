@@ -55,6 +55,7 @@ import {
   mergedSignal,
   type FetchDeadlineImpl,
 } from '../utils/fetch-deadline.js'
+import { stopScheduledTask } from './scheduled-task-control'
 
 // ===== 类型定义 =====
 
@@ -1499,10 +1500,7 @@ export function startAiWorldSyncScheduler(): void {
 
 /** 停止定时任务 */
 export function stopAiWorldSyncScheduler(): void {
-  if (scheduledTask) {
-    scheduledTask.stop()
-    scheduledTask = null
-  }
+  scheduledTask = stopScheduledTask(scheduledTask)
   stopTrendingScheduler()
 }
 
@@ -2731,10 +2729,7 @@ export function startRankingScheduler(): void {
 
 /** 停止模型排行榜定时任务 */
 export function stopRankingScheduler(): void {
-  if (rankingScheduledTask) {
-    rankingScheduledTask.stop()
-    rankingScheduledTask = null
-  }
+  rankingScheduledTask = stopScheduledTask(rankingScheduledTask)
 }
 
 /** 启动热度更新定时任务(避开 0/12 点全量同步，每 4 小时刷新 GitHub Stars) */
@@ -2762,10 +2757,7 @@ export function startTrendingScheduler(): void {
 
 /** 停止热度更新定时任务 */
 export function stopTrendingScheduler(): void {
-  if (trendingScheduledTask) {
-    trendingScheduledTask.stop()
-    trendingScheduledTask = null
-  }
+  trendingScheduledTask = stopScheduledTask(trendingScheduledTask)
 }
 
 // ===== Dry-run 模式(只调 fetcher 不写库,2026-07-22 新增) =====

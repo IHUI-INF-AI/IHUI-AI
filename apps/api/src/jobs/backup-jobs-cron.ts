@@ -12,6 +12,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { getBackupSettings, runBackupCronTick } from '../services/backup-jobs-service.js'
+import { stopScheduledTaskWithLog } from './scheduled-task-control'
 
 let scheduledTask: ScheduledTask | null = null
 
@@ -65,7 +66,9 @@ export async function startBackupCronScheduler(): Promise<void> {
   const task = scheduleWith(settings.cronExpr)
   if (!task) {
     // 库里已有非法表达式(历史脏数据)时:显式告警,而不是静默无调度。
-    logger.error('[backup] 调度器未启动:backup_settings.cronExpr 非法,请 PATCH /api/admin/backup-jobs/settings 修正')
+    logger.error(
+      '[backup] 调度器未启动:backup_settings.cronExpr 非法,请 PATCH /api/admin/backup-jobs/settings 修正',
+    )
     return
   }
   scheduledTask = task
@@ -99,10 +102,8 @@ export async function restartBackupCron(): Promise<void> {
 }
 
 export function stopBackupCronScheduler(): void {
-  if (scheduledTask) {
-    scheduledTask.stop()
-    scheduledTask = null
-    logger.info('[backup] cron scheduler stopped')
-  }
+  scheduledTask = stopScheduledTaskWithLog(scheduledTask, () =>
+    logger.info('[backup] cron scheduler stopped'),
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

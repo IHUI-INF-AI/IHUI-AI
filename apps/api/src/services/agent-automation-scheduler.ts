@@ -87,6 +87,7 @@ import {
   type UserAutomation,
 } from '@ihui/database'
 import { aiServiceFetchStream } from '../utils/ai-service-fetch.js'
+import { clearSchedulerInterval } from '../jobs/scheduled-task-control'
 
 // =============================================================================
 // rrule MVP 解析器(纯函数,可单测)
@@ -623,8 +624,7 @@ export async function consumeAgentStream(
       // 让"已收到多少内容"成为可诊断证据,而不是白白丢掉。
       if (buffer.trim()) handleBlock(buffer)
       capture.streamFailed = true
-      capture.errorMessage =
-        capture.errorMessage ?? (errorMessage(err))
+      capture.errorMessage = capture.errorMessage ?? errorMessage(err)
       // 收尾:断 socket 并让挂起的 reader.read() 结束,不留悬挂读。
       try {
         await reader.cancel()
@@ -1239,10 +1239,7 @@ export function startAgentAutomationScheduler(): void {
 
 /** 停止调度器(测试/优雅关闭用)。 */
 export function stopAgentAutomationScheduler(): void {
-  if (timer) {
-    clearInterval(timer)
-    timer = null
-  }
+  timer = clearSchedulerInterval(timer)
   // 在飞一轮照常结束,已记账的补跑与后续 tick 一律作废(优雅关停语义)
   tickFlight.stop()
 }

@@ -33,6 +33,7 @@ import { wechatHubManager } from './manager.js'
 import { publishMoment } from './operations.js'
 import { buildReport } from './reports.js'
 import { MAX_VOICE_BATCH_LIMIT, transcribeAccountVoice } from './transcribe.js'
+import { clearSchedulerInterval } from '../../jobs/scheduled-task-control'
 
 const TICK_MS = 30_000
 const MAX_JOBS_PER_ACCOUNT = 20
@@ -322,12 +323,22 @@ async function runOne(
 }
 
 /** 定时朋友圈：走 operations.publishMoment，只读账号会被 manager 拦下并留审计。 */
-async function runMoment(userId: string, accountId: string, job: WechatJob): Promise<WechatJobRunResult> {
+async function runMoment(
+  userId: string,
+  accountId: string,
+  job: WechatJob,
+): Promise<WechatJobRunResult> {
   const at = new Date().toISOString()
   const text = job.payload.text?.trim() ?? ''
   const mediaUrls = job.payload.mediaUrls ?? (job.payload.mediaUrl ? [job.payload.mediaUrl] : [])
   if (!text && mediaUrls.length === 0) {
-    return { jobId: job.id, kind: job.kind, ok: false, detail: '朋友圈正文与媒体都为空，已跳过', at }
+    return {
+      jobId: job.id,
+      kind: job.kind,
+      ok: false,
+      detail: '朋友圈正文与媒体都为空，已跳过',
+      at,
+    }
   }
   const result = await publishMoment(userId, accountId, { text, mediaUrls })
   return {
@@ -408,11 +419,7 @@ export function startJobScheduler(): void {
     if (inFlight) return
     inFlight = true
     void runDueJobs()
-      .catch((error) =>
-        logger.warn(
-          `[wechat-hub] 定时任务扫描异常: ${errorMessage(error)}`,
-        ),
-      )
+      .catch((error) => logger.warn(`[wechat-hub] 定时任务扫描异常: ${errorMessage(error)}`))
       .finally(() => {
         inFlight = false
       })
@@ -422,8 +429,6 @@ export function startJobScheduler(): void {
 }
 
 export function stopJobScheduler(): void {
-  if (!timer) return
-  clearInterval(timer)
-  timer = null
+  timer = clearSchedulerInterval(timer)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
