@@ -122,7 +122,7 @@ export default function MemberDashboardPage() {
     { label: t('memberDashboard.level'), value: summary.levelName ?? '-', href: CARD_HREFS.level },
     {
       label: t('memberDashboard.points'),
-      value: String(statsQ.data?.points ?? summary.points ?? 0),
+      value: formatPrice(statsQ.data?.points ?? summary.points ?? 0),
       href: CARD_HREFS.points,
     },
     {

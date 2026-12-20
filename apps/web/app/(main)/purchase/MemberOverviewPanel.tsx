@@ -85,7 +85,7 @@ export function MemberOverviewPanel() {
     {
       key: 'points',
       label: t('memberPoints'),
-      value: String(statsQ.data?.points ?? summary.points ?? 0),
+      value: formatPrice(statsQ.data?.points ?? summary.points ?? 0),
       icon: Coins,
       href: '/assets?tab=zhihui-value',
     },
