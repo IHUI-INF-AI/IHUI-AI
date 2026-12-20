@@ -15,9 +15,15 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleListItem, ArticleListScreenProps } from '../../types'
 
-import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
-import { BackChevron } from '../../components/BackChevron'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import {
   ScreenSkeleton,
@@ -31,7 +37,15 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeTextStyle, badgeBox, Button, cardSurface, Loading, Refreshable, ShareButton } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  badgeBox,
+  Button,
+  cardSurface,
+  Loading,
+  Refreshable,
+  ShareButton,
+} from '@ihui/ui-native'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
 
@@ -205,23 +219,21 @@ export function ArticleListScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        !hideHeader ? (
-          <PageShell.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{t('articleList.title')}</Text>
-            {/* 页面级分类筛选统一放页头右侧动作槽;hideHeader 时由宿主导航栏承载 */}
-            {categories && categories.length > 0 && onSelectCategory ? (
-              <CategoryMenu
-                items={categories}
-                selectedId={selectedCategory ?? null}
-                onSelect={onSelectCategory}
-                colorScheme={colorScheme}
-              />
-            ) : null}
-          </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('articleList.title')}
+      actions={
+        categories && categories.length > 0 && onSelectCategory ? (
+          <CategoryMenu
+            items={categories}
+            selectedId={selectedCategory ?? null}
+            onSelect={onSelectCategory}
+            colorScheme={colorScheme}
+          />
         ) : null
       }
+      colorScheme={colorScheme}
+      hideHeader={hideHeader}
     >
       {/* hideHeader = 宿主自带悬浮顶栏(如资讯 Tab),品牌主卡不渲染:
           否则卡身会被绝对定位的顶栏整块压住、只露一截金色下边框(同 FeedbackScreen 口径)。 */}
@@ -393,7 +405,8 @@ export function ArticleListScreen({
                     <Text style={styles.author}>{item.author}</Text>
                     <View style={styles.metaTrailing}>
                       <Text style={styles.meta}>
-                        {t('articleList.views')} {item.views} · {formatArticleDate(item.publishedAt)}
+                        {t('articleList.views')} {item.views} ·{' '}
+                        {formatArticleDate(item.publishedAt)}
                       </Text>
                       {renderFavoriteButton(item)}
                       {renderShareButton(item)}

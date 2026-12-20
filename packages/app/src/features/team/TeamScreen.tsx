@@ -29,7 +29,6 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SearchInput } from '../../components/SearchInput'
 import {
@@ -172,35 +171,29 @@ export function TeamScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        showHeader ? (
-          <PageShell.Header>
-            <BackChevron
-              onPress={onBack}
-              label={t('common.back')}
-              colorScheme={colorScheme}
-              style={styles.backBtn}
-            />
-            <Text style={styles.title}>{t('distribution.teamTitle')}</Text>
-            <Text style={styles.subtitle}>{t('team.subtitle')}</Text>
-            {sortBar ? (
-              <CategoryMenu
-                testID="team-sort-filter"
-                items={sortItems}
-                selectedId={selectedSortId}
-                onSelect={(id) => {
-                  if (id === 'orderNum') {
-                    sortBar.onSelectOrder()
-                  } else if (id.startsWith('date:')) {
-                    onSelectDate?.(id.slice('date:'.length))
-                  }
-                }}
-                colorScheme={colorScheme}
-              />
-            ) : null}
-          </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('distribution.teamTitle')}
+      subtitle={t('team.subtitle')}
+      actions={
+        sortBar ? (
+          <CategoryMenu
+            testID="team-sort-filter"
+            items={sortItems}
+            selectedId={selectedSortId}
+            onSelect={(id) => {
+              if (id === 'orderNum') {
+                sortBar.onSelectOrder()
+              } else if (id.startsWith('date:')) {
+                onSelectDate?.(id.slice('date:'.length))
+              }
+            }}
+            colorScheme={colorScheme}
+          />
         ) : null
       }
+      colorScheme={colorScheme}
+      hideHeader={!showHeader}
     >
       <BrandHero
         colorScheme={colorScheme}

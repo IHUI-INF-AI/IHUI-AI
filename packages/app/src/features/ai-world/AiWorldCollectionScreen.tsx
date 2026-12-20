@@ -16,7 +16,6 @@ import {
 import type { AppThemeTokens } from '../../theme/tokens'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -92,16 +91,15 @@ export function AiWorldCollectionScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createAiWorldCollectionStyles(tk), [tk])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{title}</Text>
-    </PageShell.Header>
-  )
-
   if (loginRequiredText) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={title}
+        colorScheme={colorScheme}
+      >
         {/* EmptyState 的 glyph 只收字符串(共享组件 API),字符当图标违反 §4「图标一律图标库」;
             本态不传 glyph 走默认中性标记 —— 与 web 同态对齐(web 登录门用 AuthGatePrompt,
             内部只有 LogIn 图标,同样没有星/钟)。收藏/历史的身份图标在列表头 hero 行(Icon)。 */}
@@ -117,7 +115,13 @@ export function AiWorldCollectionScreen({
 
   if (loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={title}
+        colorScheme={colorScheme}
+      >
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -125,7 +129,13 @@ export function AiWorldCollectionScreen({
 
   if (error) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={title}
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -139,7 +149,13 @@ export function AiWorldCollectionScreen({
   const Icon = variant === 'favorites' ? Star : Clock
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title}
+      colorScheme={colorScheme}
+    >
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}

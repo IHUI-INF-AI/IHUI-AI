@@ -27,7 +27,6 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { WorkflowListRow } from './WorkflowListScreen'
@@ -145,16 +144,15 @@ export function WorkflowDetailScreen({
     return err === null
   }
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('workflowsPage.detailTitle')}</Text>
-    </PageShell.Header>
-  )
-
   if (error && !loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('workflowsPage.detailTitle')}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -174,7 +172,13 @@ export function WorkflowDetailScreen({
 
   if (loading && !workflow) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('workflowsPage.detailTitle')}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -240,7 +244,13 @@ export function WorkflowDetailScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('workflowsPage.detailTitle')}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

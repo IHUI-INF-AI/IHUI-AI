@@ -9,7 +9,6 @@ import { ICON_SIZES, FONT_WEIGHTS, withAlpha, rnSpacing } from '@ihui/design-tok
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BackChevron } from '../../components/BackChevron'
 import {
   TAG_CHIP_COLORS,
   createTagsStyles,
@@ -88,16 +87,15 @@ export function TagsScreen({
     return { max: m, min: Math.min(m, ...counts) }
   }, [list])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{L.title}</Text>
-    </PageShell.Header>
-  )
-
   if (error && !loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={L.title}
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={error}
           onRetry={onRefresh}
@@ -110,7 +108,13 @@ export function TagsScreen({
 
   if (loading && !tags) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={L.title}
+        colorScheme={colorScheme}
+      >
         <ScrollView contentContainerStyle={styles.scroll}>
           <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
         </ScrollView>
@@ -119,7 +123,13 @@ export function TagsScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={L.title}
+      colorScheme={colorScheme}
+    >
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={

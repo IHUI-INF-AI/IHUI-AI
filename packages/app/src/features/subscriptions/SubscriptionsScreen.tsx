@@ -25,7 +25,6 @@ import { Bell } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { SubscriptionsItem, SubscriptionsScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -153,14 +152,11 @@ export function SubscriptionsScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        onBack ? (
-          <PageShell.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{t('subscriptions.title')}</Text>
-          </PageShell.Header>
-        ) : null
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('subscriptions.title')}
+      colorScheme={colorScheme}
+      hideHeader={!onBack}
     >
       <BrandHero
         colorScheme={colorScheme}

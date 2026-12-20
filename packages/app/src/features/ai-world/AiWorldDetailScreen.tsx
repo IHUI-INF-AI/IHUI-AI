@@ -7,7 +7,6 @@ import { Calendar, Eye, Sparkles, Star, Tag } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
@@ -93,16 +92,15 @@ export function AiWorldDetailScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createAiWorldDetailStyles(tk), [tk])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('aiWorldDetailPage.title')}</Text>
-    </PageShell.Header>
-  )
-
   if (loading && !data) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('aiWorldDetailPage.title')}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -117,7 +115,13 @@ export function AiWorldDetailScreen({
 
   if (error && !data) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('aiWorldDetailPage.title')}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -138,7 +142,13 @@ export function AiWorldDetailScreen({
   const world = data!
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('aiWorldDetailPage.title')}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

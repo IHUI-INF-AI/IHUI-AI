@@ -21,7 +21,6 @@ import type {
   KnowledgeEntryTocItem,
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -86,18 +85,16 @@ export function KnowledgeEntryReadingScreen({
   const content = article?.content ?? ''
   const toc = useMemo(() => (content ? extractToc(content) : []), [content])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('knowledgeBase.readTitle')}</Text>
-      {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
-      <View style={styles.headerSpacer} />
-    </PageShell.Header>
-  )
-
   if (loading && !article) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('knowledgeBase.readTitle')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -112,7 +109,14 @@ export function KnowledgeEntryReadingScreen({
 
   if (error && !article) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('knowledgeBase.readTitle')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -132,7 +136,14 @@ export function KnowledgeEntryReadingScreen({
 
   if (!article) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('knowledgeBase.readTitle')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -153,7 +164,14 @@ export function KnowledgeEntryReadingScreen({
   const tags = article.tags ?? []
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('knowledgeBase.readTitle')}
+      actions={<View style={styles.headerSpacer} />}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

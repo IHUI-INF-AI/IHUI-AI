@@ -23,7 +23,6 @@ import type {
   AiWorkspaceTask,
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
@@ -94,18 +93,16 @@ export function AiWorkspaceProjectScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('aiWorkspace.title')}</Text>
-      {/* 右侧占位：与左侧返回键等宽，标题才是真居中而不是被按钮挤偏 */}
-      <View style={styles.headerSpacer} />
-    </PageShell.Header>
-  )
-
   if (loading && !project) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('aiWorkspace.title')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -120,7 +117,14 @@ export function AiWorkspaceProjectScreen({
 
   if (error && !project) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('aiWorkspace.title')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -140,7 +144,14 @@ export function AiWorkspaceProjectScreen({
 
   if (!project) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('aiWorkspace.title')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -162,7 +173,14 @@ export function AiWorkspaceProjectScreen({
   const memberCount = project.memberCount ?? members.length
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('aiWorkspace.title')}
+      actions={<View style={styles.headerSpacer} />}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

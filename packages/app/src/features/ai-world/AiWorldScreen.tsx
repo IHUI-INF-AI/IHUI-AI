@@ -569,7 +569,7 @@ function createStyles(tk: AppThemeTokens) {
     tabRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      // 页签条挂在 PageShell.Header 的 footer 里,是自成一面的悬浮页头卡:卡片内距归页头自己(不叠页面 gut)\n      paddingHorizontal: rnSpacing.lg,
+      // 页签条挂在 PageShell 标准页头的 headerFooter 里,是自成一面的悬浮页头卡:卡片内距归页头自己(不叠页面 gut)\n      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing.xs,
     },
     tabChip: {

@@ -16,7 +16,6 @@ import { Eye, PlayCircle } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import type { LecturerProfileScreenProps, LiveLecturerChannelItem } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -68,16 +67,16 @@ export function LecturerProfileScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   /** 返回行常驻:三种状态都留一条退路(web 的 notFound 分支也带「返回讲师列表」) */
-  const backRow = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('lecturer.backToList')} colorScheme={colorScheme} />
-      <Text>{lecturer?.name ?? t('lecturer.title')}</Text>
-    </PageShell.Header>
-  )
 
   if (loading && !lecturer) {
     return (
-      <PageShell style={styles.container} header={backRow}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('lecturer.backToList')}
+        title={t('lecturer.title')}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -92,7 +91,13 @@ export function LecturerProfileScreen({
 
   if (error && !lecturer) {
     return (
-      <PageShell style={styles.container} header={backRow}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('lecturer.backToList')}
+        title={t('lecturer.title')}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -112,7 +117,13 @@ export function LecturerProfileScreen({
 
   if (!lecturer) {
     return (
-      <PageShell style={styles.container} header={backRow}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('lecturer.backToList')}
+        title={t('lecturer.title')}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -126,7 +137,13 @@ export function LecturerProfileScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={backRow}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('lecturer.backToList')}
+      title={lecturer?.name ?? t('lecturer.title')}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
