@@ -23,6 +23,12 @@
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
+  argNumber as asNumber,
+  argRecord as asRecord,
+  argString as asString,
+  assertInvocationPath,
+} from './ai-bridge-runner.js'
+import {
   API_ENDPOINTS_GENERATED_AT,
   API_ENDPOINTS_RAW,
   API_ENDPOINT_LINE_COUNT,
@@ -100,39 +106,6 @@ function detailOf(record: ApiEndpointRecord): string {
     lines.push(`  调用: api_write({ method: '${record.method}', path: '${record.path}', body: { … } })`)
   }
   return lines.join('\n')
-}
-
-function asString(args: Record<string, unknown>, key: string): string {
-  const v = args[key]
-  return typeof v === 'string' ? v.trim() : ''
-}
-
-function asNumber(args: Record<string, unknown>, key: string, fallback: number): number {
-  const v = args[key]
-  if (typeof v === 'number' && Number.isFinite(v)) return v
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v)
-    if (Number.isFinite(n)) return n
-  }
-  return fallback
-}
-
-function asRecord(args: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
-  const v = args[key]
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined
-  return v as Record<string, unknown>
-}
-
-/** 统一收口:path 必须是目录里的**完整路径**(含 `/api` 等前缀),否则 404 与拼错无从区分。 */
-function assertInvocationPath(raw: string): string {
-  const path = raw.trim()
-  if (!path.startsWith('/')) {
-    throw new Error(
-      `path 必须是完整路径(以 / 开头、含 /api 等前缀),当前为 ${path === '' ? '(空)' : path};先用 api_list_endpoints 查目录`,
-    )
-  }
-  if (/\s/.test(path)) throw new Error(`path 不得含空白字符: ${path}`)
-  return path
 }
 
 /** 三个调用层工具共用的执行体:成功回 JSON 文本,失败回可归因的错误串(不抛给上层)。 */

@@ -18,6 +18,8 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { asRecord as sharedAsRecord } from '@ihui/shared/utils/record-guard'
+import { asTrimmedString } from '@ihui/shared/utils/trim-string'
 import { fetchAiServiceJson } from '@ihui/api-client'
 
 import { aiPathParamsOf } from './ai-bridge-catalog.js'
@@ -26,12 +28,12 @@ export function resolveAiBase(): string {
   return (process.env.AI_SERVICE_URL || 'http://localhost:8803').replace(/\/+$/, '')
 }
 
-export function asString(args: Record<string, unknown>, key: string): string {
-  const v = args[key]
-  return typeof v === 'string' ? v.trim() : ''
+/** 取字符串参数并去掉首尾空白;同一实现来自共享层。 */
+export function argString(args: Record<string, unknown>, key: string): string {
+  return asTrimmedString(args[key])
 }
 
-export function asNumber(args: Record<string, unknown>, key: string, fallback: number): number {
+export function argNumber(args: Record<string, unknown>, key: string, fallback: number): number {
   const v = args[key]
   if (typeof v === 'number' && Number.isFinite(v)) return v
   if (typeof v === 'string' && v.trim() !== '') {
@@ -41,10 +43,8 @@ export function asNumber(args: Record<string, unknown>, key: string, fallback: n
   return fallback
 }
 
-export function asRecord(args: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
-  const v = args[key]
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
-  return v as Record<string, unknown>
+export function argRecord(args: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
+  return sharedAsRecord(args[key]) ?? undefined
 }
 
 /** 统一收口:path 必须是目录里的**完整路径**(含 `/api` 等前缀),否则 404 与拼错无从区分。 */
@@ -90,7 +90,7 @@ export async function runAiHttp(
   args: Record<string, unknown>,
 ): Promise<{ success: boolean; output: string; error?: string }> {
   try {
-    let path = assertInvocationPath(asString(args, 'path'))
+    let path = assertInvocationPath(argString(args, 'path'))
     const filled = fillPathParams(path, args)
     path = normalizeTail(filled.path)
 
@@ -105,8 +105,8 @@ export async function runAiHttp(
       rest[k] = v
     }
 
-    const queryArg = asRecord(args, 'query')
-    const bodyArg = asRecord(args, 'body')
+    const queryArg = argRecord(args, 'query')
+    const bodyArg = argRecord(args, 'body')
     const query: Record<string, unknown> = { ...(queryArg ?? {}), ...rest }
 
     const base = resolveAiBase()
