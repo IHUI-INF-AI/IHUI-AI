@@ -10,6 +10,7 @@ import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { NewsReadingBackupDialog } from './NewsReadingBackupDialog'
 import { NewsSearchCommand } from './NewsSearchCommand'
+import { NewsAlertCenter } from './NewsAlertCenter'
 
 const ITEMS: ReadonlyArray<{
   href: string
@@ -88,6 +89,7 @@ export function NewsDeskNav() {
         })}
       </nav>
       <NewsSearchCommand />
+      <NewsAlertCenter />
       <NewsReadingBackupDialog />
     </div>
   )
