@@ -120,7 +120,7 @@ function HeroSection({ pageIndex }: SectionProps) {
           <p className="text-center text-size-caption text-muted-foreground min-[768px]:text-label">
             {t('welcome.quickNavHint')}
           </p>
-          <ul className="grid w-full grid-cols-2 gap-1.5 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-5">
+          <ul className="grid w-full grid-cols-2 gap-1.5 min-[640px]:grid-cols-3 min-[900px]:grid-cols-5">
             {CAPABILITY_DOMAINS.map((d) => {
               const Icon = d.icon
               return (
