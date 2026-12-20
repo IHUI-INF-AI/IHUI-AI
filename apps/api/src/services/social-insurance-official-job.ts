@@ -53,6 +53,7 @@ import {
   readOfficialQueryPages,
 } from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
+import { prepareHrssPageInfo } from './official-channel/official-page-guard.js'
 import {
   generateStopApplicationMaterial,
   shouldAutoGenerateStopMaterial,
@@ -566,7 +567,11 @@ export async function inspectOfficialChannelTarget(
       session!.evaluate<{ url?: string; title?: string; text?: string }>(
         "(() => ({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : '').slice(0, 8000) }))()",
       )
-    let info = await readPageInfo()
+    let info =
+      channel === 'hrss'
+        ? await prepareHrssPageInfo(session, 'ihui_probe')
+        : await readPageInfo()
+    if (!info) throw new Error('页面执行超时，请稍后重试')
     let url = info?.url || target.url
     let title = info?.title || target.title
     let text = info?.text || ''

@@ -22,6 +22,7 @@ import { open, stat, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { CdpSession, listAllCdpTargets, type CdpTarget } from './cdp-client.js'
+import { prepareHrssPageInfo } from './official-page-guard.js'
 import {
   isOfficialChannelUrl,
   type OfficialChannel,
@@ -299,49 +300,6 @@ async function syncMedicalCookiesToBrowser(payload: OfficialSessionPayload): Pro
   }
 }
 
-/** 人社页面带 disable-devtool 探测脚本,CDP 接入会被判定为开发者工具并反复跳转;拦截该脚本后再操作 */
-async function enableHrssDevtoolGuard(session: CdpSession): Promise<void> {
-  session.onEvent('Fetch.requestPaused', (params) => {
-    const requestId = (params as { requestId?: string })?.requestId
-    if (!requestId) return
-    session.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => undefined)
-  })
-  await Promise.race([
-    session.send('Fetch.enable', {
-      patterns: [{ urlPattern: '*disable_devtool*', requestStage: 'Request' }],
-    }).catch(() => undefined),
-    new Promise((resolve) => setTimeout(resolve, 3000)),
-  ])
-}
-
-function hrssReloadUrl(): string {
-  return `https://ggfw.jlsi.jl.gov.cn/?ihui_keepalive=${Date.now()}#/personalServices`
-}
-
-async function readHrssPageInfo(session: CdpSession): Promise<PageInfo | null> {
-  try {
-    return await readPageInfo(session, 5000)
-  } catch {
-    return null
-  }
-}
-
-/** 判断页面是否加载了 disable-devtool 探测脚本;加载过就带拦截重新加载一次,避免 CDP 连接触发跳转循环 */
-async function hrssHasDevtoolScript(session: CdpSession): Promise<boolean | null> {
-  try {
-    const value = await Promise.race([
-      session.evaluate<boolean>(
-        "Boolean(document.querySelector('script[src*=\"disable_devtool\"]'))",
-        3000,
-      ),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500)),
-    ])
-    return value === true
-  } catch {
-    return null
-  }
-}
-
 function isLoggedIn(channel: OfficialChannel, info: PageInfo): boolean {
   return channel === 'tax'
     ? classifyOfficialLogin(info) === true
@@ -571,17 +529,7 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
     let session: CdpSession | null = null
     try {
       session = await CdpSession.open(target)
-      await enableHrssDevtoolGuard(session)
-      const hasDevtoolScript = await hrssHasDevtoolScript(session)
-      let info: PageInfo | null = hasDevtoolScript === false ? await readHrssPageInfo(session) : null
-      if (!info) {
-        // 页面加载过 disable-devtool 探测脚本(或已被跳转循环卡住):拦截后带新参数重新加载一次
-        await session.send('Page.navigate', { url: hrssReloadUrl() }).catch(() => undefined)
-        for (let attempt = 0; attempt < 3 && !info; attempt += 1) {
-          await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 7000 : 3000))
-          info = await readHrssPageInfo(session)
-        }
-      }
+      const info = await prepareHrssPageInfo(session)
       if (!info) {
         session.close()
         continue
