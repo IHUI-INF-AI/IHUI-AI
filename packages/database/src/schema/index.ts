@@ -427,3 +427,5 @@ export * from './fiat-account.js'
 export * from './paper-trading.js'
 // AI 健康板块(2026-12-20):健康档案与可穿戴/手动健康指标记录
 export * from './health.js'
+// AI 路由组(2026-12-20):group/<slug> 多成员策略路由与成员表
+export * from './ai-relay-routing-groups.js'
