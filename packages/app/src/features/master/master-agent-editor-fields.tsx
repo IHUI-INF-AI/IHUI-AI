@@ -6,16 +6,20 @@
  * 「编辑智能体」共享抽屉的字段区（2026-12-17 对齐 Web 高级字段）。
  *
  * 角色、并发/轮次、权限档、记忆闭环、工具/技能都上屏；工具与技能用逗号或
- * 换行分隔输入，提交时由请求层解析去重。
+ * 换行分隔输入，提交时由请求层解析去重。基础字段行与角色芯片复用 master-agent-form-parts。
  */
-import { ScrollView, Text, View } from 'react-native'
-import { AGENT_ROLE_VALUES, masterRoleLabel } from '@ihui/shared'
+import { Text, View } from 'react-native'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { MasterAgentDraft } from './use-master-agents'
 
-import { Checkbox, Input, OptionChip, Tappable } from '@ihui/ui-native'
-import { FONT_WEIGHTS } from '@ihui/design-tokens'
+import { Checkbox, OptionChip, Tappable } from '@ihui/ui-native'
+import {
+  MasterAgentFormScroll,
+  MasterAgentInputField,
+  MasterAgentRoleChips,
+  masterAgentChipPalette,
+} from './master-agent-form-parts'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
@@ -41,182 +45,144 @@ export function MasterAgentEditorFields({
   styles: MasterStyles
   tk: MasterTokens
 }) {
-  const chipPalette = {
-    activeBg: tk.brand.cta,
-    activeBorder: tk.line.selected,
-    activeText: tk.brand.ctaForeground,
-    activeWeight: FONT_WEIGHTS.semibold,
-    inactiveBg: 'transparent',
-    inactiveBorder: tk.line.container,
-    inactiveText: tk.text.secondary,
-    inactiveWeight: FONT_WEIGHTS.regular,
-  }
+  const chipPalette = masterAgentChipPalette(tk)
   return (
-    <ScrollView
-      style={styles.editorScroll}
-      contentContainerStyle={styles.editorContent}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Text style={styles.editorLabel}>显示名</Text>
-      <Input
-        plain
-        style={[styles.editorInput, focusedField === 'displayName' ? styles.inputFocused : null]}
+    <MasterAgentFormScroll styles={styles}>
+      <MasterAgentInputField
+        field="displayName"
+        label="显示名"
         value={form.displayName}
         onChangeText={(text) => patch('displayName', text)}
-        onFocus={() => setFocusedField('displayName')}
-        onBlur={() => setFocusedField(null)}
+        focusedField={focusedField}
+        setFocusedField={setFocusedField}
+        styles={styles}
+        tk={tk}
         placeholder="这个名字会出现在总管和清单里"
-        placeholderTextColor={tk.text.secondary}
         accessibilityLabel="显示名"
       />
 
-      <Text style={styles.editorLabel}>一句话描述</Text>
-      <Input
-        plain
-        style={[styles.editorInput, focusedField === 'description' ? styles.inputFocused : null]}
+      <MasterAgentInputField
+        field="description"
+        label="一句话描述"
         value={form.description}
         onChangeText={(text) => patch('description', text)}
-        onFocus={() => setFocusedField('description')}
-        onBlur={() => setFocusedField(null)}
+        focusedField={focusedField}
+        setFocusedField={setFocusedField}
+        styles={styles}
+        tk={tk}
         placeholder="它是干什么的（可留空）"
-        placeholderTextColor={tk.text.secondary}
         accessibilityLabel="描述"
       />
 
-      <Text style={styles.editorLabel}>角色</Text>
-      <View style={styles.editorChipRow}>
-        {AGENT_ROLE_VALUES.map((value) => {
-          const selected = form.role === value
-          return (
-            <OptionChip
-              key={value}
-              selected={selected}
-              role="radio"
-              onPress={() => patch('role', value)}
-              accessibilityLabel={`角色 ${masterRoleLabel(value)}`}
-              label={masterRoleLabel(value)}
-              variant="outline"
-              palette={chipPalette}
-              style={styles.editorChip}
-              textStyle={styles.editorChipText}
-            />
-          )
-        })}
-      </View>
+      <MasterAgentRoleChips
+        role={form.role}
+        onSelect={(value) => patch('role', value)}
+        label="角色"
+        styles={styles}
+        tk={tk}
+      />
 
-      <Text style={styles.editorLabel}>并发上限（1 到 8）</Text>
-      <Input
-        plain
-        style={[styles.editorInput, focusedField === 'concurrency' ? styles.inputFocused : null]}
+      <MasterAgentInputField
+        field="concurrency"
+        label="并发上限（1 到 8）"
         value={form.concurrency}
         onChangeText={(text) => patch('concurrency', text)}
-        onFocus={() => setFocusedField('concurrency')}
-        onBlur={() => setFocusedField(null)}
+        focusedField={focusedField}
+        setFocusedField={setFocusedField}
+        styles={styles}
+        tk={tk}
         placeholder="默认 2"
-        placeholderTextColor={tk.text.secondary}
-        keyboardType="number-pad"
         accessibilityLabel="并发上限"
+        keyboardType="number-pad"
       />
 
-      <Text style={styles.editorLabel}>轮次上限（1 到 100，留空按默认轮次）</Text>
-      <Input
-        plain
-        style={[styles.editorInput, focusedField === 'maxTurns' ? styles.inputFocused : null]}
+      <MasterAgentInputField
+        field="maxTurns"
+        label="轮次上限（1 到 100，留空按默认轮次）"
         value={form.maxTurns}
         onChangeText={(text) => patch('maxTurns', text)}
-        onFocus={() => setFocusedField('maxTurns')}
-        onBlur={() => setFocusedField(null)}
+        focusedField={focusedField}
+        setFocusedField={setFocusedField}
+        styles={styles}
+        tk={tk}
         placeholder="单个任务最多跑多少轮"
-        placeholderTextColor={tk.text.secondary}
-        keyboardType="number-pad"
         accessibilityLabel="轮次上限"
+        keyboardType="number-pad"
       />
 
-      <Text style={styles.editorLabel}>工具（逗号或换行分隔，可留空）</Text>
-      <Input
-        plain
-        style={[
-          styles.editorInput,
-          styles.editorListInput,
-          focusedField === 'tools' ? styles.inputFocused : null,
-        ]}
+      <MasterAgentInputField
+        field="tools"
+        label="工具（逗号或换行分隔，可留空）"
         value={form.tools}
         onChangeText={(text) => patch('tools', text)}
-        onFocus={() => setFocusedField('tools')}
-        onBlur={() => setFocusedField(null)}
+        focusedField={focusedField}
+        setFocusedField={setFocusedField}
+        styles={styles}
+        tk={tk}
         placeholder="例如 web_search，read_file"
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-        autoCapitalize="none"
         accessibilityLabel="工具"
+        variant="list"
+        multiline
+        autoCapitalize="none"
       />
 
-      <Text style={styles.editorLabel}>技能（逗号或换行分隔，可留空）</Text>
-      <Input
-        plain
-        style={[
-          styles.editorInput,
-          styles.editorListInput,
-          focusedField === 'skills' ? styles.inputFocused : null,
-        ]}
+      <MasterAgentInputField
+        field="skills"
+        label="技能（逗号或换行分隔，可留空）"
         value={form.skills}
         onChangeText={(text) => patch('skills', text)}
-        onFocus={() => setFocusedField('skills')}
-        onBlur={() => setFocusedField(null)}
+        focusedField={focusedField}
+        setFocusedField={setFocusedField}
+        styles={styles}
+        tk={tk}
         placeholder="例如 pdf，sheet"
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-        autoCapitalize="none"
         accessibilityLabel="技能"
+        variant="list"
+        multiline
+        autoCapitalize="none"
       />
 
-      <Text style={styles.editorLabel}>系统提示词</Text>
-      <Input
-        plain
-        style={[
-          styles.editorInput,
-          styles.editorPromptInput,
-          focusedField === 'systemPrompt' ? styles.inputFocused : null,
-        ]}
+      <MasterAgentInputField
+        field="systemPrompt"
+        label="系统提示词"
         value={form.systemPrompt}
         onChangeText={(text) => patch('systemPrompt', text)}
-        onFocus={() => setFocusedField('systemPrompt')}
-        onBlur={() => setFocusedField(null)}
+        focusedField={focusedField}
+        setFocusedField={setFocusedField}
+        styles={styles}
+        tk={tk}
         placeholder="告诉它：你是谁、擅长什么、按什么格式交付"
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
         accessibilityLabel="系统提示词"
+        variant="prompt"
+        multiline
       />
 
-      <Text style={styles.editorLabel}>模型</Text>
-      <Input
-        plain
-        style={[styles.editorInput, focusedField === 'model' ? styles.inputFocused : null]}
+      <MasterAgentInputField
+        field="model"
+        label="模型"
         value={form.model}
         onChangeText={(text) => patch('model', text)}
-        onFocus={() => setFocusedField('model')}
-        onBlur={() => setFocusedField(null)}
+        focusedField={focusedField}
+        setFocusedField={setFocusedField}
+        styles={styles}
+        tk={tk}
         placeholder="留空用默认模型"
-        placeholderTextColor={tk.text.secondary}
-        autoCapitalize="none"
         accessibilityLabel="模型"
+        autoCapitalize="none"
       />
 
-      <Text style={styles.editorLabel}>温度（0 到 2，越大越发散）</Text>
-      <Input
-        plain
-        style={[styles.editorInput, focusedField === 'temperature' ? styles.inputFocused : null]}
+      <MasterAgentInputField
+        field="temperature"
+        label="温度（0 到 2，越大越发散）"
         value={form.temperature}
         onChangeText={(text) => patch('temperature', text)}
-        onFocus={() => setFocusedField('temperature')}
-        onBlur={() => setFocusedField(null)}
+        focusedField={focusedField}
+        setFocusedField={setFocusedField}
+        styles={styles}
+        tk={tk}
         placeholder="留空用默认值"
-        placeholderTextColor={tk.text.secondary}
-        keyboardType="decimal-pad"
         accessibilityLabel="温度"
+        keyboardType="decimal-pad"
       />
 
       <Text style={styles.editorLabel}>权限档</Text>
@@ -267,7 +233,6 @@ export function MasterAgentEditorFields({
           </Text>
         </View>
       </Tappable>
-    </ScrollView>
+    </MasterAgentFormScroll>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
