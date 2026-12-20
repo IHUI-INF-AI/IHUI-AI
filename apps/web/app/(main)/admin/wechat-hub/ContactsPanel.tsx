@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -218,9 +219,7 @@ export default function ContactsPanel({
                 {saveMutation.isError ? (
                   <ErrorState
                     message="保存失败"
-                    hint={
-                      saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'
-                    }
+                    hint={errorMessageOr(saveMutation.error, '未知错误')}
                     dense
                   />
                 ) : null}

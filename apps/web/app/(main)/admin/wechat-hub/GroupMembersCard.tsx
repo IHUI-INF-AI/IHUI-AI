@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, RefreshCw, Users } from 'lucide-react'
@@ -95,7 +96,7 @@ export default function GroupMembersCard({ accountId }: { accountId: string }) {
         </div>
         {syncMutation.isError ? (
           <p className="font-[weight:inherit] text-body text-destructive">
-            {syncMutation.error instanceof Error ? syncMutation.error.message : '同步群成员失败'}
+            {errorMessageOr(syncMutation.error, '同步群成员失败')}
           </p>
         ) : syncMutation.data && !syncMutation.data.result.ok ? (
           <p className="font-[weight:inherit] text-body text-destructive">
@@ -129,7 +130,9 @@ export default function GroupMembersCard({ accountId }: { accountId: string }) {
               >
                 <span className="truncate">
                   {member.nickname || member.memberId}
-                  <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">{member.role}</span>
+                  <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">
+                    {member.role}
+                  </span>
                 </span>
                 <span className="font-[weight:inherit] ml-2 shrink-0 text-label text-muted-foreground">
                   @{member.memberId}

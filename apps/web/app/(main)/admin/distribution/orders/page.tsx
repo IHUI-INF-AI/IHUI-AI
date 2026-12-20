@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { formatIntlDate } from '@/lib/format'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
@@ -61,7 +62,7 @@ export default function AdminDistributionOrdersPage() {
       {listQ.isError && (
         <ErrorState
           message="分销订单加载失败"
-          hint={listQ.error instanceof Error ? listQ.error.message : undefined}
+          hint={errorMessageOr(listQ.error, undefined)}
           onRetry={() => void listQ.refetch()}
           retryLabel="重试"
         />

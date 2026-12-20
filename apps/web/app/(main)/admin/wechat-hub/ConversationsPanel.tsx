@@ -280,7 +280,7 @@ export default function ConversationsPanel({
           {messagesQuery.isError ? (
             <ErrorState
               message="读取消息失败"
-              hint={messagesQuery.error instanceof Error ? messagesQuery.error.message : '未知错误'}
+              hint={errorMessageOr(messagesQuery.error, '未知错误')}
               onRetry={() => void messagesQuery.refetch()}
               retryLabel="重试"
               dense

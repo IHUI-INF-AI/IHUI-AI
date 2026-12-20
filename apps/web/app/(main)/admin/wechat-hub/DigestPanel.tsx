@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -23,7 +24,6 @@ import { Alert } from '@/components/feedback'
 import type { WechatDigestScheduleView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
-
 
 export default function DigestPanel({ accountId }: { accountId: string }) {
   const [enabled, setEnabled] = React.useState(false)
@@ -163,7 +163,8 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
           </Button>
           {current?.lastRunAt ? (
             <span className="font-[weight:inherit] text-label text-muted-foreground">
-              上次 {formatWechatMonthDayTime(current.lastRunAt, '从未执行')} · {current.lastStatus ?? '未知'}
+              上次 {formatWechatMonthDayTime(current.lastRunAt, '从未执行')} ·{' '}
+              {current.lastStatus ?? '未知'}
             </span>
           ) : null}
         </div>
@@ -177,14 +178,14 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
         {saveMutation.isError ? (
           <ErrorState
             message="保存失败"
-            hint={saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'}
+            hint={errorMessageOr(saveMutation.error, '未知错误')}
             dense
           />
         ) : null}
         {runMutation.isError ? (
           <ErrorState
             message="日报执行失败"
-            hint={runMutation.error instanceof Error ? runMutation.error.message : '未知错误'}
+            hint={errorMessageOr(runMutation.error, '未知错误')}
             dense
           />
         ) : null}

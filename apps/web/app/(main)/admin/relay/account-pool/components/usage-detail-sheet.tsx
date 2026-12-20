@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -98,7 +99,7 @@ export function UsageDetailSheet({
             <Skeleton className="h-12 w-full" />
           ) : usageQuery.isError ? (
             <p className="text-body text-red-500">
-              加载失败:{usageQuery.error instanceof Error ? usageQuery.error.message : '未知错误'}
+              加载失败:{errorMessageOr(usageQuery.error, '未知错误')}
             </p>
           ) : (
             <>

@@ -8,6 +8,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Loader2, Search } from 'lucide-react'
@@ -147,9 +148,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
             ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
             title="入库失败"
-            description={
-              ingestMutation.error instanceof Error ? ingestMutation.error.message : '未知错误'
-            }
+            description={errorMessageOr(ingestMutation.error, '未知错误')}
           />
         ) : null}
 

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -88,7 +89,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
         {actionsQuery.isError ? (
           <ErrorState
             message="读取审计失败"
-            hint={actionsQuery.error instanceof Error ? actionsQuery.error.message : '未知错误'}
+            hint={errorMessageOr(actionsQuery.error, '未知错误')}
             onRetry={() => void actionsQuery.refetch()}
             retryLabel="重试"
             dense

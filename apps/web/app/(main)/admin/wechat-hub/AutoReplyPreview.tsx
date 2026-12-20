@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2, Sparkles } from 'lucide-react'
@@ -75,9 +76,7 @@ export default function AutoReplyPreview({
             ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
             title="生成失败"
-            description={
-              previewMutation.error instanceof Error ? previewMutation.error.message : '未知错误'
-            }
+            description={errorMessageOr(previewMutation.error, '未知错误')}
           />
         ) : null}
         {previewMutation.data ? (

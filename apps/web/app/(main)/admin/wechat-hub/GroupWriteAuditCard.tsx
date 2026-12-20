@@ -11,6 +11,7 @@
  * 点了也会被 429 挡回来。列表只取最近 5 条，够看趋势又不占版面。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { Card, CardContent } from '@ihui/ui-react'
 import { wechatHubApi } from './wechat-hub-api'
@@ -54,7 +55,9 @@ export default function GroupWriteAuditCard({ accountId }: { accountId: string }
           </span>
         </div>
         {entries.length === 0 ? (
-          <p className="font-[weight:inherit] text-label text-muted-foreground">还没有执行过群写动作。</p>
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
+            还没有执行过群写动作。
+          </p>
         ) : (
           <ul className="font-[weight:inherit] space-y-0.5 text-label">
             {entries.map((entry, index) => (
@@ -76,7 +79,7 @@ export default function GroupWriteAuditCard({ accountId }: { accountId: string }
         )}
         {query.isError ? (
           <p className="font-[weight:inherit] text-label text-red-600">
-            {query.error instanceof Error ? query.error.message : '读取审计失败'}
+            {errorMessageOr(query.error, '读取审计失败')}
           </p>
         ) : null}
       </CardContent>

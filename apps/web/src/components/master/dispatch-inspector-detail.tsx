@@ -59,16 +59,13 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       fetchDispatchMessages(dispatch.id),
     ])
     if (dagResult.status === 'fulfilled') setDag(dagResult.value)
-    else setError(dagResult.reason instanceof Error ? dagResult.reason.message : 'DAG 读取失败')
+    else setError(errorMessageOr(dagResult.reason, 'DAG 读取失败'))
     if (quotaResult.status === 'fulfilled') setQuotas(quotaResult.value)
-    else
-      setQuotaError(
-        quotaResult.reason instanceof Error ? quotaResult.reason.message : '配额读取失败',
-      )
+    else setQuotaError(errorMessageOr(quotaResult.reason, '配额读取失败'))
     if (msgResult.status === 'fulfilled') {
       setMessages(msgResult.value.messages ?? [])
     } else {
-      setMsgsError(msgResult.reason instanceof Error ? msgResult.reason.message : '消息读取失败')
+      setMsgsError(errorMessageOr(msgResult.reason, '消息读取失败'))
     }
     setLoading(false)
   }, [dispatch.id])
