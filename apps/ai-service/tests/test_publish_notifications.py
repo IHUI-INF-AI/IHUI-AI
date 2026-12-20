@@ -322,6 +322,44 @@ class TestNotifyPublishComplete:
         assert data["payload"] == {"p": 1}
         assert "timestamp" in data
 
+    async def test_pushes_master_notify_for_real_user_id(self, monkeypatch):
+        # 真实 UUID 用户：发布完成同步推一条给 AI 总管（绑定微信则自动到微信）
+        calls = {}
+
+        async def fake_notify(**kwargs):
+            calls.update(kwargs)
+            return {"ok": True}
+
+        monkeypatch.setattr("app.services.master_notify.notify_master", fake_notify)
+        monkeypatch.setattr(notifications, "_push_sio", AsyncMock(return_value=True))
+        monkeypatch.setattr(notifications, "_write_to_db", AsyncMock(return_value=True))
+
+        uid = "123e4567-e89b-12d3-a456-426614174000"
+        result = await notifications.notify_publish_complete(
+            "task-1", uid, "success", "3 个平台发布完成"
+        )
+
+        assert result == {"sio": True, "db": True}
+        assert calls == {
+            "user_id": uid,
+            "text": "【发布完成】3 个平台发布完成",
+            "source": "publish_complete",
+        }
+
+    async def test_master_notify_failure_does_not_break_publish_result(self, monkeypatch):
+        # 总管推送失败只记日志，不影响发布完成主通知结果
+        async def boom(**kwargs):
+            raise RuntimeError("redis down")
+
+        monkeypatch.setattr("app.services.master_notify.notify_master", boom)
+        monkeypatch.setattr(notifications, "_push_sio", AsyncMock(return_value=True))
+        monkeypatch.setattr(notifications, "_write_to_db", AsyncMock(return_value=True))
+
+        result = await notifications.notify_publish_complete(
+            "task-1", "123e4567-e89b-12d3-a456-426614174000", "failed", "失败原因"
+        )
+        assert result == {"sio": True, "db": True}
+
 
 # =============================================================================
 # notify_progress 单平台进度通知
