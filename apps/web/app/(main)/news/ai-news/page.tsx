@@ -30,7 +30,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const sp = await searchParams
   const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
-  // /news/hot、/news/daily、/news/story/:id 通过 rewrite 复用本页，标题必须随 desk 切换，
+  // /news/hot、/news/daily、/news/leaderboard、/news/story/:id 通过 rewrite 复用本页，标题必须随 desk 切换，
   // 不能所有子频道都继承情报台标题。
   if (desk === 'hot') {
     return {
@@ -62,6 +62,13 @@ export async function generateMetadata({
     return {
       title: 'AI 热点事件脉络 — 智汇 AI',
       description: '同一事件的 AI 综述、多源报道时间线与站内相关文章。',
+    }
+  }
+  if (desk === 'leaderboard') {
+    return {
+      title: 'AI 模型榜 — 大模型 Arena 评分与性价比排行 | 智汇 AI',
+      description:
+        '主流大模型 Arena 综合评分、API 价格与能力对比，按性价比和能力维度查看当前排行榜。',
     }
   }
   const t = await getTranslations('aiNews')
@@ -164,7 +171,7 @@ export default async function AiNewsPage({
       >
         <h1 className="sr-only">{t('title')}</h1>
         <NewsDeskNav />
-        <NewsHashScroll />
+        <NewsHashScroll initialAnchorId={desk === 'leaderboard' ? 'leaderboard' : undefined} />
         <NewsFeed />
         <section id="leaderboard" className="scroll-mt-4">
           <Leaderboard entries={leaderboardData} />

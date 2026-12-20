@@ -226,10 +226,15 @@ const shellFileCandidates = [
 // 无限画布等）关闭态根本不渲染，把它们的词库塞进每个路由首屏只会白增几十 KB；
 // 真打开时由 I18nProvider 的 /i18n-messages?ns= 定向补丁自愈。
 const shellStaticSet = new Set(collectNamespaces(shellFileCandidates, 12, false))
-const shellNs = [...shellStaticSet].sort()
+// StreamErrorView 等组件通过常量命名空间（useTranslations(STREAM_ERRORS_NS)）取词，
+// 静态字面量扫描抓不到；流式错误在任何挂载聊天流的页面都可能渲染，固定并入全局壳，
+// 让服务端首屏切片与边缘 app-keys 白名单一起带上，避免 console 刷 MISSING_MESSAGE。
+const MANDATORY_SHELL_NS = ['streamErrors']
+const shellNsSet = new Set([...shellStaticSet, ...MANDATORY_SHELL_NS])
+const shellNs = [...shellNsSet].sort()
 // 动态可达但首屏不渲染的命名空间(会话内面板/弹层),供客户端空闲补词,避免首次打开面板闪「暂不可用」
 const shellDeferredNs = [...collectNamespaces(shellFileCandidates, 12, true)]
-  .filter((ns) => !shellStaticSet.has(ns))
+  .filter((ns) => !shellNsSet.has(ns))
   .sort()
 
 const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)))

@@ -53,11 +53,11 @@ function alignedToAnchor(el: HTMLElement, scroller: HTMLElement | null): boolean
 }
 
 /** 带 hash 进入 /news/ai-news 时把滚动容器定位到锚点区块（Next Link 不保证自动滚动）。 */
-export function NewsHashScroll() {
+export function NewsHashScroll({ initialAnchorId }: { initialAnchorId?: string } = {}) {
   const pathname = usePathname() || ''
 
   useEffect(() => {
-    if (pathname !== '/news/ai-news') return
+    if (pathname !== '/news/ai-news' && pathname !== '/news/leaderboard') return
 
     let cancelled = false
     let userMoved = false
@@ -119,7 +119,10 @@ export function NewsHashScroll() {
       disconnectObserver()
       userMoved = false
       scroller = null
-      activeId = hashId()
+      const hash = hashId()
+      const onLeaderboardRoute =
+        pathname === '/news/leaderboard' || window.location.pathname === '/news/leaderboard'
+      activeId = hash || (onLeaderboardRoute ? 'leaderboard' : initialAnchorId) || ''
       if (!activeId) return
       // 首次定位立即执行；数据与配图撑开布局时由 ResizeObserver 和定时复核持续把锚点钉回顶部。
       align(behavior)
@@ -159,7 +162,7 @@ export function NewsHashScroll() {
       window.removeEventListener('pointerdown', onUserMove, { capture: true })
       window.removeEventListener('keydown', onUserMove)
     }
-  }, [pathname])
+  }, [pathname, initialAnchorId])
 
   return null
 }

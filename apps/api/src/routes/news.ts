@@ -143,7 +143,7 @@ const reportKindSchema = z.enum(['daily', 'weekly', 'monthly'])
 
 const storyArchiveQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(10).max(50).default(30),
+  pageSize: z.coerce.number().int().min(1).max(50).default(30),
   status: z.enum(['all', 'active', 'watching', 'settled']).default('all'),
   topic: z.string().trim().max(64).optional(),
   q: z.string().trim().max(80).optional(),

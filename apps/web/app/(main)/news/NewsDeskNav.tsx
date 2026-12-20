@@ -52,7 +52,9 @@ export function NewsDeskNav() {
   return (
     <nav aria-label="AI 资讯导航" className="flex items-center gap-1 overflow-x-auto">
       {ITEMS.map((item) => {
-        const leaderboardActive = pathname === '/news/ai-news' && hash === '#leaderboard'
+        const leaderboardActive =
+          pathname === '/news/leaderboard' ||
+          (pathname === '/news/ai-news' && hash === '#leaderboard')
         const active = item.requiresHash
           ? leaderboardActive
           : item.href === '/news/ai-news'
