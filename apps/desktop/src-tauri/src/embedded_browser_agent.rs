@@ -1101,10 +1101,25 @@ pub(crate) async fn capture_dock_for_user(app: &AppHandle) -> Result<Value, Stri
         if let Some(webview) = crate::embedded_browser_dock::active_webview(app) {
             match capture_webview_frame(&webview).await {
                 Ok(mut value) => {
+                    // 刚切换/关闭标签时 WebView2 偶尔会抓出整帧黑图（浏览器自己把首帧合成成黑底）。
+                    // 垫底快照不允许把黑底交给前端：立即回落到屏幕抓取，在原生页被隐藏前拍到真实画面。
+                    if value.get("blank").and_then(|v| v.as_bool()) == Some(true) {
+                        log::warn!(
+                            "[embedded-browser-dock] 内部抓帧为黑帧，回落到屏幕抓取垫底"
+                        );
+                        let mut screen = capture_dock(app).map_err(|screen| {
+                            format!("内部抓帧为空帧;屏幕抓取也失败({screen})")
+                        })?;
+                        screen["docked"] = json!(true);
+                        return Ok(screen);
+                    }
                     value["docked"] = json!(true);
                     return Ok(value);
                 }
                 Err(inner) => {
+                    log::warn!(
+                        "[embedded-browser-dock] 内部抓帧失败，回落到屏幕抓取垫底: {inner}"
+                    );
                     return capture_dock(app).map_err(|screen| {
                         format!("内部抓帧失败({inner});屏幕抓取也失败({screen})")
                     });
@@ -1120,9 +1135,66 @@ pub(crate) async fn capture_dock_for_user(app: &AppHandle) -> Result<Value, Stri
     }
 }
 
+/// 判断 RGBA 像素是否整帧接近纯黑（WebView2 刚显隐/切换时可能抓到未合成的黑帧）。
+/// 只看深色空白帧，避免把深色主题页面或正常白色空白页误判。
+#[cfg(windows)]
+fn rgba_pixels_are_dark_blank(pixels: &[u8]) -> bool {
+    if pixels.is_empty() {
+        return true;
+    }
+    pixels.chunks_exact(4).all(|px| {
+        let alpha = px[3];
+        alpha <= 8 || (px[0] <= 4 && px[1] <= 4 && px[2] <= 4)
+    })
+}
+
+#[cfg(windows)]
+fn png_bytes_are_dark_blank(bytes: &[u8]) -> bool {
+    match image::load_from_memory(bytes) {
+        Ok(img) => rgba_pixels_are_dark_blank(img.to_rgba8().as_raw()),
+        Err(_) => false,
+    }
+}
+
 #[cfg(windows)]
 async fn capture_webview_frame(webview: &tauri::webview::Webview) -> Result<Value, String> {
     use base64::Engine;
+    let mut last = None;
+    for attempt in 0..3 {
+        match capture_webview_frame_once(webview).await {
+            Ok(bytes) => {
+                if !png_bytes_are_dark_blank(&bytes) {
+                    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+                    return Ok(json!({
+                        "ok": true,
+                        "screenshot": b64,
+                        "format": "png",
+                        "source": "webview2",
+                    }));
+                }
+                last = Some(bytes);
+                if attempt < 2 {
+                    tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_millis(90)))
+                        .await
+                        .map_err(|e| format!("等待重抓失败: {e}"))?;
+                }
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    let bytes = last.ok_or_else(|| "抓帧结果为空".to_string())?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok(json!({
+        "ok": true,
+        "screenshot": b64,
+        "format": "png",
+        "source": "webview2",
+        "blank": true,
+    }))
+}
+
+#[cfg(windows)]
+async fn capture_webview_frame_once(webview: &tauri::webview::Webview) -> Result<Vec<u8>, String> {
     use std::sync::mpsc;
     use webview2_com::CapturePreviewCompletedHandler;
     use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
@@ -1165,24 +1237,20 @@ async fn capture_webview_frame(webview: &tauri::webview::Webview) -> Result<Valu
     if let Err(e) = delivered {
         return Err(format!("投递抓帧请求失败: {e}"));
     }
-    let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(8)))
+    // 抓帧回调偶发不返回：等待时间必须明显短于前端垫底快照预算，超时立刻
+    // 走屏幕抓取兜底，不能把调用方拖住 8 秒后让前端空手隐藏原生页。
+    let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_millis(650)))
         .await
         .map_err(|e| format!("等待抓帧结果失败: {e}"))?;
     let bytes = match waited {
         Ok(Ok(b)) => b,
         Ok(Err(e)) => return Err(e),
-        Err(_) => return Err("抓帧超时(8000ms)".to_string()),
+        Err(_) => return Err("抓帧超时(650ms)".to_string()),
     };
     if bytes.is_empty() {
         return Err("抓帧结果为空".to_string());
     }
-    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-    Ok(json!({
-        "ok": true,
-        "screenshot": b64,
-        "format": "png",
-        "source": "webview2",
-    }))
+    Ok(bytes)
 }
 
 /// 从 `IStream` 读出全部字节(CapturePreview 写进内存流的就是 PNG 编码后的图)。
@@ -1274,26 +1342,33 @@ fn capture_dock(app: &AppHandle) -> Result<Value, String> {
     if let Some(main) = app.get_window("main") {
         let _ = main.show();
         let _ = main.set_focus();
-        std::thread::sleep(Duration::from_millis(140));
     }
+    // 主窗口被唤起聚焦后可能顶到停靠宿位上面，重新把活动标签的宿位举回最上层再抓屏。
+    dock::raise_active_for_capture(app);
+    std::thread::sleep(Duration::from_millis(140));
     let screen = Screen::from_point(pos.x + (size.width as i32) / 2, pos.y + (size.height as i32) / 2)
         .map_err(|e| format!("定位显示器失败: {e}"))?;
     let img = screen
         .capture_area(pos.x, pos.y, size.width, size.height)
         .map_err(|e| format!("截取停靠浏览器失败: {e}"))?;
+    let blank = rgba_pixels_are_dark_blank(img.as_raw());
     let dyn_img = image::DynamicImage::ImageRgba8(img);
     let mut buf = Cursor::new(Vec::new());
     dyn_img
         .write_to(&mut buf, image::ImageFormat::Png)
         .map_err(|e| format!("PNG 编码失败: {e}"))?;
     let b64 = base64::engine::general_purpose::STANDARD.encode(buf.into_inner());
-    Ok(json!({
+    let mut out = json!({
         "ok": true,
         "screenshot": b64,
         "width": size.width,
         "height": size.height,
         "docked": true,
-    }))
+    });
+    if blank {
+        out["blank"] = json!(true);
+    }
+    Ok(out)
 }
 
 #[cfg(not(windows))]
@@ -1799,6 +1874,16 @@ mod tests {
         }
         assert!(AGENT_ACTIONS.contains(&"click"));
         assert!(AGENT_ACTIONS.contains(&"screenshot"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn dark_blank_frame_detector_does_not_reject_dark_theme_pages() {
+        assert!(rgba_pixels_are_dark_blank(&[0, 0, 0, 255, 2, 2, 2, 255]));
+        assert!(rgba_pixels_are_dark_blank(&[0, 0, 0, 0]));
+        assert!(!rgba_pixels_are_dark_blank(&[11, 14, 20, 255, 11, 14, 20, 255]));
+        assert!(!rgba_pixels_are_dark_blank(&[0, 0, 0, 255, 250, 250, 250, 255]));
+        assert!(!rgba_pixels_are_dark_blank(&[255, 255, 255, 255]));
     }
 
     /// 审计目录名必须与打包标识符一致:用户/运维按"应用数据目录"去找才找得到。

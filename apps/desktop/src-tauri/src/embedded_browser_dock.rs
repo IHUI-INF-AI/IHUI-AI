@@ -1127,6 +1127,12 @@ const DOCK_MEASURE_JS: &str = r#"
       for (var k = 0; k < st.length; k++) {
         var el = st[k];
         if (el === best || (best.contains && best.contains(el))) return true;
+        // 停靠浏览器自己的 HTML 浮层（右键菜单/弹层/查找条等）也长在本面板里：
+        // 它们出现时前端会先垫快照再隐藏原生页，这是正常临时态，不能当成
+        // “宿位被别的面板盖住”去上报隐藏——否则 1s 测量环正好在抓帧途中把原生页
+        // 收掉，抓帧超时后屏幕兜底就只拍到主界面（黑底快照）。只有本面板之外的
+        // 浮层（如 AI 会话面板盖过来）才算真的被遮挡。
+        if (panel && el.closest && el.closest('[data-testid="web-work-panel"]') === panel) return true;
         if (el === document.body || el === document.documentElement) return false;
         if (el.contains && el.contains(best)) continue;
         return false;
@@ -5867,6 +5873,26 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     Ok(id)
 }
 
+/// 截图兜底时把当前活动标签页重新举到最上层：屏幕抓取会先唤起主窗口聚焦，
+/// 主窗口被激活后可能盖住独立宿位窗口，抓到主窗 HTML 而不是停靠网页。
+pub(crate) fn raise_active_for_capture(app: &AppHandle) {
+    let active = {
+        let s = state(app);
+        if !s.open {
+            None
+        } else {
+            s.active.filter(|id| {
+                s.tabs
+                    .iter()
+                    .any(|t| t.id == *id && !t.discarded)
+            })
+        }
+    };
+    if let Some(id) = active {
+        show_only(app, id);
+    }
+}
+
 fn show_only(app: &AppHandle, id: u64) {
     // 先收孤儿：失败建窗的 id 不在 tabs 里，只遍历 tabs 永远隐藏不到它。
     sweep_orphan_hosts(app, Some(id));
@@ -6582,6 +6608,84 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     }
     emit_tabs(app);
     Ok(())
+}
+
+/// 停靠浏览器写资料库（逐条删除已保存密码/自动填充）前的临时挂起凭据。
+/// WebView2 运行时会对 `Login Data` / `Web Data` 持有独占锁，直接写入会报
+/// `database is locked`；先关闭全部标签 webview 但保留标签元数据，写完再按原
+/// 地址把当前活动标签重建回来，其余标签保持休眠，用户点击时再按需恢复。
+pub struct DockProfileWriteResume {
+    active: Option<u64>,
+    keeper: bool,
+    suspended: bool,
+}
+
+pub(crate) fn suspend_dock_for_profile_write(app: &AppHandle) -> DockProfileWriteResume {
+    let keeper = crate::tax_session_keepalive::suspend_keeper_for_profile_write(app);
+    let (ids, active) = {
+        let s = state(app);
+        let ids = s
+            .tabs
+            .iter()
+            .filter(|t| !t.discarded)
+            .map(|t| t.id)
+            .collect::<Vec<_>>();
+        let active = if s.open {
+            s.active
+                .filter(|id| s.tabs.iter().any(|t| t.id == *id && !t.discarded))
+        } else {
+            None
+        };
+        (ids, active)
+    };
+    if ids.is_empty() {
+        return DockProfileWriteResume {
+            active: None,
+            keeper,
+            suspended: keeper,
+        };
+    }
+    for id in &ids {
+        close_host(app, *id);
+    }
+    {
+        let mut s = state(app);
+        for id in &ids {
+            if let Some(tab) = s.tabs.iter_mut().find(|t| t.id == *id) {
+                tab.discarded = true;
+            }
+            s.last_used_ms.remove(id);
+        }
+    }
+    log::info!(
+        "[embedded-browser-dock] 为写入已保存数据临时挂起 {} 个标签, active={:?}",
+        ids.len(),
+        active
+    );
+    DockProfileWriteResume {
+        active,
+        keeper,
+        suspended: true,
+    }
+}
+
+pub(crate) fn resume_dock_after_profile_write(app: &AppHandle, resume: DockProfileWriteResume) {
+    if !resume.suspended {
+        return;
+    }
+    let mut resumed_active = false;
+    if let Some(id) = resume.active {
+        match switch_tab(app, id) {
+            Ok(()) => resumed_active = true,
+            Err(e) => log::warn!("[embedded-browser-dock] 写资料库后恢复活动标签失败: {e}"),
+        }
+    }
+    if !resumed_active {
+        emit_tabs(app);
+    }
+    if resume.keeper {
+        crate::tax_session_keepalive::resume_keeper_after_profile_write(app);
+    }
 }
 
 pub fn destroy(app: &AppHandle) {

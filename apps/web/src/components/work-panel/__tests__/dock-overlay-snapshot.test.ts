@@ -16,6 +16,30 @@ describe('captureDockOverlaySnapshot', () => {
     expect(wait).toHaveBeenCalledWith(120)
   })
 
+  it('抓到纯黑空白帧时视为无效并重试直到拿到正常画面', async () => {
+    const capture = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, screenshot: 'QkxBQ0s=', blank: true })
+      .mockResolvedValueOnce({ ok: true, screenshot: 'QUJD' })
+    const wait = vi.fn().mockResolvedValue(undefined)
+
+    const out = await captureDockOverlaySnapshot({ capture, wait })
+
+    expect(out).toBe('data:image/png;base64,QUJD')
+    expect(capture).toHaveBeenCalledTimes(2)
+    expect(wait).toHaveBeenCalledWith(120)
+  })
+
+  it('连续抓到空白帧时放弃快照而不是显示黑底', async () => {
+    const capture = vi.fn().mockResolvedValue({ ok: true, screenshot: 'QkxBQ0s=', blank: true })
+    const wait = vi.fn().mockResolvedValue(undefined)
+
+    const out = await captureDockOverlaySnapshot({ capture, wait })
+
+    expect(out).toBeNull()
+    expect(capture).toHaveBeenCalledTimes(3)
+  })
+
   it('连续失败或抛错时最多尝试三次并返回 null', async () => {
     const capture = vi.fn().mockRejectedValue(new Error('抓帧异常'))
     const wait = vi.fn().mockResolvedValue(undefined)

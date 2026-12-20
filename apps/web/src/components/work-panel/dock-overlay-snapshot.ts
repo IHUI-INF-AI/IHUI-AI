@@ -1,7 +1,7 @@
 /** 停靠浏览器打开浮层时抓取画面快照的依赖。 */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 export interface DockOverlaySnapshotOptions {
-  capture: () => Promise<{ ok: boolean; screenshot?: string; error?: string }>
+  capture: () => Promise<{ ok: boolean; screenshot?: string; error?: string; blank?: boolean }>
   wait?: (ms: number) => Promise<void>
   now?: () => number
   attempts?: number
@@ -18,8 +18,9 @@ export interface DockPageVisibleOptions {
 
 const DEFAULT_RETRY_DELAY_MS = 120
 const MAX_SNAPSHOT_ATTEMPTS = 3
-// 菜单/弹层打开时需要尽快显示：抓帧失败或卡住都不能把界面拖住超过这个预算。
-const SNAPSHOT_BUDGET_MS = 1200
+// 菜单/弹层打开时需要尽快显示，但刚关闭标签等极端时机原生侧可能需要一次
+// 抓帧超时 + 屏幕抓取兜底；预算留够兜底往返，仍不让界面无限等下去。
+const SNAPSHOT_BUDGET_MS = 1600
 
 function defaultWait(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -80,7 +81,7 @@ export async function captureDockOverlaySnapshot({
       remaining,
       null,
     )
-    if (shot?.ok && shot.screenshot) {
+    if (shot?.ok && shot.screenshot && shot.blank !== true) {
       return `data:image/png;base64,${shot.screenshot}`
     }
     const left = deadline - now()

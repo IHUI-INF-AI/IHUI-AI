@@ -55,6 +55,9 @@ const KEEPER_HOST_LABEL: &str = "ihui-tax-keeper-host-panel";
 const DOCK_PROFILE_DIR: &str = "builtin-browser-profile/dock-profile";
 
 static STARTED: AtomicBool = AtomicBool::new(false);
+/// 逐条删除已保存密码/自动填充时需要短暂释放 dock-profile 的 SQLite 独占锁：
+/// 暂停期间既不能保留旧保活窗，也不能让 30 秒巡检把它重新建出来。
+static PROFILE_WRITE_PAUSED: AtomicBool = AtomicBool::new(false);
 static PULLING: AtomicBool = AtomicBool::new(false);
 /// 最新有效税局快照还没成功写进管理员号池（例如本站主窗尚未登录/网络抖动）。
 /// 置位后由常驻巡检每 30 秒检查一次：本站登录态一出现就立刻用本地快照补推，
@@ -237,6 +240,9 @@ fn keeper_alive(app: &AppHandle) -> bool {
 /// 时 `add_child` 仍可能返回 Ok，但永远不会有页面加载；15 秒等不到加载事件就销毁重建，
 /// 启动后每 30 秒巡检一次，直到真正加载成功。
 fn ensure_keeper(app: &AppHandle) {
+    if PROFILE_WRITE_PAUSED.load(Ordering::SeqCst) {
+        return;
+    }
     if let Some(wv) = app.get_webview(KEEPER_WEBVIEW_LABEL) {
         if KEEPER_LOADED.load(Ordering::SeqCst) {
             return;
@@ -276,6 +282,31 @@ fn ensure_keeper(app: &AppHandle) {
         KEEPER_CREATING.store(false, Ordering::SeqCst);
         log::warn!("[tax-session] 调度隐藏保活窗创建失败: {e}");
     }
+}
+
+/// 写入停靠资料库前临时关闭隐藏保活窗并阻止巡检重建，返回是否确实暂停了保活窗。
+pub(crate) fn suspend_keeper_for_profile_write(app: &AppHandle) -> bool {
+    PROFILE_WRITE_PAUSED.store(true, Ordering::SeqCst);
+    let had_webview = app.get_webview(KEEPER_WEBVIEW_LABEL).is_some();
+    let had_host = app.get_window(KEEPER_HOST_LABEL).is_some();
+    if let Some(wv) = app.get_webview(KEEPER_WEBVIEW_LABEL) {
+        let _ = wv.close();
+    }
+    if let Some(host) = app.get_window(KEEPER_HOST_LABEL) {
+        let _ = host.close();
+    }
+    KEEPER_LOADED.store(false, Ordering::SeqCst);
+    *KEEPER_ATTEMPT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    log::info!(
+        "[tax-session] 为写入已保存数据临时关闭隐藏保活窗 webview={had_webview} host={had_host}"
+    );
+    had_webview || had_host
+}
+
+/// 停靠资料库写完后恢复隐藏保活窗；由常驻巡检与自愈逻辑继续兜底。
+pub(crate) fn resume_keeper_after_profile_write(app: &AppHandle) {
+    PROFILE_WRITE_PAUSED.store(false, Ordering::SeqCst);
+    ensure_keeper(app);
 }
 
 fn build_keeper(app: &AppHandle) -> Result<(), String> {

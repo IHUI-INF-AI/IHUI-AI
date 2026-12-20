@@ -1439,13 +1439,16 @@ export async function captureDockedBrowserScreenshot(): Promise<{
   ok: boolean
   screenshot?: string
   error?: string
+  blank?: boolean
 }> {
   if (!isTauri()) return { ok: false, error: '仅桌面端支持页面截图' }
   try {
-    const res = await invokeDockIpc<{ screenshot?: string }>('embedded_browser_dock_screenshot')
+    const res = await invokeDockIpc<{ screenshot?: string; blank?: boolean }>(
+      'embedded_browser_dock_screenshot',
+    )
     const screenshot = typeof res?.screenshot === 'string' ? res.screenshot : ''
     if (!screenshot) return { ok: false, error: '截图为空' }
-    return { ok: true, screenshot }
+    return { ok: true, screenshot, blank: res.blank === true }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     return { ok: false, error: err.message }
@@ -1668,6 +1671,77 @@ export function clearDockedBrowserSiteData(): Promise<string | null> {
 /** 清除停靠浏览器已保存的表单自动填充与密码，不影响 Cookie、登录态、书签与历史。 */
 export function clearDockedBrowserAutofill(): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_clear_autofill')
+}
+
+/** 停靠浏览器已保存的一条登录账号（不直接带出密码明文）。 */
+export interface DockSavedPassword {
+  id: number
+  originUrl: string
+  username: string
+  lastUsedMs?: number | null
+}
+
+/** 停靠浏览器已保存的一条表单自动填充记录。 */
+export interface DockSavedAutofill {
+  name: string
+  value: string
+  count: number
+  lastUsedMs?: number | null
+}
+
+/** 列出停靠浏览器已保存的密码与自动填充记录（仅桌面端支持）。 */
+export async function listDockedBrowserSavedData(): Promise<{
+  ok: boolean
+  passwords: DockSavedPassword[]
+  autofill: DockSavedAutofill[]
+  error?: string
+}> {
+  if (!isTauri()) {
+    return { ok: false, passwords: [], autofill: [], error: '仅桌面端支持管理已保存数据' }
+  }
+  try {
+    const res = await invokeDockIpc<{
+      passwords?: DockSavedPassword[]
+      autofill?: DockSavedAutofill[]
+    }>('embedded_browser_dock_saved_data_list')
+    return {
+      ok: true,
+      passwords: Array.isArray(res?.passwords) ? res.passwords : [],
+      autofill: Array.isArray(res?.autofill) ? res.autofill : [],
+    }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { ok: false, passwords: [], autofill: [], error: err.message }
+  }
+}
+
+/** 明文查看某条已保存密码（用户在界面显式点击查看时才调用）。 */
+export async function revealDockedBrowserPassword(
+  id: number,
+): Promise<{ ok: boolean; password?: string; error?: string }> {
+  if (!isTauri()) return { ok: false, error: '仅桌面端支持查看已保存密码' }
+  try {
+    const res = await invokeDockIpc<{ password?: string }>(
+      'embedded_browser_dock_saved_password_reveal',
+      { id },
+    )
+    const password = typeof res?.password === 'string' ? res.password : ''
+    if (password === '') return { ok: false, error: '密码为空' }
+    return { ok: true, password }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { ok: false, error: err.message }
+  }
+}
+
+/** 删除一条已保存的登录密码（不退出网站当前登录态）。 */
+export function deleteDockedBrowserPassword(id: number): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_saved_password_delete', { id })
+}
+
+/** 删除一条已保存的表单自动填充记录。 */
+export function deleteDockedBrowserAutofill(name: string, value: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_saved_autofill_delete', { name, value })
 }
 
 /** 停靠浏览器已安装的 Chromium 扩展。 */

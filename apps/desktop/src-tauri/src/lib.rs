@@ -38,6 +38,7 @@ mod embedded_browser;
 // 走 WebView2 ExecuteScript 取回结构化结果;与 Browser Hub 的服务端 CDP 分属两条线。
 mod embedded_browser_agent;
 mod embedded_browser_dock;
+mod embedded_browser_dock_saved_data;
 mod borderless_main;
 mod browser_store;
 // 2026-12-01 立:正式发布壳的“桌面工作台”页面不挂 useAgentControl,能力上报/WS 消费
@@ -8447,6 +8448,10 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_permission_clear,
             embedded_browser_dock::embedded_browser_dock_clear_site_data,
             embedded_browser_dock::embedded_browser_dock_clear_autofill,
+            embedded_browser_dock_saved_data::embedded_browser_dock_saved_data_list,
+            embedded_browser_dock_saved_data::embedded_browser_dock_saved_password_reveal,
+            embedded_browser_dock_saved_data::embedded_browser_dock_saved_password_delete,
+            embedded_browser_dock_saved_data::embedded_browser_dock_saved_autofill_delete,
             embedded_browser_dock::embedded_browser_dock_extensions_list,
             embedded_browser_dock::embedded_browser_dock_extension_add,
             embedded_browser_dock::embedded_browser_dock_extension_set_enabled,
