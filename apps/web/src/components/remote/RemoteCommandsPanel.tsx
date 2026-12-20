@@ -88,7 +88,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
                 as="tap"
                 type="button"
                 onClick={() => onRemove(c.id)}
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground"
                 aria-label={`删除命令 ${c.label}`}
                 iconClassName={'h-3 w-3'}
               />
