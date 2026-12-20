@@ -796,6 +796,41 @@ export function spawnViaTempStdinFile(file, args, opts) {
 }
 
 /**
+ * Windows 派生超时后收掉整棵后代进程树(2026-12-20 立)。
+ * execFileSync 的 timeout 只终止直系 git.exe;git 在 Windows 上还会派生 git-remote-https.exe、
+ * 凭据助手等孙进程,它们会以孤儿身份永久滞留。实测一夜累计 1300+ 进程、可用内存被吃到 0.5GB,
+ * 部署内存门被迫白等。这里按 ParentProcessId 链递归收尾(父进程已退出也能沿旧父 PID 找到子代)。
+ * 非 Windows 或 PID 非法时静默跳过;收尾失败绝不影响原错误抛出。
+ */
+function killOrphanDescendantsWindows(rootPid) {
+  const pid = Number(rootPid)
+  if (process.platform !== 'win32' || !Number.isInteger(pid) || pid <= 0) return
+  const psExe = path.join(
+    process.env.SystemRoot || 'C:\\Windows',
+    'System32',
+    'WindowsPowerShell',
+    'v1.0',
+    'powershell.exe',
+  )
+  const script = [
+    "$ErrorActionPreference='SilentlyContinue'",
+    `$root=${pid}`,
+    '$all=@(Get-CimInstance Win32_Process)',
+    '$by=@{}',
+    'foreach($p in $all){ if(-not $by.ContainsKey($p.ParentProcessId)){ $by[$p.ParentProcessId]=New-Object System.Collections.ArrayList }; [void]$by[$p.ParentProcessId].Add($p) }',
+    '$q=New-Object System.Collections.Queue; $q.Enqueue($root); $seen=@{}',
+    'while($q.Count -gt 0){ $id=[int]$q.Dequeue(); if($seen.ContainsKey($id)){continue}; $seen[$id]=1; if($by.ContainsKey($id)){ foreach($c in $by[$id]){ $q.Enqueue([int]$c.ProcessId); Stop-Process -Id $c.ProcessId -Force -ErrorAction SilentlyContinue } } }',
+  ].join('\n')
+  try {
+    execFileSync(psExe, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
+      stdio: 'ignore',
+      timeout: 20000,
+      windowsHide: true,
+    })
+  } catch {}
+}
+
+/**
  * batch 出口的统一派生包装:**主路径仍是带 input 的 execFileSync(stdio[0]='pipe')**,
  * 形态锁判据(`scripts/tests/face-reader.test.mjs` 的 stdio[0]=pipe / input: Buffer.from( /
  * timeout / maxBuffer floor 四项)照旧在调用点逐字可见;唯一的行为变化是 —— 派生层报 **EBUSY**
@@ -812,11 +847,21 @@ export function batchExecFileSync(file, args, opts = {}) {
   // 用 opts.env 显式覆盖(极少数确需 stat 刷新的场景)。放在收口层 = 一处改动覆盖全仓守门脚本。
   const opts2 = {
     ...opts,
-    env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', ...(opts.env ?? {}) },
+    env: {
+      ...process.env,
+      GIT_OPTIONAL_LOCKS: '0',
+      // 服务账户(LocalSystem)没有交互桌面:绝不能让 git/凭据助手停在提示上把整条链挂死
+      GIT_TERMINAL_PROMPT: '0',
+      GCM_INTERACTIVE: 'never',
+      ...(opts.env ?? {}),
+    },
   }
   try {
     return execFileSync(file, args, opts2)
   } catch (e) {
+    // 超时只杀直系 git,git 在 Windows 上派生的 git-remote-https / 凭据助手会成孤儿并持续吃内存。
+    // 超时后按 ParentProcessId 链收掉整棵树(2026-12-20 实测泄漏 1300+ 进程)。
+    if (e?.code === 'ETIMEDOUT' || e?.signal === 'SIGTERM') killOrphanDescendantsWindows(e?.pid)
     if (e?.code !== 'EBUSY') throw e
     const r = spawnViaTempStdinFile(file, args, opts2)
     if (r.error) {
