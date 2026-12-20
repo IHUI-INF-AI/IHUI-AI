@@ -4,11 +4,10 @@
 
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Package, Bot, FileText, Cpu, Code2, LayoutGrid } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 
 /** Feature Center 导航组件，高亮当前路由 */
 const NAV_ITEMS = [
@@ -23,27 +22,20 @@ const NAV_ITEMS = [
 export function FeatureCenterNav() {
   const pathname = usePathname()
   return (
-    <nav className="flex flex-wrap gap-1">
-      {NAV_ITEMS.map((item) => {
-        const Icon = item.icon
-        const isActive =
-          item.href === '/feature-center' ? pathname === item.href : pathname.startsWith(item.href)
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={cn(
-              'flex items-center gap-1.5 border-b-2 px-4 py-2 text-body font-medium transition-colors',
-              isActive
-                ? 'border-line-selected text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            <Icon className="h-4 w-4" />
-            {item.label}
-          </Link>
-        )
-      })}
+    <nav aria-label="功能中心" className="w-full">
+      <CategoryTabBar
+        scrollActiveIntoView={false}
+        items={NAV_ITEMS.map((item) => ({
+          key: item.href,
+          href: item.href,
+          label: item.label,
+          icon: item.icon,
+          active:
+            item.href === '/feature-center'
+              ? pathname === item.href
+              : pathname.startsWith(item.href),
+        }))}
+      />
     </nav>
   )
 }

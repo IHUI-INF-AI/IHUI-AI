@@ -21,6 +21,7 @@ import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } fro
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import { WorkspaceFrame } from '@/components/layout/workspace-frame'
 import ZhihuiValuePage from '@/features/assets/views/zhihui-value'
 import FiatAccountView from '@/features/assets/views/fiat-account'
@@ -212,32 +213,21 @@ export default function AssetsPage() {
         </header>
       ) : null}
 
-      <div
-        role="tablist"
-        aria-label={tn('assets')}
-        className="mb-6 flex gap-2 overflow-x-auto pb-1"
-      >
-        {tabs.map((item) => (
-          <Button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            variant={tab === item.key ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => selectTab(item.key)}
-            className="shrink-0"
-          >
-            {item.label}
-          </Button>
-        ))}
-        <Button asChild variant="ghost" size="sm" className="shrink-0">
-          <Link href="/purchase?tab=topup">{tn('rechargeNav')}</Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm" className="shrink-0">
-          <Link href="/assets/bank-cards">{tn('bankCards')}</Link>
-        </Button>
-      </div>
+      <CategoryTabBar
+        className="mb-6"
+        ariaLabel={tn('assets')}
+        scrollActiveIntoView={false}
+        items={[
+          ...tabs.map((item) => ({
+            key: item.key,
+            label: item.label,
+            active: tab === item.key,
+            onClick: () => selectTab(item.key),
+          })),
+          { key: 'recharge', href: '/purchase?tab=topup', label: tn('rechargeNav'), active: false },
+          { key: 'bank-cards', href: '/assets/bank-cards', label: tn('bankCards'), active: false },
+        ]}
+      />
 
       {tab === 'overview' ? (
         <>

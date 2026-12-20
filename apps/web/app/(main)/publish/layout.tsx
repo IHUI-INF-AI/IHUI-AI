@@ -10,7 +10,8 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Users, Plus, History, Calendar, BarChart3, Activity, Library } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
+
 
 const TABS = [
   { href: '/publish/accounts', labelKey: 'accounts', icon: Users },
@@ -31,22 +32,7 @@ const TAB_KEY: Record<string, string> = Object.fromEntries(
 
 export default function PublishLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('publish')
-  const pathname = usePathname()
-  const activeRef = React.useRef<HTMLAnchorElement | null>(null)
-  const navRef = React.useRef<HTMLElement | null>(null)
-
-  React.useEffect(() => {
-    const nav = navRef.current
-    const el = activeRef.current
-    if (!nav || !el) return
-    const raf = requestAnimationFrame(() => {
-      const navRect = nav.getBoundingClientRect()
-      const elRect = el.getBoundingClientRect()
-      const delta = elRect.left - navRect.left - (navRect.width - elRect.width) / 2
-      nav.scrollTo({ left: Math.max(0, nav.scrollLeft + delta) })
-    })
-    return () => cancelAnimationFrame(raf)
-  }, [pathname])
+  const pathname = usePathname() ?? '/publish'
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
@@ -54,30 +40,16 @@ export default function PublishLayout({ children }: { children: React.ReactNode 
         <h1 className="page-title">{t('title')}</h1>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
-      <nav
-        ref={navRef}
-        className="flex items-center gap-1 overflow-x-auto rounded-md bg-muted/30 p-1"
-      >
-        {TABS.map((tab) => {
-          const active = pathname.startsWith(tab.href)
-          const Icon = tab.icon
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              ref={active ? activeRef : undefined}
-              className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-body transition-colors',
-                active
-                  ? 'bg-card font-medium text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{t(TAB_KEY[tab.labelKey] ?? 'tabs.unknown')}</span>
-            </Link>
-          )
-        })}
+      <nav aria-label={t('title')}>
+        <CategoryTabBar
+          items={TABS.map((tab) => ({
+            key: tab.href,
+            href: tab.href,
+            label: t(TAB_KEY[tab.labelKey] ?? 'tabs.unknown'),
+            icon: tab.icon,
+            active: pathname.startsWith(tab.href),
+          }))}
+        />
       </nav>
       {children}
     </div>

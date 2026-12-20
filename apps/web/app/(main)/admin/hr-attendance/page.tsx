@@ -84,7 +84,7 @@ export default function HrAttendancePage() {
           而 setTab 是 Dispatch<SetStateAction<TabKey>> —— 直接透传会被 string 拓宽后判不兼容。
           回传值只可能来自本组 TabsTrigger(value 全取自 tabs 数组),故断言回 TabKey 是安全的。 */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
-        <TabsList variant="underline" className="flex-wrap border-b-0">
+        <TabsList variant="bar" className="flex-wrap">
           {tabs.map((tb) => (
             <TabsTrigger
               key={tb.key}

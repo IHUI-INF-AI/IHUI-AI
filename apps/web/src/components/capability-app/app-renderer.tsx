@@ -686,7 +686,7 @@ function TabsBlock(props: BlockProps) {
       {/* 2026-12-13 收编:能力应用渲染器里的 tabs 块,原 index + 手写 <button>。
           active 是数字下标,而 Tabs 的 value 是字符串,故进出各转一次。 */}
       <Tabs value={String(active)} onValueChange={(v) => setActive(Number(v))}>
-        <TabsList variant="underline" className="flex-wrap border-b-0">
+        <TabsList variant="bar" className="flex-wrap">
           {block.tabs.map((tab, index) => (
             <TabsTrigger key={`${index}-${tab.label}`} value={String(index)}>
               {tab.label}

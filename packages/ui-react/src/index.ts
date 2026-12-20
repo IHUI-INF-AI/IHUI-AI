@@ -87,6 +87,15 @@ export {
   TableCaption,
 } from './components/table'
 export { Tabs, TabsList, TabsTrigger, TabsContent } from './components/tabs'
+export {
+  PageTabBar,
+  PAGE_TAB_BAR_CLASS,
+  PAGE_TAB_ITEM_LAYOUT_CLASS,
+  PAGE_TAB_ITEM_ACTIVE_CLASS,
+  PAGE_TAB_ITEM_IDLE_CLASS,
+  pageTabItemClass,
+} from './components/page-tab-bar'
+export type { PageTabBarProps } from './components/page-tab-bar'
 export { Checkbox } from './components/checkbox'
 export { Switch } from './components/switch'
 export {

@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+
+import { CategoryTabBar } from './CategoryTabBar'
 import { useTranslations } from 'next-intl'
 
 export interface ChannelTab {
@@ -41,25 +42,16 @@ export function ChannelTabs({ tabs, ariaLabelKey, basePath, fallbackPath }: Chan
 
   return (
     <nav aria-label={t(ariaLabelKey)} className="px-4 pt-4">
-      <div className="mx-auto flex w-full max-w-[1240px] gap-1 overflow-x-auto rounded-xl bg-muted p-1.5">
-        {tabs.map((tab) => {
-          const active = tab.seg === activeSeg
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              aria-current={active ? 'page' : undefined}
-              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-body transition-colors ${
-                active
-                  ? 'bg-card font-medium text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {t(tab.labelKey)}
-            </Link>
-          )
-        })}
-      </div>
+      <CategoryTabBar
+        className="mx-auto max-w-[1240px]"
+        scrollActiveIntoView={false}
+        items={tabs.map((tab) => ({
+          key: tab.href,
+          href: tab.href,
+          label: t(tab.labelKey),
+          active: tab.seg === activeSeg,
+        }))}
+      />
     </nav>
   )
 }

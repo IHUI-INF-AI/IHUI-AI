@@ -13,6 +13,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { Loader2, ArrowLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 
 import { TeamInfoCard } from './TeamInfoCard'
 import { InviteMemberDialog } from './InviteMemberDialog'
@@ -190,22 +191,16 @@ export default function TeamDetailPage() {
       <TeamInfoCard team={team} />
 
       <div className="flex items-center justify-between">
-        <nav className="flex gap-1">
-          {tabs.map((tb) => (
-            <button
-              key={tb.key}
-              type="button"
-              onClick={() => setTab(tb.key)}
-              className={cn(
-                '-mb-0.5 border-b-2 px-3 py-2 text-body font-medium transition-colors',
-                tab === tb.key
-                  ? 'border-brand-accent-deep text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {tb.label}
-            </button>
-          ))}
+        <nav aria-label="团队详情分类" className="min-w-0 flex-1">
+          <CategoryTabBar
+            scrollActiveIntoView={false}
+            items={tabs.map((tb) => ({
+              key: tb.key,
+              label: tb.label,
+              active: tab === tb.key,
+              onClick: () => setTab(tb.key),
+            }))}
+          />
         </nav>
         {tab === 'invitations' && (
           <InviteMemberDialog
