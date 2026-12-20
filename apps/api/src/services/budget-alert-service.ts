@@ -30,6 +30,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, gte, sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { db } from '../db/index.js'
+import { createNotification } from '../db/notification-queries.js'
 import { aiBudgets, aiCostRecords, notifications, users } from '@ihui/database'
 import { sendEmail } from './email-service.js'
 import { renderSystemAlertEmail } from './email-templates.js'
@@ -427,22 +428,19 @@ async function dispatchAlert(server: FastifyInstance, payload: AlertPayload): Pr
       userName: payload.nickname ?? payload.email ?? '',
     })
   } else {
-    // 降级: 同步插入 + 邮件
-    const [row] = await db
-      .insert(notifications)
-      .values({
-        userId: payload.userId,
-        type: ALERT_TYPE,
-        title,
-        content,
-        data: {
-          severity: payload.severity,
-          dailyPercent: payload.dailyPercent,
-          monthlyPercent: payload.monthlyPercent,
-          kind: 'budget_alert',
-        },
-      })
-      .returning()
+    // 降级: 同步落库 + 邮件；走 createNotification 统一出口（自动含微信总管推送）
+    const row = await createNotification({
+      userId: payload.userId,
+      type: ALERT_TYPE,
+      title,
+      content,
+      data: {
+        severity: payload.severity,
+        dailyPercent: payload.dailyPercent,
+        monthlyPercent: payload.monthlyPercent,
+        kind: 'budget_alert',
+      },
+    })
     if (row) {
       const { deliverNotificationPush } = await import('./business-notify.js')
       void deliverNotificationPush(row).catch((err) =>

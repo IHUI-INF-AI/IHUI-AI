@@ -5,7 +5,7 @@
 /**
  * 总管微信通道 · 主动推送（2026-12-20 立）。
  *
- * api 进程内的「主动通知」走这里：业务通知（notifyUser）与总管审批提醒。
+ * api 进程内的「主动通知」走这里：各类站内通知（统一由 notification-queries 创建出口调用）与总管审批提醒。
  * 收件范围 = 该用户所有「开启 AI 总管接管」且记录过收件会话（metadata.master.notifyChatId）的
  * 微信智联账号；发送复用 wechatHubManager.send（账号归属、发送策略、审计都在那一处）。
  *
@@ -47,6 +47,23 @@ export async function listWechatMasterTargets(userId: string): Promise<WechatMas
 export interface WechatMasterPushResult {
   attempted: number
   sent: number
+}
+
+/** 任意站内通知的最小形态（notifications 表行满足）。 */
+export interface WechatMasterNotificationInput {
+  userId: string
+  title?: string | null
+  content?: string | null
+}
+
+/** 站内通知的微信文案：标题 + 正文（空行/空白项省略）。 */
+export function wechatMasterNotificationText(
+  input: Pick<WechatMasterNotificationInput, 'title' | 'content'>,
+): string {
+  return [input.title, input.content]
+    .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+    .join('\n')
+    .trim()
 }
 
 /** 把一段文本推到该用户绑定的总管微信会话。失败只记日志、不抛：通知不能拖垮业务。 */
@@ -91,6 +108,89 @@ export async function pushWechatMasterText(
     }
   }
   return { attempted: targets.length, sent }
+}
+
+/**
+ * 站内通知 → 微信总管（所有通知创建出口共用，保证「本项目的所有通知」都进微信）。
+ * 文本为空时跳过；失败只记日志、不抛。
+ */
+export async function pushWechatMasterNotification(
+  input: WechatMasterNotificationInput,
+): Promise<WechatMasterPushResult> {
+  const text = wechatMasterNotificationText(input)
+  if (!text) return { attempted: 0, sent: 0 }
+  return pushWechatMasterText(input.userId, text)
+}
+
+/**
+ * 批量版（广播通知用）：一次查出所有已开启总管的微信账号，避免按收件人逐条查库。
+ * 同一用户多条通知都会发送；未开启/静音/缺收件会话的账号自动跳过。
+ */
+export async function pushWechatMasterNotifications(
+  inputs: readonly WechatMasterNotificationInput[],
+): Promise<WechatMasterPushResult> {
+  const textsByUser = new Map<string, string[]>()
+  for (const input of inputs) {
+    if (!input.userId) continue
+    const text = wechatMasterNotificationText(input)
+    if (!text) continue
+    const list = textsByUser.get(input.userId)
+    if (list) list.push(text)
+    else textsByUser.set(input.userId, [text])
+  }
+  if (textsByUser.size === 0) return { attempted: 0, sent: 0 }
+
+  let rows: Array<{ id: string; userId: string; metadata: unknown }>
+  try {
+    rows = await dbRead
+      .select({
+        id: wechatHubAccounts.id,
+        userId: wechatHubAccounts.userId,
+        metadata: wechatHubAccounts.metadata,
+      })
+      .from(wechatHubAccounts)
+  } catch (e) {
+    logger.warn('[wechat-hub] 批量查询总管微信收件会话失败', {
+      error: e instanceof Error ? e.message : String(e),
+    })
+    return { attempted: 0, sent: 0 }
+  }
+
+  let attempted = 0
+  let sent = 0
+  for (const row of rows) {
+    const texts = textsByUser.get(row.userId)
+    if (!texts || texts.length === 0) continue
+    const settings = readWechatMasterSettings(row.metadata)
+    if (!settings.enabled) continue
+    const chatId = settings.notifyChatId
+    if (!chatId || settings.mutedChats.includes(chatId)) continue
+    for (const text of texts) {
+      attempted += 1
+      try {
+        const result = await wechatHubManager.send(row.userId, {
+          accountId: row.id,
+          target: chatId,
+          kind: 'text',
+          text: text.slice(0, 4000),
+        })
+        if (result.ok) sent += 1
+        else {
+          logger.warn('[wechat-hub] 总管微信批量推送未送达', {
+            accountId: row.id,
+            status: result.status,
+            reason: result.reason,
+          })
+        }
+      } catch (e) {
+        logger.warn('[wechat-hub] 总管微信批量推送失败', {
+          accountId: row.id,
+          error: e instanceof Error ? e.message : String(e),
+        })
+      }
+    }
+  }
+  return { attempted, sent }
 }
 
 /**

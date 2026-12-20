@@ -102,6 +102,7 @@ async def publish_inapp_alerts(alerts: list[dict[str, Any]]) -> dict[str, int]:
     grouped = group_by_owner(alerts)
     if not grouped:
         return stats
+    pending_master_notifies: list[tuple[str, str, str]] = []
 
     from app.core.db_pool import get_shared_pool
 
@@ -141,9 +142,25 @@ async def publish_inapp_alerts(alerts: list[dict[str, Any]]) -> dict[str, int]:
                     json.dumps(data, ensure_ascii=False),
                 )
                 stats["inserted"] += 1
+                pending_master_notifies.append((owner, title[:255], content))
     except Exception as e:  # noqa: BLE001 —— 通知面故障不得影响保活结论
         logger.warning("[keepalive] 站内信告警写入失败(不影响保活): %s", e)
         return stats
+
+    # 站内信落库后同步推总管（含微信私人秘书）：ai-service 直写 notifications 表，
+    # 不经过 apps/api 的统一推送钩子，因此在这里显式走 notify_master 补上。
+    # 推送失败只告警，不影响已落库的站内信与保活结论。
+    for owner, title, content in pending_master_notifies:
+        try:
+            from app.services.master_notify import notify_master
+
+            await notify_master(
+                user_id=owner,
+                text=f"{title}\n{content}",
+                source="keepalive_alert",
+            )
+        except Exception as e:  # noqa: BLE001
+            logger.warning("[keepalive] 总管提醒推送失败(不影响站内信): %s", e)
 
     if stats["inserted"]:
         logger.warning(
