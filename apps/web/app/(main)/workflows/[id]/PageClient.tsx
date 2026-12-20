@@ -468,7 +468,7 @@ export default function WorkflowDetailPage() {
                 if (k !== 'definition') setEditStepsMode(false)
               }}
               className={cn(
-                '-mb-px border-b-2 px-3 py-2 text-body font-medium transition-colors',
+                '-mb-0.5 border-b-2 px-3 py-2 text-body font-medium transition-colors',
                 tab === k
                   ? 'border-brand-accent-deep text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
