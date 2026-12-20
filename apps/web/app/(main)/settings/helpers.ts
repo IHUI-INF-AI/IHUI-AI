@@ -53,7 +53,7 @@ function LogInGlyph({ className }: { className?: string }) {
   )
 }
 
-export const SIDEBAR_KEY = 'sidebar-collapsed'
+export { SIDEBAR_KEY } from '@/lib/sidebar-preference'
 
 /* ========== 侧边栏分组导航(CategoryShell 用) ========== */
 

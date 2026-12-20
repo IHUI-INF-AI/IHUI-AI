@@ -7,6 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { closeFormDialog } from '@/lib/form-dialog'
 import { toast } from 'sonner'
 import { MessageSquare, Plus, Search, Send } from 'lucide-react'
 
@@ -105,9 +106,7 @@ export default function SmsTemplatesPage() {
   }
 
   const close = () => {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
+    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
   }
 
   const rows = data?.list ?? []

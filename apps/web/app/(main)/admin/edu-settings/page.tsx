@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -89,15 +89,12 @@ export default function AdminEduSettingsPage() {
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
-  function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.key.trim()) {
-      setErr(t('keyRequired'))
-      return
-    }
-    saveMut.mutate()
-  }
+  const submit = createRequiredFormSubmit({
+    setErr,
+    requiredValue: form.key,
+    requiredMessage: t('keyRequired'),
+    onSubmit: () => saveMut.mutate(),
+  })
   async function handleDelete(c: EduSetting) {
     if (!(await confirm({ title: t('deleteConfirm'), variant: 'destructive' }))) return
     delMut.mutate(c.id)
