@@ -1888,6 +1888,161 @@ async def test_chat_history_reads_agent_single_chat(monkeypatch: pytest.MonkeyPa
     assert missing["error"]["code"] == "AGENT_CHAT_SESSION_REQUIRED"
 
 
+@pytest.mark.asyncio
+async def test_chat_send_new_session_uses_same_single_chat_chain(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """2026-12-20：总管给某只智能体单聊发消息，走同一条人格/边界/出口安全链。"""
+    from types import SimpleNamespace
+
+    import app.services.agent_definition_provider as provider_module
+    from app.services.conversation import conversation_service
+
+    definition_id = "11111111-1111-1111-1111-111111111111"
+    resolved_refs: list[str] = []
+    captured: dict[str, Any] = {}
+
+    class FakeProvider:
+        def __init__(self, *_args: Any, **_kwargs: Any) -> None:
+            pass
+
+        async def prepare(self) -> None:
+            return None
+
+        def resolve(self, ref: str) -> Any:
+            resolved_refs.append(ref)
+            return SimpleNamespace(
+                id=definition_id,
+                name="weekly",
+                display_name="周报整理员",
+                description="整理周报",
+                system_prompt="你负责把周报整理成表格。",
+                role="assistant",
+                status="active",
+                model="test-model",
+            )
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(provider_module, "AgentDefinitionProvider", FakeProvider)
+    monkeypatch.setattr(conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "已记下，以后统一用表格输出。"},
+    )
+
+    handler = lambda _request: httpx.Response(200, json={"code": 0})  # noqa: E731
+    envelope = await _tool(handler).handle(
+        {"action": "chat_send", "definitionId": definition_id, "message": "以后周报统一用表格输出"},
+        user_id="user-1",
+        user_role=7,
+    )
+
+    assert envelope["ok"] is True, envelope
+    data = envelope["data"]
+    assert resolved_refs == [definition_id]
+    assert data["name"] == "周报整理员"
+    assert data["newSession"] is True
+    assert data["sessionId"].startswith(f"agent-{definition_id}-")
+    assert data["reply"] == "已记下，以后统一用表格输出。"
+    assert captured["user_input"] == "以后周报统一用表格输出"
+    assert captured["session_id"] == data["sessionId"]
+    assert captured["user_id"] == "user-1"
+    assert captured["user_role"] == 7
+    assert captured["allowed_tools"] == ["subagent_tools"]
+    assert captured["max_iterations"] == 4
+    assert "你负责把周报整理成表格。" in captured["system_prompt"]
+    assert "不是总管" in captured["system_prompt"]
+
+
+@pytest.mark.asyncio
+async def test_chat_send_continues_session_and_guards_target(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """带 sessionId 就接续原对话；别的智能体的会话、空消息、非单聊会话都明确拒绝。"""
+    from types import SimpleNamespace
+
+    import app.services.agent_definition_provider as provider_module
+    from app.services.conversation import conversation_service
+
+    definition_id = "11111111-1111-1111-1111-111111111111"
+    existing_session = f"agent-{definition_id}-1700000000000"
+    resolved_refs: list[str] = []
+    chat_calls: list[dict[str, Any]] = []
+
+    class FakeProvider:
+        def __init__(self, *_args: Any, **_kwargs: Any) -> None:
+            pass
+
+        async def prepare(self) -> None:
+            return None
+
+        def resolve(self, ref: str) -> Any:
+            resolved_refs.append(ref)
+            return SimpleNamespace(
+                id=definition_id,
+                name="weekly",
+                display_name="周报整理员",
+                description="整理周报",
+                system_prompt="你负责整理周报。",
+                role="assistant",
+                status="active",
+                model=None,
+            )
+
+    async def fake_chat(**kwargs: Any) -> object:
+        chat_calls.append(kwargs)
+        return object()
+
+    monkeypatch.setattr(provider_module, "AgentDefinitionProvider", FakeProvider)
+    monkeypatch.setattr(conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "接着上次的方案继续。"},
+    )
+
+    handler = lambda _request: httpx.Response(200, json={"code": 0})  # noqa: E731
+    tool = _tool(handler)
+    continued = await tool.handle(
+        {"action": "chat_send", "sessionId": existing_session, "message": "按上次说的继续"},
+        user_id="user-1",
+    )
+    assert continued["ok"] is True, continued
+    assert resolved_refs[-1] == definition_id
+    assert continued["data"]["newSession"] is False
+    assert continued["data"]["sessionId"] == existing_session
+    assert chat_calls[-1]["session_id"] == existing_session
+
+    mismatch = await tool.handle(
+        {
+            "action": "chat_send",
+            "definitionId": definition_id,
+            "sessionId": "agent-22222222-2222-2222-2222-222222222222-1700000000000",
+            "message": "在吗",
+        },
+        user_id="user-1",
+    )
+    assert mismatch["ok"] is False
+    assert mismatch["error"]["code"] == "AGENT_CHAT_SESSION_MISMATCH"
+    assert len(chat_calls) == 1
+
+    bad_session = await tool.handle(
+        {"action": "chat_send", "sessionId": "master-1", "message": "在吗"}, user_id="user-1"
+    )
+    assert bad_session["ok"] is False
+    assert bad_session["error"]["code"] == "AGENT_CHAT_SESSION_INVALID"
+
+    missing_message = await tool.handle(
+        {"action": "chat_send", "definitionId": definition_id}, user_id="user-1"
+    )
+    assert missing_message["ok"] is False
+    assert missing_message["error"]["code"] == "AGENT_MESSAGE_REQUIRED"
+
+
 def test_effective_max_turns_prefers_budget_then_falls_back() -> None:
     """O73 预算维:budget.maxTurns 真覆盖轮次上限;缺省/bool/越界/非整数一律回落默认。"""
     from app.services.master_tools.ops import _effective_max_turns

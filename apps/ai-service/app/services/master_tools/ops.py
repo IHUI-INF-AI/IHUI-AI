@@ -128,6 +128,7 @@ ACTION_VALUES = [
     "run_history",
     "chat_list",
     "chat_history",
+    "chat_send",
     "run_artifacts",
     "run_stats",
     "run_summary",
@@ -149,6 +150,7 @@ _IMPLEMENTED = frozenset(
         "run_history",
         "chat_list",
         "chat_history",
+        "chat_send",
         "run_artifacts",
         "run_stats",
         "run_summary",
@@ -167,7 +169,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:dispatch/run_list/run_get/run_logs/run_history/chat_list/chat_history/run_artifacts/run_stats/run_summary/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel/health'},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:dispatch/run_list/run_get/run_logs/run_history/chat_list/chat_history/chat_send/run_artifacts/run_stats/run_summary/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel/health'},
         "definitionId": {
             "type": "string",
             "format": "uuid",
@@ -294,8 +296,9 @@ INPUT_SCHEMA: dict[str, Any] = {
             "type": "string",
             "maxLength": 200,
             "description": (
-                "单聊会话 id（chat_history 必填，形如 agent-<definitionId>-<时间戳>，"
-                "先用 chat_list 原样查回再传）；其它 action 不需要这个字段。"
+                "单聊会话 id（chat_history 必填；chat_send 可选，传了就在原对话里接着说、"
+                "不传则新开一段。形如 agent-<definitionId>-<时间戳>，先用 chat_list 原样查回再传）；"
+                "其它 action 不需要这个字段。"
             ),
         },
         "query": {
@@ -310,7 +313,7 @@ INPUT_SCHEMA: dict[str, Any] = {
             "default": 7,
             "description": (
                 "只对 run_summary 生效：统计最近几天的运行（默认 7 天、最多 90 天）。"
-                "返回成功率、平均与第 90 百分位耗时、token/智汇值总量、按编排模式的分布；"
+                "返回成功率、平均与第 90 百分位耗时、token/积分总量、按编排模式的分布；"
                 "可再配合 definitionId / sessionId 收口到某个智能体或某次总管对话。"
             ),
         },
@@ -322,7 +325,7 @@ INPUT_SCHEMA: dict[str, Any] = {
                 "仅 single 模式支持，多参与者请重新 dispatch 并显式指定参与者。"
             ),
         },
-        "message": {"type": "string", "maxLength": 4000, "description": "给子智能体的追加消息（run_talk 用，≤4000 字）"},
+        "message": {"type": "string", "maxLength": 4000, "description": "给子智能体的追加消息（run_talk 用）或单聊正文（chat_send 用），≤4000 字"},
         "executionTarget": {
             "type": "string",
             "enum": ["local", "cloud"],
@@ -358,10 +361,12 @@ DESCRIPTION = (
     "顶层步骤返回 children 子步骤明细；"
     "run_list/run_get/run_logs/run_artifacts/run_stats 可查；"
     "run_summary 汇总最近 N 天（days 默认 7、最多 90，可按 definitionId/sessionId 收口）的"
-    "成功率、平均与第 90 百分位耗时、token/智汇值总量与按模式的分布，用于回答「最近干得怎么样」；"
+    "成功率、平均与第 90 百分位耗时、token/积分总量与按模式的分布，用于回答「最近干得怎么样」；"
     "run_history 调阅某个 run 的完整对话历史（user/assistant 原话），用于接手子智能体上下文前先看清它聊过什么；"
     "chat_list 列当前用户与某些智能体的单聊会话（可按 definitionId/name 收窄、query 搜内容），"
     "chat_history 按 sessionId 调阅那次单聊的 user/assistant 原话——接续「上次跟某某聊的那件事」先用这两个；"
+    "chat_send 向某只智能体的单聊会话真发一条消息并等它回复（definitionId 或 name 指定对象；"
+    "带 chat_list 查回的 sessionId 就接续原对话，不带则新开一段），返回的 reply 是它的原话；"
     "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；run_pause/run_resume 只在有安全边界的模式上可用"
     "（single/parallel/pipeline/debate/vote/critique/decomposed/hierarchical）；team/recursive 没有可暂停的中间边界，"
     "要改方向用 run_talk 注入要求、要收工用 run_stop 优雅停止；"
@@ -417,6 +422,7 @@ _ACTION_ARGS: dict[str, frozenset[str]] = {
     "run_history": frozenset({"runId", "limit"}),
     "chat_list": frozenset({"definitionId", "name", "query", "limit"}),
     "chat_history": frozenset({"sessionId", "limit"}),
+    "chat_send": frozenset({"definitionId", "name", "sessionId", "message"}),
     "run_artifacts": frozenset({"runId"}),
     "run_stats": frozenset({"runId"}),
     "run_summary": frozenset({"days", "definitionId"}),
@@ -434,6 +440,7 @@ _LOCAL_ACTIONS = frozenset(
         "run_history",
         "chat_list",
         "chat_history",
+        "chat_send",
         "run_pause",
         "run_resume",
         "run_talk",
@@ -1232,6 +1239,149 @@ class AgentOpsTool:
             )
         return {"sessionId": session_id, "count": len(messages), "messages": messages}
 
+    @staticmethod
+    def _definition_id_from_chat_session(session_id: str) -> str:
+        """从单聊 sessionId 还原 definitionId：UUID 取前 36 位，兼容 <id>-<13位时间戳>。"""
+        body = session_id[len("agent-"):] if session_id.startswith("agent-") else ""
+        if len(body) >= 36 and body[8] == "-" and body[13] == "-" and body[18] == "-" and body[23] == "-":
+            return body[:36]
+        match = re.match(r"^(.+)-\d{10,}$", body)
+        return match.group(1) if match else ""
+
+    async def _chat_send(
+        self, payload: dict[str, Any], *, user_id: str, user_role: int = 0
+    ) -> dict[str, Any]:
+        """2026-12-20 立：总管直接给某只智能体的单聊会话发消息并等它回复。
+
+        与 `POST /api/v1/ai/agents/{id}/chat` 同一条底层实现：同一份人格 + 单聊边界 +
+        同一条出口安全后处理（直接复用 agent_chat 的 helper，不复制第二套规则）。
+        `sessionId` 传 chat_list 查回的值就接着原对话说；不传则按 agent-<id>-<ts> 新开。
+        """
+        message = str(payload.get("message") or "").strip()
+        if not message:
+            raise OpsToolError(
+                "AGENT_MESSAGE_REQUIRED",
+                "chat_send 需要 message",
+                suggestion="把要跟这只智能体说的话放进 message 再发",
+            )
+        session_id = str(payload.get("sessionId") or "").strip()
+        if session_id and not session_id.startswith("agent-"):
+            raise OpsToolError(
+                "AGENT_CHAT_SESSION_INVALID",
+                "只能往某只智能体的单聊会话里发消息（sessionId 以 agent- 开头）",
+                details={"sessionId": session_id},
+                suggestion="先用 chat_list 查回单聊会话的 sessionId，或不传 sessionId 新开一段",
+            )
+        ref = _definition_ref(payload)
+        if not ref and session_id:
+            ref = self._definition_id_from_chat_session(session_id)
+        if not ref:
+            raise OpsToolError(
+                "AGENT_CHAT_TARGET_REQUIRED",
+                "chat_send 需要 definitionId 或 name（或带智能体 id 的单聊 sessionId）",
+                suggestion="先用 agent_registry.list 找 definitionId，或用 chat_list 查上次单聊的 sessionId",
+            )
+        if not user_id:
+            raise OpsToolError("AGENT_CHAT_USER_REQUIRED", "单聊需要登录账号")
+
+        from ..agent_definition_provider import AgentDefinitionProvider
+        from ..agent_registry_client import AgentRegistryClient
+
+        client = AgentRegistryClient(
+            user_id=user_id, base_url=self._base_url, transport=self._transport
+        )
+        provider = AgentDefinitionProvider(client, user_id=user_id)
+        try:
+            await provider.prepare()
+        except Exception as error:  # noqa: BLE001 - 网络/票据失败给可重试错误
+            raise OpsToolError(
+                "AGENT_REGISTRY_UNAVAILABLE",
+                f"注册表暂时读不到: {type(error).__name__}",
+                retryable=True,
+            ) from error
+        try:
+            definition = provider.resolve(ref)
+        except Exception as error:  # noqa: BLE001 - 解析失败保留原错误码
+            code = str(getattr(error, "code", "") or "AGENT_NOT_FOUND")
+            detail = str(getattr(error, "message", "") or str(error) or f"没找到智能体: {ref}")
+            details = getattr(error, "details", None)
+            raise OpsToolError(
+                code,
+                detail,
+                details=details if isinstance(details, dict) else {"ref": ref},
+                suggestion="先用 agent_registry.list 确认智能体名字或 definitionId",
+            ) from error
+
+        definition_id = str(definition.id)
+        if session_id and not session_id.startswith(f"agent-{definition_id}-"):
+            raise OpsToolError(
+                "AGENT_CHAT_SESSION_MISMATCH",
+                "这个 sessionId 不属于目标智能体",
+                details={"definitionId": definition_id, "sessionId": session_id},
+                suggestion="先用 chat_list 查清目标智能体的会话再发，或不传 sessionId 新开一段",
+            )
+
+        from ...agents.master_profile import SUBAGENT_TOOL_NAMES
+        from ...api.v1.agent_chat import (
+            _build_agent_system_prompt,
+            _finalize_agent_data,
+            agent_session_id,
+        )
+        from ...core.default_model import default_chat_model
+        from ..conversation import SessionOwnershipError, conversation_service
+
+        target_session_id = agent_session_id(definition_id, session_id or None)
+        definition_dict = {
+            "id": definition_id,
+            "name": definition.name,
+            "displayName": definition.display_name or definition.name,
+            "description": definition.description or "",
+            "systemPrompt": definition.system_prompt or "",
+            "role": definition.role or "",
+            "status": definition.status or "active",
+        }
+        model = (
+            str(definition.model or "").strip()
+            or os.getenv("MASTER_CHAT_MODEL")
+            or default_chat_model()
+        )
+        try:
+            result = await conversation_service.chat(
+                user_input=message,
+                session_id=target_session_id,
+                model=model,
+                allowed_tools=list(SUBAGENT_TOOL_NAMES),
+                max_iterations=4,
+                user_id=user_id,
+                user_role=user_role,
+                system_prompt=_build_agent_system_prompt(definition_dict),
+                skip_intent=True,
+            )
+            data = _finalize_agent_data(
+                conversation_service.result_to_dict(result), definition_dict
+            )
+        except SessionOwnershipError as error:
+            raise OpsToolError(
+                "AGENT_CHAT_SESSION_FORBIDDEN",
+                "这个单聊会话不属于当前账号，不能往里面发消息",
+                suggestion="用 chat_list 重新查自己账号下的单聊会话",
+            ) from error
+        except Exception as error:  # noqa: BLE001 - 与单聊接口一致：结构化失败，不吐栈
+            raise OpsToolError(
+                "AGENT_CHAT_FAILED",
+                f"单聊失败: {type(error).__name__}",
+                retryable=True,
+                suggestion="稍后重试；如果连续失败，先看这只智能体是否停用或额度不足",
+            ) from error
+
+        return {
+            "definitionId": definition_id,
+            "name": definition.display_name or definition.name,
+            "sessionId": target_session_id,
+            "newSession": not bool(session_id),
+            "reply": str(data.get("final_response") or "").strip(),
+        }
+
     async def _local_action(
         self,
         payload: dict[str, Any],
@@ -1252,6 +1402,8 @@ class AgentOpsTool:
             return await self._chat_list(payload, user_id=user_id)
         if payload["action"] == "chat_history":
             return await self._chat_history(payload, user_id=user_id)
+        if payload["action"] == "chat_send":
+            return await self._chat_send(payload, user_id=user_id, user_role=user_role)
 
         run_id = str(payload.get("runId") or "").strip()
         if not run_id:
