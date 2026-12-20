@@ -116,6 +116,16 @@ import {
   MEDICAL_PORTAL_ENTRY,
   TAX_PORTAL_ENTRY,
 } from '../services/official-channel/social-insurance-scripts.js'
+import {
+  listOfficialDataApiCatalog,
+  invokeOfficialDataApi,
+  findOfficialDataApiDef,
+} from '../services/official-channel/official-data-apis.js'
+import {
+  invokeOfficialApiRaw,
+  officialApiBridgeStatus,
+} from '../services/official-channel/official-api-bridge.js'
+import { OFFICIAL_CHANNELS } from '../services/official-channel/official-domains.js'
 
 /**
  * 表定义与 packages/database/src/schema/social-insurance.ts 保持同构。
@@ -464,7 +474,164 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
     },
     async (_request, reply) => {
       try {
-        reply.send(success(await probeOfficialSession()))
+        const session = await probeOfficialSession()
+        const catalog = listOfficialDataApiCatalog()
+        const registeredApis = Object.fromEntries(
+          OFFICIAL_CHANNELS.map((channel) => [
+            channel,
+            catalog.filter((item) => item.channel === channel).length,
+          ]),
+        )
+        return reply.send(success({ ...session, registeredApis }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/official/data-apis',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({
+        tags: ['社保医保'],
+        summary: '官方网厅已接入的数据接口清单与参数说明',
+      }),
+    },
+    async (_request, reply) => {
+      try {
+        const items = listOfficialDataApiCatalog()
+        const bridgeReady = await officialApiBridgeStatus().catch(() => ({
+          tax: false,
+          hrss: false,
+          medical: false,
+        }))
+        return reply.send(success({ items, bridgeReady }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/data-apis/:key/invoke',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({
+        tags: ['社保医保'],
+        summary: '按接口键调用官方网厅数据接口(自动补齐身份参数)',
+      }),
+    },
+    async (request, reply) => {
+      const key = String((request.params as { key?: string }).key ?? '')
+      const parsed = z
+        .object({
+          params: z.record(z.string(), z.unknown()).optional(),
+          timeoutMs: z.number().int().min(1000).max(60000).optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '请求参数格式不正确', 'INVALID_PARAMS'))
+        return
+      }
+      if (!findOfficialDataApiDef(key)) {
+        reply.status(404).send(error(404, `未找到官方数据接口：${key}`, 'OFFICIAL_API_NOT_FOUND'))
+        return
+      }
+      try {
+        const result = await invokeOfficialDataApi({
+          key,
+          params: parsed.data.params,
+          timeoutMs: parsed.data.timeoutMs,
+        })
+        if (!result.ok) {
+          return reply
+            .status(502)
+            .send(
+              error(
+                502,
+                result.message || '官方数据接口调用失败，请确认已登录对应官方网厅',
+                'OFFICIAL_API_FAILED',
+              ),
+            )
+        }
+        return reply.send(
+          success({
+            ok: true,
+            key: result.key,
+            channel: result.channel,
+            path: result.path,
+            method: result.method,
+            transport: result.transport,
+            code: result.code,
+            message: result.message,
+            data: result.data,
+            durationMs: result.durationMs,
+          }),
+        )
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/apis/invoke',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({
+        tags: ['社保医保'],
+        summary: '按官方网厅路径直接调用真实数据接口',
+      }),
+    },
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          channel: z.enum(['tax', 'hrss', 'medical']),
+          path: z.string().trim().min(1).max(500),
+          method: z.enum(['GET', 'POST']).optional(),
+          payload: z.record(z.string(), z.unknown()).optional(),
+          query: z.record(z.string(), z.string()).optional(),
+          timeoutMs: z.number().int().min(1000).max(60000).optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '接口路径或参数格式不正确', 'INVALID_PARAMS'))
+        return
+      }
+      try {
+        const result = await invokeOfficialApiRaw({
+          channel: parsed.data.channel,
+          path: parsed.data.path,
+          method: parsed.data.method,
+          payload: parsed.data.payload,
+          query: parsed.data.query,
+          timeoutMs: parsed.data.timeoutMs,
+        })
+        if (!result.ok) {
+          return reply
+            .status(502)
+            .send(
+              error(
+                502,
+                result.message || '官方接口调用失败，请确认已登录对应官方网厅',
+                'OFFICIAL_API_FAILED',
+              ),
+            )
+        }
+        return reply.send(
+          success({
+            ok: true,
+            channel: result.channel,
+            path: result.path,
+            method: result.method,
+            transport: result.transport,
+            code: result.code,
+            message: result.message,
+            data: result.data,
+            durationMs: result.durationMs,
+          }),
+        )
       } catch (err) {
         sendErr(err, reply)
       }
