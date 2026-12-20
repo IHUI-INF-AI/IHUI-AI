@@ -1980,6 +1980,10 @@ export interface BrowserSettings {
   downloadDir: string
   /** 是否拦截广告与跟踪请求（默认开启）。 */
   blockAds: boolean
+  /** 是否启用常规表单自动填充（默认开启）。 */
+  autofillEnabled: boolean
+  /** 是否启用密码保存与自动填充（默认开启）。 */
+  passwordSaveEnabled: boolean
 }
 
 export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
@@ -1990,6 +1994,8 @@ export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
   searchEngine: 'bing',
   downloadDir: '',
   blockAds: true,
+  autofillEnabled: true,
+  passwordSaveEnabled: true,
 }
 
 interface RawBrowserSettings {
@@ -2000,6 +2006,8 @@ interface RawBrowserSettings {
   search_engine?: string
   download_dir?: string
   block_ads?: boolean
+  autofill_enabled?: boolean
+  password_save_enabled?: boolean
 }
 
 function normalizeBrowserSettings(raw: RawBrowserSettings | null | undefined): BrowserSettings {
@@ -2011,6 +2019,8 @@ function normalizeBrowserSettings(raw: RawBrowserSettings | null | undefined): B
     searchEngine: raw?.search_engine ?? DEFAULT_BROWSER_SETTINGS.searchEngine,
     downloadDir: raw?.download_dir ?? DEFAULT_BROWSER_SETTINGS.downloadDir,
     blockAds: raw?.block_ads ?? DEFAULT_BROWSER_SETTINGS.blockAds,
+    autofillEnabled: raw?.autofill_enabled ?? DEFAULT_BROWSER_SETTINGS.autofillEnabled,
+    passwordSaveEnabled: raw?.password_save_enabled ?? DEFAULT_BROWSER_SETTINGS.passwordSaveEnabled,
   }
 }
 
@@ -2036,6 +2046,10 @@ export async function setBrowserSettings(
   if (patch.searchEngine !== undefined) rawPatch.search_engine = patch.searchEngine
   if (patch.downloadDir !== undefined) rawPatch.download_dir = patch.downloadDir
   if (patch.blockAds !== undefined) rawPatch.block_ads = patch.blockAds
+  if (patch.autofillEnabled !== undefined) rawPatch.autofill_enabled = patch.autofillEnabled
+  if (patch.passwordSaveEnabled !== undefined) {
+    rawPatch.password_save_enabled = patch.passwordSaveEnabled
+  }
   try {
     const raw = await invokeDockIpc<RawBrowserSettings>('set_browser_settings', {
       patch: rawPatch,

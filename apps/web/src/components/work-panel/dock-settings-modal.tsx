@@ -13,6 +13,32 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 
 const IDLE_OPTIONS = [0, 60, 300, 900, 1800, 3600, 86400] as const
 
+function ToggleRow({
+  id,
+  label,
+  hint,
+  checked,
+  onCheckedChange,
+}: {
+  id: string
+  label: string
+  hint: string
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <label htmlFor={id} className="text-xs font-medium text-foreground">
+          {label}
+        </label>
+        <div className="mt-0.5 text-[10px] text-muted-foreground">{hint}</div>
+      </div>
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+    </div>
+  )
+}
+
 export interface DockSettingsModalProps {
   settings: BrowserSettings
   t: Translate
@@ -42,6 +68,8 @@ export function DockSettingsModal({
   const [maxTabs, setMaxTabs] = React.useState(String(settings.maxTabs))
   const [idleDiscardSecs, setIdleDiscardSecs] = React.useState(settings.idleDiscardSecs)
   const [blockAds, setBlockAds] = React.useState(settings.blockAds)
+  const [autofillEnabled, setAutofillEnabled] = React.useState(settings.autofillEnabled)
+  const [passwordSaveEnabled, setPasswordSaveEnabled] = React.useState(settings.passwordSaveEnabled)
   const [saving, setSaving] = React.useState(false)
   const panelRef = React.useRef<HTMLDivElement>(null)
   useDockDialogFocus(panelRef)
@@ -54,6 +82,8 @@ export function DockSettingsModal({
     setMaxTabs(String(settings.maxTabs))
     setIdleDiscardSecs(settings.idleDiscardSecs)
     setBlockAds(settings.blockAds)
+    setAutofillEnabled(settings.autofillEnabled)
+    setPasswordSaveEnabled(settings.passwordSaveEnabled)
   }, [settings])
 
   const clampInt = (raw: string, min: number, max: number, fallback: number) => {
@@ -74,6 +104,8 @@ export function DockSettingsModal({
         maxTabs: clampInt(maxTabs, 2, 20, settings.maxTabs),
         idleDiscardSecs,
         blockAds,
+        autofillEnabled,
+        passwordSaveEnabled,
       })
       if (ok) onClose()
     } finally {
@@ -206,24 +238,27 @@ export function DockSettingsModal({
             </div>
           </div>
 
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <label
-                htmlFor="dock-set-block-ads"
-                className="text-xs font-medium text-foreground"
-              >
-                {t('settingsBlockAds')}
-              </label>
-              <div className="mt-0.5 text-[10px] text-muted-foreground">
-                {t('settingsBlockAdsHint')}
-              </div>
-            </div>
-            <Switch
-              id="dock-set-block-ads"
-              checked={blockAds}
-              onCheckedChange={setBlockAds}
-            />
-          </div>
+          <ToggleRow
+            id="dock-set-block-ads"
+            label={t('settingsBlockAds')}
+            hint={t('settingsBlockAdsHint')}
+            checked={blockAds}
+            onCheckedChange={setBlockAds}
+          />
+          <ToggleRow
+            id="dock-set-autofill"
+            label={t('settingsAutofill')}
+            hint={t('settingsAutofillHint')}
+            checked={autofillEnabled}
+            onCheckedChange={setAutofillEnabled}
+          />
+          <ToggleRow
+            id="dock-set-password-save"
+            label={t('settingsPasswordSave')}
+            hint={t('settingsPasswordSaveHint')}
+            checked={passwordSaveEnabled}
+            onCheckedChange={setPasswordSaveEnabled}
+          />
 
           <div className="grid grid-cols-2 gap-3">
             <div>
