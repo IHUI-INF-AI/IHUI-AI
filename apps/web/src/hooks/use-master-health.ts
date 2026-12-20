@@ -15,13 +15,8 @@
  * 0 个红灯和「没读到」是两句完全不同的话。
  */
 
-import * as React from 'react'
-import { POLL_RETRY_MS as RETRY_MS } from '@/lib/poll-backoff'
-
 import { fetchApi } from '@ihui/api-client'
-import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
-
-import { createRetryScheduler } from './retry-scheduler'
+import { createPollingSnapshotStore } from '@/lib/polling-snapshot-store'
 
 const POLL_MS = 60_000
 
@@ -72,34 +67,12 @@ const EMPTY: MasterHealth = {
   guest: false,
 }
 
-let snapshot: MasterHealth = EMPTY
-const listeners = new Set<() => void>()
-let timer: number | undefined
-let failures = 0
-let subscribers = 0
-let inFlight = false
-
-const { clearRetry, scheduleRetry } = createRetryScheduler({
-  delays: RETRY_MS,
-  getFailures: () => failures,
-  hasSubscribers: () => subscribers > 0,
-  run: () => void load(),
-})
-let unsubAuth: (() => void) | undefined
-
-function emit(): void {
-  listeners.forEach((listener) => listener())
-}
-
-async function load(): Promise<void> {
-  if (!isPollingLoggedIn()) {
-    snapshot = { ...EMPTY, settled: true, guest: true }
-    emit()
-    return
-  }
-  if (inFlight) return
-  inFlight = true
-  try {
+const healthStore = createPollingSnapshotStore<MasterHealth>({
+  pollMs: POLL_MS,
+  initial: EMPTY,
+  guest: () => ({ ...EMPTY, settled: true, guest: true }),
+  failure: () => ({ ...EMPTY, settled: true }),
+  async fetchSnapshot() {
     const body = await fetchApi<Omit<MasterHealth, 'unavailable' | 'settled'>>(
       '/api/agent-registry/runs/health?days=7',
       { credentials: 'include', timeoutMs: 15_000 },
@@ -107,113 +80,16 @@ async function load(): Promise<void> {
     if (!body.success || !body.data || !Array.isArray(body.data.rows)) {
       throw new Error('health unavailable')
     }
-    snapshot = { ...body.data, unavailable: false, settled: true }
-    failures = 0
-    clearRetry()
-  } catch {
-    snapshot = { ...EMPTY, settled: true }
-    failures += 1
-    scheduleRetry()
-  } finally {
-    inFlight = false
-    emit()
-  }
-}
-
-function start(): void {
-  if (timer !== undefined) return
-  if (!isPollingLoggedIn()) {
-    snapshot = { ...EMPTY, settled: true, guest: true }
-    emit()
-    return
-  }
-  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
-  void load()
-  timer = window.setInterval(() => void load(), POLL_MS)
-}
-
-function stop(): void {
-  clearRetry()
-  if (timer === undefined) return
-  window.clearInterval(timer)
-  timer = undefined
-}
-
-function subscribe(onChange: () => void): () => void {
-  subscribers += 1
-  listeners.add(onChange)
-  if (subscribers === 1) {
-    start()
-    attachWindowEvents()
-  }
-
-  return () => {
-    subscribers -= 1
-    listeners.delete(onChange)
-    if (subscribers === 0) {
-      stop()
-      detachWindowEvents()
-    }
-  }
-}
-
-/**
- * 窗口级监听只挂一份（2026-12-14 修）：左右两处都消费这个快照时，
- * 按订阅者各挂一份会让每次回到前台发两遍请求。挂载/卸载跟着订阅数走，
- * 全部退订后一并摘掉，不留常驻监听。
- */
-let windowEventsOn = false
-
-function onWindowFocus(): void {
-  void load()
-}
-
-function onVisibilityChange(): void {
-  if (document.visibilityState === 'visible') {
-    start()
-    void load()
-  } else {
-    stop()
-  }
-}
-
-function attachWindowEvents(): void {
-  if (windowEventsOn) return
-  windowEventsOn = true
-  window.addEventListener('focus', onWindowFocus)
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  unsubAuth = onPollingAuthChange((loggedIn) => {
-    if (loggedIn) {
-      stop()
-      snapshot = { ...EMPTY, settled: false }
-      emit()
-      start()
-    } else {
-      stop()
-      snapshot = { ...EMPTY, settled: true, guest: true }
-      emit()
-    }
-  })
-}
-
-function detachWindowEvents(): void {
-  if (!windowEventsOn) return
-  windowEventsOn = false
-  window.removeEventListener('focus', onWindowFocus)
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  unsubAuth?.()
-  unsubAuth = undefined
-}
-
-const getSnapshot = (): MasterHealth => snapshot
-const getServerSnapshot = (): MasterHealth => EMPTY
+    return { ...body.data, unavailable: false, settled: true }
+  },
+})
 
 export function useMasterHealth(): MasterHealth {
-  return React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+  return healthStore.useStore()
 }
 
 /** 外部动作后立刻重拉一次（体检面板的刷新键）。 */
 export function refreshMasterHealth(): void {
-  void load()
+  healthStore.refresh()
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

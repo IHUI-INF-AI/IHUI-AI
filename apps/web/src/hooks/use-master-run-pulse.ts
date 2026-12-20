@@ -12,20 +12,12 @@
  * 取不到就是 null（渲染成「未同步」），**不得**当 0 用。
  */
 
-import * as React from 'react'
-import { POLL_RETRY_MS as RETRY_MS } from '@/lib/poll-backoff'
-
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { fetchApi } from '@ihui/api-client'
-import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
-
-import { createRetryScheduler } from './retry-scheduler'
+import { createPollingSnapshotStore } from '@/lib/polling-snapshot-store'
 
 const POLL_MS = 30_000
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
-// 失败退避（2026-12-12 实测补）：首屏 load 若正好撞在登录态恢复之前（401），
-// 原实现要干等 30 秒才再试一次，用户看到的就是「未同步」一直挂着 ——
-// 而点一下刷新按钮立刻就好。失败后 3s / 8s / 20s 各补一次，成功即清零。
 const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 
 export interface MasterPulseRun {
@@ -66,35 +58,12 @@ const EMPTY: MasterRunPulse = {
   settled: false,
 }
 
-/** 游客快照：不轮询、不报错，界面据此显示「未登录 / 登录后查看」。 */
-function guestSnapshot(): MasterRunPulse {
-  return { ...EMPTY, settled: true, guest: true }
-}
-
-let snapshot: MasterRunPulse = EMPTY
-const listeners = new Set<(value: MasterRunPulse) => void>()
-let timer: number | undefined
-let failures = 0
-let subscribers = 0
-let inFlight = false
-
-const { clearRetry, scheduleRetry } = createRetryScheduler({
-  delays: RETRY_MS,
-  getFailures: () => failures,
-  hasSubscribers: () => subscribers > 0,
-  run: () => void load(),
-})
-
-async function load(): Promise<void> {
-  // 2026-12-14 游客守卫：未登录不轮询，避免公开页每条拍出一次 401 占掉首屏并发槽位。
-  if (!isPollingLoggedIn()) {
-    snapshot = guestSnapshot()
-    listeners.forEach((listener) => listener(snapshot))
-    return
-  }
-  if (inFlight) return
-  inFlight = true
-  try {
+const runPulseStore = createPollingSnapshotStore<MasterRunPulse>({
+  pollMs: POLL_MS,
+  initial: EMPTY,
+  guest: () => ({ ...EMPTY, settled: true, guest: true }),
+  failure: () => ({ ...EMPTY, settled: true }),
+  async fetchSnapshot() {
     const body = await fetchApi<{
       items?: Array<{
         id?: string
@@ -127,7 +96,7 @@ async function load(): Promise<void> {
       errorMessage: item.errorMessage ? String(item.errorMessage) : null,
     }))
     const now = Date.now()
-    snapshot = {
+    return {
       active: items.filter((item) => ACTIVE.has(item.status)).length,
       failed: items.filter((item) => {
         if (item.status !== 'failed') return false
@@ -138,95 +107,17 @@ async function load(): Promise<void> {
       unavailable: false,
       settled: true,
     }
-    failures = 0
-    clearRetry()
-  } catch {
-    snapshot = { ...EMPTY, settled: true }
-    failures += 1
-    scheduleRetry()
-  } finally {
-    inFlight = false
-    listeners.forEach((listener) => listener(snapshot))
-  }
-}
-
-function start(): void {
-  if (timer !== undefined) return
-  if (!isPollingLoggedIn()) {
-    // 首次订阅/登出后：主动落游客快照，别停在 EMPTY（否则界面一直显示「同步中」）。
-    snapshot = guestSnapshot()
-    listeners.forEach((listener) => listener(snapshot))
-    return
-  }
-  if (snapshot.guest) {
-    snapshot = EMPTY
-    listeners.forEach((listener) => listener(snapshot))
-  }
-  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
-  void load()
-  timer = window.setInterval(() => void load(), POLL_MS)
-}
-
-function stop(): void {
-  clearRetry()
-  if (timer === undefined) return
-  window.clearInterval(timer)
-  timer = undefined
-}
+  },
+})
 
 /**
  * 总管的运行三态；unavailable=true 时不要渲染成 0。
  *
- * 2026-12-10 修 React #418：原实现 `useState(snapshot)` 以模块级可变变量作初值，
- * 服务端恒为 EMPTY（null）、客户端首帧可能已 load 出 0，提示条文本「— / 0」
- * 对不上导致整树重建。useSyncExternalStore 的 getServerSnapshot 固定返回 EMPTY
+ * 2026-12-10 修 React #418：useSyncExternalStore 的 getServerSnapshot 固定返回 EMPTY
  * （与服务端逐字一致），水合后再切到真实快照，属正常更新而非水合失配。
  */
-function subscribe(onChange: () => void): () => void {
-  subscribers += 1
-  listeners.add(onChange)
-  if (subscribers === 1) start()
-
-  // 登录态翻转时开/停轮询：游客阶段不发请求，登录后立即补一拍。
-  const unsubAuth = onPollingAuthChange((loggedIn) => {
-    if (loggedIn) {
-      stop()
-      start()
-    } else {
-      stop()
-      snapshot = guestSnapshot()
-      listeners.forEach((listener) => listener(snapshot))
-    }
-  })
-
-  const onFocus = () => void load()
-  const onVisibility = () => {
-    if (document.visibilityState === 'visible') {
-      start()
-      void load()
-    } else {
-      stop()
-    }
-  }
-  window.addEventListener('focus', onFocus)
-  document.addEventListener('visibilitychange', onVisibility)
-
-  return () => {
-    subscribers -= 1
-    listeners.delete(onChange)
-    unsubAuth()
-    window.removeEventListener('focus', onFocus)
-    document.removeEventListener('visibilitychange', onVisibility)
-    if (subscribers === 0) stop()
-  }
-}
-
-const getSnapshot = (): MasterRunPulse => snapshot
-// 同一引用,useSyncExternalStore 要求服务端快照稳定,否则每次比对都被判为变化。
-const getServerSnapshot = (): MasterRunPulse => EMPTY
-
 export function useMasterRunPulse(): MasterRunPulse {
-  return React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+  return runPulseStore.useStore()
 }
 
 /**
@@ -234,9 +125,9 @@ export function useMasterRunPulse(): MasterRunPulse {
  *
  * 场景：在定时任务里点「立刻试跑」，派活类会真写一条运行账本；
  * 等 30 秒轮询才看见等于「跑完没反应」。这里给一个显式出口，
- * 与 focus/可见性刷新走同一份 `load()`，不新开请求路径、不各自算一份。
+ * 与 focus/可见性刷新走同一份 load，不新开请求路径、不各自算一份。
  */
 export function refreshMasterRunPulse(): void {
-  void load()
+  runPulseStore.refresh()
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
