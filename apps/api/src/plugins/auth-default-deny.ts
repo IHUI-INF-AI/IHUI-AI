@@ -118,6 +118,11 @@ const SELF_AUTHENTICATED_PREFIXES: readonly string[] = [
   '/api/edu-ai-management/refund',
   '/api/edu-ai-management/fee-reminder',
   '/api/edu-ai-management/fee-reminder/batch',
+  // 画布 AI 操作面:ai-service 的 canvas_ops 工具用 api-tools 内部票调
+  // /api/agent-canvas/ai/action(无用户 JWT),路由 handler 首行 requireCanvasUser →
+  // requireSelf → checkAuthOrInternalService 验票并注入 subject(与上面教育族同一通道)。
+  // 不豁免则被本闸在 handler 之前 401("Authentication required"),实测 AI 画布工具全挂。
+  '/api/agent-canvas/ai/action',
   // RP-40 超工 webhook 回调落账(RP-40 票):routes/super-agent-webhook.ts 回调腿对原始
   // payload 做 HMAC-SHA256 验签(X-Webhook-Signature,经 internal-service-token 的
   // secretsEqual 常量时间出口);匿名请求穿过闸后仍被该验签拒掉,变的只是"谁在拒"。

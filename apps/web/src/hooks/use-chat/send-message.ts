@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { CANVAS_AI_ACTIVITY_EVENT, CANVAS_AI_REFRESH_EVENT } from '@ihui/shared/canvas/constants'
 import { useChatStore, type ChatMessage, type ChatRole } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
 import { useAuthStore } from '@/stores/auth'
@@ -1499,6 +1500,22 @@ export function createSendMessage(
             void persistUserOnce()
           }
           createToolCallHandler(assistantId, chatStore)(event)
+          // 画布 AI 实时可见:工具一开始就通知画布宿主进入 0.4 秒级同步并展示「AI 正在做什么」,
+          // 工具结束立刻拉取最终结果;不再等整轮对话结束才刷新一次。
+          if (event.toolName.includes('canvas_ops') && typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent(CANVAS_AI_ACTIVITY_EVENT, {
+                detail: {
+                  active: event.type === 'tool-call-start',
+                  toolName: event.toolName,
+                  args: event.args ?? null,
+                },
+              }),
+            )
+            if (event.type === 'tool-result') {
+              window.dispatchEvent(new CustomEvent(CANVAS_AI_REFRESH_EVENT))
+            }
+          }
         },
         // 2026-11-05 立:工具入参逐分片渐进渲染。只订阅 onOpenAiToolCall,
         // 不开 openAiCompat(Vercel 协议解析路径一行不动);回调只吃 ai-service

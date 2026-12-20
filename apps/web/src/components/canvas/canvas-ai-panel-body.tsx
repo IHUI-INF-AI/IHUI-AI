@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic'
 import { Maximize2 } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import {
+  CANVAS_AI_ACTIVITY_EVENT,
   CANVAS_AI_REFRESH_EVENT,
   canvasToneOfNode,
   getCanvasNodeSpec,
@@ -68,14 +69,26 @@ function CanvasChatNodeBody() {
         window.dispatchEvent(new CustomEvent(CANVAS_AI_REFRESH_EVENT))
       }
     }
+    const notifyCanvasActivity = (active: boolean) => {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent(CANVAS_AI_ACTIVITY_EVENT, {
+            detail: { active, phase: 'thinking', toolName: 'canvas_ops' },
+          }),
+        )
+      }
+    }
     // 画布对话节点:固定携带 canvas_ops 全权限画布工具;stayOnPage 防止首条消息建会话后
     // 被聊天深链拽离当前页面,保证画布宿主不卸载、AI 的操作结果立刻回显在当前画布上。
+    notifyCanvasActivity(true)
     void sendMessage(content, { extraTools: ['canvas_ops'], stayOnPage: true })
       .then((ok) => {
+        notifyCanvasActivity(false)
         notifyCanvasRefresh()
         if (!ok) setDraft((current) => current || content)
       })
       .catch(() => {
+        notifyCanvasActivity(false)
         notifyCanvasRefresh()
         setDraft((current) => current || content)
       })

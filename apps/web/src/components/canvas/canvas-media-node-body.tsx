@@ -165,6 +165,20 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
   const [busy, setBusy] = React.useState<MediaBusy>(null)
   const [generateNote, setGenerateNote] = React.useState('')
   const displayUrl = normalizeMediaUrl(url.value)
+  const remoteStatus = typeof node.data.status === 'string' ? node.data.status : ''
+  const remoteError = typeof node.data.error === 'string' ? node.data.error : ''
+  const remoteStartedAt =
+    typeof node.data.startedAt === 'number' && Number.isFinite(node.data.startedAt)
+      ? node.data.startedAt
+      : null
+  const [elapsedNow, setElapsedNow] = React.useState(() => Date.now())
+
+  React.useEffect(() => {
+    if (remoteStatus !== 'generating') return
+    setElapsedNow(Date.now())
+    const timer = window.setInterval(() => setElapsedNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [remoteStatus])
 
   React.useEffect(
     () => () => {
@@ -192,6 +206,9 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
     node.type === 'video' ? 'video' : node.type === 'audio' ? 'audio' : 'image'
   const isImage = mediaType === 'image'
   const isVideo = mediaType === 'video'
+  const remoteGenerating = remoteStatus === 'generating'
+  const remoteFailed = remoteStatus === 'failed'
+  const remoteElapsed = formatElapsed(Math.max(0, elapsedNow - (remoteStartedAt ?? elapsedNow)))
   // CSP media-src 只放行同源与 blob:,外部音视频直链必须走 /api/media/stream(支持 Range/seek)。
   const streamUrl = isVideo || mediaType === 'audio' ? toMediaStreamUrl(displayUrl) : displayUrl
 
@@ -404,6 +421,32 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             <span className="px-3 text-center">{generateNote || busyLabel}</span>
           </div>
         )}
+        {!busy && remoteGenerating && (
+          <div
+            data-testid="canvas-media-generating"
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-background/85 px-3 text-center text-size-caption text-muted-foreground backdrop-blur-[1px]"
+          >
+            <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+              <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
+              {isVideo ? 'AI 正在生成视频…' : 'AI 正在生成图片…'}
+            </span>
+            <span>已用时 {remoteElapsed} · 画布实时同步</span>
+          </div>
+        )}
+        {!busy && remoteFailed && !displayUrl && (
+          <div
+            data-testid="canvas-media-failed"
+            role="status"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-background/90 px-3 text-center text-size-caption"
+          >
+            <span className="font-medium text-destructive">生成失败</span>
+            <span className="line-clamp-3 break-words text-muted-foreground">
+              {remoteError || '可重新输入描述后再试一次'}
+            </span>
+          </div>
+        )}
       </div>
 
       {isImage || isVideo ? (
@@ -426,7 +469,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             type="button"
             size="xs"
             variant="secondary"
-            disabled={busy !== null}
+            disabled={busy !== null || remoteGenerating}
             onClick={handleGeneratePrompt}
             className="shrink-0"
           >

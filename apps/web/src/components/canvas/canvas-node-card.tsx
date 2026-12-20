@@ -43,7 +43,7 @@ import { CanvasWorkNodeBody } from './canvas-work-node-body'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 
-export type CanvasFlowNode = Node<{ node: CanvasNode }, 'ihuiCanvasNode'>
+export type CanvasFlowNode = Node<{ node: CanvasNode; aiActive?: boolean }, 'ihuiCanvasNode'>
 
 const CATEGORY_ICON: Record<CanvasNodeCategory, React.ComponentType<{ className?: string }>> = {
   media: Type,
@@ -102,6 +102,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   const liveZoom = useStore((state) => isCanvasNodeLive(false, state.transform[2]))
   const node = data.node
   if (!node) return null
+  const aiActive = Boolean(data.aiActive)
   const spec = getCanvasNodeSpec(node.type)
   const isAiPanel = node.type.startsWith('ai-panel:')
   const isMedia = MEDIA_TYPES.has(node.type)
@@ -145,11 +146,14 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         data-locked={node.locked ? 'true' : 'false'}
         data-accent={node.accent ?? 'neutral'}
         data-tone={tone}
+        data-ai-active={aiActive ? 'true' : 'false'}
         className={cn(
           'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card text-foreground transition-[border-color,box-shadow] duration-150',
           selected
             ? 'border-line-focus shadow-elevation-md ring-1 ring-line-focus'
-            : 'border-line-container shadow-elevation-sm hover:border-line-container-strong',
+            : aiActive
+              ? 'border-line-selected shadow-elevation-md ring-2 ring-line-selected'
+              : 'border-line-container shadow-elevation-sm hover:border-line-container-strong',
         )}
       >
         <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-2 border-b border-line-divider bg-card px-3 transition-colors group-hover:bg-muted/30 active:cursor-grabbing">
@@ -176,6 +180,12 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
                 <Lock className="h-2.5 w-2.5" />
               </span>
             </Tooltip>
+          )}
+          {aiActive && (
+            <span
+              aria-label="AI 刚刚操作了此节点"
+              className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary"
+            />
           )}
           <GripVertical
             aria-hidden="true"

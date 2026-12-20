@@ -20,6 +20,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
+  CANVAS_AI_ACTIVITY_EVENT,
   CANVAS_AI_REFRESH_EVENT,
   CANVAS_GRID_GAP,
   CANVAS_MAX_ZOOM,
@@ -37,13 +38,16 @@ import {
   getCanvasNodeSpec,
   isCanvasPortConnectionAllowed,
   screenToWorld,
+  summarizeCanvasAiChanges,
   useCanvasStoreState,
   useCanvasSyncState,
   viewportForPinch,
   type CanvasNode,
 } from '@ihui/shared/canvas'
+import { Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
+import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { CanvasWorkbenchContext, type CanvasWorkbenchContextValue } from './canvas-context'
 import { CanvasEdge, type CanvasFlowEdge } from './canvas-edge'
 import { CanvasNodeCard, type CanvasFlowNode } from './canvas-node-card'
@@ -61,10 +65,64 @@ const INFINITE_CANVAS_OVERLAY_ID = 'infinite-canvas-workbench'
 interface RfNodeCacheEntry {
   node: CanvasNode
   selected: boolean
+  aiActive: boolean
   rf: CanvasFlowNode
 }
 
-function buildFlowNode(node: CanvasNode, selected: boolean): CanvasFlowNode {
+interface CanvasAiActivityState {
+  label: string
+  startedAt: number
+}
+
+interface CanvasAiLogEntry {
+  id: string
+  text: string
+  time: number
+}
+
+interface CanvasAiActivityDetail {
+  active?: boolean
+  phase?: string
+  toolName?: string
+  args?: Record<string, unknown> | null
+}
+
+const AI_LOG_TIME_FORMAT = new Intl.DateTimeFormat('zh-CN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+})
+
+const CANVAS_AI_ACTION_LABELS: Record<string, string> = {
+  catalog: '读取画布能力清单',
+  list: '查看画布列表',
+  get: '读取当前画布',
+  create: '新建画布',
+  rename: '修改画布标题',
+  duplicate: '复制画布',
+  delete: '删除画布',
+  set_active: '切换当前画布',
+  undo: '撤销上一步修改',
+  import_ai_panels: '导入 AI 面板组件',
+}
+
+function describeCanvasAiActivity(detail: CanvasAiActivityDetail): string {
+  if (detail.phase === 'thinking') return 'AI 正在理解指令…'
+  const action = typeof detail.args?.action === 'string' ? detail.args.action : ''
+  if (action === 'generate_media') {
+    return detail.args?.mediaType === 'video' ? 'AI 正在生成视频…' : 'AI 正在生成图片…'
+  }
+  if (action === 'apply') {
+    const operations = Array.isArray(detail.args?.operations) ? detail.args.operations : []
+    return operations.length > 0
+      ? `AI 正在更新画布（${operations.length} 项操作）…`
+      : 'AI 正在更新画布…'
+  }
+  return `AI 正在${CANVAS_AI_ACTION_LABELS[action] ?? '操作画布'}…`
+}
+
+function buildFlowNode(node: CanvasNode, selected: boolean, aiActive: boolean): CanvasFlowNode {
   return {
     id: node.id,
     type: 'ihuiCanvasNode',
@@ -72,7 +130,7 @@ function buildFlowNode(node: CanvasNode, selected: boolean): CanvasFlowNode {
     width: node.width,
     height: node.height,
     style: { width: node.width, height: node.height },
-    data: { node },
+    data: { node, aiActive },
     selected,
     zIndex: node.z,
     draggable: !node.locked,
@@ -93,9 +151,32 @@ export function InfiniteCanvasWorkbench() {
   const { doc, selectedNodeIds, selectedEdgeId, dirty, canUndo, canRedo } =
     useCanvasStoreState(store)
   const sync = useCanvasSyncState(controller)
+  const chatStore = usePaneChatStore()
+  const chatStreaming = chatStore((state) => state.isStreaming)
   const containerRef = React.useRef<HTMLDivElement>(null)
   const rfNodeCacheRef = React.useRef(new Map<string, RfNodeCacheEntry>())
   const [paletteOpen, setPaletteOpen] = React.useState(false)
+  const [aiActivity, setAiActivity] = React.useState<CanvasAiActivityState | null>(null)
+  const [aiFlashNodeIds, setAiFlashNodeIds] = React.useState<ReadonlySet<string>>(
+    () => new Set<string>(),
+  )
+  const [aiFlashEdgeIds, setAiFlashEdgeIds] = React.useState<ReadonlySet<string>>(
+    () => new Set<string>(),
+  )
+  const [aiLog, setAiLog] = React.useState<CanvasAiLogEntry[]>([])
+  const aiActivityRef = React.useRef(false)
+  const aiRecentAtRef = React.useRef(0)
+  const chatStreamingRef = React.useRef(chatStreaming)
+  const prevDocRef = React.useRef(doc)
+  const aiIdleTimerRef = React.useRef<number | null>(null)
+  const aiFlashTimerRef = React.useRef<number | null>(null)
+  const aiLogClearTimerRef = React.useRef<number | null>(null)
+  const aiPolling = Boolean(aiActivity) || chatStreaming
+
+  React.useEffect(() => {
+    chatStreamingRef.current = chatStreaming
+    if (chatStreaming) aiRecentAtRef.current = Date.now()
+  }, [chatStreaming])
 
   const beginEdit = React.useCallback(() => store.beginTransaction(), [store])
   const endEdit = React.useCallback(() => store.endTransaction(), [store])
@@ -126,17 +207,25 @@ export function InfiniteCanvasWorkbench() {
     const result = doc.nodes.map((node) => {
       alive.add(node.id)
       const selected = selectedNodeIds.includes(node.id)
+      const aiActive = aiFlashNodeIds.has(node.id)
       const cached = cache.get(node.id)
-      if (cached && cached.node === node && cached.selected === selected) return cached.rf
-      const rf = buildFlowNode(node, selected)
-      cache.set(node.id, { node, selected, rf })
+      if (
+        cached &&
+        cached.node === node &&
+        cached.selected === selected &&
+        cached.aiActive === aiActive
+      ) {
+        return cached.rf
+      }
+      const rf = buildFlowNode(node, selected, aiActive)
+      cache.set(node.id, { node, selected, aiActive, rf })
       return rf
     })
     for (const key of cache.keys()) {
       if (!alive.has(key)) cache.delete(key)
     }
     return result
-  }, [doc.nodes, selectedNodeIds])
+  }, [doc.nodes, selectedNodeIds, aiFlashNodeIds])
 
   const rfEdges = React.useMemo<Edge[]>(() => {
     const nodeById = new Map(doc.nodes.map((node) => [node.id, node]))
@@ -148,11 +237,15 @@ export function InfiniteCanvasWorkbench() {
         target: edge.target,
         type: 'canvasEdge',
         selected: selectedEdgeId === edge.id,
-        data: { fromToneHex: tones.from, toToneHex: tones.to },
+        data: {
+          fromToneHex: tones.from,
+          toToneHex: tones.to,
+          aiActive: aiFlashEdgeIds.has(edge.id),
+        },
       }
       return flowEdge
     })
-  }, [doc.edges, doc.nodes, selectedEdgeId])
+  }, [doc.edges, doc.nodes, selectedEdgeId, aiFlashEdgeIds])
 
   const addNodeAtLocalPoint = React.useCallback(
     (type: string, local: { x: number; y: number }) => {
@@ -444,25 +537,61 @@ export function InfiniteCanvasWorkbench() {
     [controller, store],
   )
 
-  // AI 自动操作同步:监听画布对话节点完成事件立即刷新;并定期对齐服务端活跃画布,
-  // 这样用户在对话里让 AI “新建一个画布”后,画布宿主会自动切到 AI 正在操作的那一张。
-  React.useEffect(() => {
-    let syncing = false
-    const syncFromServer = async () => {
-      if (syncing) return
-      syncing = true
-      try {
-        const activeId = await webCanvasSyncAdapter.getActiveProjectId().catch(() => null)
-        const currentId = controller.getState().currentProjectId
-        if (activeId && activeId !== currentId) {
-          await handleOpenProject(activeId)
-          return
-        }
-        await controller.handleFocus()
-      } finally {
-        syncing = false
+  const syncInFlightRef = React.useRef(false)
+  const syncFromServer = React.useCallback(async () => {
+    if (syncInFlightRef.current) return
+    syncInFlightRef.current = true
+    try {
+      const activeId = await webCanvasSyncAdapter.getActiveProjectId().catch(() => null)
+      const currentId = controller.getState().currentProjectId
+      if (activeId && activeId !== currentId) {
+        await handleOpenProject(activeId)
+        return
       }
+      await controller.handleFocus()
+    } finally {
+      syncInFlightRef.current = false
     }
+  }, [controller, handleOpenProject])
+
+  // AI 实时操作:工具开始/结束时由聊天流派发活动事件;活动期间画布进入 0.4 秒级同步,
+  // 并把刚被 AI 新增/修改的节点、连线高亮约 2.6 秒,同时在左上角滚动展示 AI 做了什么。
+  React.useEffect(() => {
+    const onActivity = (event: Event) => {
+      const detail = ((event as CustomEvent).detail ?? {}) as CanvasAiActivityDetail
+      aiRecentAtRef.current = Date.now()
+      if (aiIdleTimerRef.current !== null) {
+        window.clearTimeout(aiIdleTimerRef.current)
+        aiIdleTimerRef.current = null
+      }
+      if (detail.active) {
+        if (!aiActivityRef.current) {
+          setAiLog([])
+          if (aiLogClearTimerRef.current !== null) {
+            window.clearTimeout(aiLogClearTimerRef.current)
+            aiLogClearTimerRef.current = null
+          }
+        }
+        aiActivityRef.current = true
+        setAiActivity({ label: describeCanvasAiActivity(detail), startedAt: Date.now() })
+        return
+      }
+      // 相邻工具调用之间留 800ms 宽限,进度面板不闪烁
+      aiIdleTimerRef.current = window.setTimeout(() => {
+        aiIdleTimerRef.current = null
+        aiActivityRef.current = false
+        setAiActivity(null)
+      }, 800)
+    }
+    window.addEventListener(CANVAS_AI_ACTIVITY_EVENT, onActivity)
+    return () => {
+      window.removeEventListener(CANVAS_AI_ACTIVITY_EVENT, onActivity)
+      if (aiIdleTimerRef.current !== null) window.clearTimeout(aiIdleTimerRef.current)
+    }
+  }, [])
+
+  // 常规 4 秒对齐活跃画布 + 事件即时刷新
+  React.useEffect(() => {
     const onAiRefresh = () => {
       void syncFromServer()
     }
@@ -474,7 +603,79 @@ export function InfiniteCanvasWorkbench() {
       window.removeEventListener(CANVAS_AI_REFRESH_EVENT, onAiRefresh)
       window.clearInterval(timer)
     }
-  }, [controller, handleOpenProject])
+  }, [syncFromServer])
+
+  // AI 操作期间(工具调用或任意聊天流式输出中)切到 0.4 秒级实时同步:
+  // 占位节点、逐步新增的节点/连线、生成完成回填都会在半秒内出现在画布上。
+  React.useEffect(() => {
+    if (!aiPolling) return
+    void syncFromServer()
+    const timer = window.setInterval(() => {
+      void syncFromServer()
+    }, 400)
+    return () => window.clearInterval(timer)
+  }, [aiPolling, syncFromServer])
+
+  // 文档变化差异 → 高亮刚被 AI 改动的节点/连线 + 记录「AI 实时操作」日志
+  React.useEffect(() => {
+    const previous = prevDocRef.current
+    if (previous === doc) return
+    prevDocRef.current = doc
+    const aiRecent =
+      aiActivityRef.current ||
+      chatStreamingRef.current ||
+      Date.now() - aiRecentAtRef.current < 15000
+    if (!aiRecent) return
+    const changes = summarizeCanvasAiChanges(previous, doc)
+    if (
+      changes.summaries.length === 0 &&
+      changes.changedNodeIds.length === 0 &&
+      changes.changedEdgeIds.length === 0
+    ) {
+      return
+    }
+    aiRecentAtRef.current = Date.now()
+    if (changes.changedNodeIds.length > 0) setAiFlashNodeIds(new Set(changes.changedNodeIds))
+    if (changes.changedEdgeIds.length > 0) setAiFlashEdgeIds(new Set(changes.changedEdgeIds))
+    if (changes.changedNodeIds.length > 0 || changes.changedEdgeIds.length > 0) {
+      if (aiFlashTimerRef.current !== null) window.clearTimeout(aiFlashTimerRef.current)
+      aiFlashTimerRef.current = window.setTimeout(() => {
+        aiFlashTimerRef.current = null
+        setAiFlashNodeIds(new Set<string>())
+        setAiFlashEdgeIds(new Set<string>())
+      }, 2600)
+    }
+    if (changes.summaries.length > 0) {
+      const stamp = Date.now()
+      setAiLog((current) =>
+        [
+          ...changes.summaries.map((text, index) => ({
+            id: `${stamp}-${index}-${current.length}`,
+            text,
+            time: stamp,
+          })),
+          ...current,
+        ].slice(0, 6),
+      )
+      if (aiLogClearTimerRef.current !== null) {
+        window.clearTimeout(aiLogClearTimerRef.current)
+      }
+      aiLogClearTimerRef.current = window.setTimeout(() => {
+        aiLogClearTimerRef.current = null
+        setAiLog([])
+        setAiFlashNodeIds(new Set<string>())
+        setAiFlashEdgeIds(new Set<string>())
+      }, 12000)
+    }
+  }, [doc])
+
+  React.useEffect(
+    () => () => {
+      if (aiFlashTimerRef.current !== null) window.clearTimeout(aiFlashTimerRef.current)
+      if (aiLogClearTimerRef.current !== null) window.clearTimeout(aiLogClearTimerRef.current)
+    },
+    [],
+  )
 
   const handleDeleteProject = React.useCallback(
     async (id: string) => {
@@ -593,6 +794,52 @@ export function InfiniteCanvasWorkbench() {
               maskColor="rgba(127,127,127,0.12)"
             />
           </ReactFlow>
+
+          {(aiActivity || aiLog.length > 0) && (
+            <div
+              data-testid="canvas-ai-activity"
+              role="status"
+              aria-live="polite"
+              className="pointer-events-none absolute left-3 top-3 z-20 w-[min(320px,calc(100%-24px))] rounded-lg border border-line-container bg-card/95 px-3 py-2 shadow-elevation-md backdrop-blur-sm"
+            >
+              <div className="flex items-center gap-2 text-label font-medium text-foreground">
+                {aiActivity ? (
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 text-primary motion-safe:animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+                )}
+                <span className="min-w-0 flex-1 truncate">
+                  {aiActivity ? aiActivity.label : 'AI 最近操作'}
+                </span>
+                {aiActivity && (
+                  <span className="shrink-0 text-size-caption font-normal text-muted-foreground">
+                    实时同步中
+                  </span>
+                )}
+              </div>
+              {aiLog.length > 0 && (
+                <ul className="mt-1.5 space-y-1">
+                  {aiLog.slice(0, 4).map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex items-start gap-1.5 text-size-caption text-muted-foreground"
+                    >
+                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
+                      <span className="min-w-0 flex-1 break-words">{entry.text}</span>
+                      <span className="shrink-0 tabular-nums opacity-70">
+                        {AI_LOG_TIME_FORMAT.format(entry.time)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {aiActivity && aiLog.length === 0 && (
+                <p className="mt-1 text-size-caption text-muted-foreground">
+                  画布变化会在约半秒内同步显示
+                </p>
+              )}
+            </div>
+          )}
 
           {paletteOpen && (
             <CanvasSidebar

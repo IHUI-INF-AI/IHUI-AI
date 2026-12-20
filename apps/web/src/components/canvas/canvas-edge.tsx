@@ -11,6 +11,8 @@ import { CANVAS_TONE_HEX, canvasEdgeArrowPath } from '@ihui/shared/canvas'
 export interface CanvasEdgeData extends Record<string, unknown> {
   fromToneHex?: string
   toToneHex?: string
+  /** AI 刚刚新增此连线:短时高亮,让用户实时看到连线动作 */
+  aiActive?: boolean
 }
 
 export type CanvasFlowEdge = Edge<CanvasEdgeData, 'canvasEdge'>
@@ -43,8 +45,9 @@ export const CanvasEdge = React.memo(function CanvasEdge({
     targetPosition,
     curvature: 0.32,
   })
-  const active = Boolean(selected) || hovered
   const tones = data as CanvasEdgeData | undefined
+  const aiActive = Boolean(tones?.aiActive)
+  const active = Boolean(selected) || hovered || aiActive
   const from = tones?.fromToneHex ?? CANVAS_TONE_HEX.neutral
   const to = tones?.toToneHex ?? CANVAS_TONE_HEX.neutral
   const arrow =
@@ -57,6 +60,7 @@ export const CanvasEdge = React.memo(function CanvasEdge({
     <g
       data-edge-id={id}
       data-state={active ? 'active' : 'idle'}
+      data-ai-active={aiActive ? 'true' : 'false'}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >

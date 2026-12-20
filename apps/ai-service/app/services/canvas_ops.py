@@ -1,6 +1,6 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​‌​‌​‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """canvas_ops: 无限画布全权限 AI 操作工具。
 
@@ -267,6 +267,9 @@ def _media_data(
         "model": model,
         "status": status,
     }
+    if status == "generating":
+        # 前端据此在占位节点上实时显示「已用时 N 秒」
+        data["startedAt"] = int(time.time() * 1000)
     if url:
         data["url"] = url
     if task_id:
@@ -304,6 +307,48 @@ async def _write_media_to_canvas(
         return applied
     applied["nodeId"] = _extract_node_id(applied, fallback=node_id)
     return applied
+
+
+def _node_arguments(
+    arguments: dict[str, Any], node_id: str, project_id: str = ""
+) -> dict[str, Any]:
+    """锁定同一个节点/画布继续写回,避免生成期间活跃画布被切走导致写错地方。"""
+    merged = dict(arguments)
+    if project_id:
+        merged["projectId"] = project_id
+    if node_id:
+        merged["nodeId"] = node_id
+    return merged
+
+
+async def _mark_media_failed(
+    user_id: str,
+    arguments: dict[str, Any],
+    *,
+    node_id: str,
+    media_type: str,
+    prompt: str,
+    model: str,
+    error_text: str,
+    task_id: str = "",
+) -> None:
+    """生成失败时把占位节点标成 failed,让用户在画布上直接看到失败原因而不是空白等待。"""
+    if not node_id:
+        return
+    data = _media_data(
+        url="",
+        prompt=prompt,
+        media_type=media_type,
+        status="failed",
+        task_id=task_id,
+        model=model,
+        error_text=error_text,
+    )
+    result = await _write_media_to_canvas(
+        user_id, _node_arguments(arguments, node_id), media_type=media_type, data=data
+    )
+    if not result.get("ok"):
+        logger.warning("[canvas_ops] 生成失败状态写回节点失败: %s", result.get("error"))
 
 
 async def _background_poll_video(
@@ -370,6 +415,24 @@ async def _background_poll_video(
                 },
             )
             return
+    # 轮询超时:不能让占位节点永远停在「生成中」
+    timeout_data = _media_data(
+        url="",
+        prompt=prompt,
+        media_type="video",
+        status="failed",
+        task_id=task_id,
+        model=model,
+        error_text="视频生成超时(20 分钟),可凭 taskId 稍后继续查询",
+    )
+    await _post_canvas_action(
+        user_id,
+        {
+            "action": "apply",
+            "projectId": project_id,
+            "operations": [{"op": "update_node", "nodeId": node_id, "data": timeout_data}],
+        },
+    )
 
 
 def _spawn_video_poller(
@@ -441,12 +504,23 @@ async def _generate_video(
                 result["completed"] = True
             return result
         if status in ("failed", "cancelled", "canceled"):
+            err_text = f"Agnes 视频任务失败: {record.get('error') or status}"[:300]
+            await _mark_media_failed(
+                user_id,
+                arguments,
+                node_id=node_id,
+                media_type="video",
+                prompt=prompt,
+                model=model,
+                error_text=err_text,
+                task_id=task_id,
+            )
             return {
                 "tool": "canvas_ops",
                 "ok": False,
                 "taskId": task_id,
                 "errorCode": "TASK_FAILED",
-                "error": f"Agnes 视频任务失败: {record.get('error') or status}"[:300],
+                "error": err_text,
             }
         if node_id:
             ref = _project_ref(arguments)
@@ -478,20 +552,47 @@ async def _generate_video(
             "error": "generate_media 缺少 prompt",
         }
 
+    # 先落一个「生成中」占位节点:视频提交/排队/出片的全过程用户在画布上都能实时看到。
+    placeholder = await _write_media_to_canvas(
+        user_id,
+        arguments,
+        media_type="video",
+        data=_media_data(
+            url="", prompt=prompt, media_type="video", status="generating", model=model
+        ),
+    )
+    if not placeholder.get("ok"):
+        return placeholder
+    placeholder_project_id = str(placeholder.get("projectId") or "").strip()
+    node_id = str(placeholder.get("nodeId") or node_id or "").strip()
+    follow_args = _node_arguments(arguments, node_id, placeholder_project_id)
+
     submitted, err, busy = await _agnes_submit_with_retry(
         instance, prompt, model, duration=duration_int, size=size
     )
     if submitted is None:
+        err_text = (
+            f"Agnes 免费视频排队已满,稍后重试即可({err})"
+            if busy
+            else f"Agnes 视频提交失败: {err}"
+        )[:300]
+        await _mark_media_failed(
+            user_id,
+            follow_args,
+            node_id=node_id,
+            media_type="video",
+            prompt=prompt,
+            model=model,
+            error_text=err_text,
+        )
         return {
             "tool": "canvas_ops",
             "ok": False,
             "errorCode": "PROVIDER_BUSY" if busy else "PROVIDER_CALL_FAILED",
             "retryable": busy,
-            "error": (
-                f"Agnes 免费视频排队已满,稍后重试即可({err})"
-                if busy
-                else f"Agnes 视频提交失败: {err}"
-            )[:300],
+            "error": err_text,
+            "nodeId": node_id,
+            "projectId": placeholder_project_id,
         }
     task_ref = str(submitted.get("task_id") or "").strip()
     url = str(submitted.get("video_url") or "").strip()
@@ -503,12 +604,13 @@ async def _generate_video(
         task_id=task_ref,
         model=model,
     )
-    result = await _write_media_to_canvas(user_id, arguments, media_type="video", data=data)
+    result = await _write_media_to_canvas(user_id, follow_args, media_type="video", data=data)
     if not result.get("ok"):
         return result
     result["taskId"] = task_ref
-    project_id = str(result.get("projectId") or "").strip()
-    node_id = str(result.get("nodeId") or "").strip()
+    result["nodeId"] = str(result.get("nodeId") or node_id).strip()
+    project_id = str(result.get("projectId") or placeholder_project_id).strip()
+    result["projectId"] = project_id
     if url:
         result["mediaUrl"] = url
         result["completed"] = True
@@ -537,13 +639,42 @@ async def _generate_image(
         }
     size = str(arguments.get("size") or "1024x1024")
     model = "agnes-image-2.5-flash"
+    # 先落「生成中」占位节点:Agnes 生图通常要几十秒,画布上立即出现带进度的占位卡片。
+    placeholder = await _write_media_to_canvas(
+        user_id,
+        arguments,
+        media_type="image",
+        data=_media_data(
+            url="", prompt=prompt, media_type="image", status="generating", model=model
+        ),
+    )
+    if not placeholder.get("ok"):
+        return placeholder
+    placeholder_project_id = str(placeholder.get("projectId") or "").strip()
+    node_id = str(placeholder.get("nodeId") or arguments.get("nodeId") or "").strip()
+    follow_args = _node_arguments(arguments, node_id, placeholder_project_id)
+
     generated = await _image_generate_once("agnes", prompt, size, None, {"model": model})
     if not generated.get("ok") or not generated.get("image_url"):
+        err_text = str(
+            generated.get("error") or generated.get("message") or "Agnes 生图失败"
+        )[:300]
+        await _mark_media_failed(
+            user_id,
+            follow_args,
+            node_id=node_id,
+            media_type="image",
+            prompt=prompt,
+            model=model,
+            error_text=err_text,
+        )
         return {
             "tool": "canvas_ops",
             "ok": False,
             "errorCode": str(generated.get("errorCode") or "IMAGE_GENERATION_FAILED"),
-            "error": str(generated.get("error") or generated.get("message") or "Agnes 生图失败")[:300],
+            "error": err_text,
+            "nodeId": node_id,
+            "projectId": placeholder_project_id,
         }
     url = str(generated.get("image_url") or "")
     data = _media_data(
@@ -553,9 +684,11 @@ async def _generate_image(
         status="done",
         model=str(generated.get("model") or model),
     )
-    result = await _write_media_to_canvas(user_id, arguments, media_type="image", data=data)
+    result = await _write_media_to_canvas(user_id, follow_args, media_type="image", data=data)
     if not result.get("ok"):
         return result
+    result["nodeId"] = str(result.get("nodeId") or node_id).strip()
+    result["projectId"] = str(result.get("projectId") or placeholder_project_id).strip()
     result["mediaUrl"] = url
     result["completed"] = True
     return result
@@ -611,3 +744,4 @@ async def handle_canvas_ops(arguments: dict[str, Any]) -> dict[str, Any]:
         if value is not None and value != "":
             payload[key] = value
     return await _post_canvas_action(user_id, payload)
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
