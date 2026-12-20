@@ -162,11 +162,6 @@
       "miniapp": "pkg-about/about/app-permission/index"
     },
     {
-      "shared": "packages/app/src/features/app-topup/AppTopupScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/AppTopupScreen.tsx",
-      "miniapp": "pkg-shop/wallet/recharge/index"
-    },
-    {
       "shared": "packages/app/src/features/article-detail/ArticleDetailScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/ArticleDetailScreen.tsx",
       "miniapp": "pkg-content/news/detail"
