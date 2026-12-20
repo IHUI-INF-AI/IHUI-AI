@@ -16,6 +16,7 @@ import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { STATUS_CONFIG } from './helpers'
 import type { OrderRow, OrderStatus } from './types'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createCurrencyFormatter } from '@/lib/format'
 
 const STATUS_KEY: Record<OrderStatus, string> = {
   pending: 'status.pending',
@@ -41,7 +42,7 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
   const t = useTranslations('orders')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter()
   const columns: Column<OrderRow>[] = [
     {
       key: 'orderNo',

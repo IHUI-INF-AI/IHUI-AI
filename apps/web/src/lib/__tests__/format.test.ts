@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createCurrencyFormatter,
   formatBytes,
   formatDate,
   formatDateTime,
@@ -55,6 +56,18 @@ describe('formatMoney', () => {
 
   it('空值占位', () => {
     expect(formatMoney(null)).toBe('—')
+  })
+})
+
+describe('createCurrencyFormatter', () => {
+  it('默认按人民币格式化金额，输出与 formatMoney 一致', () => {
+    const fmt = createCurrencyFormatter()
+    expect(fmt.format(1234.5)).toBe(formatMoney(1234.5))
+  })
+
+  it('支持传入语言与币种', () => {
+    const fmt = createCurrencyFormatter('en-US', 'USD')
+    expect(fmt.format(12.5)).toBe('$12.50')
   })
 })
 

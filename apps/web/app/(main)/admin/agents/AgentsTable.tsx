@@ -15,6 +15,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_CLASS, STATUS_KEY } from './helpers'
 import type { Agent, Category } from './types'
+import { createCurrencyFormatter } from '@/lib/format'
 
 interface AgentsTableProps {
   list: Agent[]
@@ -38,7 +39,7 @@ export function AgentsTable({
   const t = useTranslations('admin.agents')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const priceFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const priceFmt = createCurrencyFormatter(locale)
   const catName = (id: string | null) =>
     id ? (categories.find((c) => c.categoryId === id)?.name ?? '-') : '-'
 
