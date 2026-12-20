@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatIntlDate } from '@/lib/format'
+import { formatDateYmd } from '@/lib/format'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -45,11 +45,7 @@ export default function ImageGenGalleryPage() {
     enabled: allow,
   })
 
-  const fmt = (v: string) => formatIntlDate(v, locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
+  const fmt = (v: string) => formatDateYmd(v, locale)
 
   const items = data?.list ?? []
   const columns: GalleryItem[][] = [[], [], []]

@@ -16,7 +16,7 @@ import { CirclesFilter } from './CirclesFilter'
 import { CirclesTable } from './CirclesTable'
 import { CircleDialog } from './CircleDialog'
 import { EMPTY_FORM, PAGE_SIZE, api, circleToForm, fetchCircles, parseCidList } from './helpers'
-import { slugify } from '@/lib/content'
+import { slugify } from '@ihui/shared/utils/slugify'
 import type { Circle, CircleForm } from './types'
 import { ListPager, AdminPageContainer } from '@/components/common'
 

@@ -3027,7 +3027,7 @@
   "points": {
     "title": "ポイントセンター",
     "subtitle": "ポイント、レベル、チェックインを確認",
-    "dailyCreditHint": "毎日{granted}ポイント贈呈中（本日の残り{remaining}）。当日のみ有効、翌日リセット",
+    "dailyCreditHint": "毎日{granted}ポイント贈呈中（本日の残り{remaining}）。今夜24:00に失効、残り{hours}時間{minutes}分",
     "current": "現在のポイント",
     "totalEarned": "累計獲得",
     "totalSpent": "累計消費",
@@ -4481,7 +4481,7 @@
     "empty": "ポイント履歴なし",
     "loadFailed": "ポイントの読み込みに失敗",
     "title": "ポイント履歴",
-    "dailyGrantNote": "毎日贈呈分は明細に表示されません。当日のみ有効、翌日リセット",
+    "dailyGrantNote": "毎日贈呈分は明細に表示されません。当日のみ有効で、今夜24:00に自動リセットされます",
     "heroSubtitle": "ポイントの増減をすべて記録、いつでも確認",
     "heroCountLabel": "件の履歴"
   },

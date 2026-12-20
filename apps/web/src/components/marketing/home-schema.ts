@@ -16,13 +16,15 @@
 
 /** 可渲染的 section 组件类型(注册表 key) */
 export type SectionComponentType =
-  | 'hero' // Page 1: TypewriterHero + 4 徽章 + 6 Benefits + Marquee + GithubStarBanner
-  | 'featureGrid' // Page 2: HomeFeatureGrid
-  | 'scenarios' // Page 3: HomeScenarios
-  | 'roi' // Page 4: HomeRoi
-  | 'comparison' // Page 5: HomeComparison
-  | 'pricing' // Page 6: HomePage4Pricing + 4 Stat + BrandMarquee
-  | 'magazine' // Page 7: HomePage3Magazine + SiteFooter(可选)
+  | 'hero' // Page 1: TypewriterHero + 4 信任徽章 + 能力速览 + Marquee + GithubStarBanner
+  | 'capabilityAtlas' // 能力全景:10 大领域 96 项能力(可搜索/可筛选/直达功能页)
+  | 'personas' // 按身份选场景:6 类人群高频入口
+  | 'featureGrid' // (v1 兼容) 6 个 Bento 数字卡片
+  | 'scenarios' // (v1 兼容) 3 个场景卡
+  | 'roi' // 量化 ROI
+  | 'comparison' // 平台能力对比
+  | 'pricing' // 定价 + 实时数据 + BrandMarquee
+  | 'magazine' // 资讯 + SiteFooter(可选)
 
 /** 单个 section 的 schema 描述 */
 export interface HomeSectionSchema {
@@ -47,6 +49,8 @@ export interface HomeSchema {
 /** 所有可用的 section 组件类型(用于 admin UI 列表 + 校验) */
 export const ALL_SECTION_COMPONENTS: readonly SectionComponentType[] = [
   'hero',
+  'capabilityAtlas',
+  'personas',
   'featureGrid',
   'scenarios',
   'roi',
@@ -55,13 +59,19 @@ export const ALL_SECTION_COMPONENTS: readonly SectionComponentType[] = [
   'magazine',
 ] as const
 
-/** 默认 schema — 映射现有 7-section 行为(零回归) */
+/**
+ * 默认 schema(2026-12-21 v2 首页改版)。
+ * - 第 2 屏换成「能力全景」、第 3 屏换成「按身份选场景」,把平台全部实用能力一屏摊开
+ * - v1 旧组件 featureGrid / scenarios 仍保留注册,仅作兼容;默认流不再引用
+ * - 版本号与 safeGetHomeSchema 的版本闸联动:后端仍是旧版本(1.0.0)的配置会被忽略并回落本默认,
+ *   避免线上旧配置把新首页盖回旧版
+ */
 export const DEFAULT_HOME_SCHEMA: HomeSchema = {
-  version: '1.0.0',
+  version: '2.0.0',
   sections: [
     { id: 'page-1-hero', component: 'hero', enabled: true },
-    { id: 'page-2-features', component: 'featureGrid', enabled: true },
-    { id: 'page-3-scenarios', component: 'scenarios', enabled: true },
+    { id: 'page-2-atlas', component: 'capabilityAtlas', enabled: true },
+    { id: 'page-3-personas', component: 'personas', enabled: true },
     { id: 'page-4-roi', component: 'roi', enabled: true },
     { id: 'page-5-comparison', component: 'comparison', enabled: true },
     { id: 'page-6-pricing', component: 'pricing', enabled: true },
@@ -92,8 +102,14 @@ export function validateHomeSchema(schema: unknown): schema is HomeSchema {
   })
 }
 
-/** 安全获取 schema:校验失败则 fallback 默认(防止后端数据损坏导致页面空白) */
+/**
+ * 安全获取 schema:校验失败或版本号不是当前版本则 fallback 默认。
+ * 版本闸(2026-12-21 首页 v2):后端 system_configs 里可能还存着 v1(1.0.0, 老 7 屏)的配置,
+ * 若直接采用会把新首页盖回旧版;所以只接受与 DEFAULT_HOME_SCHEMA 同版本的配置。
+ */
 export function safeGetHomeSchema(schema: unknown): HomeSchema {
-  return validateHomeSchema(schema) ? schema : DEFAULT_HOME_SCHEMA
+  if (!validateHomeSchema(schema)) return DEFAULT_HOME_SCHEMA
+  if (schema.version !== DEFAULT_HOME_SCHEMA.version) return DEFAULT_HOME_SCHEMA
+  return schema
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -570,9 +570,6 @@
     "settingsClearSiteData": "清除 Cookie 与站点数据",
     "settingsClearSiteDataHint": "「清除 Cookie 与站点数据」会让已登录的网站退出登录并清空本地存储、IndexedDB 和缓存存储，不影响主应用、书签与历史。",
     "settingsSiteDataCleared": "已清除 Cookie 与站点数据，页面已重新加载",
-    "settingsClearAutofill": "清除自动填充与密码",
-    "settingsClearAutofillHint": "清除已保存的表单自动填充内容和密码，不会退出当前网站的登录状态，也不影响书签与历史。",
-    "settingsAutofillCleared": "已清除自动填充与密码",
     "settingsClearDataFailed": "清除浏览数据失败：{error}",
     "settingsRepairHint": "「清除缓存并重载」只重建页面渲染缓存，不会退出账号或删除 Cookie。",
     "settingsSave": "保存设置",
@@ -19304,19 +19301,39 @@
         "benefit5": "AI 助手优先体验",
         "benefit6": "不满意全额退款"
       },
-      "brandSubtitle": "{platforms} 端全覆盖 · {models} 大模型 · {apis} 个 API · 省 ¥18 万/年",
+      "brandSubtitle": "一个 AI 总管，调动 {models} 大模型 · {apis} 个 API · {platforms} 端同源，把事做完",
       "description": "智汇 AI 集成 Agent 市场、知识库 RAG、多模型统一调度、MCP 工具协议，支持 Web / 桌面 / 小程序 / 浏览器插件 / React Native / CLI 六端同源，Apache 2.0 开源，支持私有化部署。",
       "earlyBird": "体验月 {price} · 每人限一次",
       "multiEnd": "{platforms} 端全覆盖 · 覆盖范围较广",
       "perYear": "/年",
       "seats": "不满意全额退款 · 先看结果",
       "subtitle": "全栈 AI 操作系统，8 端同源，一站式智能体协作",
-      "title": "欢迎来到智汇 AI 社区"
+      "title": "欢迎来到智汇 AI 社区",
+      "quickNavHint": "10 大能力领域 · 点击任一领域直达能力全景"
     },
     "status": {
       "operational": "核心服务稳定运行",
       "degraded": "部分通道维护中",
       "maintenance": "通道巡检维护中"
+    },
+    "atlas": {
+      "title": "能力全景",
+      "titleEn": "CAPABILITY ATLAS",
+      "subtitle": "{domains} 大领域 · {total} 项能力，每一项都能点进去直接用；也可以直接搜你的事。",
+      "searchPlaceholder": "搜一搜：排课、做视频、考勤、开发票…",
+      "all": "全部",
+      "clear": "清空",
+      "empty": "没找到「{query}」相关的功能",
+      "emptyHint": "换个词试试，或者直接让 AI 总管帮你办。",
+      "askAi": "让 AI 总管来做",
+      "browseAll": "查看全部功能目录（650+ 个页面）",
+      "itemsUnit": "项",
+      "matched": "找到 {count} 项"
+    },
+    "personas": {
+      "title": "按身份选场景",
+      "titleEn": "START BY ROLE",
+      "subtitle": "不确定从哪开始？找到你的身份，常用功能一键直达。"
     }
   },
   "mcp": {
@@ -21954,8 +21971,8 @@
     "balance": "交易后余额",
     "current": "当前可用智汇值",
     "currentBreakdown": "固定余额 {balance} + 今日赠送 {daily} - 预扣 {reserved}",
-    "ledgerNote": "明细里的余额为每笔交易完成时的快照；每日赠送仅当日有效、次日清零，不逐笔写入明细。",
-    "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；仅当日有效，次日清零",
+    "ledgerNote": "明细里的余额为每笔交易完成时的快照；每日赠送仅当日有效，每晚 24:00 清零，不逐笔写入明细。",
+    "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；今晚 24:00 失效，还剩 {hours} 小时 {minutes} 分钟",
     "description": "描述",
     "empty": "暂无数据",
     "level": "等级",
@@ -36416,23 +36433,6 @@
     "submitRating": "提交评价"
   },
   "healthPage": {
-    "reportTitle": "AI 健康报告",
-    "reportEmpty": "向健康智能体提问后，会自动生成健康报告并保存在这里。",
-    "reportKindAi": "AI 分析",
-    "reportKindLocal": "本地健康摘要",
-    "reportQuestion": "本次问题",
-    "reportAssessment": "综合评估",
-    "reportFocus": "重点关注",
-    "reportNoFocus": "近期指标未发现明显异常",
-    "reportSymptoms": "近期症状",
-    "reportNoSymptoms": "暂无文字症状记录",
-    "reportMetrics": "指标快照",
-    "reportProfile": "健康档案摘要",
-    "reportAdvice": "行动建议",
-    "reportStructure": "关联结构",
-    "reportHistory": "历史报告",
-    "reportDisclaimer": "本报告由 AI 结合你的健康记录自动整理，仅供健康科普与自我管理参考，不能替代医生诊断。",
-    "autoSavedReport": "已自动保存并生成健康报告",
     "title": "AI 健康",
     "subtitle": "3D 人体解剖 · 点选即问 · 健康指标实时跟踪",
     "disclaimer": "本板块提供健康科普与自我管理参考，不能替代执业医师的诊断与治疗；如有持续或加重的不适，请及时到正规医院就诊。",
@@ -36509,7 +36509,7 @@
     "sourceManual": "手动",
     "sourceAiChat": "AI 对话",
     "autoSaved": "已自动记入健康档案",
-    "autoSaveHint": "发送后自动保存症状并生成健康报告，不用再手动录入",
+    "autoSaveHint": "发送的症状和问题会自动保存到健康跟踪，不用再手动录入",
     "sourceHealthConnect": "健康连接",
     "sourceHealthKit": "Apple 健康",
     "sourceWearable": "穿戴设备",
@@ -36597,5 +36597,20 @@
     "imageAlt": "吉林省爱智汇人工智能科技有限公司计算机软件著作权登记证书（官网亮证专用水印版）",
     "imageNotice": "亮证图已加注“仅限智汇AI官网资质公示核验，禁止冒用或转载”水印，仅供官网资质公示核验，不提供无水印原图。",
     "officialNote": "以上登记信息以证照中文原文及国家版权局登记为准；登记号可在中国版权登记查询服务平台（register.ccopyright.com.cn）查询核验。"
+  },
+  "dailyCheckin": {
+    "title": "每日签到",
+    "subtitle": "每天签到领智汇值，连续签到奖励更多",
+    "rewardLabel": "今日签到奖励",
+    "streak": "已连续签到 {days} 天",
+    "streakStart": "今天签到即可开启连续签到",
+    "signInNow": "立即签到",
+    "signing": "签到中…",
+    "later": "稍后再说",
+    "successTitle": "签到成功",
+    "successBody": "获得 {points} 智汇值，已连续签到 {days} 天",
+    "gotIt": "收下奖励",
+    "failed": "签到失败，请稍后重试",
+    "already": "今天已经签过到了"
   }
 }

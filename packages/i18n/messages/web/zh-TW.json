@@ -570,9 +570,6 @@
     "settingsClearSiteData": "清除 Cookie 與網站資料",
     "settingsClearSiteDataHint": "「清除 Cookie 與網站資料」會讓已登入的網站登出並清空本機儲存、IndexedDB 和快取儲存，不影響主應用、書籤與歷史。",
     "settingsSiteDataCleared": "已清除 Cookie 與網站資料，頁面已重新載入",
-    "settingsClearAutofill": "清除自動填充與密碼",
-    "settingsClearAutofillHint": "清除已儲存的表單自動填充內容和密碼，不會登出目前網站的登入狀態，也不影響書籤與歷史。",
-    "settingsAutofillCleared": "已清除自動填充與密碼",
     "settingsClearDataFailed": "清除瀏覽資料失敗：{error}",
     "settingsRepairHint": "「清除快取並重新載入」只重建頁面渲染快取，不會登出帳號或刪除 Cookie。",
     "settingsSave": "儲存設定",
@@ -19294,19 +19291,39 @@
         "benefit5": "AI 助手優先體驗",
         "benefit6": "不滿意全額退款"
       },
-      "brandSubtitle": "{platforms} 端全覆蓋 · {models} 大模型 · {apis} 個 API · 省 ¥18 萬/年",
+      "brandSubtitle": "一個 AI 總管，調動 {models} 大模型 · {apis} 個 API · {platforms} 端同源，把事情做完",
       "description": "智匯 AI 集成 Agent 市場、知識庫 RAG、多模型統一調度、MCP 工具協議,支持 Web / 桌面 / 小程式 / 瀏覽器插件 / React Native / CLI 六端同源,Apache 2.0 開源,支持私有化部署。",
       "earlyBird": "體驗月 {price} · 每人限一次",
       "multiEnd": "{platforms} 端全覆蓋 · 覆蓋範圍較廣",
       "perYear": "/年",
       "seats": "限 18 席 · 決策者專屬",
       "subtitle": "全棧 AI 操作系統,8 端同源,一站式智能體協作",
-      "title": "歡迎來到智匯 AI 社區"
+      "title": "歡迎來到智匯 AI 社區",
+      "quickNavHint": "10 大能力領域 · 點擊任一領域直達能力全景"
     },
     "status": {
       "operational": "核心服務穩定運行",
       "degraded": "部分通道維護中",
       "maintenance": "通道巡檢維護中"
+    },
+    "atlas": {
+      "title": "能力全景",
+      "titleEn": "CAPABILITY ATLAS",
+      "subtitle": "{domains} 大領域 · {total} 項能力，每一項都能點進去直接用；也可以直接搜你的事。",
+      "searchPlaceholder": "搜一搜：排課、做影片、考勤、開發票…",
+      "all": "全部",
+      "clear": "清空",
+      "empty": "沒找到「{query}」相關的功能",
+      "emptyHint": "換個詞試試，或者直接讓 AI 總管幫你辦。",
+      "askAi": "讓 AI 總管來做",
+      "browseAll": "查看全部功能目錄（650+ 個頁面）",
+      "itemsUnit": "項",
+      "matched": "找到 {count} 項"
+    },
+    "personas": {
+      "title": "按身份選場景",
+      "titleEn": "START BY ROLE",
+      "subtitle": "不確定從哪開始？找到你的身份，常用功能一鍵直達。"
     }
   },
   "mcp": {
@@ -21943,7 +21960,7 @@
     "amount": "變動",
     "balance": "餘額",
     "current": "當前智匯值",
-    "dailyCreditHint": "每日贈送 {granted} 智匯值，今日剩餘 {remaining}；僅當日有效，次日清零",
+    "dailyCreditHint": "每日贈送 {granted} 智匯值，今日剩餘 {remaining}；今晚 24:00 失效，還剩 {hours} 小時 {minutes} 分鐘",
     "description": "描述",
     "empty": "暫無數據",
     "level": "等級",
@@ -22024,7 +22041,9 @@
     "mallTitle": "智匯值商城",
     "redeemSuccess": "兌換成功",
     "redeemFailed": "兌換失敗",
-    "mallLink": "智匯值商城"
+    "mallLink": "智匯值商城",
+    "currentBreakdown": "固定餘額 {balance} + 今日贈送 {daily} - 預扣 {reserved}",
+    "ledgerNote": "明細裡的餘額為每筆交易完成時的快照；每日贈送僅當日有效，每晚 24:00 清零，不逐筆寫入明細。"
   },
   "pricingPage": {
     "badge": "限時早鳥",
@@ -36414,23 +36433,6 @@
     "submitRating": "提交評價"
   },
   "healthPage": {
-    "reportTitle": "AI 健康報告",
-    "reportEmpty": "向健康智慧體提問後，會自動生成健康報告並儲存在這裡。",
-    "reportKindAi": "AI 分析",
-    "reportKindLocal": "本機健康摘要",
-    "reportQuestion": "本次問題",
-    "reportAssessment": "綜合評估",
-    "reportFocus": "重點關注",
-    "reportNoFocus": "近期指標未發現明顯異常",
-    "reportSymptoms": "近期症狀",
-    "reportNoSymptoms": "暫無文字症狀記錄",
-    "reportMetrics": "指標快照",
-    "reportProfile": "健康檔案摘要",
-    "reportAdvice": "行動建議",
-    "reportStructure": "關聯結構",
-    "reportHistory": "歷史報告",
-    "reportDisclaimer": "本報告由 AI 結合你的健康記錄自動整理，僅供健康科普與自我管理參考，不能替代醫生診斷。",
-    "autoSavedReport": "已自動儲存並生成健康報告",
     "title": "AI 健康",
     "subtitle": "3D 人體解剖 · 點選即問 · 健康指標即時追蹤",
     "disclaimer": "本板塊提供健康科普與自我管理參考，不能替代執業醫師的診斷與治療；如有持續或加重的不適，請及時到正規醫院就診。",
@@ -36507,7 +36509,7 @@
     "sourceManual": "手動",
     "sourceAiChat": "AI 對話",
     "autoSaved": "已自動記入健康檔案",
-    "autoSaveHint": "發送後自動儲存症狀並生成健康報告，不用再手動錄入",
+    "autoSaveHint": "傳送的症状與問題會自動儲存到健康追蹤，不用再手動輸入",
     "sourceHealthConnect": "健康連結",
     "sourceHealthKit": "Apple 健康",
     "sourceWearable": "穿戴裝置",
@@ -36595,5 +36597,20 @@
     "imageAlt": "吉林省愛智匯人工智能科技有限公司計算機軟體著作權登記證書（官網亮證專用水印版）",
     "imageNotice": "亮證圖已加註「僅限智匯AI官網資質公示核驗，禁止冒用或轉載」水印，僅供官網資質公示核驗，不提供無水印原圖。",
     "officialNote": "以上登記資訊以證照中文原文及國家版權局登記為準；登記號可在中國版權登記查詢服務平台（register.ccopyright.com.cn）查詢核驗。"
+  },
+  "dailyCheckin": {
+    "title": "每日簽到",
+    "subtitle": "每天簽到領智匯值，連續簽到獎勵更多",
+    "rewardLabel": "今日簽到獎勵",
+    "streak": "已連續簽到 {days} 天",
+    "streakStart": "今天簽到即可開啟連續簽到",
+    "signInNow": "立即簽到",
+    "signing": "簽到中…",
+    "later": "稍後再說",
+    "successTitle": "簽到成功",
+    "successBody": "獲得 {points} 智匯值，已連續簽到 {days} 天",
+    "gotIt": "收下獎勵",
+    "failed": "簽到失敗，請稍後重試",
+    "already": "今天已經簽過了"
   }
 }

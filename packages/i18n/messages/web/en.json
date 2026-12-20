@@ -570,9 +570,6 @@
     "settingsClearSiteData": "Clear cookies and site data",
     "settingsClearSiteDataHint": "“Clear cookies and site data” signs you out of websites and clears local storage, IndexedDB, and cache storage. It does not affect the main app, bookmarks, or history.",
     "settingsSiteDataCleared": "Cookies and site data cleared. The page was reloaded.",
-    "settingsClearAutofill": "Clear autofill and passwords",
-    "settingsClearAutofillHint": "Clear saved form autofill entries and passwords. This does not sign you out of sites and does not affect bookmarks or history.",
-    "settingsAutofillCleared": "Autofill and passwords cleared",
     "settingsClearDataFailed": "Failed to clear browsing data: {error}",
     "settingsRepairHint": "“Clear cache & reload” only rebuilds the page render cache; it will not sign you out or delete cookies.",
     "settingsSave": "Save settings",
@@ -19294,19 +19291,39 @@
         "benefit5": "Priority access to AI assistant",
         "benefit6": "Full refund if not satisfied"
       },
-      "brandSubtitle": "{platforms} Platforms · {models} LLMs · {apis} APIs · Save ¥180K/year",
+      "brandSubtitle": "One AI Manager that puts {models} models, {apis} APIs and {platforms} platforms to work — and gets things done",
       "description": "Zhihui AI integrates Agent marketplace, knowledge base RAG, multi-model unified dispatch, MCP tool protocol. Supports Web / Desktop / Mini Program / Browser Extension / React Native / CLI — 6 platforms, Apache 2.0 open source, supports private deployment.",
       "earlyBird": "Trial Month {price} · Once per person",
       "multiEnd": "{platforms}-Platform Coverage · Broad Coverage",
       "perYear": "/year",
       "seats": "Limited to 18 Seats · Decision-Makers Only",
       "subtitle": "Full-stack AI Operating System · 8-Platform Coverage · One-Stop Agent Collaboration",
-      "title": "Welcome to the Zhihui AI Community"
+      "title": "Welcome to the Zhihui AI Community",
+      "quickNavHint": "10 capability domains · click any domain to jump to the atlas"
     },
     "status": {
       "operational": "Core services running stably",
       "degraded": "Some channels under maintenance",
       "maintenance": "Channels under health-check maintenance"
+    },
+    "atlas": {
+      "title": "Capability Atlas",
+      "titleEn": "CAPABILITY ATLAS",
+      "subtitle": "{domains} domains · {total} capabilities, every one a live link; or just search for what you need.",
+      "searchPlaceholder": "Search: scheduling, video, attendance, invoicing…",
+      "all": "All",
+      "clear": "Clear",
+      "empty": "No capabilities match “{query}”",
+      "emptyHint": "Try another keyword, or let the AI Manager handle it.",
+      "askAi": "Ask the AI Manager",
+      "browseAll": "Browse the full directory (650+ pages)",
+      "itemsUnit": " items",
+      "matched": "{count} matches"
+    },
+    "personas": {
+      "title": "Start by role",
+      "titleEn": "START BY ROLE",
+      "subtitle": "Not sure where to start? Pick your role and jump straight to the features you'll use most."
     }
   },
   "mcp": {
@@ -21943,7 +21960,7 @@
     "amount": "Change",
     "balance": "Balance",
     "current": "Current Points",
-    "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; valid today only, resets tomorrow",
+    "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; expires tonight at 24:00, {hours}h {minutes}m remaining",
     "description": "Description",
     "empty": "No data",
     "level": "Level",
@@ -22024,7 +22041,9 @@
     "mallTitle": "Points Mall",
     "redeemSuccess": "Redeemed successfully",
     "redeemFailed": "Redemption failed",
-    "mallLink": "Points Mall"
+    "mallLink": "Points Mall",
+    "currentBreakdown": "Fixed balance {balance} + daily grant {daily} - reserved {reserved}",
+    "ledgerNote": "Balances shown are snapshots taken when each transaction completed. Daily grants are valid for the current day only, reset at 24:00 tonight, and are not listed as individual transactions."
   },
   "pricingPage": {
     "badge": "Limited Early Bird",
@@ -34678,23 +34697,6 @@
     "submitRating": "Submit Rating"
   },
   "healthPage": {
-    "reportTitle": "AI Health Report",
-    "reportEmpty": "Ask the health assistant a question and a report will be generated and saved here automatically.",
-    "reportKindAi": "AI assessment",
-    "reportKindLocal": "Local health summary",
-    "reportQuestion": "Question",
-    "reportAssessment": "Overall assessment",
-    "reportFocus": "Key findings",
-    "reportNoFocus": "No obvious recent metric abnormalities",
-    "reportSymptoms": "Recent symptoms",
-    "reportNoSymptoms": "No written symptom records yet",
-    "reportMetrics": "Metric snapshot",
-    "reportProfile": "Health profile summary",
-    "reportAdvice": "Action items",
-    "reportStructure": "Related structure",
-    "reportHistory": "Report history",
-    "reportDisclaimer": "This report is automatically compiled by AI from your health records for general education and self-management reference only; it cannot replace a doctor's diagnosis.",
-    "autoSavedReport": "Saved automatically and generated a health report",
     "title": "AI Health",
     "subtitle": "3D anatomy · Tap any structure to ask · Live health tracking",
     "disclaimer": "This section is for health education and self-management only and cannot replace a licensed physician. Seek medical care if symptoms persist or worsen.",
@@ -34771,7 +34773,7 @@
     "sourceManual": "Manual",
     "sourceAiChat": "AI chat",
     "autoSaved": "Automatically saved to health records",
-    "autoSaveHint": "Sent symptoms are saved automatically and a health report is generated—no manual entry needed",
+    "autoSaveHint": "Symptoms and questions you send are automatically saved to health tracking.",
     "sourceHealthConnect": "Health Connect",
     "sourceHealthKit": "Apple Health",
     "sourceWearable": "Wearable",
@@ -36580,5 +36582,20 @@
     "imageAlt": "Computer Software Copyright Registration Certificate of Jilin Aizhihui Artificial Intelligence Technology Co., Ltd. (watermarked official-website copy)",
     "imageNotice": "The certificate image carries the watermark “For official qualification verification on the ZHIHUI AI website only; misuse or reproduction is prohibited.” It is published solely for official qualification verification; an unwatermarked original is not provided.",
     "officialNote": "The registration information above follows the original Chinese certificate text and the National Copyright Administration registration. The registration number can be verified on the China Copyright Registration Query Service Platform (register.ccopyright.com.cn)."
+  },
+  "dailyCheckin": {
+    "title": "Daily Check-in",
+    "subtitle": "Check in every day to earn points. Keep your streak for bigger rewards.",
+    "rewardLabel": "Today's check-in reward",
+    "streak": "{days}-day check-in streak",
+    "streakStart": "Check in today to start a streak",
+    "signInNow": "Check in now",
+    "signing": "Checking in…",
+    "later": "Later",
+    "successTitle": "Checked in!",
+    "successBody": "Earned {points} points · {days}-day streak",
+    "gotIt": "Got it",
+    "failed": "Check-in failed. Please try again later.",
+    "already": "Already checked in today"
   }
 }
