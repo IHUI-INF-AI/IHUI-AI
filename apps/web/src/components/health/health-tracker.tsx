@@ -26,6 +26,8 @@ interface HealthTrackerProps {
   data: HealthOverviewResult | null
   loading: boolean
   error: string
+  authRequired?: boolean
+  onLogin?: () => void
   onReload: () => void
 }
 
@@ -48,8 +50,17 @@ function formatTime(iso: string): string {
   }).format(d)
 }
 
-export function HealthTracker({ data, loading, error, onReload }: HealthTrackerProps) {
+export function HealthTracker({
+  data,
+  loading,
+  error,
+  authRequired,
+  onLogin,
+  onReload,
+}: HealthTrackerProps) {
   const t = useTranslations('healthPage')
+  const tCommon = useTranslations('common')
+  const tAuth = useTranslations('auth')
   const [trendMetric, setTrendMetric] = React.useState<HealthMetricKey>('blood_glucose')
   const [deletingId, setDeletingId] = React.useState<string | null>(null)
 
@@ -64,8 +75,7 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
 
   React.useEffect(() => {
     if (numericMetrics.length && !numericMetrics.includes(trendMetric)) {
-      const nextMetric = numericMetrics[0]
-      if (nextMetric) setTrendMetric(nextMetric)
+      setTrendMetric(numericMetrics[0])
     }
   }, [numericMetrics, trendMetric])
 
@@ -86,6 +96,28 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
     }
   }
 
+  if (authRequired) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <HeartPulse className="h-4 w-4 text-primary" aria-hidden />
+          <h2 className="text-base font-semibold">{t('trackerTitle')}</h2>
+          <span className="font-[weight:inherit] text-label text-muted-foreground">
+            {t('trackerSubtitle')}
+          </span>
+        </div>
+        <Card>
+          <CardContent className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-3 text-label text-muted-foreground">
+            <span>{tCommon('loginRequired')}</span>
+            <Button size="sm" onClick={onLogin}>
+              {tAuth('loginBtn')}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
   const summaryMetrics = data ? data.summary.metrics.filter((m) => m.latest) : []
   const sources = Array.from(new Set(records.map((r) => r.source)))
 
@@ -95,7 +127,9 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
         <div className="flex items-center gap-2">
           <HeartPulse className="h-4 w-4 text-primary" aria-hidden />
           <h2 className="text-base font-semibold">{t('trackerTitle')}</h2>
-          <span className="text-xs text-muted-foreground">{t('trackerSubtitle')}</span>
+          <span className="font-[weight:inherit] text-label text-muted-foreground">
+            {t('trackerSubtitle')}
+          </span>
         </div>
         <Button size="xs" variant="outline" disabled={loading} onClick={onReload}>
           <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
@@ -104,7 +138,7 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
       </div>
 
       {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-label text-destructive">
           <span>{error}</span>
           <Button size="xs" variant="outline" onClick={onReload}>
             {t('retry')}
@@ -113,7 +147,7 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
       ) : null}
 
       {data && data.summary.alerts.length ? (
-        <div className="space-y-1 rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">
+        <div className="font-[weight:inherit] space-y-1 rounded-lg bg-warning/10 px-3 py-2 text-label text-warning">
           <div className="flex items-center gap-1.5 font-medium">
             <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
             {t('alertsTitle')}
@@ -132,7 +166,9 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
             </CardHeader>
             <CardContent>
               {summaryMetrics.length === 0 ? (
-                <p className="text-xs text-muted-foreground">{t('noRecords')}</p>
+                <p className="font-[weight:inherit] text-label text-muted-foreground">
+                  {t('noRecords')}
+                </p>
               ) : (
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
                   {summaryMetrics.map((m) => {
@@ -142,7 +178,9 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
                     return (
                       <div key={m.metric} className="rounded-lg bg-muted/40 p-2.5">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs text-muted-foreground">{def.zhName}</span>
+                          <span className="font-[weight:inherit] text-label text-muted-foreground">
+                            {def.zhName}
+                          </span>
                           {m.status !== 'unknown' ? (
                             <span
                               className={cn(
@@ -156,7 +194,7 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
                             </span>
                           ) : null}
                         </div>
-                        <div className="mt-1 text-sm font-semibold text-foreground">
+                        <div className="mt-1 text-body font-semibold text-foreground">
                           {def.text ? (latest.valueText ?? '—') : `${latest.value}${def.unit}`}
                         </div>
                         {m.avg7d !== null ? (
@@ -183,7 +221,7 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
                 aria-label={t('metricLabel')}
                 value={trendMetric}
                 onChange={(e) => setTrendMetric(e.target.value as HealthMetricKey)}
-                className="h-8 rounded-md border border-line-container bg-background px-2 text-xs"
+                className="font-[weight:inherit] h-8 rounded-md border border-line-container bg-background px-2 text-label"
               >
                 {(numericMetrics.length ? numericMetrics : [trendMetric]).map((k) => (
                   <option key={k} value={k}>
@@ -196,7 +234,9 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
               {records.some((r) => r.metric === trendMetric && typeof r.value === 'number') ? (
                 <MetricTrend metric={trendMetric} records={records} />
               ) : (
-                <p className="text-xs text-muted-foreground">{t('noTrendData')}</p>
+                <p className="font-[weight:inherit] text-label text-muted-foreground">
+                  {t('noTrendData')}
+                </p>
               )}
             </CardContent>
           </Card>
@@ -207,19 +247,30 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
             </CardHeader>
             <CardContent>
               {records.length === 0 ? (
-                <p className="text-xs text-muted-foreground">{t('noRecords')}</p>
+                <p className="font-[weight:inherit] text-label text-muted-foreground">
+                  {t('noRecords')}
+                </p>
               ) : (
                 <ul className="divide-y divide-line-divider">
                   {records.slice(0, 10).map((r) => {
                     const def = HEALTH_METRIC_BY_KEY[r.metric]
                     return (
-                      <li key={r.id} className="flex items-center gap-2 py-2 text-xs">
-                        <span className="w-16 shrink-0 text-muted-foreground">{def?.zhName ?? r.metric}</span>
+                      <li
+                        key={r.id}
+                        className="font-[weight:inherit] flex items-center gap-2 py-2 text-label"
+                      >
+                        <span className="w-16 shrink-0 text-muted-foreground">
+                          {def?.zhName ?? r.metric}
+                        </span>
                         <span className="min-w-0 flex-1 truncate font-medium">
                           {def?.text ? (r.valueText ?? '') : `${r.value}${r.unit}`}
-                          {r.note ? <span className="font-normal text-muted-foreground"> · {r.note}</span> : null}
+                          {r.note ? (
+                            <span className="font-normal text-muted-foreground"> · {r.note}</span>
+                          ) : null}
                         </span>
-                        <span className="shrink-0 text-muted-foreground">{formatTime(r.measuredAt)}</span>
+                        <span className="shrink-0 text-muted-foreground">
+                          {formatTime(r.measuredAt)}
+                        </span>
                         <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                           {t(SOURCE_KEY[r.source] ?? 'sourceManual')}
                         </span>
@@ -255,7 +306,7 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
             <CardHeader>
               <CardTitle className="text-base">{t('syncTitle')}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-xs leading-5 text-muted-foreground">
+            <CardContent className="font-[weight:inherit] space-y-2 text-label leading-5 text-muted-foreground">
               <p>{t('syncDesc')}</p>
               {sources.length ? (
                 <div className="flex flex-wrap gap-1.5">
@@ -269,7 +320,9 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
             </CardContent>
           </Card>
 
-          {data ? <ProfileForm profile={data.profile} records={records} onSaved={onReload} /> : null}
+          {data ? (
+            <ProfileForm profile={data.profile} records={records} onSaved={onReload} />
+          ) : null}
         </div>
       </div>
     </div>

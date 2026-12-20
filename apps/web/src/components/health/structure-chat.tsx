@@ -18,6 +18,8 @@ import { cn } from '@/lib/utils'
 interface StructureChatProps {
   selection: AnatomySelection | null
   onSelect: (selection: AnatomySelection | null) => void
+  authRequired?: boolean
+  onLogin?: () => void
 }
 
 interface ChatMessage {
@@ -25,25 +27,40 @@ interface ChatMessage {
   content: string
 }
 
-const QUICK_IDS = ['liver', 'stomach', 'heart-left-ventricle', 'thyroid-gland', 'spleen', 'rectus-abdominis']
+const QUICK_IDS = [
+  'liver',
+  'stomach',
+  'heart-left-ventricle',
+  'thyroid-gland',
+  'spleen',
+  'rectus-abdominis',
+]
 
 function selectionKey(sel: AnatomySelection | null): string {
   return sel ? `${sel.kind}:${sel.id}` : 'none'
 }
 
-export function StructureChat({ selection, onSelect }: StructureChatProps) {
+export function StructureChat({ selection, onSelect, authRequired, onLogin }: StructureChatProps) {
   const t = useTranslations('healthPage')
-  const brief = React.useMemo(() => (selection ? resolveStructureBrief(selection) : null), [selection])
+  const tChat = useTranslations('chat')
+  const tAuth = useTranslations('auth')
+  const brief = React.useMemo(
+    () => (selection ? resolveStructureBrief(selection) : null),
+    [selection],
+  )
   const [messages, setMessages] = React.useState<ChatMessage[]>([])
   const [input, setInput] = React.useState('')
   const [sending, setSending] = React.useState(false)
   const [error, setError] = React.useState('')
+  const [loginExpired, setLoginExpired] = React.useState(false)
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const key = selectionKey(selection)
+  const needLogin = !!authRequired || loginExpired
 
   React.useEffect(() => {
     setMessages([])
     setError('')
+    setLoginExpired(false)
   }, [key])
 
   React.useEffect(() => {
@@ -59,8 +76,13 @@ export function StructureChat({ selection, onSelect }: StructureChatProps) {
   const send = async (text?: string) => {
     const content = (text ?? input).trim()
     if (!content || sending) return
+    if (authRequired) {
+      onLogin?.()
+      return
+    }
     if (!text) setInput('')
     setError('')
+    setLoginExpired(false)
     const userMsg: ChatMessage = { role: 'user', content }
     const nextMessages = [...messages, userMsg]
     setMessages(nextMessages)
@@ -72,6 +94,11 @@ export function StructureChat({ selection, onSelect }: StructureChatProps) {
         history: messages.slice(-8).map((m) => ({ role: m.role, content: m.content })),
       })
       if (!res.success) {
+        if (res.status === 401) {
+          setLoginExpired(true)
+          onLogin?.()
+          return
+        }
         setError(res.error || t('chatFailed'))
         return
       }
@@ -94,7 +121,7 @@ export function StructureChat({ selection, onSelect }: StructureChatProps) {
           <button
             type="button"
             onClick={() => onSelect(null)}
-            className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary hover:bg-primary/15"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary hover:bg-primary/15"
             title={t('clearSelection')}
           >
             {brief.zhName}
@@ -104,14 +131,19 @@ export function StructureChat({ selection, onSelect }: StructureChatProps) {
       </CardHeader>
 
       <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
-        <div ref={scrollRef} className="max-h-[380px] min-h-[140px] flex-1 space-y-3 overflow-y-auto pr-1">
+        <div
+          ref={scrollRef}
+          className="max-h-[380px] min-h-[140px] flex-1 space-y-3 overflow-y-auto pr-1"
+        >
           {!brief && messages.length === 0 ? (
             <div className="space-y-2 rounded-lg bg-muted/40 p-3">
-              <div className="flex items-center gap-2 text-sm font-medium">
+              <div className="flex items-center gap-2 text-body font-medium">
                 <Stethoscope className="h-4 w-4 text-primary" aria-hidden />
                 {t('chatEmptyTitle')}
               </div>
-              <p className="text-xs leading-5 text-muted-foreground">{t('chatEmptyDesc')}</p>
+              <p className="font-[weight:inherit] text-label leading-5 text-muted-foreground">
+                {t('chatEmptyDesc')}
+              </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {quickBriefs.map((b) =>
                   b ? (
@@ -119,7 +151,7 @@ export function StructureChat({ selection, onSelect }: StructureChatProps) {
                       key={b.id}
                       type="button"
                       onClick={() => onSelect({ kind: 'anatomy', id: b.id })}
-                      className="rounded-md bg-background px-2 py-1 text-xs text-foreground hover:bg-muted"
+                      className="font-[weight:inherit] rounded-md bg-background px-2 py-1 text-label text-foreground hover:bg-muted"
                     >
                       {b.zhName}
                     </button>
@@ -130,11 +162,15 @@ export function StructureChat({ selection, onSelect }: StructureChatProps) {
           ) : null}
 
           {brief ? (
-            <div className="space-y-2 rounded-lg bg-muted/40 p-3 text-xs leading-5">
+            <div className="font-[weight:inherit] space-y-2 rounded-lg bg-muted/40 p-3 text-label leading-5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-foreground">{brief.zhName}</span>
-                {brief.enName ? <span className="text-muted-foreground">{brief.enName}</span> : null}
-                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] text-primary">{brief.systemZh}</span>
+                <span className="text-body font-semibold text-foreground">{brief.zhName}</span>
+                {brief.enName ? (
+                  <span className="text-muted-foreground">{brief.enName}</span>
+                ) : null}
+                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] text-primary">
+                  {brief.systemZh}
+                </span>
               </div>
               <p className="text-muted-foreground">{brief.summary}</p>
               {brief.functions.length ? (
@@ -197,11 +233,20 @@ export function StructureChat({ selection, onSelect }: StructureChatProps) {
             </div>
           ) : null}
 
+          {needLogin ? (
+            <div className="font-[weight:inherit] flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-label text-muted-foreground">
+              <span>{tChat('loginRequired')}</span>
+              <Button size="xs" variant="outline" onClick={onLogin}>
+                {tAuth('loginBtn')}
+              </Button>
+            </div>
+          ) : null}
+
           {messages.map((m, i) => (
             <div
               key={i}
               className={cn(
-                'max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-xs leading-5',
+                'font-[weight:inherit] max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-label leading-5',
                 m.role === 'user'
                   ? 'ml-auto bg-primary text-primary-foreground'
                   : 'bg-muted/60 text-foreground',
@@ -211,12 +256,16 @@ export function StructureChat({ selection, onSelect }: StructureChatProps) {
             </div>
           ))}
           {sending ? (
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center gap-1.5 text-label text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
               {t('thinking')}
             </div>
           ) : null}
-          {error ? <div className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">{error}</div> : null}
+          {error ? (
+            <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-2.5 py-1.5 text-label text-destructive">
+              {error}
+            </div>
+          ) : null}
         </div>
 
         <div className="space-y-2">
@@ -232,7 +281,11 @@ export function StructureChat({ selection, onSelect }: StructureChatProps) {
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] text-muted-foreground">{t('chatDisclaimer')}</span>
             <Button size="sm" disabled={sending || !input.trim()} onClick={() => void send()}>
-              {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+              {sending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
               {t('send')}
             </Button>
           </div>
