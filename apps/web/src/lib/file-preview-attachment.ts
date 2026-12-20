@@ -20,7 +20,7 @@
  *  3. 一切截断必须回报 `truncated`,不得静默变短(AGENTS §26 邻近的"静默变短等于伪造完整性")。
  */
 
-import { parseCsv } from './csv-preview'
+import { parseCsv, parseDelimitedText } from './csv-preview'
 import { extOfMime } from '@ihui/shared/utils'
 
 /** 文本型预览的字节上限(超出即判"过大"错误卡;与 office 侧 10MB 软门同源思路,按文本量收紧)。 */
@@ -32,8 +32,6 @@ export const COLUMN_WIDTH_MAX_CH = 42
 export const COLUMN_WIDTH_MIN_CH = 6
 
 export type DelimitedFormat = 'csv' | 'tsv'
-
-
 
 /** 取体拿到的 MIME → 扩展名(无点);不在表内返回空串,由调用方保留原名(不猜后缀)。 */
 export function imageExtFromMime(mime: string): string {
@@ -58,8 +56,6 @@ export function downloadFilenameFor(
   const stem = raw.replace(/\.[A-Za-z0-9]+$/, '') || raw
   return `${stem}.${ext}`
 }
-
-
 
 /** 分隔符文本预览的失败态(封闭集;每一态都对应一张明确的错误卡,不得合并成"失败")。 */
 export type DelimitedFailure = 'tooLarge' | 'binary' | 'empty'
@@ -90,72 +86,7 @@ export function classifyDelimitedText(
  */
 export function parseDelimited(text: string, delimiter: string): string[][] {
   if (delimiter === ',') return parseCsv(text)
-  return parseDelimitedGeneric(text, delimiter)
-}
-
-function parseDelimitedGeneric(text: string, delimiter: string): string[][] {
-  if (!text) return []
-  const rows: string[][] = []
-  let row: string[] = []
-  let cell = ''
-  let inQuotes = false
-  let i = 0
-
-  const pushCell = () => {
-    row.push(cell)
-    cell = ''
-  }
-  const pushRow = () => {
-    pushCell()
-    rows.push(row)
-    row = []
-  }
-
-  while (i < text.length) {
-    const ch = text[i] ?? ''
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') {
-          cell += '"'
-          i += 2
-          continue
-        }
-        inQuotes = false
-        i++
-        continue
-      }
-      cell += ch
-      i++
-      continue
-    }
-    if (ch === '"') {
-      inQuotes = true
-      i++
-      continue
-    }
-    if (ch === delimiter) {
-      pushCell()
-      i++
-      continue
-    }
-    if (ch === '\r') {
-      if (text[i + 1] === '\n') i++
-      pushRow()
-      i++
-      continue
-    }
-    if (ch === '\n') {
-      pushRow()
-      i++
-      continue
-    }
-    cell += ch
-    i++
-  }
-
-  if (cell !== '' || row.length > 0) pushRow()
-
-  return rows.filter((r) => r.some((c) => c.trim() !== ''))
+  return parseDelimitedText(text, delimiter)
 }
 
 /**

@@ -13,11 +13,11 @@
 export const CSV_PREVIEW_MAX_ROWS = 50
 
 /**
- * 解析 CSV 文本为二维数组(状态机,RFC 4180 为主的双引号语义)。
+ * 解析分隔符文本为二维数组(状态机,RFC 4180 为主的双引号语义)。
  *
  * @returns 行数组;空输入返回 [];每行单元格数可能不等(脏数据不抛错,原样保留)。
  */
-export function parseCsv(text: string): string[][] {
+export function parseDelimitedText(text: string, delimiter: string): string[][] {
   if (!text) return []
   const rows: string[][] = []
   let row: string[] = []
@@ -59,7 +59,7 @@ export function parseCsv(text: string): string[][] {
       i++
       continue
     }
-    if (ch === ',') {
+    if (ch === delimiter) {
       pushCell()
       i++
       continue
@@ -88,6 +88,11 @@ export function parseCsv(text: string): string[][] {
 
   // 过滤纯空白行(表格预览不需要空行)
   return rows.filter((r) => r.some((c) => c.trim() !== ''))
+}
+
+/** 解析 CSV 文本为二维数组(复用统一状态机,逗号分隔)。 */
+export function parseCsv(text: string): string[][] {
+  return parseDelimitedText(text, ',')
 }
 
 /**
