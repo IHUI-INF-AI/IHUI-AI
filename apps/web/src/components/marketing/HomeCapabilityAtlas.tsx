@@ -9,7 +9,6 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Search, Sparkles, X } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
-import { RevealOnView } from '@/components/common/RevealOnView'
 import {
   CAPABILITY_DOMAINS,
   CAPABILITY_TOTAL,
@@ -36,7 +35,9 @@ export const HOME_ATLAS_SECTION_ID = 'home-capability-atlas'
 export function focusAtlasDomain(domainId: string): void {
   if (typeof window === 'undefined') return
   window.dispatchEvent(new CustomEvent(HOME_ATLAS_FOCUS_EVENT, { detail: { domainId } }))
-  document.getElementById(HOME_ATLAS_SECTION_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  document
+    .getElementById(HOME_ATLAS_SECTION_ID)
+    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 const ALL = 'all'
@@ -92,7 +93,8 @@ export function HomeCapabilityAtlas() {
       aria-label={t('title')}
       className="relative mx-auto w-full max-w-[1440px] space-y-4"
     >
-      <RevealOnView as="div" className="text-center">
+      {/* 首屏级信息不进 RevealOnView:立即呈现,不等进场动画 */}
+      <div className="text-center">
         <p className="font-edix text-size-badge uppercase tracking-[0.25em] text-primary/70">
           {t('titleEn')}
         </p>
@@ -100,7 +102,7 @@ export function HomeCapabilityAtlas() {
         <p className="mx-auto mt-2 max-w-3xl text-label text-muted-foreground min-[768px]:text-body">
           {t('subtitle', { domains: CAPABILITY_DOMAINS.length, total: CAPABILITY_TOTAL })}
         </p>
-      </RevealOnView>
+      </div>
 
       {/* 搜索 + 领域筛选 */}
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-2.5">
@@ -175,16 +177,15 @@ export function HomeCapabilityAtlas() {
         <div
           className={`grid gap-2.5 ${
             activeDomain === ALL
-              ? 'grid-cols-1 min-[600px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1280px]:grid-cols-4 min-[1600px]:grid-cols-5'
+              ? 'grid-cols-1 min-[600px]:grid-cols-2 min-[768px]:grid-cols-3 min-[1100px]:grid-cols-4 min-[1400px]:grid-cols-5'
               : 'mx-auto max-w-4xl grid-cols-1 min-[640px]:grid-cols-2'
           }`}
         >
-          {domains.map(({ domain, items }, gi) => {
+          {domains.map(({ domain, items }) => {
             const Icon = domain.icon
             return (
-              <RevealOnView
+              <div
                 key={domain.id}
-                delay={Math.min(gi * 0.04, 0.2)}
                 className="flex flex-col gap-1.5 rounded-xl bg-card p-3 shadow-sm"
               >
                 <div className="flex items-start gap-2">
@@ -228,7 +229,7 @@ export function HomeCapabilityAtlas() {
                     </li>
                   ))}
                 </ul>
-              </RevealOnView>
+              </div>
             )
           })}
         </div>
@@ -258,11 +259,7 @@ export function HomeCapabilityAtlas() {
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
         <span className="text-muted-foreground">·</span>
-        <button
-          type="button"
-          onClick={askAi}
-          className="font-medium text-primary hover:underline"
-        >
+        <button type="button" onClick={askAi} className="font-medium text-primary hover:underline">
           {t('askAi')}
         </button>
       </div>

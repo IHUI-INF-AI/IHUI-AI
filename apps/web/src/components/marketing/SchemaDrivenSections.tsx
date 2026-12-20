@@ -96,11 +96,7 @@ function HeroSection({ pageIndex }: SectionProps) {
       </div>
       <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center gap-4 px-4 py-2 min-[768px]:gap-5 min-[768px]:py-3">
         <TypewriterHeroSection />
-        <RevealOnView
-          delay={0.4}
-          as="div"
-          className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 text-size-caption text-muted-foreground min-[768px]:text-label"
-        >
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 text-size-caption text-muted-foreground min-[768px]:text-label">
           <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
             <ShieldCheck className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
             {t('welcome.benefits.benefit6')}
@@ -119,8 +115,8 @@ function HeroSection({ pageIndex }: SectionProps) {
             <Globe className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
             {t('welcome.multiEnd', { platforms })}
           </span>
-        </RevealOnView>
-        <RevealOnView delay={0.45} as="div" className="mx-auto w-full max-w-5xl space-y-2">
+        </div>
+        <div className="mx-auto w-full max-w-5xl space-y-2">
           <p className="text-center text-size-caption text-muted-foreground min-[768px]:text-label">
             {t('welcome.quickNavHint')}
           </p>
@@ -146,7 +142,7 @@ function HeroSection({ pageIndex }: SectionProps) {
               )
             })}
           </ul>
-        </RevealOnView>
+        </div>
       </div>
     </HomeSectionFrame>
   )

@@ -7,7 +7,6 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight } from 'lucide-react'
-import { RevealOnView } from '@/components/common/RevealOnView'
 import { PERSONA_SCENES } from '@/components/marketing/home-capability-atlas'
 
 /**
@@ -20,7 +19,7 @@ export function HomePersonas() {
   const t = useTranslations('marketing.personas')
   return (
     <section aria-label={t('title')} className="relative mx-auto w-full max-w-[1200px] space-y-4">
-      <RevealOnView as="div" className="text-center">
+      <div className="text-center">
         <p className="font-edix text-size-badge uppercase tracking-[0.25em] text-primary/70">
           {t('titleEn')}
         </p>
@@ -28,15 +27,14 @@ export function HomePersonas() {
         <p className="mx-auto mt-2 max-w-2xl text-label text-muted-foreground min-[768px]:text-body">
           {t('subtitle')}
         </p>
-      </RevealOnView>
+      </div>
 
       <div className="grid grid-cols-1 gap-2.5 min-[600px]:grid-cols-2 min-[1024px]:grid-cols-3">
-        {PERSONA_SCENES.map((persona, i) => {
+        {PERSONA_SCENES.map((persona) => {
           const Icon = persona.icon
           return (
-            <RevealOnView
+            <div
               key={persona.id}
-              delay={Math.min(i * 0.05, 0.25)}
               className="flex flex-col gap-2.5 rounded-xl bg-card p-4 shadow-sm"
             >
               <div className="flex items-start gap-2.5">
@@ -62,7 +60,7 @@ export function HomePersonas() {
                   </Link>
                 ))}
               </div>
-            </RevealOnView>
+            </div>
           )
         })}
       </div>

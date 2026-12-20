@@ -202,7 +202,7 @@ base.describe('整屏翻页 × 对话流 键盘键位归属回归', () => {
   )
 
   base(
-    'P2 /:ArrowDown/ArrowUp/Home/End 不再被整屏吞 — 激活点恒为 0,按键未被消费',
+    'P2 /:ArrowDown/ArrowUp/Home/End 不再被整屏吞 — 按键未被消费,End 由原生滚动到最后一屏',
     async ({ page }) => {
       await page.goto('/')
       await waitForRail(page)
@@ -210,14 +210,19 @@ base.describe('整屏翻页 × 对话流 键盘键位归属回归', () => {
       await installKeyProbe(page)
 
       expect(await activeDotIndex(page)).toBe(0)
+      const lastDotIndex = await rail(page).evaluate(
+        (el) => el.querySelectorAll(':scope > button').length - 1,
+      )
       for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End'] as const) {
         await page.keyboard.press(key)
-        // 覆盖 900ms 节流锁:若方向键仍被翻页 handler 消费,激活点会在该窗口内变成 1
+        // 覆盖 900ms 节流锁:若方向键仍被翻页 handler 消费,激活点会在该窗口内跳屏
         // WAIT-POLICY:TIMING-0002 输入去抖/节流窗口,需完整覆盖阈值后才采样
         await page.waitForTimeout(THROTTLE_WINDOW_MS)
         const idx = await activeDotIndex(page)
-        console.log(`[P2] 按 ${key} 后 1.2s,激活点下标 = ${idx}(期望仍为 0)`)
-        expect(idx, `按 ${key} 不得触发整屏翻页`).toBe(0)
+        // 自由滚动档下 End 走原生滚动到底,滚动联动会把激活点带到最后一屏;其余三键仍停首屏
+        const expected = key === 'End' ? lastDotIndex : 0
+        console.log(`[P2] 按 ${key} 后 1.2s,激活点下标 = ${idx}(期望 ${expected})`)
+        expect(idx, `按 ${key} 不得触发整屏翻页`).toBe(expected)
       }
 
       const log = await keyProbeLog(page)
