@@ -98,6 +98,9 @@ vi.mock('@/components/layout', () => ({
 vi.mock('../NewsHero', () => ({
   NewsHero: () => React.createElement('div', { 'data-testid': 'news-hero' }),
 }))
+vi.mock('../NewsTrendCard', () => ({
+  NewsTrendCard: () => React.createElement('div', { 'data-testid': 'news-trend-card' }),
+}))
 vi.mock('../NewsHeader', () => ({
   NewsHeader: (props: HeaderProps) => {
     mocks.capture.header = props
@@ -440,6 +443,32 @@ describe('资讯页单一真相源结构锁', () => {
     expect(hook).toContain('normalizeNewsAskResult')
     expect(read('packages/api-client/src/endpoints/news.ts')).toContain('getNewsAsk')
     expect(read('packages/shared/src/news/index.ts')).toContain("export * from './ask'")
+    expect(webPage).toContain('onAsk')
+    expect(rnScreen).toContain('onAsk')
+    expect(webCard).toContain('followUps')
+    expect(rnCard).toContain('followUps')
+    expect(webCard).toContain('data.stats.sourceCount')
+    expect(rnCard).toContain('data.stats.sourceCount')
+  })
+
+  it('Web 与 RN 的 7 日情报脉搏共用同一份趋势链路,不得端内各造一套', () => {
+    const webPage = readFileSync(join(NEWS_DIR, 'PageClient.tsx'), 'utf8')
+    const webCard = readFileSync(join(NEWS_DIR, 'NewsTrendCard.tsx'), 'utf8')
+    const rnScreen = read('apps/mobile-rn/src/screens/NewsScreen.tsx')
+    const rnPanel = read('packages/app/src/features/news/NewsTrendPanel.tsx')
+    const hook = read('packages/shared/src/hooks/use-news-trends.ts')
+
+    expect(webPage).toContain('NewsTrendCard')
+    expect(webPage).toContain('onSelectTopic={feed.selectTopic}')
+    expect(rnScreen).toContain('NewsTrendPanel')
+    expect(webCard).toContain('useNewsTrends')
+    expect(webCard).not.toContain('fetchApi')
+    expect(rnPanel).toContain('useNewsTrends')
+    expect(rnPanel).not.toContain('fetchApi')
+    expect(hook).toContain('getNewsTrends')
+    expect(hook).toContain('normalizeNewsTrends')
+    expect(read('packages/api-client/src/endpoints/community.ts')).toContain('getNewsTrends')
+    expect(read('packages/shared/src/news/index.ts')).toContain("export * from './trends'")
   })
 
   it('Web 分类页同走 api-client 统一出口,不得再直连 /api/news', () => {

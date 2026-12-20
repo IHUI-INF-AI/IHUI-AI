@@ -1,0 +1,173 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { Activity, Minus, TrendingDown, TrendingUp } from 'lucide-react'
+import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
+import { cn } from '@/lib/utils'
+
+interface Props {
+  /** 点击升温主题后直接筛选下方资讯流（与工具栏主题筛选同一状态） */
+  onSelectTopic?: (slug: string) => void
+}
+
+/**
+ * 7 日情报脉搏：把「每天入库量、升温主题、活跃信源」做成一张轻量趋势卡。
+ * 数据来自 GET /news/trends（与 RN NewsTrendPanel 同一共享 Hook / 后端接口）。
+ */
+export function NewsTrendCard({ onSelectTopic }: Props) {
+  const { data, isLoading, error } = useNewsTrends(7)
+
+  if (error) return null
+  if (isLoading && data.total === 0) {
+    return (
+      <section
+        aria-label="7 日情报脉搏"
+        className="rounded-2xl bg-card p-4 shadow-sm"
+        role="status"
+      >
+        <div className="h-4 w-40 animate-pulse rounded-md bg-muted" />
+        <div className="mt-3 h-20 animate-pulse rounded-xl bg-muted" />
+      </section>
+    )
+  }
+  if (data.total === 0 && data.topTopics.length === 0) return null
+
+  const maxDayTotal = Math.max(1, ...data.daily.map((day) => day.total))
+  const hasBaseline = data.previousTotal > 0
+  const change = data.changePercent
+  const changeText =
+    change === null
+      ? data.previousTotal === 0
+        ? '前期暂无对比数据'
+        : '较前期持平'
+      : change === 0
+        ? '较前 7 日持平'
+        : `较前 7 日 ${change > 0 ? '+' : ''}${change}%`
+  const ChangeIcon =
+    change === null || change === 0 ? Minus : change > 0 ? TrendingUp : TrendingDown
+
+  return (
+    <section aria-label="7 日情报脉搏" className="rounded-2xl bg-card p-4 shadow-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <h3 className="inline-flex items-center gap-1.5 text-body font-semibold text-foreground">
+          <Activity className="h-4 w-4 text-amber-500" aria-hidden />7 日情报脉搏
+        </h3>
+        <span className="text-caption text-muted-foreground">
+          近 7 日入库 {data.total} 条 · {data.activeSources} 个活跃信源
+          {data.avgScore !== null ? ` · 平均 AI 评分 ${data.avgScore}` : ''}
+        </span>
+        <span
+          className={cn(
+            'ml-auto inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-caption font-medium tabular-nums',
+            change !== null && change > 0
+              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              : change !== null && change < 0
+                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300'
+                : 'bg-muted text-muted-foreground',
+          )}
+        >
+          <ChangeIcon className="h-3.5 w-3.5" aria-hidden />
+          {changeText}
+        </span>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-4">
+        <div className="min-w-[240px] flex-1 basis-[320px]">
+          <div className="flex items-end gap-1.5 sm:gap-2">
+            {data.daily.map((day) => {
+              const height = day.total > 0 ? Math.max(8, (day.total / maxDayTotal) * 100) : 4
+              return (
+                <div
+                  key={day.date}
+                  className="flex min-w-0 flex-1 flex-col items-center gap-1"
+                  title={`${day.date} · ${day.total} 条${day.selected ? ` · 精选 ${day.selected}` : ''}`}
+                >
+                  <span className="text-badge tabular-nums text-muted-foreground">
+                    {day.total > 0 ? day.total : '·'}
+                  </span>
+                  <div className="flex h-16 w-full items-end justify-center">
+                    <div
+                      className={cn(
+                        'w-full max-w-7 rounded-t-md transition-all',
+                        day.total > 0 ? 'bg-foreground/80' : 'bg-muted',
+                      )}
+                      style={{ height: `${height}%` }}
+                    />
+                  </div>
+                  <span className="text-badge tabular-nums text-muted-foreground">{day.label}</span>
+                </div>
+              )
+            })}
+          </div>
+          <p className="mt-2 text-badge text-muted-foreground">
+            按北京时间自然日统计已发布资讯入库量
+            {data.hottestDay
+              ? ` · 峰值 ${data.hottestDay.date.slice(5)}（${data.hottestDay.total} 条）`
+              : ''}
+          </p>
+        </div>
+
+        <div className="min-w-[180px] flex-1 basis-[220px]">
+          <div className="mb-1.5 text-caption font-medium text-muted-foreground">
+            {hasBaseline ? '升温主题' : '热门主题'}
+          </div>
+          {data.topTopics.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {data.topTopics.slice(0, 6).map((topic) => (
+                <button
+                  key={topic.slug}
+                  type="button"
+                  disabled={!onSelectTopic}
+                  onClick={() => onSelectTopic?.(topic.slug)}
+                  className="group inline-flex items-center gap-1.5 rounded-lg bg-muted/50 px-2.5 py-1 text-caption transition-colors enabled:hover:bg-muted disabled:cursor-default"
+                >
+                  <span className="font-medium text-foreground group-hover:text-primary">
+                    {topic.label}
+                  </span>
+                  <span className="tabular-nums text-muted-foreground">{topic.count}</span>
+                  {hasBaseline && topic.delta > 0 ? (
+                    <span className="font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                      +{topic.delta}
+                    </span>
+                  ) : hasBaseline && topic.delta < 0 ? (
+                    <span className="tabular-nums text-muted-foreground">{topic.delta}</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-caption text-muted-foreground">近 7 日暂无命中主题的资讯</p>
+          )}
+        </div>
+
+        <div className="min-w-[150px] flex-1 basis-[180px]">
+          <div className="mb-1.5 flex items-center justify-between gap-2 text-caption font-medium text-muted-foreground">
+            <span>活跃信源</span>
+            <span className="font-normal">精选 {data.selectedCount} 条</span>
+          </div>
+          {data.topSources.length > 0 ? (
+            <ul className="space-y-1">
+              {data.topSources.slice(0, 4).map((source) => (
+                <li
+                  key={source.name}
+                  className="flex items-center justify-between gap-2 text-caption"
+                >
+                  <span className="truncate text-foreground/85">{source.name}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                    {source.count} 条
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-caption text-muted-foreground">暂无信源数据</p>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

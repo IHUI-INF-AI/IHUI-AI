@@ -358,6 +358,11 @@ export async function getNewsHotTopics(): Promise<ApiResult<unknown>> {
   return fetchApi<unknown>('/news/hot-topics')
 }
 
+/** N 日情报趋势（每日入库、升温主题、活跃信源；消费方用 normalizeNewsTrends 归一） */
+export async function getNewsTrends(days: 7 | 14 | 30 = 7): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>(`/news/trends${buildQs({ days })}`)
+}
+
 /** AI 日报/周报/月报指定或最新一期 + 往期目录（消费方用 normalizeNewsReportResponse 归一） */
 export async function getNewsReport(
   kind: 'daily' | 'weekly' | 'monthly',

@@ -21,6 +21,7 @@ import {
 
 import { NewsHeader } from './NewsHeader'
 import { NewsHero } from './NewsHero'
+import { NewsTrendCard } from './NewsTrendCard'
 import { NewsList } from './NewsList'
 import { NewsCategoryBar, NewsSidebar } from './NewsSidebar'
 import { NewsFeedToolbar, type NewsDeskView } from './NewsFeedToolbar'
@@ -131,6 +132,7 @@ export default function NewsPageClient() {
           onOpenHot={() => router.push('/news/hot')}
           onOpenDaily={() => router.push('/news/daily')}
         />
+        <NewsTrendCard onSelectTopic={feed.selectTopic} />
         <NewsFeedToolbar
           view={deskView}
           onViewChange={setDeskView}
@@ -155,7 +157,16 @@ export default function NewsPageClient() {
               pinned={pinned}
               onItemOpen={markRead}
             />
-            {feed.search.trim() ? <NewsAnswerCard query={feed.search} onOpen={markRead} /> : null}
+            {feed.search.trim() ? (
+              <NewsAnswerCard
+                query={feed.search}
+                onOpen={markRead}
+                onAsk={(next) => {
+                  setDeskView('feed')
+                  feed.submitSearch(next)
+                }}
+              />
+            ) : null}
             <NewsList
               items={items}
               isLoading={isLoading}

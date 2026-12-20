@@ -3,27 +3,29 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, Tappable, buttonForeground, cardSurface } from '@ihui/ui-native'
+import { Text, View } from 'react-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { useNewsAsk } from '@ihui/shared/hooks/use-news-ask'
-import { getTokens, type AppThemeTokens } from '../theme/tokens'
+import { getTokens } from '../theme/tokens'
+import { createNewsAnswerCardStyles } from './news/news-answer-card-styles'
 
 interface Props {
   /** 已生效搜索词(与 Web 共用同一份 useNewsAsk) */
   query: string
   colorScheme?: 'light' | 'dark'
   onOpenArticle?: (id: string) => void
+  /** 点击延伸追问：以该问句重新检索（与 Web NewsAnswerCard 同语义） */
+  onAsk?: (query: string) => void
 }
 
 /**
- * RN 版「情报直答」卡片(2026-12-20):
- * 搜索态出现在资讯流头部;取数/综述/引用全部来自共享 useNewsAsk → GET /news/ask,
+ * RN 版「情报直答」卡片(2026-12-20，2.0 增补覆盖统计与延伸追问):
+ * 搜索态出现在资讯流头部;取数/综述/引用/追问全部来自共享 useNewsAsk → GET /news/ask,
  * 与 Web NewsAnswerCard 同一真相源,端内只负责原生呈现。
  */
-export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle }: Props) {
+export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle, onAsk }: Props) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
+  const styles = useMemo(() => createNewsAnswerCardStyles(tk), [tk])
   const { data, isLoading, error, retry } = useNewsAsk(query)
 
   return (
@@ -57,42 +59,71 @@ export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle }: 
           <Text style={styles.answer}>{data.answer}</Text>
 
           {data.bullets.length > 0 ? (
-            <View style={styles.bullets}>
-              {data.bullets.map((bullet, index) => (
-                <Tappable
-                  key={bullet.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`查看来源：${bullet.title}`}
-                  onPress={() => onOpenArticle?.(bullet.id)}
-                  style={styles.bullet}
-                >
-                  <Text style={styles.bulletIndex}>{index + 1}</Text>
-                  <View style={styles.bulletBody}>
-                    <Text style={styles.bulletTitle} numberOfLines={2}>
-                      {bullet.title}
-                    </Text>
-                    {bullet.summary ? (
-                      <Text style={styles.bulletSummary} numberOfLines={2}>
-                        {bullet.summary}
+            <>
+              <View style={styles.topicRow}>
+                <Text style={styles.topicChip}>覆盖 {data.stats.sourceCount} 个信源</Text>
+                {data.stats.topicCount > 0 ? (
+                  <Text style={styles.topicChip}>{data.stats.topicCount} 个主题</Text>
+                ) : null}
+                {data.stats.avgScore !== null ? (
+                  <Text style={styles.topicChip}>平均 AI 评分 {data.stats.avgScore}</Text>
+                ) : null}
+              </View>
+              <View style={styles.bullets}>
+                {data.bullets.map((bullet, index) => (
+                  <Tappable
+                    key={bullet.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`查看来源：${bullet.title}`}
+                    onPress={() => onOpenArticle?.(bullet.id)}
+                    style={styles.bullet}
+                  >
+                    <Text style={styles.bulletIndex}>{index + 1}</Text>
+                    <View style={styles.bulletBody}>
+                      <Text style={styles.bulletTitle} numberOfLines={2}>
+                        {bullet.title}
                       </Text>
-                    ) : null}
-                    <Text style={styles.bulletMeta} numberOfLines={1}>
-                      {[
-                        bullet.sourceName,
-                        bullet.aiScore !== null ? `AI 评分 ${bullet.aiScore}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
-                  </View>
-                </Tappable>
-              ))}
-            </View>
+                      {bullet.summary ? (
+                        <Text style={styles.bulletSummary} numberOfLines={2}>
+                          {bullet.summary}
+                        </Text>
+                      ) : null}
+                      <Text style={styles.bulletMeta} numberOfLines={1}>
+                        {[
+                          bullet.sourceName,
+                          bullet.aiScore !== null ? `AI 评分 ${bullet.aiScore}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    </View>
+                  </Tappable>
+                ))}
+              </View>
+            </>
           ) : (
             <Text style={styles.emptyHint}>
               换个更短的公司名、模型名或事件关键词试试，例如「OpenAI」「Gemini」「智能体」。
             </Text>
           )}
+
+          {data.followUps.length > 0 ? (
+            <View style={styles.topicRow}>
+              <Text style={styles.hint}>继续追问</Text>
+              {data.followUps.map((followUp) => (
+                <Tappable
+                  key={followUp.query}
+                  disabled={!onAsk}
+                  accessibilityRole="button"
+                  accessibilityLabel={`继续追问：${followUp.label}`}
+                  onPress={() => onAsk?.(followUp.query)}
+                  style={styles.followUpChip}
+                >
+                  <Text style={styles.followUpText}>{followUp.label}</Text>
+                </Tappable>
+              ))}
+            </View>
+          ) : null}
 
           <View style={styles.footerRow}>
             <Text style={styles.footnote}>仅引用站内已发布标题与摘要，请点来源核对原文</Text>
@@ -104,141 +135,5 @@ export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle }: 
       ) : null}
     </View>
   )
-}
-
-function createStyles(tk: AppThemeTokens) {
-  return StyleSheet.create({
-    card: {
-      ...cardSurface(tk),
-      borderRadius: rnRadiusFor.card,
-      padding: rnSpacing.md,
-      gap: rnSpacing.sm,
-    },
-    headRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: rnSpacing.xs,
-    },
-    badge: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    hint: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-    },
-    loading: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.medium,
-    },
-    errorRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: rnSpacing.xs,
-    },
-    errorText: {
-      flexShrink: 1,
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
-    },
-    headline: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    topicRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: rnSpacing.xs,
-    },
-    topicChip: {
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
-    },
-    answer: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
-    },
-    bullets: {
-      gap: rnSpacing.xs,
-    },
-    bullet: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: rnSpacing.sm,
-      borderRadius: rnRadiusFor.chip,
-      padding: rnSpacing.sm,
-      backgroundColor: tk.surface.muted,
-    },
-    bulletIndex: {
-      minWidth: rnSpacing.lg,
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.medium,
-    },
-    bulletBody: {
-      flex: 1,
-      gap: rnSpacing['2xs'],
-    },
-    bulletTitle: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
-    bulletSummary: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    bulletMeta: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-    },
-    emptyHint: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.medium,
-      borderRadius: rnRadiusFor.chip,
-      padding: rnSpacing.sm,
-      backgroundColor: tk.surface.muted,
-    },
-    footerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      gap: rnSpacing.xs,
-    },
-    footnote: {
-      flexShrink: 1,
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-    },
-    actionText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: buttonForeground(tk, 'tertiary'),
-    },
-  } satisfies Record<string, ViewStyle | TextStyle>)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

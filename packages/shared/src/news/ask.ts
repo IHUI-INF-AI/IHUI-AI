@@ -10,7 +10,7 @@
  * 2. 在已发布资讯里做确定性相关度排序(标题 > 摘要 > 主题标签 > AI 评分 > 时效);
  * 3. 只用站内真实标题与摘要做抽取式综述,每条结论都带可点击原文来源,不编造内容、不产生模型费用。
  */
-import { NEWS_TOPICS, NEWS_TOPIC_GROUPS, newsTopicLabel } from './topics'
+import { NEWS_TOPICS, NEWS_TOPIC_GROUPS, matchNewsTopics, newsTopicLabel } from './topics'
 
 /**
  * 只有「公司/模型」与「技术方向」做问句主题扩展;「发布/更新/论文」等内容类型
@@ -45,12 +45,29 @@ export interface NewsAskTopicHit {
   label: string
 }
 
+/** 直答覆盖面的确定性统计(2026-12-20 直答 2.0):信源数、主题数、时间跨度与平均 AI 评分。 */
+export interface NewsAskStats {
+  sourceCount: number
+  topicCount: number
+  latestAt: string | null
+  earliestAt: string | null
+  avgScore: number | null
+}
+
+/** 直答延伸追问(点击后直接以该问句重新检索站内资讯)。 */
+export interface NewsAskFollowUp {
+  query: string
+  label: string
+}
+
 export interface NewsAskResult {
   query: string
   headline: string
   answer: string
   bullets: NewsAskSource[]
   matchedTopics: NewsAskTopicHit[]
+  stats: NewsAskStats
+  followUps: NewsAskFollowUp[]
   searchedCount: number
   generatedAt: string
 }
@@ -399,6 +416,101 @@ function formatRelativeDate(publishedAt: string | null, nowMs: number): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+function roundOne(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
+const EMPTY_ASK_STATS: NewsAskStats = {
+  sourceCount: 0,
+  topicCount: 0,
+  latestAt: null,
+  earliestAt: null,
+  avgScore: null,
+}
+
+/** 从直答引用列表确定性汇总覆盖统计(不额外请求、不编造)。 */
+export function computeNewsAskStats(
+  bullets: readonly NewsAskSource[],
+  matchedTopics: readonly NewsAskTopicHit[] = [],
+): NewsAskStats {
+  if (bullets.length === 0 && matchedTopics.length === 0) return { ...EMPTY_ASK_STATS }
+  const sources = new Set<string>()
+  const topics = new Set<string>(matchedTopics.map((item) => item.slug))
+  let latestMs = 0
+  let earliestMs = Number.POSITIVE_INFINITY
+  let scoreSum = 0
+  let scoreCount = 0
+  for (const bullet of bullets) {
+    if (bullet.sourceName) sources.add(bullet.sourceName)
+    for (const slug of bullet.matchedTopics) topics.add(slug)
+    if (bullet.publishedAt) {
+      const ms = Date.parse(bullet.publishedAt)
+      if (Number.isFinite(ms)) {
+        if (ms > latestMs) latestMs = ms
+        if (ms < earliestMs) earliestMs = ms
+      }
+    }
+    if (typeof bullet.aiScore === 'number' && Number.isFinite(bullet.aiScore)) {
+      scoreSum += bullet.aiScore
+      scoreCount += 1
+    }
+  }
+  return {
+    sourceCount: sources.size,
+    topicCount: topics.size,
+    latestAt: latestMs > 0 ? new Date(latestMs).toISOString() : null,
+    earliestAt: Number.isFinite(earliestMs) ? new Date(earliestMs).toISOString() : null,
+    avgScore: scoreCount > 0 ? roundOne(scoreSum / scoreCount) : null,
+  }
+}
+
+/** 根据命中主题与引用里共现的邻近主题生成 2-3 个可点击延伸追问。 */
+export function buildNewsAskFollowUps(input: {
+  query: string
+  analysis: NewsAskQueryAnalysis
+  bullets: readonly NewsAskSource[]
+  matchedTopics: readonly NewsAskTopicHit[]
+}): NewsAskFollowUp[] {
+  const query = normalizeNewsAskQuery(input.query)
+  const out: NewsAskFollowUp[] = []
+  const seen = new Set<string>([query.toLowerCase()])
+  const push = (candidateQuery: string, label?: string): void => {
+    if (out.length >= 3) return
+    const cleanQuery = normalizeNewsAskQuery(candidateQuery)
+    const key = cleanQuery.toLowerCase()
+    if (!cleanQuery || seen.has(key)) return
+    seen.add(key)
+    out.push({ query: cleanQuery, label: clampText(label || cleanQuery, 40) })
+  }
+
+  const relatedCounts = new Map<string, number>()
+  for (const bullet of input.bullets) {
+    const topics = new Set<string>([
+      ...bullet.matchedTopics,
+      ...matchNewsTopics(`${bullet.title} ${bullet.summary}`),
+    ])
+    for (const slug of topics) {
+      if (input.analysis.topicSlugs.includes(slug)) continue
+      relatedCounts.set(slug, (relatedCounts.get(slug) ?? 0) + 1)
+    }
+  }
+  const relatedSlugs = Array.from(relatedCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([slug]) => slug)
+  for (const slug of relatedSlugs) {
+    push(`${newsTopicLabel(slug)} 最新动态`)
+  }
+  for (const topic of input.matchedTopics) {
+    push(`${topic.label} 最新动态`)
+  }
+  const subject = resolveNewsSearchKeyword(query)
+  if (subject && subject.toLowerCase() !== query.toLowerCase()) {
+    push(subject, `查看「${subject}」全部资讯`)
+  }
+  return out
+}
+
 /** 用真实标题与摘要拼出抽取式综述(不调用模型、不编造事实,每句都能在 bullets 找到来源)。 */
 export function buildNewsAskResult(input: {
   query: string
@@ -434,6 +546,8 @@ export function buildNewsAskResult(input: {
         : '在搜索框输入公司、模型或事件关键词，这里会用站内真实资讯自动汇总要点并附上原文来源。',
       bullets: [],
       matchedTopics,
+      stats: computeNewsAskStats([], matchedTopics),
+      followUps: [],
       searchedCount: input.searchedCount,
       generatedAt,
     }
@@ -455,6 +569,14 @@ export function buildNewsAskResult(input: {
   // 问句标题用核心实体(如「Google 最近发布了什么」→「Google」),短检索词保持原样
   const subject = resolveNewsSearchKeyword(query)
 
+  const stats = computeNewsAskStats(bullets, matchedTopics)
+  const followUps = buildNewsAskFollowUps({
+    query,
+    analysis: input.analysis,
+    bullets,
+    matchedTopics,
+  })
+
   return {
     query,
     headline: query
@@ -463,6 +585,8 @@ export function buildNewsAskResult(input: {
     answer: sentences.join(''),
     bullets,
     matchedTopics,
+    stats,
+    followUps,
     searchedCount: input.searchedCount,
     generatedAt,
   }
@@ -518,6 +642,50 @@ export function normalizeNewsAskResult(raw: unknown): NewsAskResult {
           : newsTopicLabel(slug),
     })
   }
+  const fallbackStats = computeNewsAskStats(bullets, matchedTopics)
+  const rawStats =
+    record.stats && typeof record.stats === 'object'
+      ? (record.stats as Record<string, unknown>)
+      : null
+  const statsNum = (value: unknown, fallback: number): number =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : fallback
+  const stats: NewsAskStats = rawStats
+    ? {
+        sourceCount: statsNum(rawStats.sourceCount, fallbackStats.sourceCount),
+        topicCount: statsNum(rawStats.topicCount, fallbackStats.topicCount),
+        latestAt:
+          typeof rawStats.latestAt === 'string' && rawStats.latestAt.trim()
+            ? rawStats.latestAt
+            : fallbackStats.latestAt,
+        earliestAt:
+          typeof rawStats.earliestAt === 'string' && rawStats.earliestAt.trim()
+            ? rawStats.earliestAt
+            : fallbackStats.earliestAt,
+        avgScore:
+          typeof rawStats.avgScore === 'number' && Number.isFinite(rawStats.avgScore)
+            ? rawStats.avgScore
+            : fallbackStats.avgScore,
+      }
+    : fallbackStats
+
+  const rawFollowUps = Array.isArray(record.followUps) ? record.followUps : []
+  const followUps: NewsAskFollowUp[] = []
+  for (const row of rawFollowUps) {
+    if (followUps.length >= 3) break
+    let query = ''
+    let label = ''
+    if (typeof row === 'string') {
+      query = normalizeNewsAskQuery(row)
+    } else if (row && typeof row === 'object') {
+      const item = row as Record<string, unknown>
+      query = normalizeNewsAskQuery(item.query)
+      label = typeof item.label === 'string' ? clampText(item.label, 40) : ''
+    }
+    if (!query) continue
+    if (followUps.some((entry) => entry.query.toLowerCase() === query.toLowerCase())) continue
+    followUps.push({ query, label: label || query })
+  }
+
   return {
     query,
     headline:
@@ -529,6 +697,8 @@ export function normalizeNewsAskResult(raw: unknown): NewsAskResult {
     answer: typeof record.answer === 'string' ? record.answer : '',
     bullets,
     matchedTopics,
+    stats,
+    followUps,
     searchedCount:
       typeof record.searchedCount === 'number' && Number.isFinite(record.searchedCount)
         ? Math.max(0, Math.floor(record.searchedCount))

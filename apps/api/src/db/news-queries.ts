@@ -100,9 +100,16 @@ export async function findPublishedArticles(opts: {
   sort?: 'latest' | 'score'
   /** 主题关键词（任一命中标题/摘要/推荐理由即算该主题） */
   topicKeywords?: readonly string[]
+  /** 只取该时刻之后发布的资讯（按原文发布时间优先，避免限量后再过滤把新文章挤掉） */
+  since?: Date
 }): Promise<{ list: ArticleWithCategory[]; total: number; page: number; pageSize: number }> {
   const conds = [eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)]
   if (opts.categoryId) conds.push(eq(newsArticles.categoryId, opts.categoryId))
+  if (opts.since) {
+    conds.push(
+      sql`coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt}) >= ${opts.since.toISOString()}::timestamptz`,
+    )
+  }
   if (opts.search) {
     conds.push(
       or(
@@ -176,6 +183,51 @@ export async function findPublishedArticlesByIds(
 export type HotTopicWithArticle = NewsHotTopic & {
   articleId: string | null
   articleSummary: string | null
+}
+
+export interface NewsTrendCandidateRow {
+  title: string
+  summary: string | null
+  recommendReason: string | null
+  authorName: string | null
+  publishedAt: Date | null
+  originalPublishedAt: Date | null
+  aiScore: number | null
+  isSelected: boolean | null
+  topicTags: unknown
+}
+
+/** 取指定时刻以来的已发布资讯，供 N 日趋势聚合（单次查询，按原文/发布时间倒序兜底）。 */
+export async function findNewsTrendCandidates(
+  since: Date,
+  limit = 4000,
+): Promise<NewsTrendCandidateRow[]> {
+  return db
+    .select({
+      title: newsArticles.title,
+      summary: newsArticles.summary,
+      recommendReason: newsArticles.recommendReason,
+      authorName: newsArticles.authorName,
+      publishedAt: newsArticles.publishedAt,
+      originalPublishedAt: newsArticles.originalPublishedAt,
+      aiScore: newsArticles.aiScore,
+      isSelected: newsArticles.isSelected,
+      topicTags: newsArticles.topicTags,
+    })
+    .from(newsArticles)
+    .where(
+      and(
+        eq(newsArticles.isPublished, true),
+        eq(newsArticles.status, 1),
+        sql`coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt}) >= ${since.toISOString()}::timestamptz`,
+      ),
+    )
+    .orderBy(
+      desc(
+        sql`coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt})`,
+      ),
+    )
+    .limit(Math.max(1, Math.min(limit, 5000)))
 }
 
 /** 当前热点事件 + 与站内文章按事件 ID/外部条目 ID 关联出的详情入口。 */

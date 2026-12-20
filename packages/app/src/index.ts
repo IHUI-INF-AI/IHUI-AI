@@ -426,6 +426,7 @@ export type { NewsArticleItem, NewsArticleScreenProps } from './features/news/Ne
 export { NewsDeskHeader } from './features/news/NewsDeskHeader'
 export type { NewsDeskHeaderProps, NewsDeskView } from './features/news/NewsDeskHeader'
 export { NewsHotBoard } from './features/news/NewsHotBoard'
+export { NewsTrendPanel } from './features/news/NewsTrendPanel'
 export { NewsDailyBoard } from './features/news/NewsDailyBoard'
 export {
   NewsArticleInsightPanel,

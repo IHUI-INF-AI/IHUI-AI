@@ -24,6 +24,8 @@ interface Props {
   /** 已生效的搜索词(与资讯列表同一来源,Web / RN 共用 useNewsAsk) */
   query: string
   onOpen?: (articleId: string) => void
+  /** 点击延伸追问：以该问句重新提交检索（与 RN 共用同一交互语义） */
+  onAsk?: (query: string) => void
 }
 
 /**
@@ -31,7 +33,7 @@ interface Props {
  * 数据来自 `GET /news/ask`(共享模型排序 + 抽取式综述),结论只引用站内真实标题与摘要,
  * 每条来源都能点开原文核对;普通资讯列表继续在其下方展示,互不替代。
  */
-export function NewsAnswerCard({ query, onOpen }: Props) {
+export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
   const { data, isLoading, error, retry } = useNewsAsk(query)
 
   return (
@@ -90,6 +92,29 @@ export function NewsAnswerCard({ query, onOpen }: Props) {
 
           <p className="text-body-sm leading-relaxed text-foreground/85">{data.answer}</p>
 
+          {data.bullets.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
+              <span className="rounded-md bg-muted px-2 py-0.5">
+                覆盖 {data.stats.sourceCount} 个信源
+              </span>
+              {data.stats.topicCount > 0 && (
+                <span className="rounded-md bg-muted px-2 py-0.5">
+                  {data.stats.topicCount} 个主题
+                </span>
+              )}
+              {data.stats.latestAt && (
+                <span className="rounded-md bg-muted px-2 py-0.5">
+                  最新 {formatSourceDate(data.stats.latestAt)}
+                </span>
+              )}
+              {data.stats.avgScore !== null && (
+                <span className="rounded-md bg-muted px-2 py-0.5 tabular-nums">
+                  平均 AI 评分 {data.stats.avgScore}
+                </span>
+              )}
+            </div>
+          )}
+
           {data.bullets.length > 0 ? (
             <ol className="space-y-2">
               {data.bullets.map((bullet, index) => (
@@ -131,6 +156,23 @@ export function NewsAnswerCard({ query, onOpen }: Props) {
             <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-3 text-body-sm text-muted-foreground">
               <Search className="h-4 w-4 shrink-0" aria-hidden />
               换个更短的公司名、模型名或事件关键词试试，例如「OpenAI」「Gemini」「智能体」。
+            </div>
+          )}
+
+          {data.followUps.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-caption text-muted-foreground">继续追问</span>
+              {data.followUps.map((followUp) => (
+                <button
+                  key={followUp.query}
+                  type="button"
+                  disabled={!onAsk}
+                  onClick={() => onAsk?.(followUp.query)}
+                  className="rounded-lg bg-muted px-2.5 py-1 text-caption font-medium text-foreground transition-colors enabled:hover:bg-muted/80 disabled:cursor-default"
+                >
+                  {followUp.label}
+                </button>
+              ))}
             </div>
           )}
 

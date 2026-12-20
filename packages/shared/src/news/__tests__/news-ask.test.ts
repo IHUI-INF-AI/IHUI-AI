@@ -130,6 +130,35 @@ describe('情报直答共享模型(Web / RN / 后端唯一实现)', () => {
     expect(result.headline).toContain('Google Gemini')
   })
 
+  it('直答 2.0 输出覆盖统计与可点击延伸追问', () => {
+    const { analysis, ranked, searchedCount } = rankNewsAskCandidates(
+      ARTICLES,
+      'Google 最近发布了什么',
+      5,
+      NOW,
+    )
+    const result = buildNewsAskResult({
+      query: 'Google 最近发布了什么',
+      ranked,
+      analysis,
+      searchedCount,
+      nowMs: NOW,
+    })
+    expect(result.stats).toMatchObject({
+      sourceCount: 2,
+      topicCount: 1,
+      avgScore: 86,
+      latestAt: '2026-12-20T06:00:00.000Z',
+      earliestAt: '2026-12-18T05:00:00.000Z',
+    })
+    expect(result.followUps.length).toBeGreaterThan(0)
+    expect(result.followUps.length).toBeLessThanOrEqual(3)
+    expect(result.followUps.every((item) => item.query.length > 0 && item.label.length > 0)).toBe(
+      true,
+    )
+    expect(result.followUps.map((item) => item.query)).not.toContain('Google 最近发布了什么')
+  })
+
   it('无命中时直答明确说没找到,不编造结论', () => {
     const { analysis, ranked, searchedCount } = rankNewsAskCandidates(
       ARTICLES,
@@ -170,6 +199,14 @@ describe('情报直答共享模型(Web / RN / 后端唯一实现)', () => {
       summary: '',
     })
     expect(normalized.searchedCount).toBe(12)
+    expect(normalized.stats).toEqual({
+      sourceCount: 0,
+      topicCount: 0,
+      latestAt: null,
+      earliestAt: null,
+      avgScore: null,
+    })
+    expect(normalized.followUps).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

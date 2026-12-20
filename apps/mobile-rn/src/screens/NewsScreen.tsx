@@ -64,6 +64,7 @@ import {
   NewsDailyBoard,
   NewsDeskHeader,
   NewsHotBoard,
+  NewsTrendPanel,
   type NewsDeskView,
 } from '@ihui/rn-app'
 import type { ArticleListItem, CategoryItem } from '@ihui/types'
@@ -443,16 +444,31 @@ export default function NewsScreenWrapper() {
     [rootNav],
   )
 
-  /** 搜索态在资讯流头部追加「情报直答」,与 Web 搜索态同一共享 Hook/后端接口 */
+  /** 搜索态在资讯流头部追加「情报直答」,与 Web 搜索态同一共享 Hook/后端接口；非搜索态展示 7 日趋势 */
   const feedListHeader = (
     <>
       {deskHeader}
+      {!feed.search.trim() ? (
+        <View style={styles.trendWrap}>
+          <NewsTrendPanel
+            colorScheme={resolvedTheme}
+            onSelectTopic={(slug) => {
+              setDeskView('feed')
+              feed.selectTopic(slug)
+            }}
+          />
+        </View>
+      ) : null}
       {feed.search.trim() ? (
         <View style={styles.answerCardWrap}>
           <NewsAnswerCard
             query={feed.search}
             colorScheme={resolvedTheme}
             onOpenArticle={handleOpenArticle}
+            onAsk={(next) => {
+              setDeskView('feed')
+              feed.submitSearch(next)
+            }}
           />
         </View>
       ) : null}
@@ -639,6 +655,9 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   answerCardWrap: {
     marginTop: rnSpacing.sm,
+  } as ViewStyle,
+  trendWrap: {
+    marginTop: rnSpacing.xs,
   } as ViewStyle,
 })
 
