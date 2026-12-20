@@ -309,12 +309,10 @@ export function SiteFooter({ className }: { className?: string }) {
                 <br />
                 {t('addressLine2')}
               </p>
-              {/* 2026-12-13：营业执照公示（电子商务法第 15 条），信用代码与注册地址为执照原文 */}
+              {/* 2026-12-13：营业执照公示（电子商务法第 15 条）；2026-12-20 按机主要求：
+                  页脚只显示统一社会信用代码，不公示法定代表人真实住址，完整信息保留在营业执照弹层。 */}
               <p className="text-size-caption leading-snug text-muted-foreground">
                 {tbl('creditCode')} {BUSINESS_LICENSE_PUBLIC.creditCode}
-              </p>
-              <p className="text-size-caption leading-snug text-muted-foreground">
-                {tbl('address')} {BUSINESS_LICENSE_PUBLIC.address}
               </p>
               <p className="text-size-caption leading-snug text-muted-foreground">
                 {t('companyContact')}

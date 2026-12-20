@@ -29,8 +29,6 @@ export function CommerceDisclosure() {
       <p className="font-medium text-foreground/80">{t('companyName')}</p>
       <p className="mt-1">
         {tbl('creditCode')} {BUSINESS_LICENSE_PUBLIC.creditCode}
-        <span className="mx-1.5 text-line-container">|</span>
-        {tbl('address')} {BUSINESS_LICENSE_PUBLIC.address}
       </p>
       <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <a
