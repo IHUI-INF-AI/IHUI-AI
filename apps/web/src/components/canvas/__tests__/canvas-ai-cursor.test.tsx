@@ -19,6 +19,10 @@ describe('CanvasAiCursor · 单一几何源', () => {
     expect(svg.querySelectorAll('text')).toHaveLength(1)
     expect(svg.querySelectorAll('use').length).toBeGreaterThanOrEqual(3)
     expect(svg.querySelector('text')?.textContent).toBe('AI')
+    expect(svg.querySelector('text')?.getAttribute('x')).toBe('39')
+    expect(svg.querySelector('text')?.getAttribute('y')).toBe('50.9')
+    expect(svg.querySelector('text')?.getAttribute('font-size')).toBe('13.4')
+    expect(svg.querySelectorAll('rect[rx]')).toHaveLength(0)
     const shapeId = svg.querySelector('path')?.getAttribute('id')
     expect(shapeId).toMatch(/^canvas-ai-cursor-shape-/)
     svg.querySelectorAll('use').forEach((use) => {
