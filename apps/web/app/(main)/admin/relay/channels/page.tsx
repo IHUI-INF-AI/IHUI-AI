@@ -51,7 +51,8 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip, confirmDialog } from '@/components/feedback'
 import { toggleSetValue } from '@/lib/toggle-set'
@@ -405,12 +406,7 @@ export default function AdminRelayChannelsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-end justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Layers className="h-6 w-6 text-primary" /> {t('title')}
-          </AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading icon={Layers} title={t('title')} subtitle={t('subtitle')} />
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" /> {t('createGroup')}
         </Button>

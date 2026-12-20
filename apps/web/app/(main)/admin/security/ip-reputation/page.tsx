@@ -9,9 +9,26 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Ban, Loader2, Search, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
-import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, cn, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  cn,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
   fetchIpReputation,
@@ -98,13 +115,7 @@ export default function IpReputationPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <ShieldAlert className="h-6 w-6 text-primary" />
-          {t('title')}
-        </AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading icon={ShieldAlert} title={t('title')} subtitle={t('subtitle')} />
 
       <div className="flex items-center gap-2">
         <SearchInput

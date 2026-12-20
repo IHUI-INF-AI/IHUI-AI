@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCostSections'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable } from '@/components/data/DataTable'
 
 interface AiCostSummary {
@@ -320,13 +320,7 @@ export default function AiCostPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Coins className="h-6 w-6 text-primary" />
-            {t('title')}
-          </AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading icon={Coins} title={t('title')} subtitle={t('subtitle')} />
         <div className="flex items-center gap-2">
           <Link
             href="/admin/ai-metrics"

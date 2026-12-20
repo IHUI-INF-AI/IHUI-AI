@@ -36,7 +36,8 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import type { ApiLog, LogsData, LogStats } from './types'
 import { formatNumber } from '@/lib/date-utils'
-import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { LogPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminLogsPage() {
   const t = useTranslations('admin.logs')
@@ -128,13 +129,7 @@ export default function AdminLogsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <ScrollText className="h-6 w-6 text-primary" />
-            {t('title')}
-          </AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading icon={ScrollText} title={t('title')} subtitle={t('subtitle')} />
         <Button size="sm" variant="outline" onClick={openCleanup}>
           <Trash2 className="h-4 w-4" />
           {t('cleanup')}

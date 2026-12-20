@@ -18,7 +18,8 @@ import { EMPTY_FORM, normList, configToForm } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { Category, Config, ConfigForm } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminConfigsPage() {
   const t = useTranslations('admin.configs')
@@ -92,13 +93,7 @@ export default function AdminConfigsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Settings className="h-6 w-6 text-primary" />
-            {t('title')}
-          </AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading icon={Settings} title={t('title')} subtitle={t('subtitle')} />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
           {t('create')}

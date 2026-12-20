@@ -8,7 +8,7 @@ import { Plus, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 interface Props {
   search: string
@@ -21,13 +21,7 @@ export function CirclesFilter({ search, setSearch, onCreate, loadFailed }: Props
   const t = useTranslations('admin.circles')
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <Users className="h-6 w-6 text-primary" />
-          {t('title')}
-        </AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading icon={Users} title={t('title')} subtitle={t('subtitle')} />
       <div className="flex items-center gap-2">
         <SearchInput
           value={search}

@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import type { PostFilter } from './types'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 interface Props {
   filter: PostFilter
@@ -30,13 +30,7 @@ export function DynamicsFilter({ filter, onFilterChange, onSearch, onReset }: Pr
   const t = useTranslations('admin.circlesDynamics')
   return (
     <div className="space-y-3">
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <MessageSquare className="h-6 w-6 text-primary" />
-          {t('title')}
-        </AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading icon={MessageSquare} title={t('title')} subtitle={t('subtitle')} />
       <div className="flex flex-wrap items-end gap-3 rounded-lg p-3">
         <div className="space-y-1.5">
           <Label className="text-label">{t('keywordLabel')}</Label>

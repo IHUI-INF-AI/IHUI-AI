@@ -22,7 +22,8 @@ import {
   selectClass,
 } from './helpers'
 import type { CommentItem, StatusFilter, TopicType } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminCommentsPage() {
   const t = useTranslations('admin.comments')
@@ -81,13 +82,7 @@ export default function AdminCommentsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <MessageSquare className="h-6 w-6 text-primary" />
-          {t('title')}
-        </AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading icon={MessageSquare} title={t('title')} subtitle={t('subtitle')} />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">

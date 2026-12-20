@@ -7,7 +7,7 @@
 import { Megaphone, Plus, Wrench } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 interface Props {
   onCreate: () => void
@@ -18,13 +18,7 @@ export function AnnouncementFilter({ onCreate, onSendNotice }: Props) {
   const t = useTranslations('admin.announcements')
   return (
     <div className="flex items-start justify-between">
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <Megaphone className="h-6 w-6 text-primary" />
-          {t('title')}
-        </AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading icon={Megaphone} title={t('title')} subtitle={t('subtitle')} />
       <div className="flex items-center gap-2">
         <Button size="sm" variant="outline" onClick={onSendNotice}>
           <Wrench className="h-4 w-4" />

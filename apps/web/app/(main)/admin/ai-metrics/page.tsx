@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { fimRowKey, fimScene } from './fim-metrics'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 interface SseMetrics {
   timeouts: number
@@ -219,13 +219,7 @@ export default function AiMetricsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Activity className="h-6 w-6 text-primary" />
-            {t('title')}
-          </AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading icon={Activity} title={t('title')} subtitle={t('subtitle')} />
         <Link
           href="/admin/ai-cost"
           className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"

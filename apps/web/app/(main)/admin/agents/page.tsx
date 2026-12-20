@@ -18,7 +18,8 @@ import { AgentsTable } from './AgentsTable'
 import { AgentEditDialog } from './AgentEditDialog'
 import { PAGE_SIZE, EMPTY_FORM, api, fetchAgents } from './helpers'
 import type { Agent, AgentForm, CategoriesData } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminAgentsPage() {
   const t = useTranslations('admin.agents')
@@ -130,13 +131,7 @@ export default function AdminAgentsPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Bot className="h-6 w-6 text-primary" />
-            {t('title')}
-          </AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading icon={Bot} title={t('title')} subtitle={t('subtitle')} />
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild size="sm">
             <Link href="/agents/create">

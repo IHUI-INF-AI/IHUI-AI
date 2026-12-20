@@ -16,7 +16,8 @@ import { CategoryTable } from './CategoryTable'
 import { CategoryDialog } from './CategoryDialog'
 import { PAGE_SIZE, EMPTY_FORM, api, fetchCategories, formFromCategory } from './helpers'
 import type { Category, CategoryForm } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminCategoriesPage() {
   const t = useTranslations('admin.agents.categories')
@@ -119,13 +120,7 @@ export default function AdminCategoriesPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Tag className="h-6 w-6 text-primary" />
-            {t('title')}
-          </AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading icon={Tag} title={t('title')} subtitle={t('subtitle')} />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
           {tc('create')}
