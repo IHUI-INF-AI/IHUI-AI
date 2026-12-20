@@ -2,30 +2,20 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+/**
+ * Web 原生「待你确认」审批视图契约测试（2026-12-20 重写）。
+ *
+ * 守的是三件事：① 取数走 /api/agent-registry/approvals；② 批准前必须逐字输入名称；
+ * ③ 批准打 /approve（带 typedName）并刷新列表。
+ */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}))
-
-vi.mock('@ihui/rn-app', () => ({
-  MasterApprovalsScreen: ({
-    items,
-    onApprove,
-  }: {
-    items: Array<{ id: string; definitionName: string }>
-    onApprove: (id: string, typedName: string, reason?: string) => Promise<void>
-  }) => (
-    <div data-testid="shared-approvals" data-count={String(items.length)}>
-      <button
-        type="button"
-        onClick={() => void onApprove(items[0]!.id, items[0]!.definitionName, 'ok')}
-      >
-        批准
-      </button>
-    </div>
-  ),
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    if (values && typeof values.name === 'string') return `${key}:${values.name}`
+    return key
+  },
 }))
 
 import { SharedMasterApprovalsView } from '../SharedMasterApprovalsView'
@@ -53,8 +43,8 @@ function jsonResponse(data: unknown) {
   }
 }
 
-describe('SharedMasterApprovalsView', () => {
-  it('取到待确认后原样交给共享屏', async () => {
+describe('SharedMasterApprovalsView（Web 原生）', () => {
+  it('取到待确认后按条渲染', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         items: [
@@ -66,11 +56,12 @@ describe('SharedMasterApprovalsView', () => {
     render(<SharedMasterApprovalsView />)
 
     await waitFor(() => {
-      expect(screen.getByTestId('shared-approvals').dataset.count).toBe('2')
+      expect(screen.getAllByText('masterApprovals.deleteTitle:小周')).toHaveLength(1)
     })
+    expect(screen.getByText('masterApprovals.deleteTitle:旧助手')).toBeTruthy()
   })
 
-  it('批准时带逐字名称打 /approve，再刷新列表', async () => {
+  it('逐字输入名称后批准，带 typedName 打 /approve 并刷新列表', async () => {
     fetchMock
       .mockResolvedValueOnce(
         jsonResponse({ items: [{ id: 'a1', status: 'pending', definitionName: '小周' }] }),
@@ -79,9 +70,15 @@ describe('SharedMasterApprovalsView', () => {
       .mockResolvedValueOnce(jsonResponse({ items: [] }))
 
     render(<SharedMasterApprovalsView />)
-    await waitFor(() => expect(screen.getByTestId('shared-approvals').dataset.count).toBe('1'))
+    await waitFor(() => expect(screen.getByText('masterApprovals.deleteTitle:小周')).toBeTruthy())
 
-    fireEvent.click(screen.getByRole('button', { name: '批准' }))
+    fireEvent.click(screen.getByRole('button', { name: 'masterApprovals.review' }))
+    const approveButton = screen.getByRole('button', { name: 'masterApprovals.approve' })
+    expect((approveButton as HTMLButtonElement).disabled).toBe(true)
+
+    fireEvent.change(screen.getByPlaceholderText('小周'), { target: { value: '小周' } })
+    expect((approveButton as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(approveButton)
 
     await waitFor(() => {
       const calls = fetchMock.mock.calls as Array<[string, RequestInit?]>
@@ -94,7 +91,8 @@ describe('SharedMasterApprovalsView', () => {
         ),
       ).toBe(true)
     })
-    await waitFor(() => expect(screen.getByTestId('shared-approvals').dataset.count).toBe('0'))
+    await waitFor(() =>
+      expect(screen.queryByText('masterApprovals.deleteTitle:小周')).toBeNull(),
+    )
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

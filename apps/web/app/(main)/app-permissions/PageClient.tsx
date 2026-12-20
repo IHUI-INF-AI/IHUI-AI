@@ -4,50 +4,93 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
 
-import { AppPermissionScreen } from '@ihui/rn-app/pilot'
-import { createAppPermissionT } from '@/lib/rn-pilot/app-permission-view-model'
+import { Card, CardContent } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
 
-/**
- * 应用权限说明页 · web 消费共享屏(2026-11-07)。
- *
- * web 改造前是 7 项静态卡片;现在由共享 AppPermissionScreen(固定 8 项)承接,
- * 0..6 文案通过 view-model 逐项映射回 web 既有名称与详细说明,第 7 项(生物识别)
- * 取共享词包口径 —— 只换渲染主体,不新增 i18n 键、不改共享屏契约。
- */
+const PERMISSIONS = [
+  {
+    name: '相册(照片/视频)',
+    desc: '用于从相册选择图片或视频进行上传、发布内容、更换头像、AI 创作素材等。您可随时在系统设置中关闭该权限。',
+    required: true,
+  },
+  {
+    name: '相机',
+    desc: '用于拍摄照片、录制视频、扫描二维码、AI 图像识别与上传头像等场景。您可随时在系统设置中关闭该权限，关闭后相关功能将无法使用。',
+    required: false,
+  },
+  {
+    name: '麦克风',
+    desc: '用于语音输入、AI 语音对话、录音、直播连麦等场景。您可随时在系统设置中关闭该权限，关闭后语音相关功能将无法使用。',
+    required: true,
+  },
+  {
+    name: '位置信息',
+    desc: '用于提供基于地理位置的附近内容推荐、活动定位、打卡等功能。您可选择仅在使用期间允许或始终拒绝，关闭后不影响其他功能。',
+    required: false,
+  },
+  {
+    name: '通知(推送)',
+    desc: '用于接收订单状态、系统消息、课程更新、互动提醒等推送通知。您可在系统设置中按类别开启或关闭，关闭后将无法及时收到相关提醒。',
+    required: false,
+  },
+  {
+    name: '存储(文件读取)',
+    desc: '用于读取或保存文件、缓存图片与视频、离线课程资料等。您可随时在系统设置中关闭该权限，关闭后部分离线功能将受限。',
+    required: true,
+  },
+  {
+    name: '通讯录',
+    desc: '用于查找通讯录中的好友、邀请好友、便捷登录等场景(仅在您主动操作时触发)。您可随时在系统设置中关闭该权限。',
+    required: false,
+  },
+  {
+    name: '生物识别(Face ID/指纹)',
+    desc: '用于快捷登录、支付验证等安全场景。仅在您主动开启后使用，可在 APP 安全设置中随时关闭。',
+    required: false,
+  },
+] as const
+
+/** 应用权限说明页（Web 原生版，2026-12-20 收口）。 */
 export default function AppPermissionPageClient() {
   const t = useTranslations('appPermission')
-  const router = useRouter()
-
-  // 2026-11-26 修复:本页原用 next-themes `useTheme().resolvedTheme` 推导 colorScheme,
-  // 实测在暗色档下仍拿到 'light'(本端 next-themes 上下文与 ThemeProvider 实例不同源),
-  // 导致共享屏整页卡片走亮色 token(#FFF),在暗色壳里出现 8 张白卡。
-  // 改为直接读权威事实源 `<html class="dark">`(见 src/stores/theme.ts:23 注记:
-  // .dark 由 next-themes(attribute="class")统一管理),用 MutationObserver 跟随切换。
-  const [colorScheme, setColorScheme] = React.useState<'light' | 'dark'>('light')
-  React.useEffect(() => {
-    const el = document.documentElement
-    const sync = () => setColorScheme(el.classList.contains('dark') ? 'dark' : 'light')
-    sync()
-    const mo = new MutationObserver(sync)
-    mo.observe(el, { attributes: true, attributeFilter: ['class'] })
-    return () => mo.disconnect()
-  }, [])
-
-  const tShared = React.useMemo(() => createAppPermissionT(t as (key: string) => string), [t])
-  // 保留改造前 BackButton 的降级语义:无浏览历史(直接打开)时回设置页
-  const goBack = React.useCallback(() => {
-    if (typeof window !== 'undefined' && window.history.length <= 1) router.push('/settings')
-    else router.back()
-  }, [router])
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-8rem)] min-h-[480px] w-full max-w-2xl flex-col overflow-hidden px-4 py-4">
-      <AppPermissionScreen t={tShared} onBack={goBack} colorScheme={colorScheme} />
-    </div>
+    <PageShell backFallbackHref="/settings" className="mx-auto w-full max-w-2xl space-y-5">
+      <header className="space-y-1" data-testid="app-permission-hero">
+        <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+          IHUI AI
+        </p>
+        <h1 className="text-display font-semibold tracking-tight">{t('title')}</h1>
+        <p className="text-body text-muted-foreground">{t('subtitle')}</p>
+      </header>
+
+      <div className="space-y-3">
+        {PERMISSIONS.map((item) => (
+          <Card key={item.name}>
+            <CardContent className="space-y-2 p-4 min-[640px]:p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-title font-semibold">{item.name}</h2>
+                <span
+                  className={
+                    item.required
+                      ? 'rounded-md bg-destructive/10 px-2 py-0.5 text-label text-destructive'
+                      : 'rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground'
+                  }
+                >
+                  {item.required ? '必须' : '可选'}
+                </span>
+              </div>
+              <p className="text-body leading-relaxed text-muted-foreground">{item.desc}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <p className="text-label leading-relaxed text-muted-foreground">
+        您可随时在浏览器或系统设置中管理相关权限
+      </p>
+    </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

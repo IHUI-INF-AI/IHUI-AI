@@ -2,22 +2,21 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-/**
- * 总管对话 · Web 输入卡薄壳（2026-12-18 收编）。
- *
- * 输入卡本体是跨端唯一共享组件 `@ihui/rn-app/components/MasterComposer`
- * （RN 原生与 Web 经 react-native-web 渲染同一份源码）；本文件只保留 Web 端
- * 必须自己提供的能力：附件上传（选/拖/贴）、实时语音弹层、加号菜单与总管发送接线。
- * 2026-12-19 拆分：头部附件条与加号菜单进 web-master-composer-header，拒因文案进 web-master-composer-utils。
- */
 'use client'
 
+/**
+ * 总管对话 · Web 原生输入卡（2026-12-20 Web 原生渲染红线收口）。
+ *
+ * 不再经 react-native-web 渲染 RN 共享 MasterComposer；附件上传（选/拖/贴）、
+ * 实时语音弹层、加号菜单与总管发送接线保持原样，并遵守 Web 原生组件规范。
+ * 头部附件条与加号菜单进 web-master-composer-header，拒因文案进 web-master-composer-utils。
+ */
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
+import { ArrowUp, Mic, Plus, Square, X } from 'lucide-react'
 import type { ChatAttachmentInput } from '@ihui/types'
-import { MasterComposer } from '@ihui/rn-app/components/MasterComposer'
+import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 
 import { toast } from '@/components/common/Toaster'
 import { subscribePendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
@@ -62,23 +61,33 @@ export function WebMasterComposer({
   onNewSession,
 }: WebMasterComposerProps) {
   const t = useTranslations('chat')
-  const { resolvedTheme } = useTheme()
   const [value, setValue] = React.useState('')
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [voiceOpen, setVoiceOpen] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const rootRef = React.useRef<HTMLDivElement | null>(null)
+  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
   const refs = useMessageReferences()
   const { canSend: attachmentsReady, blockingReason } = canSendReferences(refs.references)
 
-  // 跨入口预填（新手引导、协作总览「让总管统一协调」、派活等）都走同一条交接槽；
-  // 面板已开时实时接收，面板首次展开时取走挂起值。旧版 MessageInput 有这层，
-  // 换用共享 MasterComposer 薄壳时漏接，导致提示词预填后输入框还是空的。
   React.useEffect(() => {
     const handoff = takePendingAiPrompt()
     if (handoff) setValue(handoff)
     return subscribePendingAiPrompt((prompt) => setValue(prompt))
   }, [])
+
+  React.useEffect(() => {
+    if (!focusOnMount) return
+    const timer = window.setTimeout(() => textareaRef.current?.focus(), 0)
+    return () => window.clearTimeout(timer)
+  }, [focusOnMount])
+
+  React.useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, MASTER_COMPOSER_SPEC.input.maxHeight)}px`
+  }, [value])
 
   React.useEffect(() => {
     if (!menuOpen) return
@@ -123,7 +132,7 @@ export function WebMasterComposer({
 
   const guardAttachments = React.useCallback((): boolean => {
     if (attachmentsReady) return true
-    toast.error(blockingReason === 'uploading' ? '附件还在上传' : '有附件上传失败', {
+    toast.error('附件还在上传', {
       description:
         blockingReason === 'uploading'
           ? '等全部上传完再发送，避免附件漏掉。'
@@ -151,30 +160,24 @@ export function WebMasterComposer({
     [clearDraft],
   )
 
-  const handleSubmit = React.useCallback(
-    (text: string) => {
-      if (!guardAttachments()) return false
-      const attachments = buildAttachments()
-      const result = onSend(text, attachments.length > 0 ? attachments : undefined)
-      acceptSent(result)
-      if (result && typeof (result as Promise<boolean | void>).then === 'function') return result
-      return result !== false
-    },
-    [acceptSent, buildAttachments, guardAttachments, onSend],
-  )
+  const submit = React.useCallback(() => {
+    const text = value.trim()
+    if (!text || !guardAttachments()) return
+    const attachments = buildAttachments()
+    acceptSent(onSend(text, attachments.length > 0 ? attachments : undefined))
+  }, [acceptSent, buildAttachments, guardAttachments, onSend, value])
 
   const handleInterrupt = React.useCallback(() => {
-    if (!onInterruptAndSend) return false
-    if (!guardAttachments()) return false
+    if (!onInterruptAndSend) return
+    const text = value.trim()
+    if (!text || !guardAttachments()) return
     const attachments = buildAttachments()
-    const result = onInterruptAndSend(value, attachments.length > 0 ? attachments : undefined)
-    acceptSent(result)
-    if (result && typeof (result as Promise<boolean | void>).then === 'function') return result
-    return result !== false
+    acceptSent(onInterruptAndSend(text, attachments.length > 0 ? attachments : undefined))
   }, [acceptSent, buildAttachments, guardAttachments, onInterruptAndSend, value])
 
   const hasMenu = Boolean(onNewSession) || refs.references.length > 0 || value.length > 0
   const showHeader = refs.references.length > 0 || menuOpen
+  const canSubmit = value.trim().length > 0 && attachmentsReady
 
   const headerSlot = showHeader ? (
     <WebMasterComposerHeader
@@ -232,37 +235,113 @@ export function WebMasterComposer({
           addFiles(files)
         }}
       />
-      <MasterComposer
-        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-        value={value}
-        onChangeText={setValue}
-        placeholder={placeholder}
-        disabled={false}
-        loading={isStreaming}
-        sendBlocked={!attachmentsReady}
-        focusOnMount={focusOnMount}
-        onSubmit={handleSubmit}
-        onStop={onStop}
-        onInterruptAndSend={onInterruptAndSend ? handleInterrupt : undefined}
-        sendLabel={t('send')}
-        stopLabel={t('stop')}
-        interruptLabel="打断并发送"
-        clearLabel={t('clearInputAriaLabel')}
-        charCountLabel={(count) => t('charCount', { count })}
-        onPlusPress={() => setMenuOpen((open) => !open)}
-        plusActive={menuOpen}
-        plusDisabled={!hasMenu && !menuOpen}
-        plusLabel={menuOpen ? '收起面板' : '展开面板'}
-        voiceMode="tap"
-        onVoicePress={() => setVoiceOpen(true)}
-        voiceAccessibilityLabel={t('voiceRealtime')}
-        voiceIconOnly
-        modelSlot={modelSlot}
-        headerSlot={headerSlot}
-        disclaimer={t('aiDisclaimer')}
-      />
+
+      <div className="rounded-xl border border-line-container bg-card">
+        {headerSlot}
+        <div className="px-3 pt-2">
+          <div className="mx-auto mb-1 h-1.5 w-14 rounded-md border border-line-container bg-card" aria-hidden="true" />
+          <div className="relative">
+            <textarea
+              ref={textareaRef}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+                event.preventDefault()
+                submit()
+              }}
+              placeholder={placeholder}
+              rows={MASTER_COMPOSER_SPEC.input.defaultLines}
+              aria-label={placeholder}
+              className="block w-full resize-none border-0 bg-transparent pr-3 text-body leading-snug outline-none placeholder:text-muted-foreground"
+            />
+            {value.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setValue('')}
+                aria-label={t('clearInputAriaLabel')}
+                className="absolute right-0 top-1 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 px-2 pb-2 pt-1">
+          <button
+            type="button"
+            data-testid="master-composer-plus"
+            aria-label={menuOpen ? '收起面板' : '展开面板'}
+            aria-expanded={menuOpen}
+            disabled={!hasMenu && !menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-muted disabled:opacity-40 ${menuOpen ? 'bg-muted text-foreground' : 'text-muted-foreground'}`}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            data-testid="master-composer-voice"
+            aria-label={t('voiceRealtime')}
+            onClick={() => setVoiceOpen(true)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            <Mic className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <div className="mx-1 h-5 w-px bg-line-divider" aria-hidden="true" />
+          {modelSlot}
+
+          <div className="ml-auto flex items-center gap-1">
+            {value.length > 0 ? (
+              <span className="pr-1 text-label text-muted-foreground">
+                {t('charCount', { count: value.length })}
+              </span>
+            ) : null}
+            {isStreaming ? (
+              <>
+                {onInterruptAndSend && value.trim().length > 0 ? (
+                  <button
+                    type="button"
+                    data-testid="master-composer-interrupt"
+                    disabled={!attachmentsReady}
+                    onClick={handleInterrupt}
+                    className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-2.5 text-label text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    打断并发送
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  data-testid="master-composer-stop"
+                  aria-label={t('stop')}
+                  onClick={() => onStop?.()}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                >
+                  <Square className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                data-testid="master-composer-send"
+                aria-label={t('send')}
+                disabled={!canSubmit}
+                onClick={submit}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
+              >
+                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <p className="px-2 pt-1.5 text-center text-label text-muted-foreground">{t('aiDisclaimer')}</p>
+
       {voiceOpen ? <RealtimeVoiceDialog open onClose={() => setVoiceOpen(false)} /> : null}
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

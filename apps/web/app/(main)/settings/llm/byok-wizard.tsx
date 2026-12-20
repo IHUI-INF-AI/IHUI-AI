@@ -37,24 +37,133 @@ import {
   DialogTitle,
   DialogDescription,
   Label,
-  TapTarget,
 } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Tooltip } from '@/components/feedback'
 import { verifyLlmKey } from '@ihui/api-client'
 import { createProviderV2 } from './helpers-v2'
 import type { ProviderFormState } from './types-v2'
-// 厂商清单来自全仓唯一真相源(共享包),本文件不再抄一份
-import {
-  BYOK_PROVIDERS as PROVIDERS,
-  type ByokProviderEntry as WizardProvider,
-} from '@ihui/rn-app/features/llm-settings/byok-providers'
-import { cn } from '@/lib/utils'
-import { readTextFromClipboard } from '@/lib/clipboard'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 // =============================================================================
 // 厂商列表(8+ 厂商,免费/付费徽章)
+// =============================================================================
+
+interface WizardProvider {
+  code: string
+  name: string
+  free: boolean
+  apiFormat: ProviderFormState['apiFormat']
+  baseUrl: string
+  defaultModelId: string
+  signupUrl: string
+}
+
+const PROVIDERS: readonly WizardProvider[] = [
+  {
+    code: 'openai',
+    name: 'OpenAI',
+    free: false,
+    apiFormat: 'openai_chat',
+    baseUrl: 'https://api.openai.com/v1',
+    defaultModelId: 'gpt-4o-mini',
+    signupUrl: 'https://platform.openai.com/api-keys',
+  },
+  {
+    code: 'anthropic',
+    name: 'Anthropic',
+    free: false,
+    apiFormat: 'anthropic_messages',
+    baseUrl: 'https://api.anthropic.com',
+    defaultModelId: 'claude-3-5-sonnet-20241022',
+    signupUrl: 'https://console.anthropic.com/settings/keys',
+  },
+  {
+    code: 'deepseek',
+    name: 'DeepSeek',
+    free: false,
+    apiFormat: 'openai_chat',
+    baseUrl: 'https://api.deepseek.com/v1',
+    defaultModelId: 'deepseek-chat',
+    signupUrl: 'https://platform.deepseek.com/api_keys',
+  },
+  {
+    code: 'zhipu',
+    name: 'Zhipu AI',
+    free: false,
+    apiFormat: 'openai_chat',
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    defaultModelId: 'glm-4-flash',
+    signupUrl: 'https://open.bigmodel.cn/usercenter/apikeys',
+  },
+  {
+    code: 'stepfun',
+    name: 'StepFun',
+    free: false,
+    apiFormat: 'openai_chat',
+    baseUrl: 'https://api.stepfun.com/v1',
+    defaultModelId: 'step-1-flash',
+    signupUrl: 'https://platform.stepfun.com/interface-key',
+  },
+  {
+    code: 'groq',
+    name: 'Groq',
+    free: false,
+    apiFormat: 'openai_chat',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    defaultModelId: 'llama-3.1-8b-instant',
+    signupUrl: 'https://console.groq.com/keys',
+  },
+  {
+    code: 'xai',
+    name: 'xAI Grok',
+    free: false,
+    apiFormat: 'openai_chat',
+    baseUrl: 'https://api.x.ai/v1',
+    defaultModelId: 'grok-4.7',
+    signupUrl: 'https://console.x.ai',
+  },
+  {
+    code: 'siliconflow',
+    name: 'SiliconFlow',
+    free: false,
+    apiFormat: 'openai_chat',
+    baseUrl: 'https://api.siliconflow.cn/v1',
+    defaultModelId: 'Qwen/Qwen2.5-7B-Instruct',
+    signupUrl: 'https://cloud.siliconflow.cn/account/ak',
+  },
+  {
+    code: 'agnes',
+    name: 'Agnes',
+    free: false,
+    apiFormat: 'openai_chat',
+    // 2026-10-10:境外域名不可达,改国内网关(/v1/models 实测模型 agnes-2.5-flash 等)
+    baseUrl: 'https://api.agnes-ai.cn/v1',
+    defaultModelId: 'agnes-2.5-flash',
+    signupUrl: 'https://agnes-ai.com',
+  },
+  {
+    code: 'cloudflare',
+    name: 'Cloudflare Workers AI',
+    free: true,
+    apiFormat: 'openai_chat',
+    baseUrl: 'https://api.cloudflare.com/client/v4/accounts',
+    defaultModelId: '@cf/meta/llama-3.1-8b-instruct',
+    signupUrl: 'https://dash.cloudflare.com',
+  },
+  {
+    code: 'github',
+    name: 'GitHub Models',
+    free: true,
+    apiFormat: 'openai_chat',
+    baseUrl: 'https://models.inference.ai.azure.com',
+    defaultModelId: 'gpt-4o-mini',
+    signupUrl: 'https://github.com/settings/tokens',
+  },
+] as const
+
+// =============================================================================
+// 验证结果类型
 // =============================================================================
 
 type VerifyState = 'idle' | 'verifying' | 'success' | 'failed' | 'unavailable'
@@ -182,15 +291,14 @@ export function ByokWizard() {
   return (
     <>
       {/* 浮动触发按钮 */}
-      <Button
-        variant="bare"
+      <button
         type="button"
         onClick={() => setOpen(true)}
-        className="h-auto fixed bottom-6 right-6 z-sticky flex items-center gap-2 ui-control rounded-md bg-emerald-600 px-4 py-3 text-body font-medium text-white shadow-elevation-lg transition-colors hover:bg-emerald-700"
+        className="fixed bottom-6 right-6 z-sticky flex items-center gap-2 ui-control rounded-md bg-emerald-600 px-4 py-3 text-body font-medium text-white shadow-elevation-lg transition-colors hover:bg-emerald-700"
       >
         <MagicIcon className="h-4 w-4" />
         {t('trigger')}
-      </Button>
+      </button>
 
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : closeDialog())}>
         <DialogContent className="max-w-lg gap-0 p-0 min-[640px]:rounded-lg">
@@ -211,8 +319,8 @@ export function ByokWizard() {
                     s < step
                       ? 'flex h-7 w-7 items-center justify-center rounded-md bg-emerald-600 text-white'
                       : s === step
-                        ? 'flex h-7 w-7 items-center justify-center rounded-md text-emerald-600 dark:text-emerald-400'
-                        : 'flex h-7 w-7 items-center justify-center rounded-md border border-line-container text-muted-foreground'
+                        ? 'flex h-7 w-7 items-center justify-center rounded-md border-2 border-emerald-600 text-emerald-600 dark:text-emerald-400'
+                        : 'flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground'
                   }
                 >
                   {s < step ? <Check className="h-3.5 w-3.5" /> : s + 1}
@@ -232,17 +340,15 @@ export function ByokWizard() {
                 <p className="text-label text-muted-foreground">{t('step1Desc')}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {PROVIDERS.map((p) => (
-                    <Button
-                      variant="bare"
+                    <button
                       key={p.code}
                       type="button"
                       onClick={() => setSelected(p)}
-                      className={cn(
-                        'h-auto',
+                      className={
                         selected?.code === p.code
-                          ? 'flex flex-col items-start gap-1 rounded-md bg-emerald-50/50 p-2.5 text-left dark:bg-emerald-950/20'
-                          : 'flex flex-col items-start gap-1 rounded-md border border-line-container p-2.5 text-left transition-colors hover:bg-accent',
-                      )}
+                          ? 'flex flex-col items-start gap-1 rounded-md border-2 border-emerald-500 bg-emerald-50/50 p-2.5 text-left dark:bg-emerald-950/20'
+                          : 'flex flex-col items-start gap-1 rounded-md border border-border p-2.5 text-left transition-colors hover:border-emerald-400 hover:bg-accent'
+                      }
                     >
                       <span className="text-body font-medium">{p.name}</span>
                       <span
@@ -254,7 +360,7 @@ export function ByokWizard() {
                       >
                         {p.free ? t('freeBadge') : t('paidBadge')}
                       </span>
-                    </Button>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -286,21 +392,20 @@ export function ByokWizard() {
                         placeholder={t('apiKeyPlaceholder')}
                         className="pr-20"
                         endAdornment={
-                          <TapTarget
+                          <button
                             type="button"
-                            aria-label={t('pasteFromClipboard')}
                             onClick={async () => {
-                              const text = await readTextFromClipboard()
-                              if (text === null) {
+                              try {
+                                const text = await navigator.clipboard.readText()
+                                setApiKey(text.trim())
+                              } catch {
                                 toast.error(t('pasteFailed'))
-                                return
                               }
-                              setApiKey(text.trim())
                             }}
                             className="rounded-md p-1 text-muted-foreground hover:bg-accent"
                           >
                             <ClipboardPaste className="h-3.5 w-3.5" />
-                          </TapTarget>
+                          </button>
                         }
                       />
                     </div>
@@ -378,7 +483,7 @@ export function ByokWizard() {
             {step === 3 && (
               <div className="space-y-3">
                 <p className="text-label text-muted-foreground">{t('step4Desc')}</p>
-                <div className="rounded-md p-3 text-label">
+                <div className="rounded-md border p-3 text-label">
                   <div className="flex items-center justify-between gap-3 py-1">
                     <span className="min-w-0 flex-1 text-muted-foreground">
                       {t('providerLabel')}

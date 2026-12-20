@@ -5,8 +5,8 @@
 /**
  * Web 侧「我的任务」宿主（2026-12-09 立）。
  *
- * 为什么有这一层：任务列表的**画**已经上收到 `@ihui/rn-app` 的 `MasterTasksScreen`（RN 源码，
- * 经 react-native-web 在 web 承载），三端同一份。Web 不再自己画一套列表，只做宿主该做的事：
+ * 为什么有这一层：Web 原生渲染红线（2026-12-20）落地后，任务列表由 Web 原生组件绘制；
+ * 本文件只做宿主该做的事：
  * 取数、5 秒轮询、本地隐藏集、父子层级与步骤拉取、详情弹窗、清除确认、精确控制入口。
  *
  * 这样 Web 的能力没丢（控制面板/派单实况/详情/清除原样保留），多端维护面只剩一份列表 UI。
@@ -21,7 +21,7 @@ import { Activity, Network } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
-import { MasterTasksScreen, type MasterTaskStatusGroup } from '@ihui/rn-app'
+import { WebMasterTasksPanel, type WebMasterTaskStatusGroup } from './WebMasterTasksPanel'
 import { type RunFollowupKind } from '@ihui/shared'
 
 import { toast } from '@/components/common/Toaster'
@@ -35,6 +35,8 @@ import { RunDetailDialog } from './shared-master-tasks-run-detail'
 import { useMasterTasksFeed } from './shared-master-tasks-feed'
 import { loadRunSteps } from './shared-master-tasks-store'
 import { createMasterTasksT } from './shared-master-tasks-texts'
+
+export type MasterTaskStatusGroup = WebMasterTaskStatusGroup
 
 /** 右栏数字卡点进来时顶部那行提示用的人话。 */
 const STATUS_GROUP_KEYS: Record<MasterTaskStatusGroup, string> = {
@@ -72,7 +74,6 @@ export function SharedMasterTasksView({
   const {
     clearBusy,
     clearOpen,
-    colorScheme,
     confirmClear,
     controlRef,
     controlRunId,
@@ -146,17 +147,11 @@ export function SharedMasterTasksView({
       )}
 
       <div className="min-h-0 flex-1">
-        <MasterTasksScreen
+        <WebMasterTasksPanel
           t={screenT}
-          colorScheme={colorScheme}
           runs={runs}
           loading={loading}
           error={error}
-          title={undefined}
-          onRefresh={() => void load(false)}
-          searchable
-          grouped
-          showStats
           statusGroup={statusGroup}
           emptyAskAiLabel={t('emptyAskAiLabel')}
           emptyAskAiPrompt={t('emptyAskAiPrompt')}
@@ -166,8 +161,12 @@ export function SharedMasterTasksView({
               : undefined
           }
           hierarchy={hierarchy}
+          onRefresh={() => void load(false)}
           onClearHierarchy={hierarchyFinished ? () => setClearOpen(true) : undefined}
           clearBusy={clearBusy}
+          searchable
+          grouped
+          showStats
           onInspect={(run) => setDetailRun(run)}
           onSelectRun={(run) => openControl(run.id)}
           onLoadSteps={async (runId) => (await loadRunSteps(runId, t('loadStepsFailed'))).steps}

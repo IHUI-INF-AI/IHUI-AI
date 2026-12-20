@@ -5,27 +5,16 @@
 'use client'
 
 import * as React from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
+import { Loader2, Link2, Unlink } from 'lucide-react'
 
-import type { ConnectedAccountBinding } from '@ihui/rn-app/pilot'
-import { ConnectedAccountsScreen } from '@ihui/rn-app/pilot'
-
-import { AuthGatePrompt } from '@/components/common'
-import { ConfirmDialog } from '@/components/feedback'
+import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
+import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { useTheme } from '@/hooks/use-theme'
+import { ConfirmDialog } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
-
-/**
- * 已连接账号(web 承载器):渲染体复用 ConnectedAccountsScreen。
- * 本文件只做:GET /auth/bindings 取数、DELETE 解绑 mutation、三平台 OAuth 跳转、
- * 解绑二次确认弹窗、Toast、登录态门。
- * 共享屏 2026-12-06 补 labels / platformLabelOf 覆盖槽后,Web 词条(settings.connectedAccounts*)
- * 与移动端词条(connectedAccounts.*)各按自己那套注入,屏内不再硬取某一套。
- */
 
 interface Binding {
   id: string
@@ -43,11 +32,8 @@ const PLATFORMS = [
 
 export default function ConnectedAccountsPage() {
   const t = useTranslations('settings')
-  const tRoot = useTranslations()
   const locale = useLocale()
-  const router = useRouter()
   const qc = useQueryClient()
-  const { resolvedTheme } = useTheme()
   const [confirmId, setConfirmId] = React.useState<string | null>(null)
 
   const dateFmt = React.useMemo(
@@ -65,7 +51,7 @@ export default function ConnectedAccountsPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['settings', 'connected-accounts'],
     enabled: allow,
     queryFn: async () => {
@@ -82,7 +68,7 @@ export default function ConnectedAccountsPage() {
     onSuccess: (res) => {
       if (res.success) {
         toast.success(t('connectedAccountsUnbindSuccess'))
-        void qc.invalidateQueries({ queryKey: ['settings', 'connected-accounts'] })
+        qc.invalidateQueries({ queryKey: ['settings', 'connected-accounts'] })
       } else {
         toast.error(res.error || t('connectedAccountsUnbindFail'))
       }
@@ -90,39 +76,11 @@ export default function ConnectedAccountsPage() {
     onError: (e: Error) => toast.error(e.message || t('connectedAccountsUnbindFail')),
   })
 
-  const bindings: ConnectedAccountBinding[] = (data ?? []).map((b) => ({
-    id: b.id,
-    platform: b.platform,
-    createdAtText: dateFmt.format(new Date(b.createdAt)),
-  }))
+  const bindings = data ?? []
+  const pendingBinding = bindings.find((b) => b.id === confirmId)
 
-  const pendingBinding = (data ?? []).find((b) => b.id === confirmId)
-
-  const [bindingPlatform, setBindingPlatform] = React.useState<string | null>(null)
-
-  const onBind = async (platform: string) => {
-    if (bindingPlatform) return
-    setBindingPlatform(platform)
-    try {
-      // 走「已登录绑定」专用端点拿厂商授权地址(含签名 state),不再直跳已下线的 /api/auth/:platform
-      const res = await fetchApi<{ authUrl?: string }>('/auth/bindings/oauth/start', {
-        method: 'POST',
-        body: JSON.stringify({
-          platform,
-          client: 'web',
-          origin: window.location.origin,
-        }),
-      })
-      if (!res.success || !res.data?.authUrl) {
-        toast.error(res.error || '绑定失败，请重试')
-        setBindingPlatform(null)
-        return
-      }
-      window.location.href = res.data.authUrl
-    } catch (e) {
-      toast.error((e as Error).message || '绑定失败，请重试')
-      setBindingPlatform(null)
-    }
+  const onBind = (platform: string) => {
+    window.location.href = `/api/auth/${platform}?redirect=${encodeURIComponent(window.location.pathname)}`
   }
 
   const onConfirmUnbind = () => {
@@ -131,43 +89,76 @@ export default function ConnectedAccountsPage() {
     setConfirmId(null)
   }
 
-  if (!allow) {
+  const renderRow = (platform: (typeof PLATFORMS)[number]) => {
+    const binding = bindings.find((b) => b.platform === platform.key)
+    const isBound = !!binding
     return (
-      <div className="px-4 py-4">
-        <AuthGatePrompt message="请先登录后查看账号绑定" />
+      <div
+        key={platform.key}
+        className="flex items-center justify-between ui-control rounded-md border p-3 transition-colors hover:bg-muted/30"
+      >
+        <div className="flex items-center gap-3">
+          <div className="rounded-lg bg-muted p-2">
+            <Link2 className="h-4 w-4" />
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-body font-medium">{platform.label}</p>
+            {isBound ? (
+              <p className="text-label text-muted-foreground">
+                {t('connectedAccountsBoundAt')}: {dateFmt.format(new Date(binding!.createdAt))}
+              </p>
+            ) : (
+              <p className="text-label text-muted-foreground">{t('connectedAccountsUnbound')}</p>
+            )}
+          </div>
+        </div>
+        {isBound ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setConfirmId(binding!.id)}
+            disabled={unbindMut.isPending}
+          >
+            <Unlink className="h-4 w-4" />
+            {t('connectedAccountsUnbind')}
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => onBind(platform.key)}>
+            <Link2 className="h-4 w-4" />
+            {t('connectedAccountsBind')}
+          </Button>
+        )}
       </div>
     )
   }
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-3">
-      <ConnectedAccountsScreen
-        t={tRoot}
-        bindings={bindings}
-        loading={isLoading}
-        error={error ? (error as Error).message : null}
-        unbindingId={unbindMut.isPending ? confirmId : null}
-        onRefresh={() => void refetch()}
-        onUnbind={(binding) => setConfirmId(binding.id)}
-        onBind={onBind}
-        onBack={() => router.back()}
-        platformLabelOf={(platform) =>
-          PLATFORMS.find((p) => p.key === platform)?.label ?? platform
-        }
-        labels={{
-          title: t('connectedAccountsPlatform'),
-          // 原页没有副标题/刷新/重试/网页绑定提示四处,传空串由共享屏「有值才渲染」跳过,不新增块
-          subtitle: '',
-          refresh: '',
-          retry: '',
-          boundAt: t('connectedAccountsBoundAt'),
-          unbound: t('connectedAccountsUnbound'),
-          bind: t('connectedAccountsBind'),
-          unbind: t('connectedAccountsUnbind'),
-          webBindHint: '',
-        }}
-        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      />
+    <div className="px-4 space-y-4 py-4">
+      <BackButton />
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Link2 className="h-4 w-4" />
+            {t('connectedAccountsPlatform')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {!allow ? (
+            <AuthGatePrompt message="请先登录后查看账号绑定" />
+          ) : isLoading ? (
+            <div className="py-10 text-center text-body text-muted-foreground">
+              <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+              {t('connectedAccountsLoading')}
+            </div>
+          ) : error ? (
+            <div className="py-10 text-center text-body text-destructive">
+              {(error as Error).message}
+            </div>
+          ) : (
+            PLATFORMS.map(renderRow)
+          )}
+        </CardContent>
+      </Card>
 
       <ConfirmDialog
         open={!!confirmId}

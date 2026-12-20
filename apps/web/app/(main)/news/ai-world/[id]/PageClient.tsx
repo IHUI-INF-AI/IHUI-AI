@@ -7,17 +7,19 @@
 import { useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Sparkles } from 'lucide-react'
+import { Calendar, Eye, ExternalLink, Loader2, Sparkles, Star, Tag } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { addFavorite, checkFavorite, deleteFavorite } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
-import { useTheme } from '@/hooks/use-theme'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-import { AiWorldDetailScreen, type AiWorldDetailData } from '@ihui/rn-app/pilot'
+import { Button, Card, CardContent } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
 
 interface AiWorldItemRaw {
   id: string
@@ -54,18 +56,14 @@ const asNum = (v: unknown): number | null =>
 const asArr = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 
-/**
- * AI 世界条目详情承载器:主取数 / 收藏 / 分类解析 / 相关推荐四段注入,
- * 渲染体走共享屏 AiWorldDetailScreen。相关推荐与「无正文时的 AI 助手入口」
- * 经屏新增的 footer 槽回填,屏本身不为 web 长专有逻辑。
- */
+/** AI 世界条目详情（Web 原生版，2026-12-20 收口）。 */
 export default function AiWorldDetailPage() {
   const params = useParams<{ id: string }>()
   const id = params?.id ?? ''
+  const router = useRouter()
   const t = useTranslations()
   const queryClient = useQueryClient()
   const isAuthed = useAuthStore((s) => s.isAuthenticated)
-  const { resolvedTheme } = useTheme()
 
   const worldQ = useQuery({
     queryKey: ['ai-world', 'detail', id],
@@ -105,7 +103,10 @@ export default function AiWorldDetailPage() {
   })
 
   const world = worldQ.data
-  const metadata = (world?.metadata ?? {}) as Record<string, unknown>
+  const metadata = useMemo(
+    () => (world?.metadata ?? {}) as Record<string, unknown>,
+    [world?.metadata],
+  )
   const isNews = world?.kind === 'news'
   const metadataCategory = isNews ? asText(metadata.newsCategory) : asText(metadata.category)
 
@@ -124,7 +125,7 @@ export default function AiWorldDetailPage() {
     enabled: Boolean(world?.id),
   })
 
-  const data: AiWorldDetailData | null = useMemo(() => {
+  const data = useMemo(() => {
     if (!world) return null
     const categoryId = asText(metadata.categoryId)
     const cat = (catQ.data ?? []).find((c) => c.id === categoryId)
@@ -152,85 +153,279 @@ export default function AiWorldDetailPage() {
   const reason = isNews ? asText(metadata.reason) : ''
   const storyPublicId = isNews ? asText(metadata.storyPublicId) : ''
 
-  const footer = (
-    <div className="space-y-4">
-      {isNews && (score !== null || reason) && (
-        <div className="space-y-2 rounded-lg border border-line-divider bg-card p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="section-title-sm">AI 速评</h2>
-            {score !== null && (
-              <span className="text-caption font-semibold text-primary">
-                AI {Math.round(score)}
-              </span>
-            )}
-            {storyPublicId && (
-              <Link
-                href={`/news/story/${storyPublicId}`}
-                className="text-caption text-primary hover:underline"
-              >
-                查看事件脉络
-              </Link>
-            )}
-          </div>
-          {reason && <p className="text-body-sm leading-relaxed text-foreground/90">{reason}</p>}
-        </div>
-      )}
-      {!world?.content && (
-        <AiAssistButton ctx={{ channel: 'generic', errorCode: 'ai_world.detail_empty' }} />
-      )}
-      {related.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="section-title-sm">{isNews ? '相关情报' : '同类推荐'}</h2>
-          <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
-            {related.map((item) => (
-              <Link
-                key={item.id}
-                href={`/news/ai-world/${item.id}`}
-                className="rounded-lg border border-line-container p-3 transition-colors hover:bg-accent/40"
-              >
-                <div className="mb-2 flex h-12 items-center justify-center rounded-md bg-white p-1">
-                  {item.coverImage ? (
-                    <Image
-                      src={item.coverImage}
-                      alt={item.title}
-                      width={36}
-                      height={36}
-                      className="h-9 w-9 object-contain"
-                    />
-                  ) : (
-                    <Sparkles className="h-4 w-4 text-primary" />
-                  )}
-                </div>
-                <span className="line-clamp-2 text-body font-medium">{item.title}</span>
-                {item.summary && (
-                  <p className="mt-1 line-clamp-2 text-label text-muted-foreground">
-                    {item.summary}
-                  </p>
-                )}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+  const backLink = (
+    <Button variant="ghost" size="sm" onClick={() => router.back()}>
+      {t('common.back')}
+    </Button>
   )
 
+  if (worldQ.isLoading && !data) {
+    return (
+      <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-3xl space-y-4">
+        {backLink}
+        <div className="space-y-1">
+          <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+            IHUI AI
+          </p>
+          <h1 className="text-display font-semibold tracking-tight">
+            {t('aiWorldDetailPage.title')}
+          </h1>
+        </div>
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          {t('common.loading')}
+        </div>
+      </PageShell>
+    )
+  }
+
+  if ((worldQ.error && !data) || !data) {
+    return (
+      <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-3xl space-y-4">
+        {backLink}
+        <div className="space-y-1">
+          <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+            IHUI AI
+          </p>
+          <h1 className="text-display font-semibold tracking-tight">
+            {t('aiWorldDetailPage.title')}
+          </h1>
+        </div>
+        <ErrorState
+          message={
+            worldQ.error
+              ? (worldQ.error as Error).message
+              : t('aiWorldDetailPage.fetchFailed')
+          }
+          onRetry={() => void worldQ.refetch()}
+          retryLabel={t('common.retry')}
+        />
+      </PageShell>
+    )
+  }
+
+  const favorited = favQ.data ?? false
+
   return (
-    <AiWorldDetailScreen
-      t={t}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      onBack={() => window.history.back()}
-      loading={worldQ.isLoading}
-      error={worldQ.error ? (worldQ.error as Error).message : ''}
-      data={data}
-      onRetry={() => void worldQ.refetch()}
-      showFavorite={isAuthed}
-      favorited={favQ.data ?? false}
-      favoritePending={favMut.isPending}
-      onToggleFavorite={() => favMut.mutate(favQ.data ?? false)}
-      favoriteError={favMut.error ? (favMut.error as Error).message : ''}
-      footer={footer}
-    />
+    <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-3xl space-y-4">
+      {backLink}
+      <div className="space-y-1">
+        <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+          IHUI AI
+        </p>
+        <h1 className="text-display font-semibold tracking-tight">
+          {t('aiWorldDetailPage.title')}
+        </h1>
+      </div>
+
+      <Card>
+        <CardContent className="space-y-5 p-4 min-[640px]:p-6">
+          {data.coverImage ? (
+            <div className="flex h-40 items-center justify-center rounded-xl bg-muted/40 p-4">
+              <Image
+                src={data.coverImage}
+                alt={data.title}
+                width={120}
+                height={120}
+                unoptimized
+                className="h-28 w-28 object-contain"
+              />
+            </div>
+          ) : (
+            <div className="flex h-32 items-center justify-center rounded-xl bg-muted/40">
+              <Sparkles className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h2 className="min-w-0 flex-1 text-title font-semibold leading-snug">{data.title}</h2>
+            {isAuthed ? (
+              <Button
+                size="sm"
+                variant={favorited ? 'default' : 'outline'}
+                disabled={favMut.isPending}
+                onClick={() => favMut.mutate(favorited)}
+                aria-pressed={favorited}
+              >
+                <Star className="h-4 w-4" aria-hidden="true" />
+                {favorited ? t('aiWorldDetailPage.favorited') : t('aiWorld.favorites')}
+              </Button>
+            ) : null}
+          </div>
+
+          {data.summary && data.summary !== data.content ? (
+            <p className="text-body leading-relaxed text-foreground/90">{data.summary}</p>
+          ) : null}
+
+          {favMut.error ? (
+            <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">
+              {t('aiWorldDetailPage.favoriteFailed')}
+              {' · '}
+              {(favMut.error as Error).message}
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
+            {data.categoryName ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5">
+                <Tag className="h-3 w-3" aria-hidden="true" />
+                {data.categoryName}
+              </span>
+            ) : null}
+            <span className="inline-flex items-center gap-1">
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              {data.viewCount} {t('aiWorld.viewCount')}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('aiWorldDetailPage.createdLabel')} {formatDateTimeYmdHm(data.createdAt)}
+            </span>
+          </div>
+
+          {data.officialUrl ||
+          data.source ||
+          data.language ||
+          data.license ||
+          (data.stars ?? 0) > 0 ? (
+            <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
+              {data.officialUrl ? (
+                <a
+                  href={data.officialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 p-3 transition-colors hover:bg-muted"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-label text-muted-foreground">官网</span>
+                    <span className="block truncate text-body font-medium text-primary">
+                      {data.officialUrl}
+                    </span>
+                  </span>
+                  <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </a>
+              ) : null}
+              {data.source ? (
+                <div className="rounded-xl bg-muted/50 p-3">
+                  <p className="text-label text-muted-foreground">来源</p>
+                  <p className="text-body font-medium">{data.source}</p>
+                </div>
+              ) : null}
+              {data.language ? (
+                <div className="rounded-xl bg-muted/50 p-3">
+                  <p className="text-label text-muted-foreground">语言 / 技术栈</p>
+                  <p className="text-body font-medium">{data.language}</p>
+                </div>
+              ) : null}
+              {data.license ? (
+                <div className="rounded-xl bg-muted/50 p-3">
+                  <p className="text-label text-muted-foreground">许可证</p>
+                  <p className="text-body font-medium">{data.license}</p>
+                </div>
+              ) : null}
+              {(data.stars ?? 0) > 0 ? (
+                <div className="rounded-xl bg-muted/50 p-3">
+                  <p className="text-label text-muted-foreground">GitHub Stars</p>
+                  <p className="text-body font-medium">
+                    {Number(data.stars).toLocaleString('zh-CN')}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {data.topics && data.topics.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {data.topics.slice(0, 8).map((topic) => (
+                <span
+                  key={topic}
+                  className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground"
+                >
+                  #{topic}
+                </span>
+              ))}
+            </div>
+          ) : null}
+
+          <section className="space-y-3">
+            <h3 className="text-title font-semibold">详细介绍</h3>
+            {data.content ? (
+              <p className="whitespace-pre-wrap text-body leading-relaxed">{data.content}</p>
+            ) : (
+              <p className="text-body text-muted-foreground">{t('aiWorld.empty')}</p>
+            )}
+          </section>
+
+          {isNews && (score !== null || reason) ? (
+            <section className="space-y-2 rounded-xl bg-muted/50 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-title font-semibold">AI 速评</h3>
+                {score !== null ? (
+                  <span className="text-label font-semibold text-primary">
+                    AI {Math.round(score)}
+                  </span>
+                ) : null}
+                {storyPublicId ? (
+                  <Link
+                    href={`/news/story/${storyPublicId}`}
+                    className="text-label text-primary hover:underline"
+                  >
+                    查看事件脉络
+                  </Link>
+                ) : null}
+              </div>
+              {reason ? (
+                <p className="text-body leading-relaxed text-foreground/90">{reason}</p>
+              ) : null}
+            </section>
+          ) : null}
+
+          {!data.content ? (
+            <AiAssistButton ctx={{ channel: 'generic', errorCode: 'ai_world.detail_empty' }} />
+          ) : null}
+
+          {related.length > 0 ? (
+            <section className="space-y-3">
+              <h3 className="text-title font-semibold">{isNews ? '相关情报' : '同类推荐'}</h3>
+              <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
+                {related.map((item) => (
+                  <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
+                    <Card className="h-full transition-colors hover:bg-accent/40">
+                      <CardContent className="space-y-2 p-4">
+                        <div className="flex h-12 items-center justify-center rounded-md bg-muted/40 p-1">
+                          {item.coverImage ? (
+                            <Image
+                              src={item.coverImage}
+                              alt={item.title}
+                              width={36}
+                              height={36}
+                              unoptimized
+                              className="h-9 w-9 object-contain"
+                            />
+                          ) : (
+                            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                          )}
+                        </div>
+                        <span className="line-clamp-2 text-body font-medium group-hover:text-primary">
+                          {item.title}
+                        </span>
+                        {item.summary ? (
+                          <p className="line-clamp-2 text-label text-muted-foreground">
+                            {item.summary}
+                          </p>
+                        ) : null}
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <p className="text-label text-muted-foreground">
+            {t('aiWorldDetailPage.updatedLabel')} {formatDateTimeYmdHm(data.updatedAt)}
+          </p>
+        </CardContent>
+      </Card>
+    </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,47 +4,67 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
-import { useTheme } from 'next-themes'
+import { ExternalLink } from 'lucide-react'
 
-import { IcpRecordScreen } from '@ihui/rn-app/pilot'
-import { createIcpRecordT } from '@/lib/rn-pilot/icp-record-view-model'
+import { Card, CardContent } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
 
-/** 备案查询/公示地址(与改造前 web 页一致)。 */
-const MIIT_QUERY_URL = 'https://beian.miit.gov.cn'
+const ICP_NO = '吉ICP备2025027274号-7A'
+const ICP_ROWS = [
+  { labelKey: 'icpRecordNumber', value: ICP_NO },
+  { labelKey: 'icpRecordPublicSecurity', value: '吉公网安备22010502000999号' },
+  { labelKey: 'icpRecordEntity', value: '吉林省爱智汇人工智能科技有限公司' },
+  { labelKey: 'icpRecordEntityType', value: '企业' },
+  { labelKey: 'icpRecordTime', value: '2026-01-15' },
+  { labelKey: 'icpRecordUrl', value: 'aizhs.top', href: 'https://beian.miit.gov.cn' },
+  { labelKey: 'icpRecordScope', value: '互联网信息服务' },
+] as const
 
-/**
- * ICP 备案页 · web 消费共享屏(2026-11-07)。
- *
- * 改造前 web 页自持 6 行静态数据;收编后 6 行以共享屏为单一事实源,web 只补
- * 「备案范围」与「备案链接」两行(共享屏新增的**可选** prop,两端都能传)。
- * 无鉴权门、无取数,保留原返回语义。
- */
+/** ICP 备案页（Web 原生版，2026-12-20 收口）。 */
 export default function IcpRecordPageClient() {
   const t = useTranslations('settings')
-  const router = useRouter()
-  const { resolvedTheme } = useTheme()
-
-  const tShared = React.useMemo(() => createIcpRecordT(t), [t])
-  const colorScheme = resolvedTheme === 'dark' ? 'dark' : 'light'
-
-  const openRecordUrl = React.useCallback((url: string) => {
-    window.open(url, '_blank', 'noopener,noreferrer')
-  }, [])
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-8rem)] min-h-[480px] w-full max-w-2xl flex-col overflow-hidden py-4">
-      <IcpRecordScreen
-        t={tShared}
-        onBack={() => router.back()}
-        scope={t('icpRecordScopeValue')}
-        recordUrl={MIIT_QUERY_URL}
-        onOpenRecordUrl={openRecordUrl}
-        colorScheme={colorScheme}
-      />
-    </div>
+    <PageShell backFallbackHref="/settings" className="mx-auto w-full max-w-2xl space-y-5">
+      <header className="space-y-1" data-testid="icp-record-hero">
+        <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+          IHUI AI
+        </p>
+        <h1 className="text-display font-semibold tracking-tight">{t('icpRecordCardTitle')}</h1>
+      </header>
+
+      <Card>
+        <CardContent className="divide-y divide-line-divider p-4 min-[640px]:p-4">
+          {ICP_ROWS.map((row) => (
+            <div
+              key={row.labelKey}
+              className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+            >
+              <span className="text-body text-muted-foreground">
+                {row.labelKey === 'icpRecordPublicSecurity'
+                  ? '公安网安备号'
+                  : t(row.labelKey as never)}
+              </span>
+              {'href' in row && row.href ? (
+                <a
+                  href={row.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-body font-medium text-primary hover:underline"
+                >
+                  {row.value}
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : (
+                <span className="text-body font-medium">{row.value}</span>
+              )}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <p className="text-label leading-relaxed text-muted-foreground">{t('icpRecordNotice')}</p>
+    </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

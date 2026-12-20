@@ -8,11 +8,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { apiOrThrow } from '@/lib/api'
-import { useTheme } from '@/hooks/use-theme'
-import { AiWorldEditScreen } from '@ihui/rn-app/pilot'
+import { Button, Card, CardContent, Input, NativeSelect, Textarea } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface AiWorldItem {
   id: string
@@ -31,18 +33,11 @@ interface CategoriesData {
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e) : '')
 
-/**
- * AI 世界条目编辑承载器:取数 + 水合 + 提交,渲染体走共享屏 AiWorldEditScreen。
- *
- * Web 原页的 config 输入框不保留:后端 PUT 的 zod 里没有 config 字段,提交即被静默 strip
- * ⇒ 那个框填了也不生效(骗人的输入),共享屏同口径不提供(见屏头注)。
- * 词条走根翻译器(屏内用 aiWorldEditPage.*)。
- */
+/** AI 世界条目编辑（Web 原生版，2026-12-20 收口）。 */
 export default function AiWorldEditPage() {
-  const t = useTranslations()
+  const t = useTranslations('aiWorldEditPage')
   const params = useParams<{ id: string }>()
   const router = useRouter()
-  const { resolvedTheme } = useTheme()
 
   const worldQ = useQuery({
     queryKey: ['ai-world', 'detail', params.id],
@@ -92,7 +87,7 @@ export default function AiWorldEditPage() {
       })
     },
     onSuccess: () => {
-      toast.success(t('aiWorldEditPage.toastUpdated'))
+      toast.success(t('toastUpdated'))
       router.push(`/news/ai-world/${params.id}`)
     },
     onError: (e: Error) => setErr(e.message),
@@ -105,34 +100,139 @@ export default function AiWorldEditPage() {
   const onSubmit = useCallback(() => {
     setErr('')
     if (!form.name.trim()) {
-      setErr(t('aiWorldEditPage.errNameRequired'))
+      setErr(t('errNameRequired'))
       return
     }
     updateMut.mutate()
   }, [form.name, t, updateMut])
 
-  const onBack = useCallback(() => router.back(), [router])
-  const onRetry = useCallback(() => void worldQ.refetch(), [worldQ])
-  const onRetryCategories = useCallback(() => void catsQ.refetch(), [catsQ])
+  if (worldQ.isLoading) {
+    return (
+      <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-2xl space-y-5">
+        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+          {t('back')}
+        </Button>
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          {t('loading')}
+        </div>
+      </PageShell>
+    )
+  }
+
+  if (worldQ.error && !worldQ.data) {
+    return (
+      <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-2xl space-y-5">
+        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+          {t('back')}
+        </Button>
+        <ErrorState
+          message={messageOf(worldQ.error)}
+          onRetry={() => void worldQ.refetch()}
+          retryLabel={t('save')}
+        />
+      </PageShell>
+    )
+  }
 
   return (
-    <AiWorldEditScreen
-      t={t}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      onBack={onBack}
-      loading={worldQ.isLoading}
-      error={worldQ.error && !worldQ.data ? messageOf(worldQ.error) : ''}
-      onRetry={onRetry}
-      form={form}
-      onChange={onChange}
-      formError={err}
-      categories={catsQ.data?.list ?? []}
-      categoriesLoading={catsQ.isLoading}
-      categoriesError={catsQ.error ? messageOf(catsQ.error) : ''}
-      onRetryCategories={onRetryCategories}
-      saving={updateMut.isPending}
-      onSubmit={onSubmit}
-    />
+    <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-2xl space-y-5">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+          {t('back')}
+        </Button>
+      </div>
+
+      <header className="space-y-1">
+        <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
+          {t('subtitle')}
+        </p>
+        <h1 className="text-display font-semibold tracking-tight">{t('title')}</h1>
+      </header>
+
+      <Card>
+        <CardContent className="space-y-4 p-4 min-[640px]:p-5">
+          <div className="space-y-2">
+            <label htmlFor="aw-name" className="text-label font-medium text-muted-foreground">
+              {t('nameLabel')}
+            </label>
+            <Input
+              id="aw-name"
+              value={form.name}
+              onChange={(e) => onChange({ name: e.target.value })}
+              placeholder={t('namePlaceholder')}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="aw-desc" className="text-label font-medium text-muted-foreground">
+              {t('descLabel')}
+            </label>
+            <Textarea
+              id="aw-desc"
+              value={form.description}
+              onChange={(e) => onChange({ description: e.target.value })}
+              placeholder={t('descPlaceholder')}
+              rows={5}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="aw-cat" className="text-label font-medium text-muted-foreground">
+              {t('categoryLabel')}
+            </label>
+            <NativeSelect
+              id="aw-cat"
+              value={form.categoryId}
+              onChange={(e) => onChange({ categoryId: e.target.value })}
+              disabled={catsQ.isLoading}
+            >
+              <option value="">{t('noCategory')}</option>
+              {(catsQ.data?.list ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </NativeSelect>
+            {catsQ.error ? (
+              <div className="flex flex-wrap items-center gap-2 text-label text-destructive">
+                <span>{messageOf(catsQ.error)}</span>
+                <Button size="xs" variant="outline" onClick={() => void catsQ.refetch()}>
+                  {t('save')}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="aw-cover" className="text-label font-medium text-muted-foreground">
+              {t('coverLabel')}
+            </label>
+            <Input
+              id="aw-cover"
+              value={form.coverImage}
+              onChange={(e) => onChange({ coverImage: e.target.value })}
+              placeholder={t('coverPlaceholder')}
+            />
+          </div>
+
+          {err ? (
+            <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">{err}</div>
+          ) : null}
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button disabled={updateMut.isPending} onClick={onSubmit}>
+              {updateMut.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : null}
+              {updateMut.isPending ? t('submitting') : t('save')}
+            </Button>
+            <Button variant="outline" onClick={() => router.back()}>
+              {t('cancel')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

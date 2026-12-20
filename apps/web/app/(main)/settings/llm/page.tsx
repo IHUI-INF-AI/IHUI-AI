@@ -3,16 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { Suspense } from 'react'
-import { SharedLlmSettingsPage } from '@/components/shared-llm-settings-page'
+import PageClient from './PageClient'
 import { ByokWizard } from './byok-wizard'
 
-// A 套壳:output:'export' 模式要求 useSearchParams() 被 <Suspense> 边界包裹。
-// 主体列表/卡片/模型行已收编为共享屏(`packages/app` 的 LlmSettingsScreen),
-// 本端只留承载器与浮动的一键配置引导(ByokWizard:首次用 AI 的小白从 FAB 进)。
+// A 套壳:output:'export' 模式要求 useSearchParams() 被 <Suspense> 边界包裹
+// ByokWizard 挂载浮动按钮(小白一键配置向导),FAB fixed 定位不干扰现有布局
 export default function Page() {
   return (
     <Suspense fallback={null}>
-      <SharedLlmSettingsPage />
+      <PageClient />
       <ByokWizard />
     </Suspense>
   )
