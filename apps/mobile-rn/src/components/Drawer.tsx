@@ -410,7 +410,7 @@ function SwipeableConversationItem({
             accessibilityLabel={`${item.favorited ? t('drawer.collected') : t('drawer.collect')} ${item.title}`}
           >
             <Star
-              size={ICON_SIZES.xl}
+              size={ICON_SIZES.sm}
               color={tokens.surface.light}
               fill={item.favorited ? tokens.surface.light : 'transparent'}
             />
@@ -433,7 +433,7 @@ function SwipeableConversationItem({
             onPress={() => onDelete(item.id)}
             accessibilityLabel={`${t(drawerActionKey('delete'))} ${item.title}`}
           >
-            <Trash2 size={ICON_SIZES.xl} color={tokens.surface.light} />
+            <Trash2 size={ICON_SIZES.sm} color={tokens.surface.light} />
             <Text style={styles.swipeBtnText}>{t('drawer.delete')}</Text>
           </Button>
         </View>
@@ -1696,9 +1696,9 @@ export function Drawer(props: DrawerProps) {
                           </Text>
                           <View style={{ marginLeft: 'auto' }}>
                             {customOpen ? (
-                              <ChevronDown size={ICON_SIZES.md} color={tokens.text.medium} />
+                              <ChevronDown size={ICON_SIZES.sm} color={tokens.text.medium} />
                             ) : (
-                              <ChevronRight size={ICON_SIZES.md} color={tokens.text.medium} />
+                              <ChevronRight size={ICON_SIZES.sm} color={tokens.text.medium} />
                             )}
                           </View>
                         </Button>

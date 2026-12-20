@@ -307,7 +307,7 @@ export function ArtifactsScreen({
               accessibilityLabel={t('artifacts.viewSession')}
               onPress={() => onViewSession(item)}
             >
-              <MessageSquare size={ICON_SIZES.xs} color={tk.brand.DEFAULT} />
+              <MessageSquare size={ICON_SIZES.sm} color={tk.brand.DEFAULT} />
               <Text style={styles.sessionText}>{t('artifacts.viewSession')}</Text>
             </Button>
           ) : null}
