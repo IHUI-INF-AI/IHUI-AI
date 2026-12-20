@@ -754,7 +754,15 @@ EOF
     printf '%s\n' "✅ 推送门结果复用:当前树已由推送腿跑过完整 push 门(凭证 .ihui-agent/state/push-gate-attestation.json),跳过重跑" >&2
     _gate_rc=0
   else
-    "${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs pre-push-gate scripts/guardian-runner.mjs --push-gate
+    # 2026-12-20 提速:默认首个 blocking 门失败即早停(判据不变,结论仍是 rc=1;只是不再拖着
+    # 已失败/待失败的门等 T1 210s 全跑完才返回)。要拿完整失败清单显式设 GUARDIAN_RUN_ALL_GATES=1。
+    if [ "${GUARDIAN_RUN_ALL_GATES:-0}" = "1" ]; then
+      GUARDIAN_STOP_ON_FIRST="${GUARDIAN_STOP_ON_FIRST:-0}" \
+        "${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs pre-push-gate scripts/guardian-runner.mjs --push-gate
+    else
+      GUARDIAN_STOP_ON_FIRST="${GUARDIAN_STOP_ON_FIRST:-1}" \
+        "${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs pre-push-gate scripts/guardian-runner.mjs --push-gate
+    fi
     _gate_rc=$?
   fi
   # 清理本次范围清单(门已跑完,临时文件不再需要;失败也不影响判定)。

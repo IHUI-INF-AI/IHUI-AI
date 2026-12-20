@@ -1523,7 +1523,18 @@ export async function runGuardianBatch({
     )
   }
 
-  for (const check of effectiveChecks) {
+  // 2026-12-20:push 门调用方默认开启首败早停(判据不变,只提前结束)。T1 全量 typecheck
+  // 是池内最慢的门(210~600s),却常排在快失败门之前:按原序 flushParBuffer 会先 await T1
+  // 才看到后面的红门,早停形同虚设。此处仅在 pushGate && stopOnFirst 时把 T1 排到队尾,
+  // 让快红门先收口;没有失败时所有门照跑,通过面与判定口径一字不变。
+  const orderedChecks =
+    pushGate && stopOnFirst
+      ? [...effectiveChecks].sort(
+          (a, b) => Number(String(a.id) === 'T1') - Number(String(b.id) === 'T1'),
+        )
+      : effectiveChecks
+
+  for (const check of orderedChecks) {
     // 快档硬预算:到点即停止派发,剩余门记延后(见 FAST_BUDGET_MS 头注)。
     if (fastMode && !budgetBlown && Date.now() - startTime > FAST_BUDGET_MS) {
       budgetBlown = true
