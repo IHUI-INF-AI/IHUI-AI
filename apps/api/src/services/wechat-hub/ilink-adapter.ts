@@ -39,6 +39,7 @@ import type {
   WechatSendOptions,
 } from './types.js'
 import { localRejected, transportError } from './types.js'
+import { asRecord } from '@ihui/types'
 
 const DEFAULT_BASE_URL = 'https://ilinkai.weixin.qq.com'
 const CDN_BASE_URL = 'https://novac2c.cdn.weixin.qq.com/c2c'
@@ -64,12 +65,6 @@ type ContactEntry = {
   updatedAt?: number
 }
 
-function asRecord(value: unknown): JsonRecord | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : null
-}
-
 /** iLink 的 message_id 是雪花数字，JSON 解析后为 number；统一转成字符串。 */
 function asIdString(value: unknown): string | null {
   if (typeof value === 'string' && value.length > 0) return value
@@ -88,7 +83,6 @@ async function qrImageContent(value: string): Promise<string> {
   if (/^[A-Za-z0-9+/=]{200,}$/.test(value)) return `data:image/png;base64,${value}`
   return QRCode.toDataURL(value, { width: 480, margin: 2 })
 }
-
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
@@ -302,10 +296,7 @@ export class IlinkAdapter implements WechatAdapter {
           return
         }
       } catch (e) {
-        await this.ctx?.logger.warn(
-          { err: errorMessage(e) },
-          '[wechat-hub/ilink] 扫码状态轮询失败',
-        )
+        await this.ctx?.logger.warn({ err: errorMessage(e) }, '[wechat-hub/ilink] 扫码状态轮询失败')
       }
     }
     if (!this.token && this.status === 'awaiting_scan') {

@@ -7,11 +7,7 @@ import { getOrders, type Order, type OrderStatus } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
-
-function fmt(n: number | undefined | null): string {
-  if (typeof n !== 'number') return '—'
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+import { formatMoney as fmt } from '../../../lib/format-number'
 
 export default function OrderPage() {
   const { t } = useI18n()

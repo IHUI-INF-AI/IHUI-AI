@@ -56,6 +56,7 @@ import {
 } from './siem-exporter.js'
 import { TOOL_INVOCATION_LEDGER_OUTCOMES } from './tool-invocation-ledger-service.js'
 import { resolveTruncation } from './agent-runtime/session-store.js'
+import { asRecord } from '@ihui/types'
 
 /** 明细账导出固定 JSON Lines(账行没有 CEF/LEEF 映射,不扩需求)。 */
 export const TOOL_LEDGER_EXPORT_FORMAT = 'json' as const
@@ -137,12 +138,6 @@ const toolInvocationLedgerExportFiltersSchema = z
 
 function sha256Hex(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex')
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null
 }
 
 /** DB 行 → 导出行:唯一允许的形状变换点(createdAt 转 ISO,原文列在此被丢弃)。 */

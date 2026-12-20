@@ -30,6 +30,7 @@ import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { formatLocaleDateTime as dateText } from '../lib/format-date'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Route = { key: string; name: string; params?: { title?: string } }
@@ -59,11 +60,6 @@ const STATUS_LABEL: Record<number, string> = {
 
 function yuan(cents: number): string {
   return formatPriceCny(cents)
-}
-
-function dateText(value: string): string {
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('zh-CN')
 }
 
 export function WithdrawalRecordsScreen() {
