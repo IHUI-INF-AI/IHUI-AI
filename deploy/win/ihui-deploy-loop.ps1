@@ -118,6 +118,7 @@ $WinDir   = Join-Path $Root 'deploy\win'
 $LockDir  = Join-Path $Root 'deploy\run\deploy-locks'
 New-Item -ItemType Directory -Force -Path $LockDir | Out-Null
 $LockFile = Join-Path $LockDir '.deploy-loop.lock'
+$DeployLockFile = Join-Path $LockDir '.deploy.lock'
 $LogFile  = Join-Path $WinDir 'deploy-loop.log'
 
 # ── 并发锁判据:与 ihui-deploy.ps1 **共用同一份实现**(deploy-lock-common.ps1)。
@@ -774,6 +775,17 @@ function Invoke-PollOnce {
             Log "FAIL  成本熔断判不了(rc=$cbRc)⇒ 本轮不部署(fail-closed)"
             foreach ($ln in ($cbOut -split "`r?`n")) { if ($ln.Trim()) { Log "  $ln" } }
             if ($forceNow) { Log '[loop] 立即部署请求保留在队列(marker 未消费)⇒ 判据恢复后自动执行,不会丢' }
+            return
+        }
+        # ---- 1b-2) 部署正文锁让路(2026-12-20 根治) ----
+        # 旁路/人工部署正在持 .deploy.lock 时,本轮必须在消费 marker 之前让路:
+        # 旧实现先消费 marker 再进 ihui-deploy.ps1 ⇒ 子脚本 exit 2,外层把"别人正在部署"
+        # 记成失败轮并退避 10 分钟(2026-12-20 08:14/08:24 实测各白等一轮且丢掉立即部署请求)。
+        # 复用同一份锁判据:仅在锁真正持有或判不出时让路,陈旧锁仍交给 deploy 脚本按原流程清;
+        # 让路不消费 marker、不计失败退避,下一轮(或 marker 保留)立即接着跑。
+        $deployLockState = Resolve-IhuiDeployLockState -Path $DeployLockFile -OwnerKind 'deploy'
+        if ($deployLockState.LockExists -and $deployLockState.ShouldHold) {
+            Log ("[loop] 检测到另一部署进行中,本轮让路(不消费立即部署请求、不计失败) —— " + (Format-IhuiDeployLockState -State $deployLockState))
             return
         }
         # ---- 1c) 1b) 前置闸全过 ⇒ 本轮确定会部署,此刻才消费 marker ----
