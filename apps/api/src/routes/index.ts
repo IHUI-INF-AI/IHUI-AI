@@ -606,6 +606,8 @@ import adminRelayPrivacyRoutes from './admin/relay-privacy.js'
 import adminRelayPluginSearchRoutes from './admin/relay-plugin-search.js'
 // 插件登录态管理(2026-12-20,对标 Magpie plugin login)
 import adminRelayPluginAuthRoutes from './admin/relay-plugin-auth.js'
+// 插件工具管理(2026-12-21,对标 Magpie 插件 tool 钩子)
+import adminRelayPluginToolsRoutes from './admin/relay-plugin-tools.js'
 // 插件市场发现(2026-12-20,对标 Magpie Discover)
 import adminRelayPluginMarketRoutes from './admin/relay-plugin-market.js'
 // 插件安装管理(2026-12-20,对标 Magpie 插件市场)
@@ -1586,6 +1588,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminRelayPrivacyRoutes, { prefix: '/api' })
   server.register(adminRelayPluginSearchRoutes, { prefix: '/api' })
   server.register(adminRelayPluginAuthRoutes, { prefix: '/api' })
+  server.register(adminRelayPluginToolsRoutes, { prefix: '/api' })
   server.register(adminRelayPluginMarketRoutes, { prefix: '/api' })
   server.register(adminRelayPluginInstallRoutes, { prefix: '/api' })
   server.register(adminRelayPiProvidersRoutes, { prefix: '/api' })
