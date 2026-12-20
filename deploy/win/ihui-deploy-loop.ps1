@@ -1024,7 +1024,10 @@ function Invoke-PollOnce {
         }
         # 绿色态只在"本轮确实部署完成、且金丝雀没把这一轮撤掉"时刷新。
         if ($deployDoneThisRound -and -not $canaryRolledBack) {
-            $greenOut = (& $guardNode (Join-Path $Root 'scripts\green-state.mjs') --mark --apply --note "deploy-loop ok" 2>&1 | Out-String)
+            # 2026-12-21:必须记本轮实际构建 sha，不能用实时 HEAD（并发提交会让绿色态超前未部署版本）。
+            $greenArgs = @((Join-Path $Root 'scripts\green-state.mjs'), '--mark', '--apply', '--note', 'deploy-loop ok')
+            if ($script:LastDeploySha) { $greenArgs += @('--sha', [string]$script:LastDeploySha) }
+            $greenOut = (& $guardNode @greenArgs 2>&1 | Out-String)
             foreach ($ln in ($greenOut -split "`r?`n")) { if ($ln.Trim()) { Log "  [green] $($ln.Trim())" } }
         } elseif ($canaryRolledBack) {
             Log "GREEN 跳过:金丝雀观察窗已撤下本轮(或结论未知),绿色记号保持上一可运行态不前进"
