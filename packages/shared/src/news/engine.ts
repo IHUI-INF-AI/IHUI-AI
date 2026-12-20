@@ -538,6 +538,7 @@ function finalizeCluster(items: NewsEngineItem[], nowMs: number): NewsEngineClus
   if (items.length === 0) return null
   const sorted = [...items].sort(compareRepresentative)
   const rep = sorted[0]
+  if (!rep) return null
   const repUrl = canonicalNewsEngineUrl(rep.url) || normalizeNewsEngineTitle(rep.title)
   const id = `evt_${stableNewsEngineHash(repUrl)}`
 
