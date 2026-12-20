@@ -29,6 +29,7 @@ import {
   type OfficialPortalKey,
 } from './official-login-resume'
 import { downloadOfficialEvidence } from './official-evidence'
+import { useOfficialScript } from './official-script'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 
@@ -180,13 +181,6 @@ export function PersonalOfficialPanel({
   const [notes, setNotes] = React.useState<Record<string, string>>({})
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
-  const [scriptFor, setScriptFor] = React.useState<string | null>(null)
-  const [scriptLabel, setScriptLabel] = React.useState('')
-  const [scriptJobId, setScriptJobId] = React.useState<string | null>(null)
-  const [script, setScript] = React.useState<ScriptState | null>(null)
-  const [scriptLoading, setScriptLoading] = React.useState(false)
-  const [confirmed, setConfirmed] = React.useState(false)
-  const [preflightLines, setPreflightLines] = React.useState<string[]>([])
   const requestId = React.useRef(0)
   const jobsRef = React.useRef<JobRow[]>([])
 
@@ -233,6 +227,21 @@ export function PersonalOfficialPanel({
   React.useEffect(() => {
     void load()
   }, [load])
+
+  const {
+    scriptFor,
+    scriptLabel,
+    scriptJobId,
+    script,
+    scriptLoading,
+    confirmed,
+    setConfirmed,
+    preflightLines,
+    loadScript,
+    preflightAndCalibrate,
+    markCalibrated,
+    closeScript,
+  } = useOfficialScript(OFFICIAL, load, setBusyKey)
 
   const sessionPollingRef = React.useRef(false)
   const openedPortalsRef = React.useRef<Record<string, boolean>>({})
@@ -701,79 +710,6 @@ export function PersonalOfficialPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [officialLoginSignature, onOfficialSessionLoggedIn])
 
-  const loadScript = async (jobType: string, label: string, jobId: string) => {
-    setScriptFor(jobType)
-    setScriptLabel(label)
-    setScriptJobId(jobId)
-    setConfirmed(false)
-    setPreflightLines([])
-    setScript(null)
-    setScriptLoading(true)
-    try {
-      const res = await api<{ jobType: string; script: ScriptState }>(
-        `${OFFICIAL}/scripts/${jobType}`,
-      )
-      setScript(res.script)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : '读取步骤脚本失败')
-    } finally {
-      setScriptLoading(false)
-    }
-  }
-
-  const preflightAndCalibrate = async () => {
-    if (!scriptFor || !script || !scriptJobId) return
-    setBusyKey(`preflight:${scriptJobId}`)
-    setPreflightLines([])
-    try {
-      const res = await api<{
-        ok: boolean
-        logLines: string[]
-        stoppedBeforeCommit: { index: number; text: string } | null
-      }>(`${OFFICIAL}/jobs/${scriptJobId}/preflight`, { method: 'POST' })
-      setPreflightLines(res.logLines)
-      await api(`${OFFICIAL}/scripts/${scriptFor}`, {
-        method: 'PUT',
-        body: JSON.stringify({ steps: script.steps, note: script.note }),
-      })
-      toast.success(
-        res.stoppedBeforeCommit
-          ? `预检通过：已核对到第 ${res.stoppedBeforeCommit.index + 1} 步提交前，未发送业务申请；已标记校准`
-          : '预检通过：页面步骤已核对；已标记校准',
-      )
-      await load()
-      const latest = await api<{ jobType: string; script: ScriptState }>(
-        `${OFFICIAL}/scripts/${scriptFor}`,
-      )
-      setScript(latest.script)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : '官方页面预检未通过')
-    } finally {
-      setBusyKey(null)
-    }
-  }
-
-  const markCalibrated = async () => {
-    if (!scriptFor || !script) return
-    if (!confirmed) {
-      toast.error('请先勾选“已在官方页面完整走通并核对”，再标记校准')
-      return
-    }
-    try {
-      await api(`${OFFICIAL}/scripts/${scriptFor}`, {
-        method: 'PUT',
-        body: JSON.stringify({ steps: script.steps, note: script.note }),
-      })
-      toast.success('步骤已标记为校准，之后可直接执行')
-      setScriptFor(null)
-      setScript(null)
-      setConfirmed(false)
-      await load()
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存校准失败')
-    }
-  }
-
   const columns: Column<JobRow>[] = [
     { key: 'jobLabel', title: '事项', render: (row) => row.jobLabel },
     {
@@ -1135,15 +1071,7 @@ export function PersonalOfficialPanel({
                 ) : (
                   <span className="text-label text-warning">未校准</span>
                 )}
-                <button
-                  className={btnGhost}
-                  onClick={() => {
-                    setScriptFor(null)
-                    setScript(null)
-                    setScriptJobId(null)
-                    setPreflightLines([])
-                  }}
-                >
+                <button className={btnGhost} onClick={closeScript}>
                   收起
                 </button>
               </div>

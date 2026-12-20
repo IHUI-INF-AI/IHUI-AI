@@ -24,6 +24,9 @@ import { apiOrThrow as api } from '@/lib/api'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 import { downloadOfficialEvidence } from './official-evidence'
+import { useOfficialScript, type StepLike } from './official-script'
+
+export type { ScriptState, StepLike } from './official-script'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 const WORKBENCH = '/api/social-insurance/unit/workbench'
@@ -68,23 +71,6 @@ export const STATUS_COPY: Record<string, { label: string; tone: string }> = {
 
 export const FALLBACK_STATUS = { label: '待执行', tone: 'text-muted-foreground' }
 
-export interface StepLike {
-  type: string
-  url?: string
-  selector?: string
-  text?: string
-  texts?: string[]
-  label?: string
-  value?: string
-  name?: string
-  ms?: number
-  timeoutMs?: number
-  expect?: string
-  optional?: boolean
-  index?: number
-  commit?: boolean
-}
-
 interface ChannelSession {
   available: boolean
   loggedIn?: boolean | null
@@ -103,13 +89,6 @@ export interface SessionState {
   savedSessions?: Record<string, number>
   discoveredApis?: Record<string, number>
   registeredApis?: Record<string, number>
-}
-
-export interface ScriptState {
-  calibrated: boolean
-  steps: StepLike[]
-  note: string | null
-  version: number
 }
 
 export interface JobRow {
@@ -210,13 +189,6 @@ export function UnitOfficialPanel({
   const [busyKey, setBusyKey] = React.useState<string | null>(null)
   const [employeeId, setEmployeeId] = React.useState('')
   const [stopReason, setStopReason] = React.useState('个人申请停保')
-  const [scriptFor, setScriptFor] = React.useState<string | null>(null)
-  const [scriptLabel, setScriptLabel] = React.useState('')
-  const [scriptJobId, setScriptJobId] = React.useState<string | null>(null)
-  const [script, setScript] = React.useState<ScriptState | null>(null)
-  const [scriptLoading, setScriptLoading] = React.useState(false)
-  const [confirmed, setConfirmed] = React.useState(false)
-  const [preflightLines, setPreflightLines] = React.useState<string[]>([])
   const requestId = React.useRef(0)
 
   const load = React.useCallback(async () => {
@@ -247,6 +219,21 @@ export function UnitOfficialPanel({
   React.useEffect(() => {
     void load()
   }, [load])
+
+  const {
+    scriptFor,
+    scriptLabel,
+    scriptJobId,
+    script,
+    scriptLoading,
+    confirmed,
+    setConfirmed,
+    preflightLines,
+    loadScript,
+    preflightAndCalibrate,
+    markCalibrated,
+    closeScript,
+  } = useOfficialScript(OFFICIAL, load, setBusyKey)
 
   const createAndRunStop = async (jobType: string) => {
     if (busyKey) return
@@ -302,81 +289,6 @@ export function UnitOfficialPanel({
       await onChanged?.()
     } finally {
       setBusyKey(null)
-    }
-  }
-
-  const loadScript = async (jobType: string, label: string, jobId: string) => {
-    setScriptFor(jobType)
-    setScriptLabel(label)
-    setScriptJobId(jobId)
-    setConfirmed(false)
-    setPreflightLines([])
-    setScript(null)
-    setScriptLoading(true)
-    try {
-      const res = await api<{ jobType: string; script: ScriptState }>(
-        `${OFFICIAL}/scripts/${jobType}`,
-      )
-      setScript(res.script)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : '读取步骤脚本失败')
-    } finally {
-      setScriptLoading(false)
-    }
-  }
-
-  const preflightAndCalibrate = async () => {
-    if (!scriptFor || !script || !scriptJobId) return
-    setBusyKey(`preflight:${scriptJobId}`)
-    setPreflightLines([])
-    try {
-      const res = await api<{
-        ok: boolean
-        logLines: string[]
-        stoppedBeforeCommit: { index: number; text: string } | null
-      }>(`${OFFICIAL}/jobs/${scriptJobId}/preflight`, { method: 'POST' })
-      setPreflightLines(res.logLines)
-      await api(`${OFFICIAL}/scripts/${scriptFor}`, {
-        method: 'PUT',
-        body: JSON.stringify({ steps: script.steps, note: script.note }),
-      })
-      toast.success(
-        res.stoppedBeforeCommit
-          ? `预检通过：已核对到第 ${res.stoppedBeforeCommit.index + 1} 步提交前，未发送业务申请；已标记校准`
-          : '预检通过：页面步骤已核对；已标记校准',
-      )
-      await load()
-      const latest = await api<{ jobType: string; script: ScriptState }>(
-        `${OFFICIAL}/scripts/${scriptFor}`,
-      )
-      setScript(latest.script)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : '官方页面预检未通过')
-    } finally {
-      setBusyKey(null)
-    }
-  }
-
-  const markCalibrated = async () => {
-    if (!scriptFor || !script) return
-    if (!confirmed) {
-      toast.error('请先勾选“已在官方页面完整走通并核对”，再标记校准')
-      return
-    }
-    try {
-      await api(`${OFFICIAL}/scripts/${scriptFor}`, {
-        method: 'PUT',
-        body: JSON.stringify({ steps: script.steps, note: script.note }),
-      })
-      toast.success('步骤已标记为校准，之后可直接执行')
-      setScriptFor(null)
-      setScript(null)
-      setScriptJobId(null)
-      setPreflightLines([])
-      setConfirmed(false)
-      await load()
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存校准失败')
     }
   }
 
@@ -599,15 +511,7 @@ export function UnitOfficialPanel({
               ) : (
                 <span className="text-label text-warning">未校准</span>
               )}
-              <button
-                className={btnGhost}
-                onClick={() => {
-                  setScriptFor(null)
-                  setScript(null)
-                  setScriptJobId(null)
-                  setPreflightLines([])
-                }}
-              >
+              <button className={btnGhost} onClick={closeScript}>
                 收起
               </button>
             </div>
