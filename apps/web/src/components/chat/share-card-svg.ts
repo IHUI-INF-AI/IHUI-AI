@@ -5,6 +5,10 @@
 
 // 会话导出图片分享卡(零依赖):拼 SVG 字符串 → Blob → canvas → PNG 下载。
 // 本文件只负责生成 SVG 字符串(纯函数,可单测);下载流程由 conversation-export 驱动。
+import { escapeXml } from '@ihui/shared/utils/xml-escape'
+
+export { escapeXml }
+
 // 固定 720×360,字体 fallback 系统栈,中文按估算宽度逐字截断,文本统一转义 &<>。
 
 export const SHARE_CARD_WIDTH = 720
@@ -26,11 +30,6 @@ export interface ShareCardInput {
   brandColor?: string
   /** 角色标签文案(i18n 由调用方传入,默认「用户」) */
   userLabel?: string
-}
-
-/** XML 文本转义(& < >),防止注入破坏 SVG。 */
-export function escapeXml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 /** 估算单字符显示宽度(无 canvas 环境也可运行,用于按宽度截断)。 */
