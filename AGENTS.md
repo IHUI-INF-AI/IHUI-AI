@@ -18,6 +18,7 @@
 - 6 单一真相源:同类判据全仓一份,测试 import 源脚本。
 - 6.1 办公单一真相源:全项目一条 FileViewerDialog→UniversalFilePreview→FilePreview;判型/能力表只认 lib/file-preview-kind;禁在线 Office/第二套 PDF/CSV 预览回潮。
 - 6.2 按压容器单节点单 style:PressScale 唯一形态是 AnimatedPressable 同节点(唯一 style),禁 containerStyle/外层布局包裹;宫格图标+文字必须同容器 alignItems:center+gap,禁靠 Text textAlign 掩盖图标偏斜;守门 R48。
+- 6.5 **Web 原生渲染红线(2026-12-20 李总定规,最高优先级之一)**:Web 页面必须以 `@ihui/ui-react` / Web 原生组件渲染,严禁 import `@ihui/rn-app` / `@ihui/ui-native` / `react-native` / `react-native-web` 经 react-native-web 转出 RN 共享屏(会导致 Web 页出现 RN 移动端样式,钱包页已因此翻车);RN 端继续用共享屏 + 原生壳,跨端只共享类型、逻辑、API、hooks、i18n,不共享 RN 视图层。新增即红(Esc 变量 `HUSKY_SKIP_WEB_NATIVE_SCREEN_POLICY=1`),存量债务见 `scripts/data/web-native-screen-debt.json` 只减不增,迁移后运行 `node scripts/check-web-native-screen-policy.mjs --worktree --update-baseline` 缩表;守门 `scripts/check-web-native-screen-policy.mjs` + ESLint `no-restricted-imports` + 提交钩子;`check-cross-end-screen-coverage` W1/W1R 已改信息性,不再阻止 Web 迁原生。
 - 7 豁免验过才免且会到期,豁免族登记存活期,腐烂判红。
 - 8 文档不写跑不通的出路;应急变量以 guardian-runner 注册条目现值为准。
 - 9 造好没装车 = 没有;已接线必须文档点名。
@@ -90,6 +91,7 @@
   4. 重新打开/刷新 `https://www.aizhs.top/chat`,必须看到侧栏「系统管理员」与正文「早上好,系统管理员」才算完成并给李总看真实截图;仍显示未登录就按 1–3 重试,禁止转人工问密码。
 - **安全红线**:JWT、SSO code、Cookie、`JWT_SECRET` 一律不得写入仓库、日志、提交信息、截图或聊天回复;`apps/api/.env` 只许脚本读取。禁止为登录另开 Chrome 窗口/测试配置/Playwright(§0a 第 19 条),只许豆包内置浏览器现有标签。
 - **判据**:以 `/chat` 实际页面出现「系统管理员」为准;只看到接口 200 或令牌存在不算登录完成。
+- **渲染层边界(2026-12-20 李总定规,与上条同生命但互不混用)**:「一个 web 页面 = 一张 RN 原生屏」是路由与功能承载对等要求,不是让 Web 用 RN 视图层渲染。Web 页面必须用 `@ihui/ui-react` / Web 原生组件渲染,禁止 import `@ihui/rn-app` / `@ihui/ui-native` / `react-native` / `react-native-web`;RN 端继续用共享屏 + 原生壳,两端通过共享类型/逻辑/API/i18n 对齐功能与数据契约。细则见 §4「Web 原生渲染红线」,守门 `scripts/check-web-native-screen-policy.mjs`。
 ## 1. 任务计划文档规则(强制)
 - 唯一任务计划文档 = `PROJECT_PLAN.md`(根目录)。所有计划/进度/待办**只写**此文件,禁止在别处新建计划/TODO/ROADMAP 文件(唯一例外:`/goal` 模式的 `.ihui-agent/goal-runtime/STATE.md` + `loop-run-log.md`,以及 `.ihui-agent/skills/SKILL.md`)。
 - **完成即整行删除**(2026-10-28 起结清即删:`live-doc-edit` 把 `[ ]`→`[x]` 默认转成删行;回退 `LIVE_KEEP_CLOSED_ROW=1` 才写已勾形态);新增任务追加到对应优先级末尾;commit message 用 `feat/fix/docs/chore/test/refactor` 前缀。
@@ -115,6 +117,12 @@
 - **共享层优先(强制)**:写新代码前先查 `packages/shared/src/{hooks,utils,stores,constants}`、`packages/types`、`packages/api-client`,端内禁止重新实现共享层已有功能;跨端可用的先提取到 shared(工厂模式 + 平台 adapter 注入,禁止 `Platform.OS==='web'` 分支进共享层);平台特有的在文件头注释 `// 平台特有:依赖 [DOM/RN/Taro] API`。守门:`check-shared-layer-duplication.mjs`。
 - **页面治理与重构红线(2026-12-19 李总定规)**:绝不能删除已开发好的功能——页面入口、交互流程、按钮、提示文案、边界分支一律保留;重复逻辑优先抽成共享组件/工具/Hook 整合复用,原有导出名与调用方式尽量保留兼容;只有全仓检索确认零调用且完全重复、没有任何价值的代码才可删除,删除前必须跑相关测试核对功能不减少。
 ## 4. 前端 UI 约束
+### Web 原生渲染红线(强制,2026-12-20 李总定规,根治 Web 页出现 RN 样式)
+- **立因(真实事故)**:Web 钱包 `/assets/bank-cards`、`/assets/recharge/fail` 曾通过 `@ihui/rn-app/pilot` 共享屏 + `react-native-web` 转出 RN 界面,导致 Web 页面显示 RN 移动端遗留样式,与 Web 桌面设计系统不一致;根因是项目一度把 Web 薄壳"收编共享屏"批量接到 `@ihui/rn-app`,并由 `check-cross-end-screen-coverage` 的 W1 反向阻止 Web 退出共享屏。
+- **硬规矩**:Web 端页面/组件一律用 `@ihui/ui-react` + Web 原生组件(`PageShell`、`Card`、`Button`、`Input`、`Dialog` 等)渲染;**严禁** `apps/web/**` 生产代码 import `@ihui/rn-app`、`@ihui/ui-native`、`react-native`、`react-native-web`(含子路径与 `require`/动态 `import`)来渲染 RN 共享屏或 RN 基础组件。允许的只有纯类型/纯逻辑/纯数据/API/hooks/i18n 共享(从 `@ihui/shared` 等非视图包引入);确需共享界面时,先抽平台无关逻辑或数据到 shared,再分别写 Web 原生视图与 RN 原生视图,禁止用 `react-native-web` 把 RN 视图当 Web 页面。
+- **跨端口径**:Web 桌面端是 UI 形态基准,RN 向 Web 看齐;RN 端继续使用 `@ihui/rn-app` 共享屏 + 原生壳。「一个 web 页面 = 一张 RN 原生屏」只约束功能/路由对等,不等于 Web 可复用 RN 视图层。"三端最大化共用代码"只共享不依赖视图层的代码(类型/逻辑/API/i18n/hooks),不共享 RN 组件树。
+- **迁移做法**:每一页按 Web 原生重写(保留接口、鉴权、i18n 与 `data-testid`),用真实浏览器截图验收后再缩表;禁止借迁移删功能或降级 Web 桌面形态。
+- **守门(2026-12-20 装车)**:`scripts/check-web-native-screen-policy.mjs`(TS AST 判非 type-only 的 import/export/require/动态 import,`--staged` 索引面 / 默认 HEAD 面 / `--worktree` 人工;`--self-test` 7 例;基线 `scripts/data/web-native-screen-debt.json`,差值棘轮只拦新增/增量,缩表运行 `--update-baseline`;应急 `HUSKY_SKIP_WEB_NATIVE_SCREEN_POLICY=1` 须写定向说明),已接入 `scripts/lib/pre-commit-hook.js` 与 `apps/web/eslint.config.js` `no-restricted-imports`(存量债务文件在 ESLint 侧沿用基线 ignores)。`scripts/check-cross-end-screen-coverage.mjs` 的 W1/W1R 已降为信息性,不再把「Web 页退出 RN 共享屏」判红;历史 `web-native-verdicts.json` 已删除。
 ### 办公/文档能力单一真相源(强制,2026-12-13 机主定案)
 - **全项目只允许一条办公链**:文档中心、项目文件、工作区、IDE、对象存储、聊天附件统一走 `FileViewerDialog` → `UniversalFilePreview` → `FilePreview`;业务页面禁止直引 `PDFViewer` / `OfficePreview` / `OfficeConvertPreview`。预览、下载、AI 解读、AI 修订、版本历史都从这条链取,页面不得自带第二套弹窗或取数。
 - **判型与能力表唯一源**:`apps/web/src/lib/file-preview-kind.ts`(`previewKindOf`/`previewExtOf`/`OFFICE_RENDER_EXTS`/`OFFICE_CONVERT_EXTS`/`VIDEO_EXTS` 全仓一份,禁写第二张能力表);MIME/上传别名唯一源 `packages/shared/src/utils/file-mime.ts`,文档能力集合 `packages/shared/src/utils/document-capabilities.ts`,上传键集 `packages/shared/src/utils/upload-policy.ts`,取扩展名只认 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`。全清单与唯一 UI 字面投影(知识库 UploadDialog accept 对账等)见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`。

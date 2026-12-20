@@ -7152,6 +7152,31 @@ const checks = [
       '     应急放行:HUSKY_SKIP_SHARE_SINGLE_SOURCE=1 git commit ...(须在提交信息写定向说明)',
     ].join('\n'),
   },
+  // 360:Web 原生渲染红线(2026-12-20 李总定规,根治 Web 钱包页出现 RN 样式)。
+  // Web 端禁止 import @ihui/rn-app / @ihui/ui-native / react-native / react-native-web 经 RN 转出界面;
+  // 跨端只共享类型/逻辑/API/i18n;基线 web-native-screen-debt.json 差值棘轮,只减不增。
+  {
+    id: '360',
+    label: '🖥 Web 原生渲染红线(禁 @ihui/rn-app / react-native-web 转出 RN 共享屏)',
+    script: 'check-web-native-screen-policy.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/app/',
+      'apps/web/src/',
+      'scripts/data/web-native-screen-debt.json',
+      'scripts/check-web-native-screen-policy.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_WEB_NATIVE_SCREEN_POLICY',
+    onFailHint: [
+      '  💡 红 = Web 生产代码新增/增加了对 RN 共享屏或 RN 基础包的依赖,会把 RN 移动端界面经 react-native-web 转成 Web 页。',
+      '     改法:用 @ihui/ui-react 的 Web 原生组件重写该页面/组件;跨端只共享类型、逻辑、API、hooks、i18n,不共享 RN 视图层。',
+      '     自检:node scripts/check-web-native-screen-policy.mjs --self-test',
+      '     复跑:node scripts/check-web-native-screen-policy.mjs(HEAD 面) / --worktree(含未提交改动)',
+      '     迁移后的文件请运行 node scripts/check-web-native-screen-policy.mjs --worktree --update-baseline 缩表。',
+      '     应急放行:HUSKY_SKIP_WEB_NATIVE_SCREEN_POLICY=1 git commit ...(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
   // 334:AI Super App 验收清单(AGENTS §0b 第 5 条)。射程 = docs/acceptance 的交付报告
   // (目录即约定;存量 0 份 ⇒ 不恒红,§12e)。判据数据单源 scripts/data/ai-super-app-acceptance.json。
   {
