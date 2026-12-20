@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 
 // 自述钉唯一实现(G-816040):inputsSha256 烘进产物头,门侧同面重算同集输入判陈旧
 import { renderStablePin } from '../../../scripts/lib/generated-input-pin.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),须与守门 105 自述钉共用同一 renderPin 源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2026-12-28
+import { sourceCommitOf } from '../../../scripts/lib/route-consumer-contract.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),多端 sourceCommit 钉须同源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 import { stripJsComments } from '../../../scripts/lib/js-comment-strip.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),注释剥离必须与 RN/扩展两生成器同源,否则注释里的示例路由会投票进产物;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
@@ -72,23 +73,6 @@ function assertConsumerContract() {
   }
 }
 
-/** 生成时 HEAD 的 sha(取不到写 unknown,钉里的字段不因此缺位) */
-function sourceCommit() {
-  try {
-    // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    return execFileSync('git', ['rev-parse', 'HEAD'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true, // §5b:GUI 宿主/计划任务下派生控制台程序不补这个参数必弹新窗口(守门 52)
-    })
-      .toString()
-      .trim()
-  } catch {
-    return 'unknown'
-  }
-}
-
 function emitFile({ paths, pinLines }) {
   const lines = [
     '// GENERATED FILE — DO NOT EDIT. 由 apps/extension/scripts/generate-ext-ui-routes.mjs 生成(pnpm gen:ui-routes)',
@@ -116,7 +100,7 @@ function main() {
   // 钉输入清单 = 生成器实际读的那一份,逐字同集;门侧从同一面重算同集输入判陈旧(G-680 同款口径)
   const pinLines = renderStablePin({
     generator: 'apps/extension/scripts/generate-ext-ui-routes.mjs',
-    sourceCommit: sourceCommit(),
+    sourceCommit: sourceCommitOf(repoRoot),
     inputs: [{ rel: 'apps/extension/entrypoints/sidepanel/SidepanelApp.tsx', text: raw }],
     generatedAt: new Date().toISOString(),
     existingText: existsSync(outFile) ? readFileSync(outFile, 'utf8') : null,
