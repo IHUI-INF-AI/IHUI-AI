@@ -45,6 +45,24 @@ function writePending(map) {
     fs.renameSync(tmp, PENDING_FILE)
   } catch {}
 }
+function settlePending(key, attemptedNewrev, outcome, detail) {
+  // 写回前重新读取磁盘：补推期间新推送可能已把同一 key 的 newrev 推进，
+  // 旧 worker 绝不能拿内存里的旧快照覆盖新待办（否则对端会停在旧提交）。
+  const fresh = readPending()
+  const cur = fresh[key]
+  if (!cur) return 'gone'
+  if (cur.newrev !== attemptedNewrev) return 'superseded'
+  if (outcome === 'ok' || outcome === 'conflict') {
+    delete fresh[key]
+    writePending(fresh)
+    return outcome
+  }
+  cur.attempts = Number(cur.attempts || 0) + 1
+  cur.lastDetail = String(detail || '').slice(0, 300)
+  cur.lastAttemptAt = new Date().toISOString()
+  writePending(fresh)
+  return 'failed'
+}
 function pidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false
   try {
@@ -137,35 +155,35 @@ while (attempts < maxAttempts) {
   const pending = readPending()
   const entries = Object.entries(pending)
   if (!entries.length) process.exit(0)
-  let changed = false
   for (const [key, item] of entries) {
     if (!item?.url || !item?.ref || !item?.newrev) {
-      delete pending[key]
-      changed = true
+      const fresh = readPending()
+      const cur = fresh[key]
+      if (cur && (!cur.url || !cur.ref || !cur.newrev)) {
+        delete fresh[key]
+        writePending(fresh)
+      }
       continue
     }
     const refspec = `${item.newrev}:${item.ref}`
     const r = pushTo(item.url, refspec)
     if (r.ok) {
-      delete pending[key]
-      changed = true
-      log(`PEER-BG-OK ${item.ref} ${String(item.newrev).slice(0, 10)} ${r.ms}ms -> ${item.url}`)
+      const st = settlePending(key, item.newrev, 'ok')
+      log(`PEER-BG-OK ${item.ref} ${String(item.newrev).slice(0, 10)} ${r.ms}ms -> ${item.url}${st === 'superseded' ? ' (superseded)' : ''}`)
       continue
     }
     if (!isNetworkFailure(r.detail) && /non-fast-forward|\[rejected\]|Updates were rejected|fetch first|behind/i.test(r.detail || '')) {
       // 对端已被别的会话推进：不能 force；撤下该条避免空转，下次正常推送会先 fetch/合并再补对端。
-      delete pending[key]
-      changed = true
-      log(`PEER-BG-CONFLICT ${item.ref} ${String(item.newrev).slice(0, 10)} -> ${item.url} :: ${r.detail.slice(0, 400)}`)
+      const st = settlePending(key, item.newrev, 'conflict')
+      if (st === 'conflict') {
+        log(`PEER-BG-CONFLICT ${item.ref} ${String(item.newrev).slice(0, 10)} -> ${item.url} :: ${r.detail.slice(0, 400)}`)
+      }
       continue
     }
-    item.attempts = Number(item.attempts || 0) + 1
-    item.lastDetail = r.detail.slice(0, 300)
-    item.lastAttemptAt = new Date().toISOString()
-    changed = true
+    settlePending(key, item.newrev, 'fail', r.detail)
   }
-  if (changed) writePending(pending)
-  if (!Object.keys(pending).length) process.exit(0)
+  if (!Object.keys(readPending()).length) process.exit(0)
+  if (process.argv.includes('--once')) process.exit(0)
   sleep(30000)
 }
 log('PEER-BG-GIVEUP 补推达上限，保留待办等待下次推送/人工补推')
