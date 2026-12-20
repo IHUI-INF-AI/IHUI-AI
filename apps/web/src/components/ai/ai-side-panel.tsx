@@ -838,6 +838,15 @@ export function AISidePanel() {
   const isSheet = bucket === 'sheet'
   /** 派生形态:本档是否浮窗(下文所有 floatMode 判断都指这个派生值) */
   const floatMode = bucket === 'docked' ? floatModePref : true
+  // 2026-12-20 预水合直出浮窗:页面在 640–1279 打开时,globals.css 已用真实面板
+  // 按浮窗几何画出首帧;水合后的首次 docked→float 只是对账而非用户切档,
+  // 若此时再挂 ai-surface-in-mount / ai-mode-in 会把已看见的面板先藏成透明再淡入。
+  // 记下客户端真实首帧档位,首帧浮窗页面本次会话不再播放入场动画(其余交互不受影响)。
+  const bootActualBucketRef = React.useRef<'sheet' | 'float' | 'docked' | null>(null)
+  if (bootActualBucketRef.current === null && typeof window !== 'undefined') {
+    bootActualBucketRef.current = getPanelBucket(window.innerWidth)
+  }
+  const suppressBootFloatFx = bootActualBucketRef.current === 'float'
   /** 浮窗矩形:仅浮窗态计算(停靠 / SSR 不触碰 document,避免服务端无 window) */
   /* 左缘下限(2026-12-10):浮窗左边不能压住左侧导航栏 —— 取工作内容区的左边界。
      没有该节点(登录页/独立文档页等)时回落到 8px 视口边距。 */
@@ -968,13 +977,20 @@ export function AISidePanel() {
     [],
   )
   const prevBucketRef = React.useRef(bucket)
+  const bootModeFxSkippedRef = React.useRef(false)
   React.useEffect(() => {
     if (prevBucketRef.current === bucket) return
     prevBucketRef.current = bucket
+    // 首次档位纠正（SSR 兜底 docked → 真实视口 float）：预水合已按浮窗呈现，
+    // 这里跳过补入场动画，避免面板刚出现又被透明度 0 的 400ms 动画藏一次。
+    if (suppressBootFloatFx && !bootModeFxSkippedRef.current) {
+      bootModeFxSkippedRef.current = true
+      return
+    }
     setModeFx(true)
     const t = setTimeout(() => setModeFx(false), 440)
     return () => clearTimeout(t)
-  }, [bucket])
+  }, [bucket, suppressBootFloatFx])
 
   const setFloatMode = useAiPanelStore((s) => s.setFloatMode)
   const setFloatMinimized = useAiPanelStore((s) => s.setFloatMinimized)
@@ -3546,7 +3562,10 @@ export function AISidePanel() {
             // 避免两个 transform 动画互相覆盖。
             leaving
               ? 'ai-panel-out'
-              : cn(floatMode && 'ai-surface-in-mount', modeFx && 'ai-mode-in'),
+              : cn(
+                  floatMode && !suppressBootFloatFx && 'ai-surface-in-mount',
+                  modeFx && 'ai-mode-in',
+                ),
             floatMode
               ? isMobileSmall
                 ? 'fixed inset-0 z-sticky' // 手机浮窗:全屏覆盖

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 'use client'
 
 /**
@@ -91,8 +90,15 @@ export function getDefaultFloatAnchor(): { left: number; bottom: number } {
   if (typeof window === 'undefined') return { left: 256, bottom: 1000 }
   const root = document.getElementById('work-area-portal-root')
   const rect = root?.getBoundingClientRect()
+  // 2026-12-20 预水合浮窗对齐：浮窗首次出现时停靠节点可能仍在 flex 流里占着 480px，
+  // 此刻直接量 work-area 左缘会得到「侧栏 + 面板宽」，锚点永久偏到右侧。
+  // 侧栏右缘就是浮窗态工作区的真实左缘（面板 fixed 不占位），优先按侧栏测；
+  // 注意 Sidebar 在 <1024 会被 CSS 强制折叠为 60px，所以须量元素实际 rect，不读根变量。
+  const sidebar = document.querySelector('aside[data-main-sidebar]')
+  const sidebarRect = sidebar?.getBoundingClientRect()
+  const leftBase = sidebarRect && sidebarRect.width > 0 ? sidebarRect.right : rect ? rect.left : 240
   return {
-    left: rect ? rect.left + 16 : 256,
+    left: leftBase + 16,
     bottom: rect ? rect.bottom - 16 : window.innerHeight - 16,
   }
 }
