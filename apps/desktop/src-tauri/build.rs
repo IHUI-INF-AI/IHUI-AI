@@ -87,6 +87,7 @@ fn main() {
             "embedded_browser_dock_permission_decide",
             "embedded_browser_dock_permission_clear",
             "embedded_browser_dock_clear_site_data",
+            "embedded_browser_dock_clear_autofill",
             "embedded_browser_dock_extensions_list",
             "embedded_browser_dock_extension_add",
             "embedded_browser_dock_extension_set_enabled",

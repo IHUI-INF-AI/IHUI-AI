@@ -112,6 +112,41 @@ export function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.danger.DEFAULT,
     },
+    reportSection: { gap: rnSpacing.xs },
+    reportHeading: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
+    reportWarning: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.warning.amberText,
+    },
+    reportDisclaimer: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+      backgroundColor: tk.surface.muted,
+      borderRadius: rnRadius.md,
+      padding: rnSpacing.sm,
+    },
+    reportHistory: {
+      borderTopWidth: STROKE_WIDTH.hairline,
+      borderTopColor: tk.line.divider,
+      paddingTop: rnSpacing.sm,
+      gap: rnSpacing.xs,
+    },
+    reportMetricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
+    reportMetricCard: {
+      flexBasis: '47%',
+      flexGrow: 1,
+      gap: rnSpacing.xs,
+      padding: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+    },
     spacer: { flex: 1 },
   })
 }

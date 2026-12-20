@@ -15,6 +15,8 @@ const t = (key: string): string =>
     settingsRepairPage: '清除缓存并重载',
     settingsClearSiteData: '清除 Cookie 与站点数据',
     settingsClearSiteDataHint: '清除站点数据会让网站退出登录',
+    settingsClearAutofill: '清除自动填充与密码',
+    settingsClearAutofillHint: '清除自动填充不会退出登录',
     settingsRepairHint: '清除缓存不会退出账号',
     clearHistory: '清空历史',
     settingsClearPermissions: '清除全部站点权限',
@@ -30,6 +32,7 @@ function renderModal(overrides: Partial<DockSettingsModalProps> = {}) {
     onPickDownloadDir: vi.fn(async () => null),
     onRepair: vi.fn(),
     onClearSiteData: vi.fn(),
+    onClearAutofill: vi.fn(),
     onClearHistory: vi.fn(),
     onClearSitePermissions: vi.fn(),
     onClose: vi.fn(),
@@ -47,6 +50,18 @@ describe('DockSettingsModal 清除 Cookie 与站点数据', () => {
     const clearSiteData = screen.getByRole('button', { name: /清除 Cookie 与站点数据/ })
     fireEvent.click(clearSiteData)
     expect(props.onClearSiteData).toHaveBeenCalledTimes(1)
+    expect(props.onRepair).not.toHaveBeenCalled()
+    expect(props.onClearHistory).not.toHaveBeenCalled()
+    expect(props.onClearSitePermissions).not.toHaveBeenCalled()
+  })
+
+  it('清理区展示清除自动填充与密码按钮及提示，点击触发独立回调', () => {
+    const { props } = renderModal()
+    expect(screen.getByText('清除自动填充不会退出登录')).toBeTruthy()
+    const clearAutofill = screen.getByRole('button', { name: /清除自动填充与密码/ })
+    fireEvent.click(clearAutofill)
+    expect(props.onClearAutofill).toHaveBeenCalledTimes(1)
+    expect(props.onClearSiteData).not.toHaveBeenCalled()
     expect(props.onRepair).not.toHaveBeenCalled()
     expect(props.onClearHistory).not.toHaveBeenCalled()
     expect(props.onClearSitePermissions).not.toHaveBeenCalled()

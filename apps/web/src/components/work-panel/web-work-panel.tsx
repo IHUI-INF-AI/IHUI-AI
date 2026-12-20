@@ -113,6 +113,7 @@ import {
   setDockedBrowserPermission,
   clearDockedBrowserPermissions,
   clearDockedBrowserSiteData,
+  clearDockedBrowserAutofill,
   dockedBrowserReorderTabs,
   setDockedBrowserPageVisible,
   getBrowserSettings,
@@ -1424,6 +1425,15 @@ export function WebWorkPanel() {
       return
     }
     toast.success(twRef.current('settingsSiteDataCleared'))
+  }, [])
+
+  const handleClearAutofill = React.useCallback(async () => {
+    const err = await clearDockedBrowserAutofill()
+    if (err) {
+      toast.error(twRef.current('settingsClearDataFailed', { error: err }))
+      return
+    }
+    toast.success(twRef.current('settingsAutofillCleared'))
   }, [])
 
   const openSettings = React.useCallback(() => {
@@ -4019,6 +4029,7 @@ export function WebWorkPanel() {
             handleRepair()
           }}
           onClearSiteData={() => void handleClearSiteData()}
+          onClearAutofill={() => void handleClearAutofill()}
           onClearHistory={() => void handleClearHistory()}
           onClearSitePermissions={() => void handleClearPermissions()}
           onClose={() => setSettingsOpen(false)}

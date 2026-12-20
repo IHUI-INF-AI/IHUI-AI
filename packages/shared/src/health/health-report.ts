@@ -1,0 +1,262 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 健康板块 · AI 健康报告（共享数据契约与纯函数，API / Web / RN 单一真相源）。
+// 报告在每次有效健康问答后自动生成；不额外调用模型、不增加积分消耗：
+// 综合评估来自本次 AI 回答，重点关注 / 近期症状 / 指标快照 / 档案摘要 / 行动建议由健康数据确定性地整理。
+
+import {
+  HEALTH_METRIC_BY_KEY,
+  type HealthMetricKey,
+  type HealthMetricStatus,
+  type HealthProfile,
+  type HealthRecord,
+  type HealthRecordSource,
+  type HealthSummary,
+} from './metrics'
+
+/** 报告在 health_records 表中复用的内部指标键：不进入普通指标列表、趋势图与最近记录。 */
+export const HEALTH_REPORT_METRIC = 'ai_report'
+export const HEALTH_REPORT_VERSION = 1 as const
+
+export type HealthReportKind = 'ai' | 'local'
+
+export interface HealthReportMetricSnapshot {
+  metric: HealthMetricKey
+  value: number
+  unit: string
+  status: HealthMetricStatus
+  measuredAt: string
+}
+
+export interface HealthReportSymptomItem {
+  text: string
+  measuredAt: string
+  source: HealthRecordSource
+}
+
+export interface HealthReportContent {
+  version: typeof HEALTH_REPORT_VERSION
+  kind: HealthReportKind
+  question: string
+  answer: string
+  model: string | null
+  structureName: string | null
+  alerts: string[]
+  symptoms: HealthReportSymptomItem[]
+  metrics: HealthReportMetricSnapshot[]
+  profileNotes: string[]
+  advice: string[]
+}
+
+export interface HealthReport extends HealthReportContent {
+  id: string
+  createdAt: string
+}
+
+export interface BuildHealthReportInput {
+  question: string
+  answer: string
+  model?: string | null
+  /** true 表示模型不可用，本次为本地结构知识兜底摘要，不冒充 AI 分析。 */
+  fallback?: boolean
+  structureName?: string | null
+  profile?: HealthProfile | null
+  summary?: HealthSummary | null
+  records?: HealthRecord[]
+  /** 本次提问刚自动写入的症状记录（上下文快照早于写入，需显式补入）。 */
+  currentSymptom?: { text: string; measuredAt: string } | null
+}
+
+function toTime(iso: string): number {
+  const t = new Date(iso).getTime()
+  return Number.isFinite(t) ? t : 0
+}
+
+function cleanText(value: string): string {
+  return value.replace(/\s+/g, ' ').trim()
+}
+
+function collectProfileNotes(profile: HealthProfile | null | undefined): string[] {
+  if (!profile) return []
+  const notes: string[] = []
+  if (profile.chronicConditions?.trim())
+    notes.push(`慢性病 / 既往史：${profile.chronicConditions.trim()}`)
+  if (profile.medications?.trim()) notes.push(`正在用药：${profile.medications.trim()}`)
+  if (profile.allergies?.trim()) notes.push(`过敏史：${profile.allergies.trim()}`)
+  if (profile.familyHistory?.trim()) notes.push(`家族史：${profile.familyHistory.trim()}`)
+  return notes
+}
+
+function collectSymptoms(
+  records: HealthRecord[],
+  currentSymptom: BuildHealthReportInput['currentSymptom'],
+): HealthReportSymptomItem[] {
+  const items: HealthReportSymptomItem[] = []
+  if (currentSymptom?.text.trim()) {
+    items.push({
+      text: cleanText(currentSymptom.text),
+      measuredAt: currentSymptom.measuredAt,
+      source: 'ai_chat',
+    })
+  }
+  for (const record of [...records].sort((a, b) => toTime(b.measuredAt) - toTime(a.measuredAt))) {
+    if (record.metric !== 'symptom' || !record.valueText?.trim()) continue
+    items.push({
+      text: cleanText(record.valueText),
+      measuredAt: record.measuredAt,
+      source: record.source,
+    })
+  }
+  const seen = new Set<string>()
+  const unique: HealthReportSymptomItem[] = []
+  for (const item of items) {
+    if (seen.has(item.text)) continue
+    seen.add(item.text)
+    unique.push(item)
+    if (unique.length >= 5) break
+  }
+  return unique
+}
+
+function collectMetrics(summary: HealthSummary | null | undefined): HealthReportMetricSnapshot[] {
+  if (!summary) return []
+  const snapshots: HealthReportMetricSnapshot[] = []
+  for (const item of summary.metrics) {
+    const def = HEALTH_METRIC_BY_KEY[item.metric]
+    const latest = item.latest
+    if (!def || def.text || def.key === 'mood') continue
+    if (!latest || typeof latest.value !== 'number' || !Number.isFinite(latest.value)) continue
+    snapshots.push({
+      metric: item.metric,
+      value: latest.value,
+      unit: latest.unit || def.unit,
+      status: item.status,
+      measuredAt: latest.measuredAt,
+    })
+  }
+  snapshots.sort((a, b) => {
+    const aAbnormal = a.status === 'high' || a.status === 'low' ? 1 : 0
+    const bAbnormal = b.status === 'high' || b.status === 'low' ? 1 : 0
+    if (aAbnormal !== bAbnormal) return bAbnormal - aAbnormal
+    return toTime(b.measuredAt) - toTime(a.measuredAt)
+  })
+  return snapshots.slice(0, 8)
+}
+
+const ADVICE_PATTERN =
+  /(建议|注意|避免|保持|可以|及时|就医|复查|就诊|记录|休息|饮食|运动|睡眠|放松|咨询|检查|监测|补水|调整|规律)/
+
+/** 从 AI 回答中提取可执行的建议句；无可用条目时给通用安全提示。 */
+export function extractHealthReportAdvice(answer: string): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  const add = (raw: string) => {
+    const text = cleanText(raw.replace(/^[-*•·\d.、)）\s]+/, '').replace(/\*\*/g, ''))
+    if (text.length < 6 || text.length > 140) return
+    if (/不能替代|仅供参考|不是诊断|无法替代/.test(text)) return
+    if (!ADVICE_PATTERN.test(text)) return
+    if (seen.has(text)) return
+    seen.add(text)
+    out.push(text)
+  }
+  for (const line of answer.split(/\r?\n/)) {
+    const sentences = line.split(/(?<=[。！？!?；;])/)
+    for (const sentence of sentences) add(sentence)
+  }
+  return out.slice(0, 5)
+}
+
+/** 根据本次问答 + 健康档案/指标/症状整理报告内容（不发起模型调用）。 */
+export function buildHealthReportContent(input: BuildHealthReportInput): HealthReportContent {
+  const question = input.question.trim()
+  const answer = input.answer.trim()
+  const advice = extractHealthReportAdvice(answer)
+  if (advice.length < 3) {
+    advice.push('继续记录症状和指标变化，复诊时方便医生了解趋势')
+  }
+  if (input.summary?.alerts.length) {
+    advice.push('近期有指标超出参考范围，建议复诊时向医生说明并复查')
+  }
+  if (!advice.some((line) => /就医|就诊|复查/.test(line))) {
+    advice.push('症状持续、加重或出现新的不适时，请及时到正规医院就诊')
+  }
+  return {
+    version: HEALTH_REPORT_VERSION,
+    kind: input.fallback ? 'local' : 'ai',
+    question,
+    answer,
+    model: input.model?.trim() || null,
+    structureName: input.structureName?.trim() || null,
+    alerts: (input.summary?.alerts ?? []).map((alert) => alert.text),
+    symptoms: collectSymptoms(input.records ?? [], input.currentSymptom ?? null),
+    metrics: collectMetrics(input.summary),
+    profileNotes: collectProfileNotes(input.profile),
+    advice: Array.from(new Set(advice)).slice(0, 6),
+  }
+}
+
+export function serializeHealthReportContent(content: HealthReportContent): string {
+  return JSON.stringify(content)
+}
+
+/** 宽容解析数据库里的报告 JSON；格式不符返回 null，不让坏数据拖垮整页。 */
+export function parseHealthReportContent(
+  raw: string | null | undefined,
+): HealthReportContent | null {
+  if (!raw?.trim()) return null
+  let value: unknown
+  try {
+    value = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!value || typeof value !== 'object') return null
+  const v = value as Record<string, unknown>
+  if (v.version !== HEALTH_REPORT_VERSION) return null
+  if (v.kind !== 'ai' && v.kind !== 'local') return null
+  if (typeof v.question !== 'string' || typeof v.answer !== 'string') return null
+  const stringArray = (val: unknown): string[] =>
+    Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string').slice(0, 12) : []
+  const symptoms: HealthReportSymptomItem[] = Array.isArray(v.symptoms)
+    ? v.symptoms
+        .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
+        .filter((x) => typeof x.text === 'string' && typeof x.measuredAt === 'string')
+        .slice(0, 5)
+        .map((x) => ({
+          text: x.text as string,
+          measuredAt: x.measuredAt as string,
+          source: (typeof x.source === 'string' ? x.source : 'ai_chat') as HealthRecordSource,
+        }))
+    : []
+  const metrics: HealthReportMetricSnapshot[] = Array.isArray(v.metrics)
+    ? v.metrics
+        .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
+        .filter(
+          (x) =>
+            typeof x.metric === 'string' && typeof x.value === 'number' && Number.isFinite(x.value),
+        )
+        .slice(0, 8)
+        .map((x) => ({
+          metric: x.metric as HealthMetricKey,
+          value: x.value as number,
+          unit: typeof x.unit === 'string' ? x.unit : '',
+          status: (typeof x.status === 'string' ? x.status : 'unknown') as HealthMetricStatus,
+          measuredAt: typeof x.measuredAt === 'string' ? x.measuredAt : '',
+        }))
+    : []
+  return {
+    version: HEALTH_REPORT_VERSION,
+    kind: v.kind,
+    question: v.question,
+    answer: v.answer,
+    model: typeof v.model === 'string' ? v.model : null,
+    structureName: typeof v.structureName === 'string' ? v.structureName : null,
+    alerts: stringArray(v.alerts),
+    symptoms,
+    metrics,
+    profileNotes: stringArray(v.profileNotes),
+    advice: stringArray(v.advice),
+  }
+}

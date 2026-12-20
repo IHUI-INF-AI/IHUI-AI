@@ -1665,6 +1665,11 @@ export function clearDockedBrowserSiteData(): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_clear_site_data')
 }
 
+/** 清除停靠浏览器已保存的表单自动填充与密码，不影响 Cookie、登录态、书签与历史。 */
+export function clearDockedBrowserAutofill(): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_clear_autofill')
+}
+
 /** 停靠浏览器已安装的 Chromium 扩展。 */
 export interface DockExtensionInfo {
   id: string

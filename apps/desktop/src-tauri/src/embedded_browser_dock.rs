@@ -4407,19 +4407,14 @@ pub fn embedded_browser_dock_permission_clear(
     Ok(())
 }
 
-/// 清除停靠浏览器专属 profile 的 Cookie 与站点数据（本地存储、IndexedDB、Web SQL、文件系统、Cache Storage、Service Worker），
-/// 不改动 HTTP 磁盘缓存（由「清除缓存并重载」负责）与主应用登录态（停靠浏览器使用独立 dock-profile）。
+/// 清除停靠浏览器专属 profile 的指定浏览数据，供站点数据与自动填充/密码清理共用同一套 WebView2 调用与超时保护。
 #[cfg(target_os = "windows")]
-async fn clear_profile_site_data(app: &AppHandle) -> Result<(), String> {
+async fn clear_profile_browsing_data(
+    app: &AppHandle,
+    kinds: webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_BROWSING_DATA_KINDS,
+    action: &'static str,
+) -> Result<(), String> {
     use webview2_com::ClearBrowsingDataCompletedHandler;
-    use webview2_com::Microsoft::Web::WebView2::Win32::{
-        COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE,
-        COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE, COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
-        COREWEBVIEW2_BROWSING_DATA_KINDS_FILE_SYSTEMS,
-        COREWEBVIEW2_BROWSING_DATA_KINDS_INDEXED_DB,
-        COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE,
-        COREWEBVIEW2_BROWSING_DATA_KINDS_SERVICE_WORKERS, COREWEBVIEW2_BROWSING_DATA_KINDS_WEB_SQL,
-    };
     use windows_core::Interface;
     let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
     let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
@@ -4430,19 +4425,11 @@ async fn clear_profile_site_data(app: &AppHandle) -> Result<(), String> {
             let core13 = core.cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_13>()?;
             let profile = unsafe { core13.Profile()? };
             let profile2 = profile.cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Profile2>()?;
-            let kinds = COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES
-                | COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE
-                | COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE
-                | COREWEBVIEW2_BROWSING_DATA_KINDS_INDEXED_DB
-                | COREWEBVIEW2_BROWSING_DATA_KINDS_WEB_SQL
-                | COREWEBVIEW2_BROWSING_DATA_KINDS_FILE_SYSTEMS
-                | COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE
-                | COREWEBVIEW2_BROWSING_DATA_KINDS_SERVICE_WORKERS;
             let tx_handler = tx.clone();
             let handler = ClearBrowsingDataCompletedHandler::create(Box::new(move |hr| {
                 let out = match hr {
                     Ok(()) => Ok(()),
-                    Err(e) => Err(format!("清除站点数据失败: {e}")),
+                    Err(e) => Err(format!("{action}失败: {e}")),
                 };
                 let _ = tx_handler.send(out);
                 Ok(())
@@ -4451,19 +4438,42 @@ async fn clear_profile_site_data(app: &AppHandle) -> Result<(), String> {
             Ok(())
         })();
         if let Err(e) = outcome {
-            let _ = tx_fail.send(Err(format!("清除站点数据调用失败: {e}")));
+            let _ = tx_fail.send(Err(format!("{action}调用失败: {e}")));
         }
     });
     if let Err(e) = delivered {
-        return Err(format!("清除站点数据调用失败: {e}"));
+        return Err(format!("{action}调用失败: {e}"));
     }
     let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(20)))
         .await
-        .map_err(|e| format!("等待清除站点数据失败: {e}"))?;
+        .map_err(|e| format!("等待{action}失败: {e}"))?;
     match waited {
         Ok(result) => result,
-        Err(_) => Err("清除站点数据超时".to_string()),
+        Err(_) => Err(format!("{action}超时")),
     }
+}
+
+/// 清除停靠浏览器专属 profile 的 Cookie 与站点数据（本地存储、IndexedDB、Web SQL、文件系统、Cache Storage、Service Worker），
+/// 不改动 HTTP 磁盘缓存（由「清除缓存并重载」负责）与主应用登录态（停靠浏览器使用独立 dock-profile）。
+#[cfg(target_os = "windows")]
+async fn clear_profile_site_data(app: &AppHandle) -> Result<(), String> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE, COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_FILE_SYSTEMS,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_INDEXED_DB,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_SERVICE_WORKERS, COREWEBVIEW2_BROWSING_DATA_KINDS_WEB_SQL,
+    };
+    let kinds = COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES
+        | COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE
+        | COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE
+        | COREWEBVIEW2_BROWSING_DATA_KINDS_INDEXED_DB
+        | COREWEBVIEW2_BROWSING_DATA_KINDS_WEB_SQL
+        | COREWEBVIEW2_BROWSING_DATA_KINDS_FILE_SYSTEMS
+        | COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE
+        | COREWEBVIEW2_BROWSING_DATA_KINDS_SERVICE_WORKERS;
+    clear_profile_browsing_data(app, kinds, "清除站点数据").await
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -4477,6 +4487,31 @@ pub async fn embedded_browser_dock_clear_site_data(app: AppHandle) -> Result<Val
     clear_profile_site_data(&app).await?;
     log::info!("[embedded-browser-dock] 已清除 Cookie 与站点数据");
     let _ = reload_active(&app);
+    Ok(json!({ "ok": true }))
+}
+
+/// 清除停靠浏览器专属 profile 已保存的表单自动填充与密码，不退出网站登录态，也不影响书签与历史。
+#[cfg(target_os = "windows")]
+async fn clear_profile_autofill_data(app: &AppHandle) -> Result<(), String> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE,
+    };
+    let kinds = COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL
+        | COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE;
+    clear_profile_browsing_data(app, kinds, "清除自动填充与密码").await
+}
+
+#[cfg(not(target_os = "windows"))]
+async fn clear_profile_autofill_data(_app: &AppHandle) -> Result<(), String> {
+    Err("清除自动填充与密码仅支持 Windows(WebView2)".to_string())
+}
+
+/// 清除当前停靠浏览器 profile 中已保存的表单自动填充内容与密码。
+#[tauri::command]
+pub async fn embedded_browser_dock_clear_autofill(app: AppHandle) -> Result<Value, String> {
+    clear_profile_autofill_data(&app).await?;
+    log::info!("[embedded-browser-dock] 已清除自动填充与密码");
     Ok(json!({ "ok": true }))
 }
 

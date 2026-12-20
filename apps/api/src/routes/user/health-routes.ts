@@ -12,21 +12,27 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { and, desc, eq, gte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, ne, sql } from 'drizzle-orm'
 import { healthProfiles, healthRecords } from '@ihui/database'
 import {
   HEALTH_METRIC_BY_KEY,
+  HEALTH_REPORT_METRIC,
   buildHealthFallbackReply,
+  buildHealthReportContent,
   buildMetricsContext,
   buildStructureChatSystemPrompt,
   isAutoRecordableHealthMessage,
   isHealthMetricKey,
+  parseHealthReportContent,
   resolveStructureBrief,
+  serializeHealthReportContent,
   summarizeHealthRecords,
   type HealthMetricKey,
   type HealthProfile,
   type HealthRecord,
   type HealthRecordSource,
+  type HealthReport,
+  type HealthSummary,
   type AnatomySelection,
 } from '@ihui/shared/health'
 import { success, error } from '../../utils/response.js'
@@ -230,10 +236,32 @@ async function loadRecords(userId: string, since: Date, limit = 500): Promise<He
   const rows = await db
     .select()
     .from(healthRecords)
-    .where(and(eq(healthRecords.userId, userId), gte(healthRecords.measuredAt, since)))
+    .where(
+      and(
+        eq(healthRecords.userId, userId),
+        gte(healthRecords.measuredAt, since),
+        ne(healthRecords.metric, HEALTH_REPORT_METRIC),
+      ),
+    )
     .orderBy(desc(healthRecords.measuredAt))
     .limit(limit)
   return rows.map((r) => toSharedRecord(r as HealthRecordRowLike))
+}
+
+async function loadHealthReports(userId: string, limit = 20): Promise<HealthReport[]> {
+  const rows = await db
+    .select()
+    .from(healthRecords)
+    .where(and(eq(healthRecords.userId, userId), eq(healthRecords.metric, HEALTH_REPORT_METRIC)))
+    .orderBy(desc(healthRecords.measuredAt))
+    .limit(limit)
+  const reports: HealthReport[] = []
+  for (const row of rows) {
+    const content = parseHealthReportContent(row.valueText)
+    if (!content) continue
+    reports.push({ ...content, id: row.id, createdAt: row.measuredAt.toISOString() })
+  }
+  return reports
 }
 
 // 健康对话自动落库：把用户发出的有效症状/问题写成一条 symptom 流水（source=ai_chat），
@@ -243,9 +271,10 @@ async function autoRecordChatMessage(
   message: string,
   brief: { zhName: string } | null,
   requestId: string,
-): Promise<string | null> {
+): Promise<{ id: string; measuredAt: Date } | null> {
   if (!isAutoRecordableHealthMessage(message)) return null
   try {
+    const measuredAt = new Date()
     const [row] = await db
       .insert(healthRecords)
       .values({
@@ -254,15 +283,64 @@ async function autoRecordChatMessage(
         value: null,
         valueText: message.trim(),
         unit: '',
-        measuredAt: new Date(),
+        measuredAt,
         source: 'ai_chat',
         externalId: `chat:${requestId}`,
         note: brief ? `AI 问诊 · ${brief.zhName}` : 'AI 问诊',
       })
       .returning({ id: healthRecords.id })
-    return row?.id ?? null
+    return row?.id ? { id: row.id, measuredAt } : null
   } catch {
     // 自动记录失败不阻断问答，响应里 autoRecorded=false 让客户端如实呈现。
+    return null
+  }
+}
+
+// 每次有效健康问答后自动生成一份结构化报告，复用 health_records（metric=ai_report）持久化，
+// 不新增表/迁移；同一次请求按 report:<requestId> 幂等，不影响普通指标与趋势口径。
+async function autoCreateHealthReport(input: {
+  userId: string
+  requestId: string
+  question: string
+  answer: string
+  model: string | null
+  fallback: boolean
+  structureName: string | null
+  profile: HealthProfile
+  summary: HealthSummary
+  records: HealthRecord[]
+  currentSymptom: { text: string; measuredAt: string } | null
+}): Promise<HealthReport | null> {
+  if (!isAutoRecordableHealthMessage(input.question)) return null
+  try {
+    const content = buildHealthReportContent({
+      question: input.question,
+      answer: input.answer,
+      model: input.model,
+      fallback: input.fallback,
+      structureName: input.structureName,
+      profile: input.profile,
+      summary: input.summary,
+      records: input.records,
+      currentSymptom: input.currentSymptom,
+    })
+    const measuredAt = new Date()
+    const [row] = await db
+      .insert(healthRecords)
+      .values({
+        userId: input.userId,
+        metric: HEALTH_REPORT_METRIC,
+        value: null,
+        valueText: serializeHealthReportContent(content),
+        unit: '',
+        measuredAt,
+        source: 'ai_chat',
+        externalId: `report:${input.requestId}`,
+        note: input.structureName ? `AI 健康报告 · ${input.structureName}` : 'AI 健康报告',
+      })
+      .returning({ id: healthRecords.id, measuredAt: healthRecords.measuredAt })
+    return row ? { ...content, id: row.id, createdAt: row.measuredAt.toISOString() } : null
+  } catch {
     return null
   }
 }
@@ -334,10 +412,11 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
     const days = Number.isFinite(daysRaw) ? Math.min(365, Math.max(1, Math.floor(daysRaw))) : 30
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
 
-    const [[profileRow], records, trendRecords] = await Promise.all([
+    const [[profileRow], records, trendRecords, reports] = await Promise.all([
       db.select().from(healthProfiles).where(eq(healthProfiles.userId, userId)).limit(1),
       loadRecords(userId, since, 500),
       loadRecords(userId, new Date(Date.now() - 90 * 24 * 60 * 60 * 1000), 500),
+      loadHealthReports(userId, 10),
     ])
     const summary = summarizeHealthRecords(records)
     const longSummary = summarizeHealthRecords(trendRecords)
@@ -348,10 +427,52 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
         profile: toSharedProfile(profileRow),
         records,
         summary,
+        reports,
         historyRecordCount: longSummary.recordCount,
         days,
       }),
     )
+  })
+
+  server.get('/health/reports', async (request, reply) => {
+    try {
+      await authenticate(request)
+    } catch (e) {
+      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
+      return reply.status(statusCode).send(error(statusCode, (e as Error).message || '请先登录'))
+    }
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const limitRaw = Number((request.query as { limit?: string } | undefined)?.limit ?? 20)
+    const limit = Number.isFinite(limitRaw) ? Math.min(50, Math.max(1, Math.floor(limitRaw))) : 20
+    const list = await loadHealthReports(userId, limit)
+    return reply.send(success({ list }))
+  })
+
+  server.delete('/health/reports/:id', async (request, reply) => {
+    try {
+      await authenticate(request)
+    } catch (e) {
+      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
+      return reply.status(statusCode).send(error(statusCode, (e as Error).message || '请先登录'))
+    }
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const id = (request.params as { id?: string }).id
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    if (!id || !uuidRe.test(id)) return reply.status(400).send(error(400, '报告 ID 不合法'))
+    const deleted = await db
+      .delete(healthRecords)
+      .where(
+        and(
+          eq(healthRecords.id, id),
+          eq(healthRecords.userId, userId),
+          eq(healthRecords.metric, HEALTH_REPORT_METRIC),
+        ),
+      )
+      .returning({ id: healthRecords.id })
+    if (!deleted.length) return reply.status(404).send(error(404, '报告不存在'))
+    return reply.send(success({ deleted: true }))
   })
 
   server.get('/health/records', async (request, reply) => {
@@ -368,7 +489,7 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
         { metric?: string; from?: string; to?: string; limit?: string } | undefined) ?? {}
     const limitRaw = Number(q.limit ?? 100)
     const limit = Number.isFinite(limitRaw) ? Math.min(200, Math.max(1, Math.floor(limitRaw))) : 100
-    const conds = [eq(healthRecords.userId, userId)]
+    const conds = [eq(healthRecords.userId, userId), ne(healthRecords.metric, HEALTH_REPORT_METRIC)]
     if (q.metric && isHealthMetricKey(q.metric)) conds.push(eq(healthRecords.metric, q.metric))
     if (q.from) {
       const from = new Date(q.from)
@@ -551,13 +672,19 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
     // 拉取最近 60 天记录与档案，拼成上下文（失败不阻断对话）
     let metricsContext = ''
     let profileContext = ''
+    let reportProfile: HealthProfile = toSharedProfile(undefined)
+    let reportRecords: HealthRecord[] = []
+    let reportSummary: HealthSummary = summarizeHealthRecords([])
     try {
       const [[profileRow], records] = await Promise.all([
         db.select().from(healthProfiles).where(eq(healthProfiles.userId, userId)).limit(1),
         loadRecords(userId, new Date(Date.now() - 60 * 24 * 60 * 60 * 1000), 300),
       ])
-      profileContext = describeProfile(toSharedProfile(profileRow))
-      metricsContext = buildMetricsContext(summarizeHealthRecords(records), {
+      reportProfile = toSharedProfile(profileRow)
+      reportRecords = records
+      reportSummary = summarizeHealthRecords(records)
+      profileContext = describeProfile(reportProfile)
+      metricsContext = buildMetricsContext(reportSummary, {
         maxLines: 16,
         recentRecords: records,
       })
@@ -567,8 +694,25 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
 
     const systemPrompt = buildStructureChatSystemPrompt(brief, metricsContext, profileContext)
     // 先自动记入症状流水，再走配额/模型调用；即使后续模型失败或配额不足，用户描述的健康信息也不会丢。
-    const autoRecordId = await autoRecordChatMessage(userId, message, brief, request.id)
+    const autoRecord = await autoRecordChatMessage(userId, message, brief, request.id)
+    const autoRecordId = autoRecord?.id ?? null
     const autoRecorded = Boolean(autoRecordId)
+    const createReport = (answer: string, modelName: string | null, isFallback: boolean) =>
+      autoCreateHealthReport({
+        userId,
+        requestId: request.id,
+        question: message,
+        answer,
+        model: modelName,
+        fallback: isFallback,
+        structureName: brief?.zhName ?? null,
+        profile: reportProfile,
+        summary: reportSummary,
+        records: reportRecords,
+        currentSymptom: autoRecord
+          ? { text: message, measuredAt: autoRecord.measuredAt.toISOString() }
+          : null,
+      })
     const quota = await checkPlatformKeyQuota(server, request, userId)
     if (!quota.allowed) {
       const quotaStatus = quota.statusCode ?? 402
@@ -620,13 +764,20 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         request.log.warn({ err: e, userId }, 'health-chat 兜底释放积分冻结失败')
       }
+      const fallbackAnswer = buildHealthFallbackReply(brief)
+      const report = await createReport(fallbackAnswer, 'health-knowledge', true)
+      if (isAutoRecordableHealthMessage(message) && !report) {
+        request.log.warn({ userId }, 'health fallback report auto-create failed')
+      }
       finish(
         success({
-          content: buildHealthFallbackReply(brief),
+          content: fallbackAnswer,
           model: 'health-knowledge',
           fallback: true,
           autoRecorded,
           autoRecordId: autoRecordId ?? undefined,
+          autoReported: Boolean(report),
+          reportId: report?.id,
         }),
       )
     }
@@ -708,12 +859,18 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         request.log.warn({ err: e, userId }, 'health-chat 积分结算失败(不影响响应)')
       }
+      const report = await createReport(content, data.model ?? model, false)
+      if (isAutoRecordableHealthMessage(message) && !report) {
+        request.log.warn({ userId }, 'health report auto-create failed')
+      }
       finish(
         success({
           content,
           model: data.model ?? model,
           autoRecorded,
           autoRecordId: autoRecordId ?? undefined,
+          autoReported: Boolean(report),
+          reportId: report?.id,
         }),
       )
     } catch (e) {
