@@ -7,12 +7,13 @@
 import * as React from 'react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, KeyRound, Trash2 } from 'lucide-react'
+import { Loader2, KeyRound } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface AuthorizedItem {
   id: string
@@ -96,19 +97,17 @@ export default function MyAuthorizedPage() {
                     <CardTitle className="break-words text-base">{it.appName}</CardTitle>
                     <CardDescription className="text-label">{it.clientId}</CardDescription>
                   </div>
-                  <Button
+                  <RowDeleteButton
                     size="sm"
                     variant="destructive"
+                    tone="default"
                     disabled={revokingId === it.id}
                     onClick={() => onRevoke(it.id)}
+                    loading={revokingId === it.id}
+                    iconClassName="h-3.5 w-3.5"
                   >
-                    {revokingId === it.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-3.5 w-3.5" />
-                    )}
                     {t('revoke')}
-                  </Button>
+                  </RowDeleteButton>
                 </div>
               </CardHeader>
               <CardContent className="space-y-1 text-label text-muted-foreground">

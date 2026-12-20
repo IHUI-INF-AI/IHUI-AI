@@ -21,7 +21,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, Network, Sparkles, Trash2, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Loader2, Network, Sparkles, AlertCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardHeader, CardTitle, CardContent, CardFooter } from '@ihui/ui-react'
@@ -30,6 +30,7 @@ import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface GraphEntity {
   id: number
@@ -213,19 +214,16 @@ export default function KnowledgeGraphPage() {
               {t('charCount', { count: text.length })}
             </span>
             <div className="flex items-center gap-2">
-              <Button
+              <RowDeleteButton
                 variant="outline"
                 size="sm"
+                tone="default"
                 onClick={() => clearMutation.mutate()}
                 disabled={clearMutation.isPending || entities.length === 0}
+                loading={clearMutation.isPending}
               >
-                {clearMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Trash2 className="h-4 w-4" />
-                )}
                 <span className="ml-1">{t('clearButton')}</span>
-              </Button>
+              </RowDeleteButton>
               <Button
                 size="sm"
                 onClick={onBuild}
