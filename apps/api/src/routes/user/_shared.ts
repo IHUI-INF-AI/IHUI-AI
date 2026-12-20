@@ -10,9 +10,9 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { authenticate } from '../../plugins/auth.js'
 import { error } from '../../utils/response.js'
 import {
+  createIdParamParser,
   looseIdParamSchema,
   paginationSchema,
-  parseIdParamWith,
   parsePagination,
 } from '../../utils/request-params.js'
 
@@ -21,9 +21,7 @@ export { paginationSchema, parsePagination }
 export const idParamSchema = looseIdParamSchema
 
 /** 解析 id 路径参数,失败返回 null 并发送 400 */
-export function parseIdParam(request: FastifyRequest, reply: FastifyReply) {
-  return parseIdParamWith(idParamSchema, request, reply)
-}
+export const parseIdParam = createIdParamParser(idParamSchema)
 
 /** 知识库文章列表/详情是公开内容(首页教育概览需展示给所有用户),GET 不强制登录 */
 const isPublicKnowledgeGet = (req: FastifyRequest): boolean => {
