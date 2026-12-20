@@ -43,6 +43,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Loading, Dialog, openExternal, Tappable } from '@ihui/ui-native'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
 
@@ -62,11 +63,7 @@ function formatLocalDate(value: string | null | undefined): string {
   if (!value) return '-'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '-'
-  const parts = new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date)
+  const parts = createDateFormatter(undefined, 'yearMonthDay').formatToParts(date)
   const pick = (type: 'year' | 'month' | 'day'): string =>
     parts.find((p) => p.type === type)?.value ?? ''
   return `${pick('year')}-${pick('month')}-${pick('day')}`

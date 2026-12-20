@@ -14,6 +14,7 @@ import { useNotificationWebSocket } from './use-websocket'
 import { fetchApi } from '@ihui/api-client'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { log } from '@ihui/ui-native'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 const DEVICE_ID_STORAGE_KEY = 'ihui-device-id'
 /** 最近一次见到任务的 updatedAt 时间戳(ms),用于 WS 重连后增量补拉 */
@@ -41,14 +42,7 @@ export interface UseTaskReceiverReturn {
 
 /** 生成内存级设备 ID(降级路径,优先用 AsyncStorage 里持久化的那份) */
 function generateDeviceId(): string {
-  try {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return crypto.randomUUID()
-    }
-  } catch {
-    /* 不可用则降级 */
-  }
-  return `m-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
+  return createClientId('m')
 }
 
 /** 把增量补拉的任务 upsert 进本地数组(尊重 toDevice 过滤 + seenIds 去重) */

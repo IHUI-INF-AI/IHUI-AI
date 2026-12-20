@@ -37,6 +37,7 @@ import {
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 export interface MasterAgentEditorSheetProps {
   visible: boolean
   definitionId: string
@@ -77,13 +78,7 @@ const EMPTY_DRAFT: MasterAgentDraft = {
 function formatVersionTime(value: string): string {
   const time = new Date(value)
   if (Number.isNaN(time.getTime())) return value
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(time)
+  return createDateFormatter('zh-CN', 'yearMonthDayTime').format(time)
 }
 
 export function MasterAgentEditorSheet({

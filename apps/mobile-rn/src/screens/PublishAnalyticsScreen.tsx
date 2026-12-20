@@ -30,6 +30,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Period = '7d' | '30d' | '90d'
@@ -99,7 +100,7 @@ export default function PublishAnalyticsScreen() {
     // trend 的 date 是 YYYY-MM-DD(无时区);按本地零点解析,避免 UTC 解析在负时区退一天
     const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso)
     if (Number.isNaN(d.getTime())) return iso
-    return new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }).format(d)
+    return createDateFormatter(locale, 'monthDay').format(d)
   }
   const fmtDuration = (ms: number): string =>
     t('publishAnalytics.seconds', { value: (ms / 1000).toFixed(1) })

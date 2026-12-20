@@ -16,6 +16,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -25,7 +26,7 @@ function formatNextRun(value: string | null): string {
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '—'
   // XUI-061:模块级 formatter 会在加载时冻结默认时区/语言;按调用时默认值创建。
-  return new Intl.DateTimeFormat().format(d)
+  return createDateFormatter(undefined, 'default').format(d)
 }
 
 /**

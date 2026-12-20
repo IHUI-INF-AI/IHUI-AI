@@ -425,3 +425,5 @@ export * from './ai-canvases.js'
 // 真钱账户与 AI 模拟盘(2026-12-19):真钱分账、1:1 手动兑换智汇值、模拟盘隔离运行
 export * from './fiat-account.js'
 export * from './paper-trading.js'
+// AI 健康板块(2026-12-20):健康档案与可穿戴/手动健康指标记录
+export * from './health.js'

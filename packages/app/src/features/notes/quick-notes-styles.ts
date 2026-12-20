@@ -19,11 +19,10 @@ import {
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 export function formatQuickNoteStamp(ts: number): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(
-    new Date(ts),
-  )
+  return createDateFormatter(undefined, 'shortDateTime').format(new Date(ts))
 }
 
 export function createQuickNotesStyles(tk: AppThemeTokens) {

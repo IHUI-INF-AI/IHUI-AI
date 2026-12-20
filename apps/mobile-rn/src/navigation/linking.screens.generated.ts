@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=d3b3778bdd44379db92d88f1a07606938756ccc4d72369fcd98a0c2dcaa2ab10 navigator=2bba4c048e541109f82e8dfa88616e77508f7f57891c213953679a74ec82c0d3 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=ab21e43b73091f594b38fef1268e6dfc1bf1e2e7c7b669c95e0a0085ae15f95a navigator=0e31ba6a47c3819520ddb99289b66d309ada5ca1b04749ccf0577cc927a32b57 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -502,6 +502,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Help: { path: 'faq', alias: ['help', 'help/:slug'] },
   History: 'member/history',
   Home: 'dashboard',
+  Hospital: 'hospital',
   HrAttendance: 'hr/my-attendance',
   HrSelfService: {
     path: 'hr/my-perf',

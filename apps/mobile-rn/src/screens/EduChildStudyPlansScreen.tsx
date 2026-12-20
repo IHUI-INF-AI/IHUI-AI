@@ -21,6 +21,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 interface StudyPlanItem {
   id: string
@@ -47,7 +48,7 @@ function EduChildStudyPlansScreen() {
       if (!iso) return ''
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return ''
-      return new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }).format(d)
+      return createDateFormatter(locale, 'monthDay').format(d)
     },
     [locale],
   )

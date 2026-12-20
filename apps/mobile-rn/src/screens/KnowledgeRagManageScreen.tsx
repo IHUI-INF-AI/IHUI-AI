@@ -43,6 +43,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -68,15 +69,7 @@ export default function KnowledgeRagManageScreen() {
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
 
-  const dateFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = useMemo(() => createDateFormatter(locale, 'yearMonthDay'), [locale])
 
   const load = useCallback(async () => {
     setError('')

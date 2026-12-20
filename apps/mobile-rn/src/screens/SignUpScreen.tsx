@@ -15,6 +15,7 @@ import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -68,10 +69,7 @@ export function SignUpScreen() {
     void load()
   }, [load])
 
-  const dateFmt = useMemo(
-    () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }),
-    [locale],
-  )
+  const dateFmt = useMemo(() => createDateFormatter(locale, 'yearMonthDay'), [locale])
 
   const viewRows = useMemo<SignUpRowView[]>(
     () =>

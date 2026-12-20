@@ -22,6 +22,7 @@ import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -100,17 +101,7 @@ export function ImageGenHistoryScreen() {
   const navigation = useNavigation<NavigationProp>()
   const [tab, setTab] = useState<'history' | 'favorites'>('history')
 
-  const timeFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
+  const timeFormatter = useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
 
   /**
    * 取一页网格项:两个 tab 各自一个接口,但**同一时刻只显示一个列表** ⇒ 用同一个 hook,

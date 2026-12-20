@@ -32,6 +32,7 @@ import type {
   AgentTeamsScreenProps,
   AgentTeamsTeamRow,
 } from './AgentTeamsScreen'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 export interface AgentTeamsAgentOption {
   id: string
@@ -77,7 +78,7 @@ export interface AgentTeamsApi {
 
 export type AgentTeamsScreenDataProps = Omit<AgentTeamsScreenProps, 't' | 'colorScheme'>
 
-const TIME_FMT = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' })
+const TIME_FMT = createDateFormatter('zh-CN', 'hourMinute')
 
 /** 团队通讯后台自动拉取间隔：智能体回复是后台异步写入的，靠它边跑边出现在时间线里。 */
 export const INBOX_POLL_MS = 5000

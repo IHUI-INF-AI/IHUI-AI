@@ -16,18 +16,13 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useClipboard } from '../hooks/use-clipboard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 与 web 同参 Intl.DateTimeFormat(page.tsx:99-105);web 用 next-intl locale,RN 用 useI18n locale */
 function makeFormatter(locale: string) {
-  const fmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const fmt = createDateFormatter(locale, 'yearMonthDayTime')
   return (v?: string | null) => {
     if (!v) return '-'
     const d = new Date(v)

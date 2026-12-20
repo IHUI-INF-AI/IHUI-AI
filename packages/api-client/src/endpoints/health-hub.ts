@@ -1,0 +1,175 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * AI 健康板块端点：健康档案、指标记录、设备批量同步与结构健康问答。
+ * 路由与后端 `apps/api/src/routes/user/health-routes.ts` 对齐，统一经共享传输层处理鉴权与错误。
+ */
+import type { ApiResult } from '@ihui/types'
+
+import { fetchApi } from '../client.js'
+
+export type HealthMetricKey =
+  | 'weight'
+  | 'systolic'
+  | 'diastolic'
+  | 'heart_rate'
+  | 'blood_glucose'
+  | 'sleep_hours'
+  | 'steps'
+  | 'temperature'
+  | 'spo2'
+  | 'waist_cm'
+  | 'water_ml'
+  | 'mood'
+  | 'symptom'
+
+export type HealthRecordSource = 'manual' | 'health_connect' | 'healthkit' | 'wearable' | 'import'
+
+export type HealthMetricStatus = 'low' | 'normal' | 'high' | 'unknown'
+
+export interface HealthRecord {
+  id: string
+  metric: HealthMetricKey
+  value: number | null
+  valueText: string | null
+  unit: string
+  measuredAt: string
+  source: HealthRecordSource
+  note: string | null
+  createdAt?: string
+}
+
+export interface HealthProfile {
+  heightCm: number | null
+  birthYear: number | null
+  sex: 'male' | 'female' | 'other' | null
+  bloodType: string | null
+  allergies: string | null
+  chronicConditions: string | null
+  medications: string | null
+  familyHistory: string | null
+  updatedAt?: string
+}
+
+export interface HealthMetricSummary {
+  metric: HealthMetricKey
+  latest: HealthRecord | null
+  avg7d: number | null
+  avg30d: number | null
+  count30d: number
+  status: HealthMetricStatus
+}
+
+export interface HealthAlert {
+  metric: HealthMetricKey
+  level: 'info' | 'warn'
+  value: number
+  text: string
+}
+
+export interface HealthSummary {
+  generatedAt: string
+  metrics: HealthMetricSummary[]
+  alerts: HealthAlert[]
+  recordCount: number
+}
+
+export interface HealthOverviewResult {
+  profile: HealthProfile
+  records: HealthRecord[]
+  summary: HealthSummary
+  historyRecordCount: number
+  days: number
+}
+
+export interface HealthRecordInput {
+  metric: HealthMetricKey
+  value?: number | null
+  valueText?: string | null
+  measuredAt: string
+  source?: HealthRecordSource
+  externalId?: string | null
+  note?: string | null
+}
+
+export interface HealthChatSelection {
+  kind: 'anatomy' | 'meridian' | 'fascia'
+  id: string
+}
+
+export interface HealthChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface HealthChatInput {
+  message: string
+  selection?: HealthChatSelection | null
+  history?: HealthChatMessage[]
+}
+
+export interface HealthChatResult {
+  content: string
+  model: string
+}
+
+export interface HealthBatchResult {
+  synced: number
+  rejected: Array<{ index: number; message: string }>
+}
+
+/** 获取健康总览 — GET /api/health/overview?days=30 */
+export async function getHealthOverview(days = 30): Promise<ApiResult<HealthOverviewResult>> {
+  return fetchApi<HealthOverviewResult>(
+    `/api/health/overview?days=${encodeURIComponent(String(days))}`,
+  )
+}
+
+/** 更新健康档案 — PUT /api/health/profile */
+export async function updateHealthProfile(
+  profile: Partial<Omit<HealthProfile, 'updatedAt'>>,
+): Promise<ApiResult<{ profile: HealthProfile }>> {
+  return fetchApi<{ profile: HealthProfile }>('/api/health/profile', {
+    method: 'PUT',
+    body: JSON.stringify(profile),
+  })
+}
+
+/** 新增一条健康记录 — POST /api/health/records */
+export async function createHealthRecord(
+  input: HealthRecordInput,
+): Promise<ApiResult<{ record: HealthRecord }>> {
+  return fetchApi<{ record: HealthRecord }>('/api/health/records', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** 批量同步设备健康记录 — POST /api/health/records/batch */
+export async function batchHealthRecords(input: {
+  source?: HealthRecordSource
+  records: HealthRecordInput[]
+}): Promise<ApiResult<HealthBatchResult>> {
+  return fetchApi<HealthBatchResult>('/api/health/records/batch', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** 删除一条健康记录 — DELETE /api/health/records/:id */
+export async function deleteHealthRecord(id: string): Promise<ApiResult<{ deleted: true }>> {
+  return fetchApi<{ deleted: true }>(`/api/health/records/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
+/** 健康智能体对话 — POST /api/health/chat */
+export async function healthChat(input: HealthChatInput): Promise<ApiResult<HealthChatResult>> {
+  return fetchApi<HealthChatResult>('/api/health/chat', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

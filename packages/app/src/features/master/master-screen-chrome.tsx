@@ -7,6 +7,7 @@
  */
 import { judgeMasterPulse, type MasterPulseCounts } from '@ihui/shared'
 import type { MasterPulseMeta } from './use-master-pulse'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 // color-literal-exempt: 删除类操作的专用红(比 danger 档更深更沉,三端历史一致);换 token 会与危险提示红糊在一起
 export const AGENT_DELETE_COLOR = '#d9534f'
@@ -98,12 +99,7 @@ export function formatSessionTime(iso?: string): string {
       date.getFullYear() === now.getFullYear() &&
       date.getMonth() === now.getMonth() &&
       date.getDate() === now.getDate()
-    return new Intl.DateTimeFormat(
-      'zh-CN',
-      sameDay
-        ? { hour: '2-digit', minute: '2-digit', hour12: false }
-        : { month: '2-digit', day: '2-digit' },
-    ).format(date)
+    return createDateFormatter('zh-CN', sameDay ? 'hourMinute24' : 'monthDay').format(date)
   } catch {
     return ''
   }

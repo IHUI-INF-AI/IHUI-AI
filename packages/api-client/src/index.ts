@@ -508,6 +508,8 @@ export * from './endpoints/share.js'
 export * from './endpoints/social.js'
 // 健康检查 + GDPR 数据权利端点(2026-11-05 立,门 300 存量 A 类:web/RN 同语义直拼收口)
 export * from './endpoints/health.js'
+// AI 健康板块(2026-12-20):健康档案、指标记录、设备批量同步与结构健康问答
+export * from './endpoints/health-hub.js'
 export * from './endpoints/hr.js'
 export * from './endpoints/gdpr.js'
 // MFA / 安全治理 / Prompt 注册表 / Agent 控制桥端点(2026-11-05 立,门 300 存量 A 类)

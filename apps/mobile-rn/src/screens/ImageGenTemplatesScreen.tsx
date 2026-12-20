@@ -15,6 +15,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { useClipboard } from '../hooks/use-clipboard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -58,15 +59,7 @@ export default function ImageGenTemplatesScreen() {
   const [preview, setPreview] = useState<ImageTemplateItem | null>(null)
   const [notice, setNotice] = useState('')
 
-  const dateFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = useMemo(() => createDateFormatter(locale, 'yearMonthDay'), [locale])
 
   const load = useCallback(async () => {
     setErrorText('')

@@ -11,6 +11,7 @@ import { usePaginatedList } from '../hooks'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -68,13 +69,7 @@ export function PointHistoryScreen() {
   const navigation = useNavigation<NavigationProp>()
 
   const formatTime = useMemo(() => {
-    const formatter = new Intl.DateTimeFormat(locale, {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    const formatter = createDateFormatter(locale, 'yearMonthDayTime')
     return (iso: string): string => {
       const date = new Date(iso)
       return Number.isNaN(date.getTime()) ? iso : formatter.format(date)

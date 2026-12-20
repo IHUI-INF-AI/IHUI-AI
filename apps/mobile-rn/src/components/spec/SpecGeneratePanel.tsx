@@ -45,6 +45,7 @@ import { Button, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../../lib/clipboard-copy'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 export interface SpecGeneratePanelProps {
   t: TFunction
 }
@@ -193,7 +194,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     const items = tasks?.tasks ?? []
     if (items.length === 0) return
     // 与 Web `handleExportTasks` 同格式，移动端落到剪贴板，由用户粘贴进 PROJECT_PLAN。
-    const date = new Intl.DateTimeFormat('en-CA').format(new Date())
+    const date = createDateFormatter('en-CA', 'default').format(new Date())
     const lines = items.map((task) => {
       const priority = task.priority.startsWith('P') ? task.priority : 'P2'
       return `- [ ] **${priority}** ${task.title}(${task.estimated_complexity}) — ${task.description ?? ''}`

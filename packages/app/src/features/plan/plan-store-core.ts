@@ -18,6 +18,7 @@ import type {
   PlanStep,
   PlanStepUpdateInput,
 } from '@ihui/shared/plan'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 /** 异步键值存储契约(AsyncStorage / localStorage 均可适配;getItem 缺键返回 null)。 */
 export interface PlanStorage {
@@ -27,10 +28,7 @@ export interface PlanStorage {
 
 /** 与 web 端 plan-store.ts generateId 同语义(crypto.randomUUID 优先,回退时间戳+随机)。 */
 export function generateId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return Math.random().toString(36).slice(2) + Date.now().toString(36)
+  return createClientId()
 }
 
 /** 进度统计(与 web 端 computeStats 逐行同口径)。 */

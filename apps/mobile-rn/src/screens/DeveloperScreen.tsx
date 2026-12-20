@@ -19,6 +19,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { copyText } from '../lib/clipboard-copy'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /**
  * DeveloperScreen 开发者空间页(mobile-rn 端薄壳)
  *
@@ -94,7 +95,7 @@ export default function DeveloperScreen() {
   }, [])
 
   const formatExpiry = useCallback(
-    (iso: string): string => new Intl.DateTimeFormat(locale).format(new Date(iso)),
+    (iso: string): string => createDateFormatter(locale, 'default').format(new Date(iso)),
     [locale],
   )
 

@@ -33,6 +33,7 @@ import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -130,10 +131,7 @@ export default function LearnReviewScreen() {
   const [reviewedCount, setReviewedCount] = useState(0)
   const [submitError, setSubmitError] = useState('')
 
-  const dateFmt = useMemo(
-    () => new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }),
-    [locale],
-  )
+  const dateFmt = useMemo(() => createDateFormatter(locale, 'monthDay'), [locale])
 
   const load = useCallback(async () => {
     setLoading(true)

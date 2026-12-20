@@ -41,6 +41,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -138,12 +139,7 @@ export default function PublishCalendarScreen() {
     if (!iso) return '—'
     const d = new Date(iso)
     if (Number.isNaN(d.getTime())) return iso
-    return new Intl.DateTimeFormat(locale, {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
-    }).format(d)
+    return createDateFormatter(locale, withTime ? 'yearMonthDayTime' : 'yearMonthDay').format(d)
   }
 
   const taskTime = (task: Task): string => task.scheduledAt ?? task.createdAt ?? ''

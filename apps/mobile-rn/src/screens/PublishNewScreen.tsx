@@ -44,6 +44,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { mimeOfExt, toFriendlyOr } from '@ihui/shared/utils'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Format = 'md' | 'html' | 'docx' | 'pdf' | 'image' | 'video'
@@ -74,13 +75,7 @@ const FORMAT_KEY: Record<Format, string> = {
 }
 
 function fmtDateTime(d: Date, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  return createDateFormatter(locale, 'yearMonthDayTime').format(d)
 }
 
 export default function PublishNewScreen() {

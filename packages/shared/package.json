@@ -459,6 +459,11 @@
       "import": "./src/model-vendor/*.ts",
       "default": "./src/model-vendor/*.ts"
     },
+    "./health": {
+      "types": "./src/health/index.ts",
+      "import": "./src/health/index.ts",
+      "default": "./src/health/index.ts"
+    },
     "./data/company": {
       "types": "./src/data/company/index.ts",
       "import": "./src/data/company/index.ts",

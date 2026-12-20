@@ -100,6 +100,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Usage: 'models/usage',
       ConversationImport: 'settings/import',
       AiCareer: 'ai-career',
+      Hospital: 'hospital',
       KnowledgePlanet: 'knowledge-planet',
       Support: 'support',
       Tags: 'tags',

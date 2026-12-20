@@ -48,6 +48,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -60,13 +61,7 @@ function fmtDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  return createDateFormatter(undefined, 'yearMonthDayTime').format(d)
 }
 
 /** 一次性 secret 的关闭冷却(毫秒):防误触,数据安全保护,不是体验糖 */

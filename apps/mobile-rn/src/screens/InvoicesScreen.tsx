@@ -35,6 +35,7 @@ import { usePageNavigator } from '../hooks/use-page-navigator'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -89,13 +90,7 @@ export default function InvoicesScreen() {
   const [submitting, setSubmitting] = useState(false)
 
   const currencyFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
 
   const typeLabel = (type: string) =>
     type === 'company'

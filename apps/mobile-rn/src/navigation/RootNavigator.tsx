@@ -413,6 +413,7 @@ import RecruitmentScreen from '../screens/RecruitmentScreen'
 import DevEnterScreen from '../screens/DevEnterScreen'
 import ModelIncomeScreen from '../screens/ModelIncomeScreen'
 import AiCareerScreen from '../screens/AiCareerScreen'
+import HospitalScreen from '../screens/HospitalScreen'
 import AssistantScreen from '../screens/AssistantScreen'
 import ChangePwdScreen from '../screens/ChangePwdScreen'
 import TopupSuccessScreen from '../screens/TopupSuccessScreen'
@@ -993,6 +994,7 @@ export type RootStackParamList = {
   DevEnter: undefined
   ModelIncome: { agentId?: string }
   AiCareer: undefined
+  Hospital: undefined
   // 2026-09-05:Assistant 重写为对齐 Uniapp pagesA/assistant/index.vue 的 IM 聊天室(列表/聊天两态),roomId 等参数可选兼容旧调用
   Assistant:
     | {
@@ -1805,6 +1807,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="DevEnter" component={DevEnterScreen} />
             <RootStack.Screen name="ModelIncome" component={ModelIncomeScreen} />
             <RootStack.Screen name="AiCareer" component={AiCareerScreen} />
+            <RootStack.Screen name="Hospital" component={HospitalScreen} />
             <RootStack.Screen name="Assistant" component={AssistantScreen} />
             <RootStack.Screen name="ChangePwd" component={ChangePwdScreen} />
             <RootStack.Screen name="TopupSuccess" component={TopupSuccessScreen} />

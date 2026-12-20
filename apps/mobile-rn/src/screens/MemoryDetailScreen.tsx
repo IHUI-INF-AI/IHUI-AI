@@ -21,6 +21,7 @@ import type { MemoryDetailRow, MemoryTypeTone } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'MemoryDetail'>
 
@@ -48,13 +49,7 @@ const TONE_OF_TYPE: Record<MemoryEntryType, MemoryTypeTone> = {
   skill_ref: 'cyan',
 }
 
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const timeFmt = createDateFormatter('zh-CN', 'yearMonthDayTime')
 function fmtTime(iso: string): string {
   try {
     return timeFmt.format(new Date(iso))

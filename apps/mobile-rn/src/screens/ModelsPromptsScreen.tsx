@@ -14,6 +14,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 function ModelsPromptsScreen() {
   const { t, locale } = useI18n()
@@ -28,11 +29,7 @@ function ModelsPromptsScreen() {
       if (!iso) return ''
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return ''
-      return new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(d)
+      return createDateFormatter(locale, 'yearMonthDay').format(d)
     },
     [locale],
   )

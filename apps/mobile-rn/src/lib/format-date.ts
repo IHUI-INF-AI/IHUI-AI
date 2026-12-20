@@ -15,6 +15,7 @@
  * 仍各自保留同名实现(同一件事写了三份;巡检屏已于 2026-12-15 随 web 页下线)。把它们一起迁到本文件属于独立票,
  * 本次只在活动链路引入本文件、不搬别人的家,避免把一次页面修复扩散成跨屏回归。
  */
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 import { getCurrentLocale } from '../i18n'
 
 export function formatDateTime(value: string | null | undefined): string {
@@ -22,14 +23,7 @@ export function formatDateTime(value: string | null | undefined): string {
   try {
     const d = new Date(value)
     if (Number.isNaN(d.getTime())) return value
-    return new Intl.DateTimeFormat(getCurrentLocale(), {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(d)
+    return createDateFormatter(getCurrentLocale(), 'yearMonthDayTime24').format(d)
   } catch {
     return value
   }

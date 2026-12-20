@@ -11,6 +11,7 @@
  */
 import { masterLastRunLabel, masterRoleLabel } from '@ihui/shared'
 import type { MasterAgentSummary } from './master-screen-types'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 /** 机器名是 master 的那条就是总管本人；不算进「下属」。 */
 export function isMasterAgentRow(item: { name?: string | null }): boolean {
@@ -32,10 +33,10 @@ export function orgStatusText(status?: string | null): string {
 }
 
 /** 大标题位拆分：内置定义的名字常写成「前端开发专家:React/Next.js…」，别让技术栈顶在标题上。 */
-export function orgRowLabel(input: {
-  name?: string | null
-  description?: string | null
-}): { title: string; description: string } {
+export function orgRowLabel(input: { name?: string | null; description?: string | null }): {
+  title: string
+  description: string
+} {
   const shown = (input.name ?? '').trim()
   const colon = shown.match(/^([^:：]{2,24})[:：]\s*(.*)$/)
   const title = (colon?.[1] ?? shown).trim() || '未命名智能体'
@@ -204,10 +205,5 @@ export function formatRunTime(iso?: string | null): string {
   if (!iso) return ''
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(at)
+  return createDateFormatter('zh-CN', 'monthNumericDayTime').format(at)
 }

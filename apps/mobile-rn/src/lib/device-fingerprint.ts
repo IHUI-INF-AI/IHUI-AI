@@ -6,6 +6,7 @@
 import { Dimensions, I18nManager, PixelRatio, Platform } from 'react-native'
 import { modelId as deviceModelId } from '@/platform/device'
 import { createDeviceFingerprintCollector, type DeviceFingerprintInput } from '@ihui/types'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 /**
  * mobile-rn 端设备指纹采集器(React Native)。
@@ -73,7 +74,7 @@ function readScreen(): DeviceFingerprintInput['screen'] {
 
 function readTimezone(): string | undefined {
   try {
-    const tz = new Intl.DateTimeFormat().resolvedOptions().timeZone
+    const tz = createDateFormatter(undefined, 'default').resolvedOptions().timeZone
     return typeof tz === 'string' && tz.trim() ? tz.trim() : undefined
   } catch {
     return undefined
