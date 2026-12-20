@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Mapping
 from typing import Any, Final
 
@@ -60,4 +62,79 @@ def without_placeholders(arguments: Mapping[str, Any] | None) -> dict[str, Any]:
     if not arguments:
         return {}
     return {key: value for key, value in arguments.items() if not is_placeholder_value(value)}
+
+
+_BOOL_TRUE_WORDS: Final = frozenset({"true", "1", "yes", "y", "on"})
+_BOOL_FALSE_WORDS: Final = frozenset({"false", "0", "no", "n", "off"})
+_INT_RE: Final = re.compile(r"[+-]?\d+")
+_NUMBER_RE: Final = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
+
+
+def coerce_schema_value(value: Any, prop: Mapping[str, Any] | None) -> Any:
+    """按 JSON schema 属性把弱模型常见的「字符串化标量/JSON」还原成声明的类型。
+
+    2026-12-20 总管链路实测同源：不同上游对 strict schema 的服从度不一，常见把
+    `"7"` / `"true"` 当整数/布尔传，或把数组/对象写成 JSON 字符串。这里只做无损
+    还原：能明确解析的才转换，解析不了原样返回交给下游校验报错，绝不猜值。
+    嵌套对象里 schema 声明的字段收到占位串（"None" 等）时按「没给」剔除，避免
+    dispatch steps/agents 里残留 definitionId="None" 抢先命中。
+    """
+    if not isinstance(prop, Mapping):
+        return value
+    typ = prop.get("type")
+    if typ in ("integer", "number") and isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return value
+        if typ == "integer" and _INT_RE.fullmatch(text):
+            return int(text)
+        if typ == "number" and _NUMBER_RE.fullmatch(text):
+            try:
+                return float(text)
+            except ValueError:
+                return value
+        return value
+    if typ == "boolean" and isinstance(value, str):
+        low = value.strip().lower()
+        if low in _BOOL_TRUE_WORDS:
+            return True
+        if low in _BOOL_FALSE_WORDS:
+            return False
+        return value
+    if typ == "array":
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except (TypeError, ValueError):
+                return value
+            if not isinstance(parsed, list):
+                return value
+            value = parsed
+        if isinstance(value, list):
+            item_prop = prop.get("items")
+            if isinstance(item_prop, Mapping):
+                return [coerce_schema_value(item, item_prop) for item in value]
+        return value
+    if typ == "object":
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except (TypeError, ValueError):
+                return value
+            if not isinstance(parsed, dict):
+                return value
+            value = parsed
+        if isinstance(value, dict) and isinstance(prop.get("properties"), Mapping):
+            out: dict[str, Any] = {}
+            for key, item in value.items():
+                sub = prop["properties"].get(key)
+                if isinstance(sub, Mapping):
+                    if is_blank_tool_value(item):
+                        continue
+                    out[key] = coerce_schema_value(item, sub)
+                else:
+                    out[key] = item
+            return out
+        return value
+    return value
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

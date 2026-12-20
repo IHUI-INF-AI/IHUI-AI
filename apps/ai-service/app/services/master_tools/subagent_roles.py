@@ -26,6 +26,7 @@ from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
 )
+from ...core.tool_argument_hygiene import coerce_schema_value
 from .registry import MasterToolError, _api_base_url, _legacy_secret, build_action_payload
 
 TOOL_NAME = "subagent_roles"
@@ -91,6 +92,9 @@ class SubagentRolesTool:
             action=action,
             allowed_keys=_ALLOWED_ARGS,
             list_keys=frozenset(("query", "limit")),
+            coerce=lambda key, value: coerce_schema_value(
+                value, INPUT_SCHEMA["properties"].get(key)
+            ),
         )
         return payload
 

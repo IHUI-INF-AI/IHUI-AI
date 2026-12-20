@@ -29,6 +29,7 @@ from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
 )
+from ...core.tool_argument_hygiene import coerce_schema_value
 from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
 from ..agent_run_cancel_bus import (
     request_remote_cancel,
@@ -1001,7 +1002,7 @@ class AgentOpsTool:
                 continue
             if action_args is not None and key not in action_args:
                 continue
-            payload[key] = value
+            payload[key] = coerce_schema_value(value, INPUT_SCHEMA["properties"].get(key))
         if action == "run_list":
             # api 的 run_list 只认 offset（整数），不认 cursor；此前 cursor 被原样透传后
             # 被 zod 静默忽略、回执也没有 nextCursor，模型翻第二页永远拿到同一批。

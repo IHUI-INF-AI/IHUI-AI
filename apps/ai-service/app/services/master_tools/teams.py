@@ -35,7 +35,7 @@ from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
 )
-from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
+from ...core.tool_argument_hygiene import coerce_schema_value, is_blank_tool_value as _is_blank_tool_value
 from .registry import MasterToolError, _api_base_url, _legacy_secret
 
 TOOL_NAME = "agent_teams"
@@ -181,7 +181,9 @@ class AgentTeamsTool:
             # 与 registry/ops/schedule 同一判据(core.tool_argument_hygiene):
             # 模型 strict 面填的 "None"/空串/全零 UUID 一律当「没给」。
             if key in _ALLOWED_ARGS and key in allowed and not _is_blank_tool_value(value):
-                payload[key] = value
+                payload[key] = coerce_schema_value(
+                    value, INPUT_SCHEMA["properties"].get(key)
+                )
 
         if action == "handoff":
             artifact_path = str(payload.get("artifactPath") or "").strip()

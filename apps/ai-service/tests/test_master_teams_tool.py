@@ -439,4 +439,18 @@ def test_discuss_is_in_schema_and_description() -> None:
     assert "discuss" in INPUT_SCHEMA["properties"]["action"]["enum"]
     assert "rounds" in INPUT_SCHEMA["properties"]
     assert "discuss" in DESCRIPTION
+
+
+def test_build_payload_coerces_string_rounds_and_confirm() -> None:
+    """团队工具的轮数/确认开关也要接住模型回填的字符串(2026-12-20)。"""
+    tool = AgentTeamsTool(base_url="http://127.0.0.1:9")
+    discuss_payload = tool._build_payload(
+        {"action": "discuss", "teamId": "team-1", "text": "一起讨论", "rounds": "2"}
+    )
+    assert discuss_payload["rounds"] == 2
+
+    dissolve_payload = tool._build_payload(
+        {"action": "dissolve", "teamId": "team-1", "confirm": "true"}
+    )
+    assert dissolve_payload["confirm"] is True
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

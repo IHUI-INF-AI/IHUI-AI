@@ -922,4 +922,29 @@ async def test_master_notify_summary_carries_text(monkeypatch: pytest.MonkeyPatc
     assert await svc._execute_callback({"type": "master_notify", "userId": "u", "text": "  "}) == (
         "已写进总管会话"
     )
+
+
+def test_build_payload_coerces_string_bool_and_integer() -> None:
+    """模型把 startNow/enabled 写成字符串时不能静默失效(2026-12-20)。
+
+    此前 `payload.get("startNow") is True` 只认原生布尔，`"true"` 会被当成没开
+    立即执行；`everyMinutes="30"` 也会因类型不对被下游拒绝。
+    """
+    tool = MasterScheduleTool()
+    create_payload = tool._build_payload(
+        {
+            "action": "create",
+            "text": "盯一下服务",
+            "kind": "reminder",
+            "everyMinutes": "30",
+            "startNow": "true",
+        }
+    )
+    assert create_payload["everyMinutes"] == 30
+    assert create_payload["startNow"] is True
+
+    update_payload = tool._build_payload(
+        {"action": "update", "taskId": "task-1", "enabled": "false"}
+    )
+    assert update_payload["enabled"] is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

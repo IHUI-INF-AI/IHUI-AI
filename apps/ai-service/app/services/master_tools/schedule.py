@@ -26,7 +26,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
+from ...core.tool_argument_hygiene import coerce_schema_value, is_blank_tool_value as _is_blank_tool_value
 from .registry import MasterToolError
 
 TOOL_NAME = "master_schedule"
@@ -445,7 +445,9 @@ class MasterScheduleTool:
                 if key == "dispatchTo" and isinstance(value, str) and not value.strip():
                     payload[key] = ""
                 elif not _is_blank_tool_value(value):
-                    payload[key] = value
+                    payload[key] = coerce_schema_value(
+                        value, INPUT_SCHEMA["properties"].get(key)
+                    )
         if action in ("create", "update"):
             payload = self._normalize_schedule_payload(payload, for_update=(action == "update"))
             if action == "create":

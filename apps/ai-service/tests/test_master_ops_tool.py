@@ -2524,5 +2524,56 @@ def test_build_payload_drops_args_owned_by_other_actions() -> None:
     assert set(ops_module._IMPLEMENTED) == set(ops_module._ACTION_ARGS)
 
 
+def test_build_payload_coerces_string_scalars_and_cleans_nested_placeholders() -> None:
+    """弱模型把数字/布尔写成字符串时按 schema 无损还原(2026-12-20)。
+
+    API `registryOpsSchema` 的 `days` / `afterSeq` 是严格 number，模型传 `"7"`
+    会被 zod 整单拒绝；`agents` 里残留 `definitionId="None"` 还会抢先命中坏引用。
+    """
+    tool = AgentOpsTool(base_url="http://127.0.0.1:9")
+
+    list_payload = tool._build_payload(
+        {
+            "action": "run_list",
+            "limit": "50",
+            "sessionId": "s1",
+            "currentSession": "true",
+        }
+    )
+    assert list_payload == {
+        "action": "run_list",
+        "limit": 50,
+        "sessionId": "s1",
+        "currentSession": True,
+    }
+
+    logs_payload = tool._build_payload(
+        {"action": "run_logs", "runId": "r1", "afterSeq": "12", "limit": "5"}
+    )
+    assert logs_payload == {"action": "run_logs", "runId": "r1", "afterSeq": 12, "limit": 5}
+
+    summary_payload = tool._build_payload(
+        {"action": "run_summary", "days": "7", "sessionId": "s1"}
+    )
+    assert summary_payload == {"action": "run_summary", "days": 7, "sessionId": "s1"}
+
+    dispatch_payload = tool._build_payload(
+        {
+            "action": "dispatch",
+            "goal": "试点",
+            "async": "false",
+            "planOnly": "true",
+            "agents": '[{"name":"dev","definitionId":"None","goal":"跑通"}]',
+        }
+    )
+    assert dispatch_payload == {
+        "action": "dispatch",
+        "goal": "试点",
+        "async": False,
+        "planOnly": True,
+        "agents": [{"name": "dev", "goal": "跑通"}],
+    }
+
+
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
