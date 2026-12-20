@@ -46,6 +46,8 @@ export interface PluginAuthProviderView {
   signedIn: boolean
   credentialType?: string
   methodIndex?: number
+  supportsUsage: boolean
+  supportsAction: boolean
   methods: PluginAuthMethodView[]
 }
 
@@ -53,6 +55,9 @@ export interface PluginAuthRuntimeOptions {
   dir?: string
   configPath?: string
   env?: Record<string, string | undefined>
+  /** auth.usage / auth.action 单次调用超时（毫秒），默认 10s / 15s */
+  usageTimeoutMs?: number
+  actionTimeoutMs?: number
 }
 
 export interface StartPluginAuthInput {
@@ -111,10 +116,20 @@ interface RawAuthMethod {
   callback?: (code: string) => unknown
 }
 
+type PluginAuthGetter = () => Promise<Record<string, unknown> | null>
+type RawUsageHook = (getAuth: PluginAuthGetter, provider: string) => unknown
+type RawActionHook = (
+  getAuth: PluginAuthGetter,
+  provider: string,
+  ctx: { id: string; signal: AbortSignal },
+) => unknown
+
 interface RawAuthHook {
   provider: string
   icon?: string
   methods: RawAuthMethod[]
+  usage?: RawUsageHook
+  action?: RawActionHook
 }
 
 interface LoadedPluginAuthInternal {
@@ -227,7 +242,8 @@ function normalizePrompts(method: RawAuthMethod): PluginAuthPromptView[] {
         .map((opt) => {
           if (typeof opt === 'string') return { label: opt, value: opt }
           if (!isRecord(opt) || typeof opt.value !== 'string') return null
-          const label = typeof opt.label === 'string' && opt.label.trim() ? opt.label.trim() : opt.value
+          const label =
+            typeof opt.label === 'string' && opt.label.trim() ? opt.label.trim() : opt.value
           return {
             label,
             value: opt.value,
@@ -265,8 +281,21 @@ function parseRawAuthHook(value: unknown): RawAuthHook | null {
   }
   return {
     provider: auth['provider'].trim(),
-    ...(typeof auth['icon'] === 'string' && auth['icon'].trim() ? { icon: auth['icon'].trim() } : {}),
+    ...(typeof auth['icon'] === 'string' && auth['icon'].trim()
+      ? { icon: auth['icon'].trim() }
+      : {}),
     methods,
+    ...(typeof auth['usage'] === 'function' ? { usage: auth['usage'] as RawUsageHook } : {}),
+    ...(typeof auth['action'] === 'function' ? { action: auth['action'] as RawActionHook } : {}),
+  }
+}
+
+function pluginFactoryInput(dir: string): Record<string, unknown> {
+  return {
+    directory: dir,
+    worktree: dir,
+    project: { id: 'magpie', worktree: dir },
+    magpie: { cardActions: true, checkinActionRequired: true },
   }
 }
 
@@ -274,6 +303,7 @@ async function collectAuthHooksFromModule(
   mod: Record<string, unknown>,
   packageName: string,
   out: LoadedPluginAuthInternal[],
+  input: Record<string, unknown>,
 ): Promise<void> {
   const entries: Array<[string, unknown]> = []
   if ('default' in mod) entries.push(['default', mod['default']])
@@ -283,7 +313,8 @@ async function collectAuthHooksFromModule(
   }
   for (const [exportName, raw] of entries) {
     try {
-      const value = typeof raw === 'function' ? await (raw as (input?: unknown) => unknown)({}) : raw
+      const value =
+        typeof raw === 'function' ? await (raw as (input?: unknown) => unknown)(input) : raw
       if (!isRecord(value)) continue
       const hook = parseRawAuthHook(value)
       if (!hook) continue
@@ -291,7 +322,12 @@ async function collectAuthHooksFromModule(
         typeof value['name'] === 'string' && value['name'].trim() ? value['name'].trim() : ''
       const plugin = named || packageName || exportName
       if (out.some((x) => x.provider === hook.provider && x.plugin === plugin)) continue
-      out.push({ plugin, provider: hook.provider, ...(hook.icon ? { icon: hook.icon } : {}), raw: hook })
+      out.push({
+        plugin,
+        provider: hook.provider,
+        ...(hook.icon ? { icon: hook.icon } : {}),
+        raw: hook,
+      })
     } catch {
       // 单个导出工厂抛错不影响其它导出
     }
@@ -303,11 +339,12 @@ export async function listLoadedPluginAuthHooks(
   opts: PluginAuthRuntimeOptions = {},
 ): Promise<LoadedPluginAuthInternal[]> {
   const dir = opts.dir ?? resolvePluginDir()
+  const input = pluginFactoryInput(dir)
   const out: LoadedPluginAuthInternal[] = []
   for (const item of listPluginModuleEntries(dir)) {
     try {
       const mod = await importPluginRawModule(item.file)
-      await collectAuthHooksFromModule(mod, item.fallbackName, out)
+      await collectAuthHooksFromModule(mod, item.fallbackName, out, input)
     } catch {
       // 单个插件加载失败跳过
     }
@@ -382,12 +419,16 @@ export async function listPluginAuthProviders(
         ...(signedIn && typeof saved?.methodIndex === 'number'
           ? { methodIndex: saved.methodIndex }
           : {}),
+        supportsUsage: typeof item.raw.usage === 'function',
+        supportsAction: typeof item.raw.action === 'function',
         methods: item.raw.methods.map((m, idx) => toMethodView(m, idx)),
       })
     }
   }
   return out.sort((a, b) =>
-    a.provider === b.provider ? a.plugin.localeCompare(b.plugin) : a.provider.localeCompare(b.provider),
+    a.provider === b.provider
+      ? a.plugin.localeCompare(b.plugin)
+      : a.provider.localeCompare(b.provider),
   )
 }
 
@@ -578,6 +619,329 @@ export async function getPluginAuthCredential(
   const saved = config.providers[provider]
   if (!saved?.credential) return null
   return { ...saved.credential }
+}
+
+// =============================================================================
+// Magpie 插件额度与卡片操作（auth.usage / auth.action，2026-12-21）
+// =============================================================================
+
+export interface PluginAuthUsageWindowView {
+  name: string
+  used?: number
+  limit?: number
+  amount?: number
+  unit?: string
+  display?: string
+  balance?: number
+  balanceText?: string
+  resetSecs?: number
+  span?: number
+  resetsAt?: string | number
+  aside?: boolean
+  free?: boolean
+}
+
+export interface PluginAuthUsageActionView {
+  id: string
+  label: string
+  confirm?: string
+}
+
+export interface PluginAuthUsageView {
+  provider: string
+  plugin: string
+  signedIn: boolean
+  supported: boolean
+  plan?: string
+  user?: string
+  until?: string | number
+  renew?: string
+  balance?: string
+  error?: string
+  resets?: {
+    count?: number
+    until?: string | number
+    byWindow?: boolean
+    fiveHour?: number
+    weekly?: number
+  }
+  windows: PluginAuthUsageWindowView[]
+  actions: PluginAuthUsageActionView[]
+  fetchedAt?: string
+}
+
+export interface RunPluginAuthActionResult {
+  provider: string
+  id: string
+  message?: string
+  url?: string
+}
+
+const DEFAULT_USAGE_TIMEOUT_MS = 10_000
+const DEFAULT_ACTION_TIMEOUT_MS = 15_000
+
+function clampText(value: unknown, max: number): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const text = value.trim()
+  if (!text) return undefined
+  return text.slice(0, max)
+}
+
+function optionalNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+function optionalTime(value: unknown): string | number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 64)
+  return undefined
+}
+
+function normalizeUsageWindow(raw: unknown): PluginAuthUsageWindowView | null {
+  if (!isRecord(raw)) return null
+  const name = clampText(raw['name'], 80) ?? '额度窗口'
+  const window: PluginAuthUsageWindowView = { name }
+  const used = optionalNumber(raw['used'])
+  const limit = optionalNumber(raw['limit'])
+  const amount = optionalNumber(raw['amount'])
+  const balance = optionalNumber(raw['balance'])
+  const resetSecs = optionalNumber(raw['resetSecs'])
+  const span = optionalNumber(raw['span'])
+  const resetsAt = optionalTime(raw['resetsAt'])
+  const unit = clampText(raw['unit'], 32)
+  const display = clampText(raw['display'], 200)
+  const balanceText = clampText(raw['balanceText'], 80)
+  if (used !== undefined) window.used = used
+  if (limit !== undefined) window.limit = limit
+  if (amount !== undefined) window.amount = amount
+  if (balance !== undefined) window.balance = balance
+  if (unit !== undefined) window.unit = unit
+  if (display !== undefined) window.display = display
+  if (balanceText !== undefined) window.balanceText = balanceText
+  if (resetSecs !== undefined) window.resetSecs = resetSecs
+  if (span !== undefined) window.span = span
+  if (resetsAt !== undefined) window.resetsAt = resetsAt
+  if (typeof raw['aside'] === 'boolean') window.aside = raw['aside']
+  if (typeof raw['free'] === 'boolean') window.free = raw['free']
+  return window
+}
+
+function normalizeUsageActions(raw: unknown, hasActionHook: boolean): PluginAuthUsageActionView[] {
+  if (!hasActionHook || !Array.isArray(raw)) return []
+  const out: PluginAuthUsageActionView[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    if (out.length >= 4) break
+    if (!isRecord(item)) continue
+    const id = typeof item['id'] === 'string' ? item['id'].trim() : ''
+    if (!/^[a-z0-9_-]{1,40}$/.test(id) || seen.has(id)) continue
+    const labels = isRecord(item['labels']) ? item['labels'] : null
+    const confirms = isRecord(item['confirms']) ? item['confirms'] : null
+    const label = clampText(labels?.['zh'] ?? item['label'], 40)
+    const confirm = clampText(confirms?.['zh'] ?? item['confirm'], 300)
+    if (!label) continue
+    seen.add(id)
+    out.push({ id, label, ...(confirm ? { confirm } : {}) })
+  }
+  return out
+}
+
+function normalizeUsageResult(
+  provider: string,
+  plugin: string,
+  raw: unknown,
+  hasActionHook: boolean,
+): Omit<PluginAuthUsageView, 'signedIn' | 'supported' | 'fetchedAt'> {
+  const view: Omit<PluginAuthUsageView, 'signedIn' | 'supported' | 'fetchedAt'> = {
+    provider,
+    plugin,
+    windows: [],
+    actions: [],
+  }
+  if (!isRecord(raw)) return { ...view, error: 'usage hook 未返回有效对象' }
+  const plan = clampText(raw['plan'], 120)
+  const user = clampText(raw['user'], 200)
+  const until = optionalTime(raw['until'])
+  const renew = clampText(raw['renew'], 20)
+  const balance = clampText(raw['balance'], 120)
+  const error = clampText(raw['error'], 500)
+  if (plan) view.plan = plan
+  if (user) view.user = user
+  if (until !== undefined) view.until = until
+  if (renew) view.renew = renew
+  if (balance) view.balance = balance
+  if (error) view.error = error
+  if (Array.isArray(raw['windows'])) {
+    view.windows = raw['windows']
+      .map(normalizeUsageWindow)
+      .filter((w): w is PluginAuthUsageWindowView => w !== null)
+      .slice(0, 100)
+  }
+  view.actions = normalizeUsageActions(raw['actions'], hasActionHook)
+  if (isRecord(raw['resets'])) {
+    const r = raw['resets']
+    const resets: NonNullable<PluginAuthUsageView['resets']> = {}
+    const count = optionalNumber(r['count'])
+    const untilReset = optionalTime(r['until'])
+    const fiveHour = optionalNumber(r['fiveHour'])
+    const weekly = optionalNumber(r['weekly'])
+    if (count !== undefined) resets.count = count
+    if (untilReset !== undefined) resets.until = untilReset
+    if (typeof r['byWindow'] === 'boolean') resets.byWindow = r['byWindow']
+    if (fiveHour !== undefined) resets.fiveHour = fiveHour
+    if (weekly !== undefined) resets.weekly = weekly
+    if (Object.keys(resets).length > 0) view.resets = resets
+  }
+  return view
+}
+
+function withTimeout<T>(task: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} 超时（${timeoutMs}ms）`)), timeoutMs)
+    task.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (err) => {
+        clearTimeout(timer)
+        reject(err)
+      },
+    )
+  })
+}
+
+function effectiveHooksByProvider(
+  hooks: LoadedPluginAuthInternal[],
+  config: StoredAuthConfig,
+): Array<{ provider: string; hook: LoadedPluginAuthInternal }> {
+  const byProvider = new Map<string, LoadedPluginAuthInternal>()
+  for (const provider of new Set(hooks.map((h) => h.provider))) {
+    const effective = effectivePluginForProvider(provider, hooks, config)
+    const hook = hooks.find((h) => h.provider === provider && h.plugin === effective)
+    if (hook) byProvider.set(provider, hook)
+  }
+  return [...byProvider.entries()]
+    .map(([provider, hook]) => ({ provider, hook }))
+    .sort((a, b) => a.provider.localeCompare(b.provider))
+}
+
+/**
+ * 调用插件 auth.usage 获取每个已登录 provider 的额度（只读；永不回显凭据）。
+ * 单个插件抛错/超时只在该 provider 上给 error，不影响其它 provider。
+ */
+export async function listPluginAuthUsage(
+  opts: PluginAuthRuntimeOptions = {},
+  providerFilter?: string,
+): Promise<PluginAuthUsageView[]> {
+  const hooks = await listLoadedPluginAuthHooks(opts)
+  const config = readStoredAuth(resolveAuthConfigPath(opts))
+  const timeoutMs = opts.usageTimeoutMs ?? DEFAULT_USAGE_TIMEOUT_MS
+  const filter = providerFilter?.trim()
+  const entries = effectiveHooksByProvider(hooks, config).filter(
+    (entry) => !filter || entry.provider === filter,
+  )
+  return Promise.all(
+    entries.map(async ({ provider, hook }): Promise<PluginAuthUsageView | null> => {
+      const saved = config.providers[provider]
+      if (!saved?.credential) return null
+      const credential = { ...saved.credential }
+      const getAuth: PluginAuthGetter = async () => ({ ...credential })
+      if (typeof hook.raw.usage !== 'function') {
+        return {
+          provider,
+          plugin: hook.plugin,
+          signedIn: true,
+          supported: false,
+          windows: [],
+          actions: [],
+        }
+      }
+      try {
+        const raw = await withTimeout(
+          Promise.resolve().then(() => hook.raw.usage!(getAuth, provider)),
+          timeoutMs,
+          `${provider} auth.usage`,
+        )
+        return {
+          ...normalizeUsageResult(
+            provider,
+            hook.plugin,
+            raw,
+            typeof hook.raw.action === 'function',
+          ),
+          signedIn: true,
+          supported: true,
+          fetchedAt: new Date().toISOString(),
+        }
+      } catch (e) {
+        return {
+          provider,
+          plugin: hook.plugin,
+          signedIn: true,
+          supported: true,
+          error: errorText(e).slice(0, 500),
+          windows: [],
+          actions: [],
+          fetchedAt: new Date().toISOString(),
+        }
+      }
+    }),
+  ).then((list) => list.filter((x): x is PluginAuthUsageView => x !== null))
+}
+
+/** 运行插件 auth.action（如重置额度/打开充值页）；只接受合法 id，URL 仅放行 https。 */
+export async function runPluginAuthAction(
+  input: { provider: string; id: string },
+  opts: PluginAuthRuntimeOptions = {},
+): Promise<RunPluginAuthActionResult> {
+  const provider = input.provider.trim()
+  const id = input.id.trim()
+  if (!provider) throw new Error('provider 不能为空')
+  if (!/^[a-z0-9_-]{1,40}$/.test(id)) throw new Error('action id 非法')
+  const config = readStoredAuth(resolveAuthConfigPath(opts))
+  const saved = config.providers[provider]
+  if (!saved?.credential) throw new Error(`插件 provider ${provider} 尚未登录`)
+  const hooks = await listLoadedPluginAuthHooks(opts)
+  const hook = pickAuthHook(hooks, provider, undefined, config)
+  if (typeof hook.raw.action !== 'function') {
+    throw new Error(`插件 ${hook.plugin} 未提供 auth.action`)
+  }
+  const credential = { ...saved.credential }
+  const getAuth: PluginAuthGetter = async () => ({ ...credential })
+  const controller = new AbortController()
+  const timeoutMs = opts.actionTimeoutMs ?? DEFAULT_ACTION_TIMEOUT_MS
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort()
+      reject(new Error(`插件 action 执行超时（${timeoutMs}ms）`))
+    }, timeoutMs)
+  })
+  let raw: unknown
+  try {
+    raw = await Promise.race([
+      Promise.resolve().then(() =>
+        hook.raw.action!(getAuth, provider, { id, signal: controller.signal }),
+      ),
+      timeout,
+    ])
+  } catch (e) {
+    throw new Error(errorText(e))
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+  if (!isRecord(raw)) return { provider, id }
+  const messages = isRecord(raw['messages']) ? raw['messages'] : null
+  const message = clampText(messages?.['zh'] ?? raw['message'], 300)
+  const rawUrl = typeof raw['url'] === 'string' ? raw['url'].trim() : ''
+  const url = /^https:\/\//i.test(rawUrl) ? rawUrl.slice(0, 2000) : undefined
+  return {
+    provider,
+    id,
+    ...(message ? { message } : {}),
+    ...(url ? { url } : {}),
+  }
 }
 
 /** 清空内存里的 OAuth 挂起登录（单测用）。 */

@@ -5,6 +5,7 @@
 
 import { Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { PluginAuthUsageCard, type AuthUsageView } from './plugin-auth-usage'
 
 export interface AuthPromptView {
   key: string
@@ -56,6 +57,12 @@ interface Props {
   onStart: () => void
   onCode: (value: string) => void
   onComplete: () => void
+  usage?: AuthUsageView
+  usageLoading?: boolean
+  usageBusy?: boolean
+  usageError?: string
+  onRefreshUsage?: () => void
+  onUsageAction?: (id: string) => void
 }
 
 const FIELD_CLASS =
@@ -76,12 +83,20 @@ export function PluginAuthRow({
   onStart,
   onCode,
   onComplete,
+  usage,
+  usageLoading = false,
+  usageBusy = false,
+  usageError,
+  onRefreshUsage,
+  onUsageAction,
 }: Props) {
   const method = row.methods.find((m) => m.index === methodIndex) ?? row.methods[0]
   return (
     <div className="space-y-2 rounded-md bg-muted/40 p-2 text-label">
       <div className="flex flex-wrap items-center gap-2">
-        {row.icon ? <img src={row.icon} alt="" className="h-4 w-4 rounded-xs object-contain" /> : null}
+        {row.icon ? (
+          <img src={row.icon} alt="" className="h-4 w-4 rounded-xs object-contain" />
+        ) : null}
         <span className="font-medium">{row.provider}</span>
         <span className="text-muted-foreground">plugin: {row.plugin}</span>
         {row.serves ? (
@@ -100,7 +115,9 @@ export function PluginAuthRow({
               : 'rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground'
           }
         >
-          {row.signedIn ? `已登录${row.credentialType ? `（${row.credentialType}）` : ''}` : '未登录'}
+          {row.signedIn
+            ? `已登录${row.credentialType ? `（${row.credentialType}）` : ''}`
+            : '未登录'}
         </span>
         {row.signedIn ? (
           <Button size="sm" variant="outline" onClick={onLogout} disabled={busy}>
@@ -108,6 +125,17 @@ export function PluginAuthRow({
           </Button>
         ) : null}
       </div>
+
+      {row.serves && row.signedIn && usage?.supported ? (
+        <PluginAuthUsageCard
+          usage={usage}
+          loading={usageLoading}
+          busy={usageBusy}
+          error={usageError}
+          onRefresh={onRefreshUsage ?? (() => {})}
+          onAction={onUsageAction ?? (() => {})}
+        />
+      ) : null}
 
       {row.serves && row.methods.length > 0 ? (
         <div className="flex flex-wrap items-end gap-2">
@@ -176,7 +204,9 @@ export function PluginAuthRow({
               打开授权页
             </a>
           </p>
-          {pending.instructions ? <p className="text-muted-foreground">{pending.instructions}</p> : null}
+          {pending.instructions ? (
+            <p className="text-muted-foreground">{pending.instructions}</p>
+          ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <input
               aria-label="OAuth 回调 code"
@@ -185,7 +215,11 @@ export function PluginAuthRow({
               onChange={(e) => onCode(e.target.value)}
               className={`min-w-[200px] ${FIELD_CLASS}`}
             />
-            <Button size="sm" onClick={onComplete} disabled={busy || (pending.requiresCode && !code.trim())}>
+            <Button
+              size="sm"
+              onClick={onComplete}
+              disabled={busy || (pending.requiresCode && !code.trim())}
+            >
               完成登录
             </Button>
           </div>
