@@ -17,7 +17,13 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } from '@ihui/api-client'
+import {
+  availableZhihuiCents,
+  getArtifacts,
+  getBalance,
+  listKnowledgeBases,
+  type PublishAccount,
+} from '@ihui/api-client'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
@@ -143,7 +149,7 @@ export default function AssetsPage() {
       if (walletRes.status === 'fulfilled') {
         next.earnings = walletRes.value.success
           ? {
-              balance: (walletRes.value.data.balanceCents ?? 0) / 100,
+              balance: availableZhihuiCents(walletRes.value.data) / 100,
               frozen: (walletRes.value.data.frozenCents ?? 0) / 100,
             }
           : null

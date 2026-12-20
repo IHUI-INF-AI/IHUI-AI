@@ -31,7 +31,6 @@ import {
 import { cn } from '@/lib/utils'
 // 2026-11-23:会话标题显示兜底(历史脏数据不进侧栏,净化规则与生成侧同一份)。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
-import { downloadText, slugifyForFilename, buildTimestamp } from '@/lib/download'
 import { formatMonthDayTime } from '@/lib/format'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -58,12 +57,8 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Tooltip } from '@/components/feedback'
 import { useToast } from '@/hooks/use-toast'
 import { useConversationRowActions } from '@/hooks/use-conversation-row-actions'
-import {
-  batchOperateConversations,
-  compressConversation,
-  exportConversation,
-  type BatchConversationAction,
-} from '@ihui/api-client'
+import { useConversationListActions } from '@/hooks/use-conversation-list-actions'
+import { batchOperateConversations, type BatchConversationAction } from '@ihui/api-client'
 import {
   buildBatchAttentionSummary,
   formatUnreadCount,
@@ -181,8 +176,6 @@ export function ConversationList({
   const currentConversationId = useChatStore((s) => s.conversationId)
 
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
-  const [pendingRenameId, setPendingRenameId] = useState<string | null>(null)
-  const [renameValue, setRenameValue] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [pendingBatchDelete, setPendingBatchDelete] = useState(false)
@@ -197,18 +190,19 @@ export function ConversationList({
     pinMutation,
     archiveMutation,
     unarchiveMutation,
-    renameMutation,
   } = useConversationRowActions()
 
-  const exportMutation = useMutation({
-    mutationFn: ({ id, format }: { id: string; format: 'txt' | 'md' }) =>
-      exportConversation(id, format),
-  })
-
-  const compressMutation = useMutation({
-    mutationFn: ({ id, targetChars }: { id: string; targetChars: 200000 | 1000000 }) =>
-      compressConversation(id, targetChars),
-  })
+  const {
+    pendingRenameId,
+    setPendingRenameId,
+    renameValue,
+    setRenameValue,
+    renamePending,
+    handleRename,
+    confirmRename,
+    handleExport,
+    handleCompress,
+  } = useConversationListActions(setBusyId)
 
   // 批量操作 mutation(2026-07-31 立,对话历史批量删除/收藏/归档)
   const batchMutation = useMutation({
@@ -311,32 +305,6 @@ export function ConversationList({
     )
   }
 
-  const handleRename = (item: Conversation) => {
-    setPendingRenameId(item.id)
-    setRenameValue(item.title)
-  }
-
-  const confirmRename = () => {
-    if (!pendingRenameId) return
-    const title = renameValue.trim()
-    if (!title) {
-      error(tc('toast.renameEmpty'))
-      return
-    }
-    setBusyId(pendingRenameId)
-    renameMutation.mutate(
-      { id: pendingRenameId, title },
-      {
-        onSettled: () => setBusyId(null),
-        onSuccess: () => {
-          setPendingRenameId(null)
-          success(tc('toast.renamed'))
-        },
-        onError: () => error(tc('toast.renameFailed')),
-      },
-    )
-  }
-
   const handleArchiveToggle = (item: Conversation) => {
     setBusyId(item.id)
     const mutation = item.archivedAt ? unarchiveMutation : archiveMutation
@@ -345,48 +313,6 @@ export function ConversationList({
       onSuccess: () => success(item.archivedAt ? tc('toast.unarchived') : tc('toast.archived')),
       onError: () => error(tc('toast.archiveFailed')),
     })
-  }
-
-  const handleExport = (item: Conversation, format: 'txt' | 'md') => {
-    setBusyId(item.id)
-    exportMutation.mutate(
-      { id: item.id, format },
-      {
-        onSettled: () => setBusyId(null),
-        onSuccess: (content) => {
-          downloadText(
-            content,
-            `${slugifyForFilename(item.title)}-${buildTimestamp()}.${format}`,
-            format === 'md' ? 'text/markdown' : 'text/plain',
-          )
-          success(tc('toast.exported'))
-        },
-        onError: () => error(tc('toast.exportFailed')),
-      },
-    )
-  }
-
-  const handleCompress = (item: Conversation, targetChars: 200000 | 1000000) => {
-    setBusyId(item.id)
-    compressMutation.mutate(
-      { id: item.id, targetChars },
-      {
-        onSettled: () => setBusyId(null),
-        onSuccess: (result) => {
-          if (!result.success || !result.data) {
-            error(tc('toast.compressFailed'))
-            return
-          }
-          downloadText(
-            result.data.content,
-            `${slugifyForFilename(item.title)}-compressed-${targetChars}-${buildTimestamp()}.md`,
-            'text/markdown',
-          )
-          success(tc('toast.compressed'))
-        },
-        onError: () => error(tc('toast.compressFailed')),
-      },
-    )
   }
 
   const confirmDelete = () => {
@@ -715,7 +641,7 @@ export function ConversationList({
             <Button variant="ghost" className="bg-muted" onClick={() => setPendingRenameId(null)}>
               {tc('renameDialog.cancel')}
             </Button>
-            <Button onClick={confirmRename} disabled={renameMutation.isPending}>
+            <Button onClick={confirmRename} disabled={renamePending}>
               {tc('renameDialog.save')}
             </Button>
           </DialogFooter>

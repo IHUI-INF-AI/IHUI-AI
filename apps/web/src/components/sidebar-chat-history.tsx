@@ -53,17 +53,12 @@ import {
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { formatMonthDayTime } from '@/lib/format'
-import { downloadText, slugifyForFilename, buildTimestamp } from '@/lib/download'
 import {
   archiveConversation,
   unarchiveConversation,
-  exportConversation,
-  compressConversation,
   setConversationPinned,
   // V3 #62:侧栏批量动作走 api-client 唯一出口(§3 禁止端内裸 fetch 调后端)
   batchOperateConversations,
-  /* 重命名走 api-client 唯一出口(此前本文件自拼 PATCH fetchApi,与 updateConversation 重复两份实现) */
-  updateConversation,
   type BatchConversationAction,
 } from '@ihui/api-client'
 import {
@@ -119,6 +114,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useToast } from '@/hooks/use-toast'
+import { useConversationListActions } from '@/hooks/use-conversation-list-actions'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 // D187:标记未读圆点悬停提示(§4 禁原生提示窗,与 conversation-list 未读徽章同款)
 import { Tooltip } from '@/components/feedback'
@@ -308,9 +304,18 @@ export function SidebarChatHistory({
   const openPanel = useAiPanelStore((s) => s.openPanel)
 
   const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null)
-  const [pendingRenameId, setPendingRenameId] = React.useState<string | null>(null)
-  const [renameValue, setRenameValue] = React.useState<string>('')
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  const {
+    pendingRenameId,
+    setPendingRenameId,
+    renameValue,
+    setRenameValue,
+    renamePending,
+    handleRename,
+    confirmRename,
+    handleExport,
+    handleCompress,
+  } = useConversationListActions(setBusyId)
   const renameInputRef = React.useRef<HTMLInputElement>(null)
   const isNavigatingRef = React.useRef(false)
 
@@ -437,28 +442,6 @@ export function SidebarChatHistory({
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
     },
     onError: () => error(tc('toast.pinFailed')),
-  })
-
-  const exportMutation = useMutation({
-    mutationFn: ({ id, format }: { id: string; format: 'txt' | 'md' }) =>
-      exportConversation(id, format),
-  })
-
-  const compressMutation = useMutation({
-    mutationFn: async ({ id, targetChars }: { id: string; targetChars: 200000 | 1000000 }) => {
-      const res = await compressConversation(id, targetChars)
-      return unwrapApiResult(res)
-    },
-  })
-
-  const renameMutation = useMutation({
-    mutationFn: async ({ id, title }: { id: string; title: string }) => {
-      const res = await updateConversation(id, { title })
-      return unwrapApiResult(res)
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
-    },
   })
 
   // V3 #62:搜索/筛选管道必须提到条件早退之前算完 —— useConversationSelection 是
@@ -597,32 +580,6 @@ export function SidebarChatHistory({
     }
   }
 
-  const handleRename = (item: ConversationItem) => {
-    setPendingRenameId(item.id)
-    setRenameValue(item.title)
-  }
-
-  const confirmRename = () => {
-    if (!pendingRenameId) return
-    const title = renameValue.trim()
-    if (!title) {
-      error(tc('toast.renameEmpty'))
-      return
-    }
-    setBusyId(pendingRenameId)
-    renameMutation.mutate(
-      { id: pendingRenameId, title },
-      {
-        onSettled: () => setBusyId(null),
-        onSuccess: () => {
-          setPendingRenameId(null)
-          success(tc('toast.renamed'))
-        },
-        onError: () => error(tc('toast.renameFailed')),
-      },
-    )
-  }
-
   // D186:归档/取消归档的执行体(从确认弹层与行内菜单两条路径收敛到这里)
   const runArchiveToggle = (item: ConversationItem, onSettledExtra?: () => void) => {
     setBusyId(item.id)
@@ -745,44 +702,6 @@ export function SidebarChatHistory({
   const handleGroupPinToggle = (folder: string) => {
     if (!userId) return
     toggleGroupPin(userId, folder)
-  }
-
-  const handleExport = (item: ConversationItem, format: 'txt' | 'md') => {
-    setBusyId(item.id)
-    exportMutation.mutate(
-      { id: item.id, format },
-      {
-        onSettled: () => setBusyId(null),
-        onSuccess: (content) => {
-          downloadText(
-            content,
-            `${slugifyForFilename(item.title)}-${buildTimestamp()}.${format}`,
-            format === 'md' ? 'text/markdown' : 'text/plain',
-          )
-          success(tc('toast.exported'))
-        },
-        onError: () => error(tc('toast.exportFailed')),
-      },
-    )
-  }
-
-  const handleCompress = (item: ConversationItem, targetChars: 200000 | 1000000) => {
-    setBusyId(item.id)
-    compressMutation.mutate(
-      { id: item.id, targetChars },
-      {
-        onSettled: () => setBusyId(null),
-        onSuccess: (data) => {
-          downloadText(
-            data.content,
-            `${slugifyForFilename(item.title)}-compressed-${targetChars}-${buildTimestamp()}.md`,
-            'text/markdown',
-          )
-          success(tc('toast.compressed'))
-        },
-        onError: () => error(tc('toast.compressFailed')),
-      },
-    )
   }
 
   const exportRoleLabel: ExportRoleLabel = {
@@ -1631,7 +1550,7 @@ export function SidebarChatHistory({
             <Button variant="ghost" className="bg-muted" onClick={() => setPendingRenameId(null)}>
               {tc('renameDialog.cancel')}
             </Button>
-            <Button onClick={confirmRename} disabled={renameMutation.isPending}>
+            <Button onClick={confirmRename} disabled={renamePending}>
               {tc('renameDialog.save')}
             </Button>
           </DialogFooter>
