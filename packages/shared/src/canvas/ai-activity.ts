@@ -97,6 +97,7 @@ function summarizeApplyIntent(args: Record<string, unknown> | null | undefined):
   if (operations.length === 0) return 'AI 正在更新画布…'
   if (operations.length === 1) {
     const op = operations[0]
+    if (!op) return 'AI 正在更新画布…'
     const opName = typeof op.op === 'string' ? op.op : ''
     const title = typeof op.title === 'string' ? op.title.trim() : ''
     if (opName === 'add_node') {
@@ -154,6 +155,7 @@ export function summarizeCanvasGeneratingNodes(
   }
   if (generating.length === 1) {
     const node = generating[0]
+    if (!node) return null
     const kind = node.type === 'video' ? '视频' : node.type === 'image' ? '图片' : '素材'
     const title = node.title.trim()
     return {
