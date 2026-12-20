@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -42,6 +43,20 @@ import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { unwrapNewsResult } from '../helpers'
 
+/** 纯文本归一：用于判断正文是否只是摘要的 HTML 包装，避免详情页同一段话重复展示。 */
+function plainTextOf(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export default function NewsDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('news')
@@ -64,6 +79,15 @@ export default function NewsDetailPage() {
   })
   const article = data?.article ?? null
   const story = data?.story ?? null
+
+  useEffect(() => {
+    if (!article?.title) return
+    const previous = document.title
+    document.title = `${article.title} — 智汇 AI`
+    return () => {
+      if (document.title !== previous) document.title = previous
+    }
+  }, [article?.title])
 
   const fmtDate = (v?: string | null) => formatDateOnly(v)
 
@@ -101,6 +125,9 @@ export default function NewsDetailPage() {
   const likeCount = article.likeCount
   const favoriteCount = article.favoriteCount
   const commentCount = article.commentCount
+  const summaryText = (article.summary || '').trim()
+  const contentRepeatsSummary =
+    summaryText.length > 0 && plainTextOf(article.content) === summaryText
 
   // 2026-08-02 P0-5 GEO 强化:Article JSON-LD 注入(客户端渲染,Googlebot 2024+ 可解析)
   const articleJsonLd = generateArticleSchema({
@@ -117,7 +144,7 @@ export default function NewsDetailPage() {
   })
 
   return (
-    <PageShell backFallbackHref="/news" className="mx-auto w-full max-w-6xl space-y-4">
+    <PageShell backFallbackHref="/news" className="news-desk mx-auto w-full max-w-6xl space-y-4">
       <script
         type="application/ld+json"
         // 安全转义:JSON.stringify 不转义 `<`,含 `</script>` 的输入会提前闭合脚本标签导致 XSS
@@ -128,8 +155,8 @@ export default function NewsDetailPage() {
         separator={<ChevronRight className="h-3.5 w-3.5" />}
       />
 
-      <div className="grid grid-cols-1 gap-5 min-[1024px]:grid-cols-4">
-        <div className="min-w-0 space-y-5 min-[1024px]:col-span-3">
+      <div className="news-detail-layout">
+        <div className="news-detail-main min-w-0 space-y-5">
           <Card>
             <CardContent className="min-[640px]:p-3 p-3">
               <header className="space-y-3 pb-4">
@@ -192,16 +219,12 @@ export default function NewsDetailPage() {
                 </div>
               )}
 
-              {article.summary && (
-                <blockquote className="my-4 rounded-md bg-muted/50 p-3 text-body text-muted-foreground">
-                  {article.summary}
-                </blockquote>
+              {!contentRepeatsSummary && article.content && (
+                <SafeHtml
+                  html={article.content}
+                  className="prose prose-sm max-w-none pt-2 dark:prose-invert"
+                />
               )}
-
-              <SafeHtml
-                html={article.content}
-                className="prose prose-sm max-w-none pt-2 dark:prose-invert"
-              />
 
               {tags.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 mt-4 pt-4">
@@ -225,7 +248,7 @@ export default function NewsDetailPage() {
           <NewsComments articleId={id} />
         </div>
 
-        <aside className="min-[1024px]:col-span-1">
+        <aside className="news-detail-aside min-w-0">
           <div className="sticky top-4 z-10 space-y-4">
             <RelatedNewsPanel articleId={article.id} categoryId={article.categoryId} />
             <HotNews limit={5} />

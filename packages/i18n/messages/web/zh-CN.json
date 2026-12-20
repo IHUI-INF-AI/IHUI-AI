@@ -11087,8 +11087,8 @@
       "title": "WAIC 2026 直播入口",
       "viewMore": "查看全部"
     },
-    "metaDescription": "AIHOT 每日策展与 24 小时实时 AI 资讯，覆盖模型、产品、行业、论文与观点；日报、热点、全网搜索和原文直达集中在一个情报台。",
-    "metaTitle": "AI 情报台 — AIHOT 日报 · 24 小时实时 · 全网聚合 | 智汇 AI",
+    "metaDescription": "每日 AI 策展与 24 小时实时 AI 资讯，覆盖模型、产品、行业、论文与观点；日报、热点、全网搜索和原文直达集中在一个情报台。",
+    "metaTitle": "AI 情报台 — 每日 AI 日报 · 24 小时实时 · 全网聚合 | 智汇 AI",
     "priceChart": {
       "inputPrice": "{name} · 输入价: {price}",
       "outputPrice": "{name} · 输出价: {price}",
@@ -37583,6 +37583,9 @@
     "favoritesEmptyHint": "在资讯卡片右上角或详情页点击「收藏」，就会出现在这里，随时回来继续读。",
     "favoritesLoadFailed": "收藏列表加载失败，请稍后重试",
     "onlySelected": "只看精选",
+      "onlyUnread": "只看未读",
+      "unreadEmptyTitle": "本页暂时没有未读文章",
+      "unreadEmptyHint": "可以翻到下一页继续看，或关闭「只看未读」查看本页全部内容。",
     "scopeLabel": "资讯范围",
     "scopeAll": "全部",
     "sortLabel": "排序方式",

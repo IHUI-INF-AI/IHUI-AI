@@ -91,6 +91,14 @@ export default function NewsPageClient() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / NEWS_PAGE_SIZE))
   const items = React.useMemo(() => normalizeNewsArticleList(data?.list), [data])
+  const unreadCount = React.useMemo(
+    () => items.filter((item) => !readIds.includes(item.id)).length,
+    [items, readIds],
+  )
+  const visibleItems = React.useMemo(
+    () => (feed.onlyUnread ? items.filter((item) => !readIds.includes(item.id)) : items),
+    [items, feed.onlyUnread, readIds],
+  )
 
   const handleRefresh = React.useCallback(() => {
     void refetch()
@@ -140,6 +148,9 @@ export default function NewsPageClient() {
           onSortChange={feed.setSort}
           topic={feed.topic}
           onTopicChange={feed.selectTopic}
+          onlyUnread={feed.onlyUnread}
+          onOnlyUnreadChange={feed.setOnlyUnread}
+          unreadCount={unreadCount}
         />
         {deskView === 'feed' && (
           <div className="space-y-3">
@@ -157,7 +168,7 @@ export default function NewsPageClient() {
             />
             {feed.search.trim() ? <NewsAnswerCard query={feed.search} onOpen={markRead} /> : null}
             <NewsList
-              items={items}
+              items={visibleItems}
               isLoading={isLoading}
               error={error}
               page={page}
@@ -169,6 +180,8 @@ export default function NewsPageClient() {
               onItemOpen={markRead}
               favoriteIds={favorites.favoriteIds}
               onToggleFavorite={favorites.toggleFavorite}
+              emptyTitle={feed.onlyUnread ? td('unreadEmptyTitle') : undefined}
+              emptyDescription={feed.onlyUnread ? td('unreadEmptyHint') : undefined}
             />
           </div>
         )}

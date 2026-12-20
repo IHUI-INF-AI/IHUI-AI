@@ -51,6 +51,9 @@ export interface UseNewsFeedResult {
   /** 只看 AI 精选(默认 false：全部最新信息流，用户可一键切精选) */
   onlySelected: boolean
   setOnlySelected: (next: boolean) => void
+  /** 只看未读（客户端按已读记录过滤，不发后端） */
+  onlyUnread: boolean
+  setOnlyUnread: (next: boolean) => void
   /** 排序：latest=最新 / score=AI 高分优先 */
   sort: 'latest' | 'score'
   setSort: (next: 'latest' | 'score') => void
@@ -90,6 +93,7 @@ export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult
   }, [])
 
   const [onlySelected, setOnlySelected] = useState(false)
+  const [onlyUnread, setOnlyUnread] = useState(false)
   const [sort, setSortState] = useState<'latest' | 'score'>('latest')
   const [topic, setTopic] = useState('')
   const setSort = useCallback((next: 'latest' | 'score') => setSortState(next), [])
@@ -110,7 +114,7 @@ export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult
       }),
     [categoryId, search, onlySelected, sort, topic],
   )
-  const filterKey = `${search}\u0000${categoryId}\u0000${onlySelected ? '1' : '0'}\u0000${sort}\u0000${topic}`
+  const filterKey = `${search}\u0000${categoryId}\u0000${onlySelected ? '1' : '0'}\u0000${onlyUnread ? '1' : '0'}\u0000${sort}\u0000${topic}`
 
   return {
     searchText,
@@ -122,6 +126,8 @@ export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult
     queryFor,
     onlySelected,
     setOnlySelected,
+    onlyUnread,
+    setOnlyUnread,
     sort,
     setSort,
     topic,
