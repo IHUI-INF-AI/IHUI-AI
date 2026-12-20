@@ -19,11 +19,11 @@ import {
 
 const NOW = new Date('2026-12-20T12:00:00+08:00')
 
-function rec(partial: Partial<HealthRecord> & Pick<HealthRecord, 'metric' | 'value'>): HealthRecord {
+function rec(
+  partial: Partial<HealthRecord> & Pick<HealthRecord, 'metric' | 'value'>,
+): HealthRecord {
   return {
     id: 'r1',
-    metric: partial.metric,
-    value: partial.value,
     valueText: null,
     unit: '',
     measuredAt: NOW.toISOString(),
@@ -37,7 +37,10 @@ describe('health shared metrics', () => {
   it('提供 13 项指标与 11 个解剖图层（含经络/筋膜叠加层）', () => {
     expect(HEALTH_METRICS).toHaveLength(13)
     expect(ANATOMY_LAYERS).toHaveLength(11)
-    expect(ANATOMY_LAYERS.filter((l) => l.overlay).map((l) => l.id)).toEqual(['meridians', 'fascia'])
+    expect(ANATOMY_LAYERS.filter((l) => l.overlay).map((l) => l.id)).toEqual([
+      'meridians',
+      'fascia',
+    ])
     expect(ANATOMY_MODEL_FILES).toHaveLength(11)
     expect(MERIDIANS.length).toBeGreaterThanOrEqual(14)
     expect(FASCIA_LINES).toHaveLength(5)
@@ -47,7 +50,12 @@ describe('health shared metrics', () => {
     const summary = summarizeHealthRecords(
       [
         rec({ metric: 'blood_glucose', value: 7.8, unit: 'mmol/L' }),
-        rec({ metric: 'blood_glucose', value: 5.2, unit: 'mmol/L', measuredAt: '2026-12-18T08:00:00+08:00' }),
+        rec({
+          metric: 'blood_glucose',
+          value: 5.2,
+          unit: 'mmol/L',
+          measuredAt: '2026-12-18T08:00:00+08:00',
+        }),
         rec({ metric: 'weight', value: 70, unit: 'kg' }),
       ],
       NOW,
@@ -56,14 +64,19 @@ describe('health shared metrics', () => {
     expect(glucose?.latest?.value).toBe(7.8)
     expect(glucose?.avg7d).toBe(6.5)
     expect(glucose?.status).toBe('high')
-    expect(summary.alerts.some((a) => a.metric === 'blood_glucose' && a.level === 'warn')).toBe(true)
+    expect(summary.alerts.some((a) => a.metric === 'blood_glucose' && a.level === 'warn')).toBe(
+      true,
+    )
     expect(buildMetricsContext(summary)).toContain('血糖')
   })
 
   it('BMI 与文本型症状记录不参与数值判级', () => {
     expect(computeBmi(70, 175)).toBe(22.9)
     expect(computeBmi(null, 175)).toBeNull()
-    const summary = summarizeHealthRecords([rec({ metric: 'symptom', value: null, valueText: '头痛' })], NOW)
+    const summary = summarizeHealthRecords(
+      [rec({ metric: 'symptom', value: null, valueText: '头痛' })],
+      NOW,
+    )
     expect(summary.metrics.find((m) => m.metric === 'symptom')?.status).toBe('unknown')
   })
 })
@@ -73,10 +86,10 @@ describe('health structure brief', () => {
     const liver = resolveStructureBrief({ kind: 'anatomy', id: 'liver' })
     expect(liver?.zhName).toBeTruthy()
     expect(liver?.summary.length).toBeGreaterThan(10)
-    const meridian = resolveStructureBrief({ kind: 'meridian', id: MERIDIANS[0].id })
+    const meridian = resolveStructureBrief({ kind: 'meridian', id: MERIDIANS[0]?.id ?? '' })
     expect(meridian?.kind).toBe('meridian')
     expect(meridian?.acupoints?.length).toBeGreaterThan(0)
-    const fascia = resolveStructureBrief({ kind: 'fascia', id: FASCIA_LINES[0].id })
+    const fascia = resolveStructureBrief({ kind: 'fascia', id: FASCIA_LINES[0]?.id ?? '' })
     expect(fascia?.passes?.length).toBeGreaterThan(0)
     expect(resolveStructureBrief({ kind: 'anatomy', id: 'not-exist' })).toBeNull()
     const prompt = buildStructureChatSystemPrompt(liver, '体重：70kg')

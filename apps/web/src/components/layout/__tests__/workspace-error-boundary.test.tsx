@@ -4,7 +4,18 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
-import { WorkspaceErrorBoundary } from '../workspace-error-boundary'
+
+const chatSetState = vi.hoisted(() => vi.fn())
+const openAiPanel = vi.hoisted(() => vi.fn())
+
+vi.mock('@/stores/chat', () => ({
+  useChatStore: { setState: chatSetState },
+}))
+vi.mock('@/stores/ai-panel', () => ({
+  useAiPanelStore: { getState: () => ({ openPanel: openAiPanel }) },
+}))
+
+import { WorkspaceErrorBoundary, buildWorkspaceErrorPrompt } from '../workspace-error-boundary'
 
 let shouldThrow = true
 
@@ -16,6 +27,7 @@ function FlakyPage() {
 afterEach(() => {
   cleanup()
   shouldThrow = true
+  vi.clearAllMocks()
   vi.restoreAllMocks()
 })
 
@@ -55,5 +67,36 @@ describe('WorkspaceErrorBoundary 工作区页面错误隔离', () => {
     await waitFor(() => {
       expect(container.querySelector('[data-testid="recovered"]')).not.toBeNull()
     })
+  })
+
+  it('可以把异常页面交给 AI 助手排查，并带上路径与错误信息', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    shouldThrow = true
+    const { getByText } = render(
+      <WorkspaceErrorBoundary resetKey="/assets">
+        <FlakyPage />
+      </WorkspaceErrorBoundary>,
+    )
+
+    fireEvent.click(getByText('让 AI 排查'))
+    expect(chatSetState).toHaveBeenCalledWith(
+      expect.objectContaining({
+        draftAutoSend: true,
+        draftInput: expect.stringContaining('页面渲染失败'),
+      }),
+    )
+    expect(openAiPanel).toHaveBeenCalledTimes(1)
+    expect(getByText('已转交 AI 排查')).toBeTruthy()
+  })
+
+  it('交给 AI 的提示词包含页面路径，并限制过长堆栈', () => {
+    const prompt = buildWorkspaceErrorPrompt({
+      path: '/assets?tab=paper-trading',
+      errorMessage: '渲染失败',
+      componentStack: 'x'.repeat(2000),
+    })
+    expect(prompt).toContain('/assets?tab=paper-trading')
+    expect(prompt).toContain('渲染失败')
+    expect(prompt.length).toBeLessThan(1800)
   })
 })

@@ -10,7 +10,7 @@
 
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Loader2, Search, Trash2 } from 'lucide-react'
+import { BookOpen, Loader2, Search } from 'lucide-react'
 import {
   Button,
   Card,
@@ -26,6 +26,7 @@ import {
 import type { WechatKnowledgeDocView, WechatKnowledgeHit } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 function DocRow({
   doc,
@@ -45,15 +46,15 @@ function DocRow({
           {doc.createdAt ? ` · ${new Date(doc.createdAt).toLocaleString()}` : ''}
         </p>
       </div>
-      <Button
+      <RowDeleteButton
         aria-label="加载中"
-        variant="ghost"
         size="icon-sm"
+        tone="default"
         onClick={onDelete}
         disabled={deleting}
-      >
-        {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-      </Button>
+        loading={deleting}
+        iconClassName="h-4 w-4"
+      />
     </div>
   )
 }

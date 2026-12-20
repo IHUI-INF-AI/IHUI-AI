@@ -5,7 +5,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
@@ -22,6 +22,10 @@ export interface RowDeleteButtonProps extends Omit<ButtonProps, 'variant' | 'siz
   variant?: ButtonProps['variant']
   /** danger 追加红色危险态（默认）；default 完全沿用调用方原有类名。 */
   tone?: 'danger' | 'default'
+  /** 加载中时用旋转图标替换垃圾桶图标，按钮文案与禁用态保持不变。 */
+  loading?: boolean
+  /** 加载图标类名；缺省沿用 iconClassName。 */
+  loadingIconClassName?: string
 }
 
 /**
@@ -36,6 +40,8 @@ export function RowDeleteButton({
   size = 'sm',
   variant = 'ghost',
   tone = 'danger',
+  loading = false,
+  loadingIconClassName,
   ...props
 }: RowDeleteButtonProps) {
   return (
@@ -45,7 +51,14 @@ export function RowDeleteButton({
       className={cn(tone === 'danger' && 'text-destructive hover:text-destructive', className)}
       {...props}
     >
-      <Trash2 {...iconProps} className={iconClassName ?? undefined} />
+      {loading ? (
+        <Loader2
+          className={cn('animate-spin', loadingIconClassName ?? iconClassName ?? undefined)}
+          aria-hidden={iconProps?.['aria-hidden']}
+        />
+      ) : (
+        <Trash2 {...iconProps} className={iconClassName ?? undefined} />
+      )}
       {children}
     </Button>
   )

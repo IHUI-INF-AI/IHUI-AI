@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Settings, Loader2, Save, AlertTriangle, Trash2 } from 'lucide-react'
+import { Settings, Loader2, Save, AlertTriangle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button, Input, Label, Switch } from '@ihui/ui-react'
@@ -24,6 +24,7 @@ import {
   type DevPreferences,
   type DevSettings,
 } from '@ihui/shared/constants/developer-settings'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function SettingsPage() {
   const t = useTranslations('developer.settings')
@@ -208,9 +209,10 @@ export default function SettingsPage() {
               <Label className="block truncate text-body">{t('dangerDeleteLabel')}</Label>
               <p className="text-label text-muted-foreground">{t('dangerDeleteDesc')}</p>
             </div>
-            <Button
+            <RowDeleteButton
               size="sm"
               variant="outline"
+              tone="default"
               className="shrink-0 text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
               onClick={() => {
                 void confirm({ title: t('dangerDeleteConfirm'), variant: 'destructive' }).then(
@@ -220,14 +222,11 @@ export default function SettingsPage() {
                 )
               }}
               disabled={deleteMut.isPending}
+              loading={deleteMut.isPending}
+              iconClassName="h-4 w-4"
             >
-              {deleteMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4" />
-              )}
               {t('dangerDeleteBtn')}
-            </Button>
+            </RowDeleteButton>
           </div>
         </CardContent>
       </Card>

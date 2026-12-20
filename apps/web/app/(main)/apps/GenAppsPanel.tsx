@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { ArchiveRestore, Loader2, Plus, Settings2, Sparkles, Trash2 } from 'lucide-react'
+import { ArchiveRestore, Loader2, Plus, Settings2, Sparkles } from 'lucide-react'
 
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -18,6 +18,7 @@ import type { GenAppDetail } from '@/gen-app/types'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter } from '@/lib/date-format'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 const STATUS_STYLE: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   published: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
@@ -287,21 +288,18 @@ export function GenAppsPanel() {
                     {t('publicPage')}
                   </Link>
                 ) : null}
-                <Button
+                <RowDeleteButton
                   variant="bare"
                   size="sm"
                   type="button"
+                  tone="default"
                   aria-label={t('deleteAppAria', { name: app.name })}
                   disabled={busyId === app.id}
+                  loading={busyId === app.id}
                   onClick={() => void onDelete(app)}
                   className=" ml-auto inline-flex items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                >
-                  {busyId === app.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5" />
-                  )}
-                </Button>
+                  iconClassName="h-3.5 w-3.5"
+                />
               </div>
             </article>
           ))}
