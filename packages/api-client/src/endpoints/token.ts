@@ -6,6 +6,7 @@ import type { ApiResult } from '@ihui/types'
 
 import { fetchApi } from '../client.js'
 import { buildQs, type PageData } from '../utils.js'
+import { zhihuiValueSourceLabel } from './wallet.js'
 
 export interface TokenBalance {
   /** 可用智汇值（分）：永久余额 + 今日赠送剩余 − 预扣占用 */
@@ -88,9 +89,9 @@ export async function getTokenFlows(
     data: {
       list: res.data.list.map((f) => ({
         id: f.id,
-        agentName: f.description ?? f.source,
+        agentName: f.description ?? zhihuiValueSourceLabel(f.source),
         modelName: '',
-        token: f.amountCents,
+        token: Math.abs(f.amountCents),
         amount: f.amountCents,
         createdAt: f.createdAt,
       })),

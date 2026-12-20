@@ -5,6 +5,7 @@
 'use client'
 
 import { unwrapApiResult } from '@/lib/api-result'
+import { formatPrice } from '@ihui/shared/utils/format'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -186,19 +187,19 @@ export default function StockAnalysePage() {
                 <div className="rounded-md bg-muted/50 p-3">
                   <p className="text-label text-muted-foreground">{t('permanent')}</p>
                   <p className="mt-0.5 section-title">
-                    {balanceQuery.isLoading ? '—' : balancePermanent.toLocaleString()}
+                    {balanceQuery.isLoading ? '—' : formatPrice(balancePermanent)}
                   </p>
                 </div>
                 <div className="rounded-md bg-muted/50 p-3">
                   <p className="text-label text-muted-foreground">{t('daily')}</p>
                   <p className="mt-0.5 section-title">
-                    {balanceQuery.isLoading ? '—' : balanceDaily.toLocaleString()}
+                    {balanceQuery.isLoading ? '—' : formatPrice(balanceDaily)}
                   </p>
                 </div>
                 <div className="rounded-md bg-muted/50 p-3">
                   <p className="text-label text-muted-foreground">{t('remaining')}</p>
                   <p className="mt-0.5 section-title text-emerald-600">
-                    {balanceQuery.isLoading ? '—' : balanceRemaining.toLocaleString()}
+                    {balanceQuery.isLoading ? '—' : formatPrice(balanceRemaining)}
                   </p>
                 </div>
               </div>

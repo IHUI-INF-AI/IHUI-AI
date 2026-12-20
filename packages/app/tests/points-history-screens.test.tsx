@@ -9,6 +9,7 @@ import { cleanup, render } from '@testing-library/react'
 import { PointHistoryScreen } from '../src/features/point-history/PointHistoryScreen'
 import { PointRuleScreen } from '../src/features/point-rule/PointRuleScreen'
 import { PointsRecordScreen } from '../src/features/points-record/PointsRecordScreen'
+import { TokenValueScreen } from '../src/features/token-value/TokenValueScreen'
 
 vi.mock('lucide-react-native', async () => {
   const { lucideMock } = await import('./helpers/lucide-mock')
@@ -165,6 +166,9 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
     expect(getByText('IHUI POINTS')).toBeTruthy()
     expect(getByText('pointHistory.heroCountLabel')).toBeTruthy()
     expect(getByTestId('point-history-card-p1')).toBeTruthy()
+    // 金额统一按“分 → 元两位小数”展示，变动后余额不能裸露原始分
+    expect(getByText('+0.10')).toBeTruthy()
+    expect(getByText('pointHistory.balance: 1.10')).toBeTruthy()
   })
 
   it('积分记录展示品牌主卡、记录计数与余额卡片锚点', () => {
@@ -195,6 +199,8 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
     expect(getByTestId('points-record-hero')).toBeTruthy()
     expect(getByText('pointsRecord.heroCountLabel')).toBeTruthy()
     expect(getByTestId('points-record-card-pr1')).toBeTruthy()
+    expect(getByText('+0.20')).toBeTruthy()
+    expect(getByText('pointsRecord.balanceAfter: 1.20')).toBeTruthy()
   })
 
   it('积分规则展示品牌主卡、规则计数与卡片锚点', () => {
@@ -213,5 +219,31 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
     expect(getByTestId('point-rule-hero')).toBeTruthy()
     expect(getByText('pointRule.heroCountLabel')).toBeTruthy()
     expect(getByTestId('point-rule-card-rule1')).toBeTruthy()
+  })
+
+  it('智汇值页余额与流水同样按元两位小数展示，不再出现“万”单位', () => {
+    const { container, queryByText } = render(
+      <TokenValueScreen
+        t={t}
+        balance={{ balance: 500981, frozen: 1200, totalUsed: 100 }}
+        records={[
+          { id: 'tv1', type: 'cost', title: 'AI 对话', amount: -120, time: '2026-12-21' },
+        ]}
+        loading={false}
+        refreshing={false}
+        error=""
+        activeTab="all"
+        onSelectTab={() => undefined}
+        onRefresh={() => undefined}
+        onRecharge={() => undefined}
+        onBack={() => undefined}
+        colorScheme="light"
+      />,
+    )
+    expect(container.textContent).toContain('5009.81')
+    expect(container.textContent).toContain('12.00')
+    expect(container.textContent).toContain('1.00')
+    expect(container.textContent).toContain('-1.20')
+    expect(queryByText(/50\.1万|万$/)).toBeNull()
   })
 })

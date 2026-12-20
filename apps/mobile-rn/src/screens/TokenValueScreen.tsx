@@ -7,14 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { tokens } from '../theme/active-tokens'
-import {
-  getTokenBalance,
-  getTokenFlows,
-  getTopUpRecords,
-  type TokenBalance,
-  type TokenFlowItem,
-  type TopUpOrder,
-} from '@ihui/api-client'
+import { getTokenBalance, getTokenFlows, type TokenBalance, type TokenFlowItem } from '@ihui/api-client'
 import {
   CategoryMenu,
   TokenValueScreen as SharedTokenValueScreen,
@@ -93,38 +86,21 @@ export default function TokenValueScreen() {
   const [appliedFrom, setAppliedFrom] = useState('')
   const [appliedTo, setAppliedTo] = useState('')
 
-  /** 把一页「消耗流水 + 充值记录」并成按时间倒序的记录行 */
-  const tagPage = useCallback(
-    (flowItems: TokenFlowItem[], topUpItems: TopUpOrder[]): TaggedRecord[] => {
-      const rows: TaggedRecord[] = []
-      for (const f of flowItems) {
-        rows.push({
-          iso: f.createdAt,
-          rec: {
-            id: f.id,
-            type: 'cost',
-            title: `${f.agentName} · ${f.modelName}`,
-            amount: -f.token,
-            time: formatShortDateTime(f.createdAt),
-          },
-        })
-      }
-      for (const r of topUpItems) {
-        rows.push({
-          iso: r.createdAt,
-          rec: {
-            id: r.orderId,
-            type: 'recharge',
-            title: `${t('tokenValue.rechargeLabel')} ¥${r.amount}`,
-            amount: r.amount,
-            time: formatShortDateTime(r.createdAt),
-          },
-        })
-      }
-      return rows.sort(byTimeDesc)
-    },
-    [t],
-  )
+  /** 把统一流水页映射为记录行（金额为带符号“分”：入账为正、出账为负） */
+  const tagPage = useCallback((flowItems: TokenFlowItem[]): TaggedRecord[] => {
+    return flowItems
+      .map((f) => ({
+        iso: f.createdAt,
+        rec: {
+          id: f.id,
+          type: f.amount >= 0 ? ('recharge' as const) : ('cost' as const),
+          title: f.modelName ? `${f.agentName} · ${f.modelName}` : f.agentName,
+          amount: f.amount,
+          time: formatShortDateTime(f.createdAt),
+        },
+      }))
+      .sort(byTimeDesc)
+  }, [])
 
   /** 余额卡单独取:记录翻页时不必重复拉余额,只有首屏与下拉刷新要(与原实现一致) */
   const loadBalance = useCallback(async () => {
@@ -159,16 +135,11 @@ export default function TokenValueScreen() {
           ...(range === 'custom' && isDateInput(appliedFrom) ? { from: appliedFrom } : {}),
           ...(range === 'custom' && isDateInput(appliedTo) ? { to: appliedTo } : {}),
         }
-        const [flowRes, topUpRes] = await Promise.all([
-          getTokenFlows(flowQuery),
-          getTopUpRecords({ page: q.page, pageSize: q.pageSize }),
-        ])
+        const flowRes = await getTokenFlows(flowQuery)
         const flowItems = flowRes.success ? (flowRes.data.list ?? []) : []
-        const topUpItems = topUpRes.success ? (topUpRes.data.list ?? []) : []
         const flowTotal = flowRes.success ? (flowRes.data.total ?? 0) : 0
-        const topUpTotal = topUpRes.success ? (topUpRes.data.total ?? 0) : 0
-        pageHasMoreRef.current = flowTotal > q.page * q.pageSize || topUpTotal > q.page * q.pageSize
-        return { success: true as const, data: tagPage(flowItems, topUpItems) }
+        pageHasMoreRef.current = flowTotal > q.page * q.pageSize
+        return { success: true as const, data: tagPage(flowItems) }
       } catch (e) {
         return { success: false as const, error: toFriendlyOr(e, t('tokenValue.loadFailed')) }
       }

@@ -5,7 +5,7 @@
 import { useCallback, useMemo } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { fetchApi } from '@ihui/api-client'
+import { fetchApi, zhihuiValueSourceLabel } from '@ihui/api-client'
 import { PointHistoryScreen as SharedPointHistoryScreen, type PointHistoryItem } from '@ihui/rn-app'
 import { usePaginatedList } from '../hooks'
 import { useI18n } from '../i18n'
@@ -18,24 +18,19 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 const PAGE_SIZE = 20
 
 /**
- * GET /api/points/transactions 的权威形状(逐处现读 HEAD):
- * - 注册:apps/api/src/routes/gamification.ts:98 `'/points/transactions'`(server.get 换行形态),
- *   前缀链 apps/api/src/routes/index.ts:572 `server.register(gamificationRoutes, { prefix: '/api' })`。
- * - 响应:apps/api/src/routes/gamification.ts:123 `success({ list, total, page, pageSize })` ⇒ data 是包裹对象。
- * - 行字段:apps/api/src/db/gamification-queries.ts:35 `transactionFields`。
- *   amount/balanceAfter 是 integer 列(packages/database/src/schema/gamification.ts:55-56)⇒ JSON 为 number
- *   (不是 numeric 的字符串);createdAt 是 timestamptz ⇒ JSON 为 ISO 字符串。
- * - 同一份数据的既有消费端:apps/web/app/(main)/points/page.tsx:55。
+ * GET /api/zhihui-value/transactions 的权威形状：
+ * 统一智汇值流水，金额/变动后余额均为「分」，amountCents 为带符号整数（入账正、出账负）。
  */
 interface PointTransactionRow {
   id: string
-  /** 写入侧只有 'earn' | 'spend'(apps/api/src/db/gamification-queries.ts:164) */
+  /** 'earn' | 'spend' | 'refund' | 'adjust' | 'expire' | 'transfer' */
   type: string
-  /** varchar(32) notNull:机器键(如 'sign_in' / 'admin' / 'redeem') */
+  /** 业务来源机器键（由 zhihuiValueSourceLabel 映射业务中文） */
   source: string
-  /** 恒正整数(扣减走 spendPoints 的 Math.abs),符号由 type 决定 */
-  amount: number
-  balanceAfter: number
+  /** 带符号「分」 */
+  amountCents: number
+  /** 变动后余额「分」 */
+  balanceAfterCents: number
   /** varchar(255) 可空 */
   description: string | null
   createdAt: string
@@ -55,10 +50,10 @@ function toPointHistoryItem(
 ): PointHistoryItem {
   return {
     id: row.id,
-    // description 可空 ⇒ 回落 notNull 的 source;两端都不读成空串
-    action: row.description ?? row.source,
-    points: row.type === 'spend' ? -Math.abs(row.amount) : row.amount,
-    balance: row.balanceAfter,
+    // description 可空 ⇒ 回落统一来源业务中文;两端都不读成空串
+    action: row.description ?? zhihuiValueSourceLabel(row.source),
+    points: row.amountCents,
+    balance: row.balanceAfterCents,
     createdAt: formatTime(row.createdAt),
   }
 }
@@ -82,7 +77,7 @@ export function PointHistoryScreen() {
     async ({ page, pageSize }: { page: number; pageSize: number }) => {
       try {
         const res = await fetchApi<PointTransactionsResponse>(
-          `/api/points/transactions?page=${page}&pageSize=${pageSize}`,
+          `/api/zhihui-value/transactions?page=${page}&pageSize=${pageSize}`,
         )
         if (!res.success) return { success: false as const, error: t('pointHistory.loadFailed') }
         return {

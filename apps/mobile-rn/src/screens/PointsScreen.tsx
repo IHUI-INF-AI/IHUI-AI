@@ -9,8 +9,10 @@ import {
   fetchApi,
   getCurrentLevel,
   getSignInHistory,
+  zhihuiValueSourceLabel,
   type SignInHistoryItem,
 } from '@ihui/api-client'
+import { formatPrice } from '@ihui/shared/utils/format'
 import {
   PointsScreen as SharedPointsScreen,
   type PointsAccountInfo,
@@ -56,15 +58,15 @@ const HISTORY_PAGE_SIZE = 20
  */
 interface SignInTodayRow extends PointsSignInToday {
   /** 近七日签到格(共享屏不渲染周历,故单源不含此字段) */
-  week: { date: string; reward: number; signed: boolean }[]
+  week?: { date: string; reward: number; signed: boolean }[]
 }
 
 interface RawTxRow {
   id: string
   type: string
   source: string
-  amount: number
-  balanceAfter: number
+  amountCents: number
+  balanceAfterCents: number
   description: string | null
   createdAt: string
 }
@@ -108,16 +110,28 @@ export default function PointsScreen() {
     try {
       const [pRes, lRes, sRes] = await Promise.all([
         fetchApi<{
-          points: PointsAccountInfo
-          /** 顶层的每日赠送状态：`points` 子对象里没有它，漏取会让共享屏看不到今日能不能花 */
+          availableCents?: number
+          dailyCents?: number
+          totalEarnedCents?: number
+          totalSpentCents?: number
+          level?: number
+          experience?: number
           dailyCredit?: PointsAccountInfo['dailyCredit']
-        }>('/api/points'),
+        }>('/api/zhihui-value/account'),
         getCurrentLevel(),
-        fetchApi<SignInTodayRow>('/api/sign-in/today'),
+        fetchApi<SignInTodayRow>('/api/zhihui-value/checkin/today'),
       ])
       setAccount(
-        pRes.success && pRes.data?.points
-          ? { ...pRes.data.points, dailyCredit: pRes.data.dailyCredit }
+        pRes.success && pRes.data
+          ? {
+              points: pRes.data.availableCents ?? 0,
+              totalEarned: pRes.data.totalEarnedCents ?? 0,
+              totalSpent: pRes.data.totalSpentCents ?? 0,
+              level: pRes.data.level ?? 0,
+              experience: pRes.data.experience ?? 0,
+              dailyPoints: pRes.data.dailyCents,
+              dailyCredit: pRes.data.dailyCredit,
+            }
           : null,
       )
       setLevel(lRes.success ? (lRes.data ?? null) : null)
@@ -135,7 +149,7 @@ export default function PointsScreen() {
     setTxFailed(false)
     try {
       const res = await fetchApi<{ list: RawTxRow[]; total: number }>(
-        `/api/points/transactions?page=${targetPage}&pageSize=${PAGE_SIZE}`,
+        `/api/zhihui-value/transactions?page=${targetPage}&pageSize=${PAGE_SIZE}`,
       )
       if (!res.success) throw new Error(res.error)
       const list = res.data?.list ?? []
@@ -206,8 +220,8 @@ export default function PointsScreen() {
     try {
       const res = await fetchApi<{
         record: { consecutiveDays: number; rewardPoints: number }
-        points: { points: number }
-      }>('/api/sign-in', { method: 'POST' })
+        points?: { availableCents?: number }
+      }>('/api/zhihui-value/checkin', { method: 'POST' })
       if (!res.success) {
         // 409 = 今日已签到(后端唯一冲突分支),按"已签到"提示并刷新周历与总览
         appAlert(t('common.hint'), t('points.signIn.alreadySigned'))
@@ -215,7 +229,10 @@ export default function PointsScreen() {
         return
       }
       const reward = res.data?.record?.rewardPoints ?? 0
-      appAlert(t('points.signIn.title'), t('points.signIn.signInSuccess', { points: reward }))
+      appAlert(
+        t('points.signIn.title'),
+        t('points.signIn.signInSuccess', { points: formatPrice(reward) }),
+      )
       await loadOverview()
       setTxPage(1)
       await loadTxs(1)
@@ -276,11 +293,11 @@ export default function PointsScreen() {
 function txRowsToItems(rows: RawTxRow[], fmt: (iso: string) => string): PointsTransactionItem[] {
   return rows.map((tx) => ({
     id: tx.id,
-    title: tx.description || tx.source,
+    title: tx.description || zhihuiValueSourceLabel(tx.source),
     createdAtText: fmt(tx.createdAt),
-    amount: tx.amount,
-    income: tx.type !== 'spend',
-    balanceAfter: tx.balanceAfter,
+    amount: Math.abs(tx.amountCents),
+    income: tx.amountCents >= 0,
+    balanceAfter: tx.balanceAfterCents,
   }))
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

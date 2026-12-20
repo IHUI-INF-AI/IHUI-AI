@@ -2,44 +2,84 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { fetchApi } from '@ihui/api-client'
+import { fetchApi, getTokenBalance, zhihuiValueSourceLabel } from '@ihui/api-client'
 import { PointsRecordScreen as SharedPointsRecordScreen } from '@ihui/rn-app'
 import type { PointsRecordItem, PointsRecordType } from '@ihui/types'
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
+interface RecordRow {
+  id: string
+  type: string
+  source: string
+  amountCents: number
+  balanceAfterCents: number
+  description: string | null
+  createdAt: string
+}
+
 interface RecordPage {
-  list: PointsRecordItem[]
+  list: RecordRow[]
   total: number
-  balance: number
 }
 
 const PAGE_SIZE = 20
 
 export function PointsRecordScreen() {
   const { resolvedTheme } = useTheme()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const navigation = useNavigation<NavigationProp>()
   const [typeTab, setTypeTab] = useState<PointsRecordType>('all')
   const [balance, setBalance] = useState(0)
 
+  const formatTime = useMemo(() => {
+    const formatter = createDateFormatter(locale, 'shortDateTime')
+    return (iso: string): string => {
+      const date = new Date(iso)
+      return Number.isNaN(date.getTime()) ? iso : formatter.format(date)
+    }
+  }, [locale])
+
   const fetcher = useCallback(async () => {
-    const res = await fetchApi<RecordPage>('/points/records', {
-      params: { page: 1, pageSize: PAGE_SIZE, type: typeTab },
-    })
-    if (!res.success) return { success: false as const, error: t('pointsRecord.loadFailed') }
-    const page = res.data
-    const list = page?.list ?? []
-    if (typeof page?.balance === 'number') setBalance(page.balance)
-    return { success: true as const, data: { list, total: page?.total ?? list.length } }
-  }, [typeTab, t])
+    try {
+      const [res, balRes] = await Promise.all([
+        fetchApi<RecordPage>('/api/zhihui-value/transactions', {
+          params: {
+            page: 1,
+            pageSize: PAGE_SIZE,
+            ...(typeTab === 'all' ? {} : { type: typeTab }),
+          },
+        }),
+        getTokenBalance().catch(() => null),
+      ])
+      if (!res.success) return { success: false as const, error: t('pointsRecord.loadFailed') }
+      if (balRes?.success && typeof balRes.data?.balanceCents === 'number') {
+        setBalance(balRes.data.balanceCents)
+      }
+      const list: PointsRecordItem[] = (res.data?.list ?? []).map((row) => {
+        const signed = row.amountCents
+        return {
+          id: row.id,
+          type: signed >= 0 ? 'earn' : 'spend',
+          source: row.description ?? zhihuiValueSourceLabel(row.source),
+          amount: Math.abs(signed),
+          balanceAfter: row.balanceAfterCents,
+          createdAt: formatTime(row.createdAt),
+        }
+      })
+      return { success: true as const, data: { list, total: res.data?.total ?? list.length } }
+    } catch {
+      return { success: false as const, error: t('pointsRecord.loadFailed') }
+    }
+  }, [formatTime, t, typeTab])
 
   const { items, loading, refreshing, error, refresh } = usePaginatedList<PointsRecordItem>(
     fetcher,
