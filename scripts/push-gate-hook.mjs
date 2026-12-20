@@ -21,7 +21,9 @@ const EMPTY_GITCONFIG = path.join(MAIN_REPO, 'deploy', 'run', 'push-gate', 'empt
 const PEER_COOLDOWN_FILE = path.join(MAIN_REPO, '.ihui-agent', 'state', 'push-gate-peer-cooldown.json');
 const PEER_PENDING_FILE = path.join(MAIN_REPO, '.ihui-agent', 'state', 'push-gate-peer-pending.json');
 const PEER_SYNC_WORKER = path.join(MAIN_REPO, 'scripts', 'push-peer-sync.mjs');
-const PEER_COOLDOWN_MS = Math.max(5000, Number(process.env.IHUI_PUSH_GATE_PEER_COOLDOWN_MS) || 60000);
+// GitHub 网络抖动时每次推送都要白等 8s 超时探测；对端补推由后台 worker 独立重试，
+// 因此网络失败后的阻塞预检冷却设 5 分钟（此前 60s 在并发开发节奏下几乎每次推送都过期重等）。
+const PEER_COOLDOWN_MS = Math.max(5000, Number(process.env.IHUI_PUSH_GATE_PEER_COOLDOWN_MS) || 300000);
 
 const GIT_LOCAL_ENV_KEYS = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_QUARANTINE_PATH', 'GIT_NAMESPACE', 'GIT_PREFIX', 'GIT_CEILING_DIRECTORIES']
 function cleanGitEnv() {

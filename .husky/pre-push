@@ -69,10 +69,18 @@ if [ "$IS_MAIN_PUSH" -eq 1 ] && [ -n "$PUSH_REFS" ]; then
   _pf_local=$(printf '%s\n' "$PUSH_REFS" | awk 'NF>=4 && ($1=="refs/heads/main" || $3=="refs/heads/main") && $2 !~ /^0+$/ {print $2; exit}')
   [ -z "$_pf_local" ] && _pf_local=$(git rev-parse HEAD 2>/dev/null || true)
   if [ -n "$_pf_local" ]; then
-    _pf_fetch_timeout="${IHUI_PUSH_FETCH_TIMEOUT:-25}"
+    _pf_fetch_timeout="${IHUI_PUSH_FETCH_TIMEOUT:-12}"
     _pf_origin_ok=0; _pf_github_ok=0
-    if timeout "$_pf_fetch_timeout" git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" >/dev/null 2>&1; then _pf_origin_ok=1; fi
-    if timeout "$_pf_fetch_timeout" git fetch --no-tags github "+refs/heads/main:refs/remotes/github/main" >/dev/null 2>&1; then _pf_github_ok=1; fi
+    # 双远端并行探测：GitHub 抖动时串行会先等 origin 再等 github 超时；并行后最坏只等一次超时。
+    # --no-write-fetch-head 避免两条 fetch 并发争写 FETCH_HEAD。
+    timeout "$_pf_fetch_timeout" git fetch --no-tags --no-write-fetch-head origin "+refs/heads/main:refs/remotes/origin/main" >/dev/null 2>&1 &
+    _pf_origin_pid=$!
+    timeout "$_pf_fetch_timeout" git fetch --no-tags --no-write-fetch-head github "+refs/heads/main:refs/remotes/github/main" >/dev/null 2>&1 &
+    _pf_github_pid=$!
+    wait "$_pf_origin_pid"; _pf_origin_rc=$?
+    wait "$_pf_github_pid"; _pf_github_rc=$?
+    [ "$_pf_origin_rc" -eq 0 ] && _pf_origin_ok=1
+    [ "$_pf_github_rc" -eq 0 ] && _pf_github_ok=1
     if [ "$_pf_origin_ok" -eq 0 ] && [ "$_pf_github_ok" -eq 0 ]; then
       printf '%s\n' "❌ 推送前置失败:双远端 main 都取不到(出网不可达或代理异常)。本轮不跑推送门,先修出网。" >&2
       exit 1
