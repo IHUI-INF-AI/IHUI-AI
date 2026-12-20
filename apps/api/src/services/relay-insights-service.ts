@@ -96,7 +96,7 @@ async function detectCostAnomaly(): Promise<Insight[]> {
   const out: Insight[] = []
   const result = await dbRead.execute(sql`
     SELECT
-      COALESCE(sum(CASE WHEN to_char(created_at AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD') = to_char(now() AT TIME ZONE 'Asia/Shanghai' - interval '1 day','YYYY-MM-DD') THEN cost_cents ELSE 0 END), 0)::float8 AS yesterday_cents,
+      COALESCE(sum(CASE WHEN d = to_char(now() AT TIME ZONE 'Asia/Shanghai' - interval '1 day','YYYY-MM-DD') THEN daily_total ELSE 0 END), 0)::float8 AS yesterday_cents,
       COALESCE(avg(daily_total), 0)::float8 AS avg7_cents
     FROM (
       SELECT to_char(created_at AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD') AS d,
