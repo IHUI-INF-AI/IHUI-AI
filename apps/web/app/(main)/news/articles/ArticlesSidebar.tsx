@@ -19,7 +19,7 @@ interface Props {
 export function ArticlesSidebar({ categories, categoryId, onSelectCategory }: Props) {
   const t = useTranslations('articles')
   return (
-    <aside className="w-full shrink-0 space-y-4 min-[1024px]:w-72">
+    <aside className="w-full min-w-0 space-y-4">
       <Card>
         <CardHeader className="p-3 pb-2">
           <CardTitle className="text-body">{t('categories')}</CardTitle>

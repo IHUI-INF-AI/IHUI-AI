@@ -89,6 +89,17 @@ export default function ArticleDetailPage() {
 
   const fmtDate = (v?: string | null) => formatLocaleDate(v, { locale })
 
+  // 公开详情页写入文章标题，避免动态路由回落成工作区默认标题。
+  const articleTitle = data?.article?.title
+  React.useEffect(() => {
+    if (!articleTitle) return
+    const prev = document.title
+    document.title = `${articleTitle} — 智汇 AI`
+    return () => {
+      document.title = prev
+    }
+  }, [articleTitle])
+
   if (isLoading)
     return (
       <div className="empty-state-center">
