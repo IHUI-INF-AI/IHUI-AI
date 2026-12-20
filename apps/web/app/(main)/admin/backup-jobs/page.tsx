@@ -13,6 +13,7 @@
  * 数据源 /api/admin/backup-jobs*(列表 / 立即备份 / 删除 / 读配置 / 改配置)。
  * 注意:立即备份为**同步执行** pg_dump + gzip,大库可能耗时数十秒到数分钟(请求超时放宽到 10 分钟)。
  */
+import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -259,9 +260,7 @@ export default function BackupJobsPage() {
       key: 'createdAt',
       title: '时间',
       render: (job) => (
-        <span className="text-muted-foreground">
-          {new Date(job.createdAt).toLocaleString('zh-CN')}
-        </span>
+        <span className="text-muted-foreground">{formatDate(new Date(job.createdAt))}</span>
       ),
     },
     {
@@ -378,7 +377,7 @@ export default function BackupJobsPage() {
           </Button>
           {settingsQ.data?.updatedAt && (
             <span className="text-label text-muted-foreground">
-              最后更新 {new Date(settingsQ.data.updatedAt).toLocaleString('zh-CN')}
+              最后更新 {formatDate(new Date(settingsQ.data.updatedAt))}
             </span>
           )}
         </div>

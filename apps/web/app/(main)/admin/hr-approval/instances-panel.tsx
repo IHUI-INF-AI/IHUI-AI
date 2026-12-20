@@ -13,6 +13,7 @@
  *   · 升级:到点未决的实例一键扫描升级(有升级目标则追加一级,无则记轨迹顺延)。
  */
 
+import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { Button, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -40,7 +41,7 @@ function stamp(ts: string | null): string {
   if (!ts) return '-'
   const d = new Date(ts)
   if (Number.isNaN(d.getTime())) return '-'
-  return d.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+  return formatDate(d)
 }
 
 export function InstancesPanel() {

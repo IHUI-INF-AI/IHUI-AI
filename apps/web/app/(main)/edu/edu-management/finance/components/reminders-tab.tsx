@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatDate } from '@/lib/date-utils'
 import { Bell, Loader2 } from 'lucide-react'
 
 import {
@@ -434,7 +435,7 @@ export function RemindersTab({
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-label text-muted-foreground">
-                          {new Date(m.createdAt).toLocaleString('zh-CN')}
+                          {formatDate(new Date(m.createdAt))}
                         </td>
                       </tr>
                     ))}

@@ -14,6 +14,7 @@
  * 用途:给用户挂 KV 标签(tier=vip / source=referral / industry=edu),供分组、风控、运营筛选;
  * 避免把业务标签硬编码进代码或塞进 email 等字段。key 仅允许 [a-z0-9_],value ≤ 255。
  */
+import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -153,9 +154,7 @@ export default function UserAttributesPage() {
       key: 'updatedAt',
       title: '更新时间',
       render: (attr) => (
-        <span className="text-muted-foreground">
-          {new Date(attr.updatedAt).toLocaleString('zh-CN')}
-        </span>
+        <span className="text-muted-foreground">{formatDate(new Date(attr.updatedAt))}</span>
       ),
     },
     {

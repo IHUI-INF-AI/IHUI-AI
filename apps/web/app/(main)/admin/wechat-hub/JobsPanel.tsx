@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatDate } from '@/lib/date-utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -352,8 +353,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                     </span>
                   </div>
                   <div className="font-[weight:inherit] text-label text-muted-foreground">
-                    最近执行{' '}
-                    {job.lastRunAt ? new Date(job.lastRunAt).toLocaleString('zh-CN') : '尚未执行'}
+                    最近执行 {job.lastRunAt ? formatDate(new Date(job.lastRunAt)) : '尚未执行'}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

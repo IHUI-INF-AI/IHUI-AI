@@ -15,6 +15,7 @@
  * 匹配口径:关键字**子串**匹配(大小写不敏感,刻意不支持正则以规避 ReDoS);
  * action:log 仅记录 / warn 告警不阻断 / block 直接拒绝本次调用。
  */
+import { formatDate } from '@/lib/date-utils'
 import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -328,9 +329,7 @@ export default function PromptAuditPage() {
       key: 'createdAt',
       title: '时间',
       render: (hit) => (
-        <span className="text-muted-foreground">
-          {new Date(hit.createdAt).toLocaleString('zh-CN')}
-        </span>
+        <span className="text-muted-foreground">{formatDate(new Date(hit.createdAt))}</span>
       ),
     },
   ]

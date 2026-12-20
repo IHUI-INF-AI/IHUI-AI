@@ -11,6 +11,7 @@
  * 数据源 /api/admin/relay/alert-rules*(后端 6 端点已就绪,commit 6cc5a811c4d)。
  * 交互:立即评估返回 evaluated/triggered/skipped 并 toast;启用 Switch 即时 PATCH。
  */
+import { formatDate } from '@/lib/date-utils'
 import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -309,9 +310,7 @@ export default function AlertRulesPage() {
       key: 'createdAt',
       title: '时间',
       render: (ev) => (
-        <span className="text-muted-foreground">
-          {new Date(ev.createdAt).toLocaleString('zh-CN')}
-        </span>
+        <span className="text-muted-foreground">{formatDate(new Date(ev.createdAt))}</span>
       ),
     },
   ]

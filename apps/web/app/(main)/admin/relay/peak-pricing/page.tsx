@@ -14,6 +14,7 @@
  * 数据源 /api/admin/relay/peak-pricing/rules(CRUD)+ /preview(只读解析)。
  * 时段一律按 UTC+8 判定(后端口径);前端仅做 HH:MM ↔ 分钟互转,不重复判定时区。
  */
+import { formatDate } from '@/lib/date-utils'
 import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -414,7 +415,7 @@ export default function PeakPricingPage() {
         {previewResult && (
           <p className="mt-3 text-label">
             模型 <span className="font-medium">{previewResult.modelId}</span> 在{' '}
-            {new Date(previewResult.at).toLocaleString('zh-CN')} 生效倍率{' '}
+            {formatDate(new Date(previewResult.at))} 生效倍率{' '}
             <span className="font-medium tabular-nums">×{previewResult.multiplier}</span>
             {previewResult.ruleName
               ? `(命中规则「${previewResult.ruleName}」)`
