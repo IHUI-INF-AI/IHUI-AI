@@ -45,6 +45,7 @@ import {
   formatContextWindow,
 } from '@/lib/model-context-capacity'
 import { computeContextAttribution, formatShare } from '@ihui/shared/utils/context-attribution'
+import { useFloatingPanelTracking } from '@/hooks/use-floating-panel-tracking'
 import { ContextLedgerPanel } from './context-ledger-panel'
 import type { ContextLedgerRecord } from '@/hooks/use-chat/context-ledger'
 import {
@@ -221,7 +222,6 @@ export function ContextUsageRing({
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
   const panelRef = React.useRef<HTMLDivElement>(null)
   const [coords, setCoords] = React.useState<{ top: number; left: number } | null>(null)
-  const rafRef = React.useRef<number | null>(null)
 
   const updateCoords = React.useCallback(() => {
     if (!triggerRef.current || !panelRef.current) return
@@ -260,34 +260,7 @@ export function ContextUsageRing({
     return () => window.cancelAnimationFrame(id)
   }, [isOpen, updateCoords])
 
-  React.useEffect(() => {
-    if (!isOpen) return
-    const throttledUpdate = () => {
-      if (rafRef.current !== null) return
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = null
-        updateCoords()
-      })
-    }
-
-    window.addEventListener('scroll', throttledUpdate, { capture: true, passive: true })
-    window.addEventListener('resize', throttledUpdate, { passive: true })
-
-    const roTrigger =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCoords) : null
-    if (roTrigger && triggerRef.current) roTrigger.observe(triggerRef.current)
-
-    const roPanel = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCoords) : null
-    if (roPanel && panelRef.current) roPanel.observe(panelRef.current)
-
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
-      window.removeEventListener('scroll', throttledUpdate, true)
-      window.removeEventListener('resize', throttledUpdate)
-      roTrigger?.disconnect()
-      roPanel?.disconnect()
-    }
-  }, [isOpen, updateCoords])
+  useFloatingPanelTracking({ active: isOpen, updateCoords, triggerRef, panelRef })
 
   React.useEffect(() => {
     if (!isOpen) return

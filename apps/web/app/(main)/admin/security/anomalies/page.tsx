@@ -109,7 +109,7 @@ export default function AnomaliesPage() {
           <button
             type="button"
             className="text-muted-foreground hover:text-foreground"
-            onClick={() => toggleRow(key)}
+            onClick={() => setExpanded((prev) => toggleSetValue(prev, key))}
             aria-label={isOpen ? t('collapse') : t('expand')}
           >
             {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -131,11 +131,6 @@ export default function AnomaliesPage() {
     setMinScoreInput('')
     setIp('')
     setMinScore(undefined)
-  }
-  function toggleRow(id: string) {
-    setExpanded((prev) => {
-      return toggleSetValue(prev, id)
-    })
   }
 
   return (

@@ -65,12 +65,6 @@ export default function EduCourseChaptersPage() {
     retry: false,
   })
 
-  const toggleExpand = (id: string) => {
-    setExpanded((prev) => {
-      return toggleSetValue(prev, id)
-    })
-  }
-
   const saveChMut = useMutation({
     mutationFn: () => {
       const body = { title: chForm.title.trim(), sortOrder: Number(chForm.sortOrder) || 0 }
@@ -169,7 +163,7 @@ export default function EduCourseChaptersPage() {
         error={error}
         lessonId={lessonId}
         expanded={expanded}
-        onToggleExpand={toggleExpand}
+        onToggleExpand={(id) => setExpanded((prev) => toggleSetValue(prev, id))}
         onEdit={openEditCh}
         onDelete={(c) => {
           void confirmDialog({ title: t('confirmDelete') }).then((ok) => {

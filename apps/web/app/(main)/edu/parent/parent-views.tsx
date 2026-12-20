@@ -28,7 +28,6 @@ import {
 } from 'lucide-react'
 
 import {
-  eduParentBindingCreate,
   eduParentBindingDelete,
   eduParentBindingList,
   eduParentBindingUpdate,
@@ -75,6 +74,7 @@ import {
 } from './parent-shared'
 import { StudyPlansView, GradesView, AttendanceView } from './parent-learning-views'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { useParentBindingForm } from './use-parent-binding-form'
 
 export function ChildrenListView({
   items,
@@ -557,8 +557,6 @@ export function BindingsManagement() {
   const queryClient = useQueryClient()
   const { allow } = useAuthGate()
 
-  const [studentId, setStudentId] = React.useState('')
-  const [relationship, setRelationship] = React.useState('father')
   const [showDeleteId, setShowDeleteId] = React.useState<string | null>(null)
 
   const { data, isLoading } = useQuery({
@@ -572,18 +570,8 @@ export function BindingsManagement() {
 
   const bindings = data?.list ?? []
 
-  const createMutation = useMutation({
-    mutationFn: async (body: { parentId: string; studentId: string; relationship: string }) => {
-      const r = await eduParentBindingCreate(body)
-      return unwrapApiResult(r)
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['parent', 'bindings'] })
-      queryClient.invalidateQueries({ queryKey: ['parent', 'children'] })
-      setStudentId('')
-      setRelationship('father')
-    },
-  })
+  const { studentId, setStudentId, relationship, setRelationship, createMutation, handleCreate } =
+    useParentBindingForm()
 
   const confirmMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -617,12 +605,6 @@ export function BindingsManagement() {
       setShowDeleteId(null)
     },
   })
-
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!studentId.trim()) return
-    createMutation.mutate({ parentId: '', studentId: studentId.trim(), relationship })
-  }
 
   return (
     <>

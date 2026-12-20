@@ -52,12 +52,6 @@ const STEP_META: Record<
 export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set())
 
-  const toggle = (id: string) => {
-    setExpanded((prev) => {
-      return toggleSetValue(prev, id)
-    })
-  }
-
   if (steps.length === 0) {
     return (
       <div className="rounded-xl bg-card p-3">
@@ -101,7 +95,9 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => hasDetail && toggle(step.id)}
+                    onClick={() =>
+                      hasDetail && setExpanded((prev) => toggleSetValue(prev, step.id))
+                    }
                     className={cn(
                       'flex min-w-0 items-center gap-1 text-left text-body font-medium',
                       hasDetail && 'cursor-pointer hover:text-primary',

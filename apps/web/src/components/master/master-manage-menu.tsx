@@ -11,7 +11,7 @@ import { TapTarget } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterButton } from './master-button'
-import { moveMenuFocus } from './menu-arrow-keys'
+import { useMenuArrowKeyNavigation } from './use-menu-arrow-keys'
 import { useMasterLayerEscape } from './use-master-layer-escape'
 
 export interface MasterManageMenuItem {
@@ -57,6 +57,7 @@ export function MasterManageMenu({
     setOpen(false)
     buttonRef.current?.focus()
   })
+  useMenuArrowKeyNavigation(open, wrapRef, menuRef)
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
@@ -65,15 +66,9 @@ export function MasterManageMenu({
       setOpen(false)
       if (hadFocus) buttonRef.current?.focus()
     }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!wrapRef.current?.contains(document.activeElement)) return
-      if (moveMenuFocus(menuRef.current, event.key)) event.preventDefault()
-    }
     document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
     }
   }, [open])
 

@@ -348,12 +348,6 @@ export default function AdminRelayChannelsPage() {
     })
   }
 
-  // Batch selection and test dialog controls.
-  const toggleSelect = (id: string) => {
-    setSelected((prev) => {
-      return toggleSetValue(prev, id)
-    })
-  }
   const toggleSelectAll = (ids: string[]) => {
     setSelected((prev) => {
       if (ids.every((id) => prev.has(id))) return new Set()
@@ -614,7 +608,9 @@ export default function AdminRelayChannelsPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Checkbox
                             checked={selected.has(g.id)}
-                            onCheckedChange={() => toggleSelect(g.id)}
+                            onCheckedChange={() =>
+                              setSelected((prev) => toggleSetValue(prev, g.id))
+                            }
                             aria-label={t('selectGroup', { name: g.name })}
                           />
                           <Button

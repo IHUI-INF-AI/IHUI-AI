@@ -136,12 +136,6 @@ export default function PublishNewScreen() {
     }
   }, [load])
 
-  const toggleAccount = (id: number) => {
-    setSelected((prev) => {
-      return toggleSetValue(prev, id)
-    })
-  }
-
   const pickFile = async () => {
     if (uploading) return
     const picked = await DocumentPicker.getDocumentAsync({
@@ -351,7 +345,7 @@ export default function PublishNewScreen() {
                   <Tappable
                     key={a.id}
                     style={[styles.accountRow, on && styles.accountRowOn]}
-                    onPress={() => toggleAccount(a.id)}
+                    onPress={() => setSelected((prev) => toggleSetValue(prev, a.id))}
                   >
                     <Checkbox checked={on} />
                     <View style={styles.accountMain}>

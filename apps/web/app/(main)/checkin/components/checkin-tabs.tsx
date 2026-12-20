@@ -26,6 +26,7 @@ import {
 import { EChart } from '@/components/charts/EChart'
 import { formatIsoDateTimeText } from '@ihui/shared/utils/date-utils'
 import { TruncatedText } from '@/components/common/TruncatedText'
+import { useCheckinResultLabel } from './use-checkin-result-label'
 
 export interface CheckinBoardData {
   ranked: Array<{ name: string; credits: number }>
@@ -83,8 +84,7 @@ export function CheckinTabs({
   const formatTime = (iso: string | null) => formatIsoDateTimeText(iso, t('none'))
   const truncate = (text: string, max: number) =>
     text.length > max ? `${text.slice(0, max)}…` : text
-  const renderResult = (ok: boolean | null) =>
-    ok === true ? t('resultOk') : ok === false ? t('resultFail') : t('resultUnknown')
+  const renderResult = useCheckinResultLabel()
 
   const renderAccountFilter = (
     testId: string,

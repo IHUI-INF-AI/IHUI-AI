@@ -107,12 +107,6 @@ export default function KnowledgeRagManageScreen() {
   const visible = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount])
   const allSelected = visible.length > 0 && visible.every((d) => selected.has(d.id))
 
-  const toggleOne = (id: number) => {
-    setSelected((prev) => {
-      return toggleSetValue(prev, id)
-    })
-  }
-
   const toggleAll = () => {
     setSelected((prev) => {
       const next = new Set(prev)
@@ -205,7 +199,7 @@ export default function KnowledgeRagManageScreen() {
       <View style={[styles.card, checked && styles.cardChecked]}>
         <Checkbox
           checked={checked}
-          onCheckedChange={() => toggleOne(item.id)}
+          onCheckedChange={() => setSelected((prev) => toggleSetValue(prev, item.id))}
           accessibilityLabel={item.title}
           style={styles.checkHit}
         />
