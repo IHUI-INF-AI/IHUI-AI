@@ -3027,7 +3027,7 @@
   "points": {
     "title": "포인트 센터",
     "subtitle": "포인트, 레벨, 출석을 확인하세요",
-    "dailyCreditHint": "매일 {granted} 포인트 증정, 오늘 남은 {remaining}. 당일만 유효, 다음 날 초기화",
+    "dailyCreditHint": "매일 {granted} 포인트 증정, 오늘 남은 {remaining}. 오늘 자정 24:00에 만료, {hours}시간 {minutes}분 남음",
     "current": "현재 포인트",
     "totalEarned": "누적 획득",
     "totalSpent": "누적 사용",
@@ -4481,7 +4481,7 @@
     "empty": "포인트 기록 없음",
     "loadFailed": "포인트 불러오기 실패",
     "title": "포인트 기록",
-    "dailyGrantNote": "일일 증정 포인트는 내역에 표시되지 않습니다. 당일만 유효, 다음 날 초기화",
+    "dailyGrantNote": "일일 증정 포인트는 내역에 표시되지 않습니다. 당일만 유효하며 오늘 자정 24:00에 자동 초기화됩니다",
     "heroSubtitle": "포인트 증감 내역을 모두 기록해 언제든 확인하세요",
     "heroCountLabel": "개 내역"
   },

@@ -3032,7 +3032,7 @@
   "points": {
     "title": "智汇值中心",
     "subtitle": "查看智汇值、等级与签到",
-    "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；仅当日有效，次日清零",
+    "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；今晚 24:00 失效，还剩 {hours} 小时 {minutes} 分钟",
     "current": "当前可用智汇值",
     "totalEarned": "累计获得",
     "totalSpent": "累计消费",
@@ -4486,7 +4486,7 @@
     "empty": "暂无智汇值记录",
     "loadFailed": "加载智汇值失败",
     "title": "智汇值记录",
-    "dailyGrantNote": "每日赠送的智汇值不进明细，仅当日有效，次日自动清零",
+    "dailyGrantNote": "每日赠送的智汇值不进明细，仅当日有效，每晚 24:00 自动清零",
     "heroSubtitle": "每一笔智汇值增减都记录在这里，随时对账",
     "heroCountLabel": "条流水"
   },

@@ -3027,7 +3027,7 @@
   "points": {
     "title": "Points center",
     "subtitle": "Points, level and daily check-in",
-    "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; valid today only, resets tomorrow",
+    "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; expires tonight at 24:00, {hours}h {minutes}m remaining",
     "current": "Current points",
     "totalEarned": "Total earned",
     "totalSpent": "Total spent",
@@ -4481,7 +4481,7 @@
     "empty": "No points history",
     "loadFailed": "Failed to load points",
     "title": "Points History",
-    "dailyGrantNote": "Daily grant points are not listed here; valid today only, resets tomorrow",
+    "dailyGrantNote": "Daily grant points are not listed here; valid today only and reset automatically at 24:00 tonight",
     "heroSubtitle": "Every point change is recorded here for easy checking",
     "heroCountLabel": "records"
   },

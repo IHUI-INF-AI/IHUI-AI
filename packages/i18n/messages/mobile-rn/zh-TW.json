@@ -3032,7 +3032,7 @@
   "points": {
     "title": "智匯值中心",
     "subtitle": "查看智匯值、等級與簽到",
-    "dailyCreditHint": "每日贈送 {granted} 智匯值，今日剩餘 {remaining}；僅當日有效，次日清零",
+    "dailyCreditHint": "每日贈送 {granted} 智匯值，今日剩餘 {remaining}；今晚 24:00 失效，還剩 {hours} 小時 {minutes} 分鐘",
     "current": "目前智匯值",
     "totalEarned": "累計獲得",
     "totalSpent": "累計消費",
@@ -4486,7 +4486,7 @@
     "empty": "暫無智匯值紀錄",
     "loadFailed": "載入智匯值失敗",
     "title": "智匯值紀錄",
-    "dailyGrantNote": "每日贈送的智匯值不進明細，僅當日有效，次日自動清零",
+    "dailyGrantNote": "每日贈送的智匯值不進明細，僅當日有效，每晚 24:00 自動清零",
     "heroSubtitle": "每一筆智匯值增減都記錄在這裡，隨時對帳",
     "heroCountLabel": "筆流水"
   },
