@@ -18,6 +18,35 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAIN_REPO = path.resolve(HERE, '..');
 const LOG_FILE = path.join(MAIN_REPO, 'deploy', 'run', 'push-gate.log');
 const EMPTY_GITCONFIG = path.join(MAIN_REPO, 'deploy', 'run', 'push-gate', 'empty.gitconfig');
+const PEER_COOLDOWN_FILE = path.join(MAIN_REPO, '.ihui-agent', 'state', 'push-gate-peer-cooldown.json');
+const PEER_COOLDOWN_MS = Math.max(5000, Number(process.env.IHUI_PUSH_GATE_PEER_COOLDOWN_MS) || 60000);
+
+function readPeerCooldowns() {
+  try { return JSON.parse(fs.readFileSync(PEER_COOLDOWN_FILE, 'utf8')) || {}; } catch { return {}; }
+}
+function peerCoolingDown(url) {
+  const entry = readPeerCooldowns()[url];
+  return Boolean(entry && Number(entry.until) > Date.now());
+}
+function setPeerCooldown(url, reason) {
+  try {
+    const map = readPeerCooldowns();
+    map[url] = { until: Date.now() + PEER_COOLDOWN_MS, reason: String(reason || '').slice(0, 120), at: new Date().toISOString() };
+    fs.mkdirSync(path.dirname(PEER_COOLDOWN_FILE), { recursive: true });
+    fs.writeFileSync(PEER_COOLDOWN_FILE, JSON.stringify(map, null, 2), 'utf8');
+  } catch { /* 冷却缓存写失败只退化为逐次限时探测，不影响门禁 */ }
+}
+function clearPeerCooldown(url) {
+  try {
+    const map = readPeerCooldowns();
+    if (!(url in map)) return;
+    delete map[url];
+    fs.writeFileSync(PEER_COOLDOWN_FILE, JSON.stringify(map, null, 2), 'utf8');
+  } catch {}
+}
+function isPeerNetworkFailure(detail) {
+  return /spawn_error=ETIMEDOUT|spawn_error=ENOTFOUND|spawn_error=ECONNRESET|Could not connect|Failed to connect|timed out|Connection reset/i.test(detail || '');
+}
 
 function log(line) {
   try {
@@ -71,23 +100,30 @@ function forward(update) {
   const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
   const isMain = update.ref === 'refs/heads/main';
   const peerTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_TIMEOUT_MS) || 4000);
+  let skipPeer = false;
   // 双远端同源：主远端转发前先确认对端也能快进接收，避免 Gitee/GitHub 各自接受并发提交后分叉。
   // 对端网络不可达/鉴权异常属于暂时性未判定：先推主远端并尝试补推对端，留 PEER-DEFER 待恢复后补齐；
   // 只有对端明确快进拒绝（已有未合并提交）才拦截，防止把历史推成分叉。
-  // 对端预检必须限时：GitHub 不可达时无界等待会白白拖慢每一次推送，并放大主干前移竞态。
+  // 对端预检必须限时，且网络失败后进入 60s 冷却：GitHub 不可达时每次推送白等 4s×2 会把主干前移竞态放大到必败。
   if (isMain && peerUrl && !/^0+$/.test(update.newrev)) {
-    const pre = pushTo(peerUrl, refspec, ['--dry-run'], peerTimeoutMs);
-    if (!pre.ok) {
-      const detail = pre.detail || '';
-      const nonFastForward = /non-fast-forward|\[rejected\].*(fetch first|non-fast-forward)|Updates were rejected because the tip|cannot fast-forward|is behind/i.test(detail);
-      if (nonFastForward) {
-        log(`PEER-PRECHECK-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${pre.ms}ms :: ${detail.replace(/\n/g, ' | ').slice(0, 600)}`);
-        return {
-          ok: false,
-          error: `对端远端(${peerUrl})有未合并提交，不能快进接收本次提交，为避免双远端分叉已拦截。请先 git fetch 合并最新 main 后再推：\n${detail}`,
-        };
+    if (peerCoolingDown(peerUrl)) {
+      skipPeer = true;
+      log(`PEER-SKIP ${update.ref} ${update.newrev.slice(0, 10)} cooling-down`);
+    } else {
+      const pre = pushTo(peerUrl, refspec, ['--dry-run'], peerTimeoutMs);
+      if (!pre.ok) {
+        const detail = pre.detail || '';
+        const nonFastForward = /non-fast-forward|\[rejected\].*(fetch first|non-fast-forward)|Updates were rejected because the tip|cannot fast-forward|is behind/i.test(detail);
+        if (nonFastForward) {
+          log(`PEER-PRECHECK-FAIL ${update.ref} ${update.newrev.slice(0, 10)} ${pre.ms}ms :: ${detail.replace(/\n/g, ' | ').slice(0, 600)}`);
+          return {
+            ok: false,
+            error: `对端远端(${peerUrl})有未合并提交，不能快进接收本次提交，为避免双远端分叉已拦截。请先 git fetch 合并最新 main 后再推：\n${detail}`,
+          };
+        }
+        log(`PEER-PRECHECK-DEFER ${update.ref} ${update.newrev.slice(0, 10)} ${pre.ms}ms :: ${detail.replace(/\n/g, ' | ').slice(0, 600)}`);
+        if (isPeerNetworkFailure(detail)) { skipPeer = true; setPeerCooldown(peerUrl, detail); }
       }
-      log(`PEER-PRECHECK-DEFER ${update.ref} ${update.newrev.slice(0, 10)} ${pre.ms}ms :: ${detail.replace(/\n/g, ' | ').slice(0, 600)}`);
     }
   }
   const r = pushTo(url, refspec);
@@ -100,11 +136,13 @@ function forward(update) {
       error: `已通过本地检查，但转发到真实远端失败（exit=${r.status}）。这通常意味着远端刚被别的会话推进，或凭据失效；请 fetch 后重新基于最新 main 提交再推：\n${r.detail}`,
     };
   }
-  if (isMain && peerUrl) {
+  if (isMain && peerUrl && !skipPeer) {
     const peer = pushTo(peerUrl, refspec, [], peerTimeoutMs);
     if (peer.ok) {
+      clearPeerCooldown(peerUrl);
       log(`PEER-OK ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms -> ${peerUrl}`);
     } else {
+      if (isPeerNetworkFailure(peer.detail)) setPeerCooldown(peerUrl, peer.detail);
       log(`PEER-DEFER ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms :: ${peer.detail.replace(/\n/g, ' | ').slice(0, 600)}`);
       process.stderr.write(`\n[主干推送门] 提示：主远端已更新为 ${update.newrev.slice(0, 10)}，但对端远端暂时未同步（${peerUrl}）。下次成功推送会自动补齐同源，无需重复提交。\n`);
     }
