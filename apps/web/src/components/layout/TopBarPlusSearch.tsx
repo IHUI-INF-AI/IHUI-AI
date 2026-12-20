@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useFocusOnArrival } from '@/hooks/use-focus-on-arrival'
 import { SearchInput, type SearchInputProps } from '@ihui/ui-react/search-input'
 
 /**
@@ -15,9 +16,6 @@ import { SearchInput, type SearchInputProps } from '@ihui/ui-react/search-input'
  */
 export default function TopBarPlusSearch(props: SearchInputProps) {
   const ref = React.useRef<HTMLInputElement>(null)
-  React.useEffect(() => {
-    const id = requestAnimationFrame(() => ref.current?.focus())
-    return () => cancelAnimationFrame(id)
-  }, [])
+  useFocusOnArrival(ref)
   return <SearchInput ref={ref} {...props} />
 }
