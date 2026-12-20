@@ -14,7 +14,7 @@
  * 退出码:0 成功 / 1 拒绝(无记号、或 HEAD 已是记号态) / 2 未判定(记号坏、git 读不到)。
  *
  * 用法:
- *   node scripts/green-state.mjs --mark --apply [--note "deploy loop ok"]
+ *   node scripts/green-state.mjs --mark --apply [--note "deploy loop ok"] [--sha <实际构建sha>]
  *   node scripts/green-state.mjs --show [--json]
  *   node scripts/green-state.mjs --source-diff
  *   node scripts/green-state.mjs --rollback [--apply]
@@ -140,7 +140,20 @@ function main(argv) {
   }
 
   if (has('--mark')) {
-    const sha = headSha()
+    // 2026-12-21:部署回合结束前可能出现并发新提交,直接读实时 HEAD 会把未部署的新 HEAD
+    // 记成绿色态;部署守护从「部署完成,HEAD=」解析出实际构建 sha 后用 --sha 传入。
+    const explicitSha = val('--sha')
+    let sha = ''
+    if (explicitSha !== null) {
+      sha = String(explicitSha).trim()
+      if (!SHA_RE.test(sha)) {
+        console.error(`❌ 未判定:--sha 非法(${sha || '空'})`)
+        process.exitCode = EXIT_UNKNOWN
+        return
+      }
+    } else {
+      sha = headSha()
+    }
     if (!sha) {
       console.error('❌ 未判定:读不到 HEAD')
       process.exitCode = EXIT_UNKNOWN
