@@ -174,7 +174,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
     )
   }
   return (
-    <li className="rounded-2xl bg-card p-4 shadow-elevation-sm sm:p-5">
+    <li className="rounded-lg bg-card p-4 shadow-elevation-sm sm:p-5">
       <div className="flex items-start gap-3.5">
         <RankBadge rank={rank} />
         <div className="min-w-0 flex-1">

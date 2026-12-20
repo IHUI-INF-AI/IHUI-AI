@@ -232,7 +232,7 @@ export default function H5SharePage(): React.JSX.Element {
                           key={`${url}-${index}`}
                           type="button"
                           onClick={() => window.open(url, '_blank', 'noopener')}
-                          className="aspect-square overflow-hidden rounded-lg bg-muted"
+                          className="aspect-square overflow-hidden rounded-md bg-muted"
                           aria-label={`${th('imageAlt', { n: index + 1 })}`}
                         >
                           <Image

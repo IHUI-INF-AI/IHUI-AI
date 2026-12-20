@@ -105,7 +105,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                   aria-selected={active}
                   onClick={() => void choose(option.value)}
                   className={cn(
-                    'w-full rounded-lg px-2.5 py-2 text-left transition-colors',
+                    'w-full rounded-md px-2.5 py-2 text-left transition-colors',
                     active ? 'bg-muted' : 'hover:bg-muted/60',
                   )}
                 >
