@@ -16,21 +16,18 @@ import {
   Download,
   Pencil,
   Check,
-  Puzzle,
 } from 'lucide-react'
 import { Button, Input, InputShell, SearchInput } from '@ihui/ui-react'
 import { formatMonthDayTime } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
 import type { DockBookmark, DockBrowserData } from '@/lib/tauri-bridge'
-import { DockExtensionsPanel } from './dock-extensions-panel'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
-type LibraryTab = 'bookmarks' | 'history' | 'extensions'
 
 export interface DockLibraryModalProps {
   data: DockBrowserData
-  initialTab?: LibraryTab
+  initialTab?: 'bookmarks' | 'history'
   currentUrl: string
   currentTitle: string
   t: Translate
@@ -69,8 +66,7 @@ export function DockLibraryModal({
   onImportHtml,
   onExportHtml,
 }: DockLibraryModalProps) {
-  const [tab, setTab] = React.useState<LibraryTab>(initialTab)
-  const [extensionCount, setExtensionCount] = React.useState<number | null>(null)
+  const [tab, setTab] = React.useState<'bookmarks' | 'history'>(initialTab)
   const [query, setQuery] = React.useState('')
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [editTitle, setEditTitle] = React.useState('')
@@ -84,7 +80,6 @@ export function DockLibraryModal({
   const baseId = React.useId().replace(/:/g, '')
   const bookmarksTabId = `${baseId}-bookmarks-tab`
   const historyTabId = `${baseId}-history-tab`
-  const extensionsTabId = `${baseId}-extensions-tab`
   const tabPanelId = `${baseId}-library-panel`
   useDockDialogFocus(panelRef)
   React.useEffect(() => {
@@ -105,16 +100,14 @@ export function DockLibraryModal({
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
     event.stopPropagation()
-    const order: LibraryTab[] = ['bookmarks', 'history', 'extensions']
-    const currentIndex = order.indexOf(tab)
-    const next: LibraryTab =
+    const next: 'bookmarks' | 'history' =
       event.key === 'Home'
         ? 'bookmarks'
         : event.key === 'End'
-          ? 'extensions'
-          : event.key === 'ArrowLeft'
-            ? (order[(currentIndex - 1 + order.length) % order.length] ?? tab)
-            : (order[(currentIndex + 1) % order.length] ?? tab)
+          ? 'history'
+          : tab === 'bookmarks'
+            ? 'history'
+            : 'bookmarks'
     setTab(next)
     event.currentTarget
       .querySelector<HTMLElement>(`[data-dock-library-tab="${next}"]`)
@@ -229,25 +222,6 @@ export function DockLibraryModal({
               {t('libraryHistory')}
               <span className="text-[10px] text-muted-foreground">{data.history.length}</span>
             </Button>
-            <Button
-              id={extensionsTabId}
-              type="button"
-              role="tab"
-              aria-selected={tab === 'extensions'}
-              aria-controls={tabPanelId}
-              tabIndex={tab === 'extensions' ? 0 : -1}
-              data-dock-library-tab="extensions"
-              size="2xs"
-              variant={tab === 'extensions' ? 'secondary' : 'ghost'}
-              onClick={() => setTab('extensions')}
-              className="gap-1"
-            >
-              <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />
-              {t('libraryExtensions')}
-              {extensionCount !== null && (
-                <span className="text-[10px] text-muted-foreground">{extensionCount}</span>
-              )}
-            </Button>
           </div>
           <Button
             type="button"
@@ -260,41 +234,35 @@ export function DockLibraryModal({
           </Button>
         </div>
 
-        {tab !== 'extensions' && (
-          <div className="flex items-center gap-2 border-b border-line-container px-4 py-2">
-            <SearchInput
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('librarySearchPlaceholder')}
-              aria-label={t('librarySearchPlaceholder')}
-              wrapperClassName="min-w-0 flex-1"
-            />
-            {tab === 'history' && data.history.length > 0 && (
-              <Button
-                type="button"
-                size="2xs"
-                variant="tertiary"
-                onClick={onClearHistory}
-                className="shrink-0 gap-1"
-              >
-                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                {t('clearHistory')}
-              </Button>
-            )}
-          </div>
-        )}
+        <div className="flex items-center gap-2 border-b border-line-container px-4 py-2">
+          <SearchInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('librarySearchPlaceholder')}
+            aria-label={t('librarySearchPlaceholder')}
+            wrapperClassName="min-w-0 flex-1"
+          />
+          {tab === 'history' && data.history.length > 0 && (
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              onClick={onClearHistory}
+              className="shrink-0 gap-1"
+            >
+              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+              {t('clearHistory')}
+            </Button>
+          )}
+        </div>
 
         <div
           id={tabPanelId}
           role="tabpanel"
-          aria-labelledby={
-            tab === 'bookmarks' ? bookmarksTabId : tab === 'history' ? historyTabId : extensionsTabId
-          }
+          aria-labelledby={tab === 'bookmarks' ? bookmarksTabId : historyTabId}
           className="hover-scroll min-h-0 flex-1 overflow-y-auto p-2"
         >
-          {tab === 'extensions' ? (
-            <DockExtensionsPanel t={t} onCountChange={setExtensionCount} />
-          ) : tab === 'bookmarks' ? (
+          {tab === 'bookmarks' ? (
             <div className="space-y-0.5">
               <div className="mb-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-muted/40 p-2">
                 <InputShell className="h-7 min-w-[12rem] flex-1 rounded-md bg-background px-0">
@@ -512,49 +480,43 @@ export function DockLibraryModal({
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-line-container px-4 py-2.5">
-          {tab === 'extensions' ? (
-            <div className="min-w-0 flex-1 text-[11px] text-muted-foreground">
-              {t('extensionsFooterHint')}
-            </div>
-          ) : (
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <Button
-                type="button"
-                size="2xs"
-                variant="tertiary"
-                className="gap-1"
-                onClick={() => void handleImport()}
-                disabled={importing}
-              >
-                <DownloadCloud aria-hidden="true" className="h-3.5 w-3.5" />
-                {importing ? t('libraryImporting') : t('libraryImport')}
-              </Button>
-              <Button
-                type="button"
-                size="2xs"
-                variant="tertiary"
-                className="gap-1"
-                onClick={() => void onImportHtml()}
-                disabled={importing}
-              >
-                <Upload aria-hidden="true" className="h-3.5 w-3.5" />
-                {t('libraryImportHtml')}
-              </Button>
-              <Button
-                type="button"
-                size="2xs"
-                variant="tertiary"
-                className="gap-1"
-                onClick={() => void onExportHtml()}
-                disabled={data.bookmarks.length === 0}
-              >
-                <Download aria-hidden="true" className="h-3.5 w-3.5" />
-                {t('libraryExportHtml')}
-              </Button>
-            </div>
-          )}
-          <div className="flex shrink-0 items-center gap-1">
-            {tab !== 'extensions' && currentUrl && (
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              className="gap-1"
+              onClick={() => void handleImport()}
+              disabled={importing}
+            >
+              <DownloadCloud aria-hidden="true" className="h-3.5 w-3.5" />
+              {importing ? t('libraryImporting') : t('libraryImport')}
+            </Button>
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              className="gap-1"
+              onClick={() => void onImportHtml()}
+              disabled={importing}
+            >
+              <Upload aria-hidden="true" className="h-3.5 w-3.5" />
+              {t('libraryImportHtml')}
+            </Button>
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              className="gap-1"
+              onClick={() => void onExportHtml()}
+              disabled={data.bookmarks.length === 0}
+            >
+              <Download aria-hidden="true" className="h-3.5 w-3.5" />
+              {t('libraryExportHtml')}
+            </Button>
+          </div>
+          <div className="flex items-center gap-1">
+            {currentUrl && (
               <Button
                 type="button"
                 size="2xs"
