@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { CalendarClock } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import type { NewsTrendCatalogTopic } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
@@ -99,61 +100,78 @@ function momentumOf(topic: NewsTrendCatalogTopic): { text: string; tone: string 
   }
 }
 
-export function NewsTopicCard({ topic, days }: { topic: NewsTrendCatalogTopic; days: number }) {
+export function NewsTopicCard({
+  topic,
+  days,
+  onChronicle,
+}: {
+  topic: NewsTrendCatalogTopic
+  days: number
+  onChronicle?: () => void
+}) {
   const delta = deltaOf(topic)
   const momentum = momentumOf(topic)
   const date = shortDate(topic.latest?.publishedAt ?? null)
+  const topicHref = `/news?topic=${encodeURIComponent(topic.slug)}`
   return (
-    <Link
-      href={`/news?topic=${encodeURIComponent(topic.slug)}`}
-      className="group flex min-h-[138px] flex-col rounded-lg bg-card p-3.5 shadow-elevation-sm transition-colors hover:bg-accent/60"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-body-sm font-semibold text-foreground group-hover:text-primary">
-          {topic.label}
-        </span>
-        <span
-          className={cn(
-            'shrink-0 rounded-md px-1.5 py-0.5 text-badge font-medium tabular-nums',
-            delta.tone,
-          )}
-        >
-          {delta.text}
-        </span>
-      </div>
-      <p className="mt-1 text-badge text-muted-foreground">
-        近 {days} 天{' '}
-        <span className="font-semibold tabular-nums text-foreground">{topic.count}</span> 条 · 前期{' '}
-        {topic.previousCount} 条
-      </p>
-      <TopicSparkline counts={topic.dailyCounts} days={days} />
-      {momentum ? (
-        <p className={cn('mt-1 text-badge font-medium tabular-nums', momentum.tone)}>
-          {momentum.text}
+    <div className="group relative flex min-h-[138px] flex-col rounded-lg bg-card p-3.5 shadow-elevation-sm transition-colors hover:bg-accent/60">
+      <Link href={topicHref} className="flex flex-1 flex-col">
+        <div className="flex items-start justify-between gap-2">
+          <span className="text-body-sm font-semibold text-foreground group-hover:text-primary">
+            {topic.label}
+          </span>
+          <span
+            className={cn(
+              'shrink-0 rounded-md px-1.5 py-0.5 text-badge font-medium tabular-nums',
+              delta.tone,
+            )}
+          >
+            {delta.text}
+          </span>
+        </div>
+        <p className="mt-1 text-badge text-muted-foreground">
+          近 {days} 天{' '}
+          <span className="font-semibold tabular-nums text-foreground">{topic.count}</span> 条 ·
+          前期 {topic.previousCount} 条
         </p>
-      ) : null}
-      <div className="mt-2 flex-1 rounded-lg bg-muted/40 p-2">
-        {topic.latest ? (
-          <>
-            <p className="line-clamp-2 text-caption font-medium leading-snug text-foreground/90">
-              {topic.latest.title}
-            </p>
-            <p className="mt-1 truncate text-badge text-muted-foreground">
-              {topic.latest.sourceName || '公开信源'}
-              {date ? ` · ${date}` : ''}
-            </p>
-          </>
-        ) : (
-          <p className="text-badge leading-relaxed text-muted-foreground">
-            近 {days} 天暂无相关资讯，点击进入主题流查看历史内容
+        <TopicSparkline counts={topic.dailyCounts} days={days} />
+        {momentum ? (
+          <p className={cn('mt-1 text-badge font-medium tabular-nums', momentum.tone)}>
+            {momentum.text}
           </p>
-        )}
-      </div>
-      <span className="mt-2 inline-flex items-center gap-0.5 text-badge font-medium text-muted-foreground group-hover:text-primary">
-        查看主题资讯
-        <ArrowUpRight className="h-3 w-3" aria-hidden />
-      </span>
-    </Link>
+        ) : null}
+        <div className="mt-2 flex-1 rounded-lg bg-muted/40 p-2">
+          {topic.latest ? (
+            <>
+              <p className="line-clamp-2 text-caption font-medium leading-snug text-foreground/90">
+                {topic.latest.title}
+              </p>
+              <p className="mt-1 truncate text-badge text-muted-foreground">
+                {topic.latest.sourceName || '公开信源'}
+                {date ? ` · ${date}` : ''}
+              </p>
+            </>
+          ) : (
+            <p className="text-badge leading-relaxed text-muted-foreground">
+              近 {days} 天暂无相关资讯，点击进入主题流查看历史内容
+            </p>
+          )}
+        </div>
+        <span className="mt-2 inline-flex items-center gap-0.5 text-badge font-medium text-muted-foreground group-hover:text-primary">
+          查看主题资讯
+          <ArrowUpRight className="h-3 w-3" aria-hidden />
+        </span>
+      </Link>
+      <button
+        type="button"
+        onClick={onChronicle}
+        aria-label={`${topic.label} 大事记`}
+        className="absolute bottom-2.5 right-3 inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-1 text-badge font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-primary"
+      >
+        <CalendarClock className="h-3 w-3" aria-hidden />
+        大事记
+      </button>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

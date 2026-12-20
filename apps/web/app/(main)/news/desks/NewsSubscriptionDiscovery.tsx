@@ -40,6 +40,11 @@ function discoveryLinks(directory: NewsFeedsDirectory) {
       desc: '匿名只读 · 16 个工具',
     },
     {
+      href: '/api/news/agent/skill',
+      label: 'Agent Skill 安装包',
+      desc: '可保存为 SKILL.md 的完整接入说明',
+    },
+    {
       href: pathFromUrl(directory.legacyFeed.url) || '/api/news/feed.xml',
       label: '旧版单流 Atom',
       desc: '兼容旧阅读器与脚本',
