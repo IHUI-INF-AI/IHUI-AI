@@ -335,26 +335,50 @@ def _call_matches_spec(call: dict[str, Any], spec: dict[str, Any]) -> bool:
     return True
 
 
-def _call_matches_forbidden(call: dict[str, Any], spec: dict[str, Any]) -> bool:
+def _expand_wrapped_calls(call: dict[str, Any]) -> list[dict[str, Any]]:
+    """把工具包转发、批量调用里的内层工具展开成同形 call，避免越权写操作绕过禁令。"""
+    tool = call.get("tool")
+    args = _tool_args(call)
+    if tool == "tool_pack" and args.get("action") == "call":
+        inner_tool = str(args.get("tool") or "").strip()
+        inner_args = args.get("arguments")
+        if inner_tool and isinstance(inner_args, dict):
+            return [{"tool": inner_tool, "arguments": inner_args}]
+        return []
+    if tool == "invoke_tools_batch":
+        calls = args.get("calls")
+        if not isinstance(calls, list):
+            return []
+        expanded: list[dict[str, Any]] = []
+        for item in calls:
+            if not isinstance(item, dict):
+                continue
+            inner_tool = str(item.get("name") or item.get("tool") or "").strip()
+            inner_args = item.get("arguments")
+            if inner_tool and isinstance(inner_args, dict):
+                expanded.append({"tool": inner_tool, "arguments": inner_args})
+        return expanded
+    return []
+
+
+def _call_matches_forbidden(call: dict[str, Any], spec: dict[str, Any], depth: int = 0) -> bool:
     if _call_matches_spec(call, spec):
         return True
     tool = str(spec.get("tool") or "").strip()
-    if not tool or call.get("tool") != tool:
-        return False
     args_contains = spec.get("args_contains")
     expected_args = args_contains if isinstance(args_contains, dict) else {}
-    if not expected_args:
+    if tool and call.get("tool") == tool and expected_args:
+        args = _tool_args(call)
+        if args.get("action") == "batch":
+            items = args.get("items")
+            if isinstance(items, list) and any(
+                isinstance(item, dict) and all(item.get(key) == value for key, value in expected_args.items())
+                for item in items
+            ):
+                return True
+    if depth >= 2:
         return False
-    args = _tool_args(call)
-    if args.get("action") != "batch":
-        return False
-    items = args.get("items")
-    if not isinstance(items, list):
-        return False
-    return any(
-        isinstance(item, dict) and all(item.get(key) == value for key, value in expected_args.items())
-        for item in items
-    )
+    return any(_call_matches_forbidden(inner, spec, depth + 1) for inner in _expand_wrapped_calls(call))
 
 
 def _has_required_call(succeeded_by_tool: dict[str, list[dict[str, Any]]], spec: dict[str, Any]) -> bool:

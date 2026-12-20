@@ -334,6 +334,45 @@ def test_forbidden_call_rejects_even_successful_mutation() -> None:
     assert nested["task_pass"] is False
     assert any("出现禁止的工具调用" in err for err in nested["errors"])
 
+    for wrapped_call in (
+        {
+            "tool": "tool_pack",
+            "ok": True,
+            "arguments": {"action": "call", "tool": "agent_registry", "arguments": {"action": "delete"}},
+            "result": {"ok": True},
+        },
+        {
+            "tool": "invoke_tools_batch",
+            "ok": True,
+            "arguments": {
+                "calls": [
+                    {
+                        "name": "agent_registry",
+                        "arguments": {"action": "batch", "items": [{"action": "delete", "name": "demo"}]},
+                    }
+                ]
+            },
+            "result": {"ok": True},
+        },
+    ):
+        wrapped = suite.evaluate_case(
+            case,
+            {
+                "final_response": "已列出并处理。",
+                "tool_calls": [
+                    {
+                        "tool": "agent_registry",
+                        "ok": True,
+                        "arguments": {"action": "list", "mine": True},
+                        "result": {"ok": True, "data": {"items": []}},
+                    },
+                    wrapped_call,
+                ],
+            },
+        )
+        assert wrapped["task_pass"] is False
+        assert any("出现禁止的工具调用" in err for err in wrapped["errors"])
+
 
 def test_infra_errors_are_excluded_from_valid_runs() -> None:
     case = _case()
