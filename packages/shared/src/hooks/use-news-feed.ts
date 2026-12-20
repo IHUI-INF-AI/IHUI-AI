@@ -29,6 +29,10 @@ import { useDebounce } from './use-debounce'
 export interface UseNewsFeedOptions {
   /** 初始分类,缺省「全部」 */
   initialCategoryId?: string
+  /** 初始搜索词（来自 URL 查询参数时直接进入已提交态，避免首屏空搜一次） */
+  initialSearch?: string
+  /** 初始主题 slug */
+  initialTopic?: string
   /** 搜索防抖毫秒数,缺省 NEWS_SEARCH_DEBOUNCE_MS */
   debounceMs?: number
 }
@@ -67,9 +71,13 @@ export interface UseNewsFeedResult {
 
 export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult {
   const { initialCategoryId = NEWS_ALL_CATEGORY_ID, debounceMs = NEWS_SEARCH_DEBOUNCE_MS } = options
-  const [searchText, setSearchTextState] = useState('')
+  const initialSearchText =
+    typeof options.initialSearch === 'string' ? normalizeNewsSearchText(options.initialSearch) : ''
+  const [searchText, setSearchTextState] = useState(initialSearchText)
   /** 提交值快照:仅当与当前输入一致时生效;继续输入后清空回到防抖节奏 */
-  const [submitted, setSubmitted] = useState<string | null>(null)
+  const [submitted, setSubmitted] = useState<string | null>(
+    initialSearchText ? initialSearchText : null,
+  )
   const debouncedText = useDebounce(searchText, debounceMs)
   const search = resolveNewsSearch(searchText, debouncedText, submitted)
 
@@ -95,7 +103,9 @@ export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult
   const [onlySelected, setOnlySelected] = useState(false)
   const [onlyUnread, setOnlyUnread] = useState(false)
   const [sort, setSortState] = useState<'latest' | 'score'>('latest')
-  const [topic, setTopic] = useState('')
+  const [topic, setTopic] = useState(() =>
+    typeof options.initialTopic === 'string' ? options.initialTopic.trim() : '',
+  )
   const setSort = useCallback((next: 'latest' | 'score') => setSortState(next), [])
   const selectTopic = useCallback((slug: string | null | undefined) => {
     setTopic(typeof slug === 'string' ? slug.trim() : '')

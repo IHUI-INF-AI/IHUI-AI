@@ -8,6 +8,8 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { NewsReadingBackupDialog } from './NewsReadingBackupDialog'
+import { NewsSearchCommand } from './NewsSearchCommand'
 
 const ITEMS: ReadonlyArray<{
   href: string
@@ -52,38 +54,42 @@ export function NewsDeskNav() {
   }, [pathname])
 
   return (
-    <nav aria-label="AI 资讯导航" className="flex items-center gap-1 overflow-x-auto">
-      {ITEMS.map((item) => {
-        const leaderboardActive =
-          pathname === '/news/leaderboard' ||
-          (pathname === '/news/ai-news' && hash === '#leaderboard')
-        const active = item.requiresHash
-          ? leaderboardActive
-          : item.href === '/news/ai-news'
-            ? pathname === '/news/ai-news' && !leaderboardActive
-            : item.exact
-              ? pathname === item.href
-              : (item.prefixes ?? [item.href]).some(
-                  (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-                )
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={(event) => handleItemClick(event, item.requiresHash)}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'shrink-0 rounded-lg px-3 py-1.5 text-body-sm font-medium transition-colors',
-              active
-                ? 'bg-foreground text-background shadow-elevation-sm'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
-          >
-            {item.label}
-          </Link>
-        )
-      })}
-    </nav>
+    <div className="flex min-w-0 items-center gap-1.5">
+      <nav aria-label="AI 资讯导航" className="flex items-center gap-1 overflow-x-auto">
+        {ITEMS.map((item) => {
+          const leaderboardActive =
+            pathname === '/news/leaderboard' ||
+            (pathname === '/news/ai-news' && hash === '#leaderboard')
+          const active = item.requiresHash
+            ? leaderboardActive
+            : item.href === '/news/ai-news'
+              ? pathname === '/news/ai-news' && !leaderboardActive
+              : item.exact
+                ? pathname === item.href
+                : (item.prefixes ?? [item.href]).some(
+                    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+                  )
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={(event) => handleItemClick(event, item.requiresHash)}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'shrink-0 rounded-lg px-3 py-1.5 text-body-sm font-medium transition-colors',
+                active
+                  ? 'bg-foreground text-background shadow-elevation-sm'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+              )}
+            >
+              {item.label}
+            </Link>
+          )
+        })}
+      </nav>
+      <NewsSearchCommand />
+      <NewsReadingBackupDialog />
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
