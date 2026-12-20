@@ -101,45 +101,119 @@ export const SUPPORTED: readonly Icon[] = [
   { nameKey: 'platformItems.perplexity', src: '/brands/ai-world/apps/perplexity.svg' },
 ]
 
-// 模型(8 大主流) — Claude 3x.png 纯白 + 透明 → mono
-// 注:MODELS 数组原样保留,BrandMarquee.tsx 用 MARQUEE_BRANDS = [...MODELS, ...PROMOTIONS] 依赖此导出。
-// 2026-07-30 拆分:SiteFooter 生态合作区需要 2 个独立分组(国际 4 + 国产 4)以缓解 1024 边界 4 列 8 个图标过挤问题。
+// 模型家族(2026-12-20 扩充):国际 11 家 + 国产 13 家,与平台模型广场在册厂商对齐。
+// 图标统一复用 `/brands/models/*` 官方品牌矢量图,修正旧版把「讯飞星火 / MiniMax」错挂到
+// Llama / Mistral 图标上的历史错位;darkInvert 仅用于纯黑前景(currentColor)图标。
+const MODEL_GPT: Icon = {
+  nameKey: 'modelItems.gpt',
+  src: '/brands/models/openai-lobe.svg',
+  darkInvert: true,
+}
+const MODEL_CLAUDE: Icon = {
+  nameKey: 'modelItems.claude',
+  src: '/brands/models/anthropic.svg',
+  darkInvert: true,
+}
+const MODEL_GEMINI: Icon = { nameKey: 'modelItems.gemini', src: '/brands/models/googlegemini.svg' }
+const MODEL_LLAMA: Icon = { nameKey: 'modelItems.llama', src: '/brands/models/meta.svg' }
+const MODEL_GROK: Icon = {
+  nameKey: 'modelItems.grok',
+  src: '/brands/models/xai-lobe.svg',
+  darkInvert: true,
+}
+const MODEL_MISTRAL: Icon = { nameKey: 'modelItems.mistral', src: '/brands/models/mistralai.svg' }
+const MODEL_COHERE: Icon = { nameKey: 'modelItems.cohere', src: '/brands/models/cohere.svg' }
+const MODEL_PERPLEXITY: Icon = {
+  nameKey: 'modelItems.perplexity',
+  src: '/brands/models/perplexity.svg',
+}
+const MODEL_NVIDIA: Icon = { nameKey: 'modelItems.nvidia', src: '/brands/models/nvidia.svg' }
+const MODEL_MICROSOFT: Icon = {
+  nameKey: 'modelItems.microsoft',
+  src: '/brands/models/microsoft.svg',
+}
+const MODEL_AMAZON: Icon = { nameKey: 'modelItems.amazon', src: '/brands/models/amazon.svg' }
+const MODEL_DEEPSEEK: Icon = { nameKey: 'modelItems.deepseek', src: '/brands/models/deepseek.svg' }
+const MODEL_QWEN: Icon = { nameKey: 'modelItems.qwen', src: '/brands/models/qwen.svg' }
+const MODEL_MOONSHOT: Icon = {
+  nameKey: 'modelItems.moonshot',
+  src: '/brands/models/moonshotai.svg',
+  darkInvert: true,
+}
+const MODEL_DOUBAO: Icon = {
+  nameKey: 'modelItems.doubao',
+  src: '/brands/ai-world/apps/doubao.svg',
+}
+const MODEL_ZHIPU: Icon = { nameKey: 'modelItems.zhipu', src: '/brands/models/zhipu-lobe.svg' }
+const MODEL_MINIMAX: Icon = { nameKey: 'modelItems.minimax', src: '/brands/models/minimax-lobe.svg' }
+const MODEL_HUNYUAN: Icon = {
+  nameKey: 'modelItems.hunyuan',
+  src: '/brands/models/tencent-lobe.svg',
+}
+const MODEL_SPARK: Icon = { nameKey: 'modelItems.spark', src: '/brands/models/iflytek.svg' }
+const MODEL_WENXIN: Icon = { nameKey: 'modelItems.wenxin', src: '/brands/models/baidu-lobe.svg' }
+const MODEL_PANGU: Icon = {
+  nameKey: 'modelItems.pangu',
+  src: '/brands/models/huawei-lobe.svg',
+  darkInvert: true,
+}
+const MODEL_STEPFUN: Icon = { nameKey: 'modelItems.stepfun', src: '/brands/models/stepfun-lobe.svg' }
+const MODEL_MIMO: Icon = { nameKey: 'modelItems.mimo', src: '/brands/models/xiaomi.svg' }
+const MODEL_LING: Icon = { nameKey: 'modelItems.ling', src: '/brands/models/inclusionai.png' }
+
+// 跑马灯专用 8 款代表模型(BrandMarquee 的 MARQUEE_BRANDS 依赖此导出)
 export const MODELS: readonly Icon[] = [
-  { nameKey: 'modelItems.gpt', src: '/footer/model/2.png' },
-  { nameKey: 'modelItems.claude', src: '/footer/model/3x.png', mono: true },
-  { nameKey: 'modelItems.gemini', src: '/footer/model/4.png' },
-  { nameKey: 'modelItems.deepseek', src: '/footer/model/5.png' },
-  { nameKey: 'modelItems.qwen', src: '/footer/model/6.png' },
-  { nameKey: 'modelItems.doubao', src: '/footer/model/7.png' },
-  { nameKey: 'modelItems.llama', src: '/footer/model/8x.png' },
-  { nameKey: 'modelItems.mistral', src: '/footer/model/9.png' },
+  MODEL_GPT,
+  MODEL_CLAUDE,
+  MODEL_GEMINI,
+  MODEL_LLAMA,
+  MODEL_DEEPSEEK,
+  MODEL_QWEN,
+  MODEL_DOUBAO,
+  MODEL_MINIMAX,
 ]
 
-// 国际大模型(2026-07-30 拆分):GPT / Claude / Gemini / Llama
+// 国际大模型(2026-12-20 扩充至 11 家):OpenAI / Anthropic / Google / Meta / xAI / Mistral / Cohere / Perplexity / NVIDIA / Microsoft / Amazon
 export const INTERNATIONAL_MODELS: readonly Icon[] = [
-  { nameKey: 'modelItems.gpt', src: '/footer/model/2.png' },
-  { nameKey: 'modelItems.claude', src: '/footer/model/3x.png', mono: true },
-  { nameKey: 'modelItems.gemini', src: '/footer/model/4.png' },
-  { nameKey: 'modelItems.llama', src: '/footer/model/8x.png' },
+  MODEL_GPT,
+  MODEL_CLAUDE,
+  MODEL_GEMINI,
+  MODEL_LLAMA,
+  MODEL_GROK,
+  MODEL_MISTRAL,
+  MODEL_COHERE,
+  MODEL_PERPLEXITY,
+  MODEL_NVIDIA,
+  MODEL_MICROSOFT,
+  MODEL_AMAZON,
 ]
 
-// 国产大模型(2026-07-30 拆分):DeepSeek / 通义千问(Qwen) / 豆包(Doubao) / 讯飞星火
-// 注:原 MODELS 数组 mistral i18n 值映射为 Minimax 属历史 i18n 错位,本任务不修复,
-//   仅在国产分组中复用该图标(对应 i18n 模型名 Mistral 在国产大模型中按海外开源惯例仍合理展示)。
+// 国产大模型(2026-12-20 扩充至 13 家):DeepSeek / 通义千问 / Kimi / 豆包 / 智谱 GLM / MiniMax / 腾讯混元 / 讯飞星火 / 文心一言 / 华为盘古 / 阶跃星辰 / 小米 MiMo / 蚂蚁百灵
 export const CHINESE_MODELS: readonly Icon[] = [
-  { nameKey: 'modelItems.deepseek', src: '/footer/model/5.png' },
-  { nameKey: 'modelItems.qwen', src: '/footer/model/6.png' },
-  { nameKey: 'modelItems.doubao', src: '/footer/model/7.png' },
-  { nameKey: 'modelItems.mistral', src: '/footer/model/9.png' },
+  MODEL_DEEPSEEK,
+  MODEL_QWEN,
+  MODEL_MOONSHOT,
+  MODEL_DOUBAO,
+  MODEL_ZHIPU,
+  MODEL_MINIMAX,
+  MODEL_HUNYUAN,
+  MODEL_SPARK,
+  MODEL_WENXIN,
+  MODEL_PANGU,
+  MODEL_STEPFUN,
+  MODEL_MIMO,
+  MODEL_LING,
 ]
 
-// 支付平台
+// 支付平台(2026-12-20 补齐平台真实已接入的 PayPal 与 USDT 链上支付)
 export const PAYMENTS: readonly Icon[] = [
   { nameKey: 'payments.wechat', src: '/footer/zf/weixin.svg' },
   { nameKey: 'payments.alipay', src: '/footer/zf/zfb.svg' },
   { nameKey: 'payments.douyin', src: '/footer/zf/dy.svg' },
   { nameKey: 'payments.unionpay', src: '/footer/zf/yl.svg' },
   { nameKey: 'payments.visa', src: '/footer/zf/visa.svg' },
+  { nameKey: 'payments.paypal', src: '/footer/zf/paypal.svg' },
+  { nameKey: 'payments.usdt', src: '/footer/zf/usdt.svg' },
 ]
 
 // 云数据库
