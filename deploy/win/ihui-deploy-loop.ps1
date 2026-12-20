@@ -833,6 +833,7 @@ function Invoke-PollOnce {
             $child = Start-Process -FilePath $PwshExe -ArgumentList $deployArgList -NoNewWindow -PassThru -RedirectStandardOutput $runOut -RedirectStandardError $runErr
             $deadline = (Get-Date).AddMinutes($RunBudgetMin)
             $seen = 0L
+            $seenByFile = @{}
             # 仅用于挂死时点名"当时在跑哪一段"(2026-09-27 加,只加打印,不改判定与阈值)。
             # 旧措辞只有 pid,日志一停没人知道卡在哪;子进程自己每段都打一行(构建尝试 i/N、
             # 交换 staging、GATE-ITER i/N …),把最后收到的那条带下来即可,不需要新增 IPC。
@@ -850,6 +851,7 @@ function Invoke-PollOnce {
                 foreach ($f in @($runOut, $runErr)) {
                     if (-not (Test-Path $f)) { continue }
                     $len = (Get-Item $f).Length
+                    $seen = if ($seenByFile.ContainsKey($f)) { [long]$seenByFile[$f] } else { 0L }
                     if ($len -le $seen) { continue }
                     try {
                         $fs = [System.IO.File]::Open($f, 'Open', 'Read', 'ReadWrite')
@@ -881,6 +883,7 @@ function Invoke-PollOnce {
                             }
                         }
                         $seen = $sr.BaseStream.Position
+                        $seenByFile[$f] = $seen
                         $sr.Close(); $fs.Close()
                     } catch { Start-Sleep -Milliseconds 300 }   # 子进程正在写:下一轮再读
                 }
@@ -919,6 +922,37 @@ function Invoke-PollOnce {
                     break
                 }
                 Start-Sleep -Milliseconds 700
+            }
+            # 终段补齐:子进程退出前最后写出的日志可能停在两拍之间(旧实现直接 break,
+            # 曾把失败原因整段吞掉,只剩 exit=1);退出后再把两份文件剩余字节读完再收口。
+            for ($drainTry = 0; $drainTry -lt 3; $drainTry++) {
+                $drainedAny = $false
+                foreach ($f in @($runOut, $runErr)) {
+                    if (-not (Test-Path $f)) { continue }
+                    $len = (Get-Item $f).Length
+                    $seen = if ($seenByFile.ContainsKey($f)) { [long]$seenByFile[$f] } else { 0L }
+                    if ($len -le $seen) { continue }
+                    $drainedAny = $true
+                    try {
+                        $fs = [System.IO.File]::Open($f, 'Open', 'Read', 'ReadWrite')
+                        $sr = New-Object System.IO.StreamReader($fs, [System.Text.UTF8Encoding]::new($false), $true)
+                        [void]$sr.BaseStream.Seek($seen, 'Begin')
+                        while (-not $sr.EndOfStream) {
+                            $line = $sr.ReadLine()
+                            if ($null -ne $line) {
+                                Log "[deploy] $line"
+                                if ($line -match '部署完成,HEAD=') {
+                                    $script:LastDeployDoneAt = Get-Date
+                                    $script:LastDeploySha = (($line -split '部署完成,HEAD=', 2)[1] -replace '\s+活跃组=.*$', '').Trim()
+                                }
+                            }
+                        }
+                        $seenByFile[$f] = $sr.BaseStream.Position
+                        $sr.Close(); $fs.Close()
+                    } catch { Start-Sleep -Milliseconds 100 }
+                }
+                if (-not $drainedAny) { break }
+                Start-Sleep -Milliseconds 100
             }
             $global:LASTEXITCODE = if ($timedOut) { 124 } elseif ($null -ne $child -and $null -ne $child.ExitCode) { $child.ExitCode } else { 1 }
         } catch {
