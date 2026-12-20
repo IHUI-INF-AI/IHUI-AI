@@ -294,6 +294,26 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
               const tmpP = join(gitDir, `main.realign-${process.pid}-${Date.now()}`)
               writeFileSync(tmpP, rt + '\n', 'utf8')
               renameSync(tmpP, refP)
+              // 2026-12-20 立:对齐本地 main 到远端时也可能顺带把远端新增/改写的其他路径带进 HEAD;
+              // 只重试本轮 entries 不够,那些路径的共享索引仍停旧版,门 327 会当场复发。
+              // 这里把「本轮 entries ∪ 远端本次带入的路径」一并按 alignSharedIndex 同一判据对齐。
+              try {
+                const moved = tryGit(['diff', '--name-only', commit, rt])
+                const movedPaths = moved.ok ? moved.out.split(/\r?\n/).filter(Boolean) : []
+                const aligned = alignSharedIndex({
+                  root: CWD,
+                  paths: [...new Set([...entries.map((e) => e.rel), ...movedPaths])],
+                  parentRef: commit,
+                })
+                if (aligned.skipped.length || aligned.undetermined.length || aligned.lockAbandoned || aligned.failed) {
+                  console.error(
+                    `远端对齐后共享索引未完全对齐(不影响入库): moved=${aligned.moved.length} already=${aligned.already.length} ` +
+                      `skipped=${aligned.skipped.length} undetermined=${aligned.undetermined.length}`
+                  )
+                }
+              } catch (err) {
+                console.error(`远端对齐后共享索引对齐失败(不影响入库): ${String(err.message ?? err).slice(0, 120)}`)
+              }
               console.error(`远端已前进(${rt.slice(0, 10)}),本地对齐后重试本轮`)
               continue
             } catch (e2) {
