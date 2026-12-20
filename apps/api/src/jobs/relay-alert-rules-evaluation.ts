@@ -15,6 +15,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
 import { evaluateAllAlertRules } from '../services/relay-alert-rules-service.js'
+import { stopScheduledTaskWithLog } from './scheduled-task-control'
 
 let scheduledTask: ScheduledTask | null = null
 
@@ -53,10 +54,8 @@ export function startRelayAlertEvaluationScheduler(): void {
 }
 
 export function stopRelayAlertEvaluationScheduler(): void {
-  if (scheduledTask) {
-    scheduledTask.stop()
-    scheduledTask = null
-    logger.info('[relay-alert] evaluation scheduler stopped')
-  }
+  scheduledTask = stopScheduledTaskWithLog(scheduledTask, () =>
+    logger.info('[relay-alert] evaluation scheduler stopped'),
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

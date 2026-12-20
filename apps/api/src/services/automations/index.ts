@@ -18,6 +18,7 @@ import { createGitHubClient } from './github-client.js'
 import { createStubExecutor, createAgentExecutor } from './executor.js'
 import { createOrchestrator } from './orchestrator.js'
 import type { FetchLike } from './types.js'
+import { clearSchedulerInterval } from '../../jobs/scheduled-task-control'
 
 export * from './types.js'
 export {
@@ -150,10 +151,7 @@ export function startAutomationsScheduler(): boolean {
 
 /** 停止调度器(优雅关停 / 测试用)。 */
 export function stopAutomationsScheduler(): void {
-  if (timer) {
-    clearInterval(timer)
-    timer = null
-  }
+  timer = clearSchedulerInterval(timer)
   activeFlight?.stop()
   activeFlight = null
 }
