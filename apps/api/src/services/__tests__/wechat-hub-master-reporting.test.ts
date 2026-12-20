@@ -42,7 +42,7 @@ beforeEach(() => {
 })
 
 describe('normalizeMasterReporting', () => {
-  it('无数据/脏数据回落默认 8 类全开、免打扰关闭', () => {
+  it('无数据/脏数据回落默认 10 类全开、免打扰关闭、个人微信日报 21:00', () => {
     expect(normalizeMasterReporting(null)).toEqual(defaultMasterReportingPrefs())
     expect(normalizeMasterReporting('bad')).toEqual(defaultMasterReportingPrefs())
     expect(
@@ -56,6 +56,13 @@ describe('normalizeMasterReporting', () => {
       ...defaultMasterReportingPrefs(),
       categories: { ...defaultMasterReportingPrefs().categories, dailyNews: false },
     })
+    const normalized = normalizeMasterReporting({ personalWechatTime: '19:30' })
+    expect(normalized.personalWechatTime).toBe('19:30')
+    expect(normalized.categories.wechatTransfer).toBe(true)
+    expect(normalized.categories.wechatGroupDigest).toBe(true)
+    expect(normalizeMasterReporting({ personalWechatTime: '99:99' }).personalWechatTime).toBe(
+      '21:00',
+    )
   })
 })
 
@@ -133,13 +140,17 @@ describe('writeMasterReportingPrefs', () => {
       categories: { dailyNews: false, approval: true },
       quietHoursEnabled: true,
       quietEnd: '07:30',
+      personalWechatTime: '20:15',
     })
 
     expect(saved.categories.dailyNews).toBe(false)
     expect(saved.categories.approval).toBe(true)
     expect(saved.categories.siteNotice).toBe(true)
+    expect(saved.categories.wechatTransfer).toBe(true)
+    expect(saved.categories.wechatGroupDigest).toBe(true)
     expect(saved.quietHoursEnabled).toBe(true)
     expect(saved.quietEnd).toBe('07:30')
+    expect(saved.personalWechatTime).toBe('20:15')
     expect(hoisted.upsert).toHaveBeenCalledWith(
       USER,
       'master_reporting',

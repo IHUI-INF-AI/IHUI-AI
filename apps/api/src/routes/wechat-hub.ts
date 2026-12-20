@@ -103,11 +103,17 @@ const masterReportingPatchSchema = z.object({
       automation: z.boolean().optional(),
       execution: z.boolean().optional(),
       siteNotice: z.boolean().optional(),
+      wechatTransfer: z.boolean().optional(),
+      wechatGroupDigest: z.boolean().optional(),
     })
     .optional(),
   quietHoursEnabled: z.boolean().optional(),
   quietStart: z.string().refine(isHhMm, '时间格式应为 HH:mm（例如 22:00）').optional(),
   quietEnd: z.string().refine(isHhMm, '时间格式应为 HH:mm（例如 08:00）').optional(),
+  personalWechatTime: z
+    .string()
+    .refine(isHhMm, '时间格式应为 HH:mm（例如 21:00）')
+    .optional(),
 })
 
 const webhookTestSchema = z.object({

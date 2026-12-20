@@ -291,7 +291,7 @@ async def _load_duty_activity(user_id: str, since: datetime) -> dict[str, Any]:
         if not isinstance(msg, dict):
             continue
         meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
-        if meta.get("dailyBrief") or str(meta.get("source") or "").lower() == "news_digest":
+        if meta.get("dailyBrief") or meta.get("personalReport") or str(meta.get("source") or "").lower() == "news_digest":
             continue
         ts = _parse_ts(msg.get("timestamp"))
         if ts is None or ts < since:

@@ -1,0 +1,340 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""个人微信秘书（转账日报 + 群聊精选）单测（2026-12-21 立）。"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import Any
+
+import pytest
+
+from app.core.cn_time import CN_TZ
+from app.services import master_notify, master_reporting, news_scheduler, personal_wechat_secretary as pws
+
+
+class FakeRedis:
+    def __init__(self, keys: list[str] | None = None) -> None:
+        self.store: dict[str, str] = {key: "1" for key in (keys or [])}
+        self.deleted: list[str] = []
+
+    async def set(self, key: str, value: str, nx: bool = False, ex: int | None = None) -> Any:
+        if nx and key in self.store:
+            return None
+        self.store[key] = value
+        return True
+
+    async def delete(self, key: str) -> int:
+        self.deleted.append(key)
+        return 1 if self.store.pop(key, None) is not None else 0
+
+
+def _sample_transfers() -> dict[str, Any]:
+    return {
+        "inbound": [
+            {
+                "counterparty": "媳妇",
+                "amount": "2000.00",
+                "status": "accepted",
+                "time": 1797310978,
+                "memo": "",
+            },
+            {
+                "counterparty": "妈妈",
+                "amount": "200.00",
+                "status": "pending",
+                "time": 1797389590,
+                "memo": "买菜",
+            },
+        ],
+        "outbound": [
+            {
+                "counterparty": "梁乐",
+                "amount": "614.30",
+                "status": "accepted",
+                "time": 1797311616,
+                "memo": "",
+            }
+        ],
+        "inboundTotals": {
+            "count": 2,
+            "total": "2200.00",
+            "acceptedCount": 1,
+            "acceptedTotal": "2000.00",
+            "pendingCount": 1,
+            "pendingTotal": "200.00",
+        },
+        "outboundTotals": {
+            "count": 1,
+            "total": "614.30",
+            "acceptedCount": 1,
+            "acceptedTotal": "614.30",
+            "pendingCount": 0,
+            "pendingTotal": "0.00",
+        },
+    }
+
+
+def test_format_transfer_report_incoming_pending_and_outgoing() -> None:
+    text = pws.format_transfer_report("2026-12-15", _sample_transfers())
+    assert text.startswith("【个人微信转账日报 · 2026-12-15】")
+    assert "⚠️ 有 1 笔转账待确认收款，共 ¥200.00" in text
+    assert "今日收到转账 2 笔，共 ¥2,200.00" in text
+    assert "已收款 1 笔 ¥2,000.00" in text
+    assert "待收款 1 笔 ¥200.00" in text
+    assert "媳妇 ¥2,000.00 · 已收款" in text
+    assert "妈妈 ¥200.00 · 待收款（备注：买菜）" in text
+    assert "今日发出转账 1 笔，共 ¥614.30" in text
+    assert "梁乐 ¥614.30" in text
+    assert "不含红包" in text
+
+
+def test_format_transfer_report_empty_and_demo_label() -> None:
+    empty = {
+        "inbound": [],
+        "outbound": [],
+        "inboundTotals": {"count": 0, "total": "0.00"},
+        "outboundTotals": {"count": 0, "total": "0.00"},
+    }
+    text = pws.format_transfer_report("2026-12-20", empty, demo=True)
+    assert text.startswith("【个人微信转账日报 · 2026-12-20（验收样例）】")
+    assert "今日没有收到转账。" in text
+    assert "待确认收款" not in text
+    assert "今日发出转账" not in text
+
+
+def test_score_group_candidate_filters_spam_and_boosts_mentions() -> None:
+    spam = {"kind": "text", "sender": "广告", "text": "⬇【优惠🧧合集来啦】⬇ 美团外卖甄选红包 👉mp://abc"}
+    assert pws.score_group_candidate(spam, "《🈲言》群") == 0.0
+    ad = {"kind": "text", "sender": "卖家", "text": "接gemini 正价冲，可查充值账单以及会员时间"}
+    assert pws.score_group_candidate(ad, "AI-卖家") == 0.0
+    mention = {"kind": "text", "sender": "同事", "text": "@李总 下午三点开会确认合同"}
+    assert pws.score_group_candidate(mention, "项目群") >= 12.0
+    low = {"kind": "text", "sender": "群友", "text": "哈哈"}
+    assert pws.score_group_candidate(low, "闲聊群") == 0.0
+
+
+def test_rank_group_items_dedupes_same_topic_and_caps_per_group() -> None:
+    url = "https://mp.weixin.qq.com/s/abc123"
+    groups = {
+        "items": [
+            {
+                "name": "AI 群一",
+                "total": 10,
+                "candidates": [
+                    {
+                        "kind": "link",
+                        "sender": "甲",
+                        "text": "马斯克、李飞飞点赞！2027年AI将迎来十倍加速 — 深度预测智能体集群",
+                        "url": url,
+                        "time": 100,
+                    },
+                    {
+                        "kind": "link",
+                        "sender": "乙",
+                        "text": "引爆硅谷科技圈：2027年，AI 将迎来10倍加速 — 预测趋势",
+                        "url": "https://mp.weixin.qq.com/s/xyz789",
+                        "time": 101,
+                    },
+                    {
+                        "kind": "text",
+                        "sender": "丙",
+                        "text": "@李总 明天的会议改到十点，请确认",
+                        "url": "",
+                        "time": 102,
+                    },
+                ],
+            },
+            {
+                "name": "AI 群二",
+                "total": 5,
+                "candidates": [
+                    {
+                        "kind": "link",
+                        "sender": "丁",
+                        "text": "马斯克、李飞飞点赞！2027年AI将迎来十倍加速 — 另一篇解读",
+                        "url": "https://mp.weixin.qq.com/s/dup000",
+                        "time": 103,
+                    },
+                    {
+                        "kind": "text",
+                        "sender": "戊",
+                        "text": "开源大模型本地部署教程：完整工作流和 API 调用示例",
+                        "url": "",
+                        "time": 104,
+                    },
+                ],
+            },
+        ]
+    }
+    items = pws.rank_group_items(groups)
+    assert len(items) == 3
+    assert sum(1 for item in items if "2027年" in item["text"] or "10倍加速" in item["text"]) == 1
+    assert any("@李总" in item["text"] for item in items)
+    assert max(sum(1 for item in items if item["group"] == "AI 群一"), 0) <= 2
+
+
+def test_format_group_digest_contains_counts_and_items() -> None:
+    groups = {
+        "totalGroups": 179,
+        "coveredGroups": 80,
+        "activeGroups": 2,
+        "totalMessages": 30,
+        "items": [
+            {
+                "name": "AI 群",
+                "total": 20,
+                "candidates": [
+                    {
+                        "kind": "text",
+                        "sender": "张三",
+                        "text": "开源大模型本地部署教程：完整工作流和 API 调用示例，附实测评测",
+                        "url": "",
+                        "time": 1797750000,
+                    }
+                ],
+            }
+        ],
+    }
+    text = pws.format_group_digest("2026-12-20", groups)
+    assert text.startswith("【个人微信群聊精选 · 2026-12-20】")
+    assert "覆盖 179 个群（本地消息库有记录 80 个、活跃 2 个）" in text
+    assert "共 30 条消息，筛出 1 条重点" in text
+    assert "【AI 群】张三" in text
+    assert "群活跃 TOP5" in text
+
+
+def test_should_trigger_daily_personal_respects_time_done_and_cooldown() -> None:
+    now = datetime(2026, 12, 21, 20, 59, tzinfo=CN_TZ)
+    assert not news_scheduler.should_trigger_daily_personal(
+        now, done_date=None, last_attempt_at=None, target_time="21:00"
+    )
+    at_nine = datetime(2026, 12, 21, 21, 0, tzinfo=CN_TZ)
+    assert news_scheduler.should_trigger_daily_personal(
+        at_nine, done_date=None, last_attempt_at=None, target_time="21:00"
+    )
+    assert not news_scheduler.should_trigger_daily_personal(
+        at_nine, done_date="2026-12-21", last_attempt_at=None, target_time="21:00"
+    )
+    attempt = datetime(2026, 12, 21, 21, 0, tzinfo=CN_TZ)
+    assert not news_scheduler.should_trigger_daily_personal(
+        datetime(2026, 12, 21, 21, 5, tzinfo=CN_TZ),
+        done_date=None,
+        last_attempt_at=attempt,
+        target_time="21:00",
+        retry_seconds=600,
+    )
+    assert news_scheduler.should_trigger_daily_personal(
+        datetime(2026, 12, 21, 21, 11, tzinfo=CN_TZ),
+        done_date=None,
+        last_attempt_at=attempt,
+        target_time="21:00",
+        retry_seconds=600,
+    )
+
+
+@pytest.mark.asyncio
+async def test_push_daily_personal_reports_pushes_both_and_dedupes(monkeypatch: pytest.MonkeyPatch) -> None:
+    redis = FakeRedis()
+    calls: list[dict[str, Any]] = []
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs)
+        return {"imPushOk": 1, "imSuppressed": None}
+
+    async def fake_bound() -> list[str]:
+        return ["u1"]
+
+    async def fake_fetch(label: str) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "transfers": _sample_transfers(),
+            "groups": {"totalGroups": 1, "coveredGroups": 1, "activeGroups": 0, "totalMessages": 0, "items": []},
+        }
+
+    monkeypatch.setattr(pws, "is_personal_wechat_configured", lambda: True)
+    monkeypatch.setattr(pws, "fetch_daily_data", fake_fetch)
+    monkeypatch.setattr(master_notify, "list_bound_user_ids", fake_bound)
+    monkeypatch.setattr(master_notify, "notify_master", fake_notify)
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+
+    first = await pws.push_daily_personal_reports("2026-12-15")
+    assert first["ok"] is True
+    assert first["reports"]["transfer"]["pushed"] == 1
+    assert first["reports"]["group"]["pushed"] == 1
+    assert [c["source"] for c in calls] == ["wechat_transfer", "wechat_group_digest"]
+    assert calls[0]["metadata"]["personalReport"] is True
+    assert "个人微信转账日报 · 2026-12-15" in calls[0]["text"]
+    assert "个人微信群聊精选 · 2026-12-15" in calls[1]["text"]
+
+    second = await pws.push_daily_personal_reports("2026-12-15")
+    assert second["reports"]["transfer"]["skipped"] == "already_sent"
+    assert second["reports"]["group"]["skipped"] == "already_sent"
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_push_daily_personal_reports_suppressed_counts_done(monkeypatch: pytest.MonkeyPatch) -> None:
+    redis = FakeRedis()
+    seen: list[str] = []
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        seen.append(kwargs["source"])
+        return {"imPushOk": 0, "imSuppressed": "category_disabled:wechat_transfer"}
+
+    async def fake_bound() -> list[str]:
+        return ["u1"]
+
+    async def fake_fetch(label: str) -> dict[str, Any]:
+        return {"ok": True, "transfers": _sample_transfers(), "groups": {"items": []}}
+
+    monkeypatch.setattr(pws, "is_personal_wechat_configured", lambda: True)
+    monkeypatch.setattr(pws, "fetch_daily_data", fake_fetch)
+    monkeypatch.setattr(master_notify, "list_bound_user_ids", fake_bound)
+    monkeypatch.setattr(master_notify, "notify_master", fake_notify)
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+
+    result = await pws.push_daily_personal_reports("2026-12-15")
+    assert result["ok"] is True
+    assert result["reports"]["transfer"]["suppressed"] == 1
+    assert result["reports"]["transfer"]["done"] is True
+    assert result["reports"]["group"]["done"] is True
+
+
+@pytest.mark.asyncio
+async def test_push_daily_personal_reports_failure_releases_dedup_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    redis = FakeRedis()
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        return {"imPushOk": 0, "imSuppressed": None}
+
+    async def fake_bound() -> list[str]:
+        return ["u1"]
+
+    async def fake_fetch(label: str) -> dict[str, Any]:
+        return {"ok": True, "transfers": _sample_transfers(), "groups": {"items": []}}
+
+    monkeypatch.setattr(pws, "is_personal_wechat_configured", lambda: True)
+    monkeypatch.setattr(pws, "fetch_daily_data", fake_fetch)
+    monkeypatch.setattr(master_notify, "list_bound_user_ids", fake_bound)
+    monkeypatch.setattr(master_notify, "notify_master", fake_notify)
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+
+    result = await pws.push_daily_personal_reports("2026-12-15")
+    assert result["ok"] is False
+    assert result["reports"]["transfer"]["done"] is False
+    assert "personal:wechat:transfer:sent:2026-12-15" in redis.deleted
+    assert "personal:wechat:group:sent:2026-12-15" in redis.deleted
+
+
+def test_master_reporting_defaults_include_personal_wechat_categories() -> None:
+    prefs = master_reporting.default_prefs()
+    assert prefs["categories"]["wechatTransfer"] is True
+    assert prefs["categories"]["wechatGroupDigest"] is True
+    assert prefs["personalWechatTime"] == "21:00"
+    assert master_reporting.resolve_category("wechat_transfer") == "wechatTransfer"
+    assert master_reporting.resolve_category("wechat_group_digest") == "wechatGroupDigest"
+    normalized = master_reporting.normalize_prefs({"personalWechatTime": "19:30"})
+    assert normalized["personalWechatTime"] == "19:30"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

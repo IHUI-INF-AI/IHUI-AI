@@ -249,6 +249,8 @@ const REPORT_CATEGORY_LABELS: Record<WechatMasterReportCategory, string> = {
   automation: '自动化规则',
   execution: '总管执行与后台任务',
   siteNotice: '站内业务通知',
+  wechatTransfer: '个人微信转账日报',
+  wechatGroupDigest: '个人微信群聊精选',
 }
 
 /** 中文别名 → 分类 key（微信里少打字也能开关；分类 key 本身也认）。 */
@@ -276,14 +278,26 @@ const REPORT_CATEGORY_ALIASES: Record<string, WechatMasterReportCategory> = {
   站内: 'siteNotice',
   站内通知: 'siteNotice',
   业务通知: 'siteNotice',
+  转账: 'wechatTransfer',
+  收款: 'wechatTransfer',
+  转账日报: 'wechatTransfer',
+  微信转账: 'wechatTransfer',
+  个人微信转账: 'wechatTransfer',
+  群聊: 'wechatGroupDigest',
+  群消息: 'wechatGroupDigest',
+  群精选: 'wechatGroupDigest',
+  群聊精选: 'wechatGroupDigest',
+  微信群: 'wechatGroupDigest',
+  微信群聊: 'wechatGroupDigest',
 }
 
 function resolveReportCategory(token: string): WechatMasterReportCategory | null {
   const key = token.trim().toLowerCase().replace(/\s+/g, '')
   if (!key) return null
-  if ((MASTER_REPORT_CATEGORIES as readonly string[]).includes(key)) {
-    return key as WechatMasterReportCategory
-  }
+  const byKey = MASTER_REPORT_CATEGORIES.find(
+    (category) => category.toLowerCase() === key.replace(/_/g, ''),
+  )
+  if (byKey) return byKey
   const byAlias = REPORT_CATEGORY_ALIASES[key]
   if (byAlias) return byAlias
   for (const [category, label] of Object.entries(REPORT_CATEGORY_LABELS)) {
@@ -305,6 +319,7 @@ function formatReportingSummary(prefs: WechatMasterReportingPrefs): string {
   return [
     '【总管汇报设置】',
     ...lines,
+    `个人微信日报时间：${prefs.personalWechatTime}（转账统计 + 群聊精选）`,
     `免打扰：${quiet}`,
     '',
     '调整：/汇报 关 资讯 ｜ /汇报 开 审批 ｜ /汇报 免打扰 22:00-08:00 ｜ /汇报 免打扰 关',
@@ -339,13 +354,13 @@ export async function handleWechatReportCommand(
     const next = await writeMasterReportingPrefs(userId, {
       categories: Object.fromEntries(MASTER_REPORT_CATEGORIES.map((key) => [key, true])),
     })
-    return `已把 8 类汇报全部打开。\n\n${formatReportingSummary(next)}`
+    return `已把 ${MASTER_REPORT_CATEGORIES.length} 类汇报全部打开。\n\n${formatReportingSummary(next)}`
   }
   if (rest === '全部关' || rest === '全部关闭') {
     const next = await writeMasterReportingPrefs(userId, {
       categories: Object.fromEntries(MASTER_REPORT_CATEGORIES.map((key) => [key, false])),
     })
-    return `已把 8 类汇报全部关闭（站内记录仍保留）。\n\n${formatReportingSummary(next)}`
+    return `已把 ${MASTER_REPORT_CATEGORIES.length} 类汇报全部关闭（站内记录仍保留）。\n\n${formatReportingSummary(next)}`
   }
 
   const quietMatch = /^免打扰(?:\s+([\s\S]*))?$/.exec(rest)

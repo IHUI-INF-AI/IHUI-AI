@@ -38,6 +38,8 @@ CATEGORY_SCHEDULED = "scheduled"
 CATEGORY_AUTOMATION = "automation"
 CATEGORY_EXECUTION = "execution"
 CATEGORY_SITE_NOTICE = "siteNotice"
+CATEGORY_WECHAT_TRANSFER = "wechatTransfer"
+CATEGORY_WECHAT_GROUP_DIGEST = "wechatGroupDigest"
 
 CATEGORIES: tuple[str, ...] = (
     CATEGORY_DAILY_NEWS,
@@ -48,6 +50,8 @@ CATEGORIES: tuple[str, ...] = (
     CATEGORY_AUTOMATION,
     CATEGORY_EXECUTION,
     CATEGORY_SITE_NOTICE,
+    CATEGORY_WECHAT_TRANSFER,
+    CATEGORY_WECHAT_GROUP_DIGEST,
 )
 
 URGENT_CATEGORIES = frozenset({CATEGORY_APPROVAL, CATEGORY_KEEPALIVE})
@@ -65,6 +69,8 @@ SOURCE_CATEGORY_MAP: dict[str, str] = {
     "master_auto_followup": CATEGORY_EXECUTION,
     "agent_report": CATEGORY_EXECUTION,
     "site_notice": CATEGORY_SITE_NOTICE,
+    "wechat_transfer": CATEGORY_WECHAT_TRANSFER,
+    "wechat_group_digest": CATEGORY_WECHAT_GROUP_DIGEST,
 }
 
 _UTC8 = timezone(timedelta(hours=8))
@@ -77,6 +83,7 @@ def default_prefs() -> dict[str, Any]:
         "quietHoursEnabled": False,
         "quietStart": "22:00",
         "quietEnd": "08:00",
+        "personalWechatTime": "21:00",
     }
 
 
@@ -103,6 +110,8 @@ def normalize_prefs(raw: Any) -> dict[str, Any]:
         base["quietStart"] = raw["quietStart"]
     if _is_hhmm(raw.get("quietEnd")):
         base["quietEnd"] = raw["quietEnd"]
+    if _is_hhmm(raw.get("personalWechatTime")):
+        base["personalWechatTime"] = raw["personalWechatTime"]
     return base
 
 
