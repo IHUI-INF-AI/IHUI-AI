@@ -78,6 +78,13 @@ function acquireLock() {
     }
   }
 }
+const GIT_LOCAL_ENV_KEYS = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_QUARANTINE_PATH', 'GIT_NAMESPACE', 'GIT_PREFIX', 'GIT_CEILING_DIRECTORIES']
+function cleanGitEnv(extra = {}) {
+  // 由 pre-receive 钩子拉起时会继承 GIT_DIR=. 等局部变量，必须剥离，否则 git push 误判当前目录不是仓库
+  const e = { ...process.env, ...extra }
+  for (const k of GIT_LOCAL_ENV_KEYS) delete e[k]
+  return e
+}
 function pushTo(url, refspec) {
   try {
     fs.mkdirSync(path.dirname(EMPTY_GITCONFIG), { recursive: true })
@@ -89,12 +96,11 @@ function pushTo(url, refspec) {
     ['-c', 'credential.helper=store', '-c', 'credential.interactive=never', 'push', '--no-verify', '-q', url, refspec],
     {
       cwd: MAIN_REPO,
-      env: {
-        ...process.env,
+      env: cleanGitEnv({
         GIT_CONFIG_GLOBAL: fs.existsSync(EMPTY_GITCONFIG) ? EMPTY_GITCONFIG : process.env.GIT_CONFIG_GLOBAL,
         GIT_TERMINAL_PROMPT: '0',
         GIT_ASKPASS: process.env.GIT_ASKPASS || '',
-      },
+      }),
       encoding: 'utf8',
       maxBuffer: 16 * 1024 * 1024,
       timeout: 25000,
