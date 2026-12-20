@@ -129,7 +129,8 @@ DESCRIPTION = (
     "批量治理（一次停用/启用/修改/删除多只）用 batch：items 每项一个动作、最多 20 项，逐项返回回执"
     "（done 已办 / pending_approval 待用户确认 / failed 失败）；batch 里 delete 没带 precheckToken 会先自动预检，"
     "能删的逐只生成审批，有阻断项或失败的逐项点名，不跳过确认。"
-    "模型只给 id 或中文名、漏 ifVersion 时，工具会自动解析目标并补当前版本再提交，不必先手动查版本。"
+    "模型只给 id 或中文名、漏 ifVersion 时，工具会自动解析目标并补当前版本再提交，不必先手动查版本；"
+    "rollback 漏 targetVersion 时默认回滚到当前版本的上一版。"
     "同族分工：工作区里的智能体（对话式创建、可挂工具、按工作区隔离）走 workspace_agents；"
     "给已有智能体派活/试跑/看运行记录走 agent_ops；把多个智能体编成固定团队走 agent_teams；"
     "一次临时并行多角色写作/评审走 orchestrate_agents。本工具只管「定义」本身。"
@@ -564,19 +565,62 @@ class AgentRegistryTool:
         payload = _normalize_inspect(payload)
         return payload
 
+    @staticmethod
+    def _apply_rollback_target(payload: dict[str, Any], raw: Any) -> dict[str, Any]:
+        """模型只说「回滚上一版」没给目标版本时，按版本列表挑当前版本的上一版。"""
+        if (
+            payload.get("action") != "rollback"
+            or payload.get("targetVersion") not in (None, "")
+            or not isinstance(raw, dict)
+        ):
+            return payload
+        raw_versions = raw.get("versions")
+        if not isinstance(raw_versions, list) or not raw_versions:
+            return payload
+        definition = raw.get("definition")
+        if not isinstance(definition, dict):
+            definition = raw
+        try:
+            current = int(definition.get("version") or payload.get("ifVersion") or 0)
+        except (TypeError, ValueError):
+            current = 0
+        versions: list[int] = []
+        for item in raw_versions:
+            value = item.get("version") if isinstance(item, dict) else item
+            try:
+                parsed = int(value)
+            except (TypeError, ValueError):
+                continue
+            if parsed > 0:
+                versions.append(parsed)
+        if not versions:
+            return payload
+        older = [version for version in versions if current <= 0 or version < current]
+        if not older:
+            raise MasterToolError(
+                "AGENT_ROLLBACK_NO_PREVIOUS",
+                "该智能体没有更早的版本可回滚",
+                details={"currentVersion": current, "versions": sorted(versions, reverse=True)},
+            )
+        return {**payload, "targetVersion": max(older)}
+
     async def _fill_identity(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
         """把「停用打卡小助手」这类只有名字的请求补成 id 和当前版本。"""
         action = str(payload.get("action") or "")
         if action not in _NAME_LOOKUP_ACTIONS:
             return payload
+        needs_rollback_target = action == "rollback" and payload.get("targetVersion") in (None, "")
         if payload.get("id"):
-            # 已经给了 id，但需要版本号的动作漏了 ifVersion：按 id 查一次当前版本。
-            if action not in _VERSION_REQUIRED_ACTIONS or payload.get("ifVersion"):
+            needs_if_version = (
+                action in _VERSION_REQUIRED_ACTIONS and not payload.get("ifVersion")
+            )
+            if not needs_if_version and not needs_rollback_target:
                 return payload
+            inspect_payload: dict[str, Any] = {"action": "inspect", "id": str(payload["id"])}
+            if needs_rollback_target:
+                inspect_payload["includeVersions"] = True
             try:
-                raw = await self._post_ops(
-                    {"action": "inspect", "id": str(payload["id"])}, user_id=user_id
-                )
+                raw = await self._post_ops(inspect_payload, user_id=user_id)
             except MasterToolError as error:
                 if error.code == "AGENT_NOT_FOUND":
                     return payload
@@ -584,17 +628,23 @@ class AgentRegistryTool:
             definition = raw.get("definition") if isinstance(raw, dict) else None
             if not isinstance(definition, dict):
                 definition = raw if isinstance(raw, dict) else {}
+            out = dict(payload)
             version = definition.get("version")
-            if version is not None:
-                return {**payload, "ifVersion": version}
-            return payload
+            if needs_if_version and version is not None:
+                out["ifVersion"] = version
+            if needs_rollback_target:
+                out = self._apply_rollback_target(out, raw)
+            return out
         display_name = str(payload.get("displayName") or "").strip()
         name = str(payload.get("name") or "").strip()
         # update 的 name 可能是用户要改成的新机器名，不能拿来当查询条件。
         ref = display_name or ("" if action == "update" else name)
         if not ref:
             return payload
-        raw = await self._post_ops({"action": "inspect", "displayName": ref}, user_id=user_id)
+        inspect_payload = {"action": "inspect", "displayName": ref}
+        if needs_rollback_target:
+            inspect_payload["includeVersions"] = True
+        raw = await self._post_ops(inspect_payload, user_id=user_id)
         definition = raw.get("definition") if isinstance(raw, dict) else None
         if not isinstance(definition, dict):
             definition = raw if isinstance(raw, dict) else {}
@@ -605,14 +655,17 @@ class AgentRegistryTool:
         payload.pop("displayName", None)
         if action != "update":
             payload.pop("name", None)
-        # disable / enable / update / delete / precheck_delete 都带乐观锁；
+        # disable / enable / update / rollback / delete / precheck_delete 都带乐观锁；
         # 模型只给名字时按刚 inspect 到的当前版本补，避免「缺少字段 ifVersion」。
-        if action in {"delete", "precheck_delete", "disable", "enable", "update"} and not payload.get(
-            "ifVersion"
+        if (
+            (action in _VERSION_REQUIRED_ACTIONS or action in {"delete", "precheck_delete"})
+            and not payload.get("ifVersion")
         ):
             version = definition.get("version")
             if version is not None:
                 payload["ifVersion"] = version
+        if needs_rollback_target:
+            payload = self._apply_rollback_target(payload, raw)
         return payload
 
     async def _attach_delete_precheck(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:

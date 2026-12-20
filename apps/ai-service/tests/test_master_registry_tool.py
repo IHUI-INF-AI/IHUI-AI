@@ -1075,4 +1075,79 @@ async def test_batch_validates_input_shape_size_and_nested_batch() -> None:
     assert as_string["ok"] is True
     assert as_string["data"]["succeeded"] == 1
     assert [call["action"] for call in calls] == ["inspect", "disable"]
+
+
+@pytest.mark.asyncio
+async def test_rollback_fills_current_and_previous_version_when_model_omits_versions() -> None:
+    calls: list[dict[str, Any]] = []
+    real_id = "d04e1b47-60f9-4a7e-8d2e-aac93f78b913"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "inspect":
+            assert body.get("includeVersions") is True
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "definition": {"id": real_id, "displayName": "周报助手", "version": 3},
+                            "versions": [{"version": 3}, {"version": 2}, {"version": 1}],
+                        }
+                    },
+                },
+            )
+        if body["action"] == "rollback":
+            assert body["id"] == real_id
+            assert body["ifVersion"] == 3
+            assert body["targetVersion"] == 2
+            return httpx.Response(
+                200,
+                json={"code": 0, "data": {"result": {"id": real_id, "version": 4}}},
+            )
+        raise AssertionError(f"意外动作 {body['action']}")
+
+    envelope = await _tool(handler).handle(
+        {"action": "rollback", "id": real_id}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is True
+    assert calls == [
+        {"action": "inspect", "id": real_id, "includeVersions": True},
+        {"action": "rollback", "id": real_id, "ifVersion": 3, "targetVersion": 2},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_rollback_reports_clearly_when_no_previous_version_exists() -> None:
+    calls: list[dict[str, Any]] = []
+    real_id = "55b4d240-1f2a-4d1f-a70b-cdd1d83f4f90"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "inspect":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "definition": {"id": real_id, "version": 1},
+                            "versions": [{"version": 1}],
+                        }
+                    },
+                },
+            )
+        raise AssertionError(f"不应调用 {body['action']}")
+
+    envelope = await _tool(handler).handle(
+        {"action": "rollback", "id": real_id}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "AGENT_ROLLBACK_NO_PREVIOUS"
+    assert calls == [{"action": "inspect", "id": real_id, "includeVersions": True}]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
