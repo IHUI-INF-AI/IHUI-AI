@@ -24,6 +24,50 @@ export const WORKSPACE_FRAME_CLASS =
 export const WORKSPACE_SCROLL_AREA_CLASS =
   'min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain'
 
+/** 工作区页面顶部工具栏：左标题/元信息、右操作区，窄容器自动换行不撑宽。 */
+export const WORKSPACE_TOOLBAR_CLASS =
+  'flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 py-2'
+
+export interface WorkspaceToolbarProps extends React.ComponentPropsWithoutRef<'div'> {
+  leading?: React.ReactNode
+  actions?: React.ReactNode
+  /** 长页面吸顶时开启；默认随页面滚动，避免遮挡内容。 */
+  sticky?: boolean
+}
+
+export function WorkspaceToolbar({
+  leading,
+  actions,
+  sticky = false,
+  className,
+  children,
+  ...props
+}: WorkspaceToolbarProps) {
+  return (
+    <div
+      data-workspace-toolbar=""
+      className={cn(
+        WORKSPACE_TOOLBAR_CLASS,
+        sticky && 'bg-background/95 sticky top-0 z-20 backdrop-blur',
+        className,
+      )}
+      {...props}
+    >
+      {leading ? (
+        <div data-workspace-toolbar-leading="" className="flex min-w-0 flex-1 items-center gap-2">
+          {leading}
+        </div>
+      ) : null}
+      {children}
+      {actions ? (
+        <div data-workspace-toolbar-actions="" className="flex shrink-0 items-center gap-1">
+          {actions}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function WorkspaceFrame({
   className,
   children,
@@ -51,38 +95,45 @@ export function WorkspaceScrollArea({
   const ref = React.useRef<HTMLDivElement | null>(null)
   const desiredRef = React.useRef(0)
 
-  // 切回已打开页面时恢复上次阅读位置；内容异步加载还没撑开时，下一帧继续补设，
-  // 用户一旦主动滚动/按键就立即停止，避免和用户抢滚动条。
+  // 切回已打开页面时恢复上次阅读位置；内容异步加载、高度尚未撑开时，
+  // 通过 ResizeObserver 在尺寸变化后继续补设，用户一旦主动滚动/按键就立即停止。
   React.useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const desired = recallWorkspaceScroll(key)
     desiredRef.current = desired
-    el.scrollTop = desired
-    if (desired <= 0) return
-
-    let attempts = 0
-    let raf = 0
-    let cancelled = false
-    const stop = () => {
-      cancelled = true
-      if (raf) cancelAnimationFrame(raf)
+    if (desired <= 0) {
+      el.scrollTop = 0
+      return
     }
-    const tick = () => {
+
+    let cancelled = false
+    let resizeObserver: ResizeObserver | null = null
+    const apply = () => {
       if (cancelled || !el.isConnected) return
       if (Math.abs(el.scrollTop - desired) >= 1) el.scrollTop = desired
-      attempts += 1
-      if (attempts < 120) raf = requestAnimationFrame(tick)
     }
-    raf = requestAnimationFrame(tick)
+    apply()
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(apply)
+      resizeObserver.observe(el)
+      if (el.firstElementChild) resizeObserver.observe(el.firstElementChild)
+    }
+
+    const stop = () => {
+      cancelled = true
+      resizeObserver?.disconnect()
+    }
     el.addEventListener('wheel', stop, { passive: true })
     el.addEventListener('touchmove', stop, { passive: true })
     el.addEventListener('pointerdown', stop, { passive: true })
+    el.addEventListener('keydown', stop)
     return () => {
       stop()
       el.removeEventListener('wheel', stop)
       el.removeEventListener('touchmove', stop)
       el.removeEventListener('pointerdown', stop)
+      el.removeEventListener('keydown', stop)
     }
   }, [key])
 

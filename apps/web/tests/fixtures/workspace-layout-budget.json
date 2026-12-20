@@ -1,0 +1,847 @@
+{
+  "app/(main)/account-pool/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/AdminDataMonitor.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/ai-feed/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/ai-models/AiModelDrawer.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/behavior-analytics/page.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/edu/finance/PaymentRecordDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/fiat-account/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/gen-ui/audit-ledger/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/gen-ui/drift/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/gen-ui/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/hr-attendance/payroll-tabs.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/hr-attendance/sync-panel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/hr-lifecycle/tabs.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/lottery/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/menu-permission/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/model-pricing-console/page.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/monetization/page.tsx": {
+    "breakpoints": 0,
+    "wideMinWidths": 1,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/monitor/wallboard/wallboard-css.ts": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/orders/FiatWithdrawalsTab.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/points-mall/OrdersPanel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/points-mall/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/promotion-rule/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/account-pool/components/account-pool-dialogs.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/account-pool/components/usage-detail-sheet.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/sensitive-word/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/signin-rule/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/site-map/page.tsx": {
+    "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/sms-receive/page.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/sms/operations/SendPanel.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/sms/operations/StatusPanel.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/social-insurance/page.tsx": {
+    "breakpoints": 6,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/tax-session/page.tsx": {
+    "breakpoints": 6,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/tax/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/agent-runtime/loading.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/agent-timeline/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/agent-workbench/loading.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/agents/create/CreatedAgentNextSteps.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/agents/loading.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/ai-generation/loading.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/all/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/app-square/page.tsx": {
+    "breakpoints": 7,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/apps/AppsClient.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/apps/GenAppsPanel.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/assets/bank-cards/page.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/assets/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/assets/recharge/fail/PageClient.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/business-license/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/checkin/components/checkin-tabs.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/community/circles/loading.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/community/plaza/[id]/PageClient.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/compare/page.tsx": {
+    "breakpoints": 0,
+    "wideMinWidths": 1,
+    "screenViewport": 0
+  },
+  "app/(main)/computer-use/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/dashboard/loading.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/developer/capabilities/components/capability-legend.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/docs/loading.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu-ai/certification/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu-ai/loading.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu-ai/policy/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/attendance/attendance-dialog-panels.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/attendance/BatchCheckInDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/attendance/PageClient.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/class-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/enrollment/components/enrollment-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/enrollment/components/lead-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/enrollment/components/trial-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/finance/components/approve-refund-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/finance/components/payment-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/finance/components/payments-tab.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/finance/components/refund-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/finance/components/tuition-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/grades/grade-dialogs.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/grades/PageClient.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/history/PageClient.tsx": {
+    "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/homework/PageClient.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/meal/components/meal-edit-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/meal/components/template-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 1,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/meal/page.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 2,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/procurement/components/ai-capture-tab.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/procurement/components/ledger-tab.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/procurement/components/procurement-edit-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/procurement/components/receipt-detail-dialog.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/procurement/components/stats-tab.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/procurement/components/supplier-edit-dialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/schedule/page.tsx": {
+    "breakpoints": 0,
+    "wideMinWidths": 2,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/schedule/schedule-dialogs.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/scheduling/PageClient.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/scheduling/scheduling-dialog-panels.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/study-plan/PlanItemEditDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/study-plan/StudyPlanDetail.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/study-plan/StudyPlanEditDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/study-plan/StudyPlanList.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/study-plan/StudyPlanPage.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/study-plan/StudyPlanStatsDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/study-plan/StudyPlanTimelineDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/edu-management/study-plan/TermDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/edu/loading.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/figma-import/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/finance-accounting/ledger-tab.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/finance-accounting/tabs.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/finance-accounting/voucher-ops.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/finance-ai/automation-card.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/finance-ai/page.tsx": {
+    "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/forge/page.tsx": {
+    "breakpoints": 7,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/free-ai/FreeAiContent.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/free-ai/FreeTokenCards.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/free-ai/FreeTokenClaimDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/free-ai/FreeTokenRadar.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/groups/page.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/hospital/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/hr/my-expense/claim-form.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/hr/my-payroll/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/media-tasks/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/member/dashboard/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/member/loading.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/models/AiNewsStrip.tsx": {
+    "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/[id]/StoryTracePanel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/ai-news/components/Leaderboard.tsx": {
+    "breakpoints": 0,
+    "wideMinWidths": 1,
+    "screenViewport": 0
+  },
+  "app/(main)/news/ai-news/components/LeaderboardFrontier.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 1,
+    "screenViewport": 0
+  },
+  "app/(main)/news/ai-news/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/ai-world/AiNewsCard.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/ai-world/loading.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/ai-world/NewsFeed.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/blog/loading.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsDailyDesk.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsHotDesk.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsStoriesDesk.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsTopicsDesk.tsx": {
+    "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/loading.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsHeader.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsHero.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsHotCard.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsList.tsx": {
+    "breakpoints": 12,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsSidebar.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsTrendCard.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/PageClient.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/StoryClient.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/StoryHeatPanel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/p/[artifactId]/page.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/pricing/PricingContent.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/publish/account-pool/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/publish/accounts/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/publish/helpers.ts": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/publish/loading.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/publish/monitor/MonitorCard.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/remote/components/remote-floating-panel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/remote/components/remote-header-bar.tsx": {
+    "breakpoints": 93,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/remote/components/remote-session-panel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/remote/components/remote-stage-controls.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/remote/components/remote-stage.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/remote/page.tsx": {
+    "breakpoints": 18,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/resources/loading.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/sag2/PageClient.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/search/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/settings/login-security/page.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/settings/model-record/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/settings/preferences/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/skills/market/earnings/page.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/super-agent/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 1,
+    "screenViewport": 0
+  },
+  "app/(main)/team-knowledge/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/teams/loading.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/tools/page.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/user/loading.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/vip/loading.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/voices/page.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/workflows/loading.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/workspace/[id]/MarkdownResultDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/workspace/loading.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "src/features/assets/views/fiat-account/index.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "src/features/assets/views/paper-trading/big-screen.tsx": {
+    "breakpoints": 0,
+    "wideMinWidths": 1,
+    "screenViewport": 0
+  }
+}

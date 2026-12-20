@@ -5,6 +5,13 @@
 export { Breadcrumb, type BreadcrumbItem } from './Breadcrumb'
 export { TabBar, type Tab } from './TabBar'
 export { PageHeader } from './PageHeader'
+export {
+  WorkspaceFrame,
+  WorkspaceScrollArea,
+  WorkspaceToolbar,
+  type WorkspaceToolbarProps,
+} from './workspace-frame'
+export { WorkspaceErrorBoundary } from './workspace-error-boundary'
 export { Container } from './Container'
 export { Grid } from './Grid'
 export { GlobalTopBar } from './GlobalTopBar'
