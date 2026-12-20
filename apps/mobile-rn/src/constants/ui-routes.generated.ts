@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: dce93dd1b540a48ebed6de9936c740699e1ad0d1
-// inputsSha256: a76fa43ccfe69c7f9930d8453146cb9bac59be37bd636472a0882a03487959a0
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 2bba4c048e541109f82e8dfa88616e77508f7f57891c213953679a74ec82c0d3
-// input: apps/mobile-rn/src/navigation/linking.ts b74a6a2e0d5fa66a51380656479a79f2c7efb4fcefc9a19da22da2edd3fb049a
+// sourceCommit: 997b5bef1b6663a64e32aafc28172bcb786af236
+// inputsSha256: 2ededc1d226dc7ba0ff79ab11c3427616151c367b45f01105fccf67fa1f50f87
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 0e31ba6a47c3819520ddb99289b66d309ada5ca1b04749ccf0577cc927a32b57
+// input: apps/mobile-rn/src/navigation/linking.ts 3db6a8c3ea8d8664cb54e18c637405bf918b124d92883ef727fb3ca0069c3928
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-19T23:11:28.362Z
+// generatedAt: 2026-12-20T13:43:01.048Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 436 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 437 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -394,6 +394,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'DevEnter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ModelIncome', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiCareer', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'Hospital', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Assistant', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChangePwd', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TopupSuccess', tab: false, requiresParams: true, requiredParams: ['amount', 'orderId'] },
