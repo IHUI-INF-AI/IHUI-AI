@@ -7,8 +7,9 @@
 import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Play, Square, Pause, Copy, Trash2 } from 'lucide-react'
+import { Play, Square, Pause, Copy } from 'lucide-react'
 import { Card, CardContent, cn, TapTarget } from '@ihui/ui-react'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 export type AgentStatus = 'running' | 'paused' | 'stopped' | 'error'
 
@@ -164,9 +165,16 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
             <ActionButton label={t('card.actionCopyConfig')} onClick={stop(() => onAction('copy'))}>
               <Copy className="h-3.5 w-3.5" />
             </ActionButton>
-            <ActionButton label={tc('delete')} danger onClick={stop(() => onAction('delete'))}>
-              <Trash2 className="h-3.5 w-3.5" />
-            </ActionButton>
+            <IconDeleteButton
+              as="tap"
+              aria-label={tc('delete')}
+              onClick={stop(() => onAction('delete'))}
+              className={cn(
+                'inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
+                'hover:bg-destructive/10 hover:text-destructive',
+              )}
+              iconClassName="h-3.5 w-3.5"
+            />
           </div>
         </div>
       </CardContent>

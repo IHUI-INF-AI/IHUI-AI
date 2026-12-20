@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import * as React from 'react'
+import { Trash2 } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/utils'
@@ -104,6 +105,26 @@ export const MasterButton = React.forwardRef<HTMLButtonElement, MasterButtonProp
         className={cn(masterButtonVariants({ tone, size }), className)}
         {...props}
       />
+    )
+  },
+)
+
+export interface MasterDeleteButtonProps extends Omit<MasterButtonProps, 'tone'> {
+  /** 垃圾桶图标尺寸类名，默认与 master 行内操作按钮一致。 */
+  iconClassName?: string
+}
+
+/**
+ * master 域统一的危险删除按钮：固定 danger 档与垃圾桶图标，保留调用方原有事件、禁用态和尺寸。
+ * 仅收口带文案的删除操作按钮，图标型/确认态切换按钮不在此列。
+ */
+export const MasterDeleteButton = React.forwardRef<HTMLButtonElement, MasterDeleteButtonProps>(
+  function MasterDeleteButton({ iconClassName = 'h-3.5 w-3.5', children, ...props }, ref) {
+    return (
+      <MasterButton ref={ref} tone="danger" {...props}>
+        <Trash2 className={iconClassName} />
+        {children}
+      </MasterButton>
     )
   },
 )

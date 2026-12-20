@@ -19,7 +19,7 @@ import {
 import { ExternalLink } from '@/components/icons/lucide-safe'
 
 import { TapTarget } from '@ihui/ui-react'
-import { MasterButton, masterButtonVariants } from './master-button'
+import { MasterButton, MasterDeleteButton, masterButtonVariants } from './master-button'
 import { MasterDispatchButton } from './master-dispatch-composer'
 import { CreatedAgentsRowMenu, type RowMenuItem } from './created-agents-row-menu'
 import type { CreatedAgentsCtx } from './created-agents-data'
@@ -197,16 +197,14 @@ export function UnifiedRowActions({
               {t('editPrompt')}
             </MasterButton>
           ) : null}
-          <MasterButton
-            tone="danger"
+          <MasterDeleteButton
             onClick={() => {
               ctx.setWorkspaceDeleteTarget(item)
               ctx.setWorkspaceDeleteError('')
             }}
           >
-            <Trash2 className="h-3.5 w-3.5" />
             {t('delete')}
-          </MasterButton>
+          </MasterDeleteButton>
         </span>
       ) : item.source === 'subagent-role' ? (
         <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -221,17 +219,15 @@ export function UnifiedRowActions({
             <Pencil className="h-3.5 w-3.5" />
             {t('editRole')}
           </MasterButton>
-          <MasterButton
-            tone="danger"
+          <MasterDeleteButton
             onClick={() => {
               ctx.setRoleDeleteTarget(item)
               ctx.setRoleDeleteError('')
               ctx.setNotice('')
             }}
           >
-            <Trash2 className="h-3.5 w-3.5" />
             {t('deleteRole')}
-          </MasterButton>
+          </MasterDeleteButton>
         </span>
       ) : (
         /* 明细没取到时不罗列「可做」——给一个真能重试的入口，取到后本行自动换成操作按钮。 */
