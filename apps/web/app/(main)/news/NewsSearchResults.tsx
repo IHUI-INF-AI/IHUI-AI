@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, FileText, Flame, Hash, Newspaper, Radio, Search, Sparkles } from 'lucide-react'
 import {

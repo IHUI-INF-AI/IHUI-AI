@@ -1,6 +1,5 @@
 'use client'
 
-import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ScrollText } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'

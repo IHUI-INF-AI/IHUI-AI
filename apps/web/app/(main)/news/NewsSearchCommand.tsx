@@ -97,7 +97,7 @@ export function NewsSearchCommand() {
         const result = await getNewsSearch(activeQuery, controller.signal)
         if (cancelled) return
         if (!result.success || !result.data) {
-          throw new Error(result.message || '搜索失败，请稍后重试')
+          throw new Error(result.error || '搜索失败，请稍后重试')
         }
         setData(normalizeNewsSearchResponse(result.data))
       } catch (err) {

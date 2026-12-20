@@ -1,6 +1,5 @@
 'use client'
 
-import * as React from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
