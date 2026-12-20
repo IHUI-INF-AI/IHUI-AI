@@ -970,24 +970,34 @@ export function normalizeNewsStoryArchiveResponse(raw: unknown): NewsStoryArchiv
       .sort((a, b) => b.count - a.count)
       .slice(0, 12)
   }
-  const pageSize = Math.max(1, finiteNumberOrZero(row.pageSize) || 30)
-  const page = Math.max(1, finiteNumberOrZero(row.page) || 1)
+  const pageSize = Math.max(1, looseNumber(row.pageSize) || 30)
+  const page = Math.max(1, looseNumber(row.page) || 1)
   const metaRow = asRecord(row.meta)
   return {
     entries,
     page,
-    pageCount: Math.max(1, finiteNumberOrZero(row.pageCount) || 1),
+    pageCount: Math.max(1, looseNumber(row.pageCount) || 1),
     pageSize,
-    total: Math.max(0, finiteNumberOrZero(row.total)),
+    total: Math.max(0, looseNumber(row.total)),
     latestAt: text(row.latestAt) || entries[0]?.latestAt || null,
     statusCounts,
     topTopics,
     meta: {
       source: text(metaRow?.source) || (entries.length > 0 ? 'snapshot' : 'empty'),
       syncedAt: text(metaRow?.syncedAt) || null,
-      archivedTotal: finiteNumberOrZero(metaRow?.archivedTotal) || entries.length,
+      archivedTotal: looseNumber(metaRow?.archivedTotal) || entries.length,
     },
   }
+}
+
+/** 接口把分页参数序列化成字符串时也能读出有限数值（只用于事件库分页字段）。 */
+function looseNumber(value: unknown): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
+  if (typeof value === 'string' && value.trim() !== '') {
+    const n = Number(value)
+    return Number.isFinite(n) ? n : 0
+  }
+  return 0
 }
 
 /**

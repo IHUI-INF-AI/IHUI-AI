@@ -240,7 +240,7 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
   it('首屏发标准参数,分类/文章/置顶都归一成共享形状', async () => {
     renderPage()
     await waitReady()
-    expect(mocks.calls[0]).toEqual({ page: 1, pageSize: 20 })
+    expect(mocks.calls[0]).toEqual({ page: 1, pageSize: 20, selected: '1' })
     expect(mocks.calls.every((q) => !('keyword' in q))).toBe(true)
     expect(mocks.capture.sidebar?.options).toEqual([
       { id: 'all', label: 'allCategories' },
@@ -273,7 +273,7 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
       timeout: 2000,
     })
     const hit = mocks.calls.find((q) => q.search === '具身AI')
-    expect(hit).toEqual({ page: 1, pageSize: 20, search: '具身AI' })
+    expect(hit).toEqual({ page: 1, pageSize: 20, selected: '1', search: '具身AI' })
     expect(mocks.calls.some((q) => 'keyword' in q)).toBe(false)
   })
 
@@ -283,6 +283,25 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
     act(() => mocks.capture.header?.onSearchChange('即时'))
     act(() => mocks.capture.header?.onSearchSubmit?.())
     await waitFor(() => expect(mocks.calls.some((q) => q.search === '即时')).toBe(true))
+  })
+
+  it('频道条对齐 AIHOT:全部 / 一手 / 论文 分别发对应筛选参数', async () => {
+    renderPage()
+    await waitReady()
+    fireEvent.click(screen.getByRole('tab', { name: '全部' }))
+    await waitFor(() =>
+      expect(
+        mocks.calls.some(
+          (q) => q.page === 1 && q.pageSize === 20 && !('selected' in q) && !('firstParty' in q),
+        ),
+      ).toBe(true),
+    )
+    fireEvent.click(screen.getByRole('tab', { name: '一手' }))
+    await waitFor(() =>
+      expect(mocks.calls.some((q) => q.firstParty === '1' && !('selected' in q))).toBe(true),
+    )
+    fireEvent.click(screen.getByRole('tab', { name: '论文' }))
+    await waitFor(() => expect(mocks.calls.some((q) => q.topic === 'paper')).toBe(true))
   })
 
   it('切换分类带 categoryId 且页码立即回落第 1 页(不拿旧页码多打一次请求)', async () => {

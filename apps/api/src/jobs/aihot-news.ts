@@ -772,7 +772,7 @@ function toRow(
   const now = new Date()
   const summary = cleanText(item.summary, 1000) || cleanText(item.title, 1000)
   const reason = cleanText(item.reason, 1000)
-  const content = [summary, reason && reason !== summary ? `AIHOT 入选理由：${reason}` : '']
+  const content = [summary, reason && reason !== summary ? `入选理由：${reason}` : '']
     .filter(Boolean)
     .join('\n\n')
 

@@ -133,6 +133,11 @@ const articlesQuerySchema = z.object({
     .enum(['0', '1', 'true', 'false'])
     .optional()
     .transform((v) => v === '1' || v === 'true'),
+  /** 1/true 只看一手来源（官方博客/公告/原始信源，名单见 @ihui/shared/news channels） */
+  firstParty: z
+    .enum(['0', '1', 'true', 'false'])
+    .optional()
+    .transform((v) => v === '1' || v === 'true'),
   /** latest=按原文时间；score=按 AI 评分（默认 latest） */
   sort: z.enum(['latest', 'score']).default('latest'),
   /** 主题 slug（来自 @ihui/shared/news 的主题目录） */
@@ -961,7 +966,7 @@ async function loadPublicArticlePage(
 ) {
   const topic = d.topic ? findNewsTopic(d.topic) : undefined
   const topicKey = topic?.slug ?? '-'
-  const key = `news:articles:${d.page}:${d.pageSize}:${d.categoryId ?? '-'}:${d.search ?? '-'}:${d.selected ? '1' : '0'}:${d.sort}:${topicKey}`
+  const key = `news:articles:${d.page}:${d.pageSize}:${d.categoryId ?? '-'}:${d.search ?? '-'}:${d.selected ? '1' : '0'}:${d.firstParty ? '1' : '0'}:${d.sort}:${topicKey}`
   return server.cacheResilience.getOrLoad(key, 120, () =>
     findPublishedArticles({
       page: d.page,
@@ -969,6 +974,7 @@ async function loadPublicArticlePage(
       categoryId: d.categoryId,
       search: d.search,
       selected: d.selected || undefined,
+      firstParty: d.firstParty || undefined,
       sort: d.sort,
       topicKeywords: topic?.keywords,
     }),

@@ -14,8 +14,6 @@ export type NewsDeskView = 'feed' | 'favorites'
 interface Props {
   view: NewsDeskView
   onViewChange: (view: NewsDeskView) => void
-  onlySelected: boolean
-  onOnlySelectedChange: (next: boolean) => void
   sort: 'latest' | 'score'
   onSortChange: (next: 'latest' | 'score') => void
   topic: string
@@ -33,8 +31,6 @@ interface Props {
 export function NewsFeedToolbar({
   view,
   onViewChange,
-  onlySelected,
-  onOnlySelectedChange,
   sort,
   onSortChange,
   topic,
@@ -93,39 +89,6 @@ export function NewsFeedToolbar({
               {unreadCount > 0 ? ` ${unreadCount}` : ''}
             </button>
           )}
-          <div
-            role="group"
-            aria-label={t('scopeLabel')}
-            className="flex items-center gap-1 text-caption"
-          >
-            <button
-              type="button"
-              aria-pressed={!onlySelected}
-              onClick={() => onOnlySelectedChange(false)}
-              className={cn(
-                'rounded-md px-2 py-1 transition-colors',
-                !onlySelected
-                  ? 'font-medium text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {t('scopeAll')}
-            </button>
-            <button
-              type="button"
-              aria-pressed={onlySelected}
-              onClick={() => onOnlySelectedChange(true)}
-              className={cn(
-                'rounded-md px-2 py-1 transition-colors',
-                onlySelected
-                  ? 'font-medium text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {t('onlySelected')}
-            </button>
-          </div>
-
           <div
             role="group"
             aria-label={t('sortLabel')}

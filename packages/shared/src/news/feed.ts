@@ -123,6 +123,8 @@ export interface NewsArticlesQuery {
   search?: string
   /** '1' 表示只看 AI 精选；缺省为全部 */
   selected?: '1'
+  /** '1' 表示只看一手来源（官方博客/公告/原始信源）；缺省为全部 */
+  firstParty?: '1'
   /** latest 默认按时间；score 按 AI 评分优先 */
   sort?: 'score'
   /** 主题 slug */
@@ -177,6 +179,7 @@ export function buildNewsArticlesQuery(
     categoryId?: string | null
     search?: string | null
     selected?: boolean
+    firstParty?: boolean
     sort?: 'latest' | 'score'
     topic?: string | null
   } = {},
@@ -192,6 +195,7 @@ export function buildNewsArticlesQuery(
   const search = normalizeNewsSearchText(input.search)
   if (search) query.search = search
   if (input.selected) query.selected = '1'
+  if (input.firstParty) query.firstParty = '1'
   if (input.sort === 'score') query.sort = 'score'
   const topic = typeof input.topic === 'string' ? input.topic.trim() : ''
   if (topic) query.topic = topic
@@ -207,6 +211,7 @@ export function newsArticlesQueryString(query: NewsArticlesQuery): string {
   // 搜索键唯一真相源:服务端只认 search;keyword / category 都会被 Zod 剥掉
   if (query.search) sp.set('search', query.search)
   if (query.selected) sp.set('selected', query.selected)
+  if (query.firstParty) sp.set('firstParty', query.firstParty)
   if (query.sort) sp.set('sort', query.sort)
   if (query.topic) sp.set('topic', query.topic)
   return sp.toString()

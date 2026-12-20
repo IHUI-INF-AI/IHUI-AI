@@ -22,37 +22,18 @@ import {
   Loader2,
 } from 'lucide-react'
 
-import { apiOrThrow } from '@/lib/api'
+import { getNews, getNewsCategories } from '@ihui/api-client'
+import {
+  buildNewsArticlesQuery,
+  NEWS_PAGE_SIZE,
+  normalizeNewsArticleList,
+  normalizeNewsCategories,
+} from '@ihui/shared/news'
 import { Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
+import { unwrapNewsResult } from '../../helpers'
 
-interface NewsCategory {
-  id: string
-  name: string
-  sort: number
-  status: number
-}
-
-interface NewsArticle {
-  id: string
-  title: string
-  summary?: string | null
-  coverImage?: string | null
-  authorName?: string | null
-  categoryId?: string | null
-  viewCount: number
-  publishedAt?: string | null
-  isPinned?: boolean
-}
-
-interface ArticlesData {
-  list: NewsArticle[]
-  total: number
-  page: number
-  pageSize: number
-}
-
-const PAGE_SIZE = 20
+const PAGE_SIZE = NEWS_PAGE_SIZE
 
 export default function NewsCategoryPageClient() {
   const { id } = useParams<{ id: string }>()
@@ -62,30 +43,29 @@ export default function NewsCategoryPageClient() {
 
   const categoriesQuery = useQuery({
     queryKey: ['news', 'categories'],
-    queryFn: () => apiOrThrow<{ list: NewsCategory[] }>(`/api/news/categories`),
+    queryFn: async () =>
+      normalizeNewsCategories(unwrapNewsResult(await getNewsCategories()).list),
   })
 
   const category = React.useMemo(
-    () => categoriesQuery.data?.list?.find((c) => c.id === id) ?? null,
+    () => categoriesQuery.data?.find((c) => c.id === id) ?? null,
     [categoriesQuery.data, id],
   )
 
+  // 请求参数由共享构造器统一生成（与首页/RN/扩展同一出口，不再手拼接口地址）。
+  const query = React.useMemo(
+    () => buildNewsArticlesQuery({ page, pageSize: PAGE_SIZE, categoryId: id }),
+    [id, page],
+  )
   const articlesQuery = useQuery({
-    queryKey: ['news', 'articles', 'category', id, page],
-    queryFn: () =>
-      apiOrThrow<ArticlesData>(
-        `/api/news/articles?${new URLSearchParams({
-          page: String(page),
-          pageSize: String(PAGE_SIZE),
-          categoryId: id,
-        }).toString()}`,
-      ),
+    queryKey: ['news', 'articles', 'category', query],
+    queryFn: async () => unwrapNewsResult(await getNews(query)),
   })
 
   const data = articlesQuery.data ?? null
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const items = data?.list ?? []
+  const items = React.useMemo(() => normalizeNewsArticleList(data?.list), [data])
 
   const fmtDate = (v?: string | null) => formatDateOnly(v)
 
@@ -144,7 +124,7 @@ export default function NewsCategoryPageClient() {
         </div>
       ) : (
         <div className="space-y-3">
-          {items.map((item: NewsArticle) => (
+          {items.map((item) => (
             <Link key={item.id} href={`/news/${item.id}`} className="group block">
               <Card className="overflow-hidden transition-colors hover:bg-accent">
                 <CardContent className="min-[640px]:p-3 flex gap-4 p-3">

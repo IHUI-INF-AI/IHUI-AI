@@ -13,16 +13,25 @@ import { useNewsIntelligence } from '@ihui/shared/hooks/use-news-intelligence'
 import { useNewsFavorites, useNewsFavoritesFeed } from '@ihui/shared/hooks/use-news-favorites'
 import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
 import {
+  buildNewsArticlesQuery,
   buildNewsCategoryOptions,
+  buildNewsChannelHref,
   findNewsTopic,
+  getNewsChannel,
+  NEWS_ALL_CATEGORY_ID,
   NEWS_PAGE_SIZE,
   normalizeNewsArticleList,
   normalizeNewsCategories,
+  normalizeNewsChannelId,
+  resolveNewsCategoryFilter,
+  resolveNewsSearchKeyword,
+  type NewsChannelId,
 } from '@ihui/shared/news'
 
 import { NewsHeader } from './NewsHeader'
 import { NewsHero } from './NewsHero'
 import { NewsTrendCard } from './NewsTrendCard'
+import { NewsChannelBar } from './NewsChannelBar'
 import { NewsList } from './NewsList'
 import { NewsCategoryBar, NewsSidebar } from './NewsSidebar'
 import { NewsFeedToolbar, type NewsDeskView } from './NewsFeedToolbar'
@@ -46,6 +55,11 @@ export default function NewsPageClient() {
   const urlTopic = searchParams?.get?.('topic') ?? ''
   const initialTopic = urlTopic && findNewsTopic(urlTopic) ? urlTopic : ''
   const feed = useNewsFeed({ initialSearch, initialTopic })
+  // 频道条与 AIHOT 对齐：默认「精选」（只展示 AI 精选要闻），?channel= 可分享直达。
+  const [channel, setChannel] = React.useState<NewsChannelId>(() =>
+    normalizeNewsChannelId(searchParams?.get?.('channel') ?? ''),
+  )
+  const channelSpec = React.useMemo(() => getNewsChannel(channel), [channel])
   const desk = useNewsIntelligence()
   const urlKey = `${initialSearch}\u0000${initialTopic}`
   const appliedUrlKey = React.useRef(urlKey)
@@ -66,7 +80,7 @@ export default function NewsPageClient() {
 
   // 页码与「搜索 + 分类 + 精选 + 排序 + 主题」绑定:任一筛选条件变化当帧即回落第 1 页,
   // 不用 useEffect 事后 reset(否则会拿旧页码多打一次请求)。
-  const feedKey = feed.filterKey
+  const feedKey = `${feed.filterKey}\u0000${channel}`
   const [pager, setPager] = React.useState<{ key: string; page: number }>({ key: feedKey, page: 1 })
   const page = pager.key === feedKey ? pager.page : 1
   const setPage = React.useCallback(
@@ -82,19 +96,38 @@ export default function NewsPageClient() {
     () => buildNewsCategoryOptions(categories, t('allCategories')),
     [categories, t],
   )
+  // 「行业」频道按分类名解析动态分类 id（分类接口返回顺序/ID 不写死）。
+  const industryCategoryId =
+    channelSpec.categoryName !== undefined
+      ? categories.find((item) => item.name === channelSpec.categoryName)?.id
+      : undefined
 
-  const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: [
-      'news',
-      'articles',
-      feed.search,
+  const articlesQuery = React.useMemo(
+    () =>
+      buildNewsArticlesQuery({
+        page,
+        pageSize: NEWS_PAGE_SIZE,
+        categoryId: resolveNewsCategoryFilter(feed.categoryId) ?? industryCategoryId,
+        search: resolveNewsSearchKeyword(feed.search),
+        selected: channelSpec.selected === true,
+        firstParty: channelSpec.firstParty === true,
+        sort: feed.sort,
+        topic: feed.topic || channelSpec.topic || '',
+      }),
+    [
+      page,
       feed.categoryId,
-      feed.onlySelected,
+      industryCategoryId,
+      feed.search,
+      channelSpec,
       feed.sort,
       feed.topic,
-      page,
     ],
-    queryFn: async () => unwrapNewsResult(await getNews(feed.queryFor(page))),
+  )
+
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
+    queryKey: ['news', 'articles', articlesQuery],
+    queryFn: async () => unwrapNewsResult(await getNews(articlesQuery)),
   })
 
   const { data: pinned = [] } = useQuery({
@@ -123,6 +156,33 @@ export default function NewsPageClient() {
     void queryClient.invalidateQueries({ queryKey: ['ai-world', 'news-facets'] })
   }, [refetch, queryClient, desk])
 
+  const selectChannel = React.useCallback(
+    (next: NewsChannelId) => {
+      setChannel(next)
+      setDeskView('feed')
+      feed.selectTopic(null)
+      feed.selectCategory(NEWS_ALL_CATEGORY_ID)
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(null, '', buildNewsChannelHref(next))
+      }
+    },
+    [feed.selectTopic, feed.selectCategory],
+  )
+
+  // 频道自带主题（模型/论文等）时，下拉另选主题即退出该频道，避免高亮频道与实际筛选不一致。
+  const handleTopicChange = React.useCallback(
+    (slug: string | null) => {
+      feed.selectTopic(slug)
+      if (slug && channelSpec.topic) {
+        setChannel('all')
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(null, '', buildNewsChannelHref('all'))
+        }
+      }
+    },
+    [feed.selectTopic, channelSpec.topic],
+  )
+
   return (
     // 统一资讯子产品壳：顶部轻量标题 + 五入口导航，主体为单栏高密度编辑流。
     <PageShell
@@ -148,6 +208,7 @@ export default function NewsPageClient() {
           onRefresh={handleRefresh}
           isRefreshing={isFetching || desk.isLoading}
         />
+        <NewsChannelBar active={channel} onChange={selectChannel} />
         <NewsHero
           intelligence={desk.data}
           isLoading={desk.isLoading}
@@ -158,12 +219,10 @@ export default function NewsPageClient() {
         <NewsFeedToolbar
           view={deskView}
           onViewChange={setDeskView}
-          onlySelected={feed.onlySelected}
-          onOnlySelectedChange={feed.setOnlySelected}
           sort={feed.sort}
           onSortChange={feed.setSort}
           topic={feed.topic}
-          onTopicChange={feed.selectTopic}
+          onTopicChange={handleTopicChange}
           onlyUnread={feed.onlyUnread}
           onOnlyUnreadChange={feed.setOnlyUnread}
           unreadCount={unreadCount}

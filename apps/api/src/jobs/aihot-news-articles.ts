@@ -284,7 +284,7 @@ function buildContent(item: AihotItem, sourceName: string): string {
   ]
   if (reason && reason !== summary) {
     parts.push(
-      `<blockquote><p><strong>AIHOT 入选理由：</strong>${escapeHtml(reason)}</p></blockquote>`,
+      `<blockquote><p><strong>入选理由：</strong>${escapeHtml(reason)}</p></blockquote>`,
     )
   }
   parts.push('<h2>延伸阅读</h2><ul>')
@@ -296,7 +296,7 @@ function buildContent(item: AihotItem, sourceName: string): string {
   }
   if (aihotUrl) {
     parts.push(
-      `<li><a href="${escapeHtml(aihotUrl)}" target="_blank" rel="noopener noreferrer">AIHOT 情报页</a></li>`,
+      `<li><a href="${escapeHtml(aihotUrl)}" target="_blank" rel="noopener noreferrer">来源页面</a></li>`,
     )
   }
   parts.push('</ul></article>')

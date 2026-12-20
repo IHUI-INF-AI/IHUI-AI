@@ -206,7 +206,7 @@ describe('资讯板块组件', () => {
     render(<NewsHotBoard topics={[topic]} isLoading={false} error={null} onRetry={() => {}} />)
     const links = screen.getAllByRole('link')
     expect(links.some((a) => a.getAttribute('href') === '/news/story/story-abc')).toBe(true)
-    expect(screen.getByText(/热度/)).toBeTruthy()
+    expect(screen.getAllByText(/热度/).length).toBeGreaterThan(0)
   })
 
   it('AiNewsCard 直连远程原图并展示 AI 评分、推荐理由与事件入口', () => {

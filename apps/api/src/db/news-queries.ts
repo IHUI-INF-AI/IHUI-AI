@@ -16,6 +16,7 @@ import {
   type NewsHotTopic,
   type NewsReport,
 } from '@ihui/database'
+import { NEWS_FIRST_PARTY_HOSTS, NEWS_FIRST_PARTY_NAME_PATTERNS } from '@ihui/shared/news'
 
 // =============================================================================
 // Categories
@@ -98,6 +99,8 @@ export async function findPublishedArticles(opts: {
   search?: string
   /** 只看 AI 精选条目（is_selected=true） */
   selected?: boolean
+  /** 只看一手来源（官方域名 + 官方口径来源名，名单唯一源在 @ihui/shared/news channels） */
+  firstParty?: boolean
   /** 排序：latest=时间优先，score=AI 评分优先（无评分回退时间），earliest=原文时间升序，latest-time=原文时间降序 */
   sort?: 'latest' | 'score' | 'earliest' | 'latest-time'
   /** 主题关键词（任一命中标题/摘要/推荐理由即算该主题） */
@@ -127,6 +130,16 @@ export async function findPublishedArticles(opts: {
     )
   }
   if (opts.selected) conds.push(eq(newsArticles.isSelected, true))
+  if (opts.firstParty) {
+    const firstPartyConds = [
+      ...NEWS_FIRST_PARTY_HOSTS.flatMap((host) => [
+        ilike(newsArticles.sourceUrl, `%://${host}/%`),
+        ilike(newsArticles.sourceUrl, `%://www.${host}/%`),
+      ]),
+      ...NEWS_FIRST_PARTY_NAME_PATTERNS.map((name) => ilike(newsArticles.authorName, `%${name}%`)),
+    ]
+    conds.push(or(...firstPartyConds)!)
+  }
   if (opts.topicKeywords?.length) {
     const topicConds = opts.topicKeywords.flatMap((keyword) => [
       ilike(newsArticles.title, `%${keyword}%`),

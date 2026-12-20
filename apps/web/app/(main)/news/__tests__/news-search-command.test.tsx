@@ -167,7 +167,7 @@ describe('NewsSearchCommand', () => {
   })
 
   it('搜索失败时展示错误与重新搜索按钮', async () => {
-    searchMocks.getNewsSearch.mockResolvedValue({ success: false, message: '搜索服务暂时不可用' })
+    searchMocks.getNewsSearch.mockResolvedValue({ success: false, error: '搜索服务暂时不可用' })
     render(React.createElement(NewsSearchCommand))
     fireEvent.click(screen.getByRole('button', { name: '打开资讯全局搜索' }))
     expect(await screen.findByText('搜索服务暂时不可用')).toBeTruthy()
