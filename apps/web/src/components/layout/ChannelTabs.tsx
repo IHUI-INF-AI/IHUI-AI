@@ -23,10 +23,12 @@ interface ChannelTabsProps {
 const LOCALE_PREFIXES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
 
 /**
- * 频道统一页签条唯一实现（2026-12-19）。
+ * 频道统一页签条唯一实现（2026-12-19；2026-12-20 改版）。
  * 资讯（/news）与社区（/community）等平行频道共用本组件，禁止各自复制一套。
- * 底色由外层工作区卡片（bg-shell-panel）统一提供，本组件必须保持透明：
- * 旧实现误在页签条上写 bg-background（全站页面灰底），在白色工作区卡片里会露出灰条。
+ *
+ * 2026-12-20 李总定规：删除整条底部分割线与文字下划线（项目禁止分割线/下划线页签），
+ * 改为整行一块向内缩进 16px 的浅底背景条（bg-muted + 圆角，和外层工作区卡片靠底色差分层），
+ * 选中项用 bg-card 的实底小圆角区分，不再依赖任何边框线或下划线。
  */
 export function ChannelTabs({ tabs, ariaLabelKey, basePath, fallbackPath }: ChannelTabsProps) {
   const t = useTranslations('nav')
@@ -38,8 +40,8 @@ export function ChannelTabs({ tabs, ariaLabelKey, basePath, fallbackPath }: Chan
   const activeSeg = subSegments.includes(second) ? second : ''
 
   return (
-    <nav aria-label={t(ariaLabelKey)} className="border-b border-line-container bg-transparent">
-      <div className="mx-auto flex w-full max-w-[1240px] gap-1 overflow-x-auto px-4">
+    <nav aria-label={t(ariaLabelKey)} className="px-4 pt-4">
+      <div className="mx-auto flex w-full max-w-[1240px] gap-1 overflow-x-auto rounded-xl bg-muted p-1.5">
         {tabs.map((tab) => {
           const active = tab.seg === activeSeg
           return (
@@ -47,10 +49,10 @@ export function ChannelTabs({ tabs, ariaLabelKey, basePath, fallbackPath }: Chan
               key={tab.href}
               href={tab.href}
               aria-current={active ? 'page' : undefined}
-              className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-body transition-colors ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-body transition-colors ${
                 active
-                  ? 'border-line-selected font-medium text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+                  ? 'bg-card font-medium text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               {t(tab.labelKey)}

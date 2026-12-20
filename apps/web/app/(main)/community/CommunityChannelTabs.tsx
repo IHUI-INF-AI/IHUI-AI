@@ -7,7 +7,7 @@ import { ChannelTabs, type ChannelTab } from '@/components/layout/ChannelTabs'
 
 /**
  * 社区频道页签配置(2026-12-18):四个栏目统一收进 /community;
- * 页签条本体唯一实现见 @/components/layout/ChannelTabs(透明底,禁止在此重写一套)。
+ * 页签条本体唯一实现见 @/components/layout/ChannelTabs(整行浅底背景条,禁止在此重写一套)。
  */
 const TABS: readonly ChannelTab[] = [
   { href: '/community', labelKey: 'communityNav', seg: '' },

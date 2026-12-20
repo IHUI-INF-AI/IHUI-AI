@@ -19,46 +19,68 @@ import { NewsChannelTabs } from '../../../../app/(main)/news/NewsChannelTabs'
 import { CommunityChannelTabs } from '../../../../app/(main)/community/CommunityChannelTabs'
 
 /**
- * 频道分类栏回归锁(2026-12-19):
+ * 频道分类栏背景条与单源回归锁（2026-12-20 改版）：
  * 1. 资讯/社区频道页签条必须共用 ChannelTabs 唯一实现,不允许各写一套;
- * 2. 页签条底色必须透明,跟随外层工作区卡片(bg-shell-panel);
- * 3. 全站 <nav> 不得再使用全站页面灰底 bg-background,防止白色工作区里再露出灰条。
+ * 2. 分类栏禁止底部分割线与文字下划线,整行用向内缩进 16px 的浅底背景条区分;
+ * 3. 选中项用 bg-card 实底小圆角区分,不依赖边框线;
+ * 4. 全站 <nav> 不得再使用全站页面灰底 bg-background,防止白色工作区里再露出灰条。
  */
-describe('频道分类栏透明底与单源回归锁', () => {
+describe('频道分类栏背景条与单源回归锁', () => {
   beforeEach(() => {
     mockPathname.value = '/news'
     cleanup()
   })
 
-  it('资讯频道页签条：6 个栏目、选中态正确、分类栏无可见背景色', () => {
+  it('资讯频道页签条：6 个栏目、选中态正确、无分割线无下划线', () => {
     mockPathname.value = '/news/ai-news'
     const { container } = render(<NewsChannelTabs />)
     const nav = container.querySelector('nav')
     expect(nav).not.toBeNull()
-    expect(nav?.className).toContain('bg-transparent')
-    expect(nav?.className).not.toMatch(/\bbg-(?!transparent\b)/)
-    expect(container.querySelectorAll('a')).toHaveLength(6)
+    expect(nav?.className).toContain('px-4')
+    expect(nav?.className).toContain('pt-4')
+    expect(nav?.className).not.toMatch(/\bborder|\bunderline\b|divide-/)
+    const bar = nav?.firstElementChild as HTMLElement | null
+    expect(bar).not.toBeNull()
+    expect(bar?.className).toContain('bg-muted')
+    expect(bar?.className).toContain('rounded-xl')
+    expect(bar?.className).toContain('max-w-[1240px]')
+    expect(bar?.className).not.toMatch(/\bborder|\bunderline\b|divide-/)
+    const links = container.querySelectorAll('a')
+    expect(links).toHaveLength(6)
     expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
-    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('aiNewsDesk')
+    const active = container.querySelector('[aria-current="page"]')
+    expect(active?.textContent).toBe('aiNewsDesk')
+    expect(active?.className).toContain('bg-card')
+    for (const link of links) {
+      expect(link.className).not.toMatch(/\bborder|\bunderline\b|divide-/)
+    }
   })
 
-  it('社区频道页签条：4 个栏目、选中态正确、分类栏无可见背景色', () => {
+  it('社区频道页签条：4 个栏目、选中态正确、无分割线无下划线', () => {
     mockPathname.value = '/community/asks'
     const { container } = render(<CommunityChannelTabs />)
     const nav = container.querySelector('nav')
     expect(nav).not.toBeNull()
-    expect(nav?.className).toContain('bg-transparent')
-    expect(nav?.className).not.toMatch(/\bbg-(?!transparent\b)/)
-    expect(container.querySelectorAll('a')).toHaveLength(4)
+    expect(nav?.className).not.toMatch(/\bborder|\bunderline\b|divide-/)
+    const bar = nav?.firstElementChild as HTMLElement | null
+    expect(bar).not.toBeNull()
+    expect(bar?.className).toContain('bg-muted')
+    expect(bar?.className).toContain('rounded-xl')
+    const links = container.querySelectorAll('a')
+    expect(links).toHaveLength(4)
     expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('asksNav')
+    for (const link of links) {
+      expect(link.className).not.toMatch(/\bborder|\bunderline\b|divide-/)
+    }
   })
 
   it('频道页签条只有 ChannelTabs 一套实现，资讯/社区壳只做配置', () => {
     const webRoot = resolve(process.cwd())
     const shared = readFileSync(join(webRoot, 'src/components/layout/ChannelTabs.tsx'), 'utf8')
     const sharedCode = shared.replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(sharedCode).toContain('bg-transparent')
+    expect(sharedCode).toContain('bg-muted')
+    expect(sharedCode).not.toMatch(/\bborder-b\b|\bborder-line-selected\b|\bunderline\b/)
     expect(sharedCode).not.toMatch(/\bbg-background\b/)
     for (const rel of [
       'app/(main)/news/NewsChannelTabs.tsx',
