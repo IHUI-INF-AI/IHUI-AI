@@ -34695,6 +34695,8 @@
   },
   "masterSessionTasks": {
     "requestFailed": "Request failed",
+    "viewAll": "View all {count} tasks",
+    "openTask": "Open task details",
     "unnamedTask": "Untitled task",
     "noticePause": "Pause requested; it will stop at the next checkpoint",
     "noticeResume": "Resume requested",

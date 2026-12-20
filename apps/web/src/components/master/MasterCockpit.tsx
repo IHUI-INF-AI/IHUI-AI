@@ -62,8 +62,10 @@ export type MasterCockpitInitialView = CockpitOverlay | 'project'
 
 export function MasterCockpit({
   initialView,
+  initialRunId,
 }: {
   initialView?: MasterCockpitInitialView
+  initialRunId?: string
 } = {}) {
   const router = useRouter()
   const pathname = usePathname()
@@ -161,8 +163,11 @@ export function MasterCockpit({
 
   // 右栏数字卡点进来时带的「只看哪一组」：失败卡给 failed、在跑卡给 running。
   const [taskStatusGroup, setTaskStatusGroup] = React.useState<MasterTaskStatusGroup | null>(null)
-  // 右栏「最近运行」点某一条时带的 runId：进任务页直接打开这一条，不用再找一遍。
-  const [taskRunId, setTaskRunId] = React.useState<string | null>(null)
+  // 右栏「最近运行」或深链 ?run=… 点某一条时带的 runId：进任务页直接打开这一条，不用再找一遍。
+  const [taskRunId, setTaskRunId] = React.useState<string | null>(initialRunId ?? null)
+  React.useEffect(() => {
+    if (initialRunId) setTaskRunId(initialRunId)
+  }, [initialRunId])
 
   return (
     <div className="relative isolate flex h-full min-h-0 flex-col overflow-hidden bg-master-soft-2 text-master-ink">

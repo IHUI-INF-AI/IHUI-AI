@@ -34866,6 +34866,8 @@
   },
   "masterSessionTasks": {
     "requestFailed": "请求失败",
+    "viewAll": "查看全部 {count} 项",
+    "openTask": "查看任务详情",
     "unnamedTask": "未命名任务",
     "noticePause": "已发出暂停请求，会在下一个检查点停下",
     "noticeResume": "已发出继续请求",

@@ -86,9 +86,16 @@ export function MasterSessionTaskRow({
         >
           {statusT(masterStatusLabelKey(run.status))}
         </span>
-        <span className="min-w-0 flex-1 truncate text-size-caption leading-4 text-master-ink">
+        <a
+          href={`/master?view=tasks&run=${encodeURIComponent(run.id)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t('openTask')}
+          aria-label={`${t('openTask')}：${titleOf(run, t)}`}
+          className="min-w-0 flex-1 truncate text-size-caption leading-4 text-master-ink underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+        >
           {titleOf(run, t)}
-        </span>
+        </a>
         <span className="shrink-0 text-size-badge leading-none text-master-ink-faint">
           {clockOf(run.createdAt, locale)}
         </span>

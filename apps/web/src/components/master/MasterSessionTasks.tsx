@@ -115,6 +115,16 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
               onFollowup={followup}
             />
           ))}
+          {runs.length > 8 ? (
+            <div className="pt-1 text-center">
+              <a
+                href="/master?view=tasks"
+                className="rounded-md px-1 py-0.5 text-size-badge font-medium text-master-ink-muted underline-offset-2 transition-colors hover:text-master-ink hover:underline"
+              >
+                {t('viewAll', { count: runs.length })}
+              </a>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

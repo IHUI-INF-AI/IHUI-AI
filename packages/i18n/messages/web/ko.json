@@ -34699,6 +34699,8 @@
   },
   "masterSessionTasks": {
     "requestFailed": "요청 실패",
+    "viewAll": "전체 {count}개 작업 보기",
+    "openTask": "작업 상세 보기",
     "unnamedTask": "제목 없는 작업",
     "noticePause": "일시정지 요청을 보냈습니다. 다음 체크포인트에서 멈춥니다",
     "noticeResume": "재개 요청을 보냈습니다",

@@ -279,5 +279,22 @@ describe('MasterSessionTasks', () => {
 
     expect(screen.queryByRole('button', { name: '原样重试' })).toBeNull()
   })
+
+  it('任务多时给「查看全部」，每条标题可直达我的任务详情', async () => {
+    const items = Array.from({ length: 10 }, (_, index) =>
+      run({ id: `run-${index + 1}`, goal: `任务 ${index + 1}` }),
+    )
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse({ items }))))
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(screen.getByText('10 个任务')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+
+    const detail = screen.getByRole('link', { name: '查看任务详情：任务 1' })
+    expect(detail.getAttribute('href')).toBe('/master?view=tasks&run=run-1')
+    const viewAll = screen.getByRole('link', { name: '查看全部 10 项' })
+    expect(viewAll.getAttribute('href')).toBe('/master?view=tasks')
+    expect(screen.queryByText('任务 10')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -34699,6 +34699,8 @@
   },
   "masterSessionTasks": {
     "requestFailed": "リクエストに失敗しました",
+    "viewAll": "全{count}件のタスクを表示",
+    "openTask": "タスクの詳細を開く",
     "unnamedTask": "無題のタスク",
     "noticePause": "一時停止リクエストを送信しました。次のチェックポイントで停止します",
     "noticeResume": "再開リクエストを送信しました",
