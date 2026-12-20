@@ -27,7 +27,8 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 // 剪贴板唯一出口(web 端实例,内部走 @ihui/shared 工厂)—— 不在页面里另写 navigator.clipboard
@@ -291,13 +292,12 @@ export default function AdminRelayModelsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <Package className="h-6 w-6 text-primary" />
-          模型管理
-        </AdminPageTitle>
-        <p className="page-subtitle">网关模型上下架、定价倍率与展示排序</p>
-      </div>
+      <AdminPageHeading
+        icon={Package}
+        titleClassName="flex items-center gap-2"
+        title="模型管理"
+        subtitle="网关模型上下架、定价倍率与展示排序"
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput

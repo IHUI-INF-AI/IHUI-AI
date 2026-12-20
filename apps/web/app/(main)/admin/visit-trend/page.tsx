@@ -25,7 +25,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TrendGranularity, VisitTrendResponse } from './types'
-import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { AdminPageContainer, Empty } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TapTarget, Button } from '@ihui/ui-react'
 
@@ -70,13 +71,12 @@ export default function VisitTrendPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <TrendingUp className="h-6 w-6 text-primary" />
-            访问趋势
-          </AdminPageTitle>
-          <p className="page-subtitle">PV / UV 趋势、来源与热门页面</p>
-        </div>
+        <AdminPageHeading
+          icon={TrendingUp}
+          titleClassName="flex items-center gap-2"
+          title="访问趋势"
+          subtitle="PV / UV 趋势、来源与热门页面"
+        />
         <div className="flex items-center gap-1 rounded-md bg-muted/30 p-0.5">
           <ArrowDownUp className="h-3.5 w-3.5 text-muted-foreground" />
           {GRANULARITY_OPTS.map((g) => (

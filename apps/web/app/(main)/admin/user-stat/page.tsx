@@ -14,7 +14,8 @@ import { StatCard } from '@/components/data'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import type { UserStatResponse } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 const FALLBACK: UserStatResponse = {
   overview: {
@@ -49,13 +50,12 @@ export default function UserStatPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <Users className="h-6 w-6 text-primary" />
-          用户统计
-        </AdminPageTitle>
-        <p className="page-subtitle">用户增长、活跃与留存指标</p>
-      </div>
+      <AdminPageHeading
+        icon={Users}
+        titleClassName="flex items-center gap-2"
+        title="用户统计"
+        subtitle="用户增长、活跃与留存指标"
+      />
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         <StatCard

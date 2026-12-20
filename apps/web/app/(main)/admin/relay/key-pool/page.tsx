@@ -33,7 +33,8 @@ import {
   Trash2,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Tooltip } from '@/components/feedback'
@@ -320,13 +321,12 @@ export default function AdminRelayKeyPoolPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-end justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <KeyRound className="h-6 w-6 text-primary" />
-            Key 池管理
-          </AdminPageTitle>
-          <p className="page-subtitle">上游 API Key 调度、健康检查与余额监控</p>
-        </div>
+        <AdminPageHeading
+          icon={KeyRound}
+          titleClassName="flex items-center gap-2"
+          title="Key 池管理"
+          subtitle="上游 API Key 调度、健康检查与余额监控"
+        />
         <Button onClick={() => setAddOpen(true)}>
           <Plus className="h-4 w-4" />
           添加 Key

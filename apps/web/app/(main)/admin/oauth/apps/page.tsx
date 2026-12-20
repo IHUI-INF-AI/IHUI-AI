@@ -15,7 +15,8 @@ import { OauthAppCreateDialog, OauthAppDeleteDialog } from './OauthAppDialog'
 import { apiOrThrow } from '@/lib/api'
 import { EMPTY_FORM } from './helpers'
 import type { OAuthApp, OAuthAppForm, ListData } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminOAuthAppsPage() {
   const qc = useQueryClient()
@@ -104,13 +105,12 @@ export default function AdminOAuthAppsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <KeyRound className="h-6 w-6 text-primary" />
-            OAuth 应用管理
-          </AdminPageTitle>
-          <p className="page-subtitle">管理开放平台 OAuth 应用</p>
-        </div>
+        <AdminPageHeading
+          icon={KeyRound}
+          titleClassName="flex items-center gap-2"
+          title="OAuth 应用管理"
+          subtitle="管理开放平台 OAuth 应用"
+        />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
           新建应用

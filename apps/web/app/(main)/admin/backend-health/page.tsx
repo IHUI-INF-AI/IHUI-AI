@@ -25,7 +25,8 @@ import { fetchApi } from '@/lib/api'
 import { getHealth } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { AdminPageContainer, Empty } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 // RP-35：/api/health 实际返回裸单对象，入口类型保留联合形状，取值前必须归一化。
@@ -120,13 +121,12 @@ export default function BackendHealthPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <Activity className="h-6 w-6 text-primary" />
-          {t('backendHealth.title')}
-        </AdminPageTitle>
-        <p className="page-subtitle">{t('backendHealth.subtitle')}</p>
-      </div>
+      <AdminPageHeading
+        icon={Activity}
+        titleClassName="flex items-center gap-2"
+        title={t('backendHealth.title')}
+        subtitle={t('backendHealth.subtitle')}
+      />
 
       {/* 服务状态卡片 */}
       <section className="space-y-3">

@@ -15,7 +15,8 @@ import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data'
 
@@ -155,13 +156,12 @@ export default function AdminMemberUnauditedPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <Users className="h-6 w-6 text-primary" />
-          未审核会员
-        </AdminPageTitle>
-        <p className="page-subtitle">审核待通过的会员注册申请</p>
-      </div>
+      <AdminPageHeading
+        icon={Users}
+        titleClassName="flex items-center gap-2"
+        title="未审核会员"
+        subtitle="审核待通过的会员注册申请"
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">

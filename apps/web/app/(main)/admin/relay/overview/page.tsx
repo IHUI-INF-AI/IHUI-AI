@@ -27,7 +27,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { rankBadgeText } from '@ihui/shared'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
@@ -280,13 +281,12 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Activity className="h-6 w-6 text-primary" />
-            实时监控
-          </AdminPageTitle>
-          <p className="page-subtitle">网关调用 / 消费 / 错误率 / 模型分布(每 30s 自动刷新)</p>
-        </div>
+        <AdminPageHeading
+          icon={Activity}
+          titleClassName="flex items-center gap-2"
+          title="实时监控"
+          subtitle="网关调用 / 消费 / 错误率 / 模型分布(每 30s 自动刷新)"
+        />
         <div className="flex items-center gap-1 ui-card rounded-lg bg-card p-0.5">
           {(['today', '7d', '30d'] as const).map((r) => (
             <Button

@@ -11,7 +11,8 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { AdminPageContainer, Empty } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 // 真漏斗的形状与档位码只有这一份声明(端点 GET /api/earnings/funnel,
 // 源:apps/api/src/routes/earnings-routes.ts;消费方另有 src/hooks/use-earnings.ts)。
@@ -101,13 +102,12 @@ export default function AdminMonitorFunnelPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Filter className="h-6 w-6 text-primary" />
-            业务漏斗仪表盘
-          </AdminPageTitle>
-          <p className="page-subtitle">关键业务转化漏斗分析</p>
-        </div>
+        <AdminPageHeading
+          icon={Filter}
+          titleClassName="flex items-center gap-2"
+          title="业务漏斗仪表盘"
+          subtitle="关键业务转化漏斗分析"
+        />
         {/* 档位选择器已摘除(2026-11-01):后端只有一套真漏斗 GET /api/earnings/funnel
             (register→active→byok→vip),原先的 signup/purchase/activation/retention 四档
             喂进 /api/admin/monitor/funnel/:id 一律 404,是从不产出数据的占位壳。 */}

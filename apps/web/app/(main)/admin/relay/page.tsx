@@ -40,7 +40,8 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface ProviderDist {
@@ -254,15 +255,12 @@ export default function AdminRelayOverviewPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <Server className="h-6 w-6 text-primary" />
-          模型网关
-        </AdminPageTitle>
-        <p className="page-subtitle">
-          统一管理上游厂商模型上架、Key 池调度、动态发现审批与调用日志
-        </p>
-      </div>
+      <AdminPageHeading
+        icon={Server}
+        titleClassName="flex items-center gap-2"
+        title="模型网关"
+        subtitle="统一管理上游厂商模型上架、Key 池调度、动态发现审批与调用日志"
+      />
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         {STATS.map((s) => (

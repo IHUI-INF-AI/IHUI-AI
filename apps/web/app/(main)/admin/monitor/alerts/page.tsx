@@ -14,7 +14,8 @@ import { AlertTable } from './AlertTable'
 import { AlertRules } from './AlertDialog'
 import { apiOrThrow } from '@/lib/api'
 import type { Alert, AlertRule } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 
 export default function AdminMonitorAlertsPage() {
@@ -42,7 +43,11 @@ export default function AdminMonitorAlertsPage() {
     },
   })
 
-  const { data: rules = [], error: rulesError, refetch: refetchRules } = useQuery({
+  const {
+    data: rules = [],
+    error: rulesError,
+    refetch: refetchRules,
+  } = useQuery({
     queryKey: ['admin', 'monitor', 'alert-rules'],
     queryFn: () =>
       apiOrThrow<{ list: AlertRule[] }>('/api/admin/monitor/alert-rules').then((d) => d.list ?? []),
@@ -70,13 +75,12 @@ export default function AdminMonitorAlertsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <AlertTriangle className="h-6 w-6 text-primary" />
-          告警管理
-        </AdminPageTitle>
-        <p className="page-subtitle">监控告警处理与规则管理</p>
-      </div>
+      <AdminPageHeading
+        icon={AlertTriangle}
+        titleClassName="flex items-center gap-2"
+        title="告警管理"
+        subtitle="监控告警处理与规则管理"
+      />
 
       {alertsError ? (
         <ErrorState
@@ -89,7 +93,9 @@ export default function AdminMonitorAlertsPage() {
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-label font-medium text-muted-foreground">活跃告警</CardTitle>
+                <CardTitle className="text-label font-medium text-muted-foreground">
+                  活跃告警
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-display font-bold text-danger-text">{activeCount}</div>
@@ -97,7 +103,9 @@ export default function AdminMonitorAlertsPage() {
             </Card>
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-label font-medium text-muted-foreground">严重告警</CardTitle>
+                <CardTitle className="text-label font-medium text-muted-foreground">
+                  严重告警
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-display font-bold text-danger-text">{criticalCount}</div>

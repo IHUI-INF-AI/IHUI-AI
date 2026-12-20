@@ -22,7 +22,8 @@ import {
 import { fetchProvidersAvailability } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 
@@ -165,16 +166,13 @@ export default function ProvidersHealthPage() {
     <AdminPageContainer>
       {/* 标题 */}
       <div className="flex items-center justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Activity className="h-6 w-6 text-primary" />
-            Provider 余额与健康状态
-          </AdminPageTitle>
-          <p className="page-subtitle">
-            实时检测各 LLM Provider 的可用性、余额和错误状态,账户没钱的 Provider
-            自动隐藏不显示给用户。
-          </p>
-        </div>
+        <AdminPageHeading
+          icon={Activity}
+          titleClassName="flex items-center gap-2"
+          title="Provider 余额与健康状态"
+          subtitle="实时检测各 LLM Provider 的可用性、余额和错误状态,账户没钱的 Provider
+            自动隐藏不显示给用户。"
+        />
         <Button
           variant="bare"
           size="default"

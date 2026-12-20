@@ -22,7 +22,8 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { fingerprintVerdict } from '@/lib/fingerprint-verdict'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface BlacklistItem {
@@ -192,13 +193,12 @@ export default function AdminMemberBlacklistPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <Ban className="h-6 w-6 text-primary" />
-          会员黑名单
-        </AdminPageTitle>
-        <p className="page-subtitle">管理被封禁的用户/IP/设备</p>
-      </div>
+      <AdminPageHeading
+        icon={Ban}
+        titleClassName="flex items-center gap-2"
+        title="会员黑名单"
+        subtitle="管理被封禁的用户/IP/设备"
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput

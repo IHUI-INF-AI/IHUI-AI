@@ -33,7 +33,8 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 
@@ -298,13 +299,12 @@ export default function AdminRelayDiscoveryPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-end justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Activity className="h-6 w-6 text-primary" />
-            动态发现审批
-          </AdminPageTitle>
-          <p className="page-subtitle">扫描上游模型清单并审批上架</p>
-        </div>
+        <AdminPageHeading
+          icon={Activity}
+          titleClassName="flex items-center gap-2"
+          title="动态发现审批"
+          subtitle="扫描上游模型清单并审批上架"
+        />
         <Button onClick={() => setScanOpen(true)}>
           <ScanLine className="h-4 w-4" />
           触发扫描

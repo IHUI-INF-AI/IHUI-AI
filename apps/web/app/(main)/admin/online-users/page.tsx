@@ -13,7 +13,8 @@ import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column, Badge } from '@/components/data'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface OnlineUser {
@@ -147,13 +148,12 @@ export default function OnlineUsersPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" />
-            在线用户
-          </AdminPageTitle>
-          <p className="page-subtitle">查看当前在线用户列表,支持强制下线</p>
-        </div>
+        <AdminPageHeading
+          icon={Users}
+          titleClassName="flex items-center gap-2"
+          title="在线用户"
+          subtitle="查看当前在线用户列表,支持强制下线"
+        />
         <Badge variant="success">
           <Users className="h-3 w-3" />
           当前在线 {total} 人
