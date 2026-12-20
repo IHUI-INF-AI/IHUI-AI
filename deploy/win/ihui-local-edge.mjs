@@ -4323,6 +4323,27 @@ function handle(req, res) {
     proxyToUpstream(req, res, started, API_PORT)
     return
   }
+  // R61：裸 /chat 是旧的"首页"入口，服务端直接 307 回真正的项目首页 /，避免先下载
+  // 整套工作台 JS 才由客户端 useEffect 跳转（教育总览误显 + 首屏卡顿）。只放行
+  // 带 handoff/conversationId/turn 的会话深链，深链仍由 ChatPage 同步会话。
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const chatReqUrl = String(req.url || '')
+    const chatQIdx = chatReqUrl.indexOf('?')
+    const chatPath = chatQIdx >= 0 ? chatReqUrl.slice(0, chatQIdx) : chatReqUrl
+    if (chatPath === '/chat' || chatPath === '/chat/') {
+      const chatParams = new URLSearchParams(chatQIdx >= 0 ? chatReqUrl.slice(chatQIdx + 1) : '')
+      const chatDeepLink = chatParams.has('handoff') || chatParams.has('conversationId') || chatParams.has('turn')
+      if (!chatDeepLink) {
+        res.writeHead(307, {
+          location: '/',
+          'cache-control': 'no-store',
+          'x-ihui-edge-redirect': 'bare-chat-home',
+        })
+        res.end()
+        return
+      }
+    }
+  }
   if (isDirectDownloadPath(req.url)) {
     serveEdgeApkDownload(req, res, {
       rootDir: SERVER_ROOT,

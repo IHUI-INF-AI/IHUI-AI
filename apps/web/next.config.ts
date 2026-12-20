@@ -607,7 +607,20 @@ const nextConfig: NextConfig = {
     // 导航到 about:blank,/sso/login 正常)。生产为服务端模式(next build+
     // next start),redirects 原生生效;静态导出(output:'export',Tauri/
     // GitHub Pages)不支持 redirects,返回 [] 保持原状,避免静态构建告警。
-    return isStaticExport ? [] : vueToNextRedirects
+    // 2026-12-21：裸 /chat 不再承载首页，服务端直接回项目首页 /；带会话深链仍放行。
+    const bareChatRedirects = [
+      {
+        source: '/chat',
+        missing: [
+          { type: 'query' as const, key: 'handoff' },
+          { type: 'query' as const, key: 'conversationId' },
+          { type: 'query' as const, key: 'turn' },
+        ],
+        destination: '/',
+        permanent: false,
+      },
+    ]
+    return isStaticExport ? [] : [...vueToNextRedirects, ...bareChatRedirects]
   },
   async rewrites() {
     // 2026-07-25 修复:开发模式(NEXT_PUBLIC_API_BASE_URL 加载失败时)代理 /api/* → localhost:8802
