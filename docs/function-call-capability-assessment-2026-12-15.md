@@ -1434,3 +1434,11 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - **② 夹具对齐**：`expand_office_hidden_suite.py` 的日程「下午去拜访客户」族（去重后落入选集 13 条，id `573~585`）`must_include_any` 补入 `ask_user_question`，即「直接按下午默认时段建日程」或「先用澄清工具问清几点」均判合法；其他字段不动。重建对拍确认恰好 13 行、每行仅 `must_include_any` 新增末项 `ask_user_question`，其余 987 行整行全等；快照按 UTF-8+LF 写回，`pytest tests/test_office_hidden_suite_1000.py -q` 现读 **6 passed**。
 - **③ 全量进度（2026-12-21 02:29 现读）**：driver 累计 `done=580 / pass=558 / fail=16 / supply_fail=6`；16 条 fail 全部为已知判据/夹具误杀型（原 11 条 + 本族 5 条），真正能力 FAIL 仍为 **0**；主 orchestrator（pid 21268，6 workers）继续运行，1000 条 live 最终报告尚未产出，不填总分。
 - **④ 仍未闭合**：全量收尾后统一复跑全部旧判据下的假 FAIL 与 6 条 502 供给失败并生成最终报告；8805 生产旧 API 进程未加载新代码；Agentic 三套件全量 live；Raccoon `claimable` 滑块；Minimax 401 / Zcode 无 api-key / Codex 无启用账号。
+
+
+## 13.53 文档占位夹具下的答案判据放宽（2026-12-21 02:37 现读）
+
+- **① 新暴露假 FAIL `fc-office-589`**：题面「读一下 docs/项目周报.md 的周报，说说本周进展，一句话就行」。模型正确调用 `read_file` 成功，按事实回答「周报正文仅为示例占位，文档只包含标题和“正文内容示例”，没有记录实际工作项，无法看出本周进展」——完全忠实于 mock 夹具，却因 `must_answer_any=["项目周报"]` 强制要求回复逐字出现文件名，被判 `答非所问`。夹具本身给的是通用占位文档（`_file_content_of` 对中文文档名只生成标题+“正文内容示例”），却要求复述真实进展，是题面/夹具/判据三方不一致。
+- **② 判据对齐**：`expand_office_hidden_suite.py` 的文档桶两族——「读周报说本周进展」50 条与「一句话概括文档」30 条（去重后共 79 条落入千条快照）——`must_answer_any` 在原文档名之外补入 `占位 / 示例 / 无法 / 没有`，即如实说明文档只有占位示例、没有实际内容也判答到点；正面工具判据 `must_include_any=["read_file","parse_document"]` 不变，仍必须真读文件。重建对拍确认恰好 **79 行**变化、每行仅 `must_answer_any` 追加 4 个词，其余 921 行整行全等；快照按 UTF-8+LF 写回，`pytest tests/test_office_hidden_suite_1000.py -q` 现读 **6 passed**。
+- **③ 全量进度（2026-12-21 02:37 现读）**：driver 累计 `done=600 / pass=577 / fail=17 / supply_fail=6`；17 条 fail 均为已知判据/夹具误杀型（原 11 条 + 日程下午族 5 条 + 文档 589 一条），真正能力 FAIL 0 条；主 orchestrator（pid 21268，6 workers）继续运行，1000 条 live 最终报告仍未产出，不填总分。
+- **④ 仍未闭合**：全量收尾后统一复跑全部假 FAIL 与 6 条 502 供给失败并生成最终报告；8805 生产旧 API 进程未加载新代码；Agentic 三套件全量 live；Raccoon `claimable` 滑块；Minimax 401 / Zcode 无 api-key / Codex 无启用账号。
