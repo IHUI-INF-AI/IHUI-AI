@@ -9,31 +9,82 @@ describe('news-agent-openapi', () => {
   const spec = buildNewsAgentOpenApi() as {
     openapi: string
     info: { version: string }
-    paths: Record<string, { get?: { parameters?: Array<{ name: string }> } }>
+    paths: Record<
+      string,
+      {
+        get?: {
+          parameters?: Array<{ name: string; in?: string }>
+          responses?: Record<string, unknown>
+        }
+      }
+    >
   }
 
-  it('输出 OpenAPI 3.1 与 3.2.0 版本号', () => {
+  it('输出 OpenAPI 3.1 与 3.3.0 版本号', () => {
     expect(spec.openapi).toBe('3.1.0')
-    expect(spec.info.version).toBe('3.2.0')
+    expect(spec.info.version).toBe('3.3.0')
   })
 
-  it('覆盖统一入口、镜像快照、变更账本、OpenAPI 与订阅源五条路径', () => {
+  it('覆盖统一入口、11 条专用短地址、镜像同步、OpenAPI 与订阅源共 16 条路径', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/api/news/agent',
+      '/api/news/agent/guide',
+      '/api/news/agent/latest',
+      '/api/news/agent/search',
+      '/api/news/agent/hot',
+      '/api/news/agent/stories/{id}',
+      '/api/news/agent/daily',
+      '/api/news/agent/daily/{date}',
+      '/api/news/agent/weekly',
+      '/api/news/agent/weekly/{week}',
+      '/api/news/agent/monthly',
+      '/api/news/agent/monthly/{month}',
       '/api/news/agent/snapshot',
       '/api/news/agent/ledger',
       '/api/news/agent/openapi',
       '/api/news/feed.xml',
     ])
-    const params = spec.paths['/api/news/agent']?.get?.parameters?.map((p) => p.name) ?? []
-    expect(params).toEqual(
+    const paramsOf = (path: string) => spec.paths[path]?.get?.parameters?.map((p) => p.name) ?? []
+    expect(paramsOf('/api/news/agent')).toEqual(
       expect.arrayContaining(['type', 'format', 'since', 'cursor', 'topic', 'selected', 'limit']),
     )
-    const snapshotParams =
-      spec.paths['/api/news/agent/snapshot']?.get?.parameters?.map((p) => p.name) ?? []
-    expect(snapshotParams).toEqual(expect.arrayContaining(['limit', 'page', 'fields', 'scope']))
-    const ledgerParams =
-      spec.paths['/api/news/agent/ledger']?.get?.parameters?.map((p) => p.name) ?? []
-    expect(ledgerParams).toEqual(expect.arrayContaining(['limit', 'cursor', 'fields', 'scope']))
+    expect(paramsOf('/api/news/agent/latest')).toEqual(
+      expect.arrayContaining(['format', 'window', 'mode', 'sort', 'topic', 'limit']),
+    )
+    expect(paramsOf('/api/news/agent/search')).toEqual(
+      expect.arrayContaining(['format', 'q', 'window', 'scope', 'topic', 'limit']),
+    )
+    expect(paramsOf('/api/news/agent/hot')).toEqual(expect.arrayContaining(['format', 'limit']))
+    expect(paramsOf('/api/news/agent/stories/{id}')).toEqual(
+      expect.arrayContaining(['format', 'id', 'limit']),
+    )
+    expect(paramsOf('/api/news/agent/daily/{date}')).toEqual(
+      expect.arrayContaining(['format', 'date']),
+    )
+    expect(paramsOf('/api/news/agent/weekly/{week}')).toEqual(
+      expect.arrayContaining(['format', 'week']),
+    )
+    expect(paramsOf('/api/news/agent/monthly/{month}')).toEqual(
+      expect.arrayContaining(['format', 'month']),
+    )
+    expect(paramsOf('/api/news/agent/snapshot')).toEqual(
+      expect.arrayContaining(['limit', 'page', 'fields', 'scope']),
+    )
+    expect(paramsOf('/api/news/agent/ledger')).toEqual(
+      expect.arrayContaining(['limit', 'cursor', 'fields', 'scope']),
+    )
+    for (const path of [
+      '/api/news/agent/stories/{id}',
+      '/api/news/agent/daily',
+      '/api/news/agent/daily/{date}',
+      '/api/news/agent/weekly',
+      '/api/news/agent/weekly/{week}',
+      '/api/news/agent/monthly',
+      '/api/news/agent/monthly/{month}',
+    ]) {
+      expect(Object.keys(spec.paths[path]?.get?.responses ?? {})).toEqual(
+        expect.arrayContaining(['200', '304', '400', '404']),
+      )
+    }
   })
 })

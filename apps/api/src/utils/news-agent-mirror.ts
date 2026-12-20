@@ -119,7 +119,6 @@ export function decodeNewsSnapshotPageCursor(raw: string): NewsMirrorSnapshotPag
   const time = new Date(parsed.t)
   if (!Number.isFinite(time.getTime())) return null
   return {
-    seq: parsed.w,
     asOfSeq: parsed.w,
     time,
     id: parsed.id,
