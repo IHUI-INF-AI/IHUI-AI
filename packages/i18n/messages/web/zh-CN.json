@@ -17331,7 +17331,8 @@
     "supportedPlatforms": "支持平台",
     "userAgreement": "用户协议",
     "workingHours": "工作时间: 周一至周五 9:00-18:00",
-    "telecomLicense": "增值电信业务经营许可证"
+    "telecomLicense": "增值电信业务经营许可证",
+    "softwareCopyright": "软件著作权登记证书"
   },
   "forbidden": {
     "backToHome": "返回首页",
@@ -36534,5 +36535,26 @@
     "imageAlt": "吉林省爱智汇人工智能科技有限公司增值电信业务经营许可证（官网亮证专用水印版）",
     "imageNotice": "亮证图已加注“仅限智汇AI官网亮证核验，禁止冒用或转载”水印，仅供官网资质公示核验，不提供无水印原图。",
     "officialNote": "以上许可信息以证照中文原文及吉林省通信管理局登记为准；许可证编号可在工业和信息化部电信业务市场综合管理信息系统查询核验。"
+  },
+  "softwareCopyright": {
+    "licenseTitle": "计算机软件著作权登记证书",
+    "licenseSubtitle": "中华人民共和国国家版权局核发 · 可在中国版权保护中心查询核验",
+    "link": "软件著作权登记证书",
+    "linkHint": "查看计算机软件著作权登记证书信息",
+    "softwareName": "软件名称",
+    "shortName": "软件简称",
+    "version": "版本号",
+    "registrationNumber": "登记号",
+    "certificateNumber": "证书号",
+    "owner": "著作权人",
+    "acquisition": "权利取得方式",
+    "rightsScope": "权利范围",
+    "registrationDate": "登记日期",
+    "authority": "发证机关",
+    "verifyAction": "前往中国版权保护中心核验",
+    "viewScan": "打开亮证扫描件",
+    "imageAlt": "吉林省爱智汇人工智能科技有限公司计算机软件著作权登记证书（官网亮证专用水印版）",
+    "imageNotice": "亮证图已加注“仅限智汇AI官网资质公示核验，禁止冒用或转载”水印，仅供官网资质公示核验，不提供无水印原图。",
+    "officialNote": "以上登记信息以证照中文原文及国家版权局登记为准；登记号可在中国版权登记查询服务平台（register.ccopyright.com.cn）查询核验。"
   }
 }
