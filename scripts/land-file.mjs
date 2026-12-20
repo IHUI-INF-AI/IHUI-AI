@@ -30,6 +30,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, renameSync, rmSync, existsSync, statSync, mkdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { acquireSync, releaseSync } from './git-write-lock.mjs'
+import { alignSharedIndex } from './lib/bypass-git.mjs'
 
 // 2026-12-15 接线：本脚本最后一步是原子替 refs/heads/main，与 guardian-pacemaker 拉起的
 // mainline-sync / git-sync-converge 以及 git-guardian 直接竞争同一把 ref 锁。实测曾出现
@@ -231,6 +232,30 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         renameSync(bakTmp, bak)
       } catch (err) {
         console.error(`备份 ref 未更新(不影响入库): ${String(err.message ?? err).slice(0, 120)}`)
+      }
+    }
+    // 2026-12-20 立(门 327 结构性根治):对象空间提交推进 HEAD 后必须回同步共享主索引。
+    // 旧版只改 refs/heads/main,共享索引仍停父提交 blob,相对新 HEAD 就成了"反向 staged",
+    // 任何他席不带 pathspec 的普通提交都会把本次交付写回旧版,门 327 每次提交判红。
+    // 对齐判据复用 lib/bypass-git 的单一实现:只动"索引==父提交态/缺失"的路径,
+    // 他席真暂存过的一律不动并点名;可执行位在对齐后按本次 entries 的 mode 补回。
+    if (ok) {
+      try {
+        const aligned = alignSharedIndex({ root: CWD, paths: entries.map((e) => e.rel), parentRef: parent })
+        for (const e of entries) {
+          if (e.mode === '100755' && aligned.moved.includes(e.rel)) {
+            tryGit(['update-index', '--chmod=+x', '--', e.rel])
+          }
+        }
+        if (aligned.skipped.length || aligned.undetermined.length || aligned.lockAbandoned || aligned.failed) {
+          console.error(
+            `共享索引未完全对齐(不影响入库): moved=${aligned.moved.length} already=${aligned.already.length} ` +
+              `skipped=${aligned.skipped.length} undetermined=${aligned.undetermined.length} ` +
+              `lockAbandoned=${aligned.lockAbandoned} failed=${aligned.failed}`
+          )
+        }
+      } catch (err) {
+        console.error(`共享索引对齐失败(不影响入库): ${String(err.message ?? err).slice(0, 120)}`)
       }
     }
     // 入库成功后把 --from 的内容回写工作树:并发腿可能已把目标文件抹成旧版,
