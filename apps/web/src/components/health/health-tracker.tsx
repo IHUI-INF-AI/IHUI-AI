@@ -75,8 +75,9 @@ export function HealthTracker({
   }, [records])
 
   React.useEffect(() => {
-    if (numericMetrics.length && !numericMetrics.includes(trendMetric)) {
-      setTrendMetric(numericMetrics[0])
+    const first = numericMetrics[0]
+    if (first && !numericMetrics.includes(trendMetric)) {
+      setTrendMetric(first)
     }
   }, [numericMetrics, trendMetric])
 
