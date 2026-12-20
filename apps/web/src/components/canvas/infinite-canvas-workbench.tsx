@@ -979,12 +979,20 @@ export function InfiniteCanvasWorkbench() {
           </ReactFlow>
 
           {aiCursorPoint && (
-            <MousePointer2
+            <div
               data-testid="canvas-ai-cursor"
               aria-hidden="true"
-              className="pointer-events-none absolute z-20 h-4 w-4 fill-primary text-primary drop-shadow-sm transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
+              className="pointer-events-none absolute z-20 flex items-start transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
               style={aiCursorPoint}
-            />
+            >
+              <MousePointer2 className="h-4 w-4 shrink-0 fill-primary text-primary drop-shadow-sm" />
+              <span
+                data-testid="canvas-ai-cursor-label"
+                className="-ml-0.5 mt-2 inline-flex items-center rounded-md bg-primary px-1.5 py-0.5 text-size-badge font-semibold leading-none text-primary-foreground shadow-elevation-sm"
+              >
+                AI
+              </span>
+            </div>
           )}
 
           {(activeLabel || aiLog.length > 0 || generatingSummary) && (
