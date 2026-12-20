@@ -22,10 +22,15 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 if (-not (Test-Path -LiteralPath $exe)) { throw "cloudflared 不存在: $exe" }
 if (-not (Test-Path -LiteralPath $token)) { throw "cloudflared token 不存在: $token" }
 if (-not (Test-Path -LiteralPath $legsConfig)) { throw "legs 隧道配置不存在: $legsConfig" }
+. (Join-Path $PSScriptRoot '_log-rotation.ps1')
+$serviceLog = Join-Path $logDir 'cloudflared-service.log'
+$legsLog = Join-Path $logDir 'cloudflared-legs.log'
+[void](Rotate-LogFileIfLarge -Path $serviceLog -MaxBytes 50MB -Keep 1)
+[void](Rotate-LogFileIfLarge -Path $legsLog -MaxBytes 50MB -Keep 1)
 Start-Process -FilePath $exe -ArgumentList @(
-  'tunnel','--no-autoupdate','--protocol','http2','--logfile',(Join-Path $logDir 'cloudflared-service.log'),'run','--token-file',$token
+  'tunnel','--no-autoupdate','--protocol','http2','--logfile',$serviceLog,'run','--token-file',$token
 ) -WindowStyle Hidden
 Start-Process -FilePath $exe -ArgumentList @(
-  'tunnel','--config',$legsConfig,'--logfile',(Join-Path $logDir 'cloudflared-legs.log'),'run'
+  'tunnel','--config',$legsConfig,'--logfile',$legsLog,'run'
 ) -WindowStyle Hidden
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -36,6 +36,9 @@ class MemoryStore:
         self._store: dict[str, list[dict[str, Any]]] = {}
         self._redis: Any = None
         self._use_redis = bool(settings.redis_url) and aioredis is not None
+        # 短期会话上下文只保留最近一段,避免 Redis list / 进程内存无界增长。
+        self.max_messages = max(1, int(settings.memory_session_max_messages or 500))
+        self.ttl_seconds = int(settings.memory_session_ttl_seconds or 0)
 
     async def _get_redis(self) -> Any:
         """获取 Redis 客户端,连接失败时降级为内存模式。"""
@@ -98,11 +101,20 @@ class MemoryStore:
         redis = await self._get_redis()
         key = self._key(session_id, user_id)
         if redis:
-            await redis.rpush(key, json.dumps(msg, ensure_ascii=False))
+            payload = json.dumps(msg, ensure_ascii=False)
+            # 单次流水线完成「追加 + 只留最近 N 条 + 续期」,避免两步之间崩溃留下无界列表。
+            pipe = redis.pipeline()
+            pipe.rpush(key, payload)
+            pipe.ltrim(key, -self.max_messages, -1)
+            if self.ttl_seconds > 0:
+                pipe.expire(key, self.ttl_seconds)
+            await pipe.execute()
         else:
             if key not in self._store:
                 self._store[key] = []
             self._store[key].append(msg)
+            if len(self._store[key]) > self.max_messages:
+                del self._store[key][: len(self._store[key]) - self.max_messages]
 
     async def get(
         self,

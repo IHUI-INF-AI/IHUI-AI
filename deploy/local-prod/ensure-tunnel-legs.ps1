@@ -105,7 +105,10 @@ function Test-TunnelProcess([string]$pattern) {
 }
 
 function Start-Tunnel([string]$cfg, [string]$logName) {
-  Start-Process -FilePath $exe -ArgumentList 'tunnel', '--no-autoupdate', '--config', $cfg, '--logfile', (Join-Path $logDir $logName), 'run' -WindowStyle Hidden
+  $logPath = Join-Path $logDir $logName
+  . (Join-Path $PSScriptRoot '_log-rotation.ps1')
+  [void](Rotate-LogFileIfLarge -Path $logPath -MaxBytes 50MB -Keep 1)
+  Start-Process -FilePath $exe -ArgumentList 'tunnel', '--no-autoupdate', '--config', $cfg, '--logfile', $logPath, 'run' -WindowStyle Hidden
 }
 
 try {

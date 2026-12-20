@@ -47,6 +47,12 @@ import {
   agentMetaLessons,
   teamMemories,
   agentFederatedLessons,
+  // 2026-12-20:资讯/快照/采集原文表只去重不衰老,补按保留期分批删除。
+  aiFeedSnapshot,
+  aiFeedHotItem,
+  newsCrawlerArticles,
+  newsArticles,
+  aiWorldItems,
 } from '@ihui/database'
 import { logger } from '../utils/logger.js'
 
@@ -87,8 +93,21 @@ export interface ArchiveResult {
    * 恰恰是"这票一共清了多少行"——拆开只会让调度日志更难读。
    */
   agentMemoriesPurged: number
+  /** 资讯/快照类:热榜过期条目、历史快照、抓取原文、旧资讯文章、AI World 过季新闻/论文 */
+  feedHotItemsPurged: number
+  feedSnapshotsPurged: number
+  crawlerArticlesPurged: number
+  newsArticlesPurged: number
+  aiWorldNewsPurged: number
   errors: string[]
 }
+
+/** 资讯/快照留存档位(2026-12-20 立)。 */
+const FEED_HOT_ITEM_RETENTION_DAYS = 30
+const FEED_SNAPSHOT_RETENTION_DAYS = 90
+const CRAWLER_ARTICLE_RETENTION_DAYS = 90
+const NEWS_ARTICLE_RETENTION_DAYS = 365
+const AI_WORLD_NEWS_RETENTION_DAYS = 180
 
 /**
  * agent/team 记忆表的**过期判据**(2026-10-03 数据出域合规整改)。
@@ -301,6 +320,11 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
   let chatMessagesArchived = 0
   let conversationMessageArchivesArchived = 0
   let agentMemoriesPurged = 0
+  let feedHotItemsPurged = 0
+  let feedSnapshotsPurged = 0
+  let crawlerArticlesPurged = 0
+  let newsArticlesPurged = 0
+  let aiWorldNewsPurged = 0
 
   try {
     // 归档 audit_logs（90 天前）。
@@ -429,6 +453,74 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
     )
   }
 
+  // 2026-12-20:资讯/快照表只去重不衰老的敞口 —— 按各自保留档分批删除。
+  // 先删历史快照和过季热榜条目，再删采集原文与旧文章；每表独立 try，互不阻断。
+  const feedHotCutoff = new Date(now.getTime() - FEED_HOT_ITEM_RETENTION_DAYS * 24 * 60 * 60 * 1000)
+  const feedSnapshotCutoff = new Date(
+    now.getTime() - FEED_SNAPSHOT_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  )
+  const crawlerCutoff = new Date(
+    now.getTime() - CRAWLER_ARTICLE_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  )
+  const newsCutoff = new Date(now.getTime() - NEWS_ARTICLE_RETENTION_DAYS * 24 * 60 * 60 * 1000)
+  const aiWorldCutoff = new Date(
+    now.getTime() - AI_WORLD_NEWS_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  )
+
+  try {
+    feedSnapshotsPurged = await purgeExpiredBatched(
+      aiFeedSnapshot,
+      aiFeedSnapshot.createdAt,
+      feedSnapshotCutoff,
+    )
+  } catch (err) {
+    errors.push(`ai_feed_snapshot archive failed: ${errorMessage(err)}`)
+  }
+
+  try {
+    // 热榜条目:连续 30 天没再出现的榜单条目不再属于"当前热点"。
+    // 其关联的 trend_signal 走外键 cascade,不会留孤儿行。
+    feedHotItemsPurged = await purgeExpiredBatched(
+      aiFeedHotItem,
+      aiFeedHotItem.lastSeenAt,
+      feedHotCutoff,
+    )
+  } catch (err) {
+    errors.push(`ai_feed_hot_item archive failed: ${errorMessage(err)}`)
+  }
+
+  try {
+    crawlerArticlesPurged = await purgeExpiredBatched(
+      newsCrawlerArticles,
+      newsCrawlerArticles.createdAt,
+      crawlerCutoff,
+    )
+  } catch (err) {
+    errors.push(`news_crawler_articles archive failed: ${errorMessage(err)}`)
+  }
+
+  try {
+    newsArticlesPurged = await purgeExpiredBatched(
+      newsArticles,
+      newsArticles.createdAt,
+      newsCutoff,
+    )
+  } catch (err) {
+    errors.push(`news_articles archive failed: ${errorMessage(err)}`)
+  }
+
+  try {
+    // AI World 的新闻/论文是快消内容，过季即清；工具/项目条目长期保留。
+    aiWorldNewsPurged = await purgeExpiredBatched(
+      aiWorldItems,
+      aiWorldItems.createdAt,
+      aiWorldCutoff,
+      inArray(aiWorldItems.kind, ['news', 'paper']),
+    )
+  } catch (err) {
+    errors.push(`ai_world_items archive failed: ${errorMessage(err)}`)
+  }
+
   return {
     auditLogsArchived,
     messagesArchived,
@@ -437,6 +529,11 @@ export async function archiveDailyData(): Promise<ArchiveResult> {
     chatMessagesArchived,
     conversationMessageArchivesArchived,
     agentMemoriesPurged,
+    feedHotItemsPurged,
+    feedSnapshotsPurged,
+    crawlerArticlesPurged,
+    newsArticlesPurged,
+    aiWorldNewsPurged,
     errors,
   }
 }
