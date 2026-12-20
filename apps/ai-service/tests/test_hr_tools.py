@@ -399,10 +399,14 @@ class TestWiring:
         from app.services import mcp_server as ms
 
         names = {tool.name for tool in ms._TOOLS}
+        handler_names = set(ms._TOOL_HANDLERS)
         for name in TOOL_NAMES:
             assert name in names, f"{name} 未进 _TOOLS"
-            assert name in ms._TOOL_HANDLERS, f"{name} 未进 _TOOL_HANDLERS"
-        assert len(ms._TOOLS) == len(ms._TOOL_HANDLERS)
+            assert name in handler_names, f"{name} 未进 _TOOL_HANDLERS"
+        # 隐藏 handler（定时调度回调）按设计不进 _TOOLS；除它之外两张表必须一一对应。
+        hidden = set(ms._INTERNAL_TOOL_HANDLER_NAMES)
+        assert names <= handler_names
+        assert handler_names - names <= hidden
 
     def test_ticket_scope_is_in_closed_set(self, monkeypatch) -> None:
         """真实取证:工具层交给 internal_service_headers 的 scope 必须是封闭集成员。

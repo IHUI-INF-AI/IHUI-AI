@@ -129,6 +129,18 @@ def test_every_local_tool_is_reachable_in_a_pack() -> None:
     assert not missing, f"这些本地工具还没归入任何工具包: {missing}"
 
 
+def test_every_pack_tool_name_is_actually_registered() -> None:
+    """反向防漏：工具包/提示词里写出的名字必须真在注册表，杜绝“契约有、实现有、注册表没有”。"""
+    from app.services.mcp_server import _EXTERNAL_TOOL_NAMES, _TOOL_HANDLERS, _TOOLS
+
+    registered = {tool.name for tool in _TOOLS} | set(_EXTERNAL_TOOL_NAMES)
+    packed = {tool for tools in PACKS.values() for tool in tools}
+    ghost = sorted(packed - registered)
+    assert not ghost, f"这些工具包里的工具并未注册，模型调用必然找不到: {ghost}"
+    no_handler = sorted({tool.name for tool in _TOOLS} - set(_TOOL_HANDLERS))
+    assert not no_handler, f"这些已注册工具缺少处理器: {no_handler}"
+
+
 async def test_call_normalizes_common_browser_alias(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services.mcp_server import mcp_server
 
