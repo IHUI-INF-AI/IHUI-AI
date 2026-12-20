@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-autogen#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-autogen',
-      name: 'IHUI AI vs Microsoft AutoGen:全栈 AI 操作系统 vs 多 Agent 代码框架',
-      description:
-        'Microsoft AutoGen 是多 Agent 对话编排的 Python SDK;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含可视化 Agent 市场 + 知识库 RAG + 六端分发 + 团队协作。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'Microsoft AutoGen' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-autogen#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs AutoGen',
-          item: 'https://www.aizhs.top/compare/ihui-vs-autogen',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-autogen',
+  name: 'IHUI AI vs Microsoft AutoGen:全栈 AI 操作系统 vs 多 Agent 代码框架',
+  description:
+    'Microsoft AutoGen 是多 Agent 对话编排的 Python SDK;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含可视化 Agent 市场 + 知识库 RAG + 六端分发 + 团队协作。本文深度对比。',
+  aboutName: 'Microsoft AutoGen',
+  breadcrumbName: 'IHUI AI vs AutoGen',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Microsoft AutoGen:全栈 AI 操作系统 vs 多 Agent 代码框架 | 2026 对比',

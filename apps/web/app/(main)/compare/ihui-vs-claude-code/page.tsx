@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-claude-code#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-claude-code',
-      name: 'IHUI AI vs Claude Code:全栈 AI 操作系统 vs 终端内 AI 编程助手',
-      description:
-        'Claude Code 是 Anthropic 出品的终端内 AI 编程助手(2025 现象级产品,仅 CLI);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'Claude Code' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-claude-code#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Claude Code',
-          item: 'https://www.aizhs.top/compare/ihui-vs-claude-code',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-claude-code',
+  name: 'IHUI AI vs Claude Code:全栈 AI 操作系统 vs 终端内 AI 编程助手',
+  description:
+    'Claude Code 是 Anthropic 出品的终端内 AI 编程助手(2025 现象级产品,仅 CLI);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
+  aboutName: 'Claude Code',
+  breadcrumbName: 'IHUI AI vs Claude Code',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Claude Code:全栈 AI 操作系统 vs 终端内 AI 编程助手 | 2026 对比',

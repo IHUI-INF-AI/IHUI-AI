@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-lovable#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-lovable',
-      name: 'IHUI AI vs Lovable:全栈 AI 操作系统 vs 全栈应用生成',
-      description:
-        'Lovable 是全栈应用生成工具(prompt → 应用,2025 现象级产品,类似 Bolt.new);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'Lovable AI' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-lovable#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Lovable',
-          item: 'https://www.aizhs.top/compare/ihui-vs-lovable',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-lovable',
+  name: 'IHUI AI vs Lovable:全栈 AI 操作系统 vs 全栈应用生成',
+  description:
+    'Lovable 是全栈应用生成工具(prompt → 应用,2025 现象级产品,类似 Bolt.new);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
+  aboutName: 'Lovable AI',
+  breadcrumbName: 'IHUI AI vs Lovable',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Lovable:全栈 AI 操作系统 vs 全栈应用生成 | 2026 对比',
