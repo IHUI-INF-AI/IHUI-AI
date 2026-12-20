@@ -23,7 +23,7 @@
  * 安全红线:凭证 JSON 只从环境变量读、只在内存里用;探针输出与错误信息
  * 一律不回显 token / AK / SK / DPoP 私钥(上游 body 截断透传,与转发层同口径)。
  */
-import { truncateText } from '@ihui/shared/utils/truncate'
+import { truncateOneLine } from '@ihui/shared/utils/truncate'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { AiRelayAccountPool } from '@ihui/database'
 import {
@@ -647,10 +647,6 @@ function firstProblem(result: ProbeResult): ProbeStepOutcome | null {
   return null
 }
 
-function oneLine(text: string, max = 100): string {
-  return truncateText(text, max, { collapseWhitespace: true })
-}
-
 export function formatProbeReport(report: ProbeReport): string {
   const lines: string[] = []
   lines.push('== 反代号池真上游联调探针(relay-live-probe)==')
@@ -682,7 +678,7 @@ export function formatProbeReport(report: ProbeReport): string {
       stepCell(r.nonStream).padEnd(12),
       stepCell(r.stream).padEnd(12),
       (problem ? problem.kind : r.overall === 'skip' ? '-' : 'none').padEnd(12),
-      oneLine(note),
+      truncateOneLine(note, 100),
     ]
     lines.push(cells.join(' | ').trimEnd())
   }

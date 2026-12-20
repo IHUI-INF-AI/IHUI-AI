@@ -12,7 +12,7 @@
  * 只读 wechat_hub_messages / conversations / contacts，不触发平台抓取，不写任何数据。
  */
 
-import { truncateText } from '@ihui/shared/utils/truncate'
+import { truncateOneLine } from '@ihui/shared/utils/truncate'
 import { and, desc, eq, gte, ilike, inArray, lte, or, type SQL } from 'drizzle-orm'
 import { wechatHubConversations, wechatHubContacts, wechatHubMessages } from '@ihui/database'
 import type { WechatAskCitation, WechatAskInput, WechatAskResult } from '@ihui/types'
@@ -208,10 +208,6 @@ async function searchMessages(
 
 type MessageRow = Awaited<ReturnType<typeof searchMessages>>[number]
 
-function snippet(text: string, max = 240): string {
-  return truncateText(text, max, { collapseWhitespace: true })
-}
-
 function localAnswer(rows: MessageRow[], keywords: string[]): string {
   if (rows.length === 0) {
     return '在指定范围内没有检索到相关消息。可以换个关键词，或者放宽时间范围再问一次。'
@@ -232,7 +228,7 @@ function localAnswer(rows: MessageRow[], keywords: string[]): string {
       (row) =>
         `- ${formatInZone(row.sentAt, DEFAULT_TZ, false)} ${
           row.direction === 'outbound' ? '我' : row.senderName || '对方'
-        }：${snippet(row.content, 120)}`,
+        }：${truncateOneLine(row.content, 120)}`,
     )
     .join('\n')
   const scope = keywords.length > 0 ? `「${keywords.join('、')}」` : '时间范围'
@@ -349,7 +345,7 @@ export async function askMessages(
     conversationTitle: titles.get(row.conversationId) ?? '',
     senderName: row.direction === 'outbound' ? '我' : row.senderName,
     sentAt: row.sentAt.toISOString(),
-    snippet: snippet(row.content, 160),
+    snippet: truncateOneLine(row.content, 160),
   }))
 
   const plan = {
@@ -377,7 +373,7 @@ export async function askMessages(
   for (const row of rows) {
     const line = `[${lines.length + 1}] ${formatInZone(row.sentAt, timezone, false)} ${
       row.direction === 'outbound' ? '我' : row.senderName || '对方'
-    }: ${snippet(row.content, 200)}`
+    }: ${truncateOneLine(row.content, 200)}`
     if (chars + line.length > MAX_CONTEXT_CHARS) break
     chars += line.length
     lines.push(line)

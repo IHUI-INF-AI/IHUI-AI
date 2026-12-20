@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { truncateText } from '../utils/truncate'
+import { truncateOneLine } from '../utils/truncate'
 import { asString as textOf } from '../utils/trim-string'
 /**
  * 逐轮轨迹统计(2026-11-13 立)
@@ -108,10 +108,6 @@ export function readTurnUsage(meta: Record<string, unknown> | undefined): TurnTr
   const totalTokens =
     toNumber(raw['totalTokens'] ?? raw['total_tokens']) || promptTokens + completionTokens
   return { promptTokens, completionTokens, totalTokens }
-}
-
-function summarize(text: string, max = 48): string {
-  return truncateText(text, max, { collapseWhitespace: true })
 }
 
 /** 工具调用明细:只认有 name 的对象;缺字段按空/0,不猜状态、不编参数 */
@@ -223,7 +219,7 @@ export function buildTurnTraceRows(messages: readonly TurnTraceMessageLike[]): T
     }
 
     if (message.role === 'user') {
-      if (!current!.label) current!.label = summarize(textOf(message.content))
+      if (!current!.label) current!.label = truncateOneLine(textOf(message.content), 48)
       continue
     }
     if (message.role !== 'assistant') continue
@@ -240,7 +236,7 @@ export function buildTurnTraceRows(messages: readonly TurnTraceMessageLike[]): T
     current!.tools.push(...readToolDetails(message.toolCalls))
     current!.reasoningChars += textOf(message.reasoning).length
     if (message.model) current!.model = message.model
-    if (message.content) current!.responsePreview = summarize(textOf(message.content), 600)
+    if (message.content) current!.responsePreview = truncateOneLine(textOf(message.content), 600)
     if (message.error || message.errorCode) current!.status = 'error'
   }
 
