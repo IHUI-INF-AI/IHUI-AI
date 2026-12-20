@@ -5,7 +5,7 @@
 /**
  * 官方网厅登录会话自动入池(2026-12-20)。
  *
- * 用户在内置浏览器里扫码登录人社/医保网厅后,不必再打开社保页面触发探测:
+ * 用户在内置浏览器里扫码登录税务/人社/医保网厅后,不必再打开业务页面触发探测:
  * 后台每 2 分钟巡检一次已打开的人社/医保官方页面,确认已登录就把 Cookie 与本地存储
  * 加密保存进账号池;下次会话过期或浏览器重启后自动恢复最近登录的账号。
  *
@@ -14,7 +14,11 @@
 import cron, { type ScheduledTask } from 'node-cron'
 
 import { CdpSession, listCdpTargets } from '../services/official-channel/cdp-client.js'
-import { isOfficialChannelUrl } from '../services/official-channel/official-domains.js'
+import {
+  OFFICIAL_CHANNELS,
+  isOfficialChannelUrl,
+  type OfficialChannel,
+} from '../services/official-channel/official-domains.js'
 import { classifyOfficialLogin } from '../services/official-channel/profile-hints.js'
 import { saveOfficialSessionFromTarget } from '../services/official-channel/official-session-vault.js'
 import { logger } from '../utils/logger.js'
@@ -34,12 +38,15 @@ export async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionA
     const targets = (await listCdpTargets().catch(() => [])).filter(
       (target) =>
         target.type === 'page' &&
-        (isOfficialChannelUrl('hrss', target.url) || isOfficialChannelUrl('medical', target.url)),
+        OFFICIAL_CHANNELS.some((channel) => isOfficialChannelUrl(channel, target.url)),
     )
     let checked = 0
     let saved = 0
-    for (const target of targets.slice(0, 8)) {
-      const channel = isOfficialChannelUrl('hrss', target.url) ? 'hrss' : 'medical'
+    for (const target of targets.slice(0, 12)) {
+      const channel = OFFICIAL_CHANNELS.find(
+        (candidate): candidate is OfficialChannel => isOfficialChannelUrl(candidate, target.url),
+      )
+      if (!channel) continue
       let session: CdpSession | null = null
       try {
         session = await CdpSession.open(target)

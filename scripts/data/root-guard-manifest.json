@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-20T01:35:20.256Z",
+  "sealedAt": "2026-12-20T01:10:04.101Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核并发改动后按远端主线重封根守护清单(guardian-executor / guardian-pushgate-cache 文件哈希对齐)",
+  "reason": "复核 1e67d40456 仅给 git-guardian 的 git 子进程补非交互环境变量(防服务账户挂死)，按 origin/main 面重封",
   "targets": [
     {
       "id": "guardian-runner",
@@ -40,7 +40,7 @@
       "id": "guardian-executor",
       "path": "scripts/lib/guardian-executor.mjs",
       "mode": "file",
-      "sha256": "5af8f0a1cf4ffedea9316aed8aa4e8ef72429d36f3390378e259610c665f171f"
+      "sha256": "6a8131332ee3b0324cdc3c397eb3db6040ec08bd53e4238b6f78ad12915be3a1"
     },
     {
       "id": "gate-failure-kind",
@@ -58,7 +58,7 @@
       "id": "guardian-pushgate-cache",
       "path": "scripts/lib/guardian-pushgate-cache.mjs",
       "mode": "file",
-      "sha256": "1a10e19203088dc78fe1bd69652920d5c8c05300bb7b9333624b68cc8d147881"
+      "sha256": "599d65090cf04ad7bd943c9089535b76b732f97f63a238a411d358d86441042a"
     },
     {
       "id": "push-attempt-triage",

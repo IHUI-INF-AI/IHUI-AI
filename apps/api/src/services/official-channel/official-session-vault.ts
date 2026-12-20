@@ -124,6 +124,8 @@ export function extractOfficialAccountLabel(text: string | null | undefined): st
     /姓名[:：]\s*([\u4e00-\u9fa5·]{2,20})/,
     /户名[:：]\s*([\u4e00-\u9fa5·A-Za-z0-9（）()]{2,30})/,
     /您好[!！]?\s*([\u4e00-\u9fa5·]{2,20})\s*登录类型/,
+    /首页\s*([\u4e00-\u9fa5·]{2,20})[，,]\s*(?:早上好|上午好|下午好|晚上好|您好)/,
+    /退出\s*([\u4e00-\u9fa5·]{2,20})\s*返回/,
   ]
   for (const pattern of patterns) {
     const matched = raw.match(pattern)?.[1]?.trim()
