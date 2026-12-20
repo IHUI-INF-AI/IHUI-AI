@@ -47,7 +47,7 @@ function ParticipantStack({
             <span
               key={`${p.sourceId || p.name}-${index}`}
               title={`${p.name}${p.kind === 'editorial' ? ' · 媒体/编辑' : p.kind === 'signal' ? ' · 一手信号' : ''}`}
-              className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-md border border-line-inverse bg-muted text-[9px] font-semibold text-muted-foreground"
+              className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-md border border-line-inverse bg-muted text-[10px] font-semibold text-muted-foreground"
             >
               {p.iconUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- 头像来自上游信源代理，域名不可枚举

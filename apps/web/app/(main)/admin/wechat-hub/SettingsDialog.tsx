@@ -21,6 +21,7 @@ import {
 } from '@ihui/ui-react'
 
 import type { WechatAccountView } from '@ihui/types'
+import { readWechatPushHealth } from './status-badge'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -114,6 +115,15 @@ export default function SettingsDialog({
     },
   })
 
+  const pushHealth = account ? readWechatPushHealth(account.metadata) : null
+  const master = account?.metadata.master
+  const masterBound =
+    typeof master === 'object' &&
+    master !== null &&
+    !Array.isArray(master) &&
+    typeof (master as Record<string, unknown>).notifyChatId === 'string' &&
+    String((master as Record<string, unknown>).notifyChatId).length > 0
+
   return (
     <Dialog open={Boolean(account)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -149,6 +159,19 @@ export default function SettingsDialog({
               在微信里发「/master off」让当前会话退出总管，发「/master on」重新接入；
               关闭本开关会取消收件会话的总管绑定，新的私聊不再交给总管。
             </p>
+            {masterEnabled && !masterBound ? (
+              <p className="rounded-md bg-amber-500/10 p-3 text-label text-amber-800 dark:text-amber-200">
+                开关已开，但还没绑定收件会话：请在微信里打开「微信ClawBot」，给总管发一句「/master」。
+                绑定后项目通知、审批提醒和每日 AI 资讯才会推到这个微信会话。
+              </p>
+            ) : null}
+            {masterEnabled && pushHealth && !pushHealth.ready ? (
+              <p className="rounded-md bg-amber-500/10 p-3 text-label text-amber-800 dark:text-amber-200">
+                当前主动推送暂不可用：{pushHealth.reason ?? '主动推送上下文已过期。'}
+                这不是开关失效——微信 iLink 的主动消息要求复用你最近发来的消息上下文，
+                请在微信里给总管发任意一句话刷新，之后通知和日报会恢复推送。
+              </p>
+            ) : null}
           </div>
           <div className="flex items-center gap-2">
             <Switch

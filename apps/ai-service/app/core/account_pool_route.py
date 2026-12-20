@@ -111,6 +111,9 @@ _OFFICIAL_VENDOR_PREFIXES: tuple[str, ...] = (
 
 # 与 apps/api/src/services/account-pool-gateway.ts 的头名逐字相同（HTTP 不区分大小写）。
 ACCOUNT_POOL_ONLY_HEADER = "X-Ihui-Account-Pool-Only"
+# 显式强制走账号池的模型前缀：数据库里存在同名官方配置行时，普通官方厂商形态
+# 会先在 _resolve_from_db 命中该行而绕过账号池；加此前缀可跳过 DB 配置直达运营池。
+FORCE_POOL_PREFIX = "account-pool:"
 ACCOUNT_POOL_TIMEOUT_S = 90
 # relay 通道走的是网关普通选号，上游(尤其 spark-x2.6)单轮常见 30–120s。
 # 2026-12-16 实测踩到:调用方传的是 30s，批量跑时每条都 APITimeoutError，
@@ -289,8 +292,20 @@ async def refresh_pool_health() -> dict[str, int] | None:
     return snapshot
 
 
+def forced_account_pool_target(model: str | None) -> str | None:
+    """``account-pool:<model>`` ⇒ 去掉前缀的模型名；否则 None。"""
+    raw = (model or "").strip()
+    if raw.lower().startswith(FORCE_POOL_PREFIX):
+        target = raw[len(FORCE_POOL_PREFIX):].strip()
+        return target or None
+    return None
+
+
 def gateway_model_of(model: str | None) -> str | None:
     """官方厂商形态的模型 id；已经是账号池句柄或空模型则返回 None。"""
+    forced = forced_account_pool_target(model)
+    if forced is not None:
+        return forced
     raw = (model or "").strip()
     if not raw or raw.lower() == "auto":
         return None
@@ -339,7 +354,10 @@ def is_account_pool_base(api_base: str | None) -> bool:
 
 
 def account_pool_resolution(
-    model: str | None, provider_code: str | None = None
+    model: str | None,
+    provider_code: str | None = None,
+    *,
+    force_pool: bool = False,
 ) -> tuple[str, str, str] | None:
     """官方厂商形态返回 (bearer, api_base, litellm_model)。不是这类模型则 None。
 
@@ -352,7 +370,7 @@ def account_pool_resolution(
     if target is None:
         return None
     base = account_pool_gateway_base()
-    if account_pool_transport(provider_code=provider_code) == TRANSPORT_RELAY:
+    if not force_pool and account_pool_transport(provider_code=provider_code) == TRANSPORT_RELAY:
         relay_key = account_pool_relay_key()
         if not relay_key:
             raise ValueError(

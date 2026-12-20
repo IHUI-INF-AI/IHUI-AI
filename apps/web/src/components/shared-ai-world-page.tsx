@@ -567,7 +567,7 @@ export function SharedAiWorldPage() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={t('aiWorld.searchPlaceholder')}
                 aria-label={t('aiWorld.searchPlaceholder')}
-                className="pl-9"
+                className="pl-10"
               />
             </div>
             {filterActive ? (

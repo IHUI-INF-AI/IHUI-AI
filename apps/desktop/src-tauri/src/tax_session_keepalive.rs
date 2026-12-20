@@ -311,7 +311,9 @@ fn build_keeper(app: &AppHandle) -> Result<(), String> {
         KEEPER_WEBVIEW_LABEL.to_string(),
         WebviewUrl::External(login.clone()),
     )
-    .additional_browser_args(&crate::embedded_browser::browser_args())
+    // 与停靠浏览器共用 dock-profile：扩展开关与命令行参数必须和停靠浏览器保持完全一致，
+    // 否则同一数据目录的 WebView2 环境选项冲突，停靠页全部创建失败(HRESULT 0x8007139F)。
+    .additional_browser_args(&crate::embedded_browser::browser_args_with_extensions())
     .data_directory(profile_dir)
     .on_page_load(move |_wv, payload| {
         if !matches!(payload.event(), PageLoadEvent::Finished) {
@@ -332,6 +334,8 @@ fn build_keeper(app: &AppHandle) -> Result<(), String> {
             }
         });
     });
+    #[cfg(target_os = "windows")]
+    let builder = builder.browser_extensions_enabled(true);
     let wv = host
         .add_child(
             builder,

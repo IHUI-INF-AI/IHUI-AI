@@ -162,4 +162,94 @@ describe('IlinkAdapter 扫码登录', () => {
     vi.useRealTimers()
   })
 })
+
+describe('IlinkAdapter 主动推送健康度', () => {
+  function makeAdapter(initialPushHealth?: Record<string, unknown>) {
+    const patches: Array<Record<string, unknown>> = []
+    const adapter = new IlinkAdapter()
+    const internal = adapter as unknown as {
+      token: string
+      contacts: Record<string, { contextToken: string }>
+      ctx: Record<string, unknown>
+    }
+    internal.token = 'bot-token'
+    internal.ctx = {
+      account: {
+        id: 'acc-ilink',
+        userId: 'user-1',
+        label: 'iLink',
+        backend: 'ilink',
+        status: 'online',
+        credentials: { token: 'bot-token' },
+        cursor: null,
+        metadata: initialPushHealth ? { pushHealth: initialPushHealth } : {},
+        allowlistEnabled: false,
+      },
+      onEvent: async () => {},
+      onStatus: async () => {},
+      onCursor: async () => {},
+      onCredentials: async () => {},
+      onMetadata: async (patch: Record<string, unknown>) => {
+        patches.push(patch)
+      },
+      logger: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+    }
+    return { adapter, internal, patches }
+  }
+
+  it('没有上下文令牌时本地拒绝并标记主动推送待续期，不白发请求', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const { adapter, patches } = makeAdapter()
+
+    const result = await adapter.sendText('wxid-target', '你好')
+
+    expect(result.status).toBe('local-rejected')
+    expect(result.rejectedBy).toBe('ilink-context-token-missing')
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(patches[0]?.pushHealth).toMatchObject({ ready: false })
+    expect(String((patches[0]?.pushHealth as { reason?: string }).reason)).toContain('上下文')
+  })
+
+  it('平台返回 prepare failed 时标记主动推送不可用，不假装在线可用', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ ret: -2, errmsg: 'prepare failed' }), { status: 200 }),
+      ),
+    )
+    const { adapter, internal, patches } = makeAdapter()
+    internal.contacts['wxid-target'] = { contextToken: 'ctx-token' }
+
+    const result = await adapter.sendText('wxid-target', '通知正文')
+
+    expect(result.status).toBe('business-rejected')
+    expect(result.reason).toBe('prepare failed')
+    expect(patches.at(-1)?.pushHealth).toMatchObject({ ready: false })
+    expect(String((patches.at(-1)?.pushHealth as { reason?: string }).reason)).toContain('过期')
+  })
+
+  it('发送成功后把主动推送健康度恢复为可用', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ ret: 0, code: 0, message_id: 7540283586558291080 }), {
+            status: 200,
+          }),
+      ),
+    )
+    const { adapter, internal, patches } = makeAdapter({
+      ready: false,
+      reason: '旧上下文已过期',
+    })
+    internal.contacts['wxid-target'] = { contextToken: 'ctx-token' }
+
+    const result = await adapter.sendText('wxid-target', '恢复了')
+
+    expect(result.status).toBe('delivered')
+    expect(patches.at(-1)?.pushHealth).toMatchObject({ ready: true, reason: null })
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

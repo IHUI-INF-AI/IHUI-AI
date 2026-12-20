@@ -318,5 +318,20 @@ def test_resolution_uses_provider_capacity(monkeypatch):
     assert spark is not None and spark[0] == "relay-k"
     glm = route.account_pool_resolution("glm-5.4", provider_code="zhipu")
     assert glm is not None and glm[0] == route.ACCOUNT_POOL_SERVICE_BEARER
+
+
+def test_forced_account_pool_prefix_bypasses_db_and_forces_pool(monkeypatch):
+    """account-pool: 前缀必须跳过 DB 配置并强制走运营池（即使快照未就绪）。"""
+    _clear_transport_env(monkeypatch)
+    monkeypatch.setenv("ACCOUNT_POOL_GATEWAY_BASE", "http://127.0.0.1:8802/v1")
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "relay-k")
+    assert route.forced_account_pool_target("account-pool:gemini/gemini-flash-lite-latest") == "gemini/gemini-flash-lite-latest"
+    assert route.gateway_model_of("account-pool:gemini/gemini-flash-lite-latest") == "gemini/gemini-flash-lite-latest"
+    resolved = route.account_pool_resolution(
+        "gemini/gemini-flash-lite-latest", provider_code="gemini", force_pool=True
+    )
+    assert resolved is not None
+    assert resolved[0] == route.ACCOUNT_POOL_SERVICE_BEARER
+    assert resolved[2] == "openai/gemini/gemini-flash-lite-latest"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 

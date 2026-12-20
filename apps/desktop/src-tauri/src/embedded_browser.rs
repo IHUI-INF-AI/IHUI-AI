@@ -295,6 +295,16 @@ pub fn browser_args() -> String {
     }
 }
 
+/// 停靠浏览器专用命令行参数：与 [`browser_args`] 完全一致，但去掉 `--disable-extensions`。
+///
+/// WebView2 启用浏览器扩展（`AreBrowserExtensionsEnabled=true`）时若仍带
+/// `--disable-extensions`，创建子 WebView 会直接失败并返回 `0x8007139F`
+/// （组或资源的状态不是执行请求操作的正确状态），表现为整个停靠页面区全黑。
+/// 仅停靠浏览器开放本地扩展管理，独立内置浏览器窗口继续保留禁用扩展参数。
+pub fn browser_args_with_extensions() -> String {
+    browser_args().replace("--disable-extensions ", "")
+}
+
 /// 代理绕过表:loopback 之外,把**国内政务/税务/社保/银行**整域直连。
 ///
 /// 这些站点全在国内,走代理只会把链路拉长;更关键的是税局 SSO 的授权码
@@ -2532,6 +2542,16 @@ mod tests {
 
     fn u(s: &str) -> Url {
         Url::parse(s).unwrap()
+    }
+
+    #[test]
+    fn extension_profile_args_drop_disable_extensions_only() {
+        let base = browser_args();
+        assert!(base.contains("--disable-extensions"));
+        let ext = browser_args_with_extensions();
+        assert!(!ext.contains("--disable-extensions"));
+        assert!(ext.contains("--disable-domain-reliability"));
+        assert!(ext.contains("--disable-default-apps"));
     }
 
     #[test]
