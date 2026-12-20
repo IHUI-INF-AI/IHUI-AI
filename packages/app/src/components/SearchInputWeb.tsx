@@ -21,7 +21,25 @@
  */
 
 import * as React from 'react'
-import { SearchInput as RnSearchInput, type SearchInputRef } from './SearchInput'
+import type { SearchInputProps as RnSearchInputProps, SearchInputRef } from './SearchInput'
+
+// 2026-12-20 首屏提速:RN 共享实现(经 react-native-web 渲染)改为按需加载。
+// 此前本文件静态 import './SearchInput',把它连同整条 RN-web 运行时(约 276KB)钉进了
+// lucide 图标共享块 —— 所有页面只为一个「搜索」图标就顺带下载整条 RN-web。
+// 现在只有真正渲染搜索框时才拉取实现块;未加载前用等高占位,不抖动布局。
+type RnSearchInputComponent = React.ComponentType<RnSearchInputProps>
+let rnSearchInputComp: RnSearchInputComponent | null = null
+let rnSearchInputPromise: Promise<RnSearchInputComponent> | null = null
+function loadRnSearchInput(): Promise<RnSearchInputComponent> {
+  if (rnSearchInputComp) return Promise.resolve(rnSearchInputComp)
+  if (!rnSearchInputPromise) {
+    rnSearchInputPromise = import('./SearchInput').then((m) => {
+      rnSearchInputComp = m.SearchInput as unknown as RnSearchInputComponent
+      return rnSearchInputComp
+    })
+  }
+  return rnSearchInputPromise
+}
 
 type LegacySearchInputSize = 'sm' | 'md' | 'lg'
 
@@ -130,6 +148,19 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 
     const wrapperRef = React.useRef<HTMLDivElement | null>(null)
     const [inputEl, setInputEl] = React.useState<HTMLInputElement | null>(null)
+    const [RnSearchInput, setRnSearchInput] = React.useState<RnSearchInputComponent | null>(
+      () => rnSearchInputComp,
+    )
+    React.useEffect(() => {
+      if (RnSearchInput) return
+      let alive = true
+      void loadRnSearchInput().then((Comp) => {
+        if (alive) setRnSearchInput(() => Comp)
+      })
+      return () => {
+        alive = false
+      }
+    }, [RnSearchInput])
     const composingRef = React.useRef(false)
     const lastCompositionEndAtRef = React.useRef(0)
     const lastSubmitAtRef = React.useRef(0)
@@ -307,27 +338,39 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
         ref={wrapperRef}
         className={wrapperClassName ? `relative ${wrapperClassName}` : 'relative'}
       >
-        <RnSearchInput
-          value={currentValue}
-          onChangeText={emitChange}
-          placeholder={placeholder}
-          maxLength={maxLength}
-          accessibilityLabel={ariaLabel}
-          onSubmit={onSubmit ? handleSubmit : undefined}
-          autoFocus={autoFocus}
-          voiceEnabled={false}
-          disabled={disabled}
-          colorScheme={colorScheme}
-          testID={dataTestId}
-          clearAriaLabel={clearAriaLabel}
-          clearTestID={clearTestId}
-          inputRef={bindNativeInput}
-          open={panelOpen}
-          onOpenChange={setPanelOpen}
-          panelExtra={panelExtra}
-          panelHint={panelHint}
-          hideTrigger={hideTrigger}
-        />
+        {RnSearchInput ? (
+          <RnSearchInput
+            value={currentValue}
+            onChangeText={emitChange}
+            placeholder={placeholder}
+            maxLength={maxLength}
+            accessibilityLabel={ariaLabel}
+            onSubmit={onSubmit ? handleSubmit : undefined}
+            autoFocus={autoFocus}
+            voiceEnabled={false}
+            disabled={disabled}
+            colorScheme={colorScheme}
+            testID={dataTestId}
+            clearAriaLabel={clearAriaLabel}
+            clearTestID={clearTestId}
+            inputRef={bindNativeInput}
+            open={panelOpen}
+            onOpenChange={setPanelOpen}
+            panelExtra={panelExtra}
+            panelHint={panelHint}
+            hideTrigger={hideTrigger}
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            style={{
+              height: 40,
+              width: '100%',
+              borderRadius: 8,
+              background: 'var(--color-muted, rgba(0,0,0,0.05))',
+            }}
+          />
+        )}
       </div>
     )
   },
