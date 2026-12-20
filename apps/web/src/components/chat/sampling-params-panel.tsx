@@ -39,15 +39,12 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Label,
-  Switch,
-  Textarea,
   NativeSelect,
 } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { SamplingNumberField } from '@/components/settings/sampling-number-field'
+import { SamplingParamsFields } from '@/components/settings/sampling-params-fields'
 import {
   SAMPLING_NUMBER_INPUT_HEIGHT_PX,
   SAMPLING_NUMBER_INPUT_WIDTH_PX,
@@ -58,7 +55,6 @@ import {
 } from '@/components/chat/personality-presets'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import {
-  SAMPLING_LIMITS,
   resolveSamplingParams,
   useSamplingParamsStore,
   type SamplingParamKey,
@@ -137,130 +133,38 @@ export function SamplingParamsPanel({
         </div>
 
         <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-          <SamplingNumberField
+          <SamplingParamsFields
             namespace="chat.sampling"
-            inputClassName="text-label"
-            inputStyle={{
+            params={params}
+            set={set}
+            numberInputClassName="text-label"
+            numberInputStyle={{
               width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
               height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
             }}
-            testId="sampling-temperature"
-            label={t('temperature')}
-            hint={t('temperatureHint')}
-            value={params.temperature}
-            min={SAMPLING_LIMITS.temperature.min}
-            max={SAMPLING_LIMITS.temperature.max}
-            step={SAMPLING_LIMITS.temperature.step}
-            onChange={set('temperature')}
+            knowledgeContextId="sampling-knowledge-context"
+            knowledgeContextTestId="sampling-knowledge-context"
+            promptTextareaRows={4}
+            promptTextareaClassName={cn(
+              'w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-2 text-label leading-relaxed',
+              'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+            )}
+            beforePromptTextarea={
+              <NativeSelect
+                data-testid="sampling-personality-preset"
+                value={activePreset ?? 'custom'}
+                onChange={(e) => applyPreset(e.target.value as PersonalityPresetId)}
+                className="w-full rounded-md border border-line-container bg-transparent px-2 py-1.5 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+              >
+                <option value="custom">{t('personalityCustom')}</option>
+                {PERSONALITY_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {tPresets(`${p.id}.label`)}
+                  </option>
+                ))}
+              </NativeSelect>
+            }
           />
-          <SamplingNumberField
-            namespace="chat.sampling"
-            inputClassName="text-label"
-            inputStyle={{
-              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
-              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
-            }}
-            testId="sampling-top-p"
-            label={t('topP')}
-            hint={t('topPHint')}
-            value={params.topP}
-            min={SAMPLING_LIMITS.topP.min}
-            max={SAMPLING_LIMITS.topP.max}
-            step={SAMPLING_LIMITS.topP.step}
-            onChange={set('topP')}
-          />
-          <SamplingNumberField
-            namespace="chat.sampling"
-            inputClassName="text-label"
-            inputStyle={{
-              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
-              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
-            }}
-            testId="sampling-top-k"
-            label={t('topK')}
-            hint={t('topKHint')}
-            value={params.topK}
-            min={SAMPLING_LIMITS.topK.min}
-            max={SAMPLING_LIMITS.topK.max}
-            step={SAMPLING_LIMITS.topK.step}
-            onChange={set('topK')}
-          />
-          <SamplingNumberField
-            namespace="chat.sampling"
-            inputClassName="text-label"
-            inputStyle={{
-              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
-              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
-            }}
-            testId="sampling-max-tokens"
-            label={t('maxTokens')}
-            hint={t('maxTokensHint')}
-            value={params.maxTokens}
-            min={SAMPLING_LIMITS.maxTokens.min}
-            max={SAMPLING_LIMITS.maxTokens.max}
-            step={SAMPLING_LIMITS.maxTokens.step}
-            onChange={set('maxTokens')}
-          />
-
-          {/* P1 #26(2026-09-16 立):知识库默认注入开关。checked = knowledgeContext !== false
-              (undefined/true 均为默认开);打开即回默认(不落盘),关闭显式存 false。 */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor="sampling-knowledge-context" className="text-label font-medium">
-                {t('knowledgeContext')}
-              </Label>
-              <p className="text-size-caption leading-snug text-muted-foreground">
-                {t('knowledgeContextHint')}
-              </p>
-            </div>
-            <Switch
-              id="sampling-knowledge-context"
-              data-testid="sampling-knowledge-context"
-              checked={params.knowledgeContext !== false}
-              onCheckedChange={(checked) => set('knowledgeContext')(checked)}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="sampling-system-prompt" className="text-label font-medium">
-                {t('systemPrompt')}
-              </Label>
-              <span className="text-size-caption tabular-nums text-muted-foreground">
-                {systemPrompt.length}/{SAMPLING_LIMITS.systemPromptMax}
-              </span>
-            </div>
-            {/* V2 #29:个性预设快捷选择(写入 systemPrompt,自定义文本仍可手改) */}
-            <NativeSelect
-              data-testid="sampling-personality-preset"
-              value={activePreset ?? 'custom'}
-              onChange={(e) => applyPreset(e.target.value as PersonalityPresetId)}
-              className="w-full rounded-md border border-line-container bg-transparent px-2 py-1.5 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-            >
-              <option value="custom">{t('personalityCustom')}</option>
-              {PERSONALITY_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {tPresets(`${p.id}.label`)}
-                </option>
-              ))}
-            </NativeSelect>
-            <Textarea
-              id="sampling-system-prompt"
-              data-testid="sampling-system-prompt"
-              value={systemPrompt}
-              maxLength={SAMPLING_LIMITS.systemPromptMax}
-              placeholder={t('systemPromptPlaceholder')}
-              onChange={(e) => set('systemPrompt')(e.target.value)}
-              rows={4}
-              className={cn(
-                'w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-2 text-label leading-relaxed',
-                'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-              )}
-            />
-            <p className="text-size-caption leading-snug text-muted-foreground">
-              {t('systemPromptHint')}
-            </p>
-          </div>
         </div>
 
         <div className="flex items-center justify-between gap-2">

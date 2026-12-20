@@ -20,23 +20,10 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RotateCcw, SlidersHorizontal } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Switch,
-  Textarea,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
-import { SamplingNumberField } from './sampling-number-field'
-import {
-  SAMPLING_LIMITS,
-  useSamplingParamsStore,
-  type SamplingParamKey,
-} from '@/stores/sampling-params'
+import { SamplingParamsFields } from './sampling-params-fields'
+import { useSamplingParamsStore, type SamplingParamKey } from '@/stores/sampling-params'
 
 /** 设置页「AI 回答偏好」卡片 */
 export function SamplingParamsCard() {
@@ -51,8 +38,6 @@ export function SamplingParamsCard() {
     [setParam],
   )
 
-  const systemPrompt = defaults.systemPrompt ?? ''
-
   return (
     <Card data-testid="sampling-params-card">
       <CardHeader>
@@ -66,99 +51,16 @@ export function SamplingParamsCard() {
           {t('desc')}
         </p>
 
-        <div className="grid gap-4 min-[640px]:grid-cols-2">
-          <SamplingNumberField
-            namespace="settings.sampling"
-            inputClassName="font-[weight:inherit] h-8 w-28 text-label"
-            testId="sampling-temperature"
-            label={t('temperature')}
-            hint={t('temperatureHint')}
-            value={defaults.temperature}
-            min={SAMPLING_LIMITS.temperature.min}
-            max={SAMPLING_LIMITS.temperature.max}
-            step={SAMPLING_LIMITS.temperature.step}
-            onChange={set('temperature')}
-          />
-          <SamplingNumberField
-            namespace="settings.sampling"
-            inputClassName="font-[weight:inherit] h-8 w-28 text-label"
-            testId="sampling-top-p"
-            label={t('topP')}
-            hint={t('topPHint')}
-            value={defaults.topP}
-            min={SAMPLING_LIMITS.topP.min}
-            max={SAMPLING_LIMITS.topP.max}
-            step={SAMPLING_LIMITS.topP.step}
-            onChange={set('topP')}
-          />
-          <SamplingNumberField
-            namespace="settings.sampling"
-            inputClassName="font-[weight:inherit] h-8 w-28 text-label"
-            testId="sampling-top-k"
-            label={t('topK')}
-            hint={t('topKHint')}
-            value={defaults.topK}
-            min={SAMPLING_LIMITS.topK.min}
-            max={SAMPLING_LIMITS.topK.max}
-            step={SAMPLING_LIMITS.topK.step}
-            onChange={set('topK')}
-          />
-          <SamplingNumberField
-            namespace="settings.sampling"
-            inputClassName="font-[weight:inherit] h-8 w-28 text-label"
-            testId="sampling-max-tokens"
-            label={t('maxTokens')}
-            hint={t('maxTokensHint')}
-            value={defaults.maxTokens}
-            min={SAMPLING_LIMITS.maxTokens.min}
-            max={SAMPLING_LIMITS.maxTokens.max}
-            step={SAMPLING_LIMITS.maxTokens.step}
-            onChange={set('maxTokens')}
-          />
-        </div>
-
-        {/* P1 #26(2026-09-16 立):知识库默认注入开关(全局默认,对所有会话生效)。
-            checked = knowledgeContext !== false(undefined/true 均为默认开)。 */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <Label htmlFor="settings-knowledge-context" className="text-label font-medium">
-              {t('knowledgeContext')}
-            </Label>
-            <p className="text-size-caption leading-snug text-muted-foreground">
-              {t('knowledgeContextHint')}
-            </p>
-          </div>
-          <Switch
-            id="settings-knowledge-context"
-            data-testid="settings-knowledge-context"
-            checked={defaults.knowledgeContext !== false}
-            onCheckedChange={(checked) => set('knowledgeContext')(checked)}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="sampling-system-prompt" className="text-label font-medium">
-              {t('systemPrompt')}
-            </Label>
-            <span className="text-size-caption tabular-nums text-muted-foreground">
-              {systemPrompt.length}/{SAMPLING_LIMITS.systemPromptMax}
-            </span>
-          </div>
-          <Textarea
-            id="sampling-system-prompt"
-            data-testid="sampling-system-prompt"
-            value={systemPrompt}
-            maxLength={SAMPLING_LIMITS.systemPromptMax}
-            placeholder={t('systemPromptPlaceholder')}
-            onChange={(e) => set('systemPrompt')(e.target.value)}
-            rows={3}
-            className="font-[weight:inherit] w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-2 text-label leading-relaxed placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-          />
-          <p className="text-size-caption leading-snug text-muted-foreground">
-            {t('systemPromptHint')}
-          </p>
-        </div>
+        <SamplingParamsFields
+          namespace="settings.sampling"
+          params={defaults}
+          set={set}
+          numberInputClassName="font-[weight:inherit] h-8 w-28 text-label"
+          knowledgeContextId="settings-knowledge-context"
+          knowledgeContextTestId="settings-knowledge-context"
+          promptTextareaRows={3}
+          promptTextareaClassName="font-[weight:inherit] w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-2 text-label leading-relaxed placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+        />
 
         <div className="flex justify-end">
           <Button
