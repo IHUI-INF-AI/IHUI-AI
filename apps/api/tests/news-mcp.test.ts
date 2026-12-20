@@ -16,10 +16,10 @@ import {
 } from '../src/utils/news-mcp.js'
 
 describe('news-mcp 工具目录', () => {
-  it('提供 15 个只读工具，覆盖 AIHOT 全部 7 类能力并额外提供直答/趋势/全景/镜像/变更工具', () => {
+  it('提供 16 个只读工具，覆盖 AIHOT 全部 7 类能力并额外提供直答/趋势/全景/镜像/变更/订阅工具', () => {
     const names = NEWS_MCP_TOOLS.map((tool) => tool.name)
-    expect(names).toHaveLength(15)
-    expect(new Set(names).size).toBe(15)
+    expect(names).toHaveLength(16)
+    expect(new Set(names).size).toBe(16)
     expect(names).toEqual(
       expect.arrayContaining([
         'news_latest',
@@ -35,6 +35,7 @@ describe('news-mcp 工具目录', () => {
         'news_changes',
         'news_snapshot',
         'news_ledger',
+        'news_feeds',
       ]),
     )
     for (const tool of NEWS_MCP_TOOLS) {
@@ -142,6 +143,15 @@ describe('news-mcp 参数映射到站内 Agent 接口', () => {
     ).toBe('/api/news/agent/ledger?cursor=water-1&limit=30&fields=minimal&scope=selected')
   })
 
+  it('news_feeds 映射到订阅中心目录并拒绝多余参数', () => {
+    expect(buildNewsMcpToolRequest('news_feeds', {})).toEqual({
+      tool: 'news_feeds',
+      method: 'GET',
+      url: '/api/news/feeds',
+    })
+    expect(() => buildNewsMcpToolRequest('news_feeds', { limit: 5 })).toThrow('不支持的参数')
+  })
+
   it('拒绝未知工具、未知参数、越界数值与非法枚举', () => {
     expect(() => buildNewsMcpToolRequest('news_unknown', {})).toThrow('未知工具')
     expect(() => buildNewsMcpToolRequest('news_latest', { foo: 'bar' })).toThrow('不支持的参数')
@@ -207,7 +217,7 @@ describe('news-mcp JSON-RPC 协议分发', () => {
       { jsonrpc: '2.0', id: 3, method: 'tools/list' },
       okRunner,
     )
-    expect((list?.result as { tools: unknown[] }).tools).toHaveLength(15)
+    expect((list?.result as { tools: unknown[] }).tools).toHaveLength(16)
   })
 
   it('tools/call 调用 runner 并返回 content + structuredContent', async () => {
@@ -308,7 +318,7 @@ describe('news-mcp JSON-RPC 协议分发', () => {
 })
 
 describe('news-mcp 服务自描述卡片', () => {
-  it('暴露匿名只读端点、15 个工具与客户端接入示例', () => {
+  it('暴露匿名只读端点、16 个工具与客户端接入示例', () => {
     const card = buildNewsMcpServerCard()
     expect(card).toMatchObject({
       name: 'ihui-ai-news',
@@ -321,9 +331,9 @@ describe('news-mcp 服务自描述卡片', () => {
         readOnly: true,
       },
       capabilities: { tools: { listChanged: false } },
-      toolCount: 15,
+      toolCount: 16,
     })
-    expect((card.tools as unknown[]).length).toBe(15)
+    expect((card.tools as unknown[]).length).toBe(16)
     expect((card.quickstart as Array<{ client: string }>)[0]?.client).toBe('Claude Code')
     expect(card.notice).toContain('外部资讯内容仅作情报')
   })

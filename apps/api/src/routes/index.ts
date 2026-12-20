@@ -89,6 +89,7 @@ import { settingRoutes, adminSettingRoutes } from './setting.js'
 import { carouselPublicRoutes } from './carousel.js'
 import { newsRoutes, adminNewsRoutes } from './news.js'
 import { newsMcpRoutes } from './news-mcp.js'
+import { newsFeedsRoutes } from './news-feeds.js'
 import { certificateRoutes, adminCertificateRoutes } from './certificate.js'
 import { paymentGatewayRoutes, adminPaymentGatewayRoutes } from './payment-gateway.js'
 import paymentUsdtRoutes from './payment-usdt.js'
@@ -829,6 +830,7 @@ export function registerRoutes(server: FastifyInstance) {
   // 资讯模块：/api/news/* + /api/admin/news/*
   server.register(newsRoutes, { prefix: '/api' })
   server.register(newsMcpRoutes, { prefix: '/api' })
+  server.register(newsFeedsRoutes, { prefix: '/api' })
   server.register(adminNewsRoutes, { prefix: '/api/admin' })
   // 证书模块：/api/certificates/* + /api/admin/certificates/*
   server.register(certificateRoutes, { prefix: '/api' })
