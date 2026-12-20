@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { BadgeCheck, Code, Copy, ExternalLink, Filter, Search } from 'lucide-react'
+import { BadgeCheck, Search } from 'lucide-react'
 
 import {
   REA_CAPABILITIES,
@@ -17,10 +17,11 @@ import {
 } from '@/data/rea-capabilities'
 import { Badge } from '@/components/data'
 import { Tooltip } from '@/components/feedback'
-import { Button, NativeSelect } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
 import { PageShell } from '@/components/common'
-import { copyTextToClipboard } from '@/lib/clipboard'
+import {
+  CapabilityDirectory,
+  type CapabilityFilterOption,
+} from '@/components/common/capability-directory'
 
 /** 成熟度 → 标签 + 颜色(@/components/data Badge 的 variant:default|primary|success|warning|danger) */
 const MATURITY_META: Record<
@@ -60,6 +61,15 @@ const CATEGORY_LABEL: Record<ReaCategory, string> = {
   mcp: 'MCP 协议栈',
 }
 
+const CATEGORY_OPTIONS: CapabilityFilterOption[] = REA_CATEGORIES.map((c) => ({
+  value: c,
+  label: CATEGORY_LABEL[c],
+}))
+const SOURCE_OPTIONS: CapabilityFilterOption[] = REA_SOURCES.map((s) => ({
+  value: s,
+  label: SOURCE_LABEL[s],
+}))
+
 export default function ReaCapabilitiesPageClient() {
   const [q, setQ] = React.useState('')
   const [category, setCategory] = React.useState<ReaCategory | ''>('')
@@ -80,10 +90,6 @@ export default function ReaCapabilitiesPageClient() {
     })
   }, [q, category, source])
 
-  const copyTarget = (target: string) => {
-    void copyTextToClipboard(target)
-  }
-
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       <header className="space-y-1">
@@ -100,146 +106,49 @@ export default function ReaCapabilitiesPageClient() {
         </p>
       </header>
 
-      {/* 过滤栏 */}
-      <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-center">
-        <SearchInput
-          size="lg"
-          wrapperClassName="flex-1"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="搜索名称 / 落位 / 实测函数…"
-          autoComplete="off"
-        />
-        <div className="flex items-center gap-1">
-          <Filter className="h-4 w-4 text-muted-foreground" />
-          <NativeSelect
-            value={category}
-            onChange={(e) => setCategory(e.target.value as ReaCategory | '')}
-            className="rounded-md bg-card px-3 py-2 text-body text-foreground"
-            aria-label="按分类筛选"
-          >
-            <option value="">全部分类</option>
-            {REA_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABEL[c]}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            value={source}
-            onChange={(e) => setSource(e.target.value as ReaSource | '')}
-            className="rounded-md bg-card px-3 py-2 text-body text-foreground"
-            aria-label="按源程序筛选"
-          >
-            <option value="">全部来源</option>
-            {REA_SOURCES.map((s) => (
-              <option key={s} value={s}>
-                {SOURCE_LABEL[s]}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-      </div>
-
-      {/* 卡片列表 */}
-      <ul className="space-y-3" aria-label="逆向能力列表">
-        {items.map((c) => {
-          const Icon = c.icon
-          const mat = MATURITY_META[c.maturity]
-          return (
-            <li
-              key={c.id}
-              data-testid="rea-capability-card"
-              data-category={c.category}
-              className="group rounded-md border bg-card p-4 transition-colors hover:border-line-container-strong"
-            >
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                  <Icon className="h-5 w-5 text-primary" />
-                </div>
-                <div className="min-w-0 flex-1 space-y-2">
-                  {/* 标题行 */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-foreground">{c.name}</span>
-                    <Badge variant={mat.variant}>{mat.label}</Badge>
-                    <Badge variant="default">{SOURCE_LABEL[c.source]}</Badge>
-                    <Badge variant="default">{CATEGORY_LABEL[c.category]}</Badge>
-                  </div>
-
-                  {/* 摘要 */}
-                  <p className="font-[weight:inherit] text-body text-muted-foreground">
-                    {c.summary}
-                  </p>
-
-                  {/* 证据(REA 现场取证:版本 + sha8 + 实测要点)+ 落位 */}
-                  <div className="font-[weight:inherit] space-y-1 text-label text-muted-foreground">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Search className="h-3 w-3 shrink-0" />
-                      <span className="font-mono">{c.evidence.probe}</span>
-                      <Tooltip content={c.evidence.file}>
-                        <Badge variant="default">
-                          {c.evidence.version}
-                          {c.evidence.sha8 !== '—' ? ` @${c.evidence.sha8}` : ''}
-                        </Badge>
-                      </Tooltip>
-                    </div>
-                    <div className="text-size-caption leading-relaxed">{c.evidence.measured}</div>
-                    <div className="flex items-center gap-1.5">
-                      <Code className="h-3 w-3 shrink-0" />
-                      <code className="font-[weight:inherit] rounded-md bg-muted px-1.5 py-0.5 font-mono text-label">
-                        {c.target}
-                      </code>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`复制落位路径 ${c.target}`}
-                        onClick={() => copyTarget(c.target)}
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* 挂载视图(若有) */}
-                  {c.view && (
-                    <div className="font-[weight:inherit] flex items-center gap-1.5 text-label">
-                      <ExternalLink className="h-3 w-3 text-primary" />
-                      <span className="text-muted-foreground">
-                        挂载视图:
-                        <a
-                          href={c.view.src}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary underline-offset-2 hover:underline"
-                        >
-                          {c.view.title}
-                        </a>
-                        <span className="ml-2 font-mono text-muted-foreground">
-                          sandbox=allow-scripts
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </li>
-          )
-        })}
-        {items.length === 0 && (
-          <li className="font-[weight:inherit] rounded-md border border-line-container border-dashed p-8 text-center text-body text-muted-foreground">
-            无匹配能力,请调整筛选条件。
-          </li>
+      <CapabilityDirectory
+        items={items}
+        query={q}
+        onQueryChange={setQ}
+        placeholder="搜索名称 / 落位 / 实测函数…"
+        filters={[
+          {
+            value: category,
+            onChange: (value) => setCategory(value as ReaCategory | ''),
+            allLabel: '全部分类',
+            ariaLabel: '按分类筛选',
+            options: CATEGORY_OPTIONS,
+          },
+          {
+            value: source,
+            onChange: (value) => setSource(value as ReaSource | ''),
+            allLabel: '全部来源',
+            ariaLabel: '按源程序筛选',
+            options: SOURCE_OPTIONS,
+          },
+        ]}
+        maturityMeta={MATURITY_META}
+        categoryLabel={CATEGORY_LABEL}
+        cardTestId="rea-capability-card"
+        listAriaLabel="逆向能力列表"
+        renderTitleBadges={(c) => <Badge variant="default">{SOURCE_LABEL[c.source]}</Badge>}
+        renderMetaBeforeTarget={(c) => (
+          <>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Search className="h-3 w-3 shrink-0" />
+              <span className="font-mono">{c.evidence.probe}</span>
+              <Tooltip content={c.evidence.file}>
+                <Badge variant="default">
+                  {c.evidence.version}
+                  {c.evidence.sha8 !== '—' ? ` @${c.evidence.sha8}` : ''}
+                </Badge>
+              </Tooltip>
+            </div>
+            <div className="text-size-caption leading-relaxed">{c.evidence.measured}</div>
+          </>
         )}
-      </ul>
-
-      <footer className="font-[weight:inherit] pt-2 text-label text-muted-foreground">
-        <p>
-          本目录是逆向复用的静态展示,不含运行时代码;每条能力的实际实现进度以
-          <code className="mx-1 font-mono">PROJECT_PLAN.md</code>
-          对应登记行为准。
-        </p>
-      </footer>
+        footerLead="本目录是逆向复用"
+      />
     </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
