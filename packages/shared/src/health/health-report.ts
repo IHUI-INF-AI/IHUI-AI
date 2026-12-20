@@ -89,22 +89,34 @@ function collectProfileNotes(profile: HealthProfile | null | undefined): string[
   return notes
 }
 
+/** 请求式问句（如“请结合最近情况整理一份健康管理建议”）不是症状本身，不重复塞进近期症状。 */
+function isRequestLikeMessage(text: string): boolean {
+  return /^(请|麻烦|帮我|给我|能不能|可不可以|可以帮|帮我看看)[\s\S]{0,80}(建议|报告|方案|摘要|总结|计划|分析)[？?。！!]?$/.test(
+    text,
+  )
+}
+
 function collectSymptoms(
   records: HealthRecord[],
   currentSymptom: BuildHealthReportInput['currentSymptom'],
 ): HealthReportSymptomItem[] {
   const items: HealthReportSymptomItem[] = []
   if (currentSymptom?.text.trim()) {
-    items.push({
-      text: cleanText(currentSymptom.text),
-      measuredAt: currentSymptom.measuredAt,
-      source: 'ai_chat',
-    })
+    const text = cleanText(currentSymptom.text)
+    if (!isRequestLikeMessage(text)) {
+      items.push({
+        text,
+        measuredAt: currentSymptom.measuredAt,
+        source: 'ai_chat',
+      })
+    }
   }
   for (const record of [...records].sort((a, b) => toTime(b.measuredAt) - toTime(a.measuredAt))) {
     if (record.metric !== 'symptom' || !record.valueText?.trim()) continue
+    const text = cleanText(record.valueText)
+    if (isRequestLikeMessage(text)) continue
     items.push({
-      text: cleanText(record.valueText),
+      text,
       measuredAt: record.measuredAt,
       source: record.source,
     })
@@ -156,6 +168,7 @@ export function extractHealthReportAdvice(answer: string): string[] {
     const text = cleanText(raw.replace(/^[-*•·\d.、)）\s]+/, '').replace(/\*\*/g, ''))
     if (text.length < 6 || text.length > 140) return
     if (/不能替代|仅供参考|不是诊断|无法替代/.test(text)) return
+    if (/当前较忙|没能及时连上|结构知识参考|先给你一份|点选\s*3D\s*人体/.test(text)) return
     if (!ADVICE_PATTERN.test(text)) return
     if (seen.has(text)) return
     seen.add(text)

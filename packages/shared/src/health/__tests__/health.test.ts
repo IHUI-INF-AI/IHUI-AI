@@ -187,6 +187,39 @@ describe('health report auto generation', () => {
     expect(content.advice.some((a) => a.includes('及时') || a.includes('就医'))).toBe(true)
     expect(extractHealthReportAdvice('这是一段普通闲聊内容。')).toEqual([])
   })
+
+  it('请求式提问不重复当作症状，兜底报告不把“当前较忙”列为行动建议', () => {
+    const question = '请结合我最近左侧身体交替发紧、脚底发空和正在服药的情况，整理一份健康管理建议'
+    const rows = [
+      rec({
+        metric: 'symptom',
+        value: null,
+        valueText: question,
+        source: 'ai_chat',
+      }),
+      rec({
+        metric: 'symptom',
+        value: null,
+        valueText: '走路后脚底发空',
+        source: 'ai_chat',
+        measuredAt: '2026-12-19T09:00:00+08:00',
+      }),
+    ]
+    const content = buildHealthReportContent({
+      question,
+      answer:
+        '健康智能体当前较忙，没能及时连上 AI 服务，先给你一份结构知识参考：\n你可以先点选 3D 人体上的器官、经络、筋膜或筋骨结构，我会结合结构知识和你的健康记录给出参考；\n症状持续或加重时请及时线下就医。',
+      model: 'health-knowledge',
+      fallback: true,
+      summary: summarizeHealthRecords(rows, NOW),
+      records: rows,
+      currentSymptom: { text: question, measuredAt: NOW.toISOString() },
+    })
+    expect(content.symptoms.map((s) => s.text)).toEqual(['走路后脚底发空'])
+    expect(content.advice.join('')).not.toContain('当前较忙')
+    expect(content.advice.join('')).not.toContain('点选 3D 人体')
+    expect(content.advice.some((a) => a.includes('就医'))).toBe(true)
+  })
 })
 
 describe('health structure brief', () => {
