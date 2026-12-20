@@ -30,6 +30,8 @@ const ACTIVE_WEB_BG_FILE = process.env.IHUI_EDGE_WATCH_WEB_BG_FILE || join(REPO_
 const ACTIVE_WEB_DIR = process.env.IHUI_EDGE_WATCH_WEB_DIR || join(REPO_ROOT, 'apps', 'web')
 const EDGE_SCRIPT = process.env.IHUI_EDGE_WATCH_EDGE_SCRIPT || join(HERE, 'ihui-local-edge.mjs')
 const EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_EDGE_HASH_STATE || join(HERE, 'public-edge', '.edge-script.sha')
+const LOCAL_EDGE_SERVICE = process.env.IHUI_EDGE_WATCH_LOCAL_SERVICE || 'IHUI-LOCAL-EDGE'
+const LOCAL_EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_LOCAL_EDGE_HASH_STATE || join(HERE, 'public-edge', '.local-edge-script.sha')
 const DRY_RUN = process.env.IHUI_EDGE_WATCH_DRY_RUN === '1'
 const NODE = process.execPath
 const BASE = 'http://127.0.0.1:8801'
@@ -158,27 +160,39 @@ function edgeScriptHash() {
 
 // 边缘主程序不随蓝绿切流自动重启：记录上次已加载的脚本哈希，发现入口代码更新就重启一次，
 // 让边缘优化改动无需人工干预即可生效；首次无基线时只记录不重启，避免无谓抖动。
+// 2026-12-21：本机加速器 IHUI-LOCAL-EDGE 同样是本文件作为入口，按同一口径跟着重启；
+// 服务不存在时 PowerShell 直接 exit 0（不影响其它机器）。
+function restartEdgeService(serviceName) {
+  const cmd = `$ErrorActionPreference='Stop'; if(-not (Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue)){exit 0}; Restart-Service -Name '${serviceName}' -ErrorAction Stop`
+  return run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 120000)
+}
+
 async function syncEdgeScriptVersion() {
   let current
   try { current = edgeScriptHash() } catch (err) { log('edge code hash failed: ' + err.message); return }
-  let saved = ''
-  try { saved = readFileSync(EDGE_HASH_STATE, 'utf8').trim() } catch {}
-  if (!saved) {
-    try {
-      mkdirSync(dirname(EDGE_HASH_STATE), { recursive: true })
-      writeFileSync(EDGE_HASH_STATE, current, 'utf8')
-    } catch {}
-    log(`edge code baseline recorded ${current.slice(0, 12)}`)
-    return
-  }
-  if (saved === current) return
-  log(`EDGE CODE DRIFT: ${saved.slice(0, 12)} -> ${current.slice(0, 12)} -> restart IHUI-PUBLIC-EDGE`)
-  if (DRY_RUN) { log('DRY_RUN skipped edge code restart'); return }
-  const restart = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', 'Restart-Service IHUI-PUBLIC-EDGE'], 120000)
-  log(`edge code restart code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
-  if (restart.code === 0) {
-    try { writeFileSync(EDGE_HASH_STATE, current, 'utf8') } catch {}
-    log(`edge code synced ${current.slice(0, 12)}`)
+  for (const target of [
+    { service: 'IHUI-PUBLIC-EDGE', state: EDGE_HASH_STATE },
+    { service: LOCAL_EDGE_SERVICE, state: LOCAL_EDGE_HASH_STATE },
+  ]) {
+    let saved = ''
+    try { saved = readFileSync(target.state, 'utf8').trim() } catch {}
+    if (!saved) {
+      try {
+        mkdirSync(dirname(target.state), { recursive: true })
+        writeFileSync(target.state, current, 'utf8')
+      } catch {}
+      log(`edge code baseline recorded ${current.slice(0, 12)} for ${target.service}`)
+      continue
+    }
+    if (saved === current) continue
+    log(`EDGE CODE DRIFT: ${saved.slice(0, 12)} -> ${current.slice(0, 12)} -> restart ${target.service}`)
+    if (DRY_RUN) { log(`DRY_RUN skipped edge code restart ${target.service}`); continue }
+    const restart = await restartEdgeService(target.service)
+    log(`${target.service} code restart code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
+    if (restart.code === 0) {
+      try { writeFileSync(target.state, current, 'utf8') } catch {}
+      log(`edge code synced ${current.slice(0, 12)} for ${target.service}`)
+    }
   }
 }
 
@@ -270,9 +284,11 @@ async function main() {
       }
     }
     if (DRY_RUN) { log('DRY_RUN skipped restart IHUI-PUBLIC-EDGE'); return }
-    log('rebuild ok -> restart IHUI-PUBLIC-EDGE')
-    const restart = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', 'Restart-Service IHUI-PUBLIC-EDGE'], 120000)
-    log(`restart code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
+    for (const serviceName of ['IHUI-PUBLIC-EDGE', LOCAL_EDGE_SERVICE]) {
+      log(`rebuild ok -> restart ${serviceName}`)
+      const restart = await restartEdgeService(serviceName)
+      log(`restart ${serviceName} code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
+    }
     try {
       const next = JSON.parse(readFileSync(MANIFEST, 'utf8'))
       log(`new manifest builtAt=${next.builtAt} core=${next.core} homeHead=${next.routes['/']?.head} homeTail=${next.routes['/']?.tail} homeExtra=${next.routes['/']?.extra}`)
