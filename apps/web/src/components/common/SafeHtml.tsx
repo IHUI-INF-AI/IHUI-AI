@@ -4,6 +4,7 @@
 
 'use client'
 
+import { escapeHtml } from '@ihui/shared/utils/escape-html'
 import * as React from 'react'
 import DOMPurify from 'dompurify'
 
@@ -71,12 +72,7 @@ function deterministicFirstFrame(html: string): string {
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
+  return escapeHtml(text)
 }
 
 /** 客户端完整净化:dompurify 依赖 DOM,只在 useEffect(水合后)里跑。 */

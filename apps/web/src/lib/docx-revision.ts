@@ -15,6 +15,7 @@
  * 明确不支持:文本框(`w:txbxContent`,段落嵌套会让正则切分失真)。同样走降级。
  */
 
+import { escapeHtml } from '@ihui/shared/utils/escape-html'
 import type JSZip from 'jszip'
 import { computeHunkDiff } from './hunk-diff'
 
@@ -67,15 +68,6 @@ function decodeXmlText(raw: string): string {
   )
 }
 
-function escapeXmlText(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
 function paragraphText(xml: string): string {
   const parts: string[] = []
   TEXT_TOKEN_RE.lastIndex = 0
@@ -121,7 +113,7 @@ function setParagraphText(xml: string, text: string): string | null {
   if (textRe.test(xml)) {
     let first = true
     return xml.replace(textRe, () => {
-      const content = first ? escapeXmlText(text) : ''
+      const content = first ? escapeHtml(text) : ''
       first = false
       return `<w:t xml:space="preserve">${content}</w:t>`
     })
@@ -130,7 +122,7 @@ function setParagraphText(xml: string, text: string): string | null {
   const runMatch = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(xml)
   if (runMatch) {
     const insertAt = runMatch.index + runMatch[0].lastIndexOf('</w:r>')
-    return `${xml.slice(0, insertAt)}<w:t xml:space="preserve">${escapeXmlText(
+    return `${xml.slice(0, insertAt)}<w:t xml:space="preserve">${escapeHtml(
       text,
     )}</w:t>${xml.slice(insertAt)}`
   }
@@ -138,7 +130,7 @@ function setParagraphText(xml: string, text: string): string | null {
   const open = /^<w:p(?:\s+[^>]*)?>/.exec(xml)
   if (!open) return null
   const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(xml)?.[0] ?? ''
-  return `${open[0]}${pPr}<w:r><w:t xml:space="preserve">${escapeXmlText(text)}</w:t></w:r></w:p>`
+  return `${open[0]}${pPr}<w:r><w:t xml:space="preserve">${escapeHtml(text)}</w:t></w:r></w:p>`
 }
 
 /**
