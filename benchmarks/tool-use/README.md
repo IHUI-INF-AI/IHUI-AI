@@ -259,4 +259,4 @@ python benchmarks/tool-use/run_master_delivery_suite.py \
   --timeout 180 --max-iterations 8
 ```
 
-本地读数：2026-12-20 使用可用免费模型 `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`，10 条有效、9 条通过（90%），失败项为 `doc-client-email` 交付物漏写用户点名的「邮件主题」；首轮还暴露过项目计划缺字面关键词「里程碑」（内容已用阶段表达）与定时任务空列表答复过短，属判分口径校准，已改为同义关键词组并设置合理最短长度。配置档默认模型 `nvidia/nemotron-3-ultra-550b-a55b` 当前被上游标为 DEGRADED，且付费通道余额不足，live 跑测需显式指定可用免费模型；这类环境失败必须单列，不能伪装成任务成功。
+本地读数：2026-12-20 账号池网关 `/v1/models` 实际有 51 个模型句柄，但总管原默认配置 `MASTER_CHAT_MODEL` / `LITELLM_MODEL` / `MASTER_FAST_MODEL` / `DEFAULT_CHAT_MODEL_POOL` 指向的 `nvidia/nemotron-3-ultra-550b-a55b` 等型号并不在号池清单内（原生 NVIDIA 通道已 DEGRADED），导致「号池明明有模型、总管却报没模型可用」。现默认链路已切到号池实测可用的 `kimi-k3.1-pro`；在最新代码上以真实账号池模型复测，**10/10 全部通过（有效率 100%，环境失败 0，平均耗时 27.6 秒）**，报告见 `reports/master-delivery-20261220-080024-summary.json`；此前失败项 `doc-client-email` 已由邮件主题与相对日期确定性护栏覆盖并通过。选型排障记录：`glm-5.4` 会漏原生工具调用，把 `[[TOOL_CALL]]` +「生成文件」当普通文本吐出（6/10），`qwen3.8-max` 单任务超时，`Doubao-Seed-2.1-Pro` 单任务约 105 秒；`kimi-k3.1-pro` 是当前兼具速度与工具调用稳定性的号池默认档。

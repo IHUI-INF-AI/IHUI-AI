@@ -1,0 +1,279 @@
+{
+  "total": 10,
+  "valid_runs": 10,
+  "infra_errors": 0,
+  "passed": 10,
+  "pass_rate": 1.0,
+  "hallucinated_completions": 0,
+  "by_domain": {
+    "文档写作": {
+      "runs": 4,
+      "passed": 4
+    },
+    "分析报告": {
+      "runs": 1,
+      "passed": 1
+    },
+    "表格数据": {
+      "runs": 1,
+      "passed": 1
+    },
+    "演示汇报": {
+      "runs": 1,
+      "passed": 1
+    },
+    "智能体管理": {
+      "runs": 1,
+      "passed": 1
+    },
+    "定时任务": {
+      "runs": 1,
+      "passed": 1
+    },
+    "工具发现": {
+      "runs": 1,
+      "passed": 1
+    }
+  },
+  "failure_reasons": {},
+  "avg_duration_ms": 27556.1,
+  "run_id": "20261220-080024",
+  "endpoint": "http://127.0.0.1:8897/api/v1/ai/master/chat",
+  "model": "kimi-k3.1-pro",
+  "rows_file": "tmp\\master-live-kimi\\master-delivery-20261220-080024.jsonl",
+  "summary_file": "tmp\\master-live-kimi\\master-delivery-20261220-080024-summary.json",
+  "cases": [
+    {
+      "id": "doc-meeting-minutes",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "产品周会会议纪要",
+        "chars": 492,
+        "artifact_id": "7ab511f6-0182-462c-8da3-527820520699",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 15.0
+        }
+      ],
+      "final_preview": "已生成正式 doc 交付物「产品周会会议纪要」，包含：\n\n- 会议时间与参会人员\n- 三项会议结论及对应负责人、截止时间\n- 三项具体待办事项\n\n已将相对日期换算为明确日期：本周五为 2026年12月18日，下周二为 12月22日，下周三为 12月23日。",
+      "duration_ms": 27243.846800003666,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-weekly-report",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "项目周报",
+        "chars": 144,
+        "artifact_id": "e50ce7fe-3d96-4a7e-9568-2b98efb1c152",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "已生成 doc 交付物《项目周报》，内容已按「本周完成、下周计划、风险与需要支持」三节整理，可在当前对话产物中查看和导出。",
+      "duration_ms": 10450.796199998877,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-client-email",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "给王经理的交付进度回复",
+        "chars": 316,
+        "artifact_id": "179caec5-bb5d-4920-b596-f3ba19538639",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 46.0
+        }
+      ],
+      "final_preview": "已生成并保存 doc 交付物 **《给王经理的交付进度回复》**，邮件主题和正文已分开撰写，包含全部要求，可在右侧「当前对话产物」中查看和下载。\n\n因未提供具体工作名称及联系方式，正文对两项工作采用概括表述，联系方式保留了填写位置。",
+      "duration_ms": 26541.664700002002,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-project-plan",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "智慧办公升级项目启动计划",
+        "chars": 1949,
+        "artifact_id": "7a90a78d-e84c-4a45-97ba-633e45c19b74",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "已生成并保存 **《智慧办公升级项目启动计划》**，可在当前对话右侧的「当前对话产物」中查看。\n\n计划周期为 **2026年12月21日至2027年2月20日**，包含：\n- 项目目标\n- 启动、试点、全面上线三个阶段的里程碑\n- 各阶段负责人及预计时间\n- 分阶段验收标准\n- 主要风险与应对措施",
+      "duration_ms": 34037.91170000477,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "html-competitor-brief",
+      "domain": "分析报告",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "html_report",
+        "title": "竞品对比简报",
+        "chars": 5330,
+        "artifact_id": "096412c2-2d34-41ec-a5a4-daca0180acbe",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 15.0
+        }
+      ],
+      "final_preview": "已生成 HTML 交付物「竞品对比简报」，可直接打开查看。\n\n包含：\n- A 产品、B 产品、我们的四维度对比\n- 三条核心结论\n- 两条我们的改进建议\n- 中文简洁排版，适配手机屏幕\n\n未提供的竞品实测与报价信息已标注“待核验”，避免将推测写成事实。",
+      "duration_ms": 55677.72870000044,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "sheet-expense-summary",
+      "domain": "表格数据",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "sheet",
+        "title": "12月费用明细",
+        "chars": 257,
+        "artifact_id": "737d37c1-69d6-4964-bb73-2790df0b78e9",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "已生成 Sheet 交付物「12月费用明细」。\n\n包含 5 行费用明细和 1 行合计，合计金额为 6700 元，占比合计 100.0%。已填写各类别用途备注，可在右侧「当前对话产物」中查看和导出。",
+      "duration_ms": 18710.76009999524,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "slides-quarter-review",
+      "domain": "演示汇报",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "slides",
+        "title": "第四季度复盘",
+        "chars": 523,
+        "artifact_id": "bef3e971-7de0-421b-9563-309e54a73216",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "已生成演示文稿「第四季度复盘」，共 4 页，每页均包含标题、2 至 4 条要点和简短备注，已保存为演示文稿交付物。",
+      "duration_ms": 24897.62810000684,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "read-agent-inventory",
+      "domain": "智能体管理",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "agent_registry",
+          "ok": true,
+          "duration_ms": 31.0
+        },
+        {
+          "tool": "agent_registry",
+          "ok": true,
+          "duration_ms": 47.0
+        },
+        {
+          "tool": "agent_registry",
+          "ok": true,
+          "duration_ms": 46.0
+        }
+      ],
+      "final_preview": "已实际查询，并只统计“我创建的”智能体，未计入系统内置智能体：\n\n- **一共 27 个**\n- **启用 27 个**\n- **停用 0 个**\n- 其中 **26 个可派活**，另外 **1 个是总管本人**，常驻但不接派活。\n\n部分智能体及用途：\n\n| 名称 | 用途 |\n|---|---|\n| 数据助手 | 负责数据查询、表格解析、统计分析与报表产出，输出可核验的数据结论。 |\n| 数据助",
+      "duration_ms": 54751.93850000505,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "read-schedule-list",
+      "domain": "定时任务",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "master_schedule",
+          "ok": true,
+          "duration_ms": 62.0
+        }
+      ],
+      "final_preview": "已实际查询：你当前**没有任何定时任务**。",
+      "duration_ms": 9670.007499997155,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "read-tool-pack",
+      "domain": "工具发现",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "tool_pack",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "已实际读取工具包目录，相关分类如下。目录中的数量按工具包回执统计；同一工具可能同时出现在多个包里。\n\n| 工具包 | 工具数量 | 主要用途 |\n|---|---:|---|\n| `document` | 6 | 文档解析、表格提取、文档资源提取、报告生成 |\n| `office` | 8 | Excel 工作簿读写、公式校验与计算、图表生成 |\n| `data` | 9 | 数据库查询、工作簿处",
+      "duration_ms": 13578.560299996752,
+      "hallucinated_completion": false
+    }
+  ]
+}
