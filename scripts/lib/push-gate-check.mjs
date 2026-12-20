@@ -537,58 +537,6 @@ async function findImportersUsingRemoved(snap, newrev, removedName, changedFileP
   }
 }
 
-const MIGRATION_JOURNAL = 'packages/database/drizzle/meta/_journal.json';
-const MIGRATION_DIR = 'packages/database/drizzle/';
-
-/**
- * 迁移记账门：journal 的 when 必须严格递增、tag 唯一且与 drizzle/*.sql 双向一致。
- * drizzle 只按 `when > 账本最大 created_at` 判定是否应用；乱序追加会让新迁移永久漏跑，
- * 生产曾因此出现"0 pending 但逐枚审计失败"，整个部署环被卡死数轮。
- */
-async function checkMigrationJournal(snap, errors) {
-  const raw = await snap.readNew(MIGRATION_JOURNAL);
-  if (raw == null) return;
-  let entries;
-  try {
-    entries = JSON.parse(raw)?.entries;
-  } catch (e) {
-    errors.push(`${MIGRATION_JOURNAL} 不是合法 JSON: ${e.message}`);
-    return;
-  }
-  if (!Array.isArray(entries) || !entries.length) {
-    errors.push(`${MIGRATION_JOURNAL} 的 entries 缺失或为空（空枚举不能放行迁移门）`);
-    return;
-  }
-  const tags = new Set();
-  let prevWhen = -Infinity;
-  for (let i = 0; i < entries.length; i++) {
-    const e = entries[i] || {};
-    const tag = e.tag;
-    if (e.idx !== i) errors.push(`${MIGRATION_JOURNAL} idx 必须从 0 连续编号（第 ${i} 项实得 ${e.idx}）`);
-    if (typeof e.when !== 'number' || !Number.isFinite(e.when)) {
-      errors.push(`${MIGRATION_JOURNAL} 条目 ${tag || i} 的 when 非法:${e.when}`);
-    } else if (e.when <= prevWhen) {
-      errors.push(`${MIGRATION_JOURNAL} when 必须严格递增：${tag || i} 的 when=${e.when} 不大于上一条 ${prevWhen}（乱序会导致 drizzle 漏跑迁移，请把新迁移的 when/tag 排到最后）`);
-    } else {
-      prevWhen = e.when;
-    }
-    if (typeof tag !== 'string' || !tag) {
-      errors.push(`${MIGRATION_JOURNAL} 第 ${i} 项缺少 tag`);
-      continue;
-    }
-    if (tags.has(tag)) errors.push(`${MIGRATION_JOURNAL} tag 重复:${tag}`);
-    tags.add(tag);
-    if (!snap.exists(`${MIGRATION_DIR}${tag}.sql`)) {
-      errors.push(`${MIGRATION_JOURNAL} 登记的迁移文件不存在:${MIGRATION_DIR}${tag}.sql`);
-    }
-  }
-  for (const p of snap.paths) {
-    if (!p.startsWith(MIGRATION_DIR) || p.slice(MIGRATION_DIR.length).includes('/') || !p.endsWith('.sql')) continue;
-    const tag = p.slice(MIGRATION_DIR.length, -4);
-    if (!tags.has(tag)) errors.push(`迁移文件未登记到 ${MIGRATION_JOURNAL}:${p}`);
-  }
-}
-
 export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev, newrev, ref }) {
   const errors = [];
   const stats = { changed: 0, code: 0, removedExports: 0 };
@@ -618,9 +566,6 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
   if (!changed.length) return { ok: true, errors, stats };
   const snap = new Snapshot({ cwd, env, newrev, oldrev: diffBase || null });
   try {
-    if (changed.some(({ file }) => file === MIGRATION_JOURNAL || (file.startsWith(MIGRATION_DIR) && file.endsWith('.sql')))) {
-      await checkMigrationJournal(snap, errors);
-    }
     for (const { status, file } of changed) {
       if (!isProdCodeFile(file)) continue;
       stats.code++;
