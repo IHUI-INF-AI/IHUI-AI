@@ -20,6 +20,7 @@ import { dbRead } from '../db/index.js'
 import { toSafeCount } from '../utils/safe-count.js'
 import { redactCredentialText } from '../utils/redact-credential-text.js'
 import { gradeRuntime, perSecond, ratio, type RuntimeGrade } from './ai-model-telemetry.js'
+import { toIso } from '../utils/iso-date.js'
 
 export type TelemetryWindow = '1h' | '24h' | '7d'
 
@@ -311,12 +312,6 @@ function round0(value: number | null): number | null {
 
 function round1(value: number | null): number | null {
   return value === null ? null : Number(value.toFixed(1))
-}
-
-function toIso(value: unknown): string | null {
-  if (value === null || value === undefined) return null
-  const date = value instanceof Date ? value : new Date(String(value))
-  return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
 function asBreakdown(row: {

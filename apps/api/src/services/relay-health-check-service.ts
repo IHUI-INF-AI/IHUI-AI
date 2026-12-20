@@ -17,8 +17,8 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { eq, and, asc, sql } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { aiRelayKeyPool, aiModelConfig } from '@ihui/database'
-import { decryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { startStopwatch } from '../utils/elapsed-ms.js'
+import { decryptApiKey } from '../utils/decrypt-api-key.js'
 
 const HEALTH_CHECK_TIMEOUT_MS = 10_000
 const CONSECUTIVE_FAILURES_THRESHOLD = 3
@@ -83,12 +83,6 @@ function readConsecutiveFailures(meta: Record<string, unknown>): number {
 }
 
 /** 解密 api_key_enc（存储格式：JSON.stringify(encryptJSON(plainKey))）。 */
-function decryptApiKey(apiKeyEnc: string): string {
-  const payload = JSON.parse(apiKeyEnc) as EncryptedPayload
-  const plain = decryptJSON(payload)
-  return typeof plain === 'string' ? plain : String(plain)
-}
-
 /** 按 providerCode 查 ai_model_config.base_url（取启用且第一条）。 */
 async function findBaseUrlByProvider(providerCode: string): Promise<string | null> {
   const [row] = await dbRead

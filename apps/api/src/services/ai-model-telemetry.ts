@@ -22,6 +22,7 @@ import { and, gte, lte, sql } from 'drizzle-orm'
 import { llmCallLogs } from '@ihui/database'
 import { dbRead } from '../db/index.js'
 import { toSafeCount } from '../utils/safe-count.js'
+import { toIso } from '../utils/iso-date.js'
 
 /** 页面展示区间:最近 60 分钟。 */
 export const TELEMETRY_WINDOW_MINUTES = 60
@@ -189,12 +190,6 @@ function round1(value: number | null): number | null {
 
 function round0(value: number | null): number | null {
   return value === null ? null : Math.round(value)
-}
-
-function toIso(value: unknown): string | null {
-  if (value === null || value === undefined) return null
-  const date = value instanceof Date ? value : new Date(String(value))
-  return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
 export async function collectAiModelTelemetry(now: Date = new Date()): Promise<AiModelTelemetry> {
