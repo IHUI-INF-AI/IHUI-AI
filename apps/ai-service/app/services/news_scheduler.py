@@ -344,6 +344,11 @@ class NewsScheduler:
                 or getattr(settings, "news_cron_enabled", False)
             ),
             "schedule": "每天 8:00(UTC+8)后采集真实 AI 资讯,错过自动补跑,失败 10 分钟重试",
+            "brief_schedule": "每天 8:00(UTC+8)资讯刷新结束后推每日秘书简报;成功后当天不重发,失败/无绑定 10 分钟冷却重试",
+            "last_brief_date": self._last_brief_date,
+            "last_brief_attempt_at": (
+                self._last_brief_attempt_at.isoformat() if self._last_brief_attempt_at else None
+            ),
             "allowedCategories": sorted(ALLOWED_CATEGORIES),
             "history_count": len(self._history),
         }
