@@ -20,6 +20,7 @@ import { Tooltip } from '@/components/feedback'
 import { formatNumber } from '@/lib/date-utils'
 // 展示货币换算(2026-11-14 立):会话成本/按次单价跟随全站币种
 import { formatCny } from '@/lib/display-currency'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 /**
  * 混合模型粗估单价(¥ / 1K token)。
@@ -221,7 +222,7 @@ export function SessionUsageBadge({
           </span>
           {quota && (
             <span className="tabular-nums">
-              {t('balance')}: {(quota.balanceCents / 100).toFixed(2)}
+              {t('balance')}: {formatPrice(quota.balanceCents)}
             </span>
           )}
           {inputCost !== null && outputCost !== null ? (
