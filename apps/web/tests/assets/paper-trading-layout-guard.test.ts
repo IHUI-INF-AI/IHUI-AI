@@ -16,15 +16,28 @@ const read = (relativePath: string) => fs.readFileSync(path.join(webRoot, relati
  * 任何一项退化都会导致大屏撑出工作区或覆盖顶部标签栏，在开发阶段直接判红。
  */
 describe('量化交易大屏工作区容器约束', () => {
-  it('资产页模拟盘容器与量化大屏根节点均限制在工作区内并建立独立层叠边界', () => {
+  it('统一工作区骨架提供固定边界与内部滚动原语', () => {
+    const frame = read('src/components/layout/workspace-frame.tsx')
+    expect(frame).toContain(
+      'relative isolate z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+    )
+    expect(frame).toContain('min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden')
+    expect(frame).toContain('data-workspace-frame')
+    expect(frame).toContain('data-workspace-scroll-area')
+
+    const mainShell = read('src/components/layout/MainShell.tsx')
+    expect(mainShell).toContain('flex min-h-0 flex-1 flex-col overflow-hidden')
+    expect(mainShell).toContain('no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto')
+  })
+
+  it('资产页模拟盘外层与量化大屏根节点均复用统一工作区骨架', () => {
     const assetsPage = read('app/(main)/assets/page.tsx')
     const paperIndex = read('src/features/assets/views/paper-trading/index.tsx')
 
-    expect(assetsPage).toContain(
-      "'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-1.5'",
-    )
+    expect(assetsPage).toContain('<WorkspaceFrame className="p-1.5">')
+    expect(assetsPage).toContain('<PaperTradingView />')
     expect(paperIndex).toContain(
-      'relative isolate z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-[#07111f] text-slate-100',
+      '<WorkspaceFrame className="rounded-xl bg-[#07111f] text-slate-100">',
     )
   })
 
@@ -34,7 +47,12 @@ describe('量化交易大屏工作区容器约束', () => {
     const radar = read('src/features/assets/views/paper-trading/global-stock-radar.tsx')
     const globals = read('app/globals.css')
 
-    expect(bigScreen).toContain('min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden')
+    expect(bigScreen).toContain(
+      '<WorkspaceScrollArea className="bg-[#07111f] p-3 text-slate-100 lg:p-4">',
+    )
+    expect(bigScreen).not.toContain(
+      'min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#07111f] p-3 text-slate-100 lg:p-4',
+    )
     expect(bigScreen).toContain('quant-bigscreen-content mx-auto w-full min-w-0')
     expect(liveFloor).toContain('quant-live-main-grid grid min-w-0 gap-3')
     expect(liveFloor).toContain('quant-live-agents-grid grid gap-2')
