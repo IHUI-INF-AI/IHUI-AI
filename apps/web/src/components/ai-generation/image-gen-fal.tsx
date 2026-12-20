@@ -9,10 +9,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
 
 const IMAGE_SIZES = ['square_hd', 'square', 'landscape_16_9', 'portrait_16_9'] as const
 const MODELS = ['fal-ai/flux/dev', 'fal-ai/flux/schnell', 'fal-ai/flux-pro/v1.1'] as const
@@ -52,35 +57,24 @@ export function ImageGenFal() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('falImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('falImageSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="fal-img-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('model')}
-            value={model}
-            onValueChange={setModel}
-            options={MODELS}
-          />
-          <AiSelectField
-            label={t('size')}
-            value={imageSize}
-            onValueChange={setImageSize}
-            options={IMAGE_SIZES}
-          />
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('falImageTitle')} subtitle={t('falImageSubtitle')}>
+      <AiPromptField id="fal-img-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+        <AiSelectField
+          label={t('size')}
+          value={imageSize}
+          onValueChange={setImageSize}
+          options={IMAGE_SIZES}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {mutation.isError ? (
-          <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
-        ) : null}
-        <ImageGenGallery images={images} prompt={prompt} />
-      </CardContent>
-    </Card>
+      {mutation.isError ? (
+        <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
+      ) : null}
+      <ImageGenGallery images={images} prompt={prompt} />
+    </AiGenerationCard>
   )
 }
 

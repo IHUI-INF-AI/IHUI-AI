@@ -14,16 +14,8 @@ import { toast } from '@/components/common'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Textarea,
-} from '@ihui/ui-react'
+import { Button, Input, Label, Textarea } from '@ihui/ui-react'
+import { AiGenerationCard } from './generation-ui'
 import { fetchApi } from '@/lib/api'
 import { extractText } from '@/lib/ai-media'
 import { isMermaidLanguage } from '@/lib/markdown-mermaid-code'
@@ -138,101 +130,95 @@ export function VisionAnalysis() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('visionAnalysisTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('visionAnalysisSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="vision-url">{t('imageUrl')}</Label>
-          <Input
-            id="vision-url"
-            value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
-            placeholder={t('imageUrlPlaceholder')}
-          />
-        </div>
-        <div className="space-y-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              onFile(e.target.files?.[0])
-              // 允许重复选择同一文件(否则选同一文件第二次不触发 change)
-              e.target.value = ''
-            }}
-          />
-          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-            <Upload className="h-4 w-4" />
-            {t('uploadImage')}
-          </Button>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="vision-question">{t('question')}</Label>
-          <Textarea
-            id="vision-question"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder={t('questionPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
-        <AdvancedParamsPanel fields={QWEN_VL_FIELDS} values={advanced} onChange={setAdvanced} />
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
+    <AiGenerationCard title={t('visionAnalysisTitle')} subtitle={t('visionAnalysisSubtitle')}>
+      <div className="space-y-2">
+        <Label htmlFor="vision-url">{t('imageUrl')}</Label>
+        <Input
+          id="vision-url"
+          value={imageUrl}
+          onChange={(e) => setImageUrl(e.target.value)}
+          placeholder={t('imageUrlPlaceholder')}
+        />
+      </div>
+      <div className="space-y-2">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            onFile(e.target.files?.[0])
+            // 允许重复选择同一文件(否则选同一文件第二次不触发 change)
+            e.target.value = ''
+          }}
+        />
+        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+          <Upload className="h-4 w-4" />
+          {t('uploadImage')}
         </Button>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="vision-question">{t('question')}</Label>
+        <Textarea
+          id="vision-question"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder={t('questionPlaceholder')}
+          rows={3}
+          className={TEXTAREA_CLS}
+        />
+      </div>
+      <AdvancedParamsPanel fields={QWEN_VL_FIELDS} values={advanced} onChange={setAdvanced} />
+      <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
+        {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+        {mutation.isPending ? t('generating') : t('generate')}
+      </Button>
 
-        {mutation.isPending ? (
-          <div className="space-y-2">
-            {[0, 1, 2].map((i) => (
-              <div key={`skel-${i}`} className="h-4 animate-pulse rounded-xs bg-muted" />
-            ))}
-          </div>
-        ) : null}
+      {mutation.isPending ? (
+        <div className="space-y-2">
+          {[0, 1, 2].map((i) => (
+            <div key={`skel-${i}`} className="h-4 animate-pulse rounded-xs bg-muted" />
+          ))}
+        </div>
+      ) : null}
 
-        {answer ? (
-          <div className="space-y-2">
-            <Label>{t('result')}</Label>
-            <div className="prose prose-sm max-w-none rounded-md p-3 dark:prose-invert">
-              <ReactMarkdown
-                remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
-                components={{
-                  // §4 禁止 <hr>:Markdown 的 --- 不画线
-                  hr: () => null,
-                  code({ className: cls, children, ...props }: React.ComponentProps<'code'>) {
-                    const match = /language-(\w+)/.exec(cls || '')
-                    const inline = !match && !String(children).includes('\n')
-                    if (inline) {
-                      return (
-                        <code className="rounded bg-muted px-1.5 py-0.5 text-body" {...props}>
-                          {children}
-                        </code>
-                      )
-                    }
-                    // mermaid 块交给 MermaidDiagram 渲染
-                    if (isMermaidLanguage(cls)) {
-                      return <MermaidDiagram code={String(children).replace(/\n$/, '')} />
-                    }
+      {answer ? (
+        <div className="space-y-2">
+          <Label>{t('result')}</Label>
+          <div className="prose prose-sm max-w-none rounded-md p-3 dark:prose-invert">
+            <ReactMarkdown
+              remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
+              components={{
+                // §4 禁止 <hr>:Markdown 的 --- 不画线
+                hr: () => null,
+                code({ className: cls, children, ...props }: React.ComponentProps<'code'>) {
+                  const match = /language-(\w+)/.exec(cls || '')
+                  const inline = !match && !String(children).includes('\n')
+                  if (inline) {
                     return (
-                      <code className={cls} {...props}>
+                      <code className="rounded bg-muted px-1.5 py-0.5 text-body" {...props}>
                         {children}
                       </code>
                     )
-                  },
-                }}
-              >
-                {answer}
-              </ReactMarkdown>
-            </div>
+                  }
+                  // mermaid 块交给 MermaidDiagram 渲染
+                  if (isMermaidLanguage(cls)) {
+                    return <MermaidDiagram code={String(children).replace(/\n$/, '')} />
+                  }
+                  return (
+                    <code className={cls} {...props}>
+                      {children}
+                    </code>
+                  )
+                },
+              }}
+            >
+              {answer}
+            </ReactMarkdown>
           </div>
-        ) : null}
-      </CardContent>
-    </Card>
+        </div>
+      ) : null}
+    </AiGenerationCard>
   )
 }
 

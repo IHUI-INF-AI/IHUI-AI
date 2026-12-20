@@ -11,10 +11,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
 
 const MODELS = ['mystic', 'classic', 'realism'] as const
 
@@ -90,38 +95,32 @@ export function ImageGenFreepik() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('freepikImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('freepikImageSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="freepik-img-prompt" value={prompt} onChange={setPrompt} />
-        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('freepikImageTitle')} subtitle={t('freepikImageSubtitle')}>
+      <AiPromptField id="freepik-img-prompt" value={prompt} onChange={setPrompt} />
+      <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {poll && (
-          <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
-              {t('taskId')}: {poll.taskId} · {t('status')}: {statusLabel(status)}
-            </div>
-            {status !== 'COMPLETED' && status !== 'FAILED' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t('polling')}
-              </div>
-            ) : null}
-            {status === 'FAILED' ? (
-              <p className="text-body text-destructive">{t('statusFailed')}</p>
-            ) : null}
-            {status === 'COMPLETED' && images.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noResult')}</p>
-            ) : null}
-            <ImageGenGallery images={images} prompt={prompt} />
+      {poll && (
+        <div className="space-y-3">
+          <div className="text-body text-muted-foreground">
+            {t('taskId')}: {poll.taskId} · {t('status')}: {statusLabel(status)}
           </div>
-        )}
-      </CardContent>
-    </Card>
+          {status !== 'COMPLETED' && status !== 'FAILED' ? (
+            <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t('polling')}
+            </div>
+          ) : null}
+          {status === 'FAILED' ? (
+            <p className="text-body text-destructive">{t('statusFailed')}</p>
+          ) : null}
+          {status === 'COMPLETED' && images.length === 0 ? (
+            <p className="text-body text-muted-foreground">{t('noResult')}</p>
+          ) : null}
+          <ImageGenGallery images={images} prompt={prompt} />
+        </div>
+      )}
+    </AiGenerationCard>
   )
 }
 

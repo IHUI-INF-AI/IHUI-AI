@@ -2043,6 +2043,14 @@ class ModelSyncService:
                 existing_map: dict[str, bool] = {
                     r["model_id"]: bool(r["is_relay_public"]) for r in existing_rows
                 }
+                # 管理员显式钉住的模型(metadata.model_sync_pin=true):上游 /models
+                # 清单不返回它(常见于仍可直调、但不再列目录的免费档)时不得被下架清理
+                # 物理删除;更新元数据时也保留该标记。
+                existing_pinned: set[str] = {
+                    r["model_id"]
+                    for r in existing_rows
+                    if self._is_model_sync_pinned(r["metadata"])
+                }
                 # 存量行成本价(分/千 token):护栏判定用。双列均 >0 视为已有成本定价,
                 # 同步腿不得用上游 USD 价覆盖其售价列(售价口径归定价管线/人工调价)。
                 existing_cost: dict[str, tuple[float | None, float | None]] = {}
@@ -2178,6 +2186,8 @@ class ModelSyncService:
                     else:
                         # 已存在:更新 context_length + pricing + F4.5 新字段
                         # (不改变 is_relay_public,尊重 admin 手动下架)
+                        if columns.get("metadata", False) and db_model_id in existing_pinned:
+                            metadata_json = {**metadata_json, "model_sync_pin": True}
                         if not dry_run:
                             await self._update_model(
                                 conn, config_id, db_model_id, ctx_len,
@@ -2209,7 +2219,10 @@ class ModelSyncService:
                 #    ④ 安全阀只看"公开可见行":它们影响线上可用性,单轮消失比例超阈值
                 #       (上游清单异常/部分返回)时只置 is_relay_public=false 并打标记,
                 #       上游恢复后自动重新上架;未公开的历史行不受安全阀影响,照常清理。
-                stale_ids = [mid for mid in existing_map if mid not in upstream_ids]
+                stale_ids = [
+                    mid for mid in existing_map
+                    if mid not in upstream_ids and mid not in existing_pinned
+                ]
                 if stale_ids:
                     total_public = max(
                         sum(1 for v in existing_map.values() if v), 1
@@ -2515,6 +2528,17 @@ class ModelSyncService:
             f"WHERE config_id = $1 AND model_id = $2"
         )
         await conn.execute(sql, *params)
+
+    @staticmethod
+    def _is_model_sync_pinned(metadata: Any) -> bool:
+        """metadata.model_sync_pin=true 的行禁止被上游目录同步清理。"""
+        raw = metadata
+        if isinstance(raw, str):
+            try:
+                raw = json.loads(raw)
+            except (TypeError, ValueError):
+                return False
+        return isinstance(raw, dict) and raw.get("model_sync_pin") is True
 
     @staticmethod
     def _keep_existing_price(

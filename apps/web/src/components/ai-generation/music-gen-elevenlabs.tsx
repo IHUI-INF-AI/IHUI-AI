@@ -9,10 +9,9 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
-import { AiGenerateButton, AiPromptField, AiSelectField } from './generation-ui'
+import { AiGenerateButton, AiGenerationCard, AiPromptField, AiSelectField } from './generation-ui'
 
 const LENGTHS = ['30000', '60000', '120000'] as const
 const MODELS = ['music_v1', 'music_v1_5'] as const
@@ -52,39 +51,28 @@ export function MusicGenElevenlabs() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('elevenlabsMusicTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('elevenlabsMusicSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="elevenlabs-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('model')}
-            value={model}
-            onValueChange={setModel}
-            options={MODELS}
-          />
-          <AiSelectField
-            label={t('duration')}
-            value={lengthMs}
-            onValueChange={setLengthMs}
-            options={LENGTHS.map((v) => ({ value: v, label: `${Number(v) / 1000}s` }))}
-          />
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('elevenlabsMusicTitle')} subtitle={t('elevenlabsMusicSubtitle')}>
+      <AiPromptField id="elevenlabs-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+        <AiSelectField
+          label={t('duration')}
+          value={lengthMs}
+          onValueChange={setLengthMs}
+          options={LENGTHS.map((v) => ({ value: v, label: `${Number(v) / 1000}s` }))}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {mutation.isError ? (
-          <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
-        ) : null}
-        {audio ? (
-          <audio src={toMediaStreamUrl(audio)} controls className="w-full">
-            <track kind="captions" />
-          </audio>
-        ) : null}
-      </CardContent>
-    </Card>
+      {mutation.isError ? (
+        <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
+      ) : null}
+      {audio ? (
+        <audio src={toMediaStreamUrl(audio)} controls className="w-full">
+          <track kind="captions" />
+        </audio>
+      ) : null}
+    </AiGenerationCard>
   )
 }
 

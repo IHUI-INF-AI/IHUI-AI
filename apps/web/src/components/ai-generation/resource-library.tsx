@@ -10,8 +10,22 @@ import { Loader2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogHeader, DialogTitle, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TapTarget, Button } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  TapTarget,
+  Button,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { AiGenerationCard } from './generation-ui'
 import { fetchApi } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
@@ -123,151 +137,145 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('resourceLibraryTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('resourceLibrarySubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-2">
-            <Label>{t('type')}</Label>
-            <Select
-              value={activeType}
-              onValueChange={(v) => {
-                setActiveType(v)
-                setPage(1)
-              }}
-            >
-              <SelectTrigger className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('allTypes')}</SelectItem>
-                {TYPE_OPTIONS.map((tp) => (
-                  <SelectItem key={tp} value={tp}>
-                    {tp}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex-1 min-w-0 space-y-2">
-            <Label>{t('search')}</Label>
-            <SearchInput
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                setPage(1)
-              }}
-              placeholder={t('searchPlaceholder')}
-              size="lg"
-              wrapperClassName="w-full"
-            />
-          </div>
-        </div>
-
-        {isLoading ? (
-          <div className="flex items-center gap-2 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {t('polling')}
-          </div>
-        ) : pageItems.length === 0 ? (
-          <p className="text-body text-muted-foreground">{t('noData')}</p>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-2 min-[768px]:grid-cols-2 tablet-lg:grid-cols-4">
-              {pageItems.map((record) => (
-                <TapTarget
-                  key={record.recordId}
-                  type="button"
-                  onClick={() => setPreview(record)}
-                  className="space-y-1 rounded-md border border-line-container p-2 text-left transition-colors hover:bg-accent"
-                >
-                  <div className="relative flex h-24 items-center justify-center overflow-hidden rounded bg-muted">
-                    {record.type === 'image' && record.resultUrl ? (
-                      <Image
-                        src={toMediaImageUrl(record.resultUrl)}
-                        alt={record.prompt}
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    ) : (
-                      <span className="text-label uppercase text-muted-foreground">
-                        {record.type}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-label text-foreground">{record.prompt || t('noResult')}</p>
-                  <p className="text-label text-muted-foreground">
-                    {record.vendor} · {formatDate(record.createdAt)}
-                  </p>
-                </TapTarget>
+    <AiGenerationCard title={t('resourceLibraryTitle')} subtitle={t('resourceLibrarySubtitle')}>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-2">
+          <Label>{t('type')}</Label>
+          <Select
+            value={activeType}
+            onValueChange={(v) => {
+              setActiveType(v)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('allTypes')}</SelectItem>
+              {TYPE_OPTIONS.map((tp) => (
+                <SelectItem key={tp} value={tp}>
+                  {tp}
+                </SelectItem>
               ))}
-            </div>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex-1 min-w-0 space-y-2">
+          <Label>{t('search')}</Label>
+          <SearchInput
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
+            placeholder={t('searchPlaceholder')}
+            size="lg"
+            wrapperClassName="w-full"
+          />
+        </div>
+      </div>
 
-            <div className="flex items-center justify-between">
-              <p className="text-body text-muted-foreground">
-                {t('page', { current: currentPage, total: totalPages })}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="bare"
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage <= 1}
-                  className="h-auto rounded-md border border-line-container px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
-                >
-                  {t('prev')}
-                </Button>
-                <Button
-                  variant="bare"
-                  type="button"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage >= totalPages}
-                  className="h-auto rounded-md border border-line-container px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
-                >
-                  {t('next')}
-                </Button>
-              </div>
-            </div>
-          </>
-        )}
-
-        <Dialog
-          open={!!preview}
-          onOpenChange={(open) => {
-            if (!open) setPreview(null)
-          }}
-        >
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>{t('preview')}</DialogTitle>
-            </DialogHeader>
-            {preview ? (
-              <div className="space-y-3">
-                {renderPreview(preview)}
-                <div className="space-y-1 text-body text-muted-foreground">
-                  <p>
-                    {t('type')}: {preview.type}
-                  </p>
-                  <p>
-                    {t('vendor')}: {preview.vendor}
-                  </p>
-                  <p>
-                    {t('prompt')}: {preview.prompt || t('noResult')}
-                  </p>
-                  <p>
-                    {t('createdAt')}: {formatDate(preview.createdAt)}
-                  </p>
+      {isLoading ? (
+        <div className="flex items-center gap-2 text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('polling')}
+        </div>
+      ) : pageItems.length === 0 ? (
+        <p className="text-body text-muted-foreground">{t('noData')}</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-2 min-[768px]:grid-cols-2 tablet-lg:grid-cols-4">
+            {pageItems.map((record) => (
+              <TapTarget
+                key={record.recordId}
+                type="button"
+                onClick={() => setPreview(record)}
+                className="space-y-1 rounded-md border border-line-container p-2 text-left transition-colors hover:bg-accent"
+              >
+                <div className="relative flex h-24 items-center justify-center overflow-hidden rounded bg-muted">
+                  {record.type === 'image' && record.resultUrl ? (
+                    <Image
+                      src={toMediaImageUrl(record.resultUrl)}
+                      alt={record.prompt}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="text-label uppercase text-muted-foreground">
+                      {record.type}
+                    </span>
+                  )}
                 </div>
+                <p className="text-label text-foreground">{record.prompt || t('noResult')}</p>
+                <p className="text-label text-muted-foreground">
+                  {record.vendor} · {formatDate(record.createdAt)}
+                </p>
+              </TapTarget>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between">
+            <p className="text-body text-muted-foreground">
+              {t('page', { current: currentPage, total: totalPages })}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="bare"
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage <= 1}
+                className="h-auto rounded-md border border-line-container px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
+              >
+                {t('prev')}
+              </Button>
+              <Button
+                variant="bare"
+                type="button"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages}
+                className="h-auto rounded-md border border-line-container px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
+              >
+                {t('next')}
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+
+      <Dialog
+        open={!!preview}
+        onOpenChange={(open) => {
+          if (!open) setPreview(null)
+        }}
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t('preview')}</DialogTitle>
+          </DialogHeader>
+          {preview ? (
+            <div className="space-y-3">
+              {renderPreview(preview)}
+              <div className="space-y-1 text-body text-muted-foreground">
+                <p>
+                  {t('type')}: {preview.type}
+                </p>
+                <p>
+                  {t('vendor')}: {preview.vendor}
+                </p>
+                <p>
+                  {t('prompt')}: {preview.prompt || t('noResult')}
+                </p>
+                <p>
+                  {t('createdAt')}: {formatDate(preview.createdAt)}
+                </p>
               </div>
-            ) : null}
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-    </Card>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </AiGenerationCard>
   )
 }
 

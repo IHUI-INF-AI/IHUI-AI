@@ -78,7 +78,7 @@ describe('AI 事件库共享模型', () => {
       coverageSources: 2,
       maxAiScore: 88,
     })
-    expect(data.entries[0].topics).toEqual([
+    expect(data.entries[0]?.topics).toEqual([
       { slug: 'google', name: 'Google' },
       { slug: 'models', name: '模型' },
     ])

@@ -11,11 +11,11 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
   AiGenerateButton,
+  AiGenerationCard,
   AiImageUrlField,
   AiPromptField,
   AiSelectField,
@@ -77,45 +77,34 @@ export function VideoGenVidu() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('viduVideoTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('viduVideoSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="vidu-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('model')}
-            value={model}
-            onValueChange={setModel}
-            options={MODELS}
-          />
-          <AiSelectField
-            label={t('duration')}
-            value={duration}
-            onValueChange={setDuration}
-            options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
-          />
-          <AiSelectField
-            label={t('resolution')}
-            value={resolution}
-            onValueChange={setResolution}
-            options={RESOLUTIONS}
-          />
-          <AiSelectField
-            label={t('aspectRatio')}
-            value={aspectRatio}
-            onValueChange={setAspectRatio}
-            options={ASPECT_RATIOS}
-          />
-        </div>
-        <AiImageUrlField id="vidu-image" value={image} onChange={setImage} />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('viduVideoTitle')} subtitle={t('viduVideoSubtitle')}>
+      <AiPromptField id="vidu-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+        <AiSelectField
+          label={t('duration')}
+          value={duration}
+          onValueChange={setDuration}
+          options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
+        />
+        <AiSelectField
+          label={t('resolution')}
+          value={resolution}
+          onValueChange={setResolution}
+          options={RESOLUTIONS}
+        />
+        <AiSelectField
+          label={t('aspectRatio')}
+          value={aspectRatio}
+          onValueChange={setAspectRatio}
+          options={ASPECT_RATIOS}
+        />
+      </div>
+      <AiImageUrlField id="vidu-image" value={image} onChange={setImage} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        <VideoGenTaskResult taskId={taskId} task={task} videos={videos} showEmptyResult />
-      </CardContent>
-    </Card>
+      <VideoGenTaskResult taskId={taskId} task={task} videos={videos} showEmptyResult />
+    </AiGenerationCard>
   )
 }
 

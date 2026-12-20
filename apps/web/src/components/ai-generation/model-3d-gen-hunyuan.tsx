@@ -13,10 +13,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
+import { Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField } from './generation-ui'
+import { AiGenerateButton, AiGenerationCard, AiPromptField } from './generation-ui'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 export function Model3dGenHunyuan() {
@@ -59,69 +59,63 @@ export function Model3dGenHunyuan() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('hunyuan3dTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('hunyuan3dSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="hunyuan-prompt" value={prompt} onChange={setPrompt} />
-        <div className="space-y-2">
-          <Label htmlFor="hunyuan-image">{t('optionalImage')}</Label>
-          <Input
-            id="hunyuan-image"
-            value={image}
-            onChange={(e) => setImage(e.target.value)}
-            placeholder={t('imageUrlPlaceholder')}
-          />
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('hunyuan3dTitle')} subtitle={t('hunyuan3dSubtitle')}>
+      <AiPromptField id="hunyuan-prompt" value={prompt} onChange={setPrompt} />
+      <div className="space-y-2">
+        <Label htmlFor="hunyuan-image">{t('optionalImage')}</Label>
+        <Input
+          id="hunyuan-image"
+          value={image}
+          onChange={(e) => setImage(e.target.value)}
+          placeholder={t('imageUrlPlaceholder')}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {taskId && (
-          <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
-              {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
-            </div>
-            {task?.status === 'pending' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t('polling')}
-              </div>
-            ) : null}
-            {task?.status === 'failed' && task.error ? (
-              <div className="space-y-2">
-                <p className="text-body text-destructive">{task.error}</p>
-                <AiDiagnosisCard
-                  ctx={{
-                    channel: 'generic',
-                    errorCode: 'aiGen.task_failed',
-                    errorText: task.error,
-                  }}
-                />
-              </div>
-            ) : null}
-            {task?.status === 'succeeded' && models.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noResult')}</p>
-            ) : null}
-            <div className="space-y-2">
-              {models.map((url) => (
-                <a
-                  key={url}
-                  href={url}
-                  download
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-body text-primary hover:underline"
-                >
-                  <Download className="h-4 w-4" />
-                  {t('downloadModel')}
-                </a>
-              ))}
-            </div>
+      {taskId && (
+        <div className="space-y-3">
+          <div className="text-body text-muted-foreground">
+            {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
           </div>
-        )}
-      </CardContent>
-    </Card>
+          {task?.status === 'pending' || task?.status === 'running' ? (
+            <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t('polling')}
+            </div>
+          ) : null}
+          {task?.status === 'failed' && task.error ? (
+            <div className="space-y-2">
+              <p className="text-body text-destructive">{task.error}</p>
+              <AiDiagnosisCard
+                ctx={{
+                  channel: 'generic',
+                  errorCode: 'aiGen.task_failed',
+                  errorText: task.error,
+                }}
+              />
+            </div>
+          ) : null}
+          {task?.status === 'succeeded' && models.length === 0 ? (
+            <p className="text-body text-muted-foreground">{t('noResult')}</p>
+          ) : null}
+          <div className="space-y-2">
+            {models.map((url) => (
+              <a
+                key={url}
+                href={url}
+                download
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-body text-primary hover:underline"
+              >
+                <Download className="h-4 w-4" />
+                {t('downloadModel')}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </AiGenerationCard>
   )
 }
 

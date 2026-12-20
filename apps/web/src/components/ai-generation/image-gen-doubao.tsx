@@ -10,7 +10,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
@@ -19,7 +18,13 @@ import {
   type ParamFieldSpec,
   type ParamValues,
 } from './vendor-models'
-import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
 
 // Doubao images/generations 官方参数(n/quality/style/response_format/user)
 const DOUBAO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
@@ -87,36 +92,30 @@ export const ImageGenDoubao = React.memo(function ImageGenDoubao() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('doubaoImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('doubaoImageSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="doubao-img-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('model')}
-            value={model}
-            onValueChange={setModel}
-            options={MODELS.map((v) => ({ value: v.value, label: t(v.labelKey) }))}
-          />
-          <AiSelectField label={t('size')} value={size} onValueChange={setSize} options={SIZES} />
+    <AiGenerationCard title={t('doubaoImageTitle')} subtitle={t('doubaoImageSubtitle')}>
+      <AiPromptField id="doubao-img-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField
+          label={t('model')}
+          value={model}
+          onValueChange={setModel}
+          options={MODELS.map((v) => ({ value: v.value, label: t(v.labelKey) }))}
+        />
+        <AiSelectField label={t('size')} value={size} onValueChange={setSize} options={SIZES} />
+      </div>
+      <AdvancedParamsPanel fields={DOUBAO_FIELDS} values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      {mutation.isPending ? (
+        <div className="space-y-2">
+          {[0, 1].map((i) => (
+            <div key={`skel-${i}`} className="h-40 animate-pulse rounded-md bg-muted" />
+          ))}
         </div>
-        <AdvancedParamsPanel fields={DOUBAO_FIELDS} values={advanced} onChange={setAdvanced} />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+      ) : null}
 
-        {mutation.isPending ? (
-          <div className="space-y-2">
-            {[0, 1].map((i) => (
-              <div key={`skel-${i}`} className="h-40 animate-pulse rounded-md bg-muted" />
-            ))}
-          </div>
-        ) : null}
-
-        {images.length > 0 ? <ImageGenGallery images={images} prompt={prompt} /> : null}
-      </CardContent>
-    </Card>
+      {images.length > 0 ? <ImageGenGallery images={images} prompt={prompt} /> : null}
+    </AiGenerationCard>
   )
 })
 
