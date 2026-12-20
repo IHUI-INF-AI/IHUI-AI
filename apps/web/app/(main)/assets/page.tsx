@@ -21,6 +21,7 @@ import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } fro
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
+import { WorkspaceFrame } from '@/components/layout/workspace-frame'
 import ZhihuiValuePage from '@/features/assets/views/zhihui-value'
 import FiatAccountView from '@/features/assets/views/fiat-account'
 import PaperTradingView from '@/features/assets/views/paper-trading'
@@ -180,17 +181,17 @@ export default function AssetsPage() {
     )
   }
 
-  const isPaperTrading = tab === 'paper-trading'
+  if (tab === 'paper-trading') {
+    return (
+      <WorkspaceFrame className="p-1.5">
+        <PaperTradingView />
+      </WorkspaceFrame>
+    )
+  }
 
   return (
-    <div
-      className={
-        isPaperTrading
-          ? 'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-1.5'
-          : 'mx-auto w-full max-w-5xl px-4 py-8'
-      }
-    >
-      {!isPaperTrading && tab === 'overview' ? (
+    <div className="mx-auto w-full max-w-5xl px-4 py-8">
+      {tab === 'overview' ? (
         <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-display font-semibold tracking-tight">{t('metaTitle')}</h1>
@@ -211,34 +212,32 @@ export default function AssetsPage() {
         </header>
       ) : null}
 
-      {!isPaperTrading ? (
-        <div
-          role="tablist"
-          aria-label={tn('assets')}
-          className="mb-6 flex gap-2 overflow-x-auto pb-1"
-        >
-          {tabs.map((item) => (
-            <Button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.key}
-              variant={tab === item.key ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => selectTab(item.key)}
-              className="shrink-0"
-            >
-              {item.label}
-            </Button>
-          ))}
-          <Button asChild variant="ghost" size="sm" className="shrink-0">
-            <Link href="/purchase?tab=topup">{tn('rechargeNav')}</Link>
+      <div
+        role="tablist"
+        aria-label={tn('assets')}
+        className="mb-6 flex gap-2 overflow-x-auto pb-1"
+      >
+        {tabs.map((item) => (
+          <Button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.key}
+            variant={tab === item.key ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => selectTab(item.key)}
+            className="shrink-0"
+          >
+            {item.label}
           </Button>
-          <Button asChild variant="ghost" size="sm" className="shrink-0">
-            <Link href="/assets/bank-cards">{tn('bankCards')}</Link>
-          </Button>
-        </div>
-      ) : null}
+        ))}
+        <Button asChild variant="ghost" size="sm" className="shrink-0">
+          <Link href="/purchase?tab=topup">{tn('rechargeNav')}</Link>
+        </Button>
+        <Button asChild variant="ghost" size="sm" className="shrink-0">
+          <Link href="/assets/bank-cards">{tn('bankCards')}</Link>
+        </Button>
+      </div>
 
       {tab === 'overview' ? (
         <>
@@ -281,10 +280,8 @@ export default function AssetsPage() {
         </>
       ) : tab === 'zhihui-value' ? (
         <ZhihuiValuePage />
-      ) : tab === 'fiat' ? (
-        <FiatAccountView />
       ) : (
-        <PaperTradingView />
+        <FiatAccountView />
       )}
     </div>
   )
