@@ -39,6 +39,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -68,6 +69,10 @@ _CONSUME_INTERVAL_S = 1.0
 
 # LLM 调用超时(秒)
 _LLM_TIMEOUT_S = 30.0
+
+# 微信总管：主力快模型单次尝试上限 + 兜底模型单次尝试上限（秒）。
+_MASTER_ATTEMPT_TIMEOUT_S = 30.0
+_MASTER_FALLBACK_TIMEOUT_S = 75.0
 
 # 同一条消息最多投递几次;达到上限即移入死信 key(可人工重投)。
 # 没有这一档,"永久性失败"(路由 4xx / key 格式坏 / provider 长期不可用)会把
@@ -588,36 +593,91 @@ class ImBridgeService:
         """绑定后走总管：固定人格 + MASTER_TOOL_NAMES，session 按 chat 隔离。"""
         from ..agents.master_profile import MASTER_TOOL_NAMES, build_master_system_prompt
         from .conversation import conversation_service
+        from .master_model_tier import resolve_master_model
 
-        try:
-            result = await asyncio.wait_for(
-                conversation_service.chat(
-                    text,
-                    # conversation.chat 的复合键首段必须是票据主体；否则会被判成冒用他人会话。
-                    session_id=f"{user_id}:im-master:{platform}:{chat_id}",
-                    system_prompt=build_master_system_prompt(),
-                    allowed_tools=list(MASTER_TOOL_NAMES),
-                    max_iterations=6,
-                    user_id=user_id,
-                ),
-                timeout=180.0,
+        # 固定总管工具集，直接跳过意图分类；并显式使用总管模型，
+        # 不能落到默认 "auto"（自动路由会优先尝试慢/不可达的免费端点，微信里等半天还超时）。
+        master_model = resolve_master_model(None, env_model=os.getenv("MASTER_CHAT_MODEL"))
+        candidates = self._master_model_candidates(master_model)
+        last_error = ""
+        for model in candidates:
+            # 单次尝试硬超时：主力快模型 30s；兜底 spark 允许更久但不无限等。
+            attempt_timeout = _MASTER_FALLBACK_TIMEOUT_S if model == "spark-x2.6" else _MASTER_ATTEMPT_TIMEOUT_S
+            try:
+                result = await asyncio.wait_for(
+                    conversation_service.chat(
+                        text,
+                        # conversation.chat 的复合键首段必须是票据主体；否则会被判成冒用他人会话。
+                        session_id=f"{user_id}:im-master:{platform}:{chat_id}",
+                        model=model,
+                        system_prompt=build_master_system_prompt(),
+                        allowed_tools=list(MASTER_TOOL_NAMES),
+                        max_iterations=6,
+                        user_id=user_id,
+                        skip_intent=True,
+                    ),
+                    timeout=attempt_timeout,
+                )
+            except TimeoutError:
+                last_error = f"{model} 超时({attempt_timeout:.0f}s)"
+                logger.warning(
+                    "[ImBridge] 总管模型尝试超时(model=%s,platform=%s,chat=%s)",
+                    model,
+                    platform,
+                    chat_id,
+                )
+                continue
+            except Exception as error:  # noqa: BLE001 -- 换下一个候选，不静默
+                last_error = f"{model}: {type(error).__name__}: {str(error)[:160]}"
+                logger.warning(
+                    "[ImBridge] 总管模型尝试失败(model=%s): %s", model, error
+                )
+                continue
+            reply = (result.final_response or "").strip()
+            if not reply or "[LLM 调用失败]" in reply or "[LLM 摘要失败]" in reply:
+                last_error = f"{model}: {reply[:160] or '空回复'}"
+                logger.warning(
+                    "[ImBridge] 总管模型返回失败内容(model=%s): %s", model, reply[:200]
+                )
+                continue
+            return await self._send_text(user_id, platform, chat_id, reply[:1800])
+
+        # 所有候选都失败：回一句真实情况（不再谎称“任务还在后台跑”），
+        # 并返回发送结果：发出去即消费本条，避免队列反复重投制造超时风暴。
+        logger.error(
+            "[ImBridge] 总管所有模型候选均失败(platform=%s, chat=%s): %s",
+            platform,
+            chat_id,
+            last_error,
+        )
+        sent = await self._send_text(
+            user_id,
+            platform,
+            chat_id,
+            "李总，刚才总管模型服务没接上，这条消息先不让你干等；我已经记下故障，请稍后再发一次。",
+        )
+        return sent
+
+    @staticmethod
+    def _master_model_candidates(default_model: str) -> list[str]:
+        """总管模型候选链：环境指定优先，附带快速兜底，去重并过滤空值。"""
+        raw: list[str] = [default_model]
+        extra = os.getenv("MASTER_CHAT_FALLBACK_MODELS", "")
+        raw.extend(item.strip() for item in extra.split(",") if item.strip())
+        raw.extend(
+            (
+                "account-pool:gemini/gemini-flash-lite-latest",
+                "spark-x2.6",
             )
-        except TimeoutError:
-            logger.warning("[ImBridge] 总管回复超时(platform=%s, chat=%s)", platform, chat_id)
-            await self._send_text(
-                user_id, platform, chat_id, "这次处理超时了，任务还在后台跑；稍后可以让我查运行状态。"
-            )
-            return False
-        except Exception as error:  # noqa: BLE001 -- 总管链路失败要回一句人话，不能静默
-            logger.warning("[ImBridge] 总管回复失败: %s", error)
-            await self._send_text(
-                user_id, platform, chat_id, f"总管这次没跑通：{type(error).__name__}: {str(error)[:160]}"
-            )
-            return False
-        reply = (result.final_response or "").strip()
-        if not reply:
-            reply = "这次没有生成可回复的内容；你可以让我先查一下运行状态。"
-        return await self._send_text(user_id, platform, chat_id, reply[:1800])
+        )
+        seen: set[str] = set()
+        ordered: list[str] = []
+        for item in raw:
+            value = (item or "").strip()
+            if value and value not in seen:
+                seen.add(value)
+                ordered.append(value)
+        return ordered
 
     # ------------------------------------------------------------------
     # 消息处理

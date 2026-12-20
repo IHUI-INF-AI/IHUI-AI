@@ -9,12 +9,12 @@
  * 凭据只以密文落库（encryptJSON），读回时解密合并，绝不把明文写进日志或视图。
  */
 
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { db, dbRead } from '../../db/index.js'
 import { wechatHubAccounts } from '@ihui/database'
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../../utils/crypto.js'
 import type { WechatAccountStatus } from '@ihui/types'
-import { asRecord, toStringRecord, type JsonRecord } from './views.js'
+import { toStringRecord, type JsonRecord } from './views.js'
 
 export async function updateAccountStatus(
   accountId: string,
@@ -81,17 +81,12 @@ export async function patchAccountMetadata(
   accountId: string,
   patch: Record<string, unknown>,
 ): Promise<void> {
-  const rows = await dbRead
-    .select({ metadata: wechatHubAccounts.metadata })
-    .from(wechatHubAccounts)
-    .where(eq(wechatHubAccounts.id, accountId))
-    .limit(1)
-  const current = rows[0]
-  if (!current) return
+  // 用数据库侧 JSONB 合并代替「先读后写」：联系人 contextToken、主动推送健康度等
+  // 运行信息可能并发回写，读改写会互相覆盖，导致刚刷新的 token 被旧快照冲掉。
   await db
     .update(wechatHubAccounts)
     .set({
-      metadata: { ...asRecord(current.metadata), ...patch },
+      metadata: sql`coalesce(${wechatHubAccounts.metadata}, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb`,
       updatedAt: new Date(),
     })
     .where(eq(wechatHubAccounts.id, accountId))

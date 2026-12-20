@@ -17,10 +17,6 @@
  * 保留 upstream 的能力说明与出处，遵守 MIT。
  */
 
-import { finiteNumberOrNull as asNumber } from '@ihui/shared/utils/number-guard'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { asNonEmptyString as asString } from '@ihui/shared/utils/trim-string'
-import { sleep } from '@ihui/shared/utils/async'
 import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
 import QRCode from 'qrcode'
 import type {
@@ -39,7 +35,6 @@ import type {
   WechatSendOptions,
 } from './types.js'
 import { localRejected, transportError } from './types.js'
-import { asRecord } from '@ihui/types'
 
 const DEFAULT_BASE_URL = 'https://ilinkai.weixin.qq.com'
 const CDN_BASE_URL = 'https://novac2c.cdn.weixin.qq.com/c2c'
@@ -65,6 +60,16 @@ type ContactEntry = {
   updatedAt?: number
 }
 
+function asRecord(value: unknown): JsonRecord | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as JsonRecord)
+    : null
+}
+
+function asString(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null
+}
+
 /** iLink 的 message_id 是雪花数字，JSON 解析后为 number；统一转成字符串。 */
 function asIdString(value: unknown): string | null {
   if (typeof value === 'string' && value.length > 0) return value
@@ -84,8 +89,16 @@ async function qrImageContent(value: string): Promise<string> {
   return QRCode.toDataURL(value, { width: 480, margin: 2 })
 }
 
+function asNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export class IlinkAdapter implements WechatAdapter {
@@ -100,11 +113,13 @@ export class IlinkAdapter implements WechatAdapter {
   private qr: WechatQrCodeView | null = null
   private cursor = ''
   private contacts: Record<string, ContactEntry> = {}
+  private pushHealth: JsonRecord = {}
   private baseUrl = DEFAULT_BASE_URL
 
   async connect(ctx: WechatAdapterContext): Promise<void> {
     this.ctx = ctx
     this.contacts = this.readContacts()
+    this.pushHealth = asRecord(ctx.account.metadata.pushHealth) ?? {}
     this.baseUrl =
       asString(ctx.account.credentials.baseUrl) ??
       asString(ctx.account.metadata.baseUrl) ??
@@ -142,6 +157,33 @@ export class IlinkAdapter implements WechatAdapter {
     return this.qr
   }
 
+  private nextPushHealth(ready: boolean, reason: string | null): JsonRecord {
+    const now = new Date().toISOString()
+    return {
+      ...this.pushHealth,
+      ready,
+      reason,
+      updatedAt: now,
+      ...(ready ? { lastSuccessAt: now } : { lastFailureAt: now }),
+    }
+  }
+
+  /** 记录主动推送可用性：收信在线 ≠ 能主动发消息（iLink 要求最近入站换来的上下文令牌）。 */
+  private async persistPushHealth(ready: boolean, reason: string | null): Promise<void> {
+    const prev = this.pushHealth
+    const sameState = prev.ready === ready && (prev.reason ?? null) === reason
+    if (sameState && ready) return
+    const next = this.nextPushHealth(ready, reason)
+    this.pushHealth = next
+    if (!this.ctx) return
+    this.ctx.account.metadata = { ...this.ctx.account.metadata, pushHealth: next }
+    try {
+      await this.ctx.onMetadata({ pushHealth: next })
+    } catch {
+      // 健康度写库失败不阻断真实收发；下一次状态变化会再次尝试落库。
+    }
+  }
+
   async sendText(
     target: string,
     text: string,
@@ -149,6 +191,11 @@ export class IlinkAdapter implements WechatAdapter {
   ): Promise<WechatSendResult> {
     if (!this.token) return localRejected('iLink 尚未登录，请先扫码', 'ilink-not-logged-in')
     const contextToken = options?.contextToken ?? this.contacts[target]?.contextToken ?? null
+    if (!contextToken) {
+      const reason = '微信主动推送需要你最近在微信里给总管发过消息，当前上下文令牌已失效'
+      await this.persistPushHealth(false, reason)
+      return localRejected(reason, 'ilink-context-token-missing')
+    }
     const clientId = options?.idempotencyKey ?? `ihui-${randomUUID()}`
     const body: JsonRecord = {
       msg: {
@@ -296,7 +343,10 @@ export class IlinkAdapter implements WechatAdapter {
           return
         }
       } catch (e) {
-        await this.ctx?.logger.warn({ err: errorMessage(e) }, '[wechat-hub/ilink] 扫码状态轮询失败')
+        await this.ctx?.logger.warn(
+          { err: e instanceof Error ? e.message : String(e) },
+          '[wechat-hub/ilink] 扫码状态轮询失败',
+        )
       }
     }
     if (!this.token && this.status === 'awaiting_scan') {
@@ -360,13 +410,13 @@ export class IlinkAdapter implements WechatAdapter {
             await this.ctx?.onEvent(event)
           } catch (e) {
             await this.ctx?.logger.error(
-              { err: errorMessage(e) },
+              { err: e instanceof Error ? e.message : String(e) },
               '[wechat-hub/ilink] 入站消息入库失败',
             )
           }
         }
       } catch (e) {
-        const message = errorMessage(e)
+        const message = e instanceof Error ? e.message : String(e)
         // 长轮询超时是正常边界（服务端挂起到点仍未回），重连即可，不能写入账号错误态。
         if (isIlinkPollTimeoutError(message)) {
           await this.ctx?.logger.warn(
@@ -433,7 +483,16 @@ export class IlinkAdapter implements WechatAdapter {
         contextToken,
         updatedAt: Date.now(),
       }
-      void this.ctx?.onMetadata({ contacts: this.contacts })
+      const patch: JsonRecord = { contacts: this.contacts }
+      if (this.pushHealth.ready !== true || this.pushHealth.reason !== null) {
+        const next = this.nextPushHealth(true, null)
+        this.pushHealth = next
+        patch.pushHealth = next
+        if (this.ctx) {
+          this.ctx.account.metadata = { ...this.ctx.account.metadata, pushHealth: next }
+        }
+      }
+      void this.ctx?.onMetadata(patch).catch(() => undefined)
     }
 
     const createTime = asNumber(message.create_time)
@@ -476,6 +535,7 @@ export class IlinkAdapter implements WechatAdapter {
         const ret = asNumber(data.ret)
         if (code === -14) {
           this.setStatus('expired')
+          await this.persistPushHealth(false, 'iLink 登录已过期，请重新扫码')
           await this.ctx?.onStatus('expired', 'iLink token 已过期，请重新扫码')
           return {
             ok: false,
@@ -487,11 +547,19 @@ export class IlinkAdapter implements WechatAdapter {
           }
         }
         if ((ret !== null && ret !== 0) || (code !== null && code !== 0)) {
+          const reason = asString(data.errmsg) ?? `ret=${ret ?? 'unknown'} code=${code ?? 'unknown'}`
+          const contextExpired = ret === -2 || /prepare failed/i.test(reason)
+          await this.persistPushHealth(
+            false,
+            contextExpired
+              ? '微信主动推送上下文已过期：长期未互动平台会拒绝主动消息，请在微信里给总管发任意一句话刷新'
+              : `微信平台拒绝发送：${reason}`,
+          )
           return {
             ok: false,
             status: 'business-rejected',
             platformMessageId: null,
-            reason: asString(data.errmsg) ?? `ret=${ret ?? 'unknown'} code=${code ?? 'unknown'}`,
+            reason,
             attempts: attempt,
             rejectedBy: 'ilink-business',
           }
@@ -507,6 +575,7 @@ export class IlinkAdapter implements WechatAdapter {
             rejectedBy: null,
           }
         }
+        await this.persistPushHealth(true, null)
         return {
           ok: true,
           status: 'delivered',
@@ -516,7 +585,7 @@ export class IlinkAdapter implements WechatAdapter {
           rejectedBy: null,
         }
       } catch (e) {
-        lastError = errorMessage(e)
+        lastError = e instanceof Error ? e.message : String(e)
         if (attempt === 1) await sleep(5_000)
       }
     }

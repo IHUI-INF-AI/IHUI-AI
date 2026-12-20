@@ -14,7 +14,6 @@
  * 适配器只做协议，数据库与策略都在这里，避免"每个后端各写一套策略"。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import {
@@ -221,11 +220,21 @@ export class WechatHubManager {
    * 若只恢复 online，管理台会长期停在"连接中"，而桥其实是好的。
    */
   async resumeOnlineAccounts(): Promise<void> {
-    const rows = await dbRead
-      .select()
-      .from(wechatHubAccounts)
-      .where(inArray(wechatHubAccounts.status, ['online', 'connecting']))
-      .limit(50)
+    let rows: Array<{ id: string; userId: string; backend: string }>
+    try {
+      rows = await dbRead
+        .select()
+        .from(wechatHubAccounts)
+        .where(inArray(wechatHubAccounts.status, ['online', 'connecting']))
+        .limit(50)
+    } catch (e) {
+      // API 刚启动时数据库可能还没就绪（实测 CONNECT_TIMEOUT localhost:5432），
+      // 这里不能吞成 terminated：由 30s 调度重试，直到把 DB 里显示在线的账号真正挂回长连接。
+      logger.warn('[wechat-hub] 恢复在线账号查询失败，稍后重试', {
+        error: e instanceof Error ? e.message : String(e),
+      })
+      return
+    }
     for (const row of rows) {
       if (this.adapters.has(row.id)) continue
       try {
@@ -234,7 +243,7 @@ export class WechatHubManager {
       } catch (e) {
         logger.warn(
           `[wechat-hub] 恢复账号失败 ${row.id} backend=${row.backend} err=${
-            errorMessage(e)
+            e instanceof Error ? e.message : String(e)
           }`,
         )
       }
@@ -375,7 +384,7 @@ export class WechatHubManager {
         'success',
       )
     } catch (e) {
-      const message = errorMessage(e)
+      const message = e instanceof Error ? e.message : String(e)
       await this.writeAction(
         row.id,
         userId,
@@ -755,6 +764,8 @@ export class WechatHubManager {
     if (this.digestTimer) return
     this.digestTimer = setInterval(() => {
       void this.runDueDigests()
+      // 自愈：API 启动瞬间 DB 未就绪导致恢复失败时，后续每 30s 继续补齐真正在线账号的长连接。
+      void this.resumeOnlineAccounts()
     }, 30_000)
     this.digestTimer.unref()
     void this.runDueDigests()
@@ -796,7 +807,7 @@ export class WechatHubManager {
       }
     } catch (e) {
       logger.warn('[wechat-hub] 日报调度失败', {
-        error: errorMessage(e),
+        error: e instanceof Error ? e.message : String(e),
       })
     }
   }
@@ -935,7 +946,7 @@ export class WechatHubManager {
       logger.warn('[wechat-hub] 出站 webhook 投递失败', {
         accountId,
         conversationId,
-        error: errorMessage(e),
+        error: e instanceof Error ? e.message : String(e),
       })
     }
   }
@@ -1015,7 +1026,7 @@ export class WechatHubManager {
         outcome.result.ok ? 'success' : 'failed',
       )
     } catch (e) {
-      const message = errorMessage(e)
+      const message = e instanceof Error ? e.message : String(e)
       logger.warn('[wechat-hub] 自动回复失败', { accountId, error: message })
       if (userId) {
         await this.writeAction(

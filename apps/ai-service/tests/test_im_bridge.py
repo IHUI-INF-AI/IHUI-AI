@@ -696,6 +696,7 @@ async def test_init_redis_ping_failure_raises(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_master_command_binds_and_routes_to_master_persona(monkeypatch):
+    monkeypatch.setenv("MASTER_CHAT_MODEL", "kimi-k3.1-pro")
     fake = _FakeRedis()
     svc = _make_service(fake)
     sent: list[str] = []
@@ -731,9 +732,94 @@ async def test_master_command_binds_and_routes_to_master_persona(monkeypatch):
     assert routed is True
     assert captured["text"] == "帮我看下有哪些任务"
     assert str(captured["session_id"]).startswith("u-123:im-master:wechat:chat-1")
+    # 微信总管不能再落回默认 auto 自动路由：显式指定总管模型并跳过意图分类。
+    assert captured["model"] == "kimi-k3.1-pro"
+    assert captured["skip_intent"] is True
     assert "master_memory" in captured["allowed_tools"]
     assert "agent_ops" in captured["allowed_tools"]
     assert sent[-1] == "总管收到"
+
+
+@pytest.mark.asyncio
+async def test_master_falls_back_to_next_model_after_timeout(monkeypatch):
+    import app.services.conversation as conversation_mod
+    import app.services.im_bridge as im_bridge_mod
+
+    monkeypatch.setenv("MASTER_CHAT_MODEL", "slow-primary")
+    monkeypatch.setenv("MASTER_CHAT_FALLBACK_MODELS", "fast-fallback")
+    monkeypatch.setattr(im_bridge_mod, "_MASTER_ATTEMPT_TIMEOUT_S", 0.05)
+    fake = _FakeRedis()
+    fake._data["im:master:bind:u-123:wechat:chat-1"] = "1"
+    svc = _make_service(fake)
+    sent: list[str] = []
+
+    async def fake_send(user_id, platform, chat_id, text):
+        sent.append(text)
+        return True
+
+    monkeypatch.setattr(svc, "_send_text", fake_send)
+    calls: list[str] = []
+
+    async def fake_chat(text, **kwargs):
+        calls.append(str(kwargs.get("model")))
+        if kwargs.get("model") == "slow-primary":
+            await asyncio.sleep(0.3)
+            return type("R", (), {"final_response": "太晚了"})()
+        return type("R", (), {"final_response": "兜底回复到了"})()
+
+    monkeypatch.setattr(conversation_mod.conversation_service, "chat", fake_chat)
+
+    ok = await svc._handle_message(
+        _queue_key(), {"text": "在吗", "chatId": "chat-1"}
+    )
+
+    assert ok is True
+    assert calls == ["slow-primary", "fast-fallback"]
+    assert sent[-1] == "兜底回复到了"
+
+
+@pytest.mark.asyncio
+async def test_master_all_candidates_failed_acks_with_honest_message(monkeypatch):
+    import app.services.conversation as conversation_mod
+
+    monkeypatch.setenv("MASTER_CHAT_MODEL", "bad-primary")
+    monkeypatch.setenv("MASTER_CHAT_FALLBACK_MODELS", "bad-fallback")
+    fake = _FakeRedis()
+    fake._data["im:master:bind:u-123:wechat:chat-1"] = "1"
+    svc = _make_service(fake)
+    sent: list[str] = []
+
+    async def fake_send(user_id, platform, chat_id, text):
+        sent.append(text)
+        return True
+
+    monkeypatch.setattr(svc, "_send_text", fake_send)
+
+    async def fake_chat(text, **kwargs):
+        if kwargs.get("model") == "bad-primary":
+            return type("R", (), {"final_response": "[LLM 调用失败] 上游挂了"})()
+        raise RuntimeError("次模型也不可用")
+
+    monkeypatch.setattr(conversation_mod.conversation_service, "chat", fake_chat)
+
+    ok = await svc._handle_message(
+        _queue_key(), {"text": "帮我看下任务", "chatId": "chat-1"}
+    )
+
+    assert ok is True
+    assert "后台跑" not in sent[-1]
+    assert "没接上" in sent[-1]
+
+
+def test_master_model_candidates_dedupe_and_include_fast_default(monkeypatch):
+    from app.services.im_bridge import ImBridgeService
+
+    monkeypatch.setenv("MASTER_CHAT_FALLBACK_MODELS", "spark-x2.6, fast-extra ,")
+    candidates = ImBridgeService._master_model_candidates("account-pool:gemini/gemini-flash-lite-latest")
+    assert candidates[0] == "account-pool:gemini/gemini-flash-lite-latest"
+    assert "spark-x2.6" in candidates
+    assert "fast-extra" in candidates
+    assert len(candidates) == len(set(candidates))
 
 
 @pytest.mark.asyncio

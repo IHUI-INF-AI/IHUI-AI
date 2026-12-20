@@ -43,6 +43,49 @@ export function WechatStatusBadge({
   )
 }
 
+export interface WechatPushHealthView {
+  ready: boolean
+  reason: string | null
+  updatedAt: string | null
+}
+
+/** 读取 iLink 主动推送健康度（metadata.pushHealth）；没有记录时返回 null，不伪造状态。 */
+export function readWechatPushHealth(
+  metadata: Record<string, unknown>,
+): WechatPushHealthView | null {
+  const raw = metadata.pushHealth
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
+  const record = raw as Record<string, unknown>
+  if (typeof record.ready !== 'boolean') return null
+  return {
+    ready: record.ready,
+    reason: typeof record.reason === 'string' && record.reason ? record.reason : null,
+    updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : null,
+  }
+}
+
+/** 主动推送不可用时单独标出来：收信在线不代表现在能主动发消息。 */
+export function WechatPushHealthBadge({
+  metadata,
+  className,
+}: {
+  metadata: Record<string, unknown>
+  className?: string
+}) {
+  const health = readWechatPushHealth(metadata)
+  if (!health || health.ready) return null
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-md bg-amber-500/10 px-2 py-0.5 text-label font-medium text-amber-700 dark:text-amber-300',
+        className,
+      )}
+    >
+      主动推送待续期
+    </span>
+  )
+}
+
 export const BACKEND_LABELS: Record<string, string> = {
   ilink: 'iLink 官方',
   bridge: '本地桥',

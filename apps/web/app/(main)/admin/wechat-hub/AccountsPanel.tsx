@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, LogIn, LogOut, QrCode, Settings, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -16,7 +15,12 @@ import CreateAccountDialog from './CreateAccountDialog'
 import DeleteAccountDialog from './DeleteAccountDialog'
 import QrLoginDialog from './QrLoginDialog'
 import SettingsDialog from './SettingsDialog'
-import { BACKEND_LABELS, WechatStatusBadge } from './status-badge'
+import {
+  BACKEND_LABELS,
+  readWechatPushHealth,
+  WechatPushHealthBadge,
+  WechatStatusBadge,
+} from './status-badge'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -29,6 +33,24 @@ function isMasterEnabled(metadata: Record<string, unknown>): boolean {
     !Array.isArray(master) &&
     (master as Record<string, unknown>).enabled === true
   )
+}
+
+/** 总管收件会话是否已经绑定（用户发过 /master 后由系统记录）。 */
+function hasMasterNotifyChat(metadata: Record<string, unknown>): boolean {
+  const master = metadata.master
+  if (typeof master !== 'object' || master === null || Array.isArray(master)) return false
+  const chatId = (master as Record<string, unknown>).notifyChatId
+  return typeof chatId === 'string' && chatId.length > 0
+}
+
+function formatTime(value: string | null): string {
+  if (!value) return '从未'
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value))
 }
 
 export default function AccountsPanel({
@@ -101,12 +123,17 @@ export default function AccountsPanel({
         <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-2 min-[1400px]:grid-cols-3">
           {accounts.map((account) => {
             const selected = account.id === selectedId
+            const masterEnabled = isMasterEnabled(account.metadata)
+            const masterBound = hasMasterNotifyChat(account.metadata)
+            const pushHealth = readWechatPushHealth(account.metadata)
             return (
               <Card
                 key={account.id}
                 className={cn(
                   'transition-colors',
-                  selected ? 'border-line-container-strong bg-muted/30' : 'hover:border-line-container',
+                  selected
+                    ? 'border-line-container-strong bg-muted/30'
+                    : 'hover:border-line-container',
                 )}
               >
                 <CardContent className="space-y-3 p-4">
@@ -117,14 +144,32 @@ export default function AccountsPanel({
                         {BACKEND_LABELS[account.backend] ?? account.backend}
                         {account.externalId ? ` · ${account.externalId}` : ''}
                         {account.allowlistEnabled ? ' · 白名单' : ''}
-                        {isMasterEnabled(account.metadata) ? ' · AI 总管' : ''}
+                        {masterEnabled
+                          ? masterBound
+                            ? ' · AI 总管'
+                            : ' · AI 总管待绑定'
+                          : ''}
                       </p>
                     </div>
-                    <WechatStatusBadge status={account.status} />
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <WechatStatusBadge status={account.status} />
+                      {masterEnabled ? <WechatPushHealthBadge metadata={account.metadata} /> : null}
+                    </div>
                   </div>
                   <p className="font-[weight:inherit] text-label text-muted-foreground">
-                    最近轮询：{formatWechatMonthDayTime(account.lastPollAt, '从未')}
+                    最近轮询：{formatTime(account.lastPollAt)}
                   </p>
+                  {masterEnabled && pushHealth && !pushHealth.ready ? (
+                    <p className="font-[weight:inherit] break-words text-label text-amber-700 dark:text-amber-300">
+                      {pushHealth.reason ??
+                        '主动推送暂不可用：请在微信里给总管发任意一句话刷新上下文。'}
+                    </p>
+                  ) : null}
+                  {masterEnabled && !masterBound ? (
+                    <p className="font-[weight:inherit] break-words text-label text-amber-700 dark:text-amber-300">
+                      还没绑定收件会话：在微信里打开 ClawBot 给总管发一句「/master」才会开始主动推送。
+                    </p>
+                  ) : null}
                   {account.lastError ? (
                     <p className="font-[weight:inherit] line-clamp-2 break-words text-label text-red-600 dark:text-red-400">
                       {account.lastError}
