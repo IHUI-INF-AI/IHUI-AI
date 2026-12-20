@@ -119,7 +119,7 @@ const resourceReadBodySchema = z.object({
  * @param userId   调用主体(来自 request.apiKey.userId);缺失直接 401,不发出无主请求
  * @returns ForwardResult:成功 {ok:true, data} / 失败 {ok:false, code, httpStatus, message}
  */
-async function forwardToAiService(
+export async function forwardToAiService(
   request: FastifyRequest,
   path: string,
   method: 'GET' | 'POST',
@@ -219,7 +219,7 @@ async function forwardToAiService(
  *
  * @returns true=允许 / false=不在白名单
  */
-function isMcpToolsAllowed(allowedModels: string[] | null): boolean {
+export function isMcpToolsAllowed(allowedModels: string[] | null): boolean {
   if (!allowedModels || allowedModels.length === 0) return true
   return modelInList('mcp-tools', allowedModels)
 }
