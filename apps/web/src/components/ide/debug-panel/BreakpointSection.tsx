@@ -6,8 +6,9 @@
 // 2026-09-10 0-6 组件拆分:断点列表从 debug-panel.tsx 抽出(自订阅 debug store)
 import { useTranslations } from 'next-intl'
 import { useDebugStore } from '@/stores/debug'
-import { Circle, CircleDot, Trash2 } from 'lucide-react'
+import { Circle, CircleDot } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /** 断点区:toggle 启用/禁用 + 删除,顶部显示启用数统计 */
 export function BreakpointSection() {
@@ -44,13 +45,12 @@ export function BreakpointSection() {
           <span className={cn('truncate', !b.enabled && 'text-muted-foreground line-through')}>
             {b.file}:{b.line}
           </span>
-          <button
+          <IconDeleteButton
             onClick={() => removeBreakpoint(b.id)}
             className="ml-auto text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
             aria-label={t('debug.delete')}
-          >
-            <Trash2 className="h-3 w-3" />
-          </button>
+            iconClassName={'h-3 w-3'}
+          />
         </div>
       ))}
     </div>

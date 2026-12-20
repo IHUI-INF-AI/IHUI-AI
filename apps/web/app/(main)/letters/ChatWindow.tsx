@@ -7,11 +7,11 @@
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, MessageSquare, Send, Trash2 } from 'lucide-react'
+import { Loader2, MessageSquare, Send } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Input, TapTarget } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { formatLetterTime } from './helpers'
@@ -19,6 +19,7 @@ import type { LetterListData, PrivateLetter } from './types'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Empty } from '@/components/common'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface ChatWindowProps {
   /** 聊天对象 userId */
@@ -154,19 +155,16 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
             const isDeleting = deletingId === msg.id
             const deleteBtn = (
               <Tooltip content={t('delete')}>
-                <TapTarget
+                <IconDeleteButton
+                  as="tap"
                   type="button"
                   aria-label={t('delete')}
                   disabled={isDeleting}
                   onClick={() => setDeleteTarget(msg)}
                   className="shrink-0 rounded-md p-1.5 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-40"
-                >
-                  {isDeleting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5" />
-                  )}
-                </TapTarget>
+                  loading={isDeleting}
+                  iconClassName={'h-3.5 w-3.5'}
+                />
               </Tooltip>
             )
             return (
@@ -204,9 +202,7 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
 
       {/* 发送区 */}
       <div className="p-3">
-        {sendError && (
-          <ErrorState message="私信发送失败" hint={sendError} dense className="mb-2" />
-        )}
+        {sendError && <ErrorState message="私信发送失败" hint={sendError} dense className="mb-2" />}
         <div className="flex items-center gap-2">
           <Input
             value={draft}

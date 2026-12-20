@@ -16,11 +16,12 @@ import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Loader2, Plus, Trash2, Upload } from 'lucide-react'
+import { Loader2, Plus, Upload } from 'lucide-react'
 
 import { Button, SelectableChip, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { categoryWord, EXPENSE_CATEGORIES, type T } from './labels'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 const EXP = '/api/hr-expense'
 
@@ -217,13 +218,12 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
                 className="font-[weight:inherit] flex items-center gap-2 text-label"
               >
                 <span className="truncate">{v.name}</span>
-                <button
+                <IconDeleteButton
                   className="text-muted-foreground hover:text-destructive"
                   aria-label={t('expRemove')}
                   onClick={() => setVouchers((prev) => prev.filter((x) => x.fileId !== v.fileId))}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
+                  iconClassName={'h-3 w-3'}
+                />
               </li>
             ))}
           </ul>

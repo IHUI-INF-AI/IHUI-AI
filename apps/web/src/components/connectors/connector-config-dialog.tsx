@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { FileJson, Loader2, Plus, Settings2, Trash2, Upload } from 'lucide-react'
+import { FileJson, Loader2, Plus, Settings2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 
@@ -39,6 +39,7 @@ import {
 
 import { CAPABILITY_LABEL_KEY, countCapabilities, toSlug } from './connector-utils'
 import { PasswordInput } from '@/components/ui/password-input'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 const AUTH_OPTIONS: { value: ConnectorAuthKind; key: string }[] = [
   { value: 'none', key: 'authNone' },
@@ -594,14 +595,13 @@ export function ConnectorConfigDialog({
                         <span className="shrink-0 text-size-badge text-muted-foreground">
                           {op.method} {op.path}
                         </span>
-                        <button
+                        <IconDeleteButton
                           type="button"
                           aria-label={t('removeOperation')}
                           className="shrink-0 text-muted-foreground hover:text-destructive"
                           onClick={() => removeOperation(op.id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                          iconClassName={'h-3.5 w-3.5'}
+                        />
                       </li>
                     ))}
                   </ul>

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { ExternalLink, Loader2, Music, Trash2, Video, X } from 'lucide-react'
+import { ExternalLink, Loader2, Music, Video, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { formatMonthDayTime } from '@/lib/format'
@@ -21,7 +21,8 @@ import {
   MediaTaskStatusBadge,
   type MediaTask,
 } from './task-parts'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /**
  * TaskKanban — 媒体任务三列看板(P3 #31 全局任务看板,2026-09-16 立,遵循统一工程规范)。
@@ -256,16 +257,17 @@ function TaskKanbanCard({
             <span>{cancelling ? t('cancelling') : t('cancel')}</span>
           </Button>
         )}
-        <TapTarget
+        <IconDeleteButton
+          as="tap"
           type="button"
           onClick={() => onDelete(task.task_id)}
           disabled={deleting}
           aria-label={t('delete')}
           className="inline-flex items-center rounded-md p-0.5 text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
           data-testid={`kanban-delete-${task.task_id || task.id}`}
-        >
-          {deleting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
-        </TapTarget>
+          loading={deleting}
+          iconClassName={'h-3 w-3'}
+        />
       </div>
     </li>
   )

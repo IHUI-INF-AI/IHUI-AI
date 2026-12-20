@@ -26,7 +26,6 @@ import {
   RefreshCw,
   Save,
   ShieldCheck,
-  Trash2,
 } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -38,6 +37,7 @@ import { Badge, Card, btnGhost, field } from '../hr-lifecycle/ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { UnitWorkbench } from '@/components/social-insurance/unit-workbench'
 import { PersonalOfficialPanel } from '@/components/social-insurance/personal-official-panel'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 const BASE = '/api/social-insurance'
 const PERM = 'hr:payroll:manage'
@@ -436,10 +436,13 @@ export default function SocialInsurancePage() {
       key: 'actions',
       title: '操作',
       render: (p) => (
-        <button className={btnGhost} onClick={() => void removePayment(p.id)}>
-          <Trash2 className="h-3.5 w-3.5" />
+        <IconDeleteButton
+          className={btnGhost}
+          onClick={() => void removePayment(p.id)}
+          iconClassName={'h-3.5 w-3.5'}
+        >
           删除
-        </button>
+        </IconDeleteButton>
       ),
     },
   ]

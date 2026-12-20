@@ -8,7 +8,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, CheckCircle2, XCircle, UserPlus, Link as LinkIcon, Trash2 } from 'lucide-react'
+import { Loader2, CheckCircle2, XCircle, UserPlus, Link as LinkIcon } from 'lucide-react'
 
 import {
   eduParentBindingConfirm,
@@ -32,6 +32,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Input } from '@/components/form'
 import { Badge } from '@/components/data'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface BindingRecord {
   id: string
@@ -267,12 +268,12 @@ export default function ParentBindPage() {
                       </>
                     )}
                     <Tooltip content={tc('delete')}>
-                      <TapTarget
+                      <IconDeleteButton
+                        as="tap"
                         onClick={() => setShowDeleteId(b.id)}
                         className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </TapTarget>
+                        iconClassName={'h-4 w-4'}
+                      />
                     </Tooltip>
                   </div>
                 </div>

@@ -17,7 +17,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, FolderOpen, Loader2, Pencil, Pin, Trash2, X } from 'lucide-react'
+import { Check, FolderOpen, Loader2, Pencil, Pin, X } from 'lucide-react'
 
 import { ORG_FOLDER_MAX_LENGTH } from '@ihui/shared'
 
@@ -30,6 +30,7 @@ import {
   type ConversationFolder,
   type OrgFailureReason,
 } from '@ihui/shared/chat/conversation-org-server'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /** reason → i18n key。表住在这一处:两处各写一遍必然有一处漏掉新增的分类。 */
 const REASON_KEY: Record<OrgFailureReason, string> = {
@@ -194,16 +195,16 @@ export function ConversationFolderAdmin() {
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </TapTarget>
-                  <TapTarget
+                  <IconDeleteButton
+                    as="tap"
                     type="button"
                     aria-label={t('deleteAria')}
                     data-testid={`org-admin-delete-${f.id}`}
                     disabled={pendingId === f.id}
                     onClick={() => void run(f.id, () => deleteFolder(userId, f.id))}
                     className="inline-flex shrink-0 items-center rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </TapTarget>
+                    iconClassName={'h-3.5 w-3.5'}
+                  />
                 </>
               )}
             </li>

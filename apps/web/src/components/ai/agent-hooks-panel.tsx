@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Bell, Plus, Trash2 } from 'lucide-react'
+import { Bell, Plus } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { formatDateTimeFields } from '@/lib/format'
@@ -20,6 +20,7 @@ import {
   type AgentHookEvent,
 } from '@/stores/agent-hooks'
 import { Button, TapTarget, NativeSelect, Input } from '@ihui/ui-react'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /**
  * AgentHooksPanel — Hooks 事件系统配置面板(W28,2026-09-14 立,对齐 CodeBuddy Hooks)。
@@ -162,15 +163,14 @@ export function AgentHooksPanel() {
                   {h.matchTool ? ` · ${h.matchTool}` : ''}
                 </span>
               </span>
-              <button
+              <IconDeleteButton
                 type="button"
                 data-testid={`agent-hook-remove-${h.id}`}
                 onClick={() => removeHook(h.id)}
                 aria-label={t('remove')}
                 className="shrink-0 text-muted-foreground transition-colors hover:text-destructive"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+                iconClassName={'h-3.5 w-3.5'}
+              />
             </div>
           ))
         )}

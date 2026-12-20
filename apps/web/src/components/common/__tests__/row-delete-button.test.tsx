@@ -5,7 +5,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { RowDeleteButton } from '../row-delete-button'
+import { IconDeleteButton, RowDeleteButton } from '../row-delete-button'
 
 afterEach(() => cleanup())
 
@@ -63,6 +63,30 @@ describe('RowDeleteButton', () => {
     const icon = container.querySelector('svg')!
     expect(icon.classList.contains('h-4')).toBe(false)
     expect(container.querySelector('button')?.getAttribute('aria-label')).toBe('删除')
+  })
+  it('IconDeleteButton 保留调用方类名并支持 TapTarget 承载', () => {
+    let clicked = 0
+    const { container } = render(
+      <IconDeleteButton
+        as="tap"
+        aria-label="删除"
+        className="custom-icon-delete"
+        iconClassName="h-3 w-3"
+        onClick={() => (clicked += 1)}
+      />,
+    )
+    const button = container.querySelector('button')!
+    const icon = container.querySelector('svg')!
+    expect(button.className).toContain('custom-icon-delete')
+    expect(icon.classList.contains('h-3')).toBe(true)
+    fireEvent.click(button)
+    expect(clicked).toBe(1)
+  })
+
+  it('IconDeleteButton 加载态替换图标且保留文案', () => {
+    const { container } = render(<IconDeleteButton loading>清空</IconDeleteButton>)
+    expect(container.querySelector('button')?.textContent).toBe('清空')
+    expect(container.querySelector('svg')?.classList.contains('animate-spin')).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

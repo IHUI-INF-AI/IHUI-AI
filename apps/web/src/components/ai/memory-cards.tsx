@@ -6,13 +6,14 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Copy, FolderOpen, Heart, Plus, ScrollText, StickyNote, Trash2 } from 'lucide-react'
+import { Copy, FolderOpen, Heart, Plus, ScrollText, StickyNote } from 'lucide-react'
 
 import { toast } from '@/components/common'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import { memoryToYaml, useMemoryStore, type MemoryCategory } from '@/stores/memory'
-import { Button, TapTarget, Input } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /**
  * MemoryCards — Typed Memory 记忆卡片(W25,2026-09-14 立,遵循统一工程规范)。
@@ -111,15 +112,15 @@ export function MemoryCards() {
               className="flex items-start gap-1.5 rounded-md px-2 py-1.5 text-label"
             >
               <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{e.content}</span>
-              <TapTarget
+              <IconDeleteButton
+                as="tap"
                 type="button"
                 data-testid={`memory-item-remove-${i}`}
                 aria-label={t('remove')}
                 onClick={() => remove(e.id)}
                 className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
-              >
-                <Trash2 className="h-3 w-3" />
-              </TapTarget>
+                iconClassName={'h-3 w-3'}
+              />
             </div>
           ))
         )}

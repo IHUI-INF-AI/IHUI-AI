@@ -9,13 +9,14 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Plus, RefreshCw, Save, Trash2, FileUp, Link2 } from 'lucide-react'
+import { Plus, RefreshCw, Save, FileUp, Link2 } from 'lucide-react'
 
 import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { ReconCard } from './recon-card'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface FinInvoice {
@@ -402,13 +403,13 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               {t('linkVoucher')}
             </button>
           )}
-          <button
+          <IconDeleteButton
             className="inline-flex items-center gap-0.5 text-size-caption text-destructive underline"
             onClick={() => deleteInvoiceMut.mutate(r.id)}
+            iconClassName={'h-3 w-3'}
           >
-            <Trash2 className="h-3 w-3" />
             {t('remove')}
-          </button>
+          </IconDeleteButton>
         </div>
       ),
     },

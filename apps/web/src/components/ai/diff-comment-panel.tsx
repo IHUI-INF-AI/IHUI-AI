@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { CornerDownLeft, Trash2 } from 'lucide-react'
+import { CornerDownLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface DiffCommentPanelProps {
   /** 被评论文件路径(与 diffInfo.file_path 一致) */
@@ -117,15 +118,15 @@ export function DiffCommentPanel({
                   : t('diffComment.fileLevel')}
               </span>
               <span className="min-w-0 flex-1 break-words text-foreground/80">{c.comment}</span>
-              <TapTarget
+              <IconDeleteButton
+                as="tap"
                 type="button"
                 onClick={() => removeDiffComment(c.id)}
                 aria-label={t('diffComment.remove')}
                 className="shrink-0 rounded-md p-0.5 text-muted-foreground/50 transition-colors hover:bg-destructive/10 hover:text-destructive"
                 data-testid={`diff-comment-remove-${c.id}`}
-              >
-                <Trash2 className="h-2.5 w-2.5" />
-              </TapTarget>
+                iconClassName={'h-2.5 w-2.5'}
+              />
             </li>
           ))}
         </ul>
