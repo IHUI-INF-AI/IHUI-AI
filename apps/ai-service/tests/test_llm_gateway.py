@@ -1164,6 +1164,93 @@ async def test_fallback_defaults_used_when_no_config():
     assert "retired/model-x" not in seen
 
 
+async def test_fallback_dynamic_candidates_when_static_candidates_empty():
+    """primary 就是出厂默认兜底时,不能直接判全败 —— 要从可用目录补跨厂商候选。"""
+    from unittest.mock import AsyncMock, patch
+
+    from app.core.llm_gateway import FallbackRouter
+
+    router = FallbackRouter()
+    router.set_default_fallbacks(["workbuddy/deepseek-v4-flash"])
+    seen: list[str] = []
+
+    async def fake_complete(messages, *, model=None, **kwargs):
+        seen.append(model)
+        return {"content": "ok", "model": model, "usage": {}, "stub": False}
+
+    with patch(
+        "app.core.llm_gateway._dynamic_fallback_models",
+        new=AsyncMock(return_value=["kimi-k3.1-pro", "agnes/agnes-3.0-flash"]),
+    ), patch("app.core.llm_gateway.llm_gateway.complete", new=fake_complete):
+        result = await router.complete_with_fallback(
+            [{"role": "user", "content": "hi"}], "workbuddy/deepseek-v4-flash"
+        )
+
+    assert result.get("error") in (None, False)
+    assert result["content"] == "ok"
+    assert seen == ["kimi-k3.1-pro"]
+
+
+async def test_fallback_dynamic_candidates_after_static_failed():
+    """静态兜底调用失败后,再补动态候选,而不是把整单失败直接交给用户。"""
+    from unittest.mock import AsyncMock, patch
+
+    from app.core.llm_gateway import FallbackRouter
+
+    router = FallbackRouter()
+    router.configure("primary/model", {"fallbacks": ["static/model-a"]})
+    seen: list[str] = []
+
+    async def fake_complete(messages, *, model=None, **kwargs):
+        seen.append(model)
+        if model == "static/model-a":
+            return {"content": "", "error": "quota exhausted"}
+        return {"content": "recovered", "model": model, "usage": {}, "stub": False}
+
+    with patch(
+        "app.core.llm_gateway._dynamic_fallback_models",
+        new=AsyncMock(return_value=["dynamic/model-b"]),
+    ), patch("app.core.llm_gateway.llm_gateway.complete", new=fake_complete):
+        result = await router.complete_with_fallback(
+            [{"role": "user", "content": "hi"}], "primary/model"
+        )
+
+    assert result.get("error") in (None, False)
+    assert result["content"] == "recovered"
+    assert seen == ["static/model-a", "dynamic/model-b"]
+
+
+async def test_dynamic_fallback_models_uses_available_catalog_only():
+    """动态候选只取目录里当前可用且非本地的模型,并排除 primary 自己。"""
+    from unittest.mock import patch
+
+    from app.core.llm_gateway import _dynamic_fallback_models
+
+    allowed = {
+        "agnes/agnes-3.0-flash",
+        "gemini/gemini-3.8-flash",
+        "groq/llama-3.3-70b-versatile",
+        "ollama/qwen3:8b",
+        "workbuddy/deepseek-v4-flash",
+    }
+    from app.services.model_availability import model_availability
+
+    with patch.object(
+        model_availability,
+        "is_model_available",
+        side_effect=lambda model_id: model_id in allowed,
+    ):
+        picked = await _dynamic_fallback_models(
+            "workbuddy/deepseek-v4-flash", limit=3
+        )
+
+    assert picked
+    assert len(picked) <= 3
+    assert "workbuddy/deepseek-v4-flash" not in picked
+    assert not any(m.startswith("ollama/") for m in picked)
+    assert set(picked) <= allowed
+
+
 async def test_complete_with_fallback_exception_continues():
     """fallback provider 抛异常时继续尝试下一个(不中断)。"""
     router = FallbackRouter()

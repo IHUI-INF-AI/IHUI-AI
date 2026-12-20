@@ -6153,6 +6153,64 @@ class MoARouter:
 # P2 修复:fallback 阶段单次请求级 token budget 上限,防止超大 prompt 重发到 fallback provider
 # 粗略估算:1 token ≈ 4 字符(中英文混合),32K token 上限 ≈ 128K 字符
 _MAX_FALLBACK_PROMPT_CHARS = 128_000
+# 静态兜底链全部失败后,最多再补几个动态候选(每次都是真实上游调用,不外扩成风暴)
+_MAX_DYNAMIC_FALLBACK_CANDIDATES = 3
+
+
+async def _dynamic_fallback_models(
+    primary: str, *, limit: int = _MAX_DYNAMIC_FALLBACK_CANDIDATES
+) -> list[str]:
+    """静态兜底链用尽后,从当前可用模型目录里补一批跨厂商候选(零新增配置)。
+
+    2026-12-20 实测:出厂默认兜底链只挂了 workbuddy/deepseek-v4-flash,
+    当 primary 就是它、或它的账号池全员冷却时,静态候选为空/全败 ⇒ 即便
+    目录里还有别的可用厂商也只能整单失败。这里复用 auto 路由同一份目录与
+    可用性判据,按同一排序取前几个,排除 primary/本地模型;任何异常都只回空表,
+    绝不让候选解析问题盖住原本的静态兜底链路。
+    """
+    try:
+        from ..services.model_availability import model_availability
+
+        default_file = Path(__file__).resolve().parent.parent / "data" / "default_models.json"
+        if not default_file.exists():
+            return []
+        raw = json.loads(
+            await asyncio.to_thread(default_file.read_text, encoding="utf-8")
+        )
+        all_models = [
+            m for m in raw.get("models", [])
+            if isinstance(m, dict) and m.get("id")
+        ]
+        available = [
+            m for m in all_models
+            if not any(str(m["id"]).startswith(p) for p in _LOCAL_PREFIXES)
+            and model_availability.is_model_available(str(m["id"]))
+        ]
+        if not available:
+            return []
+        plan = _assemble_auto_candidates(
+            available,
+            edge_first_local=False,
+            default_chain=_default_model_chain(),
+        )
+        picked: list[str] = []
+        for mid in plan.candidates:
+            model_id = str(mid or "")
+            if not model_id or model_id == primary or model_id in picked:
+                continue
+            if model_id in _AUTO_ROUTE_EXCLUDED:
+                continue
+            if any(model_id.startswith(p) for p in _LOCAL_PREFIXES):
+                continue
+            if not model_availability.is_model_available(model_id):
+                continue
+            picked.append(model_id)
+            if len(picked) >= limit:
+                break
+        return picked
+    except Exception as e:  # noqa: BLE001 - 动态候选只是兜底增强,失败不得盖住静态链
+        logger.warning("[fallback-dynamic] 动态兜底候选解析失败(忽略): %s", e)
+        return []
 
 
 class FallbackRouter:
@@ -6300,9 +6358,27 @@ class FallbackRouter:
 
         last_error: str | None = None
         attempts: list[str] = []
+        attempted: set[str] = set()
+        # 运维显式把专有链与出厂默认链都清空 = 关闭兜底,此时不启用动态候补。
+        dynamic_allowed = bool(config.get("fallbacks") or self._default_fallbacks)
+        dynamic_loaded = not dynamic_allowed
         cursor = 0
         while True:
             if cursor >= len(candidates):
+                if not dynamic_loaded:
+                    dynamic_loaded = True
+                    dynamic = await _dynamic_fallback_models(primary)
+                    dynamic = [
+                        m for m in dynamic
+                        if m != primary and m not in candidates and m not in attempted
+                    ]
+                    if dynamic:
+                        logger.info(
+                            "[fallback-dynamic] %s 静态兜底已用尽,动态候补=%s",
+                            primary, dynamic,
+                        )
+                        candidates.extend(dynamic)
+                        continue
                 if equivalents_loaded:
                     break
                 equivalents_loaded = True
@@ -6318,6 +6394,9 @@ class FallbackRouter:
                 continue
             provider = candidates[cursor]
             cursor += 1
+            if provider in attempted:
+                continue
+            attempted.add(provider)
             # 非额度分支保持纯前缀归因(provider_code 只服务于额度黑名单与点名归因,
             # 不参与该分支的返回文案)—— 普通故障转移不得因为归属查询多打一次 DB。
             provider_code = (
