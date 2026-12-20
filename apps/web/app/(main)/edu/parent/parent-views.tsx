@@ -24,7 +24,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   XCircle,
-  Trash2,
   Wallet,
 } from 'lucide-react'
 
@@ -75,6 +74,7 @@ import {
   codeLabel,
 } from './parent-shared'
 import { StudyPlansView, GradesView, AttendanceView } from './parent-learning-views'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 export function ChildrenListView({
   items,
@@ -740,12 +740,12 @@ export function BindingsManagement() {
                       </>
                     )}
                     <Tooltip content={t('actionDelete')}>
-                      <TapTarget
+                      <IconDeleteButton
+                        as="tap"
                         onClick={() => setShowDeleteId(b.id)}
                         className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </TapTarget>
+                        iconClassName={'h-4 w-4'}
+                      />
                     </Tooltip>
                   </div>
                 </div>

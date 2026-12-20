@@ -8,9 +8,9 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { AlertTriangle, BookOpen, Braces, Copy, Sparkles, Trash2 } from 'lucide-react'
+import { AlertTriangle, BookOpen, Braces, Copy, Sparkles } from 'lucide-react'
 
 import { toast } from '@/components/common'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -23,6 +23,7 @@ import {
   wikiToMarkdown,
   type WikiCategory,
 } from '@/stores/repo-wiki'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /**
  * RepoWikiPanel — Repo Wiki / 知识卡片面板(W29,2026-09-14 立,遵循统一工程规范)。
@@ -180,15 +181,15 @@ export function RepoWikiPanel() {
             >
               <div className="flex items-start gap-1.5">
                 <span className="min-w-0 flex-1 break-words font-medium">{c.title}</span>
-                <TapTarget
+                <IconDeleteButton
+                  as="tap"
                   type="button"
                   data-testid={`wiki-card-remove-${i}`}
                   aria-label={t('remove')}
                   onClick={() => remove(c.id)}
                   className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </TapTarget>
+                  iconClassName={'h-3 w-3'}
+                />
               </div>
               <div className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
                 {c.content}

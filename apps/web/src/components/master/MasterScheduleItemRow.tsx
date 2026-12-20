@@ -8,22 +8,14 @@
  * 总管待办弹窗 · 单条任务行（2026-12-18 从 MasterScheduleDialog.tsx 拆出）。
  */
 
-import {
-  BellRing,
-  Loader2,
-  Pause,
-  Pencil,
-  Play,
-  RotateCcw,
-  Trash2,
-  Zap,
-} from 'lucide-react'
+import { BellRing, Loader2, Pause, Pencil, Play, RotateCcw, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 import { MasterRunErrorNotice } from './master-run-error'
 import { isAlwaysOnTask, timeText, triggerText, type ScheduleItem } from './master-schedule-model'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 export function MasterScheduleItemRow({
   item,
@@ -124,7 +116,8 @@ export function MasterScheduleItemRow({
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden />
         </TapTarget>
-        <TapTarget
+        <IconDeleteButton
+          as="tap"
           type="button"
           onClick={() => onCancelClick(item)}
           disabled={busyId === item.taskId}
@@ -140,13 +133,10 @@ export function MasterScheduleItemRow({
               ? 'bg-master-red-soft text-master-red'
               : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-red',
           )}
-        >
-          {busyId === item.taskId ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-          ) : (
-            <Trash2 className="h-3.5 w-3.5" aria-hidden />
-          )}
-        </TapTarget>
+          loading={busyId === item.taskId}
+          iconClassName={'h-3.5 w-3.5'}
+          iconProps={{ 'aria-hidden': true }}
+        />
       </div>
       {item.text && item.title ? (
         <p className="mt-1 line-clamp-2 text-size-caption leading-5 text-master-ink-muted">
@@ -198,17 +188,13 @@ export function MasterScheduleItemRow({
             </p>
           ) : (
             <span className="ml-1.5 text-size-badge text-master-ink-subtle">
-              {item.lastResult.length > 36
-                ? `${item.lastResult.slice(0, 36)}…`
-                : item.lastResult}
+              {item.lastResult.length > 36 ? `${item.lastResult.slice(0, 36)}…` : item.lastResult}
             </span>
           )}
         </div>
       ) : null}
       {confirmId === item.taskId ? (
-        <p className="mt-1 text-size-badge leading-4 text-master-gold">
-          {t('confirmCancelHint')}
-        </p>
+        <p className="mt-1 text-size-badge leading-4 text-master-gold">{t('confirmCancelHint')}</p>
       ) : null}
     </li>
   )

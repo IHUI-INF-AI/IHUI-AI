@@ -7,12 +7,28 @@
 import * as React from 'react'
 import { CATEGORY_ICON, SkillIcon } from './skill-library-meta'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ExternalLink, Pencil, Plus, X } from 'lucide-react'
 import { Button, CloseButton, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { getLabelKey, getPlaceholderKey, getMaxLen, isLongText, parseVariables } from '@/lib/ai-skill-variables'
-import { type ChatSkill, type ChatSkillCategory, type ChatSkillInput, type ChatSkillScenario } from '@ihui/api-client/endpoints/chat-skills'
-import { type AiSkillMeta, type AiSkillInvokeResponse, invokeAiSkill } from '@ihui/api-client/endpoints/ai-skills'
+import {
+  getLabelKey,
+  getPlaceholderKey,
+  getMaxLen,
+  isLongText,
+  parseVariables,
+} from '@/lib/ai-skill-variables'
+import {
+  type ChatSkill,
+  type ChatSkillCategory,
+  type ChatSkillInput,
+  type ChatSkillScenario,
+} from '@ihui/api-client/endpoints/chat-skills'
+import {
+  type AiSkillMeta,
+  type AiSkillInvokeResponse,
+  invokeAiSkill,
+} from '@ihui/api-client/endpoints/ai-skills'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 export interface CustomSkillItemProps {
   skill: ChatSkill
@@ -81,14 +97,14 @@ export function CustomSkillItem({
         >
           <Pencil className="h-3 w-3" />
         </TapTarget>
-        <TapTarget
+        <IconDeleteButton
+          as="tap"
           type="button"
           onClick={onDelete}
           aria-label={t('delete')}
           className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-        >
-          <Trash2 className="h-3 w-3" />
-        </TapTarget>
+          iconClassName={'h-3 w-3'}
+        />
       </div>
     </div>
   )

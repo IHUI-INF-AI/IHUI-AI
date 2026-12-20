@@ -33,7 +33,6 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
-  Trash2,
   Users,
 } from 'lucide-react'
 
@@ -68,6 +67,7 @@ import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 type TabKey =
   | 'basic'
@@ -784,7 +784,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       </span>
                     </div>
                     {item.role !== 'owner' && (
-                      <button
+                      <IconDeleteButton
                         type="button"
                         aria-label={`移除协作者 ${item.userId}`}
                         onClick={() =>
@@ -796,9 +796,8 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           })
                         }
                         className="text-slate-400 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                        iconClassName={'h-4 w-4'}
+                      />
                     )}
                   </div>
                 ))}

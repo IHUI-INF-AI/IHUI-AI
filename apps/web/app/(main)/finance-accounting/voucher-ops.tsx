@@ -16,12 +16,13 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { RefreshCw, RotateCcw, Trash2, Rocket, Save } from 'lucide-react'
+import { RefreshCw, RotateCcw, Rocket, Save } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface FinVoucher {
   id: string
@@ -186,13 +187,13 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
                 <RotateCcw className="h-3 w-3" />
                 {t('reverse')}
               </button>
-              <button
+              <IconDeleteButton
                 className="inline-flex items-center gap-0.5 text-size-caption underline"
                 onClick={() => setActing({ kind: 'delete', id: v.id })}
+                iconClassName={'h-3 w-3'}
               >
-                <Trash2 className="h-3 w-3" />
                 {t('remove')}
-              </button>
+              </IconDeleteButton>
             </>
           )}
         </div>

@@ -18,7 +18,6 @@ import {
   Compass,
   ShieldAlert,
   ShieldCheck,
-  Trash2,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -46,6 +45,7 @@ import {
 } from '@ihui/api-client/endpoints/workspace'
 import { cn } from '@/lib/utils'
 import { permissionTierText } from '@/lib/permission-tier-text'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 // 权限档取词(G-166):档位归一与词表键的共享真相源,见 packages/shared/src/chat/permission-tier.ts
 
 interface WorkspacePermissionDialogProps {
@@ -426,14 +426,13 @@ function RulesEditor({
                   {t('builtin')}
                 </span>
               )}
-              <button
+              <IconDeleteButton
                 type="button"
                 onClick={() => deleteMutation.mutate(rule.id)}
                 className="text-muted-foreground transition-colors hover:text-destructive"
                 aria-label={t('deleteRule')}
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
+                iconClassName={'h-3 w-3'}
+              />
             </li>
           ))}
         </ul>

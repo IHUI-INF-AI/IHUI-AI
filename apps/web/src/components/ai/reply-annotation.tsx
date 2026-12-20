@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   type Annotation,
@@ -20,6 +20,7 @@ import {
 } from '@/lib/annotations'
 import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface ReplyAnnotationLayerProps {
   /** 所属 AI 回复消息 id */
@@ -133,10 +134,7 @@ export function ReplyAnnotationLayer({
     setStates((prev) => {
       const prevKeys = Object.keys(prev)
       const nextKeys = Object.keys(next)
-      if (
-        prevKeys.length === nextKeys.length &&
-        nextKeys.every((key) => prev[key] === next[key])
-      ) {
+      if (prevKeys.length === nextKeys.length && nextKeys.every((key) => prev[key] === next[key])) {
         return prev
       }
       return next
@@ -317,15 +315,15 @@ export function ReplyAnnotationLayer({
                     >
                       <Pencil className="h-2.5 w-2.5" />
                     </TapTarget>
-                    <TapTarget
+                    <IconDeleteButton
+                      as="tap"
                       type="button"
                       onClick={() => handleDelete(ann.id)}
                       aria-label={t('delete')}
                       className="shrink-0 rounded-md p-0.5 text-muted-foreground/50 transition-colors hover:bg-destructive/10 hover:text-destructive"
                       data-testid={`annotation-delete-${ann.id}`}
-                    >
-                      <Trash2 className="h-2.5 w-2.5" />
-                    </TapTarget>
+                      iconClassName={'h-2.5 w-2.5'}
+                    />
                   </div>
 
                   {isInvalid && (

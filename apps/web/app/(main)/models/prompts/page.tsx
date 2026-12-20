@@ -7,9 +7,32 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { FileText, Plus, History, RotateCcw, Trash2, Eye, Edit3, Loader2 } from 'lucide-react'
+import { FileText, Plus, History, RotateCcw, Eye, Edit3, Loader2 } from 'lucide-react'
 
-import { Card, CardContent, CardHeader, CardTitle, Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Badge, Sheet, SheetContent, SheetHeader, SheetTitle, Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, Textarea, NativeSelect } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Button,
+  Input,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  Badge,
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+  Textarea,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   createPrompt,
@@ -22,6 +45,7 @@ import {
 } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface PromptSummary {
   name: string
@@ -398,13 +422,12 @@ export default function PromptsPage() {
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <button
+                                <IconDeleteButton
                                   type="button"
                                   className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-rose-500"
                                   onClick={() => handleDelete(p.name)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
+                                  iconClassName={'h-4 w-4'}
+                                />
                               </TooltipTrigger>
                               <TooltipContent>{t('prompts.delete')}</TooltipContent>
                             </Tooltip>

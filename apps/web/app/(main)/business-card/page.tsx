@@ -8,16 +8,17 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { CreditCard, Plus, Star, Loader2, Pencil, Trash2 } from 'lucide-react'
+import { CreditCard, Plus, Star, Loader2, Pencil } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Card, CardContent, ShareGlyph, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { Avatar } from '@/components/data/Avatar'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface BusinessCard {
   id: string
@@ -184,14 +185,14 @@ export default function BusinessCardPage() {
                         </Link>
                       </Tooltip>
                       <Tooltip content={t('delete')}>
-                        <TapTarget
+                        <IconDeleteButton
+                          as="tap"
                           type="button"
                           onClick={() => removeMut.mutate(card.id)}
                           disabled={removeMut.isPending}
                           className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </TapTarget>
+                          iconClassName={'h-3.5 w-3.5'}
+                        />
                       </Tooltip>
                     </div>
                   </div>

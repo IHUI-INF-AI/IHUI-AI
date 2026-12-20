@@ -22,7 +22,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Input, Button } from '@ihui/ui-react'
-import { Trash2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import {
   subscribeUserBroadcast,
   listMessageComments,
@@ -39,6 +39,7 @@ import { formatMessageTimestamp } from './message-item-parts'
 import { CollabInvitationInbox } from '../collab/CollabInvitationInbox'
 import { CollabManagePanel } from '../collab/CollabManagePanel'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 export interface MessageCommentPanelProps {
   conversationId: string
@@ -148,7 +149,7 @@ export function MessageCommentPanel({
                 </div>
               </div>
               {userId && c.userId === userId && (
-                <button
+                <IconDeleteButton
                   type="button"
                   aria-label={t('delete')}
                   className="shrink-0 text-muted-foreground hover:text-destructive"
@@ -160,9 +161,9 @@ export function MessageCommentPanel({
                     })
                     if (ok) deleteMutation.mutate(c.id)
                   }}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden />
-                </button>
+                  iconClassName={'h-4 w-4'}
+                  iconProps={{ 'aria-hidden': true }}
+                />
               )}
             </li>
           ))}

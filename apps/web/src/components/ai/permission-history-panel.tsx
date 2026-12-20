@@ -32,16 +32,7 @@
  */
 
 import * as React from 'react'
-import {
-  BellRing,
-  Clock4,
-  Compass,
-  Hand,
-  History,
-  ShieldAlert,
-  ShieldCheck,
-  Trash2,
-} from 'lucide-react'
+import { BellRing, Clock4, Compass, Hand, History, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
@@ -71,6 +62,7 @@ import { PERMISSION_MODE_WIRE_VALUES, permissionModeWire } from '@ihui/types/per
 import { useConfirm } from '@/hooks/use-confirm'
 import { useNow } from '@/hooks/use-now'
 import { permissionTierText } from '@/lib/permission-tier-text'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /** 历史面板最大展示条数 */
 const HISTORY_DISPLAY_LIMIT = 10
@@ -340,7 +332,7 @@ export function PermissionHistoryPanel({
           <span className="section-title-sm text-foreground">{t('historyTitle')}</span>
         </div>
         {entries.length > 0 && (
-          <button
+          <IconDeleteButton
             type="button"
             onClick={handleClear}
             aria-label={t('historyClearConfirm')}
@@ -348,10 +340,11 @@ export function PermissionHistoryPanel({
               'inline-flex items-center gap-0.5 text-size-badge font-medium',
               'text-muted-foreground transition-colors hover:text-destructive',
             )}
+            iconClassName={'h-3 w-3'}
+            iconProps={{ 'aria-hidden': true }}
           >
-            <Trash2 className="h-3 w-3" aria-hidden="true" />
             <span>{t('historyClearConfirm')}</span>
-          </button>
+          </IconDeleteButton>
         )}
       </div>
       {/* 列表 */}

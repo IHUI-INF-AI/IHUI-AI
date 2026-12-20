@@ -10,13 +10,14 @@
  */
 
 import { useEffect, useState } from 'react'
-import { FlaskConical, MessageSquare, Pencil, Trash2 } from 'lucide-react'
+import { FlaskConical, MessageSquare, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import type { MemoryLayerItem } from '@ihui/api-client'
 import { TapTarget } from '@ihui/ui-react'
 import { memoryCreatedLabel } from './master-memory-model'
 import { Tooltip } from '@/components/feedback'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /**
  * 一条记忆的「来自哪次对话」入口（2026-12-13 立）。
@@ -170,14 +171,15 @@ export function MasterMemoryItemRow({
           <Pencil className="h-3 w-3" aria-hidden />
         </TapTarget>
       ) : null}
-      <TapTarget
+      <IconDeleteButton
+        as="tap"
         type="button"
         className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
         aria-label={`忘记这条记忆：${item.text.slice(0, 24)}`}
         onClick={onForget}
-      >
-        <Trash2 className="h-3 w-3" aria-hidden />
-      </TapTarget>
+        iconClassName={'h-3 w-3'}
+        iconProps={{ 'aria-hidden': true }}
+      />
     </li>
   )
 }

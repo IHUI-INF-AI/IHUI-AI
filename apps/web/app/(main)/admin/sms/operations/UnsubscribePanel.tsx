@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Ban, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Ban, Loader2, Plus, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
 import { apiOrThrow } from '@/lib/api'
@@ -16,6 +16,7 @@ import { BASE, PHONE_RE, codeLabel, fmtTime, maskPhone, normalizePhoneInput } fr
 import type { SmsUnsubscribesResponse } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 const PAGE_SIZE = 20
 
@@ -82,15 +83,15 @@ export function UnsubscribePanel() {
       key: 'actions',
       title: tc('actions'),
       render: (row) => (
-        <button
+        <IconDeleteButton
           type="button"
           className="inline-flex items-center gap-1 text-primary hover:underline"
           disabled={delMut.isPending}
           onClick={() => void handleRemove(row.phone)}
+          iconClassName={'h-3.5 w-3.5'}
         >
-          <Trash2 className="h-3.5 w-3.5" />
           {t('unsub.restoreAction')}
-        </button>
+        </IconDeleteButton>
       ),
     },
   ]

@@ -5,8 +5,9 @@
 'use client'
 // 2026-09-09 0-6 组件拆分:文件右键菜单从 file-explorer.tsx 抽出(点击外部/Escape 关闭由父级管理)
 import { useTranslations } from 'next-intl'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 export interface FileContextMenuProps {
   x: number
@@ -36,13 +37,14 @@ export function FileContextMenu({ x, y, onRename, onDelete }: FileContextMenuPro
           <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span>{t('fileExplorer.rename')}</span>
         </TapTarget>
-        <TapTarget
+        <IconDeleteButton
+          as="tap"
           onClick={onDelete}
           className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-red-500 hover:bg-muted"
+          iconClassName={'h-3.5 w-3.5 shrink-0'}
         >
-          <Trash2 className="h-3.5 w-3.5 shrink-0" />
           <span>{t('fileExplorer.delete')}</span>
-        </TapTarget>
+        </IconDeleteButton>
       </div>
     </div>
   )

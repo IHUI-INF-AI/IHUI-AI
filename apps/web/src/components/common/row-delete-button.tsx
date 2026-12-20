@@ -4,20 +4,42 @@
 
 'use client'
 
-import type { ComponentProps } from 'react'
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react'
 import { Loader2, Trash2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 type ButtonProps = ComponentProps<typeof Button>
+type IconProps = Omit<ComponentProps<typeof Trash2>, 'className'> & {
+  [key: `data-${string}`]: string | number | boolean | undefined
+}
+
+function DeleteGlyph({
+  loading,
+  iconClassName,
+  loadingIconClassName,
+  iconProps,
+}: {
+  loading: boolean
+  iconClassName?: string | null
+  loadingIconClassName?: string
+  iconProps?: IconProps
+}) {
+  return loading ? (
+    <Loader2
+      className={cn('animate-spin', loadingIconClassName ?? iconClassName ?? undefined)}
+      aria-hidden={iconProps?.['aria-hidden']}
+    />
+  ) : (
+    <Trash2 {...iconProps} className={iconClassName ?? undefined} />
+  )
+}
 
 export interface RowDeleteButtonProps extends Omit<ButtonProps, 'variant' | 'size'> {
   /** 图标尺寸类名；传 null 可保留原按钮无图标类名的外观。 */
   iconClassName?: string | null
   /** 透传给垃圾桶图标的其它无障碍等属性。 */
-  iconProps?: Omit<ComponentProps<typeof Trash2>, 'className'> & {
-    [key: `data-${string}`]: string | number | boolean | undefined
-  }
+  iconProps?: IconProps
   size?: ButtonProps['size']
   variant?: ButtonProps['variant']
   /** danger 追加红色危险态（默认）；default 完全沿用调用方原有类名。 */
@@ -51,16 +73,56 @@ export function RowDeleteButton({
       className={cn(tone === 'danger' && 'text-destructive hover:text-destructive', className)}
       {...props}
     >
-      {loading ? (
-        <Loader2
-          className={cn('animate-spin', loadingIconClassName ?? iconClassName ?? undefined)}
-          aria-hidden={iconProps?.['aria-hidden']}
-        />
-      ) : (
-        <Trash2 {...iconProps} className={iconClassName ?? undefined} />
-      )}
+      <DeleteGlyph
+        loading={loading}
+        iconClassName={iconClassName}
+        loadingIconClassName={loadingIconClassName}
+        iconProps={iconProps}
+      />
       {children}
     </Button>
+  )
+}
+
+export interface IconDeleteButtonProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'children'
+> {
+  /** 默认原生 button；传 tap 使用带触控反馈的 TapTarget，原有外观类名原样保留。 */
+  as?: 'button' | 'tap'
+  iconClassName?: string | null
+  iconProps?: IconProps
+  loading?: boolean
+  loadingIconClassName?: string
+  children?: ReactNode
+}
+
+/**
+ * 行内图标型删除按钮：保留原生 button 或 TapTarget 的承载方式，统一垃圾桶/加载图标切换。
+ * 不追加按钮外观类名，调用方原有 className、事件、禁用态与无障碍属性全部原样透传。
+ */
+export function IconDeleteButton({
+  as = 'button',
+  className,
+  iconClassName = 'h-4 w-4',
+  iconProps,
+  loading = false,
+  loadingIconClassName,
+  children,
+  type = 'button',
+  ...props
+}: IconDeleteButtonProps) {
+  const Comp: 'button' | typeof TapTarget = as === 'tap' ? TapTarget : 'button'
+  return (
+    <Comp type={type} className={className} {...props}>
+      <DeleteGlyph
+        loading={loading}
+        iconClassName={iconClassName}
+        loadingIconClassName={loadingIconClassName}
+        iconProps={iconProps}
+      />
+      {children}
+    </Comp>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

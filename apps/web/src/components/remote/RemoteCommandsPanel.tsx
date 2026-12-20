@@ -13,10 +13,11 @@
 
 import * as React from 'react'
 import { createPortal } from 'react-dom'
-import { Loader2, Trash2, X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { QuickCommand } from './remote-commands'
 import { TapTarget, Button, Textarea, Input } from '@ihui/ui-react'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   open: boolean
@@ -83,14 +84,14 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
               <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
                 {c.command}
               </span>
-              <TapTarget
+              <IconDeleteButton
+                as="tap"
                 type="button"
                 onClick={() => onRemove(c.id)}
                 className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
                 aria-label={`删除命令 ${c.label}`}
-              >
-                <Trash2 className="h-3 w-3" />
-              </TapTarget>
+                iconClassName={'h-3 w-3'}
+              />
             </div>
           ))}
         </div>

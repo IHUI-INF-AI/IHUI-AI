@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { X, Play, Trash2, Clock } from 'lucide-react'
+import { X, Play, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { TerminalRecordingListItem } from '@ihui/types'
@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { formatRecordingDuration, formatRecordingStartedAt } from './model'
 import { TapTarget } from '@ihui/ui-react'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface RecordingDrawerProps {
   recordings: TerminalRecordingListItem[]
@@ -122,7 +123,8 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
                   </TapTarget>
                 </Tooltip>
                 <Tooltip content={t('terminalTabBar.delete')}>
-                  <TapTarget
+                  <IconDeleteButton
+                    as="tap"
                     type="button"
                     className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/15 hover:text-destructive group-hover:opacity-100 group-focus-within:opacity-100"
                     onClick={(e) => {
@@ -130,9 +132,8 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
                       onDelete(rec.id)
                     }}
                     aria-label={t('terminalTabBar.delete')}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </TapTarget>
+                    iconClassName={'h-3 w-3'}
+                  />
                 </Tooltip>
               </div>
             ))

@@ -19,7 +19,6 @@ import {
   RefreshCw,
   Server,
   Shield,
-  Trash2,
   Unplug,
   Zap,
 } from 'lucide-react'
@@ -38,6 +37,7 @@ import type { ChannelState, ProbeState, SuggestState } from './remote-types'
 import { RemoteChannelBar, StatusDot, describeAgo } from './RemoteChannelBar'
 import { useRemoteAccess } from './use-remote-access'
 import { Tooltip } from '@/components/feedback'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /**
  * 远程终端控制台(2026-12-08 立,2026-12-09 升级为「配一次、任何设备一键连」)。
@@ -643,7 +643,7 @@ export function RemoteConsole() {
                       >
                         {t('edit')}
                       </button>
-                      <button
+                      <IconDeleteButton
                         type="button"
                         onClick={() => {
                           // 不用原生 confirm(项目禁用原生弹窗):改成"再点一次才算删"
@@ -666,9 +666,8 @@ export function RemoteConsole() {
                         aria-label={
                           pendingDeleteId === h.id ? t('confirmDeleteAgain') : t('delete')
                         }
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                        iconClassName={'h-3.5 w-3.5'}
+                      />
                     </div>
                   </div>
                 )
