@@ -34669,7 +34669,7 @@
     "sourceWearable": "ウェアラブル",
     "sourceImport": "インポート",
     "syncTitle": "スマホ / 時計の同期",
-    "syncDesc": "アプリで Health Connect（Android）または Apple ヘルスケア（iOS）を許可すると、歩数・心拍・睡眠・体重が自動同期されます。",
+    "syncDesc": "Android 版 IHUI AI アプリの「AI 健康」ページで「端末データを同期」をタップし、Health Connect を許可すると、歩数・心拍・睡眠・体重・血圧・血糖・血中酸素・体温を健康プロフィールに同期できます。Web 版と iPhone 版は今のところ手動入力できます。",
     "profileTitle": "健康プロフィール",
     "profileHeight": "身長（cm）",
     "profileBirthYear": "生年",

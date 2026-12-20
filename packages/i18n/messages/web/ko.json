@@ -34669,7 +34669,7 @@
     "sourceWearable": "웨어러블",
     "sourceImport": "가져오기",
     "syncTitle": "휴대폰 / 워치 동기화",
-    "syncDesc": "앱에서 Health Connect(Android) 또는 Apple 건강(iOS)을 허용하면 걸음 수, 심박수, 수면, 체중이 자동으로 동기화됩니다.",
+    "syncDesc": "Android용 IHUI AI 앱의 \"AI 건강\" 페이지에서 \"기기 데이터 동기화\"를 누르고 Health Connect를 허용하면 걸음 수, 심박수, 수면, 체중, 혈압, 혈당, 산소포화도, 체온을 건강 프로필로 동기화할 수 있습니다. 웹과 iPhone 버전은 우선 수동으로 입력할 수 있습니다.",
     "profileTitle": "건강 프로필",
     "profileHeight": "키(cm)",
     "profileBirthYear": "출생 연도",

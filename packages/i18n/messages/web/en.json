@@ -34665,7 +34665,7 @@
     "sourceWearable": "Wearable",
     "sourceImport": "Import",
     "syncTitle": "Phone / watch sync",
-    "syncDesc": "Authorize Health Connect (Android) or Apple Health (iOS) in the app and steps, heart rate, sleep and weight sync automatically.",
+    "syncDesc": "Open AI Health in the Android IHUI AI app, tap \"Sync device data\" and authorize Health Connect to sync steps, heart rate, sleep, weight, blood pressure, blood glucose, SpO2 and body temperature into your health profile. Web and iPhone users can record metrics manually for now.",
     "profileTitle": "Health profile",
     "profileHeight": "Height (cm)",
     "profileBirthYear": "Birth year",

@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'zh.ai.sq.health'
+version = '1.0.0'
+
+android {
+  namespace "zh.ai.sq.health"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Health Connect 统一客户端(Android 14+ 系统内置;Android 8–13 需安装 Health Connect 应用)。
+  implementation "androidx.health.connect:connect-client:1.1.0"
+}

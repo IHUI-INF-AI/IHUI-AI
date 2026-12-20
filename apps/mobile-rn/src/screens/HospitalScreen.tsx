@@ -4,11 +4,12 @@
 
 // AI 健康屏（mobile-rn 宿主壳）：渲染与取数委托共享屏 HealthScreen，本文件只接平台端口。
 
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { HealthScreen as SharedHealthScreen } from '@ihui/rn-app/features/health/HealthScreen'
 import { appAlert } from '../components/BottomPops'
+import { getDeviceHealthNative } from '../features/health/health-device-native'
 import { useHostPorts } from '../host/use-host-ports'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -21,6 +22,7 @@ export default function HospitalScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const { onToast } = useHostPorts()
+  const deviceHealthNative = useMemo(() => getDeviceHealthNative(), [])
 
   const onConfirm = useCallback(
     (title: string, message: string, confirmText: string) =>
@@ -40,6 +42,7 @@ export default function HospitalScreen() {
       onBack={() => navigation.goBack()}
       onToast={onToast}
       onConfirm={onConfirm}
+      deviceHealthNative={deviceHealthNative}
     />
   )
 }

@@ -357,6 +357,21 @@ export type {
 export { AiCareerScreen } from './features/ai-career/AiCareerScreen'
 export { HealthScreen } from './features/health/HealthScreen'
 export type { HealthScreenProps } from './features/health/HealthScreen'
+export {
+  normalizeDeviceRecords,
+  syncDeviceHealth,
+  chunkRecords,
+} from './features/health/health-device-sync'
+export type {
+  DeviceHealthNative,
+  DeviceHealthPermissionResult,
+  DeviceHealthRawData,
+  DeviceHealthRecord,
+  DeviceHealthStatus,
+  DeviceSyncFailureReason,
+  DeviceSyncResult,
+  SyncDeviceHealthOptions,
+} from './features/health/health-device-sync'
 export { AI_CAREER_QUESTIONS, AI_CAREER_REQUIRED_FIELDS } from './features/ai-career/questions'
 export { AIMultimodalScreen } from './features/ai-multimodal/AIMultimodalScreen'
 /**

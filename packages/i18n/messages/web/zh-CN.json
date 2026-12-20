@@ -36401,7 +36401,7 @@
     "sourceWearable": "穿戴设备",
     "sourceImport": "导入",
     "syncTitle": "手机 / 手表数据同步",
-    "syncDesc": "在 App 端授权 Health Connect（安卓）或 Apple 健康（iOS）后，步数、心率、睡眠、体重等指标会自动同步到健康档案。",
+    "syncDesc": "在 Android 版 IHUI AI App 的「AI 健康」页面点击「同步设备数据」，授权 Health Connect 后即可把步数、心率、睡眠、体重、血压、血糖、血氧、体温同步到健康档案；Web 端与 iPhone 版可先手动录入。",
     "profileTitle": "健康档案",
     "profileHeight": "身高（cm）",
     "profileBirthYear": "出生年份",

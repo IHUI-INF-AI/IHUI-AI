@@ -8,13 +8,11 @@ import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Input, OptionChip } from '@ihui/ui-native'
 import { createHealthRecord, deleteHealthRecord, type HealthOverviewResult } from '@ihui/api-client'
-import {
-  HEALTH_METRICS,
-  HEALTH_METRIC_BY_KEY,
-  type HealthMetricKey,
-} from '@ihui/shared/health'
+import { HEALTH_METRICS, HEALTH_METRIC_BY_KEY, type HealthMetricKey } from '@ihui/shared/health'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import type { OnToast } from '@ihui/types'
+import type { DeviceHealthNative } from './health-device-sync'
+import { HealthDeviceSyncPanel } from './HealthDeviceSyncPanel'
 import type { HealthStyles } from './health-styles'
 
 export interface HealthTrackPanelProps {
@@ -22,12 +20,18 @@ export interface HealthTrackPanelProps {
   styles: HealthStyles
   locale: string
   overview: HealthOverviewResult
+  deviceHealthNative?: DeviceHealthNative | null
   onReload: () => Promise<void>
   onToast?: OnToast
   onConfirm?: (title: string, message: string, confirmText: string) => Promise<boolean>
 }
 
-function recordText(metric: string, value: number | null, valueText: string | null, unit: string): string {
+function recordText(
+  metric: string,
+  value: number | null,
+  valueText: string | null,
+  unit: string,
+): string {
   const def = HEALTH_METRIC_BY_KEY[metric as HealthMetricKey]
   if (def?.text || value === null) return valueText ?? ''
   return `${value}${unit || def?.unit || ''}`
@@ -38,6 +42,7 @@ export function HealthTrackPanel({
   styles,
   locale,
   overview,
+  deviceHealthNative,
   onReload,
   onToast,
   onConfirm,
@@ -212,7 +217,9 @@ export function HealthTrackPanel({
               </Text>
               <Text style={styles.muted}>
                 {formatLocalDateTime(r.measuredAt, locale)}
-                {r.source === 'manual' ? ` · ${t('health.sourceManual')}` : ''}
+                {r.source === 'manual'
+                  ? ` · ${t('health.sourceManual')}`
+                  : ` · ${t('health.sourceDevice')}`}
               </Text>
             </View>
             <OptionChip
@@ -225,7 +232,12 @@ export function HealthTrackPanel({
           </View>
         ))
       )}
-      <Text style={styles.muted}>{t('health.deviceHint')}</Text>
+      <HealthDeviceSyncPanel
+        t={t}
+        styles={styles}
+        native={deviceHealthNative}
+        onReload={onReload}
+      />
     </View>
   )
 }
