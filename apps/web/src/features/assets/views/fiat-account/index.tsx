@@ -9,21 +9,15 @@ import { useRouter } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import { Loader2, RefreshCw, Wallet } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback/Tooltip'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
 import { formatNumber } from '@/lib/format'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
-import {
-  fiatTxSourceLabel,
-  fiatTxTypeLabel,
-  fiatWithdrawStatusLabel,
-} from '@/lib/fiat-labels'
-import {
-  pickAvailableFiatPayMethod,
-  type FiatPayMethod,
-} from '@/lib/fiat-recharge-channel'
+import { fiatTxSourceLabel, fiatTxTypeLabel, fiatWithdrawStatusLabel } from '@/lib/fiat-labels'
+import { pickAvailableFiatPayMethod, type FiatPayMethod } from '@/lib/fiat-recharge-channel'
 
 interface FiatSummary {
   account: {
@@ -450,18 +444,20 @@ export default function FiatAccountView() {
             </div>
             <div className="flex flex-wrap gap-2">
               {summary.channels.map((c) => (
-                <Button
-                  key={c.code}
-                  type="button"
-                  size="sm"
-                  variant={c.available && payMethod === c.code ? 'default' : 'outline'}
-                  disabled={!c.available}
-                  onClick={() => c.available && setPayMethod(c.code as FiatPayMethod)}
-                  title={c.note}
-                >
-                  {c.name}
-                  {!c.available ? '（待开通）' : ''}
-                </Button>
+                <Tooltip key={c.code} content={c.note}>
+                  <span className="inline-flex">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={c.available && payMethod === c.code ? 'default' : 'outline'}
+                      disabled={!c.available}
+                      onClick={() => c.available && setPayMethod(c.code as FiatPayMethod)}
+                    >
+                      {c.name}
+                      {!c.available ? '（待开通）' : ''}
+                    </Button>
+                  </span>
+                </Tooltip>
               ))}
             </div>
             <div className="space-y-1.5">
@@ -724,9 +720,7 @@ export default function FiatAccountView() {
                       </div>
                     ) : null}
                   </div>
-                  <span className="text-muted-foreground">
-                    {fiatWithdrawStatusLabel(w.status)}
-                  </span>
+                  <span className="text-muted-foreground">{fiatWithdrawStatusLabel(w.status)}</span>
                 </div>
               ))}
             </div>

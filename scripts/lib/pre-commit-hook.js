@@ -603,6 +603,28 @@ if (!process.env.HUSKY_SKIP_TOOLTIP_SINGLE_SOURCE) {
   }
 }
 
+// 0e4c2. 浏览器原生 title 气泡守门(2026-12-20 立,李总定规「彻底根治杜绝」)
+// 立因:源码 title=/SVG <title>、运行时 .title 赋值、DOMPurify 放行 title 都会触发原生气泡。
+// 与 0e4c 分开成门:Tooltip 单源管"样式唯一",本门管"原生提示窗归零",两者互不替代。
+// 判据单源 scripts/check-native-title-tooltip.mjs。
+if (!process.env.HUSKY_SKIP_NATIVE_TITLE_TOOLTIP) {
+  try {
+    execSync('node scripts/check-native-title-tooltip.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 原生 title 气泡守门失败:本次改动新增了浏览器原生 title/SVG <title>/' +
+        '动态 DOM .title/setAttribute("title")/未禁用 title 的 DOMPurify 净化调用。' +
+        '改用统一 <Tooltip>(@/components/feedback 或 @ihui/ui-react/tooltip);' +
+        'iframe 的 title 请写 aria-label,DOMPurify 显式 FORBID_ATTR/FORBID_TAGS 禁 title。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e3. Web 端空态单源(2026-12-15 立)──────────────────────────────
 // 立因:apps/web 带「暂无/还没有」文案的 200+ 文件里,精确判据下 15 个是手搓空态;
 // Empty 组件全仓此前只有 1 个调用点 —— 不是不想复用,是它长期只有 64 图标砖一档,

@@ -33,7 +33,7 @@
  *
  * 用法:
  *   node scripts/check-native-title-tooltip.mjs --staged   (pre-commit, 新增违规则 exit 1)
- *   node scripts/check-native-title-tooltip.mjs             (全量扫描报告, exit 0)
+ *   node scripts/check-native-title-tooltip.mjs             (全量扫描, 有违规 exit 1)
  */
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -48,6 +48,11 @@ const isStaged = process.argv.includes('--staged')
  * 枚举后文件消失(ENOENT)不应让整次扫描崩溃:读不到就当本轮不存在,其余文件照扫。
  */
 function readScannedFile(file) {
+  if (isStaged) {
+    // 取材纪律:--staged 必须判索引 blob,不读工作区(工作区可能已被他人改动)
+    const rel = relative(ROOT, file).replace(/\\/g, '/')
+    return gitRaw(['show', `:${rel}`], ROOT)
+  }
   try {
     return readFileSync(file, 'utf8')
   } catch (error) {
@@ -88,7 +93,7 @@ const EXCLUDE_DIRS = new Set([
   'test-results', // Playwright 产物(编译后 React bundle 含 title= 字面量误报,gitignored,2026-09-02 立)
 ])
 
-const SCAN_EXTS = ['.ts', '.tsx', '.js', '.jsx']
+const SCAN_EXTS = ['.ts', '.tsx', '.js', '.jsx', '.html']
 
 /** Component prop 形式的 title 豁免清单(这些 component 自己的 prop,不是 HTML title 属性) */
 const COMPONENT_TITLE_EXEMPT = new Set([
@@ -476,7 +481,7 @@ console.log(
   `${C.dim}豁免: <Modal/Alert/StatCard/...> 等 component 自带 title prop / <iframe title>(a11y) / 本地语义 Card;Button asChild / TapTarget / MasterButton / CloseButton / Badge / Link / QRCodeSVG / CardTitle / TableCell / @ihui/ui-react Card 的 title 不再豁免${C.reset}`,
 )
 console.log(
-  `${C.dim}模式: ${isStaged ? 'staged (新增违规阻塞 commit)' : '全量 (warn-only, exit 0)'}${C.reset}`,
+  `${C.dim}模式: ${isStaged ? 'staged (新增违规阻塞 commit)' : '全量 (违规阻塞, 存量已清零)'}${C.reset}`,
 )
 console.log('')
 
@@ -656,14 +661,13 @@ if (totalViolations > 0) {
 
 const anyViolation = totalViolations > 0 || dtViolations > 0
 
-if (isStaged && anyViolation) {
-  console.log(`${C.red}${C.bold}❌ 守门失败 — 提交已阻止${C.reset}`)
+if (anyViolation) {
+  console.log(
+    `${C.red}${C.bold}❌ 守门失败 — ${isStaged ? '提交已阻止' : '原生 title 违规未清零'}${C.reset}`,
+  )
   process.exit(1)
-} else if (!anyViolation) {
-  console.log(`${C.green}${C.bold}✅ 所有守门检查通过${C.reset}`)
-  process.exit(0)
 } else {
-  console.log(`${C.yellow}${C.bold}⚠️  全量模式仅警告(exit 0)${C.reset}`)
+  console.log(`${C.green}${C.bold}✅ 所有守门检查通过${C.reset}`)
   process.exit(0)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

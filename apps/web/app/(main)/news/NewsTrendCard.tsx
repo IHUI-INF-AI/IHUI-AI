@@ -6,6 +6,7 @@
 
 import { Activity, Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
+import { Tooltip } from '@/components/feedback/Tooltip'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -79,26 +80,27 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
           <div className="flex items-end gap-1.5 sm:gap-2">
             {data.daily.map((day) => {
               const height = day.total > 0 ? Math.max(8, (day.total / maxDayTotal) * 100) : 4
+              const tooltip = `${day.date} · ${day.total} 条${day.selected ? ` · 精选 ${day.selected}` : ''}`
               return (
-                <div
-                  key={day.date}
-                  className="flex min-w-0 flex-1 flex-col items-center gap-1"
-                  title={`${day.date} · ${day.total} 条${day.selected ? ` · 精选 ${day.selected}` : ''}`}
-                >
-                  <span className="text-badge tabular-nums text-muted-foreground">
-                    {day.total > 0 ? day.total : '·'}
-                  </span>
-                  <div className="flex h-16 w-full items-end justify-center">
-                    <div
-                      className={cn(
-                        'w-full max-w-7 rounded-t-md transition-all',
-                        day.total > 0 ? 'bg-foreground/80' : 'bg-muted',
-                      )}
-                      style={{ height: `${height}%` }}
-                    />
+                <Tooltip key={day.date} content={tooltip}>
+                  <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                    <span className="text-badge tabular-nums text-muted-foreground">
+                      {day.total > 0 ? day.total : '·'}
+                    </span>
+                    <div className="flex h-16 w-full items-end justify-center">
+                      <div
+                        className={cn(
+                          'w-full max-w-7 rounded-t-md transition-all',
+                          day.total > 0 ? 'bg-foreground/80' : 'bg-muted',
+                        )}
+                        style={{ height: `${height}%` }}
+                      />
+                    </div>
+                    <span className="text-badge tabular-nums text-muted-foreground">
+                      {day.label}
+                    </span>
                   </div>
-                  <span className="text-badge tabular-nums text-muted-foreground">{day.label}</span>
-                </div>
+                </Tooltip>
               )
             })}
           </div>

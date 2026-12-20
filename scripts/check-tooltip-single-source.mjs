@@ -35,7 +35,7 @@
  *      统一外观与排版(leading/text 字号/font/bg/border/rounded/shadow/padding 等),
  *      防止局部 className 把全站提示气泡改回另一套样式
  *   T11 纯图标交互控件(图标按钮/图标链接/role 交互容器,含符号文字按钮)必须有可访问名:
- *      aria-label / aria-labelledby / accessibilityLabel / title / data-tooltip,
+ *      aria-label / aria-labelledby / accessibilityLabel / data-tooltip,
  *      或已包统一 <Tooltip>,或由支持 label 透传的共享组件(ActionButton/ToolbarButton/
  *      ToolButton)承担,或内层 img[alt] 提供替代文本;否则自动提示层拿不到文案,
  *      鼠标移入就没有提示窗或只落到泛化图标文案。确属特例在命中行写 `icon-label-exempt: <原因>`。
