@@ -18,12 +18,14 @@ DESCRIPTION = (
     "总管统一工具包。按 pack 选择高频能力，避免把全部工具 schema 塞进模型提示词。"
     "action=list 查看工具包；action=schema 查看某个工具的参数；"
     "action=call 时 tool 必须是所填 pack 内的工具，arguments 是参数对象。"
-    "pack 包含 code(读写/命令/git/测试)、search(AIHOT/搜索/抓取/截图)、content(内容/报告/图表)、"
-    "document(文档解析/表格)、media(图片/视频/音乐/语音/视觉)、office(工作簿/公式)、"
-    "canvas(无限画布全权限:项目/节点/连线/排版/生图生视频)、"
-    "browser(浏览器自动化)、computer(桌面控制)、productivity(待办/日程/协作)、"
-    "publish(发布草稿与账号)、business(财务/HR/教务)、data(数据库/表格/图表)、"
-    "ops(编排/工作流/产物)，以及 all(全量目录)。高危工具仍走 admin 角色矩阵，"
+    "pack 包含 code(读写/命令/git/测试/沙箱 Python/后台命令/长驻终端)、"
+    "search(AIHOT/搜索/抓取/截图/知识库/抖音账号)、content(内容/报告/图表)、"
+    "document(文档解析/表格)、media(图片/视频/音乐/语音/视觉/批量图片/视频剪辑/字幕)、"
+    "office(工作簿/公式)、canvas(无限画布全权限:项目/节点/连线/排版/生图生视频)、"
+    "browser(浏览器自动化/桌面端内置浏览器)、computer(桌面控制)、"
+    "productivity(待办/日程/协作/业务表单)、publish(发布草稿与账号)、"
+    "business(财务/HR/教务/助教)、data(数据库/表格/图表)、"
+    "ops(编排/工作流/产物/批量调用工具)，以及 all(全量目录)。高危工具仍走 admin 角色矩阵，"
     "普通用户会被底座拒绝。"
 )
 
@@ -41,7 +43,16 @@ PACKS: dict[str, tuple[str, ...]] = {
         "analyze_code",
         "render_repo_tree",
         "run_command",
+        "run_command_background",
+        "bg_command_output",
+        "run_python",
         "terminal",
+        "terminal_open",
+        "terminal_send",
+        "terminal_read",
+        "terminal_signal",
+        "terminal_close",
+        "terminal_list",
         "sandbox_session",
         "run_in_background",
         "bg_task_status",
@@ -69,6 +80,8 @@ PACKS: dict[str, tuple[str, ...]] = {
         "screenshot_url",
         "map_site",
         "knowledge_lookup",
+        "search_knowledge",
+        "read_douyin_account",
     ),
     "content": (
         "generate_content",
@@ -89,9 +102,12 @@ PACKS: dict[str, tuple[str, ...]] = {
         "image_search",
         "image_generation",
         "image_edit",
+        "image_batch",
         "read_image",
         "vision_analyze",
         "video_generation",
+        "video_edit",
+        "subtitle_add",
         "music_generation",
         "voice_tts",
         "audio_transcription",
@@ -109,6 +125,7 @@ PACKS: dict[str, tuple[str, ...]] = {
     "browser": (
         "browser_navigate",
         "browser_click_element",
+        "desktop_browser",
         "browser_type_text",
         "browser_hover",
         "browser_scroll",
@@ -141,6 +158,7 @@ PACKS: dict[str, tuple[str, ...]] = {
         "todo_read",
         "todo_write",
         "ask_user_question",
+        "request_business_form",
         "advisor_consult",
         "proactive_suggestion",
         "schedule_task",
@@ -204,6 +222,7 @@ PACKS: dict[str, tuple[str, ...]] = {
         "edu_reject_refund",
         "edu_send_fee_reminder",
         "edu_send_fee_reminder_batch",
+        "ai_tutor",
     ),
     "data": (
         "db_query",
@@ -229,6 +248,7 @@ PACKS: dict[str, tuple[str, ...]] = {
         "orchestrate_agents",
         "subagent_job",
         "team_task",
+        "invoke_tools_batch",
     ),
     "canvas": ("canvas_ops",),
 }
@@ -252,9 +272,12 @@ _ALL_EXCLUDED = {
     "tool_pack",
     "get_tool_schema",
     "read_tool_output",
-    # 总管专属（2026-12-06）：不进 all 目录，避免子智能体以为自己也能改注册表/建角色。
+    # 总管专属直连工具 / 下属专属入口：不进 all 目录，避免递归入口与角色串用。
     "workspace_agents",
     "subagent_roles",
+    "master_memory",
+    "master_schedule",
+    "subagent_tools",
 }
 
 _TOOL_TO_PACK = {tool: pack for pack, tools in PACKS.items() for tool in tools}

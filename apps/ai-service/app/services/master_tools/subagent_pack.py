@@ -53,6 +53,7 @@ DENIED_TOOLS: Final = frozenset(
         "read_team_inbox",
         "proactive_suggestion",
         "ask_user_question",
+        "request_business_form",
         "skill",
         "db_query",
         # 总管专属（2026-12-06）：子智能体不碰注册表/工作台上架/角色管理。
@@ -147,7 +148,10 @@ class SubagentToolPack:
                 }
             return {
                 "ok": True,
-                "packs": {name: len(PACKS[name]) for name in ALLOWED_PACKS},
+                "packs": {
+                    name: len([t for t in PACKS[name] if t not in DENIED_TOOLS])
+                    for name in ALLOWED_PACKS
+                },
             }
 
         if action != "call":

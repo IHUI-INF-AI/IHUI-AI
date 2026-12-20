@@ -118,6 +118,17 @@ def test_master_whitelist_contains_tool_pack() -> None:
     assert "tool_pack" in MASTER_TOOL_NAMES
 
 
+def test_every_local_tool_is_reachable_in_a_pack() -> None:
+    """新增/恢复的本地工具必须归入某个工具包，不能只藏在 all 里等模型猜名字。"""
+    from app.services.mcp_server import _EXTERNAL_TOOL_NAMES, _TOOLS
+    from app.services.master_tools.tool_pack import _ALL_EXCLUDED
+
+    packed = {tool for tools in PACKS.values() for tool in tools}
+    local = {tool.name for tool in _TOOLS} - set(_EXTERNAL_TOOL_NAMES) - set(_ALL_EXCLUDED)
+    missing = sorted(local - packed)
+    assert not missing, f"这些本地工具还没归入任何工具包: {missing}"
+
+
 async def test_call_normalizes_common_browser_alias(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services.mcp_server import mcp_server
 
