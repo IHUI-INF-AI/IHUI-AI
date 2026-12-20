@@ -44,6 +44,8 @@ pub struct BrowserSettings {
     pub search_engine: String,
     /// 停靠浏览器下载目录;空串 = 系统默认的 `Downloads/IHUI`。
     pub download_dir: String,
+    /// 是否拦截广告与跟踪请求(默认开启;关掉后现有标签立即放行)。
+    pub block_ads: bool,
 }
 
 /// 支持切换的搜索引擎 id 白名单。
@@ -62,6 +64,7 @@ impl Default for BrowserSettings {
             home_page: DEFAULT_HOME_PAGE.to_string(),
             search_engine: DEFAULT_SEARCH_ENGINE.to_string(),
             download_dir: String::new(),
+            block_ads: true,
         }
     }
 }
@@ -82,6 +85,8 @@ pub struct BrowserSettingsPatch {
     pub search_engine: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub download_dir: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub block_ads: Option<bool>,
 }
 
 impl BrowserSettingsPatch {
@@ -93,6 +98,7 @@ impl BrowserSettingsPatch {
             home_page: self.home_page.unwrap_or(base.home_page),
             search_engine: self.search_engine.unwrap_or(base.search_engine),
             download_dir: self.download_dir.unwrap_or(base.download_dir),
+            block_ads: self.block_ads.unwrap_or(base.block_ads),
         }
     }
 }
@@ -250,6 +256,7 @@ mod tests {
         assert_eq!(d.home_page, DEFAULT_HOME_PAGE);
         assert_eq!(d.search_engine, DEFAULT_SEARCH_ENGINE);
         assert!(d.download_dir.is_empty());
+        assert!(d.block_ads);
         assert_eq!(normalize_settings(d.clone()), d, "默认值必须已经是归一后的形态");
     }
 
@@ -299,6 +306,7 @@ mod tests {
             home_page: "https://example.com/".to_string(),
             search_engine: "baidu".to_string(),
             download_dir: "D:\\Downloads".to_string(),
+            block_ads: false,
         };
         save_settings_to(&path, &wanted).expect("save");
         assert_eq!(load_settings_from(&path), wanted);
