@@ -3,7 +3,7 @@
 'use client'
 
 import * as React from 'react'
-import { Settings, X, FolderOpen, RotateCcw } from 'lucide-react'
+import { Settings, X, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
 import { Button, Input, InputShell, NativeSelect, Switch } from '@ihui/ui-react'
 import { SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
 import type { BrowserSettings } from '@/lib/tauri-bridge'
@@ -45,6 +45,7 @@ export interface DockSettingsModalProps {
   onSave: (patch: Partial<BrowserSettings>) => Promise<boolean>
   onPickDownloadDir: () => Promise<string | null>
   onRepair: () => void
+  onClearSiteData: () => void
   onClearHistory: () => void
   onClearSitePermissions: () => void
   onClose: () => void
@@ -57,6 +58,7 @@ export function DockSettingsModal({
   onSave,
   onPickDownloadDir,
   onRepair,
+  onClearSiteData,
   onClearHistory,
   onClearSitePermissions,
   onClose,
@@ -308,6 +310,16 @@ export function DockSettingsModal({
                 <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('settingsRepairPage')}
               </Button>
+              <Button
+                type="button"
+                size="2xs"
+                variant="tertiary"
+                onClick={onClearSiteData}
+                className="gap-1"
+              >
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                {t('settingsClearSiteData')}
+              </Button>
               <Button type="button" size="2xs" variant="tertiary" onClick={onClearHistory}>
                 {t('clearHistory')}
               </Button>
@@ -316,6 +328,9 @@ export function DockSettingsModal({
               </Button>
             </div>
             <div className="mt-1 text-[10px] text-muted-foreground">{t('settingsRepairHint')}</div>
+            <div className="mt-0.5 text-[10px] text-muted-foreground">
+              {t('settingsClearSiteDataHint')}
+            </div>
           </div>
         </div>
 

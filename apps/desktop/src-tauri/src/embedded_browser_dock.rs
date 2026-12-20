@@ -4071,6 +4071,79 @@ pub fn embedded_browser_dock_permission_clear(
     Ok(())
 }
 
+/// 清除停靠浏览器专属 profile 的 Cookie 与站点数据（本地存储、IndexedDB、Web SQL、文件系统、Cache Storage、Service Worker），
+/// 不改动 HTTP 磁盘缓存（由「清除缓存并重载」负责）与主应用登录态（停靠浏览器使用独立 dock-profile）。
+#[cfg(target_os = "windows")]
+async fn clear_profile_site_data(app: &AppHandle) -> Result<(), String> {
+    use webview2_com::ClearBrowsingDataCompletedHandler;
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE, COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_FILE_SYSTEMS,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_INDEXED_DB,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_SERVICE_WORKERS, COREWEBVIEW2_BROWSING_DATA_KINDS_WEB_SQL,
+    };
+    use windows_core::Interface;
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+    let tx_fail = tx.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            let core13 = core.cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_13>()?;
+            let profile = unsafe { core13.Profile()? };
+            let profile2 = profile.cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Profile2>()?;
+            let kinds = COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES
+                | COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE
+                | COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE
+                | COREWEBVIEW2_BROWSING_DATA_KINDS_INDEXED_DB
+                | COREWEBVIEW2_BROWSING_DATA_KINDS_WEB_SQL
+                | COREWEBVIEW2_BROWSING_DATA_KINDS_FILE_SYSTEMS
+                | COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE
+                | COREWEBVIEW2_BROWSING_DATA_KINDS_SERVICE_WORKERS;
+            let tx_handler = tx.clone();
+            let handler = ClearBrowsingDataCompletedHandler::create(Box::new(move |hr| {
+                let out = match hr {
+                    Ok(()) => Ok(()),
+                    Err(e) => Err(format!("清除站点数据失败: {e}")),
+                };
+                let _ = tx_handler.send(out);
+                Ok(())
+            }));
+            unsafe { profile2.ClearBrowsingData(kinds, &handler)? };
+            Ok(())
+        })();
+        if let Err(e) = outcome {
+            let _ = tx_fail.send(Err(format!("清除站点数据调用失败: {e}")));
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("清除站点数据调用失败: {e}"));
+    }
+    let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(20)))
+        .await
+        .map_err(|e| format!("等待清除站点数据失败: {e}"))?;
+    match waited {
+        Ok(result) => result,
+        Err(_) => Err("清除站点数据超时".to_string()),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+async fn clear_profile_site_data(_app: &AppHandle) -> Result<(), String> {
+    Err("清除站点数据仅支持 Windows(WebView2)".to_string())
+}
+
+/// 清除当前停靠浏览器 profile 的 Cookie 与站点数据，成功后重载当前页使其立即反映退出登录/空存储状态。
+#[tauri::command]
+pub async fn embedded_browser_dock_clear_site_data(app: AppHandle) -> Result<Value, String> {
+    clear_profile_site_data(&app).await?;
+    log::info!("[embedded-browser-dock] 已清除 Cookie 与站点数据");
+    let _ = reload_active(&app);
+    Ok(json!({ "ok": true }))
+}
+
 /// 打印 / 另存 PDF：优先走 WebView2 原生打印预览（含“另存为 PDF”），
 /// 原生接口不可用时退回页面 `window.print()`。
 #[tauri::command]
@@ -4631,10 +4704,11 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     if let Some(old) = app.get_window(&host_label) {
         let _ = old.close();
     }
-    // 新开页签先隐藏宿位，等第一份可信几何回来再揭幕；否则会先按默认矩形
-    // 闪一下再被真实容器拉回去（"刚打开就漂一下"）。
-    DOCK_HIDDEN.store(false, Ordering::SeqCst);
-    DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
+    // 新标签宿位与子 WebView 一律先以隐藏态创建（可见性由建完后的 show_only 按全局
+    // 几何状态统一决定）。不能在这里清 DOCK_GEOMETRY_TRUSTED / DOCK_HIDDEN：那是整个
+    // 停靠区共享的度量状态，清掉会把已有标签一起藏掉，而随后的测量又因矩形未变提前
+    // 返回，导致新建标签永久停留在隐藏态（页面区全黑）。首次打开时 trusted 本就为
+    // false，天然等到第一份可信几何再揭幕，不会闪默认矩形。
     let host = tauri::WindowBuilder::new(app, host_label.clone())
         .decorations(false)
         // 无边框窗默认带"阴影边框"(tao 的 UNDECORATED_SHADOW)：客户区会被内缩

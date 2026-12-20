@@ -81,6 +81,7 @@ fn main() {
             "embedded_browser_dock_permission_set",
             "embedded_browser_dock_permission_decide",
             "embedded_browser_dock_permission_clear",
+            "embedded_browser_dock_clear_site_data",
             "embedded_browser_dock_print",
             "embedded_browser_dock_page_visible",
             "embedded_browser_dock_store",
