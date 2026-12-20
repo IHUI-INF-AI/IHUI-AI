@@ -272,7 +272,7 @@ export default function WorkflowDetailPage() {
           </DialogHeader>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setDeleteConfirmOpen(false)}
               disabled={deleteMut.isPending}
             >
@@ -341,7 +341,7 @@ export default function WorkflowDetailPage() {
           </div>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => setEditInfoMode(false)}
               disabled={saveInfoMut.isPending}
             >
@@ -589,7 +589,7 @@ export default function WorkflowDetailPage() {
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="tertiary"
                   onClick={() => setEditStepsMode(false)}
                   disabled={saveStepsMut.isPending}
                 >

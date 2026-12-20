@@ -158,7 +158,7 @@ export function NewTicketForm({ onDone }: { onDone: () => void }) {
           )}
 
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onDone} disabled={createMut.isPending}>
+            <Button type="button" variant="tertiary" onClick={onDone} disabled={createMut.isPending}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={createMut.isPending}>

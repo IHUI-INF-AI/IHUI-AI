@@ -256,7 +256,7 @@ function EditGroupDialog({ group, open, onOpenChange, onSave }: EditGroupDialogP
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)} disabled={saving}>
             {tc('cancel')}
           </Button>
           <Button onClick={handleSave} disabled={saving}>

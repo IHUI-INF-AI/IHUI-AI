@@ -72,7 +72,7 @@ export function InviteMemberDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancel} disabled={invitePending}>
+            <Button type="button" variant="tertiary" onClick={onCancel} disabled={invitePending}>
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={invitePending}>
