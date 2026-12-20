@@ -99,7 +99,8 @@ function forward(update) {
   const peerUrl = process.env.IHUI_PUSH_GATE_PEER_URL || gitCwd(['config', '--get', 'ihui.peerForwardUrl']);
   const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
   const isMain = update.ref === 'refs/heads/main';
-  const peerTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_TIMEOUT_MS) || 4000);
+  const peerPrecheckTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_TIMEOUT_MS) || 8000);
+  const peerTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_PUSH_TIMEOUT_MS) || 30000);
   let skipPeer = false;
   // 双远端同源：主远端转发前先确认对端也能快进接收，避免 Gitee/GitHub 各自接受并发提交后分叉。
   // 对端网络不可达/鉴权异常属于暂时性未判定：先推主远端并尝试补推对端，留 PEER-DEFER 待恢复后补齐；
@@ -110,7 +111,7 @@ function forward(update) {
       skipPeer = true;
       log(`PEER-SKIP ${update.ref} ${update.newrev.slice(0, 10)} cooling-down`);
     } else {
-      const pre = pushTo(peerUrl, refspec, ['--dry-run'], peerTimeoutMs);
+      const pre = pushTo(peerUrl, refspec, ['--dry-run'], peerPrecheckTimeoutMs);
       if (!pre.ok) {
         const detail = pre.detail || '';
         const nonFastForward = /non-fast-forward|\[rejected\].*(fetch first|non-fast-forward)|Updates were rejected because the tip|cannot fast-forward|is behind/i.test(detail);
@@ -146,6 +147,9 @@ function forward(update) {
       log(`PEER-DEFER ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms :: ${peer.detail.replace(/\n/g, ' | ').slice(0, 600)}`);
       process.stderr.write(`\n[主干推送门] 提示：主远端已更新为 ${update.newrev.slice(0, 10)}，但对端远端暂时未同步（${peerUrl}）。下次成功推送会自动补齐同源，无需重复提交。\n`);
     }
+  } else if (isMain && peerUrl && skipPeer) {
+    // 冷却期内跳过对端会让主远端单边前进；必须留痕，下一轮推送前由真远端预检发现并补齐。
+    log(`PEER-SKIPPED-PENDING ${update.ref} ${update.newrev.slice(0, 10)} -> ${peerUrl}`);
   }
   return { ok: true };
 }
