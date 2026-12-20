@@ -18,6 +18,7 @@ import {
   Label,
 } from '@ihui/ui-react'
 import type { OAuthApp, OAuthAppForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface CreateDialogProps {
   open: boolean
@@ -86,15 +87,13 @@ export function OauthAppCreateDialog({
               placeholder="user:read,user:write"
             />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              取消
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-              创建
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel="取消"
+            submitLabel="创建"
+            pendingIconClassName="mr-1 h-4 w-4 animate-spin"
+          />
         </form>
       </DialogContent>
     </Dialog>

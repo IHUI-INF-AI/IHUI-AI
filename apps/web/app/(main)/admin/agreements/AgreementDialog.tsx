@@ -6,9 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import {
-  Button,
   Input,
   Textarea,
   Label,
@@ -22,10 +20,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@ihui/ui-react'
 import { AGREEMENT_TYPES, selectClass } from './helpers'
 import type { Agreement, AgreementForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -141,15 +139,12 @@ export function AgreementDialog({
               </Select>
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {tc('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel={tc('cancel')}
+            submitLabel={tc('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

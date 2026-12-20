@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   Dialog,
@@ -13,8 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
-  Button,
   Input,
   Textarea,
   Label,
@@ -26,6 +23,7 @@ import {
 } from '@ihui/ui-react'
 import { selectClass, DRIVERS } from './helpers'
 import type { Driver, OssDriver, OssForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -151,15 +149,12 @@ export function OssConfigDialog({
               {t('fieldDefault')}
             </label>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel={tc('cancel')}
+            submitLabel={t('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

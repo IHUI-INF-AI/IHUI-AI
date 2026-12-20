@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
@@ -13,14 +12,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  Button,
   Input,
   Textarea,
   Label,
   Switch,
 } from '@ihui/ui-react'
 import type { CategoryForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface CategoryDialogProps {
   open: boolean
@@ -123,15 +121,13 @@ export function CategoryDialog({
             </div>
           </div>
           {err && <div className="form-error">{err}</div>}
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {tc('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={isPending}
+            onCancel={onClose}
+            cancelLabel={tc('cancel')}
+            submitLabel={tc('save')}
+            pendingIconClassName="mr-2 h-4 w-4 animate-spin"
+          />
         </form>
       </DialogContent>
     </Dialog>

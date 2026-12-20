@@ -4,15 +4,11 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
-
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  Button,
   Input,
   Textarea,
   Label,
@@ -20,6 +16,7 @@ import {
 } from '@ihui/ui-react'
 
 import type { ArticleForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 export interface ArticleDialogProps {
   open: boolean
@@ -93,15 +90,12 @@ export function ArticleDialog(props: ArticleDialogProps) {
               {form.published ? '已发布' : '草稿'}
             </span>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={saving}>
-              取消
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              保存
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={saving}
+            onCancel={onClose}
+            cancelLabel="取消"
+            submitLabel="保存"
+          />
         </form>
       </DialogContent>
     </Dialog>

@@ -6,15 +6,12 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
-  Button,
   Input,
   Textarea,
   Label,
@@ -26,6 +23,7 @@ import {
 } from '@ihui/ui-react'
 import { selectClass } from './helpers'
 import type { Announcement, AnnouncementForm, AnnType } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -122,15 +120,12 @@ export function AnnouncementDialog({
               </label>
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel={tc('cancel')}
+            submitLabel={t('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

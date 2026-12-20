@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   Dialog,
@@ -13,13 +12,12 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
-  Button,
   Input,
   Label,
 } from '@ihui/ui-react'
 import { DatePicker } from '@/components/form/DatePicker'
 import type { AuthUserVip, AuthUserVipForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -94,15 +92,13 @@ export function AuthUserVipDialog({
               onChange={(v) => onFormChange({ createdTime: v })}
             />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-              {t('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
+            pendingIconClassName="mr-1.5 h-4 w-4 animate-spin"
+          />
         </form>
       </DialogContent>
     </Dialog>

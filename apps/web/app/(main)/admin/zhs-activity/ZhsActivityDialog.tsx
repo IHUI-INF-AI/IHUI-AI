@@ -5,9 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import {
-  Button,
   Input,
   Label,
   Switch,
@@ -15,10 +13,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from '@ihui/ui-react'
 import { DatePicker } from '@/components/form/DatePicker'
 import type { ZhsActivity, ZhsActivityForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -119,14 +117,12 @@ export function ZhsActivityDialog({
             />
             <Label>启用</Label>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              取消
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}保存
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel="取消"
+            submitLabel="保存"
+          />
         </form>
       </DialogContent>
     </Dialog>

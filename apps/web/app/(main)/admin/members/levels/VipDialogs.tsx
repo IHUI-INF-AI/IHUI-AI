@@ -22,6 +22,7 @@ import {
 } from '@ihui/ui-react'
 import type { FieldConfig } from './helpers'
 import type { Item, FormState } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface VipFormDialogProps {
   open: boolean
@@ -85,15 +86,13 @@ export function VipFormDialog({
               />
             ))}
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-              {t('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={isPending}
+            onCancel={onClose}
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
+            pendingIconClassName="mr-1.5 h-4 w-4 animate-spin"
+          />
         </form>
       </DialogContent>
     </Dialog>

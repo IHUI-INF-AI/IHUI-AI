@@ -5,10 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 
 import {
-  Button,
   Input,
   Label,
   Select,
@@ -20,11 +18,11 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   Textarea,
 } from '@ihui/ui-react'
 import { inputCls, textareaCls } from './helpers'
 import type { PostForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface PostDialogProps {
   open: boolean
@@ -108,14 +106,13 @@ export function PostDialog({
               className={textareaCls}
             />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
-              取消
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}保存
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={isPending}
+            onCancel={onClose}
+            cancelLabel="取消"
+            submitLabel="保存"
+            pendingIconClassName="mr-1 h-4 w-4 animate-spin"
+          />
         </form>
       </DialogContent>
     </Dialog>

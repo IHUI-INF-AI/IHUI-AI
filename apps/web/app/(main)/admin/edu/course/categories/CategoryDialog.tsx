@@ -4,7 +4,6 @@
 
 'use client'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import { selectClass } from '@/lib/edu'
@@ -13,8 +12,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  Button,
   Input,
   Label,
   Select,
@@ -24,6 +21,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import type { Category, CForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -127,15 +125,12 @@ export function CategoryDialog({
               onChange={(v) => onFormChange({ butImg: v as string })}
             />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t('dialog.save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={pending}
+            onCancel={onClose}
+            cancelLabel={t('dialog.cancel')}
+            submitLabel={t('dialog.save')}
+          />
         </form>
       </DialogContent>
     </Dialog>
