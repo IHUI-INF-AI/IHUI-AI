@@ -13,7 +13,7 @@ import type { ChatAttachmentInput } from '@ihui/types'
 import { detectDangerousCommands } from '@/lib/dangerous-command-detector'
 import { analyzeCommandRisk } from '@ihui/shared/utils/command-risk'
 import { compressImage } from '@/lib/file-utils'
-import { formatFileSize } from '@/config/downloads.config'
+import { formatFileSize } from '@ihui/shared/utils/format'
 import {
   CHAT_ATTACHMENT_MAX_FILES,
   CHAT_ATTACHMENT_MAX_SIZE_BYTES,
