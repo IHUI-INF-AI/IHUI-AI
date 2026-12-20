@@ -137,12 +137,23 @@ function parseValue(raw: string): {
 
 export function HomeRoi() {
   const t = useTranslations('marketing.roi')
+  const tm = useTranslations('marketing')
   const overview = useHomeOverview()
+  const healthLabel =
+    overview?.status === 'operational'
+      ? tm('status.operational')
+      : overview?.status === 'degraded'
+        ? tm('status.degraded')
+        : overview?.status === 'maintenance'
+          ? tm('status.maintenance')
+          : '…'
   const liveValues = {
     platforms: DOWNLOADS.length,
     models: overviewValue(overview?.models),
+    available: overviewValue(overview?.availableModels),
     apis: overviewValue(overview?.apis),
     agents: overviewValue(overview?.agents),
+    health: healthLabel,
   }
 
   const rois: RoiItem[] = ROI_KEYS.map(({ key, icon }) => {

@@ -32,9 +32,13 @@ import { dbRead } from '../db/index.js'
 import { aiRelayKeyPool, aiModelConfig, aiModelConfigModels, llmCallLogs } from '@ihui/database'
 import { success } from '../utils/response.js'
 import { resolveProviderDisplayName } from '../lib/provider-display-name.js'
+import {
+  aggregateRelayChannelStatus,
+  type RelayChannelStatus,
+} from '../services/relay-channel-status.js'
 
 /** 公开渠道状态枚举(与前端 channelStatus 文案一一对应)。 */
-type ChannelStatus = 'operational' | 'degraded' | 'down' | 'maintenance'
+type ChannelStatus = RelayChannelStatus
 
 /** 最近延迟统计窗口(分钟)。 */
 const LATENCY_WINDOW_MINUTES = 60
@@ -60,34 +64,6 @@ interface ChannelRow {
   healthStatus: string | null
   isEnabled: boolean
   healthCheckedAt: Date | null
-}
-
-/** 由某 provider 的 key 池健康聚合出整体状态(熔断态不计入,仅用持久化 health_status)。 */
-function aggregateStatus(keys: ChannelRow[]): ChannelStatus {
-  const enabled = keys.filter((k) => k.isEnabled)
-  if (enabled.length === 0) return 'maintenance'
-
-  let healthy = 0
-  let degraded = 0
-  let down = 0
-  for (const k of enabled) {
-    const s = k.healthStatus ?? 'unknown'
-    if (s === 'healthy') healthy++
-    else if (s === 'degraded') degraded++
-    else if (s === 'down') down++
-  }
-
-  const hasHealthy = healthy > 0
-  const hasDegraded = degraded > 0
-  const hasDown = down > 0
-
-  if (hasHealthy && !hasDown && !hasDegraded) return 'operational'
-  // 全部 unknown(尚未巡检/无结论):按"暂不可服务"处理,公开标为维护中
-  if (!hasHealthy && !hasDown && !hasDegraded) return 'maintenance'
-  // 无健康 key 但存在 down:渠道不可用
-  if (hasDown && !hasHealthy) return 'down'
-  // 其余(有健康但伴随降级/熔断,或仅 degraded):部分可用 → 降级
-  return 'degraded'
 }
 
 interface PublicChannel {
@@ -190,7 +166,7 @@ async function buildStatusPayload(): Promise<{
   // 5. 组装渠道列表
   const channels: PublicChannel[] = []
   for (const [providerCode, keys] of byProvider.entries()) {
-    const status = aggregateStatus(keys)
+    const status = aggregateRelayChannelStatus(keys)
     // 最近检查时间:该 provider 全部 key 的 health_checked_at 最大值
     let lastCheckedAt: string | null = null
     for (const k of keys) {

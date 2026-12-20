@@ -3,28 +3,49 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { and, eq, isNull, sql } from 'drizzle-orm'
-import { agents, aiModelConfig, aiModelConfigModels } from '@ihui/database'
+import { agents, aiModelConfig, aiModelConfigModels, aiRelayKeyPool } from '@ihui/database'
 import { normalizeModelId } from '@ihui/shared'
 import { dbRead } from '../db/index.js'
+import {
+  aggregateRelayChannelStatus,
+  type RelayChannelKeyState,
+  type RelayChannelStatus,
+} from './relay-channel-status.js'
 
 /**
  * 官网首页实时数据概览(2026-12-20 立)。
  *
- * 首页各分页里的大模型数量、API 端点数、智能体数量过去都是写死在文案里的旧数字,
- * 模型上架半年后首页还挂着「100+」。这里直接从业务库与运行时 OpenAPI 路由表现算,
- * 前端每 60 秒自动轮询刷新,无需再手工改文案;60 秒服务端缓存避免首页流量打穿数据库。
+ * 首页各分页里的大模型数量、API 端点数、智能体数量过去都是写死在文案里的旧数字。
+ * 这里直接从业务库与 Fastify 真实路由表现算,前端每 60 秒自动轮询刷新。
  *
- * 2026-12-20 纠偏:API 端点数只统计对外开放的 /v1/* 与 /v1beta/* 开发者接口,
- * 不能把内部管理面、后台页共 6000+ 条内部路由算成「全部开放的 API」。
+ * 2026-12-20 二次纠偏:
+ * - API 端点数改读 Fastify printRoutes() 的真实注册路径(排除自动 HEAD 与
+ *   WebSocket 升级端点)。Swagger paths 的 base 是 /api,会把内部
+ *   /api/v1/ai/* 误报成 /v1/*,不能再作为对外 API 计数依据。
+ * - 新增 availableModels(实测通过 + 运营正常通道 + 对话模型,与 /v1/models 默认目录同口径)
+ *   与渠道健康汇总，首页稳定性文案只在核心通道实测可用时显示「稳定运行」。
  */
 
+export type HomeOverviewHealthStatus = Extract<
+  RelayChannelStatus,
+  'operational' | 'degraded' | 'maintenance'
+>
+
 export interface HomeOverviewStats {
-  /** 网关公开上架去重后的模型数 */
+  /** 网关公开上架去重后的模型数（接入目录） */
   models: number
-  /** 对外开放的开发者 API 操作数(/v1、/v1beta) */
+  /** 实测通过且运行在正常通道上的对话模型数（可调用口径） */
+  availableModels: number
+  /** 对外开放的开发者 API 操作数（/v1、/v1beta 真实注册路由） */
   apis: number
   /** 已发布的智能体数量 */
   agents: number
+  /** 核心通道健康汇总（与公开渠道监控同一聚合函数） */
+  status: HomeOverviewHealthStatus
+  /** 巡检状态为 operational 的通道数 */
+  operationalChannels: number
+  /** 纳入巡检的通道总数 */
+  totalChannels: number
   updatedAt: string
 }
 
@@ -38,52 +59,60 @@ const CACHE_TTL_MS = 60 * 1000
 let cache: HomeOverviewCacheEntry | null = null
 let inFlight: Promise<HomeOverviewStats> | null = null
 
-const OPENAPI_HTTP_METHODS = new Set([
-  'get',
-  'put',
-  'post',
-  'delete',
-  'options',
-  'head',
-  'patch',
-  'trace',
-])
+const OPENAPI_HTTP_METHODS = new Set(['get', 'put', 'post', 'delete', 'options', 'patch', 'trace'])
 
-/** 是否是对外开放的开发者 API 路径(只认 /v1 与 /v1beta,不含 /api 内部管理与 /api/v1 内部面) */
+/** 非 HTTP 的 WebSocket 升级端点（不走 API Key HTTP 调用，不计入开放 API 操作数） */
+const NON_HTTP_ROUTE_PATHS = new Set(['/v1/ai/capabilities/ws/stream', '/v1/realtime'])
+
+/** 与 /v1/models 同口径：多模态/向量类模型不进入对话模型目录 */
+const NON_CHAT_MODEL_PATTERN =
+  /(image|audio|asr|ocr|tts|speech|embed|whisper|video|wan2|moss-image)/i
+
+/** 是否是对外开放的开发者 API 路径（只认真实注册的 /v1 与 /v1beta，不含 /api/v1 内部面） */
 export function isDeveloperApiPath(path: string): boolean {
   return (
-    path === '/v1' ||
-    path.startsWith('/v1/') ||
-    path === '/v1beta' ||
-    path.startsWith('/v1beta/')
+    path === '/v1' || path.startsWith('/v1/') || path === '/v1beta' || path.startsWith('/v1beta/')
   )
 }
 
-/** 统计 OpenAPI paths 中真实登记的 HTTP 操作数(排除 parameters/summary 等非操作键) */
-export function countOpenApiOperations(
-  paths: Record<string, unknown> | undefined,
-  pathFilter?: (path: string) => boolean,
-): number {
-  if (!paths) return 0
-  let total = 0
-  for (const [path, pathItem] of Object.entries(paths)) {
-    if (pathFilter && !pathFilter(path)) continue
-    if (!pathItem || typeof pathItem !== 'object') continue
-    for (const key of Object.keys(pathItem as Record<string, unknown>)) {
-      if (OPENAPI_HTTP_METHODS.has(key.toLowerCase())) total += 1
+/**
+ * 从 Fastify printRoutes({ commonPrefix: false }) 的路由树统计对外 API 操作数。
+ * 每行形如 `├── /v1/models (GET, HEAD)`；排除 Fastify 自动补的 HEAD（避免一次 GET 算两次）。
+ */
+export function countDeveloperApiOperationsFromRoutes(routesTree: string | undefined): number {
+  if (!routesTree) return 0
+  const operations = new Set<string>()
+  for (const line of routesTree.split('\n')) {
+    const match = line.match(/(\/[^\s]+)\s+\(([^)]+)\)\s*$/)
+    if (!match) continue
+    const path = match[1] ?? ''
+    const methods = match[2] ?? ''
+    if (!isDeveloperApiPath(path) || NON_HTTP_ROUTE_PATHS.has(path)) continue
+    for (const rawMethod of methods.split(',')) {
+      const method = rawMethod.trim().toLowerCase()
+      if (!OPENAPI_HTTP_METHODS.has(method) || method === 'head') continue
+      operations.add(`${method.toUpperCase()} ${path}`)
     }
   }
-  return total
+  return operations.size
 }
 
-type SwaggerProvider = {
-  swagger?: () => { paths?: Record<string, unknown> }
+type RouteTreeProvider = {
+  printRoutes?: (opts?: { commonPrefix?: boolean }) => string
 }
 
-async function computeHomeOverview(server: SwaggerProvider, now: number): Promise<HomeOverviewStats> {
-  const [modelRows, agentCountRows] = await Promise.all([
+async function computeHomeOverview(
+  server: RouteTreeProvider,
+  now: number,
+): Promise<HomeOverviewStats> {
+  const [modelRows, agentCountRows, keyRows] = await Promise.all([
     dbRead
-      .select({ modelId: aiModelConfigModels.modelId })
+      .select({
+        modelId: aiModelConfigModels.modelId,
+        providerCode: aiModelConfig.providerCode,
+        lastTestStatus: aiModelConfigModels.lastTestStatus,
+        lastTestedAt: aiModelConfigModels.lastTestedAt,
+      })
       .from(aiModelConfigModels)
       .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
       .where(
@@ -98,6 +127,13 @@ async function computeHomeOverview(server: SwaggerProvider, now: number): Promis
       .select({ count: sql<number>`count(*)::int` })
       .from(agents)
       .where(eq(agents.status, 'published')),
+    dbRead
+      .select({
+        providerCode: aiRelayKeyPool.providerCode,
+        isEnabled: aiRelayKeyPool.isEnabled,
+        healthStatus: aiRelayKeyPool.healthStatus,
+      })
+      .from(aiRelayKeyPool),
   ])
 
   const modelIds = new Set<string>()
@@ -105,24 +141,59 @@ async function computeHomeOverview(server: SwaggerProvider, now: number): Promis
     if (row.modelId) modelIds.add(normalizeModelId(row.modelId))
   }
 
+  const keysByProvider = new Map<string, RelayChannelKeyState[]>()
+  for (const row of keyRows) {
+    const provider = row.providerCode || ''
+    const list = keysByProvider.get(provider) ?? []
+    list.push({ isEnabled: row.isEnabled, healthStatus: row.healthStatus })
+    keysByProvider.set(provider, list)
+  }
+  const operationalProviders = new Set<string>()
+  let operationalChannels = 0
+  for (const [provider, keys] of keysByProvider) {
+    if (aggregateRelayChannelStatus(keys) === 'operational') {
+      operationalChannels += 1
+      operationalProviders.add(provider)
+    }
+  }
+  const totalChannels = keysByProvider.size
+
+  const availableIds = new Set<string>()
+  for (const row of modelRows) {
+    if (!row.modelId) continue
+    if (!operationalProviders.has(row.providerCode || '')) continue
+    if (row.lastTestStatus !== 'PASS' || !row.lastTestedAt) continue
+    if (NON_CHAT_MODEL_PATTERN.test(row.modelId)) continue
+    availableIds.add(normalizeModelId(row.modelId))
+  }
+  const availableModels = availableIds.size
+
+  let status: HomeOverviewHealthStatus = 'maintenance'
+  if (operationalChannels > 0 && availableModels > 0) status = 'operational'
+  else if (operationalChannels > 0) status = 'degraded'
+
   let apis = 0
   try {
-    apis = countOpenApiOperations(server.swagger?.()?.paths, isDeveloperApiPath)
+    apis = countDeveloperApiOperationsFromRoutes(server.printRoutes?.({ commonPrefix: false }))
   } catch {
-    // Swagger 插件未启用的环境不影响其它统计,前端会把 0 当作暂不可用
+    // 路由表读不到时保持 0，前端会把 0 当作暂不可用
   }
 
   return {
     models: modelIds.size,
+    availableModels,
     apis,
     agents: Number(agentCountRows[0]?.count ?? 0),
+    status,
+    operationalChannels,
+    totalChannels,
     updatedAt: new Date(now).toISOString(),
   }
 }
 
 /** 读取首页实时概览(60 秒缓存 + 并发请求合并) */
 export async function loadHomeOverview(
-  server: SwaggerProvider,
+  server: RouteTreeProvider,
   now = Date.now(),
 ): Promise<HomeOverviewStats> {
   if (cache && cache.expiresAt > now) return cache.value
@@ -143,4 +214,3 @@ export function resetHomeOverviewCacheForTest(): void {
   cache = null
   inFlight = null
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

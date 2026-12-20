@@ -19108,13 +19108,13 @@
         "value": "연 10만 절약"
       },
       "models": {
-        "calculation": "현재 {models}개 모델 등록 · 하나의 API 키로 모두 액세스",
+        "calculation": "현재 {models}개 모델 연동 · {available}개 실측 사용 가능 · 하나의 API 키로 통합 호출",
         "description": "해외+국내+클라우드 완전 지원, 하나의 API 키로 통합 접근",
         "title": "LLM 커버리지",
         "value": "{models} LLM"
       },
       "quality": {
-        "calculation": "{models}개 모델 · {apis}개 공개 API 엔드포인트 · {agents}개 공개 에이전트",
+        "calculation": "{models}개 모델 · {available}개 실측 사용 가능 · {apis}개 공개 API 엔드포인트 · {health}",
         "description": "자동 점검 + 다중 검증 + 전체 이력 기록",
         "title": "엔지니어링 품질",
         "value": "99.9% 무오류"
@@ -19178,11 +19178,11 @@
       "titleEn": "DECISION-MAKER SCENARIOS"
     },
     "stats": {
-      "models": "LLM 통합",
+      "models": "LLM 대형 모델 연동 · 실측 사용 가능 {available}개",
       "platforms": "플랫폼 커버리지",
       "seats": "석 · 의사결정자",
-      "apis": "공개 API 엔드포인트 · API 키로 호출",
-      "agents": "에이전트 · 바로 사용"
+      "apis": "공개 API 엔드포인트 · 전면 개방",
+      "agents": "공개 에이전트 · 즉시 사용"
     },
     "title": "제목",
     "typewriter": {
@@ -19191,7 +19191,7 @@
       "content": "{platforms}개 플랫폼 전체 커버리지 · 풀스택 AI 플랫폼",
       "ctaPrimary": "지금 체험",
       "ctaSecondary": "더 알아보기",
-      "explore": "{models} LLM · 하나의 API 키로 모두 액세스 · 연간 ¥18만 절약",
+      "explore": "{models} LLM 연동 · 하나의 API 키로 통합 호출 · 연간 ¥18만 절약",
       "miniappBtn": "WeChat 미니프로그램",
       "qrAlt": "미니프로그램 QR코드",
       "scanTip": "스캔하여 미니프로그램 체험",
@@ -19219,6 +19219,11 @@
       "seats": "18석 한정 의사결정자",
       "subtitle": "풀스택 AI OS · 8개 플랫폼 지원 · 원스톱 에이전트 협업",
       "title": "지후이 AI 커뮤니티에 오신 것을 환영합니다"
+    },
+    "status": {
+      "operational": "핵심 서비스 안정 운영 중",
+      "degraded": "일부 채널 유지보수 중",
+      "maintenance": "채널 점검 유지보수 중"
     }
   },
   "mcp": {

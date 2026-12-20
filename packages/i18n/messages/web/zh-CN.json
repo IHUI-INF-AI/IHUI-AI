@@ -19090,13 +19090,13 @@
         "value": "省 ¥10 万/年"
       },
       "models": {
-        "calculation": "当前已上架 {models} 个模型 · 一个 API Key 全访问",
+        "calculation": "当前已接入 {models} 个模型 · {available} 个实测可用 · 一个 API Key 统一调用",
         "description": "国际 + 国产 + 云厂商全覆盖，一个 API Key 统一访问",
         "title": "大模型覆盖",
         "value": "{models} 大模型"
       },
       "quality": {
-        "calculation": "{models} 个模型 · {apis} 个开放 API 端点 · {agents} 个已发布智能体",
+        "calculation": "{models} 个模型 · {available} 个实测可用 · {apis} 个开放 API 端点 · {health}",
         "description": "自动巡检 + 多重校验 + 全链路留痕",
         "title": "工程质量",
         "value": "99.9% 不出错"
@@ -19160,11 +19160,11 @@
       "titleEn": "决策场景"
     },
     "stats": {
-      "models": "LLM 大模型接入",
+      "models": "LLM 大模型接入 · 实测可用 {available} 个",
       "platforms": "端全覆盖 · 覆盖范围较广",
       "seats": "席限量 · 决策者专属",
-      "apis": "开放 API 端点 · 支持 API Key 调用",
-      "agents": "智能体 · 开箱即用"
+      "apis": "开放 API 端点 · 全部开放",
+      "agents": "已发布智能体 · 开箱即用"
     },
     "title": "标题",
     "typewriter": {
@@ -19173,7 +19173,7 @@
       "content": "{platforms} 端全覆盖 · 覆盖较广的全栈 AI 平台",
       "ctaPrimary": "立即体验",
       "ctaSecondary": "了解更多",
-      "explore": "{models} 大模型 · 一个 API Key 全部访问 · 省 ¥18 万/年",
+      "explore": "{models} 大模型接入 · 一个 API Key 统一调用 · 省 ¥18 万/年",
       "miniappBtn": "微信小程序",
       "qrAlt": "小程序二维码",
       "scanTip": "扫码体验小程序",
@@ -19201,6 +19201,11 @@
       "seats": "不满意全额退款 · 先看结果",
       "subtitle": "全栈 AI 操作系统，8 端同源，一站式智能体协作",
       "title": "欢迎来到智汇 AI 社区"
+    },
+    "status": {
+      "operational": "核心服务稳定运行",
+      "degraded": "部分通道维护中",
+      "maintenance": "通道巡检维护中"
     }
   },
   "mcp": {

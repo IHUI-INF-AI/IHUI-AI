@@ -19074,13 +19074,13 @@
         "value": "Save ¥10k/year"
       },
       "models": {
-        "calculation": "Currently {models} models listed · one API Key for all",
+        "calculation": "Currently {models} models integrated · {available} verified available · one API Key for unified access",
         "description": "International + domestic + cloud providers fully covered, one API Key for unified access",
         "title": "LLM Coverage",
         "value": "{models} LLMs"
       },
       "quality": {
-        "calculation": "{models} models · {apis} public API endpoints · {agents} published agents",
+        "calculation": "{models} models · {available} verified available · {apis} public API endpoints · {health}",
         "description": "Automated inspection + multi-layer verification + full audit trail",
         "title": "Engineering Quality",
         "value": "99.9% error-free"
@@ -19144,11 +19144,11 @@
       "titleEn": "DECISION-MAKER SCENARIOS"
     },
     "stats": {
-      "models": "LLMs Integrated",
+      "models": "LLMs integrated · {available} verified available",
       "platforms": "Platform Coverage · Industry's Only",
       "seats": "Seats Limited · Decision-Makers Only",
-      "apis": "Public API Endpoints · API-key ready",
-      "agents": "Agents · Ready to Use"
+      "apis": "Public API endpoints · all open",
+      "agents": "Published agents · ready to use"
     },
     "title": "Title",
     "typewriter": {
@@ -19157,7 +19157,7 @@
       "content": "{platforms}-Platform Coverage · Broad Full-Stack AI Platform",
       "ctaPrimary": "Try Now",
       "ctaSecondary": "Learn More",
-      "explore": "{models} LLMs · One API Key for All · Save ¥180K/year",
+      "explore": "{models} LLMs integrated · One API Key for Unified Access · Save ¥180K/year",
       "miniappBtn": "WeChat Mini Program",
       "qrAlt": "Mini-program QR code",
       "scanTip": "Scan to experience the mini-program",
@@ -19185,6 +19185,11 @@
       "seats": "Limited to 18 Seats · Decision-Makers Only",
       "subtitle": "Full-stack AI Operating System · 8-Platform Coverage · One-Stop Agent Collaboration",
       "title": "Welcome to the Zhihui AI Community"
+    },
+    "status": {
+      "operational": "Core services running stably",
+      "degraded": "Some channels under maintenance",
+      "maintenance": "Channels under health-check maintenance"
     }
   },
   "mcp": {

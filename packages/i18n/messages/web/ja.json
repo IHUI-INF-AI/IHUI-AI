@@ -19108,13 +19108,13 @@
         "value": "年間10万節約"
       },
       "models": {
-        "calculation": "現在 {models} モデル上陸 · 1つの API キーで全てアクセス",
+        "calculation": "現在 {models} モデル接続 · {available} 実測利用可能 · 1つの API キーで統合アクセス",
         "description": "国際+国産+クラウド完全網羅、1つのAPIキーで統一アクセス",
         "title": "LLMカバレッジ",
         "value": "{models} LLM"
       },
       "quality": {
-        "calculation": "{models} モデル · {apis} 公開 API エンドポイント · {agents} 公開エージェント",
+        "calculation": "{models} モデル · {available} 実測利用可能 · {apis} 公開 API エンドポイント · {health}",
         "description": "自動点検 + 多重検証 + 全履歴記録",
         "title": "エンジニアリング品質",
         "value": "99.9%エラーフリー"
@@ -19178,11 +19178,11 @@
       "titleEn": "DECISION-MAKER SCENARIOS"
     },
     "stats": {
-      "models": "LLM 大モデル統合",
+      "models": "LLM 大モデル接続 · 実測利用可能 {available}",
       "platforms": "プラットフォームカバー · 業界でも比較的珍しい",
       "seats": "席限定 · 意思決定者専用",
-      "apis": "公開 API エンドポイント · APIキーで利用可能",
-      "agents": "エージェント · すぐに利用可能"
+      "apis": "公開 API エンドポイント · 全て開放",
+      "agents": "公開エージェント · すぐに使える"
     },
     "title": "タイトル",
     "typewriter": {
@@ -19191,7 +19191,7 @@
       "content": "{platforms}プラットフォーム全面カバー · フルスタック AI プラットフォーム",
       "ctaPrimary": "今すぐ体験",
       "ctaSecondary": "もっと知る",
-      "explore": "{models} 大モデル · 1つの API キーで全部アクセス · 年間 ¥18万節約",
+      "explore": "{models} 大モデル接続 · 1つの API キーで統合アクセス · 年間 ¥18万節約",
       "miniappBtn": "WeChatミニプログラム",
       "qrAlt": "ミニプログラムQRコード",
       "scanTip": "スキャンしてミニプログラムを体験",
@@ -19219,6 +19219,11 @@
       "seats": "18席限定 · 意思決定者専用",
       "subtitle": "フルスタック AI OS・8 プラットフォーム対応・ワンストップエージェント連携",
       "title": "智匯AIコミュニティへようこそ"
+    },
+    "status": {
+      "operational": "コアサービスは安定稼働中",
+      "degraded": "一部チャネルはメンテナンス中",
+      "maintenance": "チャネル巡回メンテナンス中"
     }
   },
   "mcp": {

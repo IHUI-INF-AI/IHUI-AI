@@ -4,50 +4,68 @@
 
 import { describe, expect, it } from 'vitest'
 import {
-  countOpenApiOperations,
+  countDeveloperApiOperationsFromRoutes,
   isDeveloperApiPath,
   resetHomeOverviewCacheForTest,
 } from '../src/services/home-overview.js'
+import { aggregateRelayChannelStatus } from '../src/services/relay-channel-status.js'
 
 describe('首页实时概览统计', () => {
-  it('按 OpenAPI paths 统计 HTTP 操作数，忽略 parameters 等非操作键', () => {
-    const paths = {
-      '/api/demo': {
-        parameters: [{ name: 'id', in: 'path' }],
-        summary: 'demo',
-        get: { responses: {} },
-        post: { responses: {} },
-      },
-      '/api/demo/{id}': {
-        get: { responses: {} },
-        delete: { responses: {} },
-      },
-      '/api/empty': {},
-    }
-    expect(countOpenApiOperations(paths)).toBe(4)
+  it('只把 /v1 与 /v1beta 开发者路径计入对外 API', () => {
+    expect(isDeveloperApiPath('/v1')).toBe(true)
+    expect(isDeveloperApiPath('/v1/chat/completions')).toBe(true)
+    expect(isDeveloperApiPath('/v1beta/models')).toBe(true)
+    expect(isDeveloperApiPath('/api/v1/ai/apply-diff')).toBe(false)
+    expect(isDeveloperApiPath('/api/admin/relay/models')).toBe(false)
+    expect(isDeveloperApiPath('/v2/foo')).toBe(false)
   })
 
-  it('缺少 paths 或条目为空时返回 0', () => {
-    expect(countOpenApiOperations(undefined)).toBe(0)
-    expect(countOpenApiOperations({})).toBe(0)
-    expect(countOpenApiOperations({ '/api/x': null })).toBe(0)
+  it('按真实注册路由表统计，排除自动 HEAD、内部 /api/v1 与 WebSocket 端点', () => {
+    const routesTree = [
+      '├── /v1/chat/completions (POST)',
+      '├── /v1/models (GET, HEAD)',
+      '├── /v1/audio/speakers (GET, HEAD, POST)',
+      '├── /v1beta/models (GET, HEAD)',
+      '├── /v1/realtime (GET, HEAD)',
+      '├── /v1/ai/capabilities/ws/stream (GET, HEAD)',
+      '├── /api/v1/ai/apply-diff (POST)',
+      '├── /api/admin/relay/models (GET, POST)',
+      '└── /v2/foo (GET)',
+    ].join('\n')
+    expect(countDeveloperApiOperationsFromRoutes(routesTree)).toBe(5)
   })
 
-  it('只把 /v1 与 /v1beta 对外开放接口计入首页 API 数', () => {
-    const paths = {
-      '/v1/chat/completions': { post: { responses: {} } },
-      '/v1/models': { get: { responses: {} } },
-      '/v1beta/models': { get: { responses: {} } },
-      '/api/admin/relay/models': { get: { responses: {} }, post: { responses: {} } },
-      '/api/v1/codebase/search': { post: { responses: {} } },
-      '/api/chat/conversations': { get: { responses: {} } },
-      '/healthz': { get: { responses: {} } },
-    }
-    expect(countOpenApiOperations(paths, isDeveloperApiPath)).toBe(3)
+  it('同一方法+路径重复登记只算一次，缺路由树返回 0', () => {
+    const routesTree = ['├── /v1/models (GET, HEAD)', '└── /v1/models (GET, HEAD)'].join('\n')
+    expect(countDeveloperApiOperationsFromRoutes(routesTree)).toBe(1)
+    expect(countDeveloperApiOperationsFromRoutes(undefined)).toBe(0)
+    expect(countDeveloperApiOperationsFromRoutes('')).toBe(0)
+  })
+
+  it('渠道健康聚合：正常、降级、不可用、维护四态', () => {
+    expect(aggregateRelayChannelStatus([])).toBe('maintenance')
+    expect(aggregateRelayChannelStatus([{ isEnabled: false, healthStatus: 'healthy' }])).toBe(
+      'maintenance',
+    )
+    expect(aggregateRelayChannelStatus([{ isEnabled: true, healthStatus: null }])).toBe(
+      'maintenance',
+    )
+    expect(aggregateRelayChannelStatus([{ isEnabled: true, healthStatus: 'healthy' }])).toBe(
+      'operational',
+    )
+    expect(
+      aggregateRelayChannelStatus([
+        { isEnabled: true, healthStatus: 'healthy' },
+        { isEnabled: true, healthStatus: 'degraded' },
+      ]),
+    ).toBe('degraded')
+    expect(aggregateRelayChannelStatus([{ isEnabled: true, healthStatus: 'degraded' }])).toBe(
+      'degraded',
+    )
+    expect(aggregateRelayChannelStatus([{ isEnabled: true, healthStatus: 'down' }])).toBe('down')
   })
 
   it('测试缓存重置可重复调用', () => {
     expect(() => resetHomeOverviewCacheForTest()).not.toThrow()
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

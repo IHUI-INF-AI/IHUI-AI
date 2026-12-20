@@ -11,9 +11,18 @@ import { api } from '@/lib/content'
  * 首页各分页不再显示写死的旧数字。
  */
 export interface HomeOverviewStats {
+  /** 网关公开上架去重后的模型数（接入目录） */
   models: number
+  /** 实测通过且运行在正常通道上的对话模型数 */
+  availableModels?: number
+  /** 对外开放的开发者 API 操作数（/v1、/v1beta 真实注册路由） */
   apis: number
+  /** 已发布的智能体数量 */
   agents: number
+  /** 核心通道健康汇总 */
+  status?: 'operational' | 'degraded' | 'maintenance'
+  operationalChannels?: number
+  totalChannels?: number
   updatedAt: string
 }
 

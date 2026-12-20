@@ -19080,13 +19080,13 @@
         "value": "省 ¥10 萬/年"
       },
       "models": {
-        "calculation": "目前已上架 {models} 個模型 · 一個 API Key 全訪問",
+        "calculation": "目前已接入 {models} 個模型 · {available} 個實測可用 · 一個 API Key 統一呼叫",
         "description": "國際 + 國產 + 雲廠商全覆蓋,一個 API Key 統一訪問",
         "title": "大模型覆蓋",
         "value": "{models} 大模型"
       },
       "quality": {
-        "calculation": "{models} 個模型 · {apis} 個開放 API 端點 · {agents} 個已發布智慧體",
+        "calculation": "{models} 個模型 · {available} 個實測可用 · {apis} 個開放 API 端點 · {health}",
         "description": "自動巡檢 + 多重校驗 + 全鏈路留痕",
         "title": "工程質量",
         "value": "99.9% 不出錯"
@@ -19150,11 +19150,11 @@
       "titleEn": "決策場景"
     },
     "stats": {
-      "models": "LLM 大模型接入",
+      "models": "LLM 大模型接入 · 實測可用 {available} 個",
       "platforms": "端全覆蓋 · 覆蓋範圍較廣",
       "seats": "席限量 · 決策者專屬",
-      "apis": "開放 API 端點 · 支援 API Key 呼叫",
-      "agents": "智慧體 · 開箱即用"
+      "apis": "開放 API 端點 · 全部開放",
+      "agents": "已發布智慧體 · 開箱即用"
     },
     "title": "標題",
     "typewriter": {
@@ -19163,7 +19163,7 @@
       "content": "{platforms} 端全覆蓋 · 覆蓋較廣的全棧 AI 平臺",
       "ctaPrimary": "立即體驗",
       "ctaSecondary": "瞭解更多",
-      "explore": "{models} 大模型 · 一個 API Key 全部訪問 · 省 ¥18 萬/年",
+      "explore": "{models} 大模型接入 · 一個 API Key 統一呼叫 · 省 ¥18 萬/年",
       "miniappBtn": "微信小程式",
       "qrAlt": "小程式二維碼",
       "scanTip": "掃碼體驗小程式",
@@ -19191,6 +19191,11 @@
       "seats": "限 18 席 · 決策者專屬",
       "subtitle": "全棧 AI 操作系統,8 端同源,一站式智能體協作",
       "title": "歡迎來到智匯 AI 社區"
+    },
+    "status": {
+      "operational": "核心服務穩定運行",
+      "degraded": "部分通道維護中",
+      "maintenance": "通道巡檢維護中"
     }
   },
   "mcp": {

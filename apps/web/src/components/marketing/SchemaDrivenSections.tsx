@@ -91,8 +91,7 @@ function HeroSection({ pageIndex }: SectionProps) {
   const entryPlan = getHomeEntryPlan()
   const entryPrice = entryPlan
     ? formatCny(entryPlan.priceCents / 100, {
-        digits:
-          entryPlan.priceCents % 100 === 0 ? 0 : entryPlan.priceCents % 10 === 0 ? 1 : 2,
+        digits: entryPlan.priceCents % 100 === 0 ? 0 : entryPlan.priceCents % 10 === 0 ? 1 : 2,
       })
     : null
   const earlyBirdText = entryPrice ? t('welcome.earlyBird', { price: entryPrice }) : null
@@ -177,17 +176,22 @@ function PricingSection({ pageIndex }: SectionProps) {
     { value: DOWNLOADS.length, suffix: '', label: t('stats.platforms') },
     {
       value: overview?.models && overview.models > 0 ? overview.models : null,
-      suffix: '+',
-      label: t('stats.models'),
+      suffix: '',
+      label: t('stats.models', {
+        available:
+          overview?.availableModels && overview.availableModels > 0
+            ? overview.availableModels
+            : '…',
+      }),
     },
     {
       value: overview?.apis && overview.apis > 0 ? overview.apis : null,
-      suffix: '+',
+      suffix: '',
       label: t('stats.apis'),
     },
     {
       value: overview?.agents && overview.agents > 0 ? overview.agents : null,
-      suffix: '+',
+      suffix: '',
       label: t('stats.agents'),
     },
   ]
