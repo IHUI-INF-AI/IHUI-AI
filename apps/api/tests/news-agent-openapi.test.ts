@@ -16,6 +16,10 @@ describe('news-agent-openapi', () => {
           parameters?: Array<{ name: string; in?: string }>
           responses?: Record<string, unknown>
         }
+        post?: {
+          operationId?: string
+          responses?: Record<string, unknown>
+        }
       }
     >
   }
@@ -25,7 +29,7 @@ describe('news-agent-openapi', () => {
     expect(spec.info.version).toBe('3.4.0')
   })
 
-  it('覆盖统一入口、13 条专用短地址、镜像同步、OpenAPI 与订阅源共 18 条路径', () => {
+  it('覆盖统一入口、13 条专用短地址、镜像同步、OpenAPI、公开 MCP 与订阅源共 19 条路径', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/api/news/agent',
       '/api/news/agent/guide',
@@ -45,6 +49,7 @@ describe('news-agent-openapi', () => {
       '/api/news/agent/ledger',
       '/api/news/agent/openapi',
       '/api/news/feed.xml',
+      '/api/news/mcp',
     ])
     const paramsOf = (path: string) => spec.paths[path]?.get?.parameters?.map((p) => p.name) ?? []
     expect(paramsOf('/api/news/agent')).toEqual(
@@ -78,6 +83,11 @@ describe('news-agent-openapi', () => {
     )
     expect(paramsOf('/api/news/agent/ledger')).toEqual(
       expect.arrayContaining(['limit', 'cursor', 'fields', 'scope']),
+    )
+    expect(spec.paths['/api/news/mcp']?.get?.responses).toBeDefined()
+    expect(spec.paths['/api/news/mcp']?.post?.operationId).toBe('postNewsMcp')
+    expect(Object.keys(spec.paths['/api/news/mcp']?.post?.responses ?? {})).toEqual(
+      expect.arrayContaining(['200', '202', '400']),
     )
     for (const path of [
       '/api/news/agent/stories/{id}',
