@@ -1321,3 +1321,22 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - **④ 1000 条办公隐藏集全量跑批供给实测（未形成有效全量分母，如实记录）**：用当前响应最快的免费号 `raccoon/sn-sensenova-6-8-flash-lite` 启动全量 1000 条（日志 `logs/fc-office-hidden-1000-raccoon-20261220.log`）。前 10 条中 **9 条 PASS、1 条 FAIL**（`fc-office-004`：调了 `read_file/sheet_formula_eval` 等，未命中 `workbook_open/workbook_read_range/parse_document/document_tables` 工具判据）；第 11 条起网关连续 502，查明 Raccoon 池：`6644ca5b` 被上游 429 code 200109「检测到异常调用或非官方客户端访问，账号已临时限制使用」临时限制，`a3fe21ca` 上游 400 code 1000007「积分余额不足」；全量已停止，不把该 10 条样本冒充全量读数。换 `trae/step-3.7-flash` 跑 5 条 pilot 为 **0/5**，多条直接 HTTP 429，同样不作为模型能力读数。
 - **⑤ base_0 去重修复后定向复跑（真实落盘，2026-12-20 19:03 完成）**：`trae/Doubao-Seed-2.1-Pro`、`--base-url auto` 选 8805、`--max-iterations 8`、`--disable-guidance`，报告 `fc-bench/bfcl-data/full200/trae-base0-dedupe-20261220.json`，耗时 397.2s：**turnsPass=4/4（100.00%），fullPass=1/1（100.00%），infraTurns=0**。四回合逐条：turn0 `cd → mkdir → mv`；turn1 `cd(temp) → grep(final_report.pdf, budget analysis)`（仅 1 条 grep，重复调用已消除）；turn2 `sort`；turn3 `cd(..) → mv(previous_report.pdf) → cd(temp) → diff`。与修复前 `trae-base01-rerun-20261220.json` 的 base_0 「passed=1/2、turn1 因 3 条重复 grep 判 execution_response_mismatch」对照，本次同题已全通过；不把单题 4/4 冒充 200 题全量读数。
 - **⑥ 仍未闭合**：Trae 长尾 300s 超时（base1 turn2）；Agentic 100 题 live 全量；1000 条办公隐藏集有效全量（受零免费供给制约：WorkBuddy 429 额度耗尽、Raccoon 一号被临时限制且另一号积分不足、Trae step-3.7 429、Loomy 有 402 风险、Doubao 空回包）；上游元数据遗留（Trae 4 个小写新模型被定价准入触发器拦截、Minimax 401、Zcode 无 api-key、Codex 无启用账号）；`relay-models-sync` 对未定价新模型写入仍被数据库准入触发器拒绝（属全收费闸门既定策略，未改策略）。
+
+## 13.42 上游模型同步大小写唯一索引冲突根治、Raccoon 领取后供给恢复与隐藏集全量启动（2026-12-20 20:30 现读）
+
+- **① 纠正上一轮误判：Trae 四个模型持续 `write failed: Failed query` 不是数据库未定价准入触发器，而是大小写不敏感唯一索引冲突**：
+  - 现读 `pg_indexes`：`ai_model_config_models` 上同时存在 `ai_model_config_models_config_id_model_id_unique (config_id, model_id)` 与 `ai_model_config_models_cid_model_lower_uniq (config_id, lower(model_id))`。
+  - 库内 Trae config 48 已有混合大小写行 `GLM-5.3-Flash`(id 3683)、`GLM-5.3-FlashX`(3684)、`GLM-5.3`(3685)、`DeepSeek-V4.1-Flash`(3686)；上游返回全小写 `glm-5.3-flash` 等。旧代码 `.onConflictDoNothing({ target: [configId, modelId] })` 只覆盖精确列唯一索引，撞 `lower(model_id)` 唯一索引时数据库直接抛 duplicate key，被 job 记为 `write failed: Failed query`，每 15 分钟重复失败 4 条。
+  - 事务内实测向 `ai_model_config_models` 插入未定价行 `RETURNING id` 返回 0 行且不抛错（未定价触发器是 `RETURN NULL` 静默拦截），排除触发器是本次 `Failed query` 根因。
+- **② 程序侧确定性修复（`apps/api/src/jobs/relay-models-sync.ts`）**：
+  - 写入改为不指定冲突目标的 `.onConflictDoNothing()`，覆盖表上所有唯一约束；随后查已有行改用 SQL 表达式 `lower(model_id) = 小写后的 modelId`，可命中库内不同大小写旧行并继续补齐上游元数据。
+  - 自动下架差集 `resolveStaleModelIds` 同步改为按 `lower(model_id)` 比较，避免上游小写 id 把库内仍在线的混合大小写启用行误判 stale。
+  - 单测 `apps/api/src/jobs/__tests__/relay-models-sync.test.ts` 新增两例：大小写不同同名旧行命中后计 `updated` 不计 `failed` 且断言 `onConflictDoNothing` 不带冲突目标；仅大小写不同的模型不计 stale。现读 `pnpm exec vitest run src/jobs/__tests__/relay-models-sync.test.ts`：**32 passed**。
+- **③ 真实上游同步复验（非模拟）**：
+  - 对 Trae 真实执行 `syncRelayProviderModels({ providerCode: 'trae' })`：上游返回 89 个模型，**inserted=0、updated=4、exists=85、failed=0、delisted=0**；库内 3683–3686 四行元数据已更新（context_length=1000000、max_output_tokens=128000、supports_tool_call=true，视觉能力与倍率按上游写入）。
+  - 对 Loomy 真实执行：上游返回 9 个模型，**exists=9、failed=0**。Minimax 仍 `ok=false`（当前账号只有 OAuth 票，官方 `/v1/models` 需 API Secret Key，上游 401 1004）；Zcode 仍 `ok=false`（账号无项目 `api-key`，通用模型清单端点只认该 key）；二者属凭据缺口，不编造、不回退本机客户端缓存。
+- **④ Raccoon 每日积分领取后供给恢复，1000 条办公隐藏集全量重新启动**：
+  - 现读号池：此前积分为 0 的 `19944895160` 领取每日 300 分后转为 `healthy`（total_calls 230、last_error 清空），`6644ca5b` 仍因 429 code 200109 临时限制处于 degraded；`0c5024a5` healthy 但调用量 0。
+  - 用 `raccoon/sn-sensenova-6-8-flash-lite` 跑 3 条隐藏集 pilot：**3/3 PASS**（`fc-office-001/002/003`，报告 `fc-bench/bfcl-data/fc-office-hidden-1000-raccoon-pilot3.json`）；随后启动 1000 条全量后台跑批（报告目标 `fc-bench/bfcl-data/fc-office-hidden-1000-raccoon-full-20261220.json`，进度日志 `logs/fc-office-hidden-1000-raccoon-full-20261220.log`，`--min-interval-ms 200`、`--supply-retries 1`、`--abort-on-supply 5`）。全量仍在运行，最终分母以跑完后报告为准，不把前序样本冒充全量。
+- **⑤ 并行复测**：Trae `multi_turn_base_1` 放宽单回合等待至 900s 的后台复跑已启动（报告目标 `fc-bench/bfcl-data/full200/trae-base1-long-20261220.json`），用于区分上游长耗时与客户端 300s 上限；结果未出前不宣称闭合。
+- **⑥ 本轮仍未闭合**：1000 条办公隐藏集全量最终读数、Trae base1 长超时结果、Agentic 100 题 live 全量、Minimax/Zcode 凭据缺口、Raccoon 每日滑块领取仍依赖内置浏览器人工接管。

@@ -19,6 +19,7 @@ const {
   fromResults,
   insertReturning,
   insertValues,
+  conflictDoNothingCalls,
   mockDb,
 } = vi.hoisted(() => {
   // select().from(table) 用「结果队列」分发:每平台一轮固定两次 select ——
@@ -28,6 +29,7 @@ const {
   const fromResults: unknown[][] = []
   const insertReturning = vi.fn()
   const insertValues: Array<Record<string, unknown>> = []
+  const conflictDoNothingCalls: unknown[][] = []
   function wrap(data: unknown[]): any {
     const arr = Array.from(data)
     Object.defineProperties(arr, {
@@ -44,7 +46,10 @@ const {
       values: vi.fn((v: Record<string, unknown>) => {
         insertValues.push(v)
         const conflict = {
-          onConflictDoNothing: vi.fn(() => ({ returning: insertReturning })),
+          onConflictDoNothing: vi.fn((...args: unknown[]) => {
+            conflictDoNothingCalls.push(args)
+            return { returning: insertReturning }
+          }),
           onConflictDoUpdate: vi.fn(() => ({ returning: insertReturning })),
           returning: insertReturning,
         }
@@ -65,6 +70,7 @@ const {
     fromResults,
     insertReturning,
     insertValues,
+    conflictDoNothingCalls,
     mockDb,
     dbRead: mockDb,
   }
@@ -115,6 +121,7 @@ afterEach(() => {
   vi.clearAllMocks()
   fromResults.length = 0
   insertValues.length = 0
+  conflictDoNothingCalls.length = 0
 })
 
 // ===== 单平台 syncRelayProviderModels =====
@@ -251,6 +258,16 @@ describe('syncRelayProviderModels — 编排与早退', () => {
     expect(r.suppressedBySafety).toBe(false)
   })
 
+  it('resolveStaleModelIds:仅大小写不同的同名模型不算 stale(与库内 lower 唯一索引同口径)', () => {
+    const r = resolveStaleModelIds(
+      ['GLM-5.3-Flash', 'qwen3.8-flash'],
+      ['glm-5.3-flash', 'Qwen3.8-Flash'],
+    )
+    expect(r.stale).toEqual([])
+    expect(r.total).toBe(2)
+    expect(r.suppressedBySafety).toBe(false)
+  })
+
   it('resolveStaleModelIds:小目录(<=2 条)不受 50% 比例误伤', () => {
     const r = resolveStaleModelIds(['a', 'b'], ['a']) // 1/2=50% 但条数=1 <= ABS_FLOOR
     expect(r.stale).toEqual(['b'])
@@ -316,6 +333,46 @@ describe('syncRelayProviderModels — 编排与早退', () => {
     })
     expect(r.inserted).toBe(0)
     expect(r.exists).toBe(1)
+  })
+
+  it('库内大小写不同同名旧行:不指定冲突目标 + lower 命中旧行,补齐元数据计 updated 不计 failed', async () => {
+    insertReturning.mockReturnValue([]) // 撞 (config_id, lower(model_id)) 唯一索引,无插入
+    fromResults.push([{ id: 48 }]) // 父表
+    fromResults.push([
+      {
+        id: 3683,
+        displayName: 'GLM-5.3-Flash',
+        pointsMultiplier: '0.08',
+        contextLength: null,
+        maxOutputTokens: 128000,
+        supportsToolCall: true,
+        supportsVision: true,
+      },
+    ]) // 按 lower(model_id) 命中库内 GLM-5.3-Flash
+    fromResults.push([]) // 下架子表空
+    fromResults.push([]) // dedup 子表空
+    const r = await syncRelayProviderModels({
+      providerCode: 'loomy',
+      fetchDetailedUpstream: async () => ({
+        ok: true,
+        models: [
+          {
+            id: 'glm-5.3-flash',
+            name: 'GLM-5.3-Flash',
+            pointsMultiplier: 0.08,
+            contextLength: 1000000,
+            maxOutputTokens: 128000,
+            supportsToolCall: true,
+            supportsVision: true,
+          },
+        ],
+      }),
+    })
+    expect(r.failed).toBe(0)
+    expect(r.updated).toBe(1)
+    expect(r.errors).toEqual([])
+    expect(conflictDoNothingCalls.length).toBeGreaterThan(0)
+    expect(conflictDoNothingCalls.every((args) => args.length === 0)).toBe(true)
   })
 
   it('父表无 config 行 → 自动建行(configRowCreated=true)', async () => {

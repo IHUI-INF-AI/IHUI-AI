@@ -189,9 +189,11 @@ async function upsertRelayModel(
         ? { supportsVision: detail.supportsVision }
         : {}),
     })
-    .onConflictDoNothing({
-      target: [aiModelConfigModels.configId, aiModelConfigModels.modelId],
-    })
+    // 2026-12-20:表上除 (config_id, model_id) 外还有 (config_id, lower(model_id)) 唯一索引。
+    // 旧写法只指定精确列冲突目标,遇到库里已有不同大小写同名的行(如库内 GLM-5.3-Flash、
+    // 上游 glm-5.3-flash)时撞 lower 索引直接抛错,同步每次都把这几个模型计成 failed。
+    // 改为不指定目标的 ON CONFLICT DO NOTHING,覆盖表上所有唯一约束,再由下方按 lower 查到旧行。
+    .onConflictDoNothing()
     .returning({ id: aiModelConfigModels.id })
   if (rows.length > 0) return 'inserted'
 
@@ -208,7 +210,10 @@ async function upsertRelayModel(
     })
     .from(aiModelConfigModels)
     .where(
-      and(eq(aiModelConfigModels.configId, configId), eq(aiModelConfigModels.modelId, modelId)),
+      and(
+        eq(aiModelConfigModels.configId, configId),
+        sql`lower(${aiModelConfigModels.modelId}) = ${modelId.toLowerCase()}`,
+      ),
     )
     .limit(1)
   if (!existing) return 'exists'
@@ -293,7 +298,7 @@ async function dedupModelsInDb(configId: number): Promise<number> {
 }
 
 // eq 延迟到此处(保持顶部 import 简洁,与本文件其他 drizzle 用法一致)
-import { eq, isNotNull, and } from 'drizzle-orm'
+import { eq, isNotNull, and, sql } from 'drizzle-orm'
 import { classifyModelKind, shouldDisableOnMissingCost } from '../services/model-kind-classifier.js'
 
 /** 自动下架安全阀(2026-11-24 立):单轮"启用中模型"下架比例超过此值、且绝对条数超过下限,
@@ -314,12 +319,15 @@ export function resolveStaleModelIds(
   absFloor = AUTO_DELIST_ABS_FLOOR,
   keepPrefixed = false,
 ): { stale: string[]; total: number; suppressedBySafety: boolean } {
-  const upstream = new Set(upstreamIds)
+  // 2026-12-20:库内唯一约束是 (config_id, lower(model_id)),上游大小写与库内既有行
+  // 可能不同(如库内 GLM-5.3-Flash、上游 glm-5.3-flash);差集必须按 lower 比较,
+  // 否则大小写差异会把仍在线的启用行误判 stale 并自动下架。
+  const upstream = new Set(upstreamIds.map((id) => id.toLowerCase()))
   const total = enabledDbIds.length
   // keepPrefixed(qoder):带 'qoder/' 前缀的老别名行与上游裸 id 不同命名空间,
   // 不能被差集判 stale —— 它们 public=true 正在用,误删会直接打断线上路由。
   const stale = enabledDbIds.filter(
-    (id) => !upstream.has(id) && !(keepPrefixed && id.includes('/')),
+    (id) => !upstream.has(id.toLowerCase()) && !(keepPrefixed && id.includes('/')),
   )
   const suppressedBySafety = stale.length > absFloor && total > 0 && stale.length / total > maxRatio
   return { stale: suppressedBySafety ? [] : stale, total, suppressedBySafety }
