@@ -96,18 +96,24 @@ export async function findPublishedArticles(opts: {
   search?: string
   /** 只看 AI 精选条目（is_selected=true） */
   selected?: boolean
-  /** 排序：latest=时间优先，score=AI 评分优先（无评分回退时间） */
-  sort?: 'latest' | 'score'
+  /** 排序：latest=时间优先，score=AI 评分优先（无评分回退时间），earliest=原文时间升序，latest-time=原文时间降序 */
+  sort?: 'latest' | 'score' | 'earliest' | 'latest-time'
   /** 主题关键词（任一命中标题/摘要/推荐理由即算该主题） */
   topicKeywords?: readonly string[]
   /** 只取该时刻之后发布的资讯（按原文发布时间优先，避免限量后再过滤把新文章挤掉） */
   since?: Date
+  /** 复合游标：(发布时间, ID) 严格大于该位置，用于增量拉取不漏同毫秒文章 */
+  after?: { time: Date; id: string }
 }): Promise<{ list: ArticleWithCategory[]; total: number; page: number; pageSize: number }> {
+  const articleTime = sql`coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt})`
   const conds = [eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)]
   if (opts.categoryId) conds.push(eq(newsArticles.categoryId, opts.categoryId))
   if (opts.since) {
+    conds.push(sql`${articleTime} >= ${opts.since.toISOString()}::timestamptz`)
+  }
+  if (opts.after) {
     conds.push(
-      sql`coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt}) >= ${opts.since.toISOString()}::timestamptz`,
+      sql`(${articleTime}, ${newsArticles.id}) > (${opts.after.time.toISOString()}::timestamptz, ${opts.after.id}::uuid)`,
     )
   }
   if (opts.search) {
@@ -136,7 +142,15 @@ export async function findPublishedArticles(opts: {
           desc(newsArticles.publishedAt),
           desc(newsArticles.createdAt),
         ]
-      : [desc(newsArticles.isPinned), desc(newsArticles.publishedAt), desc(newsArticles.createdAt)]
+      : opts.sort === 'earliest'
+        ? [asc(articleTime), asc(newsArticles.id)]
+        : opts.sort === 'latest-time'
+          ? [desc(articleTime), desc(newsArticles.id)]
+          : [
+              desc(newsArticles.isPinned),
+              desc(newsArticles.publishedAt),
+              desc(newsArticles.createdAt),
+            ]
   const [rows, totalRows] = await Promise.all([
     db
       .select({ article: newsArticles, categoryName: newsCategories.name })
