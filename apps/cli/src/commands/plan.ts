@@ -15,6 +15,7 @@
  *   ihui plan delete <name> [--force]
  */
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import { errorCodeOrUnknown as errnoCode } from '@ihui/shared/utils/error-code'
 import type { Command } from 'commander';
 import chalk from 'chalk';
@@ -59,8 +60,7 @@ function planFilePath(workspace: string, name: string): string {
 /** 时间戳(文件名安全):YYYYMMDD-HHMMSS */
 function fileTimestamp(): string {
   const d = new Date();
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  return `${d.getFullYear()}${padNumber(d.getMonth() + 1)}${padNumber(d.getDate())}-${padNumber(d.getHours())}${padNumber(d.getMinutes())}${padNumber(d.getSeconds())}`;
 }
 
 /** 校验 plan 名称:防路径遍历,去掉 .md 后缀(用户可能传入 foo.md)。 */

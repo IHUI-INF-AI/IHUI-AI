@@ -8,6 +8,8 @@
  * 「今日汇总 + 按任务/常驻班组分组」判据，不在两端各写一套统计口径。
  */
 
+import { padNumber } from '../utils/pad'
+
 export const REPORT_INBOX_TITLE = '值班汇报'
 /** 值班汇报首屏展示条数与「加载更早」每次追加条数。 */
 export const REPORT_PAGE_SIZE = 50
@@ -251,8 +253,7 @@ function localDateTimeStamp(iso: string | null | undefined): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return `${date.getFullYear()}-${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())} ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`
 }
 
 /**

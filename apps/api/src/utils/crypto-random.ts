@@ -14,6 +14,7 @@
  * 用途: API key、设备码、验证码、配对码、优惠码、证书编号
  * 熵强度: 详见各函数注释
  */
+import { padNumber } from '@ihui/shared/utils/pad'
 import { randomBytes, randomInt } from 'node:crypto'
 
 /**
@@ -107,14 +108,13 @@ export function generateCertificateNumber(): string {
  */
 export function generateOrderNumber(prefix: string): string {
   const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
   const ts =
     now.getFullYear().toString() +
-    pad(now.getMonth() + 1) +
-    pad(now.getDate()) +
-    pad(now.getHours()) +
-    pad(now.getMinutes()) +
-    pad(now.getSeconds())
+    padNumber(now.getMonth() + 1) +
+    padNumber(now.getDate()) +
+    padNumber(now.getHours()) +
+    padNumber(now.getMinutes()) +
+    padNumber(now.getSeconds())
   // 6 字符大写 + 数字(去除易混淆字符 I L O 0 1)
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
   const bytes = randomBytes(6)
@@ -139,14 +139,13 @@ export function generateOrderNumber(prefix: string): string {
  */
 export function generateTrackingId(prefix: string): string {
   const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
   const ts =
     now.getFullYear().toString() +
-    pad(now.getMonth() + 1) +
-    pad(now.getDate()) +
-    pad(now.getHours()) +
-    pad(now.getMinutes()) +
-    pad(now.getSeconds())
+    padNumber(now.getMonth() + 1) +
+    padNumber(now.getDate()) +
+    padNumber(now.getHours()) +
+    padNumber(now.getMinutes()) +
+    padNumber(now.getSeconds())
   // 8 字符大写 + 数字(去除易混淆字符 I L O 0 1)
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
   const bytes = randomBytes(8)

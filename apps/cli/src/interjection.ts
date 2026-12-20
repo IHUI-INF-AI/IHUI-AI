@@ -8,6 +8,8 @@
  * TS 重写并扩展:支持优先级(low/normal/high/critical)、maxSize 上限剔除最老、maxAgeMs 过期自动清除。
  */
 
+import { padNumber } from '@ihui/shared/utils/pad'
+
 export type InterjectionPriority = 'low' | 'normal' | 'high' | 'critical'
 
 export interface Interjection {
@@ -43,8 +45,7 @@ function generateId(): string {
 
 function formatTimestamp(ts: number): string {
   const d = new Date(ts)
-  const pad = (n: number) => n.toString().padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  return `${d.getFullYear()}-${padNumber(d.getMonth() + 1)}-${padNumber(d.getDate())} ${padNumber(d.getHours())}:${padNumber(d.getMinutes())}:${padNumber(d.getSeconds())}`
 }
 
 export class InterjectionBuffer {

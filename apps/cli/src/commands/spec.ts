@@ -18,6 +18,7 @@
  *   ihui spec drift [--json] [--strict]        # 本地 Spec↔Code 双向落差,不需登录(V3 #83)
  */
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -104,8 +105,7 @@ function extractMarkdown(data: { spec?: string; markdown?: string } | undefined)
 /** 时间戳(文件名安全):YYYYMMDD-HHMMSS */
 function fileTimestamp(): string {
   const d = new Date();
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  return `${d.getFullYear()}${padNumber(d.getMonth() + 1)}${padNumber(d.getDate())}-${padNumber(d.getHours())}${padNumber(d.getMinutes())}${padNumber(d.getSeconds())}`;
 }
 
 /** spec 本地存档目录:~/.ihui/specs/ */

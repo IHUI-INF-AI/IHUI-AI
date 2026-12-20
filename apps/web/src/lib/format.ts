@@ -16,6 +16,7 @@
  */
 
 import { createNumberFormatter } from '@ihui/shared/utils/number-format'
+import { padNumber } from '@ihui/shared/utils/pad'
 
 export { createCurrencyFormatter, createNumberFormatter } from '@ihui/shared/utils/number-format'
 
@@ -55,10 +56,6 @@ function toValidDate(value: unknown): Date | null {
     return Number.isNaN(date.getTime()) ? null : date
   }
   return null
-}
-
-function padTwo(part: number): string {
-  return String(part).padStart(2, '0')
 }
 
 /** 普通数字：默认最多两位小数、带千分位。 */
@@ -176,25 +173,25 @@ export function formatMonthDayTime(value: unknown, options: DateTimeFieldsOption
 export function formatDateTimeLocalInput(value: unknown): string {
   const date = toValidDate(value)
   if (!date) return ''
-  return `${date.getFullYear()}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}T${padTwo(
+  return `${date.getFullYear()}-${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())}T${padNumber(
     date.getHours(),
-  )}:${padTwo(date.getMinutes())}`
+  )}:${padNumber(date.getMinutes())}`
 }
 
 /** 本地短日期 `MM-DD`，空值或非法日期返回 `empty`（默认空串）。 */
 export function formatMonthDayDash(value: unknown, options: { empty?: string } = {}): string {
   const date = toValidDate(value)
   if (!date) return options.empty ?? ''
-  return `${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}`
+  return `${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())}`
 }
 
 /** 本地月日时分 `MM-DD HH:mm`（横线分隔），空值或非法日期返回 `empty`（默认空串）。 */
 export function formatMonthDayTimeDash(value: unknown, options: { empty?: string } = {}): string {
   const date = toValidDate(value)
   if (!date) return options.empty ?? ''
-  return `${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())} ${padTwo(
+  return `${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())} ${padNumber(
     date.getHours(),
-  )}:${padTwo(date.getMinutes())}`
+  )}:${padNumber(date.getMinutes())}`
 }
 
 let clockFormatter: Intl.DateTimeFormat | null = null

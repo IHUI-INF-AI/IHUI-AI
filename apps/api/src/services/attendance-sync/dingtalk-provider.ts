@@ -25,6 +25,7 @@
  *     列 id 运行时由 getattcolumns 按 alias 解析,模板变更时自动跟随。
  */
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import type { AttendanceProvider, PlatformCredentials, SyncKind, SyncRow } from './types.js'
 import { eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
@@ -155,13 +156,12 @@ export function monthSlices(periodMonth: string): { from: string; to: string }[]
   const year = y ?? 1970
   const month = m ?? 1
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  const pad = (n: number) => String(n).padStart(2, '0')
   const slices: { from: string; to: string }[] = []
   for (let d = 1; d <= lastDay; d += 7) {
     const end = Math.min(d + 6, lastDay)
     slices.push({
-      from: `${year}-${pad(month)}-${pad(d)} 00:00:00`,
-      to: `${year}-${pad(month)}-${pad(end)} 00:00:00`,
+      from: `${year}-${padNumber(month)}-${padNumber(d)} 00:00:00`,
+      to: `${year}-${padNumber(month)}-${padNumber(end)} 00:00:00`,
     })
   }
   return slices
@@ -177,13 +177,12 @@ export function columnDateSlices(periodMonth: string): { from: string; to: strin
   const year = y ?? 1970
   const month = m ?? 1
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  const pad = (n: number) => String(n).padStart(2, '0')
   const slices: { from: string; to: string }[] = []
   for (let d = 1; d <= lastDay; d += 30) {
     const end = Math.min(d + 29, lastDay)
     slices.push({
-      from: `${year}-${pad(month)}-${pad(d)} 00:00:00`,
-      to: `${year}-${pad(month)}-${pad(end)} 23:59:59`,
+      from: `${year}-${padNumber(month)}-${padNumber(d)} 00:00:00`,
+      to: `${year}-${padNumber(month)}-${padNumber(end)} 23:59:59`,
     })
   }
   return slices
@@ -203,16 +202,14 @@ export function monthRangeMs(periodMonth: string): { startMs: number; endMs: num
 function msToHHmm(value: unknown): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null
   const d = new Date(value)
-  const pad = (x: number) => String(x).padStart(2, '0')
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${padNumber(d.getHours())}:${padNumber(d.getMinutes())}`
 }
 
 /** 毫秒时间戳 → YYYY-MM-DD(本地时区);空/非法 → null */
 export function msToDate(value: unknown): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null
   const d = new Date(value)
-  const pad = (x: number) => String(x).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return `${d.getFullYear()}-${padNumber(d.getMonth() + 1)}-${padNumber(d.getDate())}`
 }
 
 interface DingRecord {
@@ -318,7 +315,9 @@ interface AttColumnsResp {
 const APPROVAL_ALIAS_VALUES = new Set<string>(Object.values(APPROVAL_COLUMN_ALIAS))
 
 /** 从 getattcolumns 结果里挑出审批类列:alias → {id,name}(无 id 的列视为不可取,丢弃) */
-export function pickApprovalColumns(columns: AttColumn[]): Map<string, { id: number; name: string }> {
+export function pickApprovalColumns(
+  columns: AttColumn[],
+): Map<string, { id: number; name: string }> {
   const picked = new Map<string, { id: number; name: string }>()
   for (const col of columns) {
     const alias = col.alias?.trim()
@@ -332,7 +331,9 @@ export function pickApprovalColumns(columns: AttColumn[]): Map<string, { id: num
 }
 
 /** 取审批类列 id 映射:优先按 alias 解析;解析不到 → 兜底常量 */
-async function resolveApprovalColumns(token: string): Promise<Map<string, { id: number; name: string }>> {
+async function resolveApprovalColumns(
+  token: string,
+): Promise<Map<string, { id: number; name: string }>> {
   const data = await postTopapi<AttColumnsResp>(ATT_COLUMNS_URL, token, {}, 'SYNC_DINGTALK_COLUMNS')
   const picked = pickApprovalColumns(data.result?.columns ?? [])
   for (const [alias, fallbackId] of Object.entries(FALLBACK_COLUMN_IDS)) {
@@ -511,8 +512,7 @@ export function mapLeaveStatusToRows(
       checkInTime: msToHHmm(item.start_time),
       checkOutTime: msToHHmm(item.end_time),
       typeText,
-      durationText:
-        amount === null ? null : isDay ? `${amount}天` : `${amount}小时`,
+      durationText: amount === null ? null : isDay ? `${amount}天` : `${amount}小时`,
       totalDays: amount !== null && isDay ? String(amount) : null,
       destination: null,
       reason: null,

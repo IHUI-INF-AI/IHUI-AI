@@ -10,6 +10,7 @@
  * 只搬「配置」不搬「运行数据」：id、版本号、统计、内置标记、团队归属一律不导出，
  * 导入时一律在导入者名下新建（scope=personal），不覆盖别人的东西。
  */
+import { padNumber } from '@ihui/shared/utils/pad'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { finiteNumberOrUndefined as num } from '@ihui/shared/utils/number-guard'
 
@@ -155,8 +156,7 @@ export interface AgentPackImportReceipt {
 export async function importAgentPack(
   pack: AgentPack,
   create: (body: Record<string, unknown>) => Promise<unknown>,
-  describeError: (err: unknown) => string = (err) =>
-    errorMessage(err),
+  describeError: (err: unknown) => string = (err) => errorMessage(err),
 ): Promise<AgentPackImportReceipt> {
   const items: AgentPackImportReceiptItem[] = []
   for (const agent of pack.agents) {
@@ -187,7 +187,6 @@ export async function importAgentPack(
 }
 
 export function agentPackFilename(now = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `ihui-agents-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}.json`
+  return `ihui-agents-${now.getFullYear()}${padNumber(now.getMonth() + 1)}${padNumber(now.getDate())}-${padNumber(now.getHours())}${padNumber(now.getMinutes())}.json`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

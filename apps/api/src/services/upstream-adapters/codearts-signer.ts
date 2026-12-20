@@ -16,6 +16,7 @@
  *
  * 本文件零副作用、零网络、零平台耦合,便于单测直接对金标准向量。
  */
+import { padNumber } from '@ihui/shared/utils/pad'
 import {
   createHash,
   createHmac,
@@ -103,10 +104,9 @@ export function canonicalQuery(u: URL): string {
 
 /** X-Sdk-Date 格式:YYYYMMDDTHHMMSSZ(UTC)。 */
 function sdkDate(now: Date = new Date()): string {
-  const pad = (n: number): string => String(n).padStart(2, '0')
   return (
-    `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}` +
-    `T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`
+    `${now.getUTCFullYear()}${padNumber(now.getUTCMonth() + 1)}${padNumber(now.getUTCDate())}` +
+    `T${padNumber(now.getUTCHours())}${padNumber(now.getUTCMinutes())}${padNumber(now.getUTCSeconds())}Z`
   )
 }
 

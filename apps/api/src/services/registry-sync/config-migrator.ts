@@ -14,6 +14,7 @@
  * 绝不修改 .env / config.py / package.json / docker-compose.yml 的"当前值",
  * 仅在管理员显式触发迁移时把文件内容恢复到已确认的基线快照。
  */
+import { padNumber } from '@ihui/shared/utils/pad'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { errorCodeOf as nodeErrorCode } from '@ihui/shared/utils/error-code'
 import { readFile, writeFile, mkdir, readdir, copyFile, stat } from 'node:fs/promises'
@@ -43,10 +44,9 @@ function isHighRiskKey(key: string): boolean {
 function timestampDir(): string {
   // YYYYMMDD-HHmmss,本地时区可读
   const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(
+  return `${d.getFullYear()}${padNumber(d.getMonth() + 1)}${padNumber(d.getDate())}-${padNumber(
     d.getHours(),
-  )}${pad(d.getMinutes())}${pad(d.getSeconds())}`
+  )}${padNumber(d.getMinutes())}${padNumber(d.getSeconds())}`
 }
 
 // =============================================================================

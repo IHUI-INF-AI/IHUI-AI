@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { eq, desc, sql, type SQL } from 'drizzle-orm'
@@ -16,7 +17,12 @@ import {
   agentHeatStats,
   agents,
 } from '@ihui/database'
-import { isSystemAdmin, requireAdmin, requireAuth, isJwtSystemAdmin } from '../plugins/require-permission.js'
+import {
+  isSystemAdmin,
+  requireAdmin,
+  requireAuth,
+  isJwtSystemAdmin,
+} from '../plugins/require-permission.js'
 import { requireActiveUser } from '../plugins/auth.js'
 import { calculateAgentPermission } from '../services/agent-service.js'
 import { calculateNextChargeTimeFrom } from '../services/subscription-service.js'
@@ -1587,8 +1593,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
         .where(eq(agentHeatStats.agentId, agentId))
       const now = new Date()
       const sevenDaysAgo = new Date(now.getTime() - 7 * 86400000)
-      const pad = (n: number) => String(n).padStart(2, '0')
-      const startDate = `${sevenDaysAgo.getFullYear()}-${pad(sevenDaysAgo.getMonth() + 1)}-${pad(sevenDaysAgo.getDate())}`
+      const startDate = `${sevenDaysAgo.getFullYear()}-${padNumber(sevenDaysAgo.getMonth() + 1)}-${padNumber(sevenDaysAgo.getDate())}`
       const trendRows = await db
         .select({
           dateStr: agentHeatStats.dateStr,
@@ -1751,7 +1756,11 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
       const count = Math.max(1, Number(body.count ?? 1))
       // RP-23:到期时间按 Asia/Shanghai 日历累加(与计费周期唯一实现同源),
       // 宿主本地 setFullYear/setMonth 在非 +8 时区会把到期日拨偏一天/一小时。
-      body.expires_at = calculateNextChargeTimeFrom(type === 1 ? 'year' : 'month', new Date(), count)
+      body.expires_at = calculateNextChargeTimeFrom(
+        type === 1 ? 'year' : 'month',
+        new Date(),
+        count,
+      )
       if (body.status === undefined) body.status = 1
       if (!body.order_no) {
         // 2026-07-21 安全审计加固:用 CSPRNG 替换 Math.random 生成开发者链接 order_no

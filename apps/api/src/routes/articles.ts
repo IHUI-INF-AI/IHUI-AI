@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import { escapeXml } from '../utils/xml-escape.js'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -39,8 +40,7 @@ function toBeijingRfc2822(value: Date | string | null | undefined): string {
     'Nov',
     'Dec',
   ]
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${weekdays[bj.getUTCDay()]}, ${pad(bj.getUTCDate())} ${months[bj.getUTCMonth()]} ${bj.getUTCFullYear()} ${pad(bj.getUTCHours())}:${pad(bj.getUTCMinutes())}:${pad(bj.getUTCSeconds())} +0800`
+  return `${weekdays[bj.getUTCDay()]}, ${padNumber(bj.getUTCDate())} ${months[bj.getUTCMonth()]} ${bj.getUTCFullYear()} ${padNumber(bj.getUTCHours())}:${padNumber(bj.getUTCMinutes())}:${padNumber(bj.getUTCSeconds())} +0800`
 }
 
 /** 把站点文章的 Markdown 正文转成企鹅号 RSS 规范要求的 HTML 正文。 */
