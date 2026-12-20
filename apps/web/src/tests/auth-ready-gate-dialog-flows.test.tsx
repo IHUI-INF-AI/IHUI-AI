@@ -122,7 +122,7 @@ describe('/chat 登录态三态', () => {
     expect(screen.getByText('loginRequiredTitle')).toBeTruthy()
   })
 
-  it('ready=true 且已登录 ⇒ 不弹框,渲染工作台', async () => {
+  it('ready=true 且已登录访问裸 /chat ⇒ 不弹框,回到项目首页 /', async () => {
     h.ready = true
     useAuthStore.setState({ isAuthenticated: true, token: 't' })
     render(<ChatPage />)
@@ -130,6 +130,20 @@ describe('/chat 登录态三态', () => {
       await Promise.resolve()
     })
     expect(h.dialog.open).not.toHaveBeenCalled()
+    expect(h.replace).toHaveBeenCalledWith('/')
+    expect(screen.queryByText('工作台内容')).toBeNull()
+  })
+
+  it('ready=true 且已登录带会话深链 ⇒ 保留工作台,不跳回项目首页', async () => {
+    h.ready = true
+    h.params.value = new URLSearchParams('conversationId=conv-1')
+    useAuthStore.setState({ isAuthenticated: true, token: 't' })
+    render(<ChatPage />)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(h.dialog.open).not.toHaveBeenCalled()
+    expect(h.replace).not.toHaveBeenCalledWith('/')
     expect(screen.getByText('工作台内容')).toBeTruthy()
   })
 })
