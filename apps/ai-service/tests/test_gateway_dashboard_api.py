@@ -142,6 +142,39 @@ async def test_providers_health_provider_fields(client, monkeypatch):
     assert "free_quota" in p
 
 
+async def test_provider_health_probe_cached_within_ttl(monkeypatch):
+    """同一 provider 配置在 TTL 内只探测一次(R55：避免每次页面加载都等不可达厂商超时 5s)。"""
+    from app.routers import llm as llm_router
+
+    calls: list[str] = []
+
+    async def fake_probe(provider_name, api_key, api_base, client):
+        calls.append(provider_name)
+        return {
+            "provider": provider_name,
+            "status": "unreachable",
+            "latency_ms": 5000,
+            "model_count": 0,
+            "error": "timeout (5s)",
+            "last_check": "2026-12-21T00:00:00+00:00",
+        }
+
+    key = None
+    llm_router._provider_health_cache.clear()
+    llm_router._provider_health_inflight.clear()
+    monkeypatch.setattr(llm_router, "_probe_single_provider_uncached", fake_probe)
+    try:
+        first = await llm_router._check_single_provider("cache_probe_provider", "sk-cache-test", "https://cache.invalid/v1", object())
+        key = next(iter(llm_router._provider_health_cache))
+        second = await llm_router._check_single_provider("cache_probe_provider", "sk-cache-test", "https://cache.invalid/v1", object())
+    finally:
+        llm_router._provider_health_cache.clear()
+        llm_router._provider_health_inflight.clear()
+    assert key is not None
+    assert len(calls) == 1
+    assert first["status"] == "unreachable" and second["status"] == "unreachable"
+
+
 async def test_providers_health_local_providers_exist(client, monkeypatch):
     """provider 无 api_key → status 为 not_configured(2026-08-22 对齐新 schema)。
 

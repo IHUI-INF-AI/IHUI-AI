@@ -16,7 +16,7 @@ import https from 'node:https'
 import net from 'node:net'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
-import { readFileSync, statSync } from 'node:fs'
+import { readFileSync, statSync, promises as fsp } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -746,107 +746,144 @@ function serveRscPrefetch(req, res, started, cacheKey) {
     finishRscPrefetch(req, res, started, hit.status, hit.headers, hit.body, hit.encoded, true)
     return
   }
-  const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
-  const upstream = http.request(
-    { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: req.url, headers, timeout: 120000 },
-    (up) => {
-      const chunks = []
-      let total = 0
-      let overflow = false
-      up.on('data', (chunk) => {
-        total += chunk.length
-        if (!overflow && total <= 16 * 1024 * 1024) chunks.push(chunk)
-        else { overflow = true; chunks.length = 0 }
-      })
-      up.on('error', (err) => { if (!res.headersSent) sendBadGateway(res, err) })
-      up.on('end', () => {
-        if (res.headersSent || res.writableEnded || res.destroyed) return
-        if (overflow) {
-          res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
-          res.end('upstream rsc too large')
-          return
-        }
-        const outHeaders = applyAltSvc(responseHeaders(up))
-        const status = up.statusCode || 502
-        delete outHeaders.etag
-        delete outHeaders['content-length']
-        const body = Buffer.concat(chunks)
-        let encodedCache = null
-        if (cacheKey && status === 200) {
-          storeRscPrefetchCache(cacheKey, status, outHeaders, body)
-          const stored = rscPrefetchCache.get(cacheKey)
-          if (stored) encodedCache = stored.encoded
-        }
-        finishRscPrefetch(req, res, started, status, outHeaders, body, encodedCache, false)
-      })
-    },
-  )
-  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
-  upstream.on('error', (err) => { if (!res.headersSent) sendBadGateway(res, err) })
-  upstream.end()
+  const candidates = webUpstreamCandidates()
+  const attempt = (idx) => {
+    if (res.headersSent || res.writableEnded || res.destroyed) return
+    const port = candidates[idx]
+    const isLast = idx >= candidates.length - 1
+    let moved = false
+    const retryNext = () => {
+      if (moved || isLast || res.headersSent || res.writableEnded || res.destroyed) return false
+      moved = true
+      attempt(idx + 1)
+      return true
+    }
+    const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
+    const upstream = http.request(
+      { host: UPSTREAM_HOST, port, method: 'GET', path: req.url, headers, timeout: WEB_DIRECT_TIMEOUT_MS },
+      (up) => {
+        const chunks = []
+        let total = 0
+        let overflow = false
+        up.on('data', (chunk) => {
+          total += chunk.length
+          if (!overflow && total <= 16 * 1024 * 1024) chunks.push(chunk)
+          else { overflow = true; chunks.length = 0 }
+        })
+        up.on('error', (err) => { if (!res.headersSent) { if (!retryNext()) sendBadGateway(res, err) } })
+        up.on('end', () => {
+          if (res.headersSent || res.writableEnded || res.destroyed) return
+          const status = up.statusCode || 502
+          if (retryableWebStatus(status) && retryNext()) return
+          if (overflow) {
+            res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+            res.end('upstream rsc too large')
+            return
+          }
+          const outHeaders = applyAltSvc(responseHeaders(up))
+          delete outHeaders.etag
+          delete outHeaders['content-length']
+          const body = Buffer.concat(chunks)
+          let encodedCache = null
+          if (cacheKey && status === 200) {
+            storeRscPrefetchCache(cacheKey, status, outHeaders, body)
+            const stored = rscPrefetchCache.get(cacheKey)
+            if (stored) encodedCache = stored.encoded
+          }
+          finishRscPrefetch(req, res, started, status, outHeaders, body, encodedCache, false)
+        })
+      },
+    )
+    upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+    upstream.on('error', (err) => { if (!res.headersSent) { if (!retryNext()) sendBadGateway(res, err) } })
+    upstream.end()
+  }
+  attempt(0)
 }
 
 // R50：把「回源 → 改写单包/字体/flight → 写缓存」收敛成一个公共函数，
 // 前台冷回源与陈旧缓存后台刷新共用同一条路径，避免两份改写逻辑漂移。
+const WEB_DIRECT_TIMEOUT_MS = Number(process.env.IHUI_LOCAL_EDGE_WEB_TIMEOUT_MS || 8000)
+
+function retryableWebStatus(status) {
+  return status === 502 || status === 503 || status === 504
+}
+
 function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
   const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
+  const candidates = webUpstreamCandidates()
   let done = false
   const finish = (result) => {
     if (done) return
     done = true
     cb(result)
   }
-  const upstream = http.request(
-    { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: req.url, headers, timeout: 120000 },
-    (up) => {
-      const chunks = []
-      let total = 0
-      let overflow = false
-      up.on('data', (chunk) => {
-        total += chunk.length
-        if (!overflow && total <= 16 * 1024 * 1024) chunks.push(chunk)
-        else { overflow = true; chunks.length = 0 }
-      })
-      up.on('error', (err) => finish({ error: err }))
-      up.on('end', () => {
-        const outHeaders = applyAltSvc(responseHeaders(up))
-        const status = up.statusCode || 502
-        if (overflow) {
-          finish({ error: new Error('upstream html too large'), tooLarge: true })
-          return
-        }
-        let body = Buffer.concat(chunks)
-        const ct = String(outHeaders['content-type'] || '')
-        const compressible = status === 200 && /^text\/html/i.test(ct) && !outHeaders['content-encoding']
-        let rewrote = false
-        if (compressible) {
-          body = shrinkAppPageMessagesHtml(body, bundleKey)
-          const next = rewriteBundleScriptsHtml(body, bundleKey)
-          if (next !== body) { body = next; rewrote = true }
-          const fonted = rewritePublicFontsHtml(body, bundleKey, '')
-          if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
-          // R45：登录后应用页的内联 self.__next_f 数据脚本约 379KB，是页面 HTML Br 后 137-144KB 的主体。
-          // 外置到内容哈希 URL 后 HTML 本体只剩 ~20KB，解析不再被内联数据卡住，flight 独立缓存且可复用。
-          const flighted = externalizeFlightHtml(body, true, bundleKey)
-          if (flighted !== body) { body = flighted; rewrote = true }
-          if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
-          appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
-          retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
-        }
-        delete outHeaders.etag
-        delete outHeaders['content-length']
-        let stored = null
-        if (cacheKey && status === 200 && compressible) {
-          storeDynamicHtmlCache(cacheKey, status, outHeaders, body, compressible, rewrote)
-          stored = dynamicHtmlCache.get(cacheKey) || null
-        }
-        finish({ status, outHeaders, body, compressible, rewrote, stored })
-      })
-    },
-  )
-  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
-  upstream.on('error', (err) => finish({ error: err }))
-  upstream.end()
+  const attempt = (idx) => {
+    if (done) return
+    const port = candidates[idx]
+    const isLast = idx >= candidates.length - 1
+    let moved = false
+    const retryNext = () => {
+      if (moved || done || isLast) return false
+      moved = true
+      attempt(idx + 1)
+      return true
+    }
+    const upstream = http.request(
+      { host: UPSTREAM_HOST, port, method: 'GET', path: req.url, headers, timeout: WEB_DIRECT_TIMEOUT_MS },
+      (up) => {
+        const chunks = []
+        let total = 0
+        let overflow = false
+        up.on('data', (chunk) => {
+          total += chunk.length
+          if (!overflow && total <= 16 * 1024 * 1024) chunks.push(chunk)
+          else { overflow = true; chunks.length = 0 }
+        })
+        up.on('error', (err) => { if (!retryNext()) finish({ error: err }) })
+        up.on('end', () => {
+          if (done) return
+          const status = up.statusCode || 502
+          if (retryableWebStatus(status) && retryNext()) return
+          const outHeaders = applyAltSvc(responseHeaders(up))
+          if (overflow) {
+            finish({ error: new Error('upstream html too large'), tooLarge: true })
+            return
+          }
+          let body = Buffer.concat(chunks)
+          const ct = String(outHeaders['content-type'] || '')
+          const compressible = status === 200 && /^text\/html/i.test(ct) && !outHeaders['content-encoding']
+          let rewrote = false
+          if (compressible) {
+            body = shrinkAppPageMessagesHtml(body, bundleKey)
+            const next = rewriteBundleScriptsHtml(body, bundleKey)
+            if (next !== body) { body = next; rewrote = true }
+            const fonted = rewritePublicFontsHtml(body, bundleKey, '')
+            if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
+            // R45：登录后应用页的内联 self.__next_f 数据脚本约 379KB，是页面 HTML Br 后 137-144KB 的主体。
+            // 外置到内容哈希 URL 后 HTML 本体只剩 ~20KB，解析不再被内联数据卡住，flight 独立缓存且可复用。
+            const flighted = externalizeFlightHtml(body, true, bundleKey)
+            if (flighted !== body) { body = flighted; rewrote = true }
+            if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
+            appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
+            retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
+          }
+          delete outHeaders.etag
+          delete outHeaders['content-length']
+          let stored = null
+          if (cacheKey && status === 200 && compressible) {
+            storeDynamicHtmlCache(cacheKey, status, outHeaders, body, compressible, rewrote)
+            stored = dynamicHtmlCache.get(cacheKey) || null
+          }
+          finish({ status, outHeaders, body, compressible, rewrote, stored })
+        })
+      },
+    )
+    upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+    upstream.on('error', (err) => { if (!retryNext()) finish({ error: err }) })
+    upstream.end()
+  }
+  attempt(0)
 }
 
 function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
@@ -1540,6 +1577,32 @@ function upstreamPortFor(url) {
   return UPSTREAM_PORT
 }
 
+// R55：同源 /api/* 默认直连 API(8802)，省掉 8801 Web 路由 → Next 重写两层转发（实测每次多 40~90ms）。
+// 少数在 apps/web/next.config.ts 里被更具体规则改写到 ai-service(8803) 的前缀仍走原链路。
+// 与 next.config.ts rewrites().beforeFiles 中所有 /api/* 特例保持同表；新增特例时两边同步。
+const NEXT_ONLY_API_PREFIXES = [
+  '/api/ai-skills', '/api/voice', '/api/llm', '/api/master', '/api/lsp', '/api/self-healing',
+  '/api/mcp', '/api/mcp-official', '/api/patch', '/api/sandbox-exec', '/api/connectors',
+  '/api/agent', '/api/agent-recorder', '/api/agent-plan', '/api/agents', '/api/a2a', '/api/ai',
+  '/api/browser', '/api/admin/meta-learner', '/api/v1', '/api/prompts',
+  '/api/artifacts/token', '/api/artifacts/f', '/api/research', '/api/checkin', '/api/checkpoints',
+  '/api/cloud-runs', '/api/context-compaction', '/api/computer-use', '/api/timeline',
+  '/api/model-pricing', '/api/best-of-n', '/api/cost-ledger', '/api/longterm-memory',
+  '/api/media', '/api/web-tools', '/api/figma', '/api/forge', '/api/chat/cost-estimate',
+]
+
+function isDirectApiRequest(req) {
+  const method = String(req.method || 'GET')
+  if (method === 'CONNECT' || method === 'OPTIONS') return false
+  const pathname = String(req.url || '').split('?')[0]
+  if (pathname !== '/api' && !pathname.startsWith('/api/')) return false
+  if (pathname === '/api' || pathname === '/api/') return false
+  for (const prefix of NEXT_ONLY_API_PREFIXES) {
+    if (pathname === prefix || pathname.startsWith(prefix + '/')) return false
+  }
+  return true
+}
+
 function proxyToUpstream(req, res, started, port, opts = {}) {
   const upstream = http.request(
     {
@@ -1561,6 +1624,59 @@ function proxyToUpstream(req, res, started, port, opts = {}) {
     req.on('aborted', () => upstream.destroy())
   }
   return upstream
+}
+
+// R55：幂等 GET/HEAD 页面回源按 [活跃色, 另一色, 8801] 依次尝试：直连省一跳，
+// 某色在蓝绿切换/重启窗口无响应或 502/503/504 时自动换下一个，避免把 504 JSON 直接甩给浏览器。
+function proxyToUpstreamCandidates(req, res, started, candidates, opts = {}) {
+  const list = (candidates || []).filter((p, i, arr) => Number(p) > 0 && arr.indexOf(p) === i)
+  if (!list.length) {
+    proxyToUpstream(req, res, started)
+    return
+  }
+  const attempt = (idx) => {
+    if (res.headersSent || res.writableEnded || res.destroyed) return
+    const port = list[idx]
+    const isLast = idx >= list.length - 1
+    let moved = false
+    const retryNext = () => {
+      if (moved || isLast || res.headersSent || res.writableEnded || res.destroyed) return false
+      moved = true
+      attempt(idx + 1)
+      return true
+    }
+    const upstream = http.request(
+      {
+        host: UPSTREAM_HOST,
+        port,
+        method: req.method,
+        path: req.url,
+        headers: upstreamHeaders(req),
+        timeout: opts.timeoutMs || WEB_DIRECT_TIMEOUT_MS,
+      },
+      (up) => {
+        if (res.headersSent || res.writableEnded || res.destroyed) { up.resume(); return }
+        const status = up.statusCode || 502
+        if (retryableWebStatus(status) && (req.method === 'GET' || req.method === 'HEAD') && retryNext()) {
+          up.resume()
+          return
+        }
+        proxyResponse(req, res, up, started)
+      },
+    )
+    upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+    upstream.on('error', (err) => {
+      if (retryNext()) return
+      if (!res.headersSent) sendBadGateway(res, err)
+      else if (!res.writableEnded) res.destroy()
+    })
+    if (opts.endOnly || req.method === 'GET' || req.method === 'HEAD') upstream.end()
+    else {
+      req.pipe(upstream)
+      req.on('aborted', () => upstream.destroy())
+    }
+  }
+  attempt(0)
 }
 
 function upstreamHeaders(req, opts = {}) {
@@ -1631,23 +1747,55 @@ const BUILD_SIGNATURE_CHECK_MS = Number(process.env.IHUI_LOCAL_EDGE_BUILD_CHECK_
 let activeWebBuildSignature = ''
 let activeWebBuildMtimeMs = 0
 let activeWebBuildCheckedAt = 0
+// R55：记下当前活跃配色与端口，供边缘直连静态目录 / 页面直连兜底使用。
+let activeWebColor = ''
+let activeWebPorts = { blue: 8851, green: 8852 }
 let loginCacheEpoch = 0
 
 function readActiveWebBuildInfo() {
   try {
     const state = JSON.parse(readFileSync(ACTIVE_WEB_BG_FILE, 'utf8'))
     const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
-    if (!color) return { signature: '', mtimeMs: 0 }
+    if (!color) return { signature: '', mtimeMs: 0, color: '', ports: activeWebPorts }
+    const ports = {
+      blue: Number(state.blue) > 0 ? Number(state.blue) : 8851,
+      green: Number(state.green) > 0 ? Number(state.green) : 8852,
+    }
     const shaFile = join(ACTIVE_WEB_DIR, `.next-${color}`, 'IHUI_BUILD_SHA')
     let sha = ''
     let mtimeMs = 0
     try { sha = readFileSync(shaFile, 'utf8').trim() } catch {}
     try { mtimeMs = statSync(shaFile).mtimeMs || 0 } catch {}
     if (!sha && mtimeMs) sha = `${Math.round(mtimeMs)}:0`
-    return { signature: `${color}:${sha || 'nosha'}`, mtimeMs }
+    return { signature: `${color}:${sha || 'nosha'}`, mtimeMs, color, ports }
   } catch {
-    return { signature: '', mtimeMs: 0 }
+    return { signature: '', mtimeMs: 0, color: '', ports: activeWebPorts }
   }
+}
+
+function noteActiveWebInfo(info) {
+  if (!info || !info.color) return
+  activeWebColor = info.color
+  if (info.ports) activeWebPorts = info.ports
+}
+
+// 直连候选：当前活跃色 → 另一色 → 8801 Web 路由（兜底）。仅用于幂等 GET/HEAD 页面回源。
+function webColorCandidates() {
+  const active = activeWebColor
+  if (active !== 'blue' && active !== 'green') return []
+  const primary = activeWebPorts[active]
+  const secondary = activeWebPorts[active === 'blue' ? 'green' : 'blue']
+  const out = []
+  for (const p of [primary, secondary]) {
+    const port = Number(p)
+    if (port > 0 && !out.includes(port)) out.push(port)
+  }
+  return out
+}
+
+function webUpstreamCandidates() {
+  const out = [...webColorCandidates(), UPSTREAM_PORT]
+  return out.filter((p, i) => out.indexOf(p) === i)
 }
 
 function edgeManifestIsFresh(manifest, stampField) {
@@ -1718,6 +1866,7 @@ function syncActiveWebBuild(force = false) {
   if (!force && now - activeWebBuildCheckedAt < BUILD_SIGNATURE_CHECK_MS) return false
   activeWebBuildCheckedAt = now
   const info = readActiveWebBuildInfo()
+  noteActiveWebInfo(info)
   const next = info.signature
   if (!next) return false
   if (!activeWebBuildSignature) {
@@ -1740,6 +1889,9 @@ function syncActiveWebBuild(force = false) {
   loginInflight.clear()
   rscPrefetchCache.clear()
   dynamicHtmlCache.clear()
+  staticCache.clear()
+  staticInflight.clear()
+  staticCacheBytes = 0
   reloadEdgeManifestsForBuild()
   if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
     console.log(`${new Date().toISOString()} web build changed ${prev} -> ${next}; cleared public HTML cache and reloaded edge manifests`)
@@ -3566,26 +3718,97 @@ function requestStaticEntry(url, headers, quality) {
   })
 }
 
+// R55：Next 哈希静态资源直读活跃构建目录（apps/web/.next-<color>/static），
+// 不再经 8801 + Next 回源；当前色缺文件（切流瞬间旧页面还引用上一构建分片）自动回落另一色目录。
+// 冷分片用 Brotli q5 现压（152KB 分片 4ms，q11 要 211ms），核心入口仍走构建期 q11 合并包。
+const LOCAL_NEXT_MIME = {
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.wasm': 'application/wasm',
+}
+const STATIC_DISK_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_STATIC_DISK_QUALITY || 5)
+
+async function localNextStaticEntry(url) {
+  let pathname = String(url || '').split('?')[0]
+  if (!pathname.startsWith('/_next/static/')) return null
+  try { pathname = decodeURIComponent(pathname) } catch { return null }
+  if (pathname.includes('\0') || pathname.includes('\\')) return null
+  const rest = pathname.slice('/_next/static/'.length)
+  if (!rest || rest.split('/').some((seg) => !seg || seg === '.' || seg === '..')) return null
+  const type = LOCAL_NEXT_MIME[extname(rest).toLowerCase()]
+  if (!type) return null
+  const colors = []
+  if (activeWebColor === 'blue' || activeWebColor === 'green') colors.push(activeWebColor)
+  for (const c of ['blue', 'green']) if (!colors.includes(c)) colors.push(c)
+  for (const color of colors) {
+    const root = join(ACTIVE_WEB_DIR, `.next-${color}`, 'static')
+    const file = resolve(root, rest)
+    if (!file.startsWith(root + sep)) return null
+    try {
+      const st = await fsp.stat(file)
+      if (!st.isFile() || st.size > STATIC_MAX_ENTRY_BYTES) continue
+      const raw = await fsp.readFile(file)
+      return {
+        status: 200,
+        headers: {
+          'content-type': type,
+          'content-length': String(raw.length),
+          'cache-control': 'public, max-age=31536000, immutable',
+          'x-content-type-options': 'nosniff',
+          'last-modified': st.mtime.toUTCString(),
+          'access-control-allow-origin': '*',
+        },
+        raw,
+        variants: new Map(),
+        variantInflight: new Map(),
+        compressible: COMPRESSIBLE_TYPE.test(type),
+        quality: STATIC_DISK_QUALITY,
+      }
+    } catch {}
+  }
+  return null
+}
+
 function loadStaticEntry(url, headers, quality) {
   const existing = staticCache.get(url)
   if (existing) return Promise.resolve({ cacheable: true, entry: existing })
   const pending = staticInflight.get(url)
   if (pending) return pending
-  const promise = requestStaticEntry(url, headers, quality)
-    .then((result) => {
-      if (!result.cacheable && result.status === 404) {
-        const local = localPublicEntry(url)
-        if (local) {
-          putStaticEntry(url, local)
-          return { cacheable: true, entry: local }
-        }
+  const promise = (async () => {
+    const localNext = await localNextStaticEntry(url)
+    if (localNext) {
+      putStaticEntry(url, localNext)
+      return { cacheable: true, entry: localNext }
+    }
+    const result = await requestStaticEntry(url, headers, quality)
+    if (!result.cacheable && result.status === 404) {
+      const local = localPublicEntry(url)
+      if (local) {
+        putStaticEntry(url, local)
+        return { cacheable: true, entry: local }
       }
-      if (result.cacheable) putStaticEntry(url, result.entry)
-      return result
-    })
-    .finally(() => {
-      if (staticInflight.get(url) === promise) staticInflight.delete(url)
-    })
+    }
+    if (result.cacheable) putStaticEntry(url, result.entry)
+    return result
+  })().finally(() => {
+    if (staticInflight.get(url) === promise) staticInflight.delete(url)
+  })
   staticInflight.set(url, promise)
   return promise
 }
@@ -3780,7 +4003,8 @@ function prewarmStatic() {
           const result = await loadStaticEntry(url, headers, STATIC_BROTLI_QUALITY)
           if (!result.cacheable) continue
           if (result.entry.compressible) {
-            await staticVariant(result.entry, 'br', STATIC_BROTLI_QUALITY)
+            const q = result.entry.quality || STATIC_BROTLI_QUALITY
+            await staticVariant(result.entry, 'br', q)
             await staticVariant(result.entry, 'gzip', 6)
           } else {
             await staticVariant(result.entry, null, 0)
@@ -4130,6 +4354,11 @@ function handle(req, res) {
     servePublicApi(req, res, apiKey, started)
     return
   }
+  // R55：默认 /api/* 直连 8802，绕开 Web 路由与 Next 重写（SSE/流式响应原样 pipe，不压缩）。
+  if (isDirectApiRequest(req)) {
+    proxyToUpstream(req, res, started, API_PORT)
+    return
+  }
   const cacheKey = LOGIN_CACHE_TTL_MS > 0 ? loginCacheKey(req) : null
   if (cacheKey) {
     serveLogin(req, res, cacheKey, started)
@@ -4143,6 +4372,11 @@ function handle(req, res) {
   const dynamicRoute = dynamicBundleRoutePath(req) || staleAppBundleRoutePath(req)
   if (dynamicRoute) {
     serveDynamicBundleHtml(req, res, started, dynamicRoute)
+    return
+  }
+  // R55：页面/RSC 导航直接回源活跃 Web 色（带另一色与 8801 兜底），比固定经 8801 少一跳且抗切流抖动。
+  if ((req.method === 'GET' || req.method === 'HEAD') && webColorCandidates().length > 0) {
+    proxyToUpstreamCandidates(req, res, started, webUpstreamCandidates())
     return
   }
   proxyToUpstream(req, res, started)
