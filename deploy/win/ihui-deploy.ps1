@@ -6336,11 +6336,11 @@ try {
         $g98Proc = $script:G98Proc
         $g98Exited = $false
         # 2026-12-21 再提速:门 98 已提前到构建分支开头后台跑(与净面导出/build/切流并行约 3.5 分钟,
-        # 实测正常 42s 早已完成);收尾等待从 30s 缩到 8s,防止极端争抢时白等半分钟。
-        try { $g98Exited = $g98Proc.WaitForExit(8000) } catch { $g98Exited = $false }
+        # 实测正常 42s 早已完成);收尾只等 2s,防止极端争抢时白等(整轮结束前未产出就杀,不阻塞主链)。
+        try { $g98Exited = $g98Proc.WaitForExit(2000) } catch { $g98Exited = $false }
         if (-not $g98Exited) {
             try { if (-not $g98Proc.HasExited) { $g98Proc.Kill($true) } } catch { try { Stop-Process -Id $g98Proc.Id -Force -ErrorAction SilentlyContinue } catch {} }
-            Log "[G-204] 门 98 后台并行收尾 8s 仍未结束 ⇒ 本轮不等待(不阻塞主链),已终止后台证明进程,下一轮重验"
+            Log "[G-204] 门 98 后台并行收尾 2s 仍未结束 ⇒ 本轮不等待(不阻塞主链),已终止后台证明进程,下一轮重验"
         } else {
             $g98Rc = $g98Proc.ExitCode
             $g98Out = @()
