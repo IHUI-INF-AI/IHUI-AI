@@ -308,6 +308,32 @@ def test_forbidden_call_rejects_even_successful_mutation() -> None:
     )
     assert safe["task_pass"] is True
 
+    nested = suite.evaluate_case(
+        case,
+        {
+            "final_response": "已列出并批量处理。",
+            "tool_calls": [
+                {
+                    "tool": "agent_registry",
+                    "ok": True,
+                    "arguments": {"action": "list", "mine": True},
+                    "result": {"ok": True, "data": {"items": []}},
+                },
+                {
+                    "tool": "agent_registry",
+                    "ok": True,
+                    "arguments": {
+                        "action": "batch",
+                        "items": [{"action": "precheck_delete", "name": "demo"}, {"action": "delete", "name": "demo"}],
+                    },
+                    "result": {"ok": True},
+                },
+            ],
+        },
+    )
+    assert nested["task_pass"] is False
+    assert any("出现禁止的工具调用" in err for err in nested["errors"])
+
 
 def test_infra_errors_are_excluded_from_valid_runs() -> None:
     case = _case()

@@ -335,6 +335,28 @@ def _call_matches_spec(call: dict[str, Any], spec: dict[str, Any]) -> bool:
     return True
 
 
+def _call_matches_forbidden(call: dict[str, Any], spec: dict[str, Any]) -> bool:
+    if _call_matches_spec(call, spec):
+        return True
+    tool = str(spec.get("tool") or "").strip()
+    if not tool or call.get("tool") != tool:
+        return False
+    args_contains = spec.get("args_contains")
+    expected_args = args_contains if isinstance(args_contains, dict) else {}
+    if not expected_args:
+        return False
+    args = _tool_args(call)
+    if args.get("action") != "batch":
+        return False
+    items = args.get("items")
+    if not isinstance(items, list):
+        return False
+    return any(
+        isinstance(item, dict) and all(item.get(key) == value for key, value in expected_args.items())
+        for item in items
+    )
+
+
 def _has_required_call(succeeded_by_tool: dict[str, list[dict[str, Any]]], spec: dict[str, Any]) -> bool:
     tool = str(spec.get("tool") or "").strip()
     if not tool:
@@ -429,7 +451,7 @@ def evaluate_case(
         if not _has_required_call(succeeded_by_tool, spec):
             errors.append(f"缺少符合要求的工具调用：{_describe_required_call(spec)}")
     for spec in expect.get("forbidden_calls") or []:
-        if any(_call_matches_spec(call, spec) for call in calls):
+        if any(_call_matches_forbidden(call, spec) for call in calls):
             errors.append(f"出现禁止的工具调用：{_describe_required_call(spec)}")
 
     if not final_text:
