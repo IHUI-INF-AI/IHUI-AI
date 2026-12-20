@@ -4,37 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-v0-dev#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-v0-dev',
-      name: 'IHUI AI vs v0.dev:全栈 AI 操作系统 vs Vercel UI 组件生成',
-      description:
-        'v0.dev 是 Vercel 出品的 UI 组件生成工具(2025 现象级产品,专注 Next.js + Tailwind 前端);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [{ '@id': 'https://www.aizhs.top/#organization' }, { '@type': 'Thing', name: 'v0.dev' }],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-v0-dev#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs v0.dev',
-          item: 'https://www.aizhs.top/compare/ihui-vs-v0-dev',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-v0-dev',
+  name: 'IHUI AI vs v0.dev:全栈 AI 操作系统 vs Vercel UI 组件生成',
+  description:
+    'v0.dev 是 Vercel 出品的 UI 组件生成工具(2025 现象级产品,专注 Next.js + Tailwind 前端);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
+  aboutNames: ['v0.dev'],
+  breadcrumbName: 'IHUI AI vs v0.dev',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs v0.dev:全栈 AI 操作系统 vs Vercel UI 组件生成 | 2026 对比',

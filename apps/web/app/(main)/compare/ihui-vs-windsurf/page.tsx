@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-windsurf#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-windsurf',
-      name: 'IHUI AI vs Windsurf:全栈 AI 操作系统 vs Codeium AI IDE',
-      description:
-        'Windsurf 是 Codeium 出品的 AI 优先 IDE(2025 现象级产品,专注代码补全 + Cascade Agent);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'Windsurf IDE' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-windsurf#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Windsurf',
-          item: 'https://www.aizhs.top/compare/ihui-vs-windsurf',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-windsurf',
+  name: 'IHUI AI vs Windsurf:全栈 AI 操作系统 vs Codeium AI IDE',
+  description:
+    'Windsurf 是 Codeium 出品的 AI 优先 IDE(2025 现象级产品,专注代码补全 + Cascade Agent);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
+  aboutNames: ['Windsurf IDE'],
+  breadcrumbName: 'IHUI AI vs Windsurf',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Windsurf:全栈 AI 操作系统 vs Codeium AI IDE | 2026 对比',

@@ -4,37 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-bolt-new#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-bolt-new',
-      name: 'IHUI AI vs Bolt.new:全栈 AI 操作系统 vs 浏览器内全栈应用生成',
-      description:
-        'Bolt.new 是 StackBlitz 出品的浏览器内全栈应用生成工具(2025 现象级产品);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [{ '@id': 'https://www.aizhs.top/#organization' }, { '@type': 'Thing', name: 'Bolt.new' }],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-bolt-new#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Bolt.new',
-          item: 'https://www.aizhs.top/compare/ihui-vs-bolt-new',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-bolt-new',
+  name: 'IHUI AI vs Bolt.new:全栈 AI 操作系统 vs 浏览器内全栈应用生成',
+  description:
+    'Bolt.new 是 StackBlitz 出品的浏览器内全栈应用生成工具(2025 现象级产品);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
+  aboutNames: ['Bolt.new'],
+  breadcrumbName: 'IHUI AI vs Bolt.new',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Bolt.new:全栈 AI 操作系统 vs 浏览器内应用生成 | 2026 对比',

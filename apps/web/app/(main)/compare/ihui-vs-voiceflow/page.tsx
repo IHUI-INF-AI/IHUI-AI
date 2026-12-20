@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-voiceflow#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-voiceflow',
-      name: 'IHUI AI vs Voiceflow:全栈 Agent OS vs 对话式 AI 平台',
-      description:
-        'Voiceflow 是对话式 AI 平台;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,语音+文本+工作流+知识库+六端分发。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'Voiceflow' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-voiceflow#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Voiceflow',
-          item: 'https://www.aizhs.top/compare/ihui-vs-voiceflow',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-voiceflow',
+  name: 'IHUI AI vs Voiceflow:全栈 Agent OS vs 对话式 AI 平台',
+  description:
+    'Voiceflow 是对话式 AI 平台;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,语音+文本+工作流+知识库+六端分发。',
+  aboutNames: ['Voiceflow'],
+  breadcrumbName: 'IHUI AI vs Voiceflow',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Voiceflow:全栈 Agent OS vs 对话式 AI 平台 | 2026 对比',

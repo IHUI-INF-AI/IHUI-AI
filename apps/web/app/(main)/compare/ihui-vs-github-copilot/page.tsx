@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-github-copilot#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-github-copilot',
-      name: 'IHUI AI vs GitHub Copilot:全栈 AI 操作系统 vs AI 编程助手插件',
-      description:
-        'GitHub Copilot 是老牌 AI 编程助手(IDE 插件,深度集成 VS Code);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'GitHub Copilot' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-github-copilot#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs GitHub Copilot',
-          item: 'https://www.aizhs.top/compare/ihui-vs-github-copilot',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-github-copilot',
+  name: 'IHUI AI vs GitHub Copilot:全栈 AI 操作系统 vs AI 编程助手插件',
+  description:
+    'GitHub Copilot 是老牌 AI 编程助手(IDE 插件,深度集成 VS Code);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
+  aboutNames: ['GitHub Copilot'],
+  breadcrumbName: 'IHUI AI vs GitHub Copilot',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs GitHub Copilot:全栈 AI 操作系统 vs AI 编程助手 | 2026 对比',

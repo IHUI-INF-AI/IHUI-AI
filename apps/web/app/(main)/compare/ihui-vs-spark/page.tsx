@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-spark#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-spark',
-      name: 'IHUI AI vs 讯飞星火:全栈 Agent OS vs 教育/语音 AI',
-      description:
-        '讯飞星火偏教育/语音 AI;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,跨行业+30+ 模型+Agent 市场+六端分发。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'iFlytek Spark / 讯飞星火' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-spark#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs 讯飞星火',
-          item: 'https://www.aizhs.top/compare/ihui-vs-spark',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-spark',
+  name: 'IHUI AI vs 讯飞星火:全栈 Agent OS vs 教育/语音 AI',
+  description:
+    '讯飞星火偏教育/语音 AI;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,跨行业+30+ 模型+Agent 市场+六端分发。',
+  aboutNames: ['iFlytek Spark / 讯飞星火'],
+  breadcrumbName: 'IHUI AI vs 讯飞星火',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs 讯飞星火:全栈 Agent OS vs 教育/语音 AI | 2026 对比',

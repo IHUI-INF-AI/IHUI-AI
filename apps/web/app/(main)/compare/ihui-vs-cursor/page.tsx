@@ -4,40 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-cursor#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-cursor',
-      name: 'IHUI AI vs Cursor:全栈 AI 操作系统 vs AI 优先 IDE',
-      description:
-        'Cursor 是 AI 优先 IDE(VS Code fork,2025 现象级产品,专注代码补全 + Chat);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'Cursor IDE' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-cursor#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Cursor',
-          item: 'https://www.aizhs.top/compare/ihui-vs-cursor',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-cursor',
+  name: 'IHUI AI vs Cursor:全栈 AI 操作系统 vs AI 优先 IDE',
+  description:
+    'Cursor 是 AI 优先 IDE(VS Code fork,2025 现象级产品,专注代码补全 + Chat);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
+  aboutNames: ['Cursor IDE'],
+  breadcrumbName: 'IHUI AI vs Cursor',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Cursor:全栈 AI 操作系统 vs AI 优先 IDE | 2026 对比',

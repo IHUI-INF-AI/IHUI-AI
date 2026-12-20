@@ -4,41 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-devin#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-devin',
-      name: 'IHUI AI vs Devin:通用全栈 AI 操作系统 vs AI 程序员单点工具',
-      description:
-        'Devin 是首个 AI 软件工程师(单点工具,$500/月起,仅编程场景);IHUI AI 是 Apache 2.0 开源通用全栈 AI 操作系统,10+ 场景(客服/教育/医疗/法律/制造/媒体/政企)。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'Devin AI' },
-        { '@type': 'Thing', name: 'Cognition AI' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-devin#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Devin',
-          item: 'https://www.aizhs.top/compare/ihui-vs-devin',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-devin',
+  name: 'IHUI AI vs Devin:通用全栈 AI 操作系统 vs AI 程序员单点工具',
+  description:
+    'Devin 是首个 AI 软件工程师(单点工具,$500/月起,仅编程场景);IHUI AI 是 Apache 2.0 开源通用全栈 AI 操作系统,10+ 场景(客服/教育/医疗/法律/制造/媒体/政企)。本文深度对比。',
+  aboutNames: ['Devin AI', 'Cognition AI'],
+  breadcrumbName: 'IHUI AI vs Devin',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Devin AI:通用全栈 vs AI 程序员单点 | 2026 对比',
