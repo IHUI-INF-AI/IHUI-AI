@@ -431,6 +431,30 @@ if (!process.env.HUSKY_SKIP_WEB_DIALOG_OUTLINE) {
   }
 }
 
+// 0e0c. Web 页面禁止 RN 共享屏渲染(2026-12-20 李总定规,根治 Web 钱包页出现 RN 样式)──
+// Web 必须以 @ihui/ui-react / Web 原生组件渲染;禁止 import @ihui/rn-app / @ihui/ui-native /
+// react-native / react-native-web 经 react-native-web 转出 RN 界面。跨端只共享类型、逻辑、API、i18n。
+// 判据单源 scripts/check-web-native-screen-policy.mjs(AST 差值棘轮,存量债务见
+// scripts/data/web-native-screen-debt.json,只减不增,新增即红)。
+// 应急:HUSKY_SKIP_WEB_NATIVE_SCREEN_POLICY=1(须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_WEB_NATIVE_SCREEN_POLICY) {
+  try {
+    execSync('node scripts/check-web-native-screen-policy.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit Web 原生渲染守门失败:Web 页面新增了 RN 共享屏/RN 基础包依赖' +
+        '(@ihui/rn-app / @ihui/ui-native / react-native / react-native-web)。' +
+        '请改用 @ihui/ui-react 的 Web 原生组件重写;跨端只共享类型/逻辑/API/i18n,' +
+        '不得用 react-native-web 把 RN 界面转成 Web 页面。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e1b. Web + 扩展头像单源(2026-12-17 李总定案)────────────────────────
 // 头像一律走共享 Avatar,无描边、不得正圆/胶囊;禁止手写 <img>/<Image>、getInitials 与本地 Avatar。
 // 判据单源 scripts/check-web-avatar-single-source.mjs(零存量,新增即红)。

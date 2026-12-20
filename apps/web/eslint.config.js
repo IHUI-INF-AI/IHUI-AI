@@ -2,10 +2,20 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import fs from 'node:fs'
 import nextConfig from '@ihui/eslint-config/next'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 // 2026-09-04 (main) 页面留白防回归:本地插件(规则实现见 eslint-rules/main-page-padding.js)
 import mainPagePadding from './eslint-rules/main-page-padding.js'
+
+// 2026-12-20 李总定规:Web 页面必须 Web 原生组件渲染,禁止 import RN 共享屏/RN 基础包。
+// 存量债务登记在 scripts/data/web-native-screen-debt.json,只减不增;新文件/迁移后的文件由本规则直接拦截。
+const webNativeScreenDebt = JSON.parse(
+  fs.readFileSync(new URL('../../scripts/data/web-native-screen-debt.json', import.meta.url), 'utf8'),
+)
+const webNativeLegacyIgnores = Object.keys(webNativeScreenDebt.entries ?? {}).map((p) =>
+  p.replace(/^apps\/web\//, ''),
+)
 
 export default [
   ...nextConfig,
@@ -98,6 +108,51 @@ export default [
     files: ['app/(main)/**/page.tsx'],
     plugins: { 'ihui-main-padding': mainPagePadding },
     rules: { 'ihui-main-padding/main-page-root-padding': 'error' },
+  },
+  {
+    // 2026-12-20 李总定规:Web 端只允许 Web 原生组件渲染,禁止 RN 共享屏/RN 基础包。
+    // 历史债务文件已列入 ignores(只减不增,由 check-web-native-screen-policy.mjs 按差值棘轮复核)。
+    files: ['app/**/*.{ts,tsx,js,jsx}', 'src/**/*.{ts,tsx,js,jsx}'],
+    ignores: webNativeLegacyIgnores,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@ihui/rn-app',
+              message: 'Web 端禁止经 react-native-web 渲染 RN 共享屏,请改用 @ihui/ui-react / Web 原生组件',
+            },
+            {
+              name: '@ihui/ui-native',
+              message: 'Web 端禁止直接引用 RN UI 原生包,请改用 @ihui/ui-react / Web 原生组件',
+            },
+            {
+              name: 'react-native',
+              message: 'Web 端禁止引用 react-native,页面必须使用 Web 原生实现',
+            },
+            {
+              name: 'react-native-web',
+              message: 'Web 端禁止经 react-native-web 转出 RN 界面,页面必须使用 Web 原生实现',
+            },
+          ],
+          patterns: [
+            {
+              group: ['@ihui/rn-app/*'],
+              message: 'Web 端禁止经 react-native-web 渲染 RN 共享屏,请改用 @ihui/ui-react / Web 原生组件',
+            },
+            {
+              group: ['@ihui/ui-native/*'],
+              message: 'Web 端禁止直接引用 RN UI 原生包,请改用 @ihui/ui-react / Web 原生组件',
+            },
+            {
+              group: ['react-native/*'],
+              message: 'Web 端禁止引用 react-native,页面必须使用 Web 原生实现',
+            },
+          ],
+        },
+      ],
+    },
   },
 ]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
