@@ -39,6 +39,8 @@ import {
   Code2,
   Globe,
   Languages,
+  Smartphone,
+  Monitor,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
@@ -106,6 +108,8 @@ import {
   captureDockedBrowserScreenshot,
   saveDockedBrowserPage,
   dockedBrowserReaderMode,
+  getDockedBrowserSiteMode,
+  setDockedBrowserSiteMode,
   dockedBrowserTranslatePage,
   dockedBrowserTabAction,
   pickFile,
@@ -918,6 +922,8 @@ export function WebWorkPanel() {
   const [sourceText, setSourceText] = React.useState('')
   const [pageToolsMenu, setPageToolsMenu] = React.useState<{ x: number; y: number } | null>(null)
   const [translatingPage, setTranslatingPage] = React.useState(false)
+  const [siteModeMobile, setSiteModeMobile] = React.useState(false)
+  const [switchingSiteMode, setSwitchingSiteMode] = React.useState(false)
   const [tabMenu, setTabMenu] = React.useState<{ id: number; x: number; y: number } | null>(null)
   const [favoritesDropdownOpen, setFavoritesDropdownOpen] = React.useState(false)
   const [addressSuggestOpen, setAddressSuggestOpen] = React.useState(false)
@@ -1670,6 +1676,29 @@ export function WebWorkPanel() {
       setTranslatingPage(false)
     }
   }, [isDockedMode, translatingPage, translateTarget])
+
+  const handleSiteModeToggle = React.useCallback(async () => {
+    if (!isDockedMode || switchingSiteMode) return
+    setPageToolsMenu(null)
+    setSwitchingSiteMode(true)
+    try {
+      const res = await setDockedBrowserSiteMode(!siteModeMobile)
+      if (res.error) {
+        toast.error(
+          res.error.includes('不支持')
+            ? twRef.current('siteModeUnavailable')
+            : res.error,
+        )
+        return
+      }
+      setSiteModeMobile(res.mobile)
+      toast.success(
+        twRef.current(res.mobile ? 'siteModeSwitchedMobile' : 'siteModeSwitchedDesktop'),
+      )
+    } finally {
+      setSwitchingSiteMode(false)
+    }
+  }, [isDockedMode, siteModeMobile, switchingSiteMode])
 
   const toggleDockTabMute = React.useCallback(
     async (id: number) => {
@@ -2533,6 +2562,7 @@ export function WebWorkPanel() {
                 ),
                 y: br.bottom - (pr?.top ?? 0) + 4,
               })
+              void getDockedBrowserSiteMode().then((mode) => setSiteModeMobile(mode.mobile))
             }}
           >
             <BookOpen />
@@ -3478,6 +3508,18 @@ export function WebWorkPanel() {
               label={tr('pageToolsTranslate')}
               disabled={translatingPage}
               onClick={() => void handleTranslateToggle()}
+            />
+            <DockMenuItem
+              icon={
+                siteModeMobile ? (
+                  <Monitor aria-hidden="true" className="h-3.5 w-3.5" />
+                ) : (
+                  <Smartphone aria-hidden="true" className="h-3.5 w-3.5" />
+                )
+              }
+              label={siteModeMobile ? tr('pageToolsDesktopSite') : tr('pageToolsMobileSite')}
+              disabled={switchingSiteMode}
+              onClick={() => void handleSiteModeToggle()}
             />
             <DockMenuItem
               icon={<Printer className="h-3.5 w-3.5" />}

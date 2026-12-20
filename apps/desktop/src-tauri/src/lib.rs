@@ -8417,6 +8417,8 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_home,
             embedded_browser_dock::embedded_browser_dock_pick,
             embedded_browser_dock::embedded_browser_dock_url,
+            embedded_browser_dock::embedded_browser_dock_get_site_mode,
+            embedded_browser_dock::embedded_browser_dock_set_site_mode,
             embedded_browser_dock::embedded_browser_dock_new_tab,
             embedded_browser_dock::embedded_browser_dock_switch_tab,
             embedded_browser_dock::embedded_browser_dock_close_tab,

@@ -2164,6 +2164,249 @@ fn downloads_snapshot(app: &AppHandle) -> Vec<DockDownload> {
         .clone()
 }
 
+/// 停靠浏览器按站点记住「移动版 / 桌面版网页」偏好。
+/// key = http(s) 的主机名[:端口]，只保存需要移动版标识的站点；没有记录即默认桌面版。
+static DOCK_SITE_MODES: OnceLock<Mutex<HashMap<String, bool>>> = OnceLock::new();
+static DOCK_SITE_MODES_FILE: OnceLock<PathBuf> = OnceLock::new();
+/// 每个标签最近一次已经下发的「站点|模式」，避免页面加载完成后重复设置或重载。
+static DOCK_SITE_MODE_APPLIED: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
+/// 每个标签第一次改浏览器标识前读到的 WebView2 默认桌面标识，切回桌面版时原样恢复。
+static DOCK_DEFAULT_USER_AGENTS: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
+
+/// 移动版网页浏览器标识：真实 Android 手机上的 Chrome，网站据此返回移动版排版。
+const MOBILE_SITE_USER_AGENT: &str = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+
+fn site_mode_key(url: &str) -> Option<String> {
+    let parsed = Url::parse(url).ok()?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return None;
+    }
+    let host = parsed.host_str()?.trim().to_ascii_lowercase();
+    if host.is_empty() {
+        return None;
+    }
+    Some(match parsed.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host,
+    })
+}
+
+fn site_modes_store(app: &AppHandle) -> &'static Mutex<HashMap<String, bool>> {
+    DOCK_SITE_MODES.get_or_init(|| {
+        let loaded = std::fs::read_to_string(dock_data_file(
+            app,
+            &DOCK_SITE_MODES_FILE,
+            "dock-site-modes.json",
+        ))
+        .ok()
+        .and_then(|raw| serde_json::from_str::<HashMap<String, bool>>(&raw).ok())
+        .unwrap_or_default();
+        let cleaned = loaded
+            .into_iter()
+            .filter(|(key, mobile)| !key.is_empty() && *mobile)
+            .collect();
+        Mutex::new(cleaned)
+    })
+}
+
+fn save_site_modes(app: &AppHandle) {
+    let snapshot = site_modes_store(app)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    if let Ok(text) = serde_json::to_string(&snapshot) {
+        write_json_atomic(
+            dock_data_file(app, &DOCK_SITE_MODES_FILE, "dock-site-modes.json"),
+            &text,
+        );
+    }
+}
+
+fn site_mode_is_mobile(app: &AppHandle, key: &str) -> bool {
+    site_modes_store(app)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(key)
+        .copied()
+        .unwrap_or(false)
+}
+
+fn site_mode_applied_map() -> &'static Mutex<HashMap<u64, String>> {
+    DOCK_SITE_MODE_APPLIED.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn mark_site_mode_applied(id: u64, key: &str, mobile: bool) {
+    site_mode_applied_map()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(id, format!("{key}|{mobile}"));
+}
+
+fn site_mode_applied_key(id: u64) -> Option<String> {
+    site_mode_applied_map()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&id)
+        .cloned()
+}
+
+fn default_user_agent_map() -> &'static Mutex<HashMap<u64, String>> {
+    DOCK_DEFAULT_USER_AGENTS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// 把当前网页控件的浏览器标识设为移动版（Android Chrome）或恢复 WebView2 默认桌面标识。
+/// WebView2 的设置接口只能在界面线程调用，这里用通道等它真正执行完再返回，
+/// 保证「先改标识、再重载/首次打开」不会颠倒顺序。
+///
+/// 注意：WebView2 的 SetUserAgent 传空字符串在部分运行时不会真的恢复默认值，
+/// 所以第一次修改前先把该标签原生桌面标识读出来记下，切回桌面版时原样写回。
+#[cfg(target_os = "windows")]
+fn set_webview_user_agent(wv: &Webview, id: u64, mobile: bool) -> Result<(), String> {
+    use std::sync::mpsc;
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings2;
+    use windows_core::{Interface, HSTRING, PCWSTR, PWSTR};
+    let (tx, rx) = mpsc::channel::<Result<(), String>>();
+    wv.with_webview(move |pw| {
+        let result = (|| -> Result<(), String> {
+            let controller = pw.controller();
+            let core = unsafe { controller.CoreWebView2() }
+                .map_err(|e| format!("取不到网页控件: {e}"))?;
+            let settings = unsafe { core.Settings() }.map_err(|e| format!("取不到网页设置: {e}"))?;
+            let settings2: ICoreWebView2Settings2 = settings
+                .cast()
+                .map_err(|e| format!("当前网页控件不支持浏览器标识设置: {e}"))?;
+            let default_ua = {
+                let cached = default_user_agent_map()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .get(&id)
+                    .cloned();
+                match cached {
+                    Some(ua) => ua,
+                    None => {
+                        let mut raw = PWSTR::null();
+                        let current = if unsafe { settings2.UserAgent(&mut raw) }.is_ok()
+                            && !raw.is_null()
+                        {
+                            unsafe { raw.to_string() }.unwrap_or_default()
+                        } else {
+                            String::new()
+                        };
+                        if !current.is_empty() {
+                            default_user_agent_map()
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .insert(id, current.clone());
+                        }
+                        current
+                    }
+                }
+            };
+            let target_ua = if mobile {
+                MOBILE_SITE_USER_AGENT.to_string()
+            } else if default_ua.is_empty() {
+                return Err("取不到默认桌面浏览器标识，无法切回桌面版".to_string());
+            } else {
+                default_ua
+            };
+            let agent = HSTRING::from(target_ua);
+            unsafe { settings2.SetUserAgent(PCWSTR(agent.as_ptr())) }
+                .map_err(|e| format!("设置浏览器标识失败: {e}"))?;
+            Ok(())
+        })();
+        let _ = tx.send(result);
+    })
+    .map_err(|e| format!("访问网页控件失败: {e}"))?;
+    match rx.recv_timeout(Duration::from_secs(4)) {
+        Ok(result) => result,
+        Err(_) => Err("设置浏览器标识超时".to_string()),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn set_webview_user_agent(_wv: &Webview, _id: u64, _mobile: bool) -> Result<(), String> {
+    Err("移动版/桌面版切换仅支持桌面端 Windows".to_string())
+}
+
+/// 页面加载完成后按当前站点偏好校正浏览器标识；若与已下发模式不同则重载一次，
+/// 让网站用新的浏览器标识重新返回对应排版。已一致时什么也不做，不会循环刷新。
+fn apply_site_mode_for_url(app: &AppHandle, id: u64, url: &str, reload_if_changed: bool) {
+    let Some(key) = site_mode_key(url) else {
+        return;
+    };
+    let mobile = site_mode_is_mobile(app, &key);
+    let wanted = format!("{key}|{mobile}");
+    if site_mode_applied_key(id).as_deref() == Some(wanted.as_str()) {
+        return;
+    }
+    let Some(wv) = app.get_webview(&tab_label(id)) else {
+        return;
+    };
+    match set_webview_user_agent(&wv, id, mobile) {
+        Ok(()) => {
+            mark_site_mode_applied(id, &key, mobile);
+            if reload_if_changed {
+                std::thread::sleep(Duration::from_millis(80));
+                let _ = wv.reload();
+                log::info!("[embedded-browser-dock] 站点 {key} 已切换为{}版并重载", if mobile { "移动" } else { "桌面" });
+            }
+        }
+        Err(e) => log::warn!(
+            "[embedded-browser-dock] 应用站点浏览模式失败 host={key} mobile={mobile}: {e}"
+        ),
+    }
+}
+
+fn active_site_mode_json(app: &AppHandle) -> Value {
+    match current_url(app).as_deref().and_then(site_mode_key) {
+        Some(key) => {
+            let mobile = site_mode_is_mobile(app, &key);
+            json!({ "host": key, "mobile": mobile })
+        }
+        None => json!({ "host": "", "mobile": false }),
+    }
+}
+
+fn set_active_site_mode(app: &AppHandle, mobile: bool) -> Result<Value, String> {
+    let url = current_url(app).ok_or_else(|| "当前没有可切换的网页".to_string())?;
+    let key = site_mode_key(&url).ok_or_else(|| "当前页面不支持切换移动版/桌面版".to_string())?;
+    let id = active_id(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let wv = app
+        .get_webview(&tab_label(id))
+        .ok_or_else(|| "当前网页尚未准备好，请稍后再试".to_string())?;
+    {
+        let mut modes = site_modes_store(app).lock().unwrap_or_else(|e| e.into_inner());
+        if mobile {
+            modes.insert(key.clone(), true);
+        } else {
+            modes.remove(&key);
+        }
+    }
+    save_site_modes(app);
+    set_webview_user_agent(&wv, id, mobile)?;
+    mark_site_mode_applied(id, &key, mobile);
+    let _ = wv.reload();
+    log::info!("[embedded-browser-dock] 用户切换站点 {key} 为{}版", if mobile { "移动" } else { "桌面" });
+    Ok(json!({ "host": key, "mobile": mobile }))
+}
+
+/// 读取当前站点是否处于移动版网页模式（页面工具菜单展示对应切换项）。
+#[tauri::command]
+pub fn embedded_browser_dock_get_site_mode(app: AppHandle) -> Value {
+    active_site_mode_json(&app)
+}
+
+/// 切换当前站点为移动版或桌面版网页，按站点记忆并立即重载页面生效。
+#[tauri::command]
+pub async fn embedded_browser_dock_set_site_mode(
+    app: AppHandle,
+    mobile: bool,
+) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || set_active_site_mode(&app, mobile))
+        .await
+        .map_err(|e| format!("切换移动版/桌面版失败: {e}"))?
+}
+
 /// 从正在运行的 WebView2 下载句柄现读实时字节数：StateChanged 只在状态切换时触发，
 /// 传输过程中不会持续派发事件；下载面板轮询时调用本函数刷新进度，暂停/继续后的
 /// 进度条与剩余大小才会真实走动。
@@ -5232,6 +5475,15 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                 });
             }
             if matches!(payload.event(), PageLoadEvent::Finished) {
+                // 导航到别的站点后按该站点记住的偏好校正浏览器标识；若刚刚切换了模式，
+                // 会在这里自动重载一次以拿到对应版本页面（已一致时不会重复刷新）。
+                {
+                    let app_mode = app.clone();
+                    let url_mode = url.clone();
+                    tauri::async_runtime::spawn(async move {
+                        apply_site_mode_for_url(&app_mode, id, &url_mode, true);
+                    });
+                }
                 // 店铺后台标签：CoreWebView2 此时才真正就绪，种子注入必须在这一刻
                 // （与旧独立窗 on_browser_page_loaded 同一语义）。Cookie 调用不能
                 // 留在 on_page_load 回调线程上，投递到异步任务并延后一拍。
@@ -5355,6 +5607,21 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                     "[embedded-browser-dock] add_child ok id={id} pos=({:.0},{:.0}) size=({:.0},{:.0})",
                     pos.x, pos.y, size.width, size.height
                 );
+            }
+            // 新标签在首次导航前先套用该站点的移动版/桌面版偏好，
+            // 否则网站已经按桌面 UA 返回页面，再去改 UA 就得白刷新一次。
+            if let Some(key) = site_mode_key(url.as_str()) {
+                let mobile = site_mode_is_mobile(app, &key);
+                if mobile {
+                    match set_webview_user_agent(&wv, id, true) {
+                        Ok(()) => mark_site_mode_applied(id, &key, mobile),
+                        Err(e) => log::warn!(
+                            "[embedded-browser-dock] 新标签套用移动版标识失败 host={key}: {e}"
+                        ),
+                    }
+                } else {
+                    mark_site_mode_applied(id, &key, mobile);
+                }
             }
             schedule_native_tabstrip(app);
         }
@@ -6738,6 +7005,25 @@ mod tests {
             .unwrap();
         assert!(is_pick_navigation(&u, "wrong").is_none());
         assert_eq!(is_pick_navigation(&u, "abc").as_deref(), Some("{}"));
+    }
+
+    #[test]
+    fn site_mode_key_normalizes_host_and_rejects_non_web() {
+        assert_eq!(
+            site_mode_key("https://Example.COM/path/a?b=1#c").as_deref(),
+            Some("example.com")
+        );
+        assert_eq!(
+            site_mode_key("http://127.0.0.1:8766/page").as_deref(),
+            Some("127.0.0.1:8766")
+        );
+        assert_eq!(
+            site_mode_key("https://example.com:443/other").as_deref(),
+            Some("example.com")
+        );
+        assert_eq!(site_mode_key("about:blank"), None);
+        assert_eq!(site_mode_key("ftp://example.com"), None);
+        assert!(MOBILE_SITE_USER_AGENT.contains("Mobile"));
     }
 
     #[test]
