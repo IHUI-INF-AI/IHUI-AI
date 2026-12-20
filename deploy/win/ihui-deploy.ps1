@@ -1849,6 +1849,9 @@ function Test-BackendOnlyChange {
     )
     foreach ($p in $paths) {
         $hit = $false
+        # 2026-12-21:与 apps/web/tsconfig.build.json 同口径 —— apps/web 下任意层级的测试文件
+        # (__tests__/ 目录或 *.test.* / *.spec.*)不参与生产 next build / tsc,只改测试不该白付整包重建。
+        if ($p -match '^apps/web/(?:.*/)?(?:__tests__/|.*\.(?:test|spec)\.[cm]?[jt]sx?$)') { $hit = $true }
         foreach ($a in $allow) {
             if ($p -eq $a -or $p.StartsWith($a)) { $hit = $true; break }
         }
@@ -6974,7 +6977,13 @@ Write-Host ""
 #    已在用的形态(`& git -C $Root … 2>&1`,不依赖当前目录),再对结果做**形状校验**——拿不到
 #    7-40 位十六进制就打印 `未判定(实得:<git 的原文>)`,而不是留一个空的 `HEAD=`。
 #    空值与"这一版真没有提交"在账面上长得一模一样,而下一轮日志会直接带出 git 说的是什么。
-$deployDoneSha = (& git -C $Root rev-parse --short HEAD 2>&1 | Out-String).Trim()
+# 2026-12-21:完成标记必须钉住"本轮实际构建/切换的 buildSha",不能取实时 HEAD ——
+# 并发会话在构建期间推进本地 HEAD 时,旧写法会把未部署的提交号写进完成日志与窗口收口(标签错位)。
+if ($buildSha -match '^[0-9a-f]{7,40}$') {
+    $deployDoneSha = $buildSha.Substring(0, [Math]::Min(10, $buildSha.Length))
+} else {
+    $deployDoneSha = (& git -C $Root rev-parse --short HEAD 2>&1 | Out-String).Trim()
+}
 if ($deployDoneSha -notmatch '^[0-9a-f]{7,40}$') { $deployDoneSha = "未判定(实得:$deployDoneSha)" }
 Log "=== 部署完成,HEAD=$deployDoneSha 活跃组=win(8801/8802/8803) ==="
 # 成功收口要写在"部署完成"这一行之后、清偿告警身份之前:监控从这一刻起进入 15 分钟 settle,
