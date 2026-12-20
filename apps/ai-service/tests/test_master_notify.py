@@ -200,6 +200,79 @@ async def test_flush_pending_pushes_merges_into_one_message_and_clears_queue(mon
     assert redis.deleted == ["im:master:pending:user-1:wechat_hub:chat-1"]
 
 
+@pytest.mark.asyncio
+async def test_flush_pending_pushes_groups_repeated_same_title(monkeypatch) -> None:
+    """同一值班任务连续报错几十条，回来时只合并成一行，不能给人看一屏重复失败。"""
+    import json
+
+    class PendingRedis:
+        def __init__(self) -> None:
+            self.items = [
+                json.dumps({"text": f"7x24值班\n\n第{i}轮失败：派活超时"}, ensure_ascii=False).encode()
+                for i in range(1, 6)
+            ] + [json.dumps({"text": "每日资讯摘要\n\n今天有 8 条 AI 资讯"}, ensure_ascii=False).encode()]
+            self.deleted: list[str] = []
+
+        async def lrange(self, key: str, start: int, end: int) -> list[bytes]:
+            return list(self.items)
+
+        async def delete(self, key: str) -> None:
+            self.deleted.append(key)
+            self.items.clear()
+
+    redis = PendingRedis()
+    pushes: list[str] = []
+
+    async def fake_push(user_id: str, platform: str, chat_id: str, text: str, **kwargs: Any) -> dict[str, Any]:
+        pushes.append(text)
+        return {"ok": True}
+
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+    monkeypatch.setattr(master_notify, "_push_im", fake_push)
+
+    result = await master_notify.flush_pending_pushes("user-1", "wechat_hub", "chat-1")
+
+    assert result == {"flushed": 6, "ok": True}
+    body = pushes[0]
+    assert "6 条消息" in body
+    assert "同类共 5 条" in body
+    assert "第5轮失败" in body and "第1轮失败" not in body
+    assert "每日资讯摘要" in body
+
+
+@pytest.mark.asyncio
+async def test_notify_throttle_skips_repeated_im_push(monkeypatch) -> None:
+    """持续故障一小时内只推一次 IM；会话照常留痕。"""
+    written: list[dict[str, Any]] = []
+
+    async def fake_add(session_id, role, content, metadata=None, *, user_id=None):
+        written.append({"sessionId": session_id, "userId": user_id})
+
+    class ThrottleRedis:
+        def __init__(self, allow: bool) -> None:
+            self.allow = allow
+
+        async def set(self, key: str, value: str, nx: bool = False, ex: int = 0) -> bool:
+            return self.allow
+
+    monkeypatch.setattr(master_notify.memory_store, "add", fake_add)
+    monkeypatch.setattr(master_notify, "_bound_chats", lambda _uid: _async_return([("wechat_hub", "a:chat")]))
+    monkeypatch.setattr(master_notify, "_push_im", lambda *a, **k: _async_return({"ok": True}))
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: ThrottleRedis(allow=False))
+
+    result = await master_notify.notify_master(
+        user_id="user-1",
+        text="第 N 轮失败",
+        title="7x24值班",
+        throttle_seconds=3600,
+        throttle_key="always-on-fail:7x24",
+    )
+
+    assert result["written"] is True
+    assert result["imPushCount"] == 0
+    assert written
+
+
 async def _bound(platform: str, chat_id: str) -> list[tuple[str, str]]:
     return [(platform, chat_id)]
 

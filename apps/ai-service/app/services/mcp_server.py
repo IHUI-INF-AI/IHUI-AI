@@ -23166,6 +23166,7 @@ def _install_master_tools() -> None:
             )
             if run_failed and data.get("runId"):
                 lines.append(f"runId：{data['runId']}")
+        _always_on_failed = always_on and (not ok or run_failed)
         with _contextlib.suppress(Exception):
             from .master_notify import notify_master
 
@@ -23175,8 +23176,10 @@ def _install_master_tools() -> None:
                 title=title,
                 source="scheduler",
                 # 7×24 常驻成功轮仍写进「值班汇报」会话留痕，但不再用 IM 每 5 分钟推一条；
-                # 失败轮照常推 IM —— 静默成功、异常必达，避免全天候值班变成消息轰炸。
+                # 失败轮照常推 IM，但同一任务一小时内只提醒一次（持续故障不刷屏、不耗光额度）。
                 push_im=not (always_on and ok and not run_failed),
+                throttle_seconds=3600 if _always_on_failed else 0,
+                throttle_key=f"always-on-fail:{title[:40]}" if _always_on_failed else "",
             )
         return result if isinstance(result, dict) else {"ok": ok}
 
