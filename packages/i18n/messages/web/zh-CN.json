@@ -17228,14 +17228,11 @@
       "agent": "Agent"
     },
     "platformItems": {
-      "web": "Web 版",
-      "desktop": "桌面端",
-      "ios": "iOS",
-      "android": "Android",
-      "mobile": "移动端",
-      "miniapp": "小程序",
-      "extension": "浏览器插件",
-      "cli": "命令行"
+      "claude": "Claude",
+      "openai": "OpenAI",
+      "gemini": "Gemini",
+      "workbuddy": "WorkBuddy",
+      "trae": "Trae"
     },
     "privacyPolicy": "隐私政策",
     "promos": {

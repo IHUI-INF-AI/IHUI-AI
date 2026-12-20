@@ -27,6 +27,8 @@ export type Icon = {
   readonly href?: string
   /** 纯白前景图标(2026-07-20 加):是否应用 `invert dark:invert-0` filter 适配主题 */
   readonly mono?: boolean
+  /** 深色前景图标:亮色原样、暗色应用 `dark:invert` 反相显示 */
+  readonly darkInvert?: boolean
 }
 export type Qr = {
   readonly src: string
@@ -52,16 +54,17 @@ export type Qr = {
 // 必须显式 loading='lazy' 才能退出 SSR 自动 preload。
 export const IMG_LAZY = { loading: 'lazy', decoding: 'async' } as const
 
-// 生态:支持的接入平台(8 端全覆盖;图标为纯白线条 + 透明底,统一标 mono 适配主题)
+// 生态:支持的 AI 程序平台(官方品牌 Logo,与右侧/下方模型、支付、推广图标同风格)
 export const SUPPORTED: readonly Icon[] = [
-  { nameKey: 'platformItems.web', src: '/footer/platforms/web.svg', mono: true },
-  { nameKey: 'platformItems.desktop', src: '/footer/platforms/desktop.svg', mono: true },
-  { nameKey: 'platformItems.ios', src: '/footer/platforms/ios.svg', mono: true },
-  { nameKey: 'platformItems.android', src: '/footer/platforms/android.svg', mono: true },
-  { nameKey: 'platformItems.mobile', src: '/footer/platforms/mobile.svg', mono: true },
-  { nameKey: 'platformItems.miniapp', src: '/footer/platforms/miniapp.svg', mono: true },
-  { nameKey: 'platformItems.extension', src: '/footer/platforms/extension.svg', mono: true },
-  { nameKey: 'platformItems.cli', src: '/footer/platforms/cli.svg', mono: true },
+  { nameKey: 'platformItems.claude', src: '/brands/ai-world/apps/claude.svg' },
+  {
+    nameKey: 'platformItems.openai',
+    src: '/brands/ai-world/apps/chatgpt.svg',
+    darkInvert: true,
+  },
+  { nameKey: 'platformItems.gemini', src: '/brands/ai-world/apps/gemini.svg' },
+  { nameKey: 'platformItems.workbuddy', src: '/brands/ai-world/apps/workbuddy.svg' },
+  { nameKey: 'platformItems.trae', src: '/brands/ai-world/apps/trae.svg' },
 ]
 
 // 模型(8 大主流) — Claude 3x.png 纯白 + 透明 → mono

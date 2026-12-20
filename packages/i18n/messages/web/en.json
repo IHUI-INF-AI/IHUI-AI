@@ -17218,14 +17218,11 @@
       "agent": "Agent"
     },
     "platformItems": {
-      "web": "Web",
-      "desktop": "Desktop",
-      "ios": "iOS",
-      "android": "Android",
-      "mobile": "Mobile",
-      "miniapp": "Mini Program",
-      "extension": "Browser Extension",
-      "cli": "CLI"
+      "claude": "Claude",
+      "openai": "OpenAI",
+      "gemini": "Gemini",
+      "workbuddy": "WorkBuddy",
+      "trae": "Trae"
     },
     "privacyPolicy": "Privacy Policy",
     "promos": {

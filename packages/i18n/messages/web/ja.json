@@ -17252,14 +17252,11 @@
       "agent": "Agent"
     },
     "platformItems": {
-      "web": "Web",
-      "desktop": "デスクトップ",
-      "ios": "iOS",
-      "android": "Android",
-      "mobile": "モバイル",
-      "miniapp": "ミニプログラム",
-      "extension": "ブラウザ拡張",
-      "cli": "CLI"
+      "claude": "Claude",
+      "openai": "OpenAI",
+      "gemini": "Gemini",
+      "workbuddy": "WorkBuddy",
+      "trae": "Trae"
     },
     "privacyPolicy": "プライバシーポリシー",
     "promos": {
