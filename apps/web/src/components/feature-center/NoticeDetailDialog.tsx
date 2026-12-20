@@ -14,7 +14,7 @@ import { Button } from '@ihui/ui-react'
 import { Modal } from '@/components/feedback'
 import { formatDate } from '@/lib/date-utils'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
-import { NOTICE_TYPE_META } from './NotificationCenter'
+import { NOTICE_TYPE_META } from './notice-type-meta'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface NoticeDetailDialogProps {

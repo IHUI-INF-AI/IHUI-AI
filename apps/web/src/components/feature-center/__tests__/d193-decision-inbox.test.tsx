@@ -282,8 +282,8 @@ describe('D193 SidebarUserRow 决策收件箱装车链', () => {
 
     fireEvent.click(await screen.findByTestId('dd-notice-n1'))
 
-    expect(screen.getByText(/第一段：巡检通过/)).toBeTruthy()
-    expect(screen.getByText(/第二段：完整正文必须保留空行/)).toBeTruthy()
+    expect(await screen.findByText(/第一段：巡检通过/)).toBeTruthy()
+    expect(await screen.findByText(/第二段：完整正文必须保留空行/)).toBeTruthy()
     // 没带 sessionId 的消息只给全文与复制,不能渲染「查看会话」假入口
     expect(screen.queryByText('messageDetail.viewSession')).toBeNull()
     expect(h.setConversationId).not.toHaveBeenCalled()

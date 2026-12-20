@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
@@ -42,15 +43,23 @@ import { useLiveDownloads } from '@/hooks/use-live-downloads'
 import { Avatar } from '@/components/data/Avatar'
 import { UpdateReadyMini } from '@/components/common/UpdateReadyMini'
 import { Dropdown, Modal, type DropdownItem } from '@/components/feedback'
-import {
-  NotificationCenter,
-  NoticeDetailDialog,
-  NOTICE_TYPE_META,
-  type NoticeItem,
-  type PendingDecisionView,
-} from '@/components/feature-center'
+import { NOTICE_TYPE_META } from '@/components/feature-center/notice-type-meta'
+import type {
+  NoticeItem,
+  PendingDecisionView,
+} from '@/components/feature-center/NotificationCenter'
 import { buildNoticeDetail, readNoticeSessionId } from '@ihui/shared/notifications'
 import { LANGUAGES } from './nav-data'
+// 2026-12-20 首屏瘦身:通知中心/全文弹窗默认关闭,原先静态 import 会把它们连同
+// 编辑器等低频模块打进首屏公共分包(实测约 30 万字节)。改为打开时才加载并挂载。
+const NotificationCenter = dynamic(
+  () => import('@/components/feature-center/NotificationCenter').then((m) => m.NotificationCenter),
+  { ssr: false, loading: () => null },
+)
+const NoticeDetailDialog = dynamic(
+  () => import('@/components/feature-center/NoticeDetailDialog').then((m) => m.NoticeDetailDialog),
+  { ssr: false, loading: () => null },
+)
 // 2026-11-29:折叠条(收回态)底部动作组,与头像菜单同源派生,治「60px 条下半部一片空白」
 import { SidebarRailActions, type SidebarRailAction } from './SidebarRailActions'
 import {
@@ -1021,44 +1030,44 @@ export function SidebarUserRow({
         size="md"
         className="overflow-hidden p-0"
       >
-        <NotificationCenter
-          items={noticeItems}
-          onMarkAllRead={handleMarkAllRead}
-          onDeleteAll={handleDeleteAll}
-          pendingDecisions={pendingDecisions ?? undefined}
-          onDecisionItemClick={handleDecisionItemClick}
-          onSessionLinkClick={handleNoticeSessionLink}
-          // 通知中心行点击与二级菜单同义:标已读 + 打开全文弹窗(此前没传 ⇒ 点了等于空转)
-          onItemClick={(n) => {
-            handleNoticeRead(n.id)
-            setDetailNotice(n)
-          }}
-        />
+        {msgOpen && (
+          <NotificationCenter
+            items={noticeItems}
+            onMarkAllRead={handleMarkAllRead}
+            onDeleteAll={handleDeleteAll}
+            pendingDecisions={pendingDecisions ?? undefined}
+            onDecisionItemClick={handleDecisionItemClick}
+            onSessionLinkClick={handleNoticeSessionLink}
+            // 通知中心行点击与二级菜单同义:标已读 + 打开全文弹窗(此前没传 ⇒ 点了等于空转)
+            onItemClick={(n) => {
+              handleNoticeRead(n.id)
+              setDetailNotice(n)
+            }}
+          />
+        )}
       </Modal>
       {/* 站内消息全文弹窗:二级菜单 / 通知中心共用;数据投影三端共用 shared 的 buildNoticeDetail */}
-      <NoticeDetailDialog
-        detail={
-          detailNotice
-            ? buildNoticeDetail({
-                id: detailNotice.id,
-                title: detailNotice.title,
-                content: detailNotice.description,
-                // rawType 是原始通知类型(automation/system…);type 是视觉档,单独传给 level
-                type: detailNotice.rawType ?? detailNotice.type,
-                level: detailNotice.type,
-                createdAt: detailNotice.createdAt,
-                read: detailNotice.read,
-                sessionId: detailNotice.sessionId,
-              })
-            : null
-        }
-        onClose={() => setDetailNotice(null)}
-        onDelete={(id) => void handleNoticeDelete(id)}
-        onOpenSession={(sessionId) => {
-          setDetailNotice(null)
-          handleNoticeSessionLink(sessionId)
-        }}
-      />
+      {detailNotice && (
+        <NoticeDetailDialog
+          detail={buildNoticeDetail({
+            id: detailNotice.id,
+            title: detailNotice.title,
+            content: detailNotice.description,
+            // rawType 是原始通知类型(automation/system…);type 是视觉档,单独传给 level
+            type: detailNotice.rawType ?? detailNotice.type,
+            level: detailNotice.type,
+            createdAt: detailNotice.createdAt,
+            read: detailNotice.read,
+            sessionId: detailNotice.sessionId,
+          })}
+          onClose={() => setDetailNotice(null)}
+          onDelete={(id) => void handleNoticeDelete(id)}
+          onOpenSession={(sessionId) => {
+            setDetailNotice(null)
+            handleNoticeSessionLink(sessionId)
+          }}
+        />
+      )}
     </div>
   )
 }

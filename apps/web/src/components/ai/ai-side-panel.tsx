@@ -126,6 +126,12 @@ import {
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { useTerminalDockStore } from '@/stores/terminal-dock'
 import { useLoginDialogStore } from '@/stores/login-dialog'
+import { usePaneAiToolsPanelStore } from '@/stores/ai-tools-panel'
+import {
+  hydrateAgentProgressPaneFromStorage,
+  useAgentProgressPaneStore,
+} from '@/stores/agent-progress-pane'
+import { useProgressJumpStoreForPane } from '@/stores/progress-jump-store'
 import {
   browserHubReload,
   createBrowserSession,
@@ -259,9 +265,7 @@ const AiSidePanelTools = dynamic(
 /** 无限画布(2026-12-19 李总定档:只在 AI 面板内使用,不跳右侧工作区路由) */
 const AiPanelInfiniteCanvas = dynamic(
   () =>
-    import('@/components/canvas/infinite-canvas-workbench').then(
-      (m) => m.InfiniteCanvasWorkbench,
-    ),
+    import('@/components/canvas/infinite-canvas-workbench').then((m) => m.InfiniteCanvasWorkbench),
   {
     ssr: false,
     loading: () => (
@@ -1320,6 +1324,12 @@ export function AISidePanel() {
   }, [creatingDraftPR, tc])
   const toggleTerminalDock = useTerminalDockStore((s) => s.toggle)
   const terminalDockOpen = useTerminalDockStore((s) => s.open)
+  // 2026-12-20 首屏瘦身:工具面板 / 进度浮层 / 终端 / 压缩条默认都收起，但它们的动态
+  // 分包此前随组件常驻挂载被整包下载(仅工具面板一包就约 56 万字节)。下面把关闭判据
+  // 提到调用点，只在真正打开时挂载；空会话静置不再下载这些低频分包。
+  const toolsPanelStore = usePaneAiToolsPanelStore()
+  const toolsPanelOpen = toolsPanelStore((s) => s.open)
+  const compactionStatusActive = useChatStore((s) => s.compactionStatus != null)
 
   // 手机 / 平板 / 桌面三档一律由 bucket 派生(2026-11-11):此前 <640 用 useMediaQuery,
   // 640–1279 又单独一条 matchMedia,与 globals.css 的 media query 三处各自为政。
@@ -1408,6 +1418,21 @@ export function AISidePanel() {
   const setConversationId = useChatStore((s) => s.setConversationId)
   // 从 store 订阅当前会话(取代原 URL ?conversationId= 同步逻辑)
   const storeConversationId = useChatStore((s) => s.conversationId)
+  // 进度浮层关闭态原本由自身外壳承担 localStorage 恢复 / 会话号同步 / 跳转链清理；
+  // 改成按需挂载后，把这三件轻量副作用上提到常驻面板，打开时行为与原先一致。
+  const progressPaneOpen = useAgentProgressPaneStore((s) => s.open)
+  const progressThreadId = useAgentProgressPaneStore((s) => s.threadId)
+  const setProgressThreadId = useAgentProgressPaneStore((s) => s.setThreadId)
+  const progressJumpStore = useProgressJumpStoreForPane()
+  React.useEffect(() => {
+    hydrateAgentProgressPaneFromStorage()
+  }, [])
+  React.useEffect(() => {
+    if (storeConversationId !== progressThreadId) setProgressThreadId(storeConversationId)
+  }, [storeConversationId, progressThreadId, setProgressThreadId])
+  React.useEffect(() => {
+    if (!progressPaneOpen) progressJumpStore.getState().clearAllLinks()
+  }, [progressPaneOpen, progressThreadId, progressJumpStore])
 
   // 监听 store.conversationId 变化加载历史会话
   // (AI 面板是全局 docked 组件,与 Sidebar 同性质;不再依赖 URL ?conversationId=,
@@ -3375,16 +3400,20 @@ export function AISidePanel() {
       messageListAfter={
         canvasOpen ? null : (
           <>
-            {!isLoginOpen && <AgentTaskProgressPane />}
-            <EnvironmentInfoPopover />
+            {!isLoginOpen && progressPaneOpen && <AgentTaskProgressPane />}
+            {envInfoOpen && <EnvironmentInfoPopover />}
           </>
         )
       }
       beforeInput={
         canvasOpen ? null : (
           <>
-            <AiSidePanelTools />
-            <CompactionStatusBar />
+            {toolsPanelOpen ? (
+              <AiSidePanelTools />
+            ) : (
+              <div data-testid="ai-side-panel-tools" className="hidden" />
+            )}
+            {compactionStatusActive && <CompactionStatusBar />}
             <CostEstimateBar />
           </>
         )
@@ -3432,7 +3461,7 @@ export function AISidePanel() {
               }}
             />
           )}
-          <AiTerminalDock />
+          {terminalDockOpen && <AiTerminalDock />}
         </>
       }
       messageListProps={{
@@ -3631,10 +3660,8 @@ export function AISidePanel() {
                     backgroundColor: 'var(--color-master-canvas)',
                     backgroundImage:
                       'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
-                    backgroundSize:
-                      'var(--ai-flow-grid-size, 24px) var(--ai-flow-grid-size, 24px)',
-                    backgroundPosition:
-                      'var(--ai-flow-grid-x, 0px) var(--ai-flow-grid-y, 0px)',
+                    backgroundSize: 'var(--ai-flow-grid-size, 24px) var(--ai-flow-grid-size, 24px)',
+                    backgroundPosition: 'var(--ai-flow-grid-x, 0px) var(--ai-flow-grid-y, 0px)',
                   }
                 : undefined
             }
@@ -3854,9 +3881,7 @@ export function AISidePanel() {
                       >
                         <LayoutGrid className={MENU_ITEM_ICON_CLASS} />
                         <span className={MENU_ITEM_LABEL_CLASS}>
-                          {canvasOpen
-                            ? '返回对话'
-                            : tc('headerActions.openInCanvas')}
+                          {canvasOpen ? '返回对话' : tc('headerActions.openInCanvas')}
                         </span>
                       </DropdownMenu.Item>
                       {/* 浮窗模式切换(原头部第一枚):docked → 浮窗折叠态;float → 停靠。
@@ -4110,7 +4135,7 @@ export function AISidePanel() {
                 </Tooltip>
                 {/* D176 回顾 Dialog 的宿主位:必须在 DropdownMenu 之外,菜单关闭(选中项)
                     后仍保持挂载;z-modal(2000)低于任何浮层但不会被 2200 的菜单盖住。 */}
-                <TaskRecapDialog open={recapOpen} onOpenChange={setRecapOpen} />
+                {recapOpen && <TaskRecapDialog open={recapOpen} onOpenChange={setRecapOpen} />}
               </div>
             </header>
 

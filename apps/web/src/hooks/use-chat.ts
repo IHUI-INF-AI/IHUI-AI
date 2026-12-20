@@ -12,12 +12,11 @@ import type { FallbackEvent } from '@ihui/api-client'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { useApplyDiff } from '@/hooks/use-apply-diff'
 import { fetchApi } from '@/lib/api'
+import { logger } from '@/lib/logger'
 // 遵循统一工程规范):命名错误码的分类处置词表
 // (标题/建议仍取 ai.pane.errorCatalog 的既有 139 码表,本层只加"动作"这一维)。
 import { useStreamErrorLabels } from '@/lib/stream-error-view'
-import { createSendMessage } from './use-chat/send-message'
 import { getStreamRuntime } from './use-chat/stream-runtime'
-import { createSendAnswer, createSubmitQuestionResponse } from './use-chat/send-answer'
 import {
   QUESTION_RESOLVED_EVENT,
   applyQuestionResolvedEvent,
@@ -126,24 +125,49 @@ export function useChat(options?: UseChatOptions): UseChatReturn {
     streamErrorLabels,
   }
 
-  const sendMessage = React.useCallback(createSendMessage(ctx, chatStore), [
-    router,
-    queryClient,
-    t,
-    chatStore,
-    streamErrorLabels,
-  ])
-  const sendAnswer = React.useCallback(createSendAnswer(ctx, chatStore), [
-    t,
-    chatStore,
-    streamErrorLabels,
-  ])
+  // 2026-12-20 首屏瘦身：发送链（send-message 约 14 万字节 + send-answer 约 4.6 万字节，
+  // 连同它们依赖的媒体模型校验/检查点/工作区等）只在用户真正发送/作答时才需要执行。
+  // 原先在模块加载期同步 import，导致每个页面首屏都要多下载并解析这一大包。改为调用瞬间
+  // 才动态加载；本次渲染的 ctx / chatStore 放进 ref，保证动作里拿到最新的路由、i18n 与 store。
+  const actionDepsRef = React.useRef({ ctx, chatStore })
+  actionDepsRef.current = { ctx, chatStore }
+
+  const sendMessage = React.useCallback<UseChatReturn['sendMessage']>(
+    async (content, opts) => {
+      try {
+        const { createSendMessage } = await import('./use-chat/send-message')
+        const deps = actionDepsRef.current
+        return await createSendMessage(deps.ctx, deps.chatStore)(content, opts)
+      } catch (err) {
+        logger.error('sendMessage module load failed', err)
+        toast.error(t('sendFailed'))
+        return false
+      }
+    },
+    [t],
+  )
+  const sendAnswer = React.useCallback<UseChatReturn['sendAnswer']>(
+    async (answer) => {
+      try {
+        const { createSendAnswer } = await import('./use-chat/send-answer')
+        const deps = actionDepsRef.current
+        await createSendAnswer(deps.ctx, deps.chatStore)(answer)
+      } catch (err) {
+        logger.error('sendAnswer module load failed', err)
+        toast.error(t('sendFailed'))
+      }
+    },
+    [t],
+  )
   // 2026-11-08 立:内联提问卡的结构化答复(阻塞式端点优先,404/失败回退旧链路)
-  const submitQuestionResponse = React.useCallback(createSubmitQuestionResponse(ctx, chatStore), [
-    t,
-    chatStore,
-    streamErrorLabels,
-  ])
+  const submitQuestionResponse = React.useCallback<UseChatReturn['submitQuestionResponse']>(
+    async (response) => {
+      const { createSubmitQuestionResponse } = await import('./use-chat/send-answer')
+      const deps = actionDepsRef.current
+      return await createSubmitQuestionResponse(deps.ctx, deps.chatStore)(response)
+    },
+    [],
+  )
 
   // V3 #68(2026-09-27 立):终止在途流的**唯一**出口,由「停止」按钮与「流式中切换模型」共用。
   // 动作与原 stop() 逐条等值(标记中断 → 通知网关 → abort → 回收压缩预告),

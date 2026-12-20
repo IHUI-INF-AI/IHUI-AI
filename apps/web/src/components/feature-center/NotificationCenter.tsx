@@ -5,12 +5,14 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Bell, X, CheckCheck, ListTodo, Info, ArrowUpRight, type LucideIcon } from 'lucide-react'
+import { Bell, X, CheckCheck, ListTodo, ArrowUpRight } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { formatDate } from '@/lib/date-utils'
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { NOTICE_TYPE_META } from './notice-type-meta'
+
+export { NOTICE_TYPE_META } from './notice-type-meta'
 
 export interface NoticeItem {
   id: string
@@ -46,25 +48,6 @@ export interface NotificationCenterProps {
   onDecisionItemClick?: (item: PendingDecisionView) => void
   /** G2:「查看会话」深链点击(自动化终态通知带 sessionId 时出现) */
   onSessionLinkClick?: (sessionId: string) => void
-}
-
-/** 消息类型视觉档:飞书式列表行左侧的圆形类型图标(底色 + 图标色)。
- *  2026-11-27 导出供 NoticeDetailDialog 复用 —— 详情头部与列表行必须同一套图标/色阶,
- *  端内再抄一份就会在新增类型时漂移。 */
-export const NOTICE_TYPE_META: Record<NoticeItem['type'], { icon: LucideIcon; tone: string }> = {
-  info: { icon: Info, tone: 'bg-primary/10 text-primary' },
-  success: {
-    icon: semanticIconComponent('success'),
-    tone: 'bg-green-500/10 text-green-600 dark:text-green-400',
-  },
-  warning: {
-    icon: semanticIconComponent('warning'),
-    tone: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400',
-  },
-  error: {
-    icon: semanticIconComponent('error'),
-    tone: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  },
 }
 
 /** 通知中心组件,展示通知列表并提供全部已读与关闭操作。
