@@ -112,11 +112,6 @@ export function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.danger.DEFAULT,
     },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.DEFAULT,
-    },
     spacer: { flex: 1 },
   })
 }

@@ -11,6 +11,8 @@ import { createHealthRecord, deleteHealthRecord, type HealthOverviewResult } fro
 import { HEALTH_METRICS, HEALTH_METRIC_BY_KEY, type HealthMetricKey } from '@ihui/shared/health'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import type { OnToast } from '@ihui/types'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 import type { DeviceHealthNative } from './health-device-sync'
 import { HealthDeviceSyncPanel } from './HealthDeviceSyncPanel'
 import type { HealthStyles } from './health-styles'
@@ -50,7 +52,8 @@ export function HealthTrackPanel({
   const [metric, setMetric] = useState<HealthMetricKey>('weight')
   const [value, setValue] = useState('')
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [toastError, setToastError] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const def = HEALTH_METRIC_BY_KEY[metric]
@@ -69,20 +72,21 @@ export function HealthTrackPanel({
   const handleSave = async () => {
     const trimmed = value.trim()
     if (!trimmed) {
-      setError(t('health.valueRequired'))
+      setFieldError(t('health.valueRequired'))
       return
     }
     let payloadValue: number | null = null
     if (!def.text) {
       const num = Number(trimmed.replace(',', '.'))
       if (!Number.isFinite(num)) {
-        setError(t('health.valueInvalid'))
+        setFieldError(t('health.valueInvalid'))
         return
       }
       payloadValue = num
     }
     setSaving(true)
-    setError(null)
+    setFieldError(null)
+    setToastError(null)
     try {
       const res = await createHealthRecord({
         metric,
@@ -92,14 +96,14 @@ export function HealthTrackPanel({
         source: 'manual',
       })
       if (!res.success) {
-        setError(res.error || t('health.saveFail'))
+        setToastError(res.error || t('health.saveFail'))
         return
       }
       setValue('')
       onToast?.(t('health.saveSuccess'))
       await onReload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('health.saveFail'))
+      setToastError(err instanceof Error ? err.message : t('health.saveFail'))
     } finally {
       setSaving(false)
     }
@@ -115,16 +119,16 @@ export function HealthTrackPanel({
       if (!ok) return
     }
     setDeletingId(id)
-    setError(null)
+    setToastError(null)
     try {
       const res = await deleteHealthRecord(id)
       if (!res.success) {
-        setError(res.error || t('health.deleteFail'))
+        setToastError(res.error || t('health.deleteFail'))
         return
       }
       await onReload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('health.deleteFail'))
+      setToastError(err instanceof Error ? err.message : t('health.deleteFail'))
     } finally {
       setDeletingId(null)
     }
@@ -175,7 +179,7 @@ export function HealthTrackPanel({
             onPress={() => {
               setMetric(item.key)
               setValue('')
-              setError(null)
+              setFieldError(null)
             }}
             variant="soft"
             role="radio"
@@ -187,14 +191,14 @@ export function HealthTrackPanel({
         value={value}
         onChangeText={(text: string) => {
           setValue(text)
-          setError(null)
+          setFieldError(null)
         }}
         placeholder={def.placeholder ?? t('health.valuePlaceholder', { unit: def.unit })}
         keyboardType={def.text ? 'default' : 'decimal-pad'}
         autoCapitalize="none"
         autoCorrect={false}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <FieldError message={fieldError} />
       <OptionChip
         label={saving ? t('health.saving') : t('health.save')}
         selected
@@ -240,6 +244,7 @@ export function HealthTrackPanel({
         native={deviceHealthNative}
         onReload={onReload}
       />
+      <ErrorToast message={toastError} />
     </View>
   )
 }

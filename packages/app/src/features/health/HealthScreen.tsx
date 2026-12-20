@@ -20,6 +20,7 @@ import type { OnToast } from '@ihui/types'
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
+import { ErrorState } from '../../components/ScreenStates'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { HealthBodyPanel } from './HealthBodyPanel'
 import { HealthChatPanel, type HealthChatMessage } from './HealthChatPanel'
@@ -194,17 +195,15 @@ export function HealthScreen({
               <Text style={styles.muted}>{t('health.loading')}</Text>
             </View>
           ) : (
-            <View style={styles.card}>
-              <Text style={styles.error}>{loadError || t('health.loadError')}</Text>
-              <OptionChip
-                label={t('health.retry')}
-                selected
-                onPress={() => {
-                  setLoading(true)
-                  void load()
-                }}
-              />
-            </View>
+            <ErrorState
+              dense
+              message={loadError || t('health.loadError')}
+              onRetry={() => {
+                setLoading(true)
+                void load()
+              }}
+              colorScheme={colorScheme}
+            />
           )
         ) : null}
 

@@ -7,6 +7,7 @@
 import { Text, View } from 'react-native'
 import { Input, OptionChip } from '@ihui/ui-native'
 import type { StructureBrief } from '@ihui/shared/health'
+import { ErrorToast } from '../../components/ErrorToast'
 import type { HealthStyles } from './health-styles'
 
 export interface HealthChatMessage {
@@ -47,7 +48,11 @@ export function HealthChatPanel({
       {brief ? (
         <View style={styles.rowBetween}>
           <Text style={styles.muted}>{`${t('health.selectionLabel')} · ${brief.zhName}`}</Text>
-          <OptionChip label={t('health.clearSelection')} onPress={onClearSelection} variant="outline" />
+          <OptionChip
+            label={t('health.clearSelection')}
+            onPress={onClearSelection}
+            variant="outline"
+          />
         </View>
       ) : (
         <Text style={styles.muted}>{t('health.chatNoSelection')}</Text>
@@ -86,7 +91,7 @@ export function HealthChatPanel({
         </View>
       ) : null}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
       <Input
         style={styles.input}
         value={input}
