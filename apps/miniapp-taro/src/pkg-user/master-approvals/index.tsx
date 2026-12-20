@@ -18,6 +18,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { useI18n } from '@/i18n'
 import { useTheme } from '@/rn-compat/theme'
 import { BASE_URL } from '@/utils/api-config'
+import { toMasterApprovalSummary as toSummary } from '@ihui/shared/utils/master-approval'
 
 interface RawApproval {
   id: string
@@ -33,19 +34,6 @@ interface RawApproval {
 interface ApprovalListPayload {
   items?: RawApproval[]
   total?: number
-}
-
-function toSummary(row: RawApproval): MasterApprovalSummary {
-  return {
-    id: row.id,
-    action: row.action,
-    status: row.status,
-    definitionName: row.definitionName ?? '',
-    reason: row.reason ?? null,
-    expiresAt: row.expiresAt ?? null,
-    requestedAt: row.requestedAt ?? null,
-    impactFindings: row.impactSnapshot?.findings ?? [],
-  }
 }
 
 function MasterApprovalsShell() {
