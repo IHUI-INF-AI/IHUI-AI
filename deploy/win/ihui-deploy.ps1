@@ -5876,28 +5876,29 @@ if ($webBg) {
     # (实测缓存 Ea7b... 的 89 个 chunk 中 35 个在新构建已不存在 ⇒ 命中缓存用户 chunk 404)。
     # 换位前把现有各色/主目录 static 中 staging 缺失的文件补齐(不覆盖新产物),让历史资源随构建向前携带。
     $stagingStatic = Join-Path $WebDir '.next-staging\static'
-    $carryBefore = 0
     if (Test-Path -LiteralPath $stagingStatic) {
-        $carryBefore = @(Get-ChildItem -LiteralPath $stagingStatic -Recurse -File -ErrorAction SilentlyContinue).Count
-    }
-    foreach ($carryRoot in @("$WebDir\.next-blue", "$WebDir\.next-green", "$WebDir\.next")) {
-        $carryStatic = Join-Path $carryRoot 'static'
-        if (-not (Test-Path -LiteralPath $carryStatic) -or -not (Test-Path -LiteralPath $stagingStatic)) { continue }
-        try {
-            # /XC /XN /XO 同时使用时，目标已存在的文件一律跳过，只补齐 staging 缺失的历史静态文件；
-            # 多线程 robocopy 替换原先逐文件 PowerShell Copy-Item（实测 3762 文件耗时 ~25s → 秒级）。
-            $null = & robocopy.exe $carryStatic $stagingStatic /E /XC /XN /XO /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
-            if ($LASTEXITCODE -ge 8) { Log "WARN  [CACHED-HTML-STATIC-CARRY] robocopy rc=$LASTEXITCODE 携带失败(不阻断)" }
-        } catch {
-            Log "WARN  [CACHED-HTML-STATIC-CARRY] 历史静态资源携带失败(不阻断):$($_.Exception.Message)"
+        # 2026-12-21 再提速：历史静态文件携带改硬链接（同卷只建目录项，不复制 2.5 万个文件数据）。
+        # 旧实现 robocopy 每轮真拷 ~12s；且前后两次递归 Get-ChildItem 只为了报数，纯浪费。
+        $carrySources = @()
+        foreach ($carryRoot in @("$WebDir\.next-blue", "$WebDir\.next-green", "$WebDir\.next")) {
+            $cs = Join-Path $carryRoot 'static'
+            if (Test-Path -LiteralPath $cs) { $carrySources += $cs }
+        }
+        if ($carrySources.Count -gt 0) {
+            try {
+                $carryNode = Resolve-NodeExe
+                $carryScript = Join-Path $Root 'scripts\carry-static-hardlinks.mjs'
+                if ($carryNode -and (Test-Path -LiteralPath $carryScript)) {
+                    $carryOut = (& $carryNode $carryScript $stagingStatic @carrySources 2>&1 | Out-String).Trim()
+                    foreach ($cl in ($carryOut -split "`r?`n")) { if ($cl.Trim()) { Log "  [CACHED-HTML-STATIC-CARRY] $($cl.Trim())" } }
+                } else {
+                    Log '  [CACHED-HTML-STATIC-CARRY] WARN 硬链接携带器或 node 缺失，跳过（不阻断）'
+                }
+            } catch {
+                Log "WARN  [CACHED-HTML-STATIC-CARRY] 历史静态资源携带失败(不阻断):$($_.Exception.Message)"
+            }
         }
     }
-    $carryAfter = $carryBefore
-    if (Test-Path -LiteralPath $stagingStatic) {
-        $carryAfter = @(Get-ChildItem -LiteralPath $stagingStatic -Recurse -File -ErrorAction SilentlyContinue).Count
-    }
-    $carryCount = [Math]::Max(0, $carryAfter - $carryBefore)
-    if ($carryCount -gt 0) { Log "  [CACHED-HTML-STATIC-CARRY] 已从现有构建携带 $carryCount 个历史静态文件到 .next-staging(防 CF 旧 HTML 缓存 404)" }
     $swapTargetDir = "$WebDir\$webTargetDist"
     if (Test-Path -LiteralPath $swapTargetDir) {
         $swapStale = "$swapTargetDir.stale-" + (Get-Date -Format 'yyyyMMddHHmmss')
@@ -6316,58 +6317,9 @@ if ($aiRes -and $aiRes.Failed) {
     Fail "ai-service 重启连续 $($aiRes.Attempts) 次后 /health 仍非 200:本轮失败,不打印部署完成、不刷绿" -Detail $aiRes.FailDetail -Reason 'ai-service-unhealthy'
 }
 
-# ── G-204 独立构建证明(拍板@2026-10-07 机主选 B,2026-10-13 落地)──────────────
-# marker 只证明"构建那一刻的工作树能建",不证明"该提交单独可建"——构建吃的是工作树,
-# 未入库文件会替"单独不可构建的提交"背书(2026-09-28 实测:marker=026d2ac4f 的树里
-# 根本没有 packages/shared/src/utils/conversation-org.ts,全靠当时工作树躺着一份未入库
-# 文件才建过)。拍板:写完 marker 后补跑门 98 全量(判 HEAD blob,同一把尺子判提交树
-# 而不是工作树),结论与 marker 并列写日志;悬空非 0 即在日志把该 marker 标为
-# "未经独立构建证明"。两条刻意保持的边界:
-#   ① 不改写 marker 文件本身 —— Get-BuildStale 用 ^[0-9a-f]{7,40}$ 读它,追加标注文字
-#     会把该 marker 恒判陈旧 → 每轮白付一次整包重建;
-#   ② 门 98 失败不回滚不退出 —— 它是"证明力"问题不是"健康"问题,在线版本该活还得活,
-#     下一轮部署自然重验;门 98 挂死也只记日志(try 包住,不阻塞部署主链)。
-if ($SkipWebBuild) {
-    Log "[G-204] 本轮 web 未重建(复用既有产物),独立构建证明沿用上一轮已验结果,不重复全量判"
-} else {
-try {
-    Log "门 98 全量(判 HEAD blob)为刚写入的 marker 出独立构建证明(后台结果收集)"
-    $node98 = Resolve-NodeExe
-    if (-not $node98) {
-        Log "[G-204] 独立构建证明未判定:node.exe 取不到(PATH 与绝对路径兜底均落空)"
-    } elseif (-not $script:G98Started -or -not $script:G98Proc) {
-        Log "[G-204] 独立构建证明未判定:后台门 98 未能启动(见上方启动日志)"
-    } else {
-        $g98Proc = $script:G98Proc
-        $g98Exited = $false
-        # 2026-12-21 再提速:门 98 已提前到构建分支开头后台跑(与净面导出/build/切流并行约 3.5 分钟,
-        # 实测正常 42s 早已完成);收尾只等 2s,防止极端争抢时白等(整轮结束前未产出就杀,不阻塞主链)。
-        try { $g98Exited = $g98Proc.WaitForExit(2000) } catch { $g98Exited = $false }
-        if (-not $g98Exited) {
-            try { if (-not $g98Proc.HasExited) { $g98Proc.Kill($true) } } catch { try { Stop-Process -Id $g98Proc.Id -Force -ErrorAction SilentlyContinue } catch {} }
-            Log "[G-204] 门 98 后台并行收尾 2s 仍未结束 ⇒ 本轮不等待(不阻塞主链),已终止后台证明进程,下一轮重验"
-        } else {
-            $g98Rc = $g98Proc.ExitCode
-            $g98Out = @()
-            if ($script:G98OutFile -and (Test-Path -LiteralPath $script:G98OutFile)) { $g98Out += Get-Content -LiteralPath $script:G98OutFile -ErrorAction SilentlyContinue }
-            if ($script:G98ErrFile -and (Test-Path -LiteralPath $script:G98ErrFile)) { $g98Out += Get-Content -LiteralPath $script:G98ErrFile -ErrorAction SilentlyContinue }
-            $g98MarkerDir = $null
-            try { $g98MarkerDir = Get-WebActiveBuildDir } catch { $g98MarkerDir = $null }
-            $g98MarkerFile = if ($g98MarkerDir) { Join-Path $g98MarkerDir 'IHUI_BUILD_SHA' } else { "$WebDir\.next\IHUI_BUILD_SHA" }
-            $g98Sha = (Get-Content -LiteralPath $g98MarkerFile -Raw -ErrorAction SilentlyContinue)
-            $g98Sha = if ($g98Sha) { $g98Sha.Trim() } else { '(空)' }
-            if ($g98Rc -eq 0) {
-                Log ("[G-204] IHUI_BUILD_SHA={0} ⇒ 独立构建证明通过(门 98 全量判 HEAD blob,悬空 0)" -f $g98Sha)
-            } else {
-                Log ("[G-204] IHUI_BUILD_SHA={0} ⇒ ⚠️ 未经独立构建证明(门 98 全量 rc={1}:该提交单独检出可能建不过,构建吃的是工作树)" -f $g98Sha, $g98Rc)
-                $g98Out | Select-Object -Last 8 | ForEach-Object { Log ("  [G-204] {0}" -f $_) }
-            }
-        }
-    }
-} catch {
-    Log "[G-204] 门 98 结果收集异常(不阻塞部署主链):$_"
-}
-}
+# ── G-204 结果收集移到全轮收尾前(见"部署完成"之前):后台门 98 在构建成功后启动,
+# 到全轮收尾已有约 2 分钟,能拿到完整判定;原处(健康门禁之前)窗口不足曾每轮强杀。
+# 注意:门 98 失败不回滚不退出(证明力问题,不是健康问题)。
 
 # 4) 健康门禁(web + api + llm)
 if ($script:DeployWindowEnabled -and $script:DeployWindowRunId) {
@@ -6943,6 +6895,55 @@ if ($script:EntryBrokenPending) {
         try { Invoke-FailNotify -Severity warning -Title '【生产环境】公网入口异常(发布已完成,源站健康)' -m "公网入口在整轮功能验收后仍不可达而源站健康:本轮发布未回滚(回滚只会延长访客侧故障),需人工核查 Cloudflared 隧道腿与 DNS" -Detail "逐维 pass/fail/unknown 计数见部署日志的 GATE-ENTRY-BROKEN 行(计数不进身份,理由见门 224)" -Reason $(if ($script:HealthGateFailDims) { "入口不可达维度=$script:HealthGateFailDims" }) } catch { Log "ALERT 入口故障告警发信异常(不影响已切流):$_" }
     }
     $script:EntryBrokenPending = $false
+}
+
+# ── G-204 独立构建证明(拍板@2026-10-07 机主选 B,2026-10-13 落地)──────────────
+# marker 只证明"构建那一刻的工作树能建",不证明"该提交单独可建"——构建吃的是工作树,
+# 未入库文件会替"单独不可构建的提交"背书。拍板:写完 marker 后补跑门 98 全量(判 HEAD blob,
+# 同一把尺子判提交树而不是工作树),结论与 marker 并列写日志;悬空非 0 即在日志把该 marker 标为
+# "未经独立构建证明"。两条刻意保持的边界:
+#   ① 不改写 marker 文件本身 —— Get-BuildStale 用 ^[0-9a-f]{7,40}$ 读它,追加标注文字
+#     会把该 marker 恒判陈旧 → 每轮白付一次整包重建;
+#   ② 门 98 失败不回滚不退出 —— 它是"证明力"问题不是"健康"问题,在线版本该活还得活。
+if ($SkipWebBuild) {
+    Log "[G-204] 本轮 web 未重建(复用既有产物),独立构建证明沿用上一轮已验结果,不重复全量判"
+} else {
+try {
+    Log "门 98 全量(判 HEAD blob)为刚写入的 marker 出独立构建证明(后台结果收集)"
+    $node98 = Resolve-NodeExe
+    if (-not $node98) {
+        Log "[G-204] 独立构建证明未判定:node.exe 取不到(PATH 与绝对路径兜底均落空)"
+    } elseif (-not $script:G98Started -or -not $script:G98Proc) {
+        Log "[G-204] 独立构建证明未判定:后台门 98 未能启动(见上方启动日志)"
+    } else {
+        $g98Proc = $script:G98Proc
+        $g98Exited = $false
+        # 2026-12-21:构建成功后启动、全轮收尾时收集,窗口约 2 分钟;最多等 2s,不阻塞主链。
+        try { $g98Exited = $g98Proc.WaitForExit(2000) } catch { $g98Exited = $false }
+        if (-not $g98Exited) {
+            try { if (-not $g98Proc.HasExited) { $g98Proc.Kill($true) } } catch { try { Stop-Process -Id $g98Proc.Id -Force -ErrorAction SilentlyContinue } catch {} }
+            Log "[G-204] 门 98 后台证明 2s 仍未结束 ⇒ 本轮不等待(不阻塞主链),下一轮重验"
+        } else {
+            $g98Rc = $g98Proc.ExitCode
+            $g98Out = @()
+            if ($script:G98OutFile -and (Test-Path -LiteralPath $script:G98OutFile)) { $g98Out += Get-Content -LiteralPath $script:G98OutFile -ErrorAction SilentlyContinue }
+            if ($script:G98ErrFile -and (Test-Path -LiteralPath $script:G98ErrFile)) { $g98Out += Get-Content -LiteralPath $script:G98ErrFile -ErrorAction SilentlyContinue }
+            $g98MarkerDir = $null
+            try { $g98MarkerDir = Get-WebActiveBuildDir } catch { $g98MarkerDir = $null }
+            $g98MarkerFile = if ($g98MarkerDir) { Join-Path $g98MarkerDir 'IHUI_BUILD_SHA' } else { "$WebDir\.next\IHUI_BUILD_SHA" }
+            $g98Sha = (Get-Content -LiteralPath $g98MarkerFile -Raw -ErrorAction SilentlyContinue)
+            $g98Sha = if ($g98Sha) { $g98Sha.Trim() } else { '(空)' }
+            if ($g98Rc -eq 0) {
+                Log ("[G-204] IHUI_BUILD_SHA={0} ⇒ 独立构建证明通过(门 98 全量判 HEAD blob,悬空 0)" -f $g98Sha)
+            } else {
+                Log ("[G-204] IHUI_BUILD_SHA={0} ⇒ ⚠️ 未经独立构建证明(门 98 全量 rc={1}:该提交单独检出可能建不过,构建吃的是工作树)" -f $g98Sha, $g98Rc)
+                $g98Out | Select-Object -Last 8 | ForEach-Object { Log ("  [G-204] {0}" -f $_) }
+            }
+        }
+    }
+} catch {
+    Log "[G-204] 门 98 结果收集异常(不阻塞部署主链):$_"
+}
 }
 
 Write-Host ""
