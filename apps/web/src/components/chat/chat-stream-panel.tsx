@@ -157,8 +157,8 @@ export function ChatStreamPanel({
   const resolvedStopLabel = stopLabel ?? t('stop')
   const resolvedModelLabel = modelLabel ?? t('model')
 
-  // 用户点入输入框(准备发言)时再按当前展示模式预拉对应分包:
-  // 空会话只读浏览不下载 Markdown 重栈,真正发言前输入焦点已提前把分包拉起来。
+  // 用户点入输入框或开始键入(明确准备发言)时再按当前展示模式预拉对应分包:
+  // 输入框挂载自动聚焦不算用户意图,空会话只读浏览不下载 Markdown 重栈。
   React.useEffect(() => {
     if (typeof window === 'undefined' || canvasSlot) return
     const preload = () => {
@@ -167,17 +167,18 @@ export function ChatStreamPanel({
     }
     const onIntent = (event: Event) => {
       const target = event.target as Element | null
-      if (!target || typeof target.closest !== 'function') return
-      if (!target.closest('textarea, [contenteditable="true"]')) return
-      document.removeEventListener('focusin', onIntent, true)
+      const focusEl = event.type === 'keydown' ? (document.activeElement as Element | null) : target
+      if (!focusEl || typeof focusEl.closest !== 'function') return
+      if (!focusEl.closest('textarea, [contenteditable="true"]')) return
       document.removeEventListener('pointerdown', onIntent, true)
+      document.removeEventListener('keydown', onIntent, true)
       preload()
     }
-    document.addEventListener('focusin', onIntent, true)
     document.addEventListener('pointerdown', onIntent, true)
+    document.addEventListener('keydown', onIntent, true)
     return () => {
-      document.removeEventListener('focusin', onIntent, true)
       document.removeEventListener('pointerdown', onIntent, true)
+      document.removeEventListener('keydown', onIntent, true)
     }
   }, [flowCanvas, canvasSlot])
 
