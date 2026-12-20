@@ -8,11 +8,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Bell } from 'lucide-react'
 
-import { apiOrThrow } from '@/lib/api'
+import { getUnreadCount } from '@ihui/api-client'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { Tooltip } from '@/components/feedback'
 import { useAuthStore } from '@/stores/auth'
-import type { UnreadCount } from '@ihui/types'
 
 /**
  * 顶栏通知铃铛(2026-12-04 修报告 P1-29)。
@@ -26,7 +25,11 @@ export function TopBarNotificationBell() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const unreadQ = useQuery({
     queryKey: ['notifications', 'unread-count'],
-    queryFn: () => apiOrThrow<UnreadCount>('/notifications/unread-count'),
+    queryFn: async () => {
+      const res = await getUnreadCount()
+      if (!res.success || !res.data) throw new Error(res.error || '通知加载失败')
+      return res.data
+    },
     enabled: isAuthenticated,
     staleTime: 30_000,
     retry: false,

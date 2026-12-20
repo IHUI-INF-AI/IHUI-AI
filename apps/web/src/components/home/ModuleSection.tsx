@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ViewMoreLink } from '@/components/common/view-more-link'
 import Image from 'next/image'
@@ -43,15 +44,49 @@ export function ModuleSection({
 }: ModuleSectionProps) {
   const t = useTranslations('home.moduleSection')
   const tc = useTranslations('common')
+  // 性能:工作台首屏下方有 10 个模块卡片,全部在 hydration 瞬间同时发请求会挤占首屏带宽与主线程。
+  // 卡片滚动进入视口时才真正取数;未滚动的留 6 秒兜底,保证直接深链/测试等待也能看到数据。
+  const cardRef = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(false)
+  useEffect(() => {
+    if (active) return
+    const el = cardRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setActive(true)
+      return
+    }
+    let done = false
+    const activate = () => {
+      if (done) return
+      done = true
+      setActive(true)
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          activate()
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '0px' },
+    )
+    observer.observe(el)
+    const fallback = window.setTimeout(activate, 6000)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(fallback)
+    }
+  }, [active])
   const { data: items = [], isLoading } = useQuery({
     queryKey,
     queryFn,
+    enabled: active,
     retry: false,
     staleTime: 5 * 60 * 1000,
   })
 
   return (
-    <Card className="overflow-hidden">
+    <Card ref={cardRef} className="overflow-hidden">
       <header className="flex items-center justify-between bg-muted/40 px-5 py-3">
         <div className="flex items-center gap-2">
           <Icon className="h-5 w-5 text-primary" />
@@ -63,7 +98,7 @@ export function ModuleSection({
         <ViewMoreLink label={tc('more')} href={href} />
       </header>
       <div className="p-3">
-        {isLoading ? (
+        {!active || isLoading ? (
           <div className="flex h-32 items-center justify-center text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
@@ -115,6 +150,8 @@ function ModuleItemCard({ item }: { item: HomeItem }) {
             alt={item.title}
             fill
             unoptimized
+            fetchPriority="low"
+            decoding="async"
             className="object-cover transition-transform group-hover:scale-105"
             sizes="240px"
           />
