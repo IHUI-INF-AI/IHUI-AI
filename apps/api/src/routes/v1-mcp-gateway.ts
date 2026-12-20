@@ -89,7 +89,7 @@ function isUpstreamTimeout(e: unknown): boolean {
 // =============================================================================
 
 /** 转发结果:成功返回 data,失败返回错误码 + HTTP 状态 + 消息 */
-type ForwardResult =
+export type ForwardResult =
   { ok: true; data: unknown } | { ok: false; code: number; httpStatus: number; message: string }
 
 // =============================================================================
