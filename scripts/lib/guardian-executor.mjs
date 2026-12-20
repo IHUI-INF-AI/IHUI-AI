@@ -28,7 +28,7 @@ import { dirname, resolve } from 'node:path'
 import { gitRaw } from './face-reader.mjs'
 // 2026-10-16 [11e] 余量拉开:push-gate 缓存(指纹/命中早退/写入)与批次留痕 attest 各自外置成
 // 独立 lib(执行逻辑逐字搬,闭包引用改 ctx 参数);本文件只保留调用点与数组本体。
-import { pushGateCacheEarlyExit, writePushGateCache } from './guardian-pushgate-cache.mjs'
+import { pushGateCacheEarlyExit, writePushGateCache, acquirePushGateSingleFlight } from './guardian-pushgate-cache.mjs'
 // 纯内容门的指纹结果缓存(2026-10-22):只对 CONTENT_CACHE_GATE_IDS(⊆ PAR_GATE_IDS)生效,
 // 任何读写错误都收敛成"没缓存、门照跑"。接线点由镜像测试 T1/T6 双向锁死。
 import { createGateContentCache } from './guardian-gate-cache.mjs'
@@ -175,6 +175,9 @@ export async function runGuardianBatch({
   // 内容指纹为键(HEAD:apps/packages 树 hash + HEAD 全树 hash + 脏文件内容 hash + push 门集规格),只缓存全部通过结果;
   // 命中即在本函数内 process.exit(0),--no-cache / HUSKY_SKIP_PUSHGATE_CACHE=1 逃生舱保留。
   pushGateCacheEarlyExit({ pushGate, cliArgs, C, checks: effectiveChecks })
+  // 2026-12-20:同一 checkout 的 push 门单飞串行(等待期间命中缓存即直接退出),防止并发门禁
+  // 各吃数 GB 内存把部署环内存闸压死。
+  acquirePushGateSingleFlight({ pushGate, cliArgs, C, checks: effectiveChecks })
 
   let passed = 0
   let warned = 0
