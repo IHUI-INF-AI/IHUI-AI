@@ -5,7 +5,6 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { isDevelopmentRuntime } from '../config/index.js'
 import { z } from 'zod'
-import { sql } from 'drizzle-orm'
 import { env } from 'node:process'
 import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
@@ -75,32 +74,7 @@ import {
   buildSignedUrl,
   queryOrder as queryAlipayOrder,
 } from '../services/alipay.js'
-import { rowToConfig } from '../utils/route-config-row.js'
-
-// =============================================================================
-// system_configs JSON 存储辅助（用于无独立表的资源 CRUD，按 category 区分）
-// =============================================================================
-
-async function configList(
-  category: string,
-  page: number,
-  pageSize: number,
-): Promise<{ list: Record<string, unknown>[]; total: number; page: number; pageSize: number }> {
-  const offset = (page - 1) * pageSize
-  const rows = await db.execute(
-    sql`SELECT id, value, created_at, updated_at FROM "system_configs" WHERE "category" = ${category} ORDER BY "created_at" DESC LIMIT ${pageSize} OFFSET ${offset}`,
-  )
-  const countRows = await db.execute(
-    sql`SELECT count(*)::int AS count FROM "system_configs" WHERE "category" = ${category}`,
-  )
-  const total = (countRows[0] as { count?: number } | undefined)?.count ?? 0
-  return {
-    list: (rows as Record<string, unknown>[]).map(rowToConfig),
-    total,
-    page,
-    pageSize,
-  }
-}
+import { listSystemConfigs } from '../utils/route-config-row.js'
 
 // =============================================================================
 // VIP 预下单共享逻辑(/vip/order、/vip/order/:orderNo/payinfo 复用)
@@ -414,7 +388,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
   // GET /vip/faqs — FAQ 列表（从 system_configs category='vip_faq' 查询）
   server.get('/vip/faqs', async (_request, reply) => {
     try {
-      const result = await configList('vip_faq', 1, 100)
+      const result = await listSystemConfigs(db, 'vip_faq', 1, 100)
       return reply.send(success(result))
     } catch (e) {
       _request.log.error(e)
@@ -695,7 +669,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
   // GET /vip/testimonials — 用户评价列表（从 system_configs category='vip_testimonial' 查询）
   server.get('/vip/testimonials', async (_request, reply) => {
     try {
-      const result = await configList('vip_testimonial', 1, 100)
+      const result = await listSystemConfigs(db, 'vip_testimonial', 1, 100)
       return reply.send(success(result))
     } catch (e) {
       _request.log.error(e)
