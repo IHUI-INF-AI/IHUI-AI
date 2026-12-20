@@ -50,7 +50,7 @@ import {
   ATTENDANCE_STATUS,
   ATTENDANCE_STATUS_KEY_MAP,
   CheckInDialog,
-} from '../app/(main)/edu/edu-management/attendance/PageClient'
+} from '../app/(main)/edu/edu-management/attendance/attendance-dialog-panels'
 import { buildAttendanceTrendSeries } from '../app/(main)/edu/edu-management/attendance/AttendanceTrendChart'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -61,6 +61,7 @@ const NEW_BACKFILL_KEYS = ['checkInAt', 'backfillNeedsTime']
 
 const DIR = 'apps/web/app/(main)/edu/edu-management/attendance'
 const pageFile = `${DIR}/PageClient.tsx`
+const dialogFile = `${DIR}/attendance-dialog-panels.tsx`
 const batchFile = `${DIR}/BatchCheckInDialog.tsx`
 const chartFile = `${DIR}/AttendanceTrendChart.tsx`
 const exportFile = `${DIR}/ExportButton.tsx`
@@ -211,17 +212,17 @@ describe('格① 写载荷:状态由服务端现算,端上不自报', () => {
   })
 
   it('两个写入口的源码都不留 status:表单态、请求体、状态下拉都不许再有(删除而非隐藏)', () => {
-    const all = [pageFile, batchFile].map(read).join('\n')
+    const all = [pageFile, dialogFile, batchFile].map(read).join('\n')
     expect(all).not.toMatch(/setStatus\(/)
     expect(all).not.toMatch(/update\('status'/)
     expect(all).not.toMatch(/CheckInFormData/)
     expect(all).not.toMatch(/statusOptions/)
     // 两个写弹窗不再取「状态」这个词(清单表头/筛选那两处渲染的是服务端状态,不在此列)
     expect(read(batchFile)).not.toMatch(/'status'/)
-    expect(read(pageFile)).not.toMatch(/<Label>\{t\('status'\)\}<\/Label>/)
+    expect(read(dialogFile)).not.toMatch(/<Label>\{t\('status'\)\}<\/Label>/)
     // 请求体一律由契约构造,页面不得再手拼第二个(手拼的那份必然把 status 加回来)
     expect(read(batchFile)).toContain('buildBatchCheckInPayload')
-    expect(read(pageFile)).toContain('buildCheckInPayload')
+    expect(read(dialogFile)).toContain('buildCheckInPayload')
     // 代签的 mutation 只转发契约载荷(请假审批那处 JSON.stringify 里的 status 是另一族协议,不算)
     expect(read(pageFile)).toMatch(/mutationFn:\s*(?:async\s+)?\(data: CheckInPayload\)/)
     expect(read(batchFile)).not.toMatch(/JSON\.stringify\(\{[^}]*\bstatus\b/)
@@ -387,9 +388,12 @@ describe('格② 早退档:五档逐档有词有色,不落默认档', () => {
 
   it('清单徽章 / 状态分布 / 周期表列头 / 「全部状态」下拉共用同一张档位表(单点定义,别处不得再抄)', () => {
     const page = read(pageFile)
-    // 表定义只此一处(搬去未登记文件会被家族 i18n 契约判孤儿键 ⇒ 必须留在页面里)
-    expect((page.match(/const ATTENDANCE_STATUS = \[/g) ?? []).length).toBe(1)
-    expect(page).toContain('export const ATTENDANCE_STATUS = [')
+    const tableSrc = read(dialogFile)
+    // 表定义只此一处(2026-12-21 弹窗抽到 attendance-dialog-panels.tsx，页面不得再留第二份)
+    expect((tableSrc.match(/const ATTENDANCE_STATUS = \[/g) ?? []).length).toBe(1)
+    expect(tableSrc).toContain('export const ATTENDANCE_STATUS = [')
+    expect(page).toContain("from './attendance-dialog-panels'")
+    expect(page).not.toContain('export const ATTENDANCE_STATUS = [')
     expect(pageBadgeFallbackColor()).toBe('bg-gray-500')
     expect(page).toContain('attendanceStatusLabel(r.status)')
     expect((page.match(/ATTENDANCE_STATUS\.map/g) ?? []).length).toBeGreaterThanOrEqual(3)
