@@ -1636,13 +1636,9 @@ fn to_base36(mut n: u32) -> String {
 /// ① 本开关 —— 页面直接开在 Chrome 里,登录态天然就是 Chrome 自己那份;
 /// ② `scripts/store-session/` 的同步器 —— 把 Chrome 已登录的票解密后灌进桌面端种子。
 fn external_browser_enabled() -> bool {
-    match std::env::var("IHUI_STORE_EXTERNAL_BROWSER") {
-        Ok(v) => {
-            let v = v.trim();
-            v == "1" || v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("all")
-        }
-        Err(_) => false,
-    }
+    // 2026-12-20 铁律：禁止用系统 Chrome/默认浏览器弹出 --new-window 独立窗口。
+    // 即使旧环境变量 IHUI_STORE_EXTERNAL_BROWSER=1 仍存在也一律忽略，所有店铺后台走右侧工作区标签。
+    false
 }
 
 /// 用系统真实浏览器打开一个 URL。优先 Chrome(用户日常那份 profile),找不到再退回默认浏览器。

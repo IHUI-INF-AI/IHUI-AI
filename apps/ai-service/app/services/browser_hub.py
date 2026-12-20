@@ -3264,6 +3264,9 @@ class BrowserHub:
         返回 `(session, meta)`,meta 含 `browser` / `profile_used` / `profile_name` / `error`,
         供前端如实展示"用的是哪个浏览器、是否带上了登录态"。
         """
+        # 2026-12-20 铁律：禁止外部 Chrome --new-window 独立窗口，也不得复制用户 profile 自起浏览器。
+        raise RuntimeError("外部浏览器独立窗口已永久禁用，请使用智汇AI桌面端右侧工作区内置浏览器")
+
         import socket
         import subprocess
 

@@ -142,26 +142,30 @@ fi
 if [ "$IS_MAIN_PUSH" -eq 1 ] && [ -n "$PUSH_REFS" ]; then
   _mirror_repaired=0
   _repo_top=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
-  for _mr in origin github; do
-    _push_url=$(git remote get-url --push "$_mr" 2>/dev/null || true)
-    case "$_push_url" in
-      *.git)
-        if [ -d "$_push_url" ]; then
-          _real=$(git rev-parse -q --verify "refs/remotes/$_mr/main" 2>/dev/null || true)
-          _bare=$(git --git-dir="$_push_url" rev-parse -q --verify refs/heads/main 2>/dev/null || true)
-          if [ -n "$_real" ] && [ -n "$_bare" ] && [ "$_real" != "$_bare" ]; then
-            if git --git-dir="$_push_url" fetch --no-tags "$_repo_top" "+refs/remotes/$_mr/main:refs/heads/main" >/dev/null 2>&1; then
-              printf '%s\n' "🔧 本地中继镜像 $_mr 与真远端不一致(裸仓 $(printf '%s' "$_bare" | cut -c1-10) / 真远端 $(printf '%s' "$_real" | cut -c1-10)):已快进同步裸仓,请重新执行本次推送(下一次 oldrev 正确,门禁只审新增改动)。" >&2
-              _mirror_repaired=1
-            else
-              printf '%s\n' "❌ 本地中继镜像 $_mr 与真远端不一致且自动同步失败,请先修复中继裸仓再重试。" >&2
-              exit 1
-            fi
+  # 只校验本次推送真正要进入的那个中继裸仓;另一端的裸仓只在该端自己推送时才需对齐,
+  # 否则每次走 origin 推送都会因 github.git 未参与而误报"镜像落后"。
+  _target_remote="${1:-origin}"
+  if ! git remote get-url --push "$_target_remote" >/dev/null 2>&1; then
+    _target_remote="origin"
+  fi
+  _push_url=$(git remote get-url --push "$_target_remote" 2>/dev/null || true)
+  case "$_push_url" in
+    *.git)
+      if [ -d "$_push_url" ]; then
+        _real=$(git rev-parse -q --verify "refs/remotes/$_target_remote/main" 2>/dev/null || true)
+        _bare=$(git --git-dir="$_push_url" rev-parse -q --verify refs/heads/main 2>/dev/null || true)
+        if [ -n "$_real" ] && [ -n "$_bare" ] && [ "$_real" != "$_bare" ]; then
+          if git --git-dir="$_push_url" fetch --no-tags "$_repo_top" "+refs/remotes/$_target_remote/main:refs/heads/main" >/dev/null 2>&1; then
+            printf '%s\n' "🔧 本地中继镜像 $_target_remote 与真远端不一致(裸仓 $(printf '%s' "$_bare" | cut -c1-10) / 真远端 $(printf '%s' "$_real" | cut -c1-10)):已快进同步裸仓,请重新执行本次推送(下一次 oldrev 正确,门禁只审新增改动)。" >&2
+            _mirror_repaired=1
+          else
+            printf '%s\n' "❌ 本地中继镜像 $_target_remote 与真远端不一致且自动同步失败,请先修复中继裸仓再重试。" >&2
+            exit 1
           fi
         fi
-        ;;
-    esac
-  done
+      fi
+      ;;
+  esac
   if [ "$_mirror_repaired" = "1" ]; then
     exit 1
   fi
@@ -750,7 +754,15 @@ EOF
     printf '%s\n' "✅ 推送门结果复用:当前树已由推送腿跑过完整 push 门(凭证 .ihui-agent/state/push-gate-attestation.json),跳过重跑" >&2
     _gate_rc=0
   else
-    "${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs pre-push-gate scripts/guardian-runner.mjs --push-gate
+    # 2026-12-20 提速:默认首个 blocking 门失败即早停(判据不变,结论仍是 rc=1;只是不再拖着
+    # 已失败/待失败的门等 T1 210s 全跑完才返回)。要拿完整失败清单显式设 GUARDIAN_RUN_ALL_GATES=1。
+    if [ "${GUARDIAN_RUN_ALL_GATES:-0}" = "1" ]; then
+      GUARDIAN_STOP_ON_FIRST="${GUARDIAN_STOP_ON_FIRST:-0}" \
+        "${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs pre-push-gate scripts/guardian-runner.mjs --push-gate
+    else
+      GUARDIAN_STOP_ON_FIRST="${GUARDIAN_STOP_ON_FIRST:-1}" \
+        "${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs pre-push-gate scripts/guardian-runner.mjs --push-gate
+    fi
     _gate_rc=$?
   fi
   # 清理本次范围清单(门已跑完,临时文件不再需要;失败也不影响判定)。
