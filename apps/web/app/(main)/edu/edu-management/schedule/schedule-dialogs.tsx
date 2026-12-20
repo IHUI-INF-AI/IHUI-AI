@@ -7,7 +7,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Trash2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -27,6 +27,7 @@ import { applyTermToForm } from '../term-form'
 import { type EduClass, type Term } from '../study-plan/types'
 import { ClassDialogView } from '../class-dialog'
 import { runDialogDelete } from '@/lib/form-dialog'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface ScheduleEntry {
   id: string
@@ -228,14 +229,18 @@ export function ScheduleEditDialog({
         </div>
         <DialogFooter>
           {initial && onDelete && (
-            <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleting}>
-              {deleting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4" />
-              )}
+            <RowDeleteButton
+              variant="destructive"
+              size="sm"
+              tone="default"
+              onClick={handleDelete}
+              disabled={deleting}
+              loading={deleting}
+              iconClassName="h-4 w-4"
+              loadingIconClassName="h-4 w-4"
+            >
               {t('delete')}
-            </Button>
+            </RowDeleteButton>
           )}
           <Button onClick={handleSave} disabled={saving || !form.courseName.trim()}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

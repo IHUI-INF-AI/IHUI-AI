@@ -7,7 +7,7 @@
 import * as React from 'react'
 
 import { useTranslations } from 'next-intl'
-import { Plus, Trash2, Loader2, ClipboardList, Check } from 'lucide-react'
+import { Plus, Loader2, ClipboardList, Check } from 'lucide-react'
 
 import {
   Button,
@@ -35,6 +35,7 @@ import {
   getMonday,
   type TemplateEntryForm,
 } from '../meal-shared'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function TemplateDialog({
   open,
@@ -225,19 +226,17 @@ export function TemplateDialog({
                         <Button variant="ghost" size="sm" onClick={() => handleEditTemplate(name)}>
                           {t('template.edit')}
                         </Button>
-                        <Button
+                        <RowDeleteButton
                           aria-label={`删除模板 ${name}`}
                           variant="ghost"
                           size="sm"
+                          tone="default"
                           onClick={() => handleDelete(name)}
                           disabled={deleting === name}
-                        >
-                          {deleting === name ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                          )}
-                        </Button>
+                          loading={deleting === name}
+                          iconClassName="h-3.5 w-3.5 text-red-500"
+                          loadingIconClassName="h-3.5 w-3.5"
+                        />
                       </div>
                     </div>
                   )
