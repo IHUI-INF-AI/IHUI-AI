@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T09:44:16.335Z",
+  "generatedAt": "2026-12-20T05:25:37.816Z",
   "face": "head",
   "rule": "差值棘轮:在册集合只减不增;新键/新对未入账=红;undetermined=warn 点名(有效 not-applicable 裁决除外)。已能量出的整对不适用亦按 pair-level 裁决剔除存量。存差=未实现+未映射+未裁决,逐键 judged 台账仅移出存差、不入映射、逐条留审(owner/expires/evidence≥2/rationale),坏裁决/过期/一键两归/失效裁决=红且拒写。升绝对零前置=存差归零。",
   "pairs": {
@@ -55,14 +55,6 @@
       ],
       "driftTotal": 0
     },
-    "ColorfulLoader": {
-      "state": "ok",
-      "onlyRn": [],
-      "onlyMini": [],
-      "reqDrift": [],
-      "mapped": [],
-      "driftTotal": 0
-    },
     "FloatBox": {
       "state": "not-applicable",
       "owner": "cross-end-props-parity",
@@ -78,7 +70,6 @@
     "InputArea": {
       "state": "ok",
       "onlyRn": [
-        "micActive",
         "onMicPress"
       ],
       "onlyMini": [],
@@ -115,7 +106,7 @@
           "kind": "event"
         }
       ],
-      "driftTotal": 2
+      "driftTotal": 1
     },
     "IntelligentAssistant": {
       "state": "ok",
@@ -266,17 +257,17 @@
     }
   },
   "counts": {
-    "pairs": 16,
+    "pairs": 15,
     "drifted": 1,
-    "aligned": 10,
+    "aligned": 9,
     "undetermined": 0,
     "notApplicable": 5,
-    "maxKeyDrift": 2,
-    "driftKeysTotal": 2,
+    "maxKeyDrift": 1,
+    "driftKeysTotal": 1,
     "judgedKeysTotal": 0,
-    "rawDriftKeysTotal": 2,
-    "adjudicatedDriftKeys": 44,
-    "mappedKeysTotal": 18,
+    "rawDriftKeysTotal": 1,
+    "adjudicatedDriftKeys": 51,
+    "mappedKeysTotal": 34,
     "equivalenceEntries": 18
   }
 }

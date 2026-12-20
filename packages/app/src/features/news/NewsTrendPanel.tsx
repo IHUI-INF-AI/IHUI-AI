@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { OptionChip } from '@ihui/ui-native'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
 import { NEWS_TREND_RANGES, type NewsTrendRange } from '@ihui/shared/news'
 import { getTokens } from '../../theme/tokens'
@@ -62,18 +62,15 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
           {NEWS_TREND_RANGES.map((range) => {
             const active = days === range
             return (
-              <Tappable
+              <OptionChip
                 key={range}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
+                selected={active}
+                role="tab"
+                variant="soft"
+                label={`${range} 日`}
                 accessibilityLabel={`${range} 日趋势`}
                 onPress={() => setDays(range)}
-                style={styles.rangeChip}
-              >
-                <Text style={[styles.rangeText, active ? styles.rangeTextActive : null]}>
-                  {range} 日
-                </Text>
-              </Tappable>
+              />
             )
           })}
         </View>
@@ -127,19 +124,16 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
           <Text style={styles.sectionLabel}>{hasBaseline ? '升温主题' : '热门主题'}</Text>
           <View style={styles.topicRow}>
             {data.topTopics.slice(0, 6).map((topic) => (
-              <Tappable
+              <OptionChip
                 key={topic.slug}
                 disabled={!onSelectTopic}
-                accessibilityRole="button"
+                role="button"
+                variant="soft"
+                inactiveSurface="muted"
+                label={`${topic.label} ${topic.count}${hasBaseline && topic.delta > 0 ? ` ↑${topic.delta}` : ''}`}
                 accessibilityLabel={`筛选主题：${topic.label}`}
                 onPress={() => onSelectTopic?.(topic.slug)}
-                style={styles.topicChip}
-              >
-                <Text style={styles.topicText}>
-                  {topic.label} {topic.count}
-                  {hasBaseline && topic.delta > 0 ? ` ↑${topic.delta}` : ''}
-                </Text>
-              </Tappable>
+              />
             ))}
           </View>
         </View>

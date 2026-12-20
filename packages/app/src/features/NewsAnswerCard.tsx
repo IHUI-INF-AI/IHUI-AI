@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { Text, View } from 'react-native'
 import { Button, Tappable } from '@ihui/ui-native'
 import { useNewsAsk } from '@ihui/shared/hooks/use-news-ask'
+import { ErrorState } from '../components/ScreenStates'
 import { getTokens } from '../theme/tokens'
 import { createNewsAnswerCardStyles } from './news/news-answer-card-styles'
 
@@ -38,12 +39,12 @@ export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle, on
       {isLoading ? (
         <Text style={styles.loading}>正在检索站内资讯…</Text>
       ) : error ? (
-        <View style={styles.errorRow}>
-          <Text style={styles.errorText}>情报直答暂时不可用，下方普通结果仍可查看。</Text>
-          <Button variant="tertiary" size="mini" onPress={retry}>
-            <Text style={styles.actionText}>重试</Text>
-          </Button>
-        </View>
+        <ErrorState
+          dense
+          message="情报直答暂时不可用，下方普通结果仍可查看。"
+          onRetry={retry}
+          colorScheme={colorScheme}
+        />
       ) : data ? (
         <>
           <Text style={styles.headline}>{data.headline}</Text>

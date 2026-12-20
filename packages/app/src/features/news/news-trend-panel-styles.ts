@@ -87,20 +87,6 @@ export function createNewsTrendPanelStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
     },
-    rangeChip: {
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-    },
-    rangeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-    },
-    rangeTextActive: {
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     topics: {
       gap: rnSpacing.xs,
     },
@@ -114,18 +100,6 @@ export function createNewsTrendPanelStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing.xs,
-    },
-    topicChip: {
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      backgroundColor: tk.surface.muted,
-    },
-    topicText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }
