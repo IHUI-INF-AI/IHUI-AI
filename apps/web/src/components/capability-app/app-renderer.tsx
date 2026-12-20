@@ -38,6 +38,7 @@ import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toast } from '@/components/common'
+import { BlockDivider } from '@/components/common/block-divider'
 import { Button, Tabs, TabsList, TabsTrigger, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
 /**
@@ -391,10 +392,6 @@ function BadgeBlock({ block }: BlockProps) {
       {block.text}
     </span>
   )
-}
-
-function DividerBlock() {
-  return <div className="h-4" />
 }
 
 function KeyValueBlock({ block, bindings }: BlockProps) {
@@ -848,7 +845,7 @@ const BLOCK_RENDERERS: Record<
   text: TextBlock,
   callout: CalloutBlock,
   badge: BadgeBlock,
-  divider: DividerBlock,
+  divider: BlockDivider,
   keyValue: KeyValueBlock,
   stat: StatBlock,
   progress: ProgressBlock,

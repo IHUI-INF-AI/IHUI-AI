@@ -3,7 +3,6 @@
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 -->
-
 > ⚠️ **Copyright & Commercial Licensing Notice**
 >
 > © 2026 **IHUI AI (智汇AI)** · Copyright owner: **Li Chunchuan (李春川)** · https://aizhs.top
@@ -87,6 +86,53 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-12-20**
+- 🚀 新功能/改进:自动发现多 CDP 端口并常驻监听官方网厅数据接口 (1256e9ba76)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (a3e70504c1)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (7acc29271c)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (5836676593)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (793f22efef)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (fd58445f71)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (ee4963ced2)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (4e4a16e02b)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (da262531f5)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (51709870ac)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (49a0f938bd)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (f0dd3de68d)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (fea1b36181)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (66287bfc88)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (da63461fb2)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (d0a38c4a78)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (336e6ed4e5)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (f12fe9c635)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (df993d4eaf)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (18a214b9ab)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (8ed6553444)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (b46846e4c2)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (3f7f742a3a)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (818c71a5d5)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (a076d09e9c)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (ac8f1817c8)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (29c13a76a2)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (2351d6ab97)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (d0fd476f53)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (c2796bca45)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (f84d283d11)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (ebc501f28c)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (573e683f6a)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (cd49f77ac5)
+- ♻️ 重构:共享必填表单提交工厂与弹层触发器，收敛条件判定薄包装 (第100批) (d9d7e7aff5)
+- ⚡ 性能:根治并发 push 门吃满内存与部署内存门自等 (7b928efeb1)
+- 🐞 修复:钱包页去 RN 薄壳改 Web 原生渲染并收口真钱账户只读选卡 (941f6a360f)
+- 🐞 修复:修复资讯详情窄栏挤压与重复摘要并补齐频道标题和未读筛选 (d61847d7d6)
+- 📚 文档:deploy-feedback 自动登记(deploy_outcome;端到端反馈闭环第二切片,O65 自进化系列) (ad1f91d6b0)
+- 📚 文档:deploy-feedback 自动登记(deploy_outcome;端到端反馈闭环第二切片,O65 自进化系列) (ad87b31ec1)
+- 📚 文档:deploy-feedback 自动登记(deploy_outcome;端到端反馈闭环第二切片,O65 自进化系列) (d97c602bf6)
+- 🚀 新功能/改进:情报台深度升级——7 日情报脉搏、直答 2.0 与 Agent 情报接口 2.0 (e02394fdfe)
+- 🐞 修复:对话 auto 自动兜底加单次硬超时并补齐回归测试 (0b56b41919)
+- 🔧 工程/其他:按 origin/main 面重封守卫清单，纳入 git-guardian 非交互环境变量修复 (acf269f12c)
+- ♻️ 重构:收敛宽松错误码读取与待确认申请摘要转换共享实现 (第99批) (044b8b5004)
+- 🐞 修复:量化大屏收成紧凑工具栏并折叠文字明细 (4b619caeec)
 **2026-12-19**
 - 🚀 新功能/改进:真钱账户分账与 1:1 手动兑换智汇值 + AI 自动化模拟盘 (fa26f23fa3)
 - ⚡ 性能:单包与词库裁剪扩充至 17 条高频登录后工作页（共 30 条应用路由） (086504839e)
@@ -228,7 +274,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🔧 工程/其他:localize content template library (41e8101c55)
 - 🔧 工程/其他:重封根护栏清单对齐 origin/main 面 guardian-runner（7dc6a019d 后台旧页退役合法移除 DeveloperKeyDialog 守卫触发项） (5bef57de58)
 - 🔧 工程/其他:重封根护栏清单对齐 origin/main 面 guardian-runner（7dc6a019d 后台旧页退役合法移除 DeveloperKeyDialog 守卫触发项） (a1c8e494f1)
-
 **2026-12-18**
 - ♻️ 重构:页面层 stroke→line 批量零视觉改名（批 2/2，收官） (d805f4ae9b)
 - 🐞 修复:修复第二批生产 web 类型错误(8 处,继续恢复构建) (8caf4f6695)
@@ -944,7 +989,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:清理页面目录无主旧实现并移除参数表假编辑按钮 (c7d51fb95f)
 - 🐞 修复:邀请链接统一落 /sso/register 并补真实邀请码，注册页自动填入绑定 (d877bb2f55)
 - 🐞 修复:LoopV2 工具已成功后模型异常用回执收口为完成 (ae6a264d53)
-
 **2026-12-17**
 - 🚀 新功能/改进:语音录音/转写态输入卡收成单行，不再预留底部工具条空间 (ea68da1d1e)
 - 📚 文档:同步 README (a6ee47ad91)
@@ -1377,7 +1421,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:修 zh-TW 残留并清 Python ruff 欠账(门2j/263) (006d16fbc)
 - 🐞 修复:修 zh-TW 残留、补 MessageSquareHeart 兼容图标并清 Python ruff 欠账(门2j/251/263) (32db133f5)
 - 🐞 修复:税局号池探针被网关近似判活时不再推进 lastOkAt，只有真实确认才续健康 (e9b5b2c2f)
-
 **2026-12-16**
 - 🐞 修复:登记工具只对 android/ios 要求安装包扩展名,web 等平台允许站点入口 URL (54f0631a6)
 - 🐞 修复:门52 无可见控制台守门清零——13 处 spawn 补 windowsHide: true (662a7d8f6)
@@ -1465,7 +1508,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:模型族三页网格改容器自适应 + 骨架屏同源 + 删空挂豁免 (834304a15)
 - 🐞 修复:刷新 web 与小程序两端派生码，四端自述钉回到 matched (6690e1e18)
 - 📚 文档:锁定阈值旧注释同步到 20 次定档 (cc2631116)
-
 **2026-12-15**
 - ♻️ 重构:三端 ui-routes 生成器的消费方契约收口 (5a462e778)
 - 🐞 修复:生产日志被占用时不再阻断启动，退到带时间戳的文件名 (cd09c0dce)
@@ -2026,7 +2068,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:修复学习工作台四个失效标签并加解析守卫 (412873bb3)
 - 🔧 工程/其他:下线八个内部调试/运维页(无导航入口,真删) (98073ce23)
 - 🔧 工程/其他:停靠态淡出用例补非空断言,让 tsc 归零 (8c860235f)
-
 **2026-12-14**
 - ♻️ 重构:组件级横向内边距退出 rpx 口径,统一走 rnSpacing (3bb451ea4)
 - 🐞 修复:钱包子页回跳与入口卡片统一指向资产页,并加链接级回潮守护 (8f07c4216)
@@ -2132,7 +2173,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 📚 文档:钉死知识库 accept 与媒体渲染字面表的唯一投影边界 (8bd228e38)
 - 🐞 修复:收口补漏,知识库/媒体判型与格式对账全绿 (682599f0e)
 - 🚀 新功能/改进:全项目办公/文档能力收口为唯一单一源 (09694da2f)
-
 **2026-12-13**
 - 🔧 工程/其他:清退全部墓碑跳转页并收口后台外壳 (6776ce65ae)
 - 🐞 修复:后台外壳统一收口并清退旧入口引用 (62cf7a8623)
@@ -2620,7 +2660,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:停靠页取消入场位移并收敛首屏动画与标题，根治漂移/裁切/静置耗电 (8f302b4e9)
 - 🐞 修复:启动屏飘带去内嵌小字并收紧品牌锁定 (25a6b8186)
 - ⚡ 性能:入口覆盖改为一次 grep 预取命中集，308.7s→1s 避开全量档 300s 看门狗 (1d061d4af)
-
 **2026-12-12**
 - 🐞 修复:刷新前归档备份 gitdir 里的 *.lock 残留(火绒拦 unlink 导致 167 个锁堆积、恢复源长期刷不动) (6ce986a5d)
 - 🐞 修复:首屏标题封顶与发光动效降耗 (b0c364e26)
@@ -3023,7 +3062,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:94 补 TASK_FORBIDDEN 错误码+五语言×两面词条 + 55 补 read_douyin_account 工具名映射 + 265 三枚 ps1 补 BOM + 103 补 shared 三条真实入口 (ccd4b4d5c)
 - 🔧 工程/其他:清理拆分后未使用的类型导入 (aae79e6cb)
 - ♻️ 重构:统计/供应商页签与类型工具彻底外置，采购页 2147→1500 行 (f6fc3225b)
-
 **2026-12-11**
 - ♻️ 重构:供应商页签独立成组件，分页常量收敛到 constants (7aea0fc05)
 - 🐞 修复:修复拆分后类型不兼容（缴费状态字典与退费审批目标类型） (ea5475e65)
@@ -3358,7 +3396,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:§12d 把 agent scratch 区定为安全 scratch，并修掉 prune 假注销 (5dee4d3de)
 - ♻️ 重构:报名报表统一共享表格与分页 (70b2ab94d)
 - ♻️ 重构:结算、积分、支付、待审核会员列表统一共享表格 (499d25c3e)
-
 **2026-12-10**
 - ♻️ 重构:分销订单列表统一共享表格与分页 (ea266cf95)
 - ♻️ 重构:资源、授权账号、会员Vip列表统一共享表格与分页 (4ae3b8871)
@@ -3685,7 +3722,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:容器底色收敛到四层契约(页底 bg/区域透明/卡片 card/输入 inputBg)——清零 surface.light 作容器底,页面根底改回 surface.bg,与页底同色的不可见卡片改回 surface.card (87a8da207)
 - 🚀 新功能/改进:页签全部收进唯一分段页签 SegmentedTabs —— 29 屏手写 tab 条一次性归一 (d75e0ce74)
 - 🚀 新功能/改进:部门详情与能力库说明去技术化，改成用户能直接用的表述 (02b503c68)
-
 **2026-12-09**
 - 🚀 新功能/改进:全部功能与公司能力库互通，搜不到时按业务再查 (c7e14d486d)
 - 🐞 修复:复跑门硬墙钟兜底,杜绝一个门卡死拖死全机落地的三小时 (3942aff532)
@@ -8741,10 +8777,8 @@ Site operators can now manage announcements and carousels from the chat itself i
 - 使用：管理员登录 Web 后进入「研发流水线」页新建目标；也可直接调用 `POST /api/forge/runs` 创建、`POST /api/forge/runs/{id}/execute` 执行、`GET /api/forge/runs/{id}` 查询进度与阶段产出。团队与工作区分别走 `/api/agent-teams/*`、`/api/agent-workspaces/*`。
 - 所属端：Web（`apps/web/app/(main)/forge`）+ ai-service（`apps/ai-service/app/services/forge_pipeline.py`、`team_session.py`、`agent_workspace.py`）；桌面端与移动端复用同一 API 契约。
 ### 社保医保台账与单位参保工作台（social-insurance，added 2026-12-16）
-
 灵活就业/居民个人缴费台账 + 单位职工参保工作台（2026-12-12 立，路由 `apps/api/src/routes/social-insurance.ts`）。
 权限沿用 `hr:payroll:manage`（参保金额与工资同档敏感）；个人侧落账在 `/profile` + `/payments`，`/summary` 返回本月状态、本年累计、缺缴月份并带长春当年单位费率 `unitRate`；单位侧在 `/unit/workbench/*` 下做员工、协议、申报、工资申报、缴费、银行回单与证明的台账操作，官方渠道走 `/unit/official/*` 任务与取证。
-
 | Endpoint | Method | What it does |
 | -------- | ------ | ------------ |
 | `/api/social-insurance/payments/:id` | DELETE | 删除一条个人缴费记录 |
@@ -8794,7 +8828,6 @@ Site operators can now manage announcements and carousels from the chat itself i
 | `/api/social-insurance/unit/workbench/agreements/:id/status` | PUT | 单位工作台:改协议状态 |
 | `/api/social-insurance/unit/workbench/employees/:id` | PUT | 单位工作台:更新员工信息 |
 | `/api/social-insurance/unit/workbench/wage-items/:id` | PUT | 单位工作台:更新工资申报明细项 |
-
 ## 🚀 Quick start
 ```bash
 git clone https://github.com/IHUI-INF-AI/IHUI-AI.git

@@ -230,6 +230,37 @@ export async function recordOfficialApiObservation(
   await catalogWriteChain
 }
 
+export interface OfficialApiDirectObservation {
+  method: string
+  url: string
+  status?: number
+  contentType?: string | null
+  postData?: string | null
+  responseBody?: string | null
+}
+
+/**
+ * 常驻网络监听(Network.getResponseBody 拿到真实响应体)汇总后的单个数据接口入库入口。
+ * 与临时抓包共用同一套字段摘要与目录文件，不记录任何业务返回值。
+ */
+export async function recordOfficialApi(
+  channel: OfficialChannel,
+  input: OfficialApiDirectObservation,
+): Promise<void> {
+  if (!isOfficialDataApiUrl(channel, input.url)) return
+  const summary = summarizeResponseBody(input.responseBody ?? '')
+  await recordOfficialApiObservation({
+    channel,
+    method: input.method.toUpperCase(),
+    url: input.url,
+    status: input.status,
+    contentType: input.contentType ?? undefined,
+    requestBodyKeys: summarizeRequestPostData(input.postData),
+    responseKeys: summary.responseKeys,
+    responseArrayPaths: summary.responseArrayPaths,
+  })
+}
+
 export interface OfficialApiCapture {
   stop: () => Promise<void>
 }

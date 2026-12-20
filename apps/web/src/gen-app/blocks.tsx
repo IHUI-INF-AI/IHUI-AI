@@ -1302,9 +1302,7 @@ export function ButtonBlock({ block }: { block: GenAppBlock }) {
   )
 }
 
-export function DividerBlock() {
-  return <div className="h-4" />
-}
+export { BlockDivider as DividerBlock } from '@/components/common/block-divider'
 
 export function PageNav({
   pages,

@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-20T01:35:20.256Z",
+  "sealedAt": "2026-12-20T02:31:54.356Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核并发改动后按远端主线重封根守护清单(guardian-executor / guardian-pushgate-cache 文件哈希对齐)",
+  "reason": "复核并发改动后按当前主线重封根守护清单：纳入 guardian-runner / guardian-executor / guardian-pushgate-cache 已入主线修复",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "237e48a87a073c98da5cac610200195773e287cf3849251f8a95f37516c8c2cb"
+      "sha256": "4a48d28ec2678e36fc72836b36f49e6dc757556b6df064fee5c2e463b125c2e9"
     },
     {
       "id": "judgement-libs",
@@ -40,7 +40,7 @@
       "id": "guardian-executor",
       "path": "scripts/lib/guardian-executor.mjs",
       "mode": "file",
-      "sha256": "5af8f0a1cf4ffedea9316aed8aa4e8ef72429d36f3390378e259610c665f171f"
+      "sha256": "73110bd64f8f5652538be2da39e01cda96b7cc35ba06bd8ad51dddab9eb95745"
     },
     {
       "id": "gate-failure-kind",
@@ -58,7 +58,7 @@
       "id": "guardian-pushgate-cache",
       "path": "scripts/lib/guardian-pushgate-cache.mjs",
       "mode": "file",
-      "sha256": "1a10e19203088dc78fe1bd69652920d5c8c05300bb7b9333624b68cc8d147881"
+      "sha256": "e46ff1db9d8bbe2154c141628d2a0467c8981eba654260cf860538f63a663e22"
     },
     {
       "id": "push-attempt-triage",

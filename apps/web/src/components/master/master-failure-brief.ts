@@ -9,7 +9,7 @@
  * 时间格式也只在这里写一次 —— 抽屉和它对同一批运行记录不能出现两种写法。
  */
 import { humanizeRunError } from '@ihui/shared'
-import { truncateText } from '@ihui/shared/utils/truncate'
+import { truncateOneLine } from '@ihui/shared/utils/truncate'
 import { formatDateTimeFields } from '@/lib/format'
 
 /** 后端落库的终态里，这几种算「跑砸了」，值得让人复盘。 */
@@ -47,10 +47,6 @@ export function durationText(
     : translate('durationSec', { s: sec })
 }
 
-function clip(text: string, max: number): string {
-  return truncateText(text, max, { collapseWhitespace: true })
-}
-
 /**
  * 把库里已经落下的英文布尔尾巴换成人话（2026-12-14）。
  *
@@ -81,8 +77,8 @@ export function failureBriefPrompt(input: {
 }): string {
   const { agentName, run } = input
   const when = whenText(run.startedAt ?? run.createdAt)
-  const goal = clip(run.goal || '（没说目标）', 90)
-  const reason = clip(humanizeError(run.errorMessage), 120)
+  const goal = truncateOneLine(run.goal || '（没说目标）', 90)
+  const reason = truncateOneLine(humanizeError(run.errorMessage), 120)
   return `查一下「${agentName}」${when} 那次运行为什么失败（目标：${goal}；报错：${reason}）。读那次运行的日志给结论，说清卡在哪、下一步怎么修；别重跑同一件活。`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

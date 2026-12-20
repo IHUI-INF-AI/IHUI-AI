@@ -189,7 +189,12 @@ export function I18nProvider({
       { credentials: 'same-origin' },
     )
       .then((res) =>
-        res.ok ? (res.json() as Promise<{ messages: AbstractIntlMessages | null }>) : null,
+        res.ok
+          ? (res.json() as Promise<{
+              messages: AbstractIntlMessages | null
+              mapped?: boolean
+            }>)
+          : null,
       )
       .then((data) => {
         if (cancelled) return
@@ -199,6 +204,8 @@ export function I18nProvider({
           setMessages((prev) => ({ ...prev, ...slice }))
           return
         }
+        // 2026-12-20:路由在映射里、本页切片本来就空(空 ns 路由) ⇒ 不必回落整本
+        if (data?.mapped) return
         return applyFull()
       })
       .catch(() => applyFull())

@@ -8,6 +8,7 @@ import { mergeNamespace } from './merge-namespace'
 // 路由 → 首屏客户端词库命名空间映射（scripts/gen-route-i18n-map.mjs 机械生成：
 // 扫描每个 page 目录及其 import 链上 useTranslations('ns') 的字面量，见 2026-12-14 全路由词库瘦身）。
 import routeNsMap from './route-ns-map.json'
+import shellNs from './shell-ns.json'
 
 /**
  * 首屏词库裁剪（2026-12-13）。
@@ -171,7 +172,10 @@ const ROUTE_ALIASES: Record<string, readonly string[]> = {
 const CORE_WEB_KEYS = WEB_SHELL_KEYS.filter(
   (k) => k !== 'marketing' && k !== 'enterprise' && k !== 'home',
 )
-const CORE_KEYS = Array.from(new Set<string>([...Object.keys(sharedZhCN), ...CORE_WEB_KEYS]))
+// 2026-12-20：壳词库改用 scripts/gen-route-i18n-map.mjs 扫描出的 shell-ns.json（根布局 + GlobalShell
+// 静态/动态 import 闭包真正取词的命名空间），不再把 shared 全量 187 个命名空间整本当壳；
+// WEB_SHELL_KEYS 里壳扫描没覆盖到的兜底项仍并进来（多为全站弹层/提示的小词典）。
+const CORE_KEYS = Array.from(new Set<string>([...shellNs, ...CORE_WEB_KEYS]))
 const HOME_KEYS = ['marketing', 'enterprise', 'home'] as const
 
 /**
@@ -204,10 +208,11 @@ function compareRoutePatterns(a: string, b: string): number {
   return a.length - b.length
 }
 
+// 2026-12-20：不再过滤空命名空间路由 —— 旧版把 ns 为空的路由踢出匹配表，导致 /i18n-messages
+// 命中不了只能回落整本；现在空 ns 路由也命中，只下发 CORE 壳词库。
 const ROUTE_PATTERNS: Array<{ re: RegExp; ns: readonly string[] }> = Object.entries(
   routeNsMap as Record<string, readonly string[]>,
 )
-  .filter(([, ns]) => ns.length > 0)
   .sort((a, b) => compareRoutePatterns(a[0], b[0]))
   .map(([route, ns]) => ({
     re: new RegExp(
@@ -263,18 +268,20 @@ export function sliceRouteMessages(
  *
  * 复用同一份 `ROUTE_PATTERNS` / `normalizeRoutePath` / `pickMessages`，不复制第二张映射表。
  * 映射不到的路由返回 null，由调用方回落整本（行为不退化）。
+ * 2026-12-20：`mapped` 区分「路由在映射里但本页切片为空」与「未命中映射」——
+ * 前者是合法的空切片（空 ns 路由），调用方不应因此回落整本。
  */
 export function sliceNavMessages(
   pathname: string,
   allMessages: AbstractIntlMessages,
-): { messages: AbstractIntlMessages; complete: boolean } | null {
+): { messages: AbstractIntlMessages; complete: boolean; mapped: boolean } | null {
   const path = normalizeRoutePath(pathname)
   if (FULL_MESSAGES_ROUTES.has(path)) return null
   const isHome = path === '/'
   for (const pattern of ROUTE_PATTERNS) {
     if (!pattern.re.test(path)) continue
     const keys = Array.from(new Set<string>([...(isHome ? HOME_KEYS : []), ...pattern.ns]))
-    return { messages: pickMessages(allMessages, keys), complete: false }
+    return { messages: pickMessages(allMessages, keys), complete: false, mapped: true }
   }
   return null
 }

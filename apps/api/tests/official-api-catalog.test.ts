@@ -14,6 +14,7 @@ import {
   mergeOfficialApiCatalog,
   normalizeOfficialApiUrl,
   readOfficialApiCatalog,
+  recordOfficialApi,
   recordOfficialApiObservation,
   startOfficialApiCapture,
   summarizeRequestPostData,
@@ -179,6 +180,32 @@ describe('官方数据接口自动发现', () => {
     expect(entries[0]?.responseKeys).toEqual(['code', 'data', 'data.list'])
     expect(entries[0]?.responseArrayPaths).toEqual(['data.list'])
     expect(JSON.stringify(entries[0])).not.toContain('435.43')
+  })
+
+  it('后台常驻监听直接把真实接口摘要写入目录，非官方地址不入库', async () => {
+    await recordOfficialApi('medical', {
+      method: 'post',
+      url: 'https://wt.hs.ybj.jl.gov.cn:18443/hsa-pss-pw/web/pw/index/queryPsnTrtAcct?x=1',
+      status: 200,
+      contentType: 'application/json',
+      postData: JSON.stringify({ year: '2026' }),
+      responseBody: JSON.stringify({ code: 200, data: { list: [{ balance: 1234.56 }] } }),
+    })
+    await recordOfficialApi('medical', {
+      method: 'GET',
+      url: 'https://example.com/api/private',
+      status: 200,
+      responseBody: JSON.stringify({ token: 'should-not-save' }),
+    })
+    const entries = await readOfficialApiCatalog()
+    expect(entries).toHaveLength(1)
+    expect(entries[0]?.method).toBe('POST')
+    expect(entries[0]?.path).toBe('/hsa-pss-pw/web/pw/index/queryPsnTrtAcct')
+    expect(entries[0]?.queryKeys).toEqual(['x'])
+    expect(entries[0]?.requestBodyKeys).toEqual(['year'])
+    expect(entries[0]?.responseKeys).toEqual(['code', 'data', 'data.list'])
+    expect(JSON.stringify(entries[0])).not.toContain('1234.56')
+    expect(JSON.stringify(entries[0])).not.toContain('should-not-save')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

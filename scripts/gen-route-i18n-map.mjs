@@ -1,11 +1,23 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​‌‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌​‌‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​​‌‌​⁠
 
-// 生成「路由 → 首屏所需 i18n 命名空间」映射表。
-// 用途：app/layout.tsx 对所有路由按路由裁剪 RSC payload 里的词库，
-// 把 940KB 的全量词库压到当前页真正需要的那一份。
-// 安全网：任何页面只要在映射里命中，就按映射下发；未命中的路由由调用方回退全量。
+// 生成两份首屏 i18n 词库真相源：
+//   1) apps/web/src/i18n/shell-ns.json  —— 全局壳（根布局 + GlobalShell 可达组件）真正取词的命名空间
+//   2) apps/web/src/i18n/route-ns-map.json —— 每条路由首屏所需命名空间（页面目录 + 祖先 layout + import 链）
+//
+// 用途：app/layout.tsx 对所有路由按路由裁剪 RSC payload 里的词库；deploy/win/build-app-i18n-keys.mjs
+// 也用这两份产物生成边缘裁剪白名单（app-keys.json）。安全网：映射外的缺失命名空间由客户端
+// `/i18n-messages?ns=` 定向补丁自愈。
+//
+// 2026-12-20 修订（次轮瘦身）：
+//   - 旧版把 shared 全量 187 个命名空间当壳（CORE），/chat 一份切片 469KB；改为只认扫描出的 shell-ns。
+//   - 页面目录内文件 + 全部祖先 layout 一起收词，import 链深度 2 → 3，并跟踪字面量动态 import()。
+//   - `@ihui/rn-app/pilot` 是显式导出桶（250 屏单文件），按导入符号解析到具体屏幕，避免把整桶命名空间灌进每个路由。
+//   - 共享屏（packages/app）常用根翻译器 `t('ns.key')` 取词，按点号前缀收命名空间；web 侧点号常是嵌套键，不参与。
+//   - 空命名空间的路由也保留在映射里（旧版过滤掉后 /i18n-messages 命中不了只能回落全量）。
+//
+// 用法：node scripts/gen-route-i18n-map.mjs [shell-ns输出] [route-ns-map输出]
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,14 +25,19 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const APP_DIR = path.join(ROOT, 'apps/web/app')
 const SRC_DIR = path.join(ROOT, 'apps/web/src')
-const OUT = process.argv[2] || path.join(ROOT, 'apps/web/src/i18n/route-ns-map.json')
+const PKG_APP_SRC = path.join(ROOT, 'packages/app/src')
+const SHELL_OUT = process.argv[2] || path.join(ROOT, 'apps/web/src/i18n/shell-ns.json')
+const MAP_OUT = process.argv[3] || path.join(ROOT, 'apps/web/src/i18n/route-ns-map.json')
 const SKIP_DIR = new Set(['node_modules', '__tests__', 'tests', '.next', 'dist'])
 const CODE_EXT = /\.(tsx|ts)$/
-// 命名空间可带点路径（如 `useTranslations('operation.hotNews')`），首屏裁剪只认顶层命名空间，
-// 旧正则要求点号后立刻闭合引号，导致整批嵌套取词被漏扫、页面退化成「文案暂不可用」。
+// 命名空间可带点路径（如 `useTranslations('operation.hotNews')`），首屏裁剪只认顶层命名空间。
 const NS_RE = /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_.-]+)?['"]/g
-// next-intl 的 useTranslations 允许空参（= 当前 provider 的默认 ns），不拘。
+// 共享屏（packages/app）根翻译器取词：t('ns.key') → 命名空间 ns。
+const QUALIFIED_KEY_RE = /\bt\(\s*['"]([A-Za-z0-9_-]+)\.[A-Za-z0-9_.-]*['"]/g
 const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g
+const DYN_IMPORT_RE = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g
+const PILOT_NAMED_IMPORT_RE = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+['"]@ihui\/rn-app\/pilot['"]/g
+const PILOT_EXPORT_RE = /export\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]/g
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -48,8 +65,37 @@ function resolveImport(spec, fromFile) {
     }
     return null
   }
+  if (spec.startsWith('@ihui/rn-app/')) {
+    if (spec === '@ihui/rn-app/pilot') return null // 显式导出桶：走按符号解析
+    return tryResolve(path.join(PKG_APP_SRC, spec.slice('@ihui/rn-app/'.length)))
+  }
   if (spec.startsWith('.')) return tryResolve(path.resolve(path.dirname(fromFile), spec))
   return null
+}
+
+let pilotExportIndex = null
+function pilotTargetsFor(symbol) {
+  if (!pilotExportIndex) {
+    pilotExportIndex = new Map()
+    const pilotFile = path.join(PKG_APP_SRC, 'pilot.ts')
+    const text = fs.readFileSync(pilotFile, 'utf8')
+    for (const m of text.matchAll(PILOT_EXPORT_RE)) {
+      const resolved = tryResolve(path.resolve(PKG_APP_SRC, m[2]))
+      if (!resolved) continue
+      const names = new Set()
+      for (const part of m[1].split(',')) {
+        const p = part.replace(/\/\/.*$/gm, '').trim().replace(/^type\s+/, '')
+        if (!p) continue
+        const asMatch = p.match(/\bas\s+([A-Za-z0-9_$]+)$/)
+        names.add(asMatch ? asMatch[1] : p.trim())
+      }
+      for (const n of names) {
+        if (!pilotExportIndex.has(n)) pilotExportIndex.set(n, [])
+        pilotExportIndex.get(n).push(resolved)
+      }
+    }
+  }
+  return pilotExportIndex.get(symbol) || []
 }
 
 function collectNamespaces(entryFiles, depth = 3) {
@@ -67,10 +113,31 @@ function collectNamespaces(entryFiles, depth = 3) {
       continue
     }
     for (const m of text.matchAll(NS_RE)) ns.add(m[1])
+    // 点号全路径取词只在共享屏（packages/app）里可信：web 侧 t('a.b') 常是当前命名空间下的嵌套键。
+    if (file.startsWith(PKG_APP_SRC)) {
+      for (const m of text.matchAll(QUALIFIED_KEY_RE)) ns.add(m[1])
+    }
     if (left === 0) continue
     for (const m of text.matchAll(IMPORT_RE)) {
       const target = resolveImport(m[1], file)
       if (target && !seen.has(target)) queue.push([target, left - 1])
+    }
+    for (const m of text.matchAll(DYN_IMPORT_RE)) {
+      const target = resolveImport(m[1], file)
+      if (target && !seen.has(target)) queue.push([target, left - 1])
+    }
+    if (text.includes('@ihui/rn-app/pilot')) {
+      for (const m of text.matchAll(PILOT_NAMED_IMPORT_RE)) {
+        for (const part of m[1].split(',')) {
+          const p = part.replace(/\/\/.*$/gm, '').trim().replace(/^type\s+/, '')
+          if (!p) continue
+          const orig = p.split(/\s+as\s+/)[0].trim()
+          const alias = p.match(/\bas\s+([A-Za-z0-9_$]+)$/)
+          for (const target of [...pilotTargetsFor(orig), ...(alias ? pilotTargetsFor(alias[1]) : [])]) {
+            if (!seen.has(target)) queue.push([target, left - 1])
+          }
+        }
+      }
     }
   }
   return ns
@@ -87,17 +154,31 @@ function routeFromPage(pageFile) {
   return '/' + mapped.join('/')
 }
 
+function ancestorLayoutFiles(pageFile) {
+  const out = []
+  let dir = path.dirname(pageFile)
+  const appAbs = path.resolve(APP_DIR)
+  while (dir.length >= appAbs.length) {
+    for (const name of ['layout.tsx', 'layout.ts']) {
+      const f = path.join(dir, name)
+      if (fs.existsSync(f) && fs.statSync(f).isFile()) out.push(f)
+    }
+    if (path.resolve(dir) === appAbs) break
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return out
+}
+
 const pages = walk(APP_DIR).filter((f) => /[\\/]page\.tsx$/.test(f) || /[\\/]page\.ts$/.test(f))
 const map = {}
 const collisions = []
 for (const page of pages) {
   const route = routeFromPage(page).replace(/\/+/g, '/').replace(/\/$/, '') || '/'
   const dirFiles = walk(path.dirname(page))
-  // 目录内文件全收（PageClient / layout / 同目录组件），再顺着 import 走 2 层
-  const ns = collectNamespaces([page, ...dirFiles.filter((f) => f !== page)], 2)
-  // 深层功能目录全收（2026-12-19 补）：嵌套面板的取词常在第 3~5 层 import 之外，
-  // 固定 2 层扫描会漏命名空间，首屏整块退化成「文案暂不可用」。
-  // 仅对登记的功能目录做全收，避免像 components/admin 这种大目录把无关命名空间灌进所有路由。
+  const ancestors = ancestorLayoutFiles(page)
+  const ns = collectNamespaces([page, ...dirFiles.filter((f) => f !== page), ...ancestors], 3)
   for (const seg of route.split('/').filter(Boolean)) {
     if (!DEEP_FEATURE_DIRS.has(seg)) continue
     const dir = path.join(SRC_DIR, 'components', seg)
@@ -115,16 +196,21 @@ for (const page of pages) {
   }
 }
 
-// 归一化：动态段相邻路由可能重复，排序输出
+// 全局壳词库：根布局 + GlobalShell 的静态/动态 import 可达组件（首屏在任意路由都会挂载的壳）
+const shellFileCandidates = [
+  path.join(APP_DIR, 'layout.tsx'),
+  path.join(SRC_DIR, 'components/layout/GlobalShell.tsx'),
+]
+const shellNs = [...collectNamespaces(shellFileCandidates, 12)].sort()
+
 const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)))
-fs.writeFileSync(OUT, JSON.stringify(sorted, null, 0))
+fs.writeFileSync(MAP_OUT, JSON.stringify(sorted, null, 0))
+fs.writeFileSync(SHELL_OUT, JSON.stringify(shellNs, null, 0))
 const keys = Object.keys(sorted)
 console.log('routes:', keys.length)
 console.log('routes with empty ns:', keys.filter((k) => sorted[k].length === 0).length)
 console.log('collisions merged:', collisions.length)
-console.log('sample /vip/details =>', JSON.stringify(sorted['/vip/details']))
-console.log('sample /pricing =>', JSON.stringify(sorted['/pricing']))
-console.log('sample / =>', JSON.stringify(sorted['/']))
+console.log('shell ns:', shellNs.length)
 console.log('avg ns per route:', (keys.reduce((a, k) => a + sorted[k].length, 0) / keys.length).toFixed(1))
-console.log('written:', OUT)
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+console.log('written:', MAP_OUT)
+console.log('written:', SHELL_OUT)

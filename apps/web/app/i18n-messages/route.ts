@@ -64,10 +64,11 @@ export async function GET(req: NextRequest) {
 
   const sliced = sliceNavMessages(path, bundle.full)
   if (!sliced) {
-    return NextResponse.json({ messages: null, complete: false })
+    return NextResponse.json({ messages: null, complete: false, mapped: false })
   }
+  // mapped=true：路由在映射里（切片可能为空，如空 ns 路由）——客户端据此不回落整本词库
   return NextResponse.json(
-    { messages: sliced.messages, complete: sliced.complete },
+    { messages: sliced.messages, complete: sliced.complete, mapped: sliced.mapped },
     {
       // 同一路由同一语言切片内容稳定;S-maxage 留给边缘,私缓 5 分钟足够覆盖往返切页
       headers: { 'cache-control': 'private, max-age=300' },

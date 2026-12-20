@@ -15,7 +15,7 @@
  * 跨端可见的实现:**每批 token/工具行都写进会话里那条 assistant 消息**,不是另发任务日志。
  * 手机/网页/桌面看到的因此是同一份内容(chat-sync 的 rev 契约,由服务端统一分配)。
  */
-import { truncateText } from '@ihui/shared/utils/truncate'
+import { truncateOneLine } from '@ihui/shared/utils/truncate'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { nowIso } from '@ihui/shared/utils/date-utils'
 import { statSync, appendFileSync, renameSync, existsSync } from 'node:fs'
@@ -83,17 +83,12 @@ function defaultLog(line: string): void {
   process.stderr.write(`${stamped}\n`)
 }
 
-
 function progressOf(
   stage: DeviceTaskProgress['stage'],
   percent: number,
   extra?: Pick<DeviceTaskProgress, 'iteration' | 'lastEvent'>,
 ): DeviceTaskProgress {
   return { stage, percent, updatedAt: nowIso(), ...extra }
-}
-
-function oneLine(text: string, max = 120): string {
-  return truncateText(text, max, { collapseWhitespace: true })
 }
 
 /**
@@ -127,11 +122,7 @@ function createStreamer(deviceToken: string, taskId: string, log: (line: string)
   } => {
     const needsReasoning = reasoning.length > 0 && reasoning.length !== sentReasoningChars
     const needsPlan = planVersion !== sentPlanVersion
-    if (
-      activityVersion === sentActivityVersion &&
-      !needsReasoning &&
-      !needsPlan
-    ) {
+    if (activityVersion === sentActivityVersion && !needsReasoning && !needsPlan) {
       return {}
     }
     const snap = execution.snapshot()
@@ -151,8 +142,7 @@ function createStreamer(deviceToken: string, taskId: string, log: (line: string)
     const chunk = full.slice(sent)
     const needsReasoning = reasoning.length > 0 && reasoning.length !== sentReasoningChars
     const needsPlan = planVersion !== sentPlanVersion
-    const needsActivity =
-      activityVersion !== sentActivityVersion || needsReasoning || needsPlan
+    const needsActivity = activityVersion !== sentActivityVersion || needsReasoning || needsPlan
     if (!chunk && !needsActivity) return
     if (!force && chunk.length < 200 && !needsActivity && Date.now() - lastFlushAt < 800) return
     flushing = true
@@ -268,7 +258,7 @@ function createStreamer(deviceToken: string, taskId: string, log: (line: string)
       }
       if (evt.type === 'error' && typeof evt.message === 'string') {
         full += `\n\n执行错误:${evt.message}\n`
-        progress = progressOf('failed', 0, { lastEvent: oneLine(evt.message, 200) })
+        progress = progressOf('failed', 0, { lastEvent: truncateOneLine(evt.message, 200) })
         void push(true)
       }
     },
@@ -394,7 +384,11 @@ async function executeTask(
   // autoApprove 只放宽到 acceptEdits(只读工具免批),**不**开 bypassPermissions ——
   // 手机上勾一个开关就给任意命令全权,与本项目"国安级"约束相悖。
   const permissionMode: PermissionMode =
-    payload.mode === 'plan' ? 'plan' : payload.autoApprove ? 'acceptEdits' : cfg.permissionMode ?? 'default'
+    payload.mode === 'plan'
+      ? 'plan'
+      : payload.autoApprove
+        ? 'acceptEdits'
+        : (cfg.permissionMode ?? 'default')
 
   const model = payload.model && payload.model.trim() ? payload.model.trim() : cfg.model
   const core = new AgentCore({
@@ -428,11 +422,9 @@ async function executeTask(
 
   let finalPermissionMode: PermissionMode = permissionMode
   try {
-    let result = await core.sendMessage(
-      payload.prompt,
-      (evt) => streamer.onEvent(evt),
-      { signal: controller.signal },
-    )
+    let result = await core.sendMessage(payload.prompt, (evt) => streamer.onEvent(evt), {
+      signal: controller.signal,
+    })
 
     // G3(2026-11-26):plan 档出完方案会以 plan_approval_required 停住 ——
     // 这不是"完成",是"等你点头"。把消息指针交上服务端,原地续租等人批;
@@ -443,9 +435,7 @@ async function executeTask(
       const asked = await deviceTaskRequestApproval(token, task.id, {
         preview: plan || '执行端未产出计划正文',
         // 消息指针是服务端读回计划正文的唯一入口(api-client 回包是 snake_case)
-        ...(attach.success && attach.data?.message_id
-          ? { messageId: attach.data.message_id }
-          : {}),
+        ...(attach.success && attach.data?.message_id ? { messageId: attach.data.message_id } : {}),
         iterations: result.iterations,
       })
       if (!asked.success) {

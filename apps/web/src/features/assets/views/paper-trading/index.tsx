@@ -5,8 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import {
   Activity,
+  ArrowLeft,
   Loader2,
   Maximize2,
   Minimize2,
@@ -149,34 +151,52 @@ export default function PaperTradingView() {
 
   if (loading && !state) {
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        <span>正在加载 AI 量化模拟盘…</span>
+      <div className="space-y-2">
+        <Link
+          href="/assets"
+          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 px-1 text-label"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          返回资产
+        </Link>
+        <div className="text-muted-foreground flex items-center justify-center gap-2 py-16">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>正在加载 AI 量化模拟盘…</span>
+        </div>
       </div>
     )
   }
 
   if (!state?.opened || !state.account) {
     return (
-      <Card>
-        <CardContent className="space-y-4 p-6 text-center">
-          <h2 className="text-heading font-semibold">量化交易大屏 · AI 自动化炒币模拟盘</h2>
-          <p className="text-body text-muted-foreground mx-auto max-w-2xl">
-            开通后系统发放 100,000.00 虚拟演示资金，并立即开启后台自动托管；同时自动用最近约 41
-            天（1000 根 1 小时）的真实 BTC/USDT
-            公共行情回放开源经典「双均线趋势动量」策略：快慢趋势线金叉入场，强弱指标过滤追高，
-            波动率动态止损、止盈和移动止盈；并在同一段行情里对比买入持有、超级趋势和布林带均值回归。
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 text-label text-muted-foreground">
-            <span className="rounded-md bg-muted px-2 py-1">约 41 天真实 1 小时行情</span>
-            <span className="rounded-md bg-muted px-2 py-1">多策略同场实测对比</span>
-            <span className="rounded-md bg-muted px-2 py-1">模拟盘与真钱完全隔离</span>
-          </div>
-          <Button disabled={busy === 'open'} onClick={() => void openAccount()}>
-            {busy === 'open' ? '正在开通并回放行情…' : '开通并开启自动托管'}
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="space-y-2">
+        <Link
+          href="/assets"
+          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 px-1 text-label"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          返回资产
+        </Link>
+        <Card>
+          <CardContent className="space-y-4 p-6 text-center">
+            <h2 className="text-heading font-semibold">量化交易大屏 · AI 自动化炒币模拟盘</h2>
+            <p className="text-body text-muted-foreground mx-auto max-w-2xl">
+              开通后系统发放 100,000.00 虚拟演示资金，并立即开启后台自动托管；同时自动用最近约 41
+              天（1000 根 1 小时）的真实 BTC/USDT
+              公共行情回放开源经典「双均线趋势动量」策略：快慢趋势线金叉入场，强弱指标过滤追高，
+              波动率动态止损、止盈和移动止盈；并在同一段行情里对比买入持有、超级趋势和布林带均值回归。
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 text-label text-muted-foreground">
+              <span className="rounded-md bg-muted px-2 py-1">约 41 天真实 1 小时行情</span>
+              <span className="rounded-md bg-muted px-2 py-1">多策略同场实测对比</span>
+              <span className="rounded-md bg-muted px-2 py-1">模拟盘与真钱完全隔离</span>
+            </div>
+            <Button disabled={busy === 'open'} onClick={() => void openAccount()}>
+              {busy === 'open' ? '正在开通并回放行情…' : '开通并开启自动托管'}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     )
   }
 
@@ -191,6 +211,14 @@ export default function PaperTradingView() {
     <div className="overflow-hidden rounded-xl bg-[#07111f] text-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2 lg:px-4">
         <div className="flex min-w-0 items-center gap-2">
+          <Link
+            href="/assets"
+            className={`${ICON_BUTTON} shrink-0`}
+            title="返回资产总览"
+            aria-label="返回资产总览"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
             <Activity className="h-4 w-4" />
           </span>
