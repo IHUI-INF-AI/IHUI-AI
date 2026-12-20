@@ -241,15 +241,22 @@ export default function TabBar({
         testID="tabbar-wrapper"
         style={[tabBarStyleSheet.wrapper, { bottom: floatGap }]}
       >
-        {/* 悬浮胶囊:实底(theme/bar-surface.ts)+ 与顶栏统一的悬浮投影
-            (FLOATING_BAR_ELEVATION,见 TabBar.styles container);投影在容器层、
-            圆角裁剪在子层 clip,阴影不被自身圆角硬切。 */}
+        {/* 悬浮胶囊:与顶栏共用共享厚度壳几何 + 统一悬浮投影(FLOATING_BAR_ELEVATION,
+            见 TabBar.styles container);投影在容器层,裁剪在子层 clip,阴影不被圆角硬切。 */}
         <View
           pointerEvents="box-none"
           testID="tabbar-capsule"
           style={[tabBarStyleSheet.container, { height: barHeight }]}
         >
+          {/* 实体厚度底座放在卡面之后、同圆角下移:底边与下圆角连续收圆,不再用直角条硬裁。 */}
+          <View
+            pointerEvents="none"
+            testID="tabbar-thickness-base"
+            style={tabBarStyleSheet.thicknessBase}
+          />
           <View style={tabBarStyleSheet.clip}>{tabContent}</View>
+          {/* 外轮廓描边罩住卡面 + 厚度并集,下圆角描边与厚度共用同一条圆弧。 */}
+          <View pointerEvents="none" testID="tabbar-outline" style={tabBarStyleSheet.outline} />
         </View>
       </View>
     </View>

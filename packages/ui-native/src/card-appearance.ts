@@ -53,8 +53,15 @@ export function cardSurface(_tk: CardSurfaceTokens): ViewStyle {
   }
 }
 
-/** 顶栏 / 底栏悬浮卡片的实体厚度(2026-12-19 李总「稍微有点厚度的卡片」): 2dp 一排底边。 */
-export const FLOATING_BAR_THICKNESS = rnSpacing['2xs']
+/**
+ * 顶栏 / 底栏悬浮卡片的实体厚度(2026-12-19 李总「稍微有点厚度的卡片」;
+ * 2026-12-20 返修到满分:露出可见的浅灰唇边固定 2dp,外轮廓描边另占外侧 1dp,
+ * 因此总下探量 = 2dp + 1dp = 3dp,圆角外轮廓不会再把厚度吃掉一半)。
+ */
+export const FLOATING_BAR_THICKNESS_VISIBLE = rnSpacing['2xs']
+
+/** 厚度底座相对卡面下移的总量:可见唇边 2dp + 外轮廓描边 1dp(描边压在最外 1dp 上)。 */
+export const FLOATING_BAR_THICKNESS = FLOATING_BAR_THICKNESS_VISIBLE + STROKE_WIDTH.base
 
 export interface FloatingBarThicknessTokens {
   surface: { card: string; muted: string }
@@ -63,7 +70,7 @@ export interface FloatingBarThicknessTokens {
 
 /**
  * 顶栏 / 底栏共用的卡片面层:白面铺满内容区,只负责圆角与裁剪;
- * 底部让出 `FLOATING_BAR_THICKNESS` 的实体厚度层,由同圆角的厚度底座连续包住下圆角。
+ * 底部让出 `FLOATING_BAR_THICKNESS`(含外轮廓描边占的 1dp),露出的 2dp 灰唇由同圆角底座连续包住下圆角。
  */
 export function floatingBarFace(tk: FloatingBarThicknessTokens, radius: number): ViewStyle {
   return {
@@ -76,8 +83,9 @@ export function floatingBarFace(tk: FloatingBarThicknessTokens, radius: number):
 
 /**
  * 顶栏 / 底栏共用的实体厚度底座(2026-12-20 李总「圆角处理差」返修):
- * 与卡面同宽、同圆角、同高,整体下移 `FLOATING_BAR_THICKNESS`;露出的下沿沿着下圆角
- * 连续收圆,不再是用直角矩形条贴在圆角里面被硬裁出断口。
+ * 与卡面同宽、同圆角、同高,整体下移 `FLOATING_BAR_THICKNESS`;扣掉外轮廓描边压住的
+ * 最外 1dp 后仍露出完整 2dp 浅灰唇边,并沿着下圆角连续收圆,不再是用直角矩形条贴在圆角
+ * 里面被硬裁出断口。
  */
 export function floatingBarThicknessBase(
   tk: FloatingBarThicknessTokens,
