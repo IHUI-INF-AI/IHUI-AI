@@ -34,6 +34,15 @@ def _artifact_call(kind: str, content: str, *, ok: bool = True, artifact_id: str
     }
 
 
+def test_inventory_cases_do_not_force_mine_true() -> None:
+    """工具说明明确要求不要把系统内置藏掉；评测只认 action=list，避免逼模型违背工具契约。"""
+    cases = {case["id"]: case for case in suite.load_cases(suite.DEFAULT_SUITE)}
+    for case_id in ("read-agent-inventory", "precheck-delete-agent"):
+        specs = cases[case_id]["expect"]["required_calls"]
+        assert any(spec.get("tool") == "agent_registry" and spec.get("args_contains", {}).get("action") == "list" for spec in specs)
+        assert all("mine" not in spec.get("args_contains", {}) for spec in specs)
+
+
 def test_suite_file_loads_twenty_unique_cases() -> None:
     cases = suite.load_cases(suite.DEFAULT_SUITE)
     assert len(cases) == 20
