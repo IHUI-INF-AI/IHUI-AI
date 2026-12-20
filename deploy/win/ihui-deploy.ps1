@@ -1808,6 +1808,9 @@ function Test-BackendOnlyChange {
         'deploy/',
         'scripts/',
         'docs/',
+        # 钩子与 CI 配置不参与 apps/web 的 next build，只改这些时也不该白付一次整包构建
+        '.husky/',
+        '.github/',
         'PROJECT_PLAN.md',
         'AGENTS.md',
         'README.md',
