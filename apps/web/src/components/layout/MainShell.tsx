@@ -12,6 +12,7 @@ import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
 import { GenAppWorkspaceHost } from '@/gen-app/workspace-host-gate'
 import { FamilyNavBar } from '@/components/layout/FamilyNavBar'
 import { WorkspaceErrorBoundary } from '@/components/layout/workspace-error-boundary'
+import { recallWorkspaceScroll, rememberWorkspaceScroll } from '@/lib/workspace-scroll-memory'
 
 /**
  * MainShell — (main) 路由组的工作区卡片容器(2026-07-30 第十四次修订:精简)
@@ -48,14 +49,14 @@ export function MainShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const mainRef = React.useRef<HTMLElement | null>(null)
   const pathnameRef = React.useRef(pathname)
-  const scrollPositionsRef = React.useRef<Map<string, number>>(new Map())
+  const mainScrollKey = `main:${pathname}`
   React.useLayoutEffect(() => {
     const el = mainRef.current
     pathnameRef.current = pathname
-    if (el) el.scrollTop = scrollPositionsRef.current.get(pathname) ?? 0
-  }, [pathname])
+    if (el) el.scrollTop = recallWorkspaceScroll(mainScrollKey)
+  }, [pathname, mainScrollKey])
   const handleMainScroll = React.useCallback((event: React.UIEvent<HTMLElement>) => {
-    scrollPositionsRef.current.set(pathnameRef.current, event.currentTarget.scrollTop)
+    rememberWorkspaceScroll(`main:${pathnameRef.current}`, event.currentTarget.scrollTop)
   }, [])
 
   return (

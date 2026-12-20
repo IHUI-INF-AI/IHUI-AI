@@ -36,9 +36,11 @@ vi.mock('@/components/layout/ConnectivityBanner', () => ({
 }))
 
 import { MainShell } from '../MainShell'
+import { clearWorkspaceScrollMemory } from '@/lib/workspace-scroll-memory'
 
 afterEach(() => {
   cleanup()
+  clearWorkspaceScrollMemory()
   nav.path = '/'
 })
 

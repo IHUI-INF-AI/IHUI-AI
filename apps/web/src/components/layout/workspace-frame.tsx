@@ -2,8 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+'use client'
+
 import * as React from 'react'
+import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { recallWorkspaceScroll, rememberWorkspaceScroll } from '@/lib/workspace-scroll-memory'
 
 /**
  * 工作区内页面的统一容器骨架。
@@ -35,12 +39,68 @@ export function WorkspaceFrame({
 export function WorkspaceScrollArea({
   className,
   children,
+  scrollKey = 'default',
+  onScroll,
   ...props
-}: React.ComponentPropsWithoutRef<'div'>) {
+}: React.ComponentPropsWithoutRef<'div'> & {
+  /** 同一路由内多个滚动区的隔离标识（默认 default）。 */
+  scrollKey?: string
+}) {
+  const pathname = usePathname()
+  const key = `scroll:${pathname ?? ''}:${scrollKey}`
+  const ref = React.useRef<HTMLDivElement | null>(null)
+  const desiredRef = React.useRef(0)
+
+  // 切回已打开页面时恢复上次阅读位置；内容异步加载还没撑开时，下一帧继续补设，
+  // 用户一旦主动滚动/按键就立即停止，避免和用户抢滚动条。
+  React.useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const desired = recallWorkspaceScroll(key)
+    desiredRef.current = desired
+    el.scrollTop = desired
+    if (desired <= 0) return
+
+    let attempts = 0
+    let raf = 0
+    let cancelled = false
+    const stop = () => {
+      cancelled = true
+      if (raf) cancelAnimationFrame(raf)
+    }
+    const tick = () => {
+      if (cancelled || !el.isConnected) return
+      if (Math.abs(el.scrollTop - desired) >= 1) el.scrollTop = desired
+      attempts += 1
+      if (attempts < 120) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    el.addEventListener('wheel', stop, { passive: true })
+    el.addEventListener('touchmove', stop, { passive: true })
+    el.addEventListener('pointerdown', stop, { passive: true })
+    return () => {
+      stop()
+      el.removeEventListener('wheel', stop)
+      el.removeEventListener('touchmove', stop)
+      el.removeEventListener('pointerdown', stop)
+    }
+  }, [key])
+
+  const handleScroll = React.useCallback(
+    (event: React.UIEvent<HTMLDivElement>) => {
+      rememberWorkspaceScroll(key, event.currentTarget.scrollTop)
+      onScroll?.(event)
+    },
+    [key, onScroll],
+  )
+
   return (
     <div
+      ref={ref}
       data-workspace-scroll-area=""
+      data-workspace-scroll-key={scrollKey}
       className={cn(WORKSPACE_SCROLL_AREA_CLASS, className)}
+      onScroll={handleScroll}
       {...props}
     >
       {children}
