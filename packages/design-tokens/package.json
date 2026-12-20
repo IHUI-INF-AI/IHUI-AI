@@ -4,6 +4,9 @@
   "private": true,
   "description": "IHUI-AI 设计令牌(8端共享):cn() 类名合并工具 + design tokens 色板/间距/字号/圆角/阴影/z-index,导出 JS 对象 + CSS 变量双形式",
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "license": "Apache-2.0",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

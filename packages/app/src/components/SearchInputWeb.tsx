@@ -41,6 +41,10 @@ function loadRnSearchInput(): Promise<RnSearchInputComponent> {
   return rnSearchInputPromise
 }
 
+// 本模块只在搜索面板/顶栏搜索入口按需加载时才会被评估;评估即启动共享实现预取,
+// 与调用方渲染并行,避免「面板分包到位后再串行等实现分包」的第二段瀑布。
+void loadRnSearchInput()
+
 type LegacySearchInputSize = 'sm' | 'md' | 'lg'
 
 export interface SearchInputProps extends Omit<
