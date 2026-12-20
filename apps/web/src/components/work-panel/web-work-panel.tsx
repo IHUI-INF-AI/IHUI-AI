@@ -20,7 +20,6 @@ import {
   ShieldCheck,
   FolderOpen,
   FileText,
-  ExternalLink,
   Pause,
   Play,
   Trash2,
@@ -64,7 +63,6 @@ import {
   dockedBrowserNavigate,
   dockedBrowserNewTab,
   dockedBrowserPick,
-  dockedBrowserPopout,
   dockedBrowserReload,
   dockedBrowserRepair,
   dockedBrowserStop,
@@ -2009,11 +2007,6 @@ export function WebWorkPanel() {
   // 直接开成内部标签并绑定 opener，不再经过前端事件（旧的 dock-new-window 监听已清理）。
   // 2026-12-17 规则:独立窗只能由用户主动点「弹出窗口」打开;
   // 程序自动打开(打开方式/账号后台/SSO/签到)一律走工作区标签。
-  const handlePopout = React.useCallback(() => {
-    if (!isDockedMode) return
-    void runDockAction(dockedBrowserPopout)
-  }, [isDockedMode, runDockAction])
-
   // 工作区三态(2026-12-03 用户要求「全屏」「悬浮」可用):
   // dock = 停在主界面工作区内 / full = 铺满整窗 / float = 浮在右下。
   // 三态共用同一棵 DOM,只换外层定位 —— 原生子窗按 dockHost 的矩形跟随,不需要第二条通道。
@@ -2567,17 +2560,6 @@ export function WebWorkPanel() {
           </Button>
         </Tooltip>
         <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line-divider" />
-        <Tooltip content={tw('popoutTip')}>
-          <Button
-            type="button"
-            size="icon-2xs"
-            variant="icon-muted"
-            aria-label={tw('popoutAria')}
-            onClick={handlePopout}
-          >
-            <ExternalLink />
-          </Button>
-        </Tooltip>
         <Tooltip content={panelLayout === 'float' ? tw('unfloat') : tw('float')}>
           <Button
             type="button"
@@ -3704,7 +3686,6 @@ export function WebWorkPanel() {
         isPicking={picking}
         // 停靠档:开发者工具/停止按钮对齐独立窗口工具条(Web 端保持原样)
         onDevtools={isDockedMode ? () => void runDockAction(dockedBrowserDevtools) : undefined}
-        onPopout={isDockedMode ? handlePopout : undefined}
         showStop={isDockedMode}
         isFavorite={isFavorite}
         onToggleFavorite={handleToggleFavorite}
