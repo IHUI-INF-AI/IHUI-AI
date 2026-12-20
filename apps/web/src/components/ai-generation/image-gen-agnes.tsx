@@ -6,16 +6,12 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
-import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import * as React from 'react'
-import Image from 'next/image'
-import { Download, Loader2 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -26,14 +22,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { toMediaImageUrl } from '@/lib/media-proxy'
 import { bareMediaModelId } from '@ihui/shared'
 import { ModelSelect, NumImagesSelect, usePublicImageModels } from './vendor-models'
-import { AiDiagnosisCard } from '@/components/ai/ai-assist'
+import { AiGenerateButton, AiPromptField, ImageGenTaskResult } from './generation-ui'
 
 // 生图模型 fallback(动态目录失败时使用):GPT Image 六档(2026-12-14 实测)
 // + Agnes 两档(历史通道保留可用)。标签原样使用模型 ID,不改名。
@@ -51,9 +45,6 @@ const MODELS = [
 const SIZES = ['1K', '2K', '3K', '4K'] as const
 // Agnes 支持的宽高比
 const RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'] as const
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
   const t = useTranslations('aiGeneration')
@@ -117,17 +108,7 @@ export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
         <p className="text-body text-muted-foreground">{t('agnesImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="agnes-img-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="agnes-img-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="agnes-img-prompt" value={prompt} onChange={setPrompt} />
         <ModelSelect
           options={modelOptions}
           value={model}
@@ -168,63 +149,9 @@ export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
           </div>
           <NumImagesSelect value={numImages} onChange={setNumImages} />
         </div>
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {taskId && (
-          <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
-              {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
-            </div>
-            {task?.status === 'pending' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t('polling')}
-              </div>
-            ) : null}
-            {task?.status === 'failed' && task.error ? (
-              <div className="space-y-2">
-                <p className="text-body text-destructive">{task.error}</p>
-                <AiDiagnosisCard
-                  ctx={{
-                    channel: 'generic',
-                    errorCode: 'aiGen.task_failed',
-                    errorText: task.error,
-                  }}
-                />
-              </div>
-            ) : null}
-            {task?.status === 'succeeded' && images.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noResult')}</p>
-            ) : null}
-            <div className="grid grid-cols-2 gap-3">
-              {images.map((url) => (
-                <div key={url} className="space-y-1">
-                  <Image
-                    src={toMediaImageUrl(url)}
-                    alt={prompt}
-                    width={800}
-                    height={600}
-                    unoptimized
-                    className="h-auto w-full rounded-md"
-                  />
-                  <a
-                    href={url}
-                    download
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-label text-primary hover:underline"
-                  >
-                    <Download className="h-3 w-3" />
-                    {t('download')}
-                  </a>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <ImageGenTaskResult taskId={taskId} task={task} images={images} prompt={prompt} />
       </CardContent>
     </Card>
   )

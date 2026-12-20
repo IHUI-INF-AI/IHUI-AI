@@ -76,7 +76,7 @@ export function AiGenerateButton({ pending, onClick }: { pending: boolean; onCli
   )
 }
 
-interface VideoGenTask {
+interface GenerationTask {
   status?: string
   error?: string | null
   message?: string | null
@@ -93,7 +93,7 @@ export function VideoGenTaskResult({
   showDiagnosis = true,
 }: {
   taskId: string | null
-  task?: VideoGenTask | null
+  task?: GenerationTask | null
   videos: readonly string[]
   showEmptyResult?: boolean
   pollingStatuses?: readonly string[]
@@ -144,6 +144,51 @@ export function VideoGenTaskResult({
   )
 }
 
+/** 图片生成任务结果区：任务号/状态、轮询、失败诊断、空结果与图片九宫格。 */
+export function ImageGenTaskResult({
+  taskId,
+  task,
+  images,
+  prompt,
+}: {
+  taskId: string | null
+  task?: GenerationTask | null
+  images: readonly string[]
+  prompt: string
+}) {
+  const t = useTranslations('aiGeneration')
+  if (!taskId) return null
+  const status = task?.status
+  return (
+    <div className="space-y-3">
+      <div className="text-body text-muted-foreground">
+        {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
+      </div>
+      {status === 'pending' || status === 'running' ? (
+        <div className="flex items-center gap-2 text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('polling')}
+        </div>
+      ) : null}
+      {status === 'failed' && task?.error ? (
+        <div className="space-y-2">
+          <p className="text-body text-destructive">{task.error}</p>
+          <AiDiagnosisCard
+            ctx={{
+              channel: 'generic',
+              errorCode: 'aiGen.task_failed',
+              errorText: task.error,
+            }}
+          />
+        </div>
+      ) : null}
+      {status === 'succeeded' && images.length === 0 ? (
+        <p className="text-body text-muted-foreground">{t('noResult')}</p>
+      ) : null}
+      <ImageGenGallery images={images} prompt={prompt} />
+    </div>
+  )
+}
 /** 图片生成结果九宫格：图片预览与下载入口。 */
 export function ImageGenGallery({
   images,
