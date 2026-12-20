@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import { api, FIN_RESOURCE, type FinLedger } from './types'
+import { formatMoney } from '@ihui/shared/utils/format'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
@@ -41,8 +42,7 @@ export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
     queryFn: () => api<PeriodStatus>(FIN_RESOURCE + '/ledgers/' + ledgerId + '/periods'),
   })
   const d = q.data
-  const money2 = (v: string | null) =>
-    v === null ? '-' : Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2 })
+  const money2 = (v: string | null) => (v === null ? '-' : formatMoney(Number(v)))
 
   const columns: Column<PeriodRow>[] = [
     {
