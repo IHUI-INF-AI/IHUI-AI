@@ -43,6 +43,28 @@ export function getFormatters(locale: string) {
   return { dateFormatter, dateOnlyFormatter, timeOnlyFormatter, numberFormatter, currencyFormatter }
 }
 
+const padLocalTwo = (n: number): string => String(n).padStart(2, '0')
+
+/** 本地时区日历日键 YYYY-MM-DD（按设备本地日期，供“今天”比较与日历日键）。 */
+export function formatLocalYmd(date: Date): string {
+  return `${date.getFullYear()}-${padLocalTwo(date.getMonth() + 1)}-${padLocalTwo(date.getDate())}`
+}
+
+/** 本地时区月份键 YYYY-MM（按月推进与账期选择）。 */
+export function formatLocalYm(date: Date): string {
+  return `${date.getFullYear()}-${padLocalTwo(date.getMonth() + 1)}`
+}
+
+/** 本地时区日期时分 YYYY-MM-DD HH:mm（无时区偏移的展示值）。 */
+export function formatLocalYmdHm(date: Date): string {
+  return `${formatLocalYmd(date)} ${padLocalTwo(date.getHours())}:${padLocalTwo(date.getMinutes())}`
+}
+
+/** 本地时区 datetime-local 控件值 YYYY-MM-DDTHH:mm。 */
+export function formatLocalDateTimeInput(date: Date): string {
+  return `${formatLocalYmd(date)}T${padLocalTwo(date.getHours())}:${padLocalTwo(date.getMinutes())}`
+}
+
 /** 当前时间的 ISO 8601 字符串（统一替代各处 new Date().toISOString()）。 */
 export function nowIso(): string {
   return new Date().toISOString()

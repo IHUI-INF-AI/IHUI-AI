@@ -4,6 +4,8 @@
 
 'use client'
 
+import { formatLocalYmdHm } from '@ihui/shared/utils/date-utils'
+
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -79,8 +81,7 @@ function formatTime(value: string | null | undefined): string {
   if (!value) return '-'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '-'
-  const pad = (x: number) => String(x).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return formatLocalYmdHm(d)
 }
 
 export default function EduShopPage() {

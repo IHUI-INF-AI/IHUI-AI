@@ -4,10 +4,11 @@
 
 'use client'
 
+import { formatLocalYm, formatLocalYmd } from '@ihui/shared/utils/date-utils'
+
 /** 本地业务日键('YYYY-MM-DD'):与服务端 Asia/Shanghai 会话时区同口径 */
 export function todayStr(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return formatLocalYmd(new Date())
 }
 
 /** 本地业务月键('YYYY-MM');视图按整月推进,不硬编码天数 */
@@ -20,10 +21,9 @@ export function monthRange(month: string): { startDate: string; endDate: string 
   const year = Number(month.slice(0, 4))
   const num = Number(month.slice(5, 7))
   const last = new Date(year, num, 0)
-  const pad = (n: number) => String(n).padStart(2, '0')
   return {
     startDate: `${month}-01`,
-    endDate: `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`,
+    endDate: formatLocalYmd(last),
   }
 }
 
@@ -32,6 +32,6 @@ export function shiftMonth(month: string, delta: number): string {
   const year = Number(month.slice(0, 4))
   const num = Number(month.slice(5, 7))
   const d = new Date(year, num - 1 + delta, 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  return formatLocalYm(d)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

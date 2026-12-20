@@ -4,6 +4,8 @@
 
 'use client'
 
+import { formatDateTimeLocalInput } from '@/lib/format'
+
 // 健康板块 · 快速录入一条健康指标（手动记录，写入 /api/health/records）。
 
 import * as React from 'react'
@@ -19,9 +21,7 @@ interface QuickRecordFormProps {
 }
 
 function nowLocalInput(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return formatDateTimeLocalInput(new Date())
 }
 
 const FIELD_CLASS =
@@ -149,9 +149,13 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
         </div>
       ) : null}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-destructive">{error}</span>
+        <span className="font-[weight:inherit] text-label text-destructive">{error}</span>
         <Button size="sm" disabled={saving} onClick={() => void submit()}>
-          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+          {saving ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Plus className="h-3.5 w-3.5" />
+          )}
           {saving ? t('saving') : t('saveRecord')}
         </Button>
       </div>

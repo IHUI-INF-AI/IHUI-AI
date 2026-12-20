@@ -4,6 +4,8 @@
 
 'use client'
 
+import { formatLocalYmd } from '@ihui/shared/utils/date-utils'
+
 import { useMemo } from 'react'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -25,7 +27,7 @@ function formatEffectiveDate(value: string | null | undefined): string {
   if (!value) return '-'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '-'
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return formatLocalYmd(d)
 }
 
 /**
@@ -64,7 +66,10 @@ export default function AgreementTypePage() {
   if (!agreement) {
     const sections = [
       { title: t('agreementSections.sectionTerms'), body: t('agreementSections.sectionTermsBody') },
-      { title: t('agreementSections.sectionRights'), body: t('agreementSections.sectionRightsBody') },
+      {
+        title: t('agreementSections.sectionRights'),
+        body: t('agreementSections.sectionRightsBody'),
+      },
       {
         title: t('agreementSections.sectionObligations'),
         body: t('agreementSections.sectionObligationsBody'),
@@ -81,9 +86,7 @@ export default function AgreementTypePage() {
         </header>
         <Card>
           <CardContent className="space-y-1 p-4 min-[640px]:p-4">
-            <p className="text-body text-muted-foreground">
-              {t('legalDoc.updatedAt')}: 2026-07-19
-            </p>
+            <p className="text-body text-muted-foreground">{t('legalDoc.updatedAt')}: 2026-07-19</p>
           </CardContent>
         </Card>
         {sections.map((section) => (
@@ -140,7 +143,7 @@ export default function AgreementTypePage() {
           ) : (
             blocks.map((block, index) => {
               if (block.type === 'heading') {
-                const HeadingTag = (`h${block.level}` as 'h1' | 'h2' | 'h3')
+                const HeadingTag = `h${block.level}` as 'h1' | 'h2' | 'h3'
                 return (
                   <HeadingTag
                     key={`heading-${index}`}
@@ -167,7 +170,10 @@ export default function AgreementTypePage() {
                 )
               }
               return (
-                <p key={`paragraph-${index}`} className="text-body leading-relaxed text-foreground/90">
+                <p
+                  key={`paragraph-${index}`}
+                  className="text-body leading-relaxed text-foreground/90"
+                >
                   {block.text}
                 </p>
               )

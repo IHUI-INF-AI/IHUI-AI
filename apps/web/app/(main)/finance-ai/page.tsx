@@ -4,6 +4,8 @@
 
 'use client'
 
+import { formatLocalYm } from '@ihui/shared/utils/date-utils'
+
 // 财务部板块(RP-46,2026-11-12 立):AI 一键代账 / AI 一键报税的发起台。
 // 2026-12-07 收敛:后台版五腿能力(年终奖/报销/社保/专项附加)并入本页,
 // /admin/finance-ai 只保留兼容转发,全站只剩这一份财务 AI 实现。
@@ -45,10 +47,7 @@ import type { PlanStep } from '@/hooks/use-agent-progress'
 import { AutomationCard, type AutomationLaunchOptions } from './automation-card'
 import { PageShell } from '@/components/common'
 
-const currentMonth = () => {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-}
+const currentMonth = () => formatLocalYm(new Date())
 
 const parseJsonOr = (raw: string): unknown[] | null => {
   const text = raw.trim()

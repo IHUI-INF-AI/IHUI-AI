@@ -24,7 +24,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatPriceCny } from '@ihui/shared/utils/format'
 
 interface Overview {
   totalCommission?: number
@@ -36,7 +36,7 @@ interface Overview {
   frozenCommission?: number
 }
 
-const fmtYuan = (n: number) => `¥${formatPrice(n)}`
+const fmtYuan = (n: number) => formatPriceCny(n)
 
 export default function AdminDistributionPage() {
   const ovQ = useQuery({

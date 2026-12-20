@@ -4,6 +4,8 @@
 
 'use client'
 
+import { formatLocalYm } from '@ihui/shared/utils/date-utils'
+
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -59,7 +61,7 @@ const METHOD_KEY = { audit: 'method_audit', deemed: 'method_deemed' } as const
 const cycleKey = (c: string) => CYCLE_KEY[c as keyof typeof CYCLE_KEY] ?? CYCLE_KEY.monthly
 const methodKey = (m: string) => METHOD_KEY[m as keyof typeof METHOD_KEY] ?? METHOD_KEY.audit
 
-const ymOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+const ymOf = (d: Date) => formatLocalYm(d)
 const thisMonth = () => ymOf(new Date())
 const nextMonth = () => {
   const d = new Date()

@@ -12,7 +12,7 @@ import { useLocale } from 'next-intl'
 
 import { fetchApiOrThrow as safeFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatPriceCny } from '@ihui/shared/utils/format'
 import { DataTable, type Column } from '@/components/data'
 import { AdminPageContainer, Empty } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -56,7 +56,7 @@ const STATUS_LABEL: Record<string, string> = {
   rejected: '已拒绝',
 }
 
-const fmtYuan = (n: number) => `¥${formatPrice(n)}`
+const fmtYuan = (n: number) => formatPriceCny(n)
 
 export default function AdminDistributionSettlementsPage() {
   const locale = useLocale()
