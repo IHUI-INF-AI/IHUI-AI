@@ -37,6 +37,7 @@ import {
   normalizeDateLabel,
   parsePersonalWechatToken,
   personalWechatReportSchema,
+  renderHelperInstallScript,
   revokePersonalWechatBinding,
   sanitizePersonalWechatReportPayload,
   storePersonalWechatReport,
@@ -277,6 +278,14 @@ describe('绑定、上传、状态与撤销全链路', () => {
     expect(remaining).toHaveLength(14)
     expect(remaining.map((row) => row.key)).toContain('report:2026-12-21')
     expect(remaining.map((row) => row.key)).not.toContain('report:2026-12-01')
+  })
+
+  it('下发安装脚本带 UTF-8 BOM 且内嵌 API 地址（Windows PowerShell 5.1 可解析）', () => {
+    const script = renderHelperInstallScript('https://www.aizhs.top/')
+    expect(script).toBeTruthy()
+    expect(script!.charCodeAt(0)).toBe(0xfeff)
+    expect(script).toContain("$DefaultApiBase = 'https://www.aizhs.top'")
+    expect(script).not.toContain('__IHUI_API_BASE__')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
