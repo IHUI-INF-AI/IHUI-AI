@@ -13,6 +13,7 @@
  *     (端点/请求体/status 枚举/响应容器结构/30 天窗口),状态文本由请求参数确定,不猜响应字段
  */
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import type { AttendanceProvider, PlatformCredentials, SyncKind, SyncRow } from './types.js'
 import { AppError } from '../../errors/AppError.js'
 import { resolveFeishuEmployeeNos } from './feishu-employee-source.js'
@@ -70,10 +71,9 @@ export function monthRangeToYmdInt(periodMonth: string): { from: number; to: num
   const year = y ?? 1970
   const month = m ?? 1
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  const pad = (n: number) => String(n).padStart(2, '0')
   return {
-    from: Number(`${year}${pad(month)}01`),
-    to: Number(`${year}${pad(month)}${pad(lastDay)}`),
+    from: Number(`${year}${padNumber(month)}01`),
+    to: Number(`${year}${padNumber(month)}${padNumber(lastDay)}`),
   }
 }
 
@@ -87,13 +87,12 @@ export function approvalDateSlices(periodMonth: string): { from: number; to: num
   const year = y ?? 1970
   const month = m ?? 1
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  const pad = (n: number) => String(n).padStart(2, '0')
   const slices: { from: number; to: number }[] = []
   for (let d = 1; d <= lastDay; d += 30) {
     const end = Math.min(d + 29, lastDay)
     slices.push({
-      from: Number(`${year}${pad(month)}${pad(d)}`),
-      to: Number(`${year}${pad(month)}${pad(end)}`),
+      from: Number(`${year}${padNumber(month)}${padNumber(d)}`),
+      to: Number(`${year}${padNumber(month)}${padNumber(end)}`),
     })
   }
   return slices
@@ -124,8 +123,7 @@ function tsToHHmm(value: unknown): string | null {
   const n = Number(value)
   if (!Number.isFinite(n) || n <= 0) return null
   const d = new Date(n * 1000)
-  const pad = (x: number) => String(x).padStart(2, '0')
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${padNumber(d.getHours())}:${padNumber(d.getMinutes())}`
 }
 
 interface FeishuRecord {

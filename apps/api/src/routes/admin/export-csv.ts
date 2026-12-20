@@ -18,6 +18,7 @@
  *
  * 复用 orders(billing) + llm_call_logs + users + developer_api_keys 表。
  */
+import { padNumber } from '@ihui/shared/utils/pad'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { eq, and, gte, lt, lte, desc, like, sql, type SQL } from 'drizzle-orm'
@@ -267,8 +268,7 @@ const relayLogsExportQuerySchema = z.object({
 /** 生成带时间戳的文件名,如 orders_20260731_120000.csv */
 function buildFilename(prefix: string): string {
   const d = new Date()
-  const pad = (n: number): string => String(n).padStart(2, '0')
-  const ts = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
+  const ts = `${d.getFullYear()}${padNumber(d.getMonth() + 1)}${padNumber(d.getDate())}_${padNumber(d.getHours())}${padNumber(d.getMinutes())}${padNumber(d.getSeconds())}`
   return `${prefix}_${ts}.csv`
 }
 

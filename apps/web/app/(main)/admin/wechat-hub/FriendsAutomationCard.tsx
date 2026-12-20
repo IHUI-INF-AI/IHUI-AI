@@ -11,6 +11,7 @@
  * 扫描是只读路径；通过是写动作，会点微信客户端，策略关闭时前端先拦一道，后端再拦一道。
  */
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -63,8 +64,7 @@ function formatAt(ts: number): string {
   if (!Number.isFinite(ts)) return '—'
   const date = new Date(ts)
   if (Number.isNaN(date.getTime())) return '—'
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return `${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())} ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`
 }
 
 export default function FriendsAutomationCard({ accountId }: { accountId: string }) {

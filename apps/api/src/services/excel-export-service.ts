@@ -14,6 +14,7 @@
  * - importFromExcel：解析上传的 Excel 文件为数据列表
  */
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import ExcelJS from 'exceljs'
 import { fileExtOf, mimeOfFile } from '@ihui/shared/utils'
 
@@ -329,10 +330,9 @@ function cellValueToString(value: ExcelJS.CellValue | undefined | null): string 
 
 /** 格式化日期为 YYYY-MM-DD HH:mm:ss。 */
 function formatDate(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
   return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
-    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+    `${d.getFullYear()}-${padNumber(d.getMonth() + 1)}-${padNumber(d.getDate())} ` +
+    `${padNumber(d.getHours())}:${padNumber(d.getMinutes())}:${padNumber(d.getSeconds())}`
   )
 }
 

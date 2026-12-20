@@ -19,6 +19,7 @@
  *   - 多个模型各送一份的只计一份，绝不把「各送 100 万」相加写成「送 7000 万」
  */
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import { createHash } from 'node:crypto'
 import { toZone } from '../../utils/timezone-utils.js'
 
@@ -413,11 +414,6 @@ export function cardSortKey(level: CardLevel, ended: boolean, amountCents = 0): 
 // 6. 周期键与标识
 // =============================================================================
 
-/** 两位补零。 */
-function pad2(n: number): string {
-  return String(n).padStart(2, '0')
-}
-
 /** 按北京时间取 ISO 周（周一为一周开始），返回 2026-W48 形式。 */
 export function isoWeekKey(now: Date = new Date()): string {
   const zoned = toZone(now, BIZ_TZ)
@@ -427,7 +423,7 @@ export function isoWeekKey(now: Date = new Date()): string {
   t.setUTCDate(t.getUTCDate() + 4 - day)
   const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
   const week = Math.ceil(((t.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
-  return `${t.getUTCFullYear()}-W${pad2(week)}`
+  return `${t.getUTCFullYear()}-W${padNumber(week)}`
 }
 
 /**
@@ -438,10 +434,10 @@ export function cycleKeyFor(cadence: Cadence, now: Date = new Date()): string {
   if (cadence === 'once') return 'once'
   const zoned = toZone(now, BIZ_TZ)
   if (cadence === 'daily') {
-    return `${zoned.year}-${pad2(zoned.month)}-${pad2(zoned.day)}`
+    return `${zoned.year}-${padNumber(zoned.month)}-${padNumber(zoned.day)}`
   }
   if (cadence === 'monthly') {
-    return `${zoned.year}-${pad2(zoned.month)}`
+    return `${zoned.year}-${padNumber(zoned.month)}`
   }
   return isoWeekKey(now)
 }

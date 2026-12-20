@@ -11,6 +11,7 @@
  * 点了也会被 429 挡回来。列表只取最近 5 条，够看趋势又不占版面。
  */
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { Card, CardContent } from '@ihui/ui-react'
@@ -31,8 +32,7 @@ function actionLabel(action: string): string {
 function formatAt(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return `${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())} ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`
 }
 
 export default function GroupWriteAuditCard({ accountId }: { accountId: string }) {

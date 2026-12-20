@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { padNumber } from '@ihui/shared/utils/pad'
 import { randomUUID } from 'node:crypto'
 import { eq, and, desc, sql, ilike, inArray } from 'drizzle-orm'
 import { db } from './index.js'
@@ -46,28 +47,26 @@ function yuanToCents(yuan: string | undefined | null): number {
 /** 生成订单号: EDU + yyyyMMddHHmmss + uuid 前 6 位(大写)。 */
 export function genOrderNo(): string {
   const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
   const ts =
     now.getFullYear().toString() +
-    pad(now.getMonth() + 1) +
-    pad(now.getDate()) +
-    pad(now.getHours()) +
-    pad(now.getMinutes()) +
-    pad(now.getSeconds())
+    padNumber(now.getMonth() + 1) +
+    padNumber(now.getDate()) +
+    padNumber(now.getHours()) +
+    padNumber(now.getMinutes()) +
+    padNumber(now.getSeconds())
   return 'EDU' + ts + randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()
 }
 
 /** 生成支付号: PAY + yyyyMMddHHmmss + uuid 前 6 位(大写)。 */
 export function genPaymentNo(): string {
   const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
   const ts =
     now.getFullYear().toString() +
-    pad(now.getMonth() + 1) +
-    pad(now.getDate()) +
-    pad(now.getHours()) +
-    pad(now.getMinutes()) +
-    pad(now.getSeconds())
+    padNumber(now.getMonth() + 1) +
+    padNumber(now.getDate()) +
+    padNumber(now.getHours()) +
+    padNumber(now.getMinutes()) +
+    padNumber(now.getSeconds())
   return 'PAY' + ts + randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()
 }
 

@@ -9,6 +9,7 @@
  * 提交载荷都在这里算完 —— 屏与宿主都不再写第二套判据。
  */
 // 7×24 常驻节奏（后端 everyMinutes 最小值）：与 Web / shared 同一份常驻口径，2026-12-17 立。
+import { padNumber } from '@ihui/shared/utils/pad'
 import { ALWAYS_ON_INTERVAL_MINUTES, firstTriggerConfigValue } from '@ihui/shared/master'
 
 export type MasterScheduleKind = 'remind' | 'dispatch'
@@ -63,10 +64,6 @@ export interface MasterScheduleDraft {
 
 const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六']
 
-function pad2(value: number): string {
-  return String(value).padStart(2, '0')
-}
-
 /** 把调度器的 trigger 翻成人话；认不出的原始形态不硬编。 */
 export function scheduleTriggerText(
   item: Pick<MasterScheduleItem, 'triggerType' | 'triggerConfig'>,
@@ -106,7 +103,7 @@ export function scheduleTimeText(value?: string | null): string {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  return `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+  return `${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())} ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`
 }
 
 /** 列表排序：下次先响的在前；没有下次的（一次性已过 / 停用）按建得晚的在前（口径同 Web）。 */
@@ -155,7 +152,7 @@ export function describeScheduleError(code: string | undefined, fallback?: strin
 export function toLocalInput(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+  return `${date.getFullYear()}-${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())} ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`
 }
 
 /** 解析表单里的本机时间 `YYYY-MM-DD HH:mm`（容忍 `/` 分隔与 `T` 分隔）。 */
@@ -191,7 +188,9 @@ export function scheduleDraftOf(item: MasterScheduleItem): MasterScheduleDraft {
   let minutes = '60'
   let at = ''
   if (triggerType === 'interval') {
-    const currentMinutes = Number(firstTriggerConfigValue(config, 'minutes', 'everyMinutes', 'interval', 'seconds') || 60)
+    const currentMinutes = Number(
+      firstTriggerConfigValue(config, 'minutes', 'everyMinutes', 'interval', 'seconds') || 60,
+    )
     if (currentMinutes === ALWAYS_ON_INTERVAL_MINUTES) {
       kind = 'always'
       minutes = String(ALWAYS_ON_INTERVAL_MINUTES)
@@ -201,13 +200,22 @@ export function scheduleDraftOf(item: MasterScheduleItem): MasterScheduleDraft {
     }
   } else if (triggerType === 'date') {
     kind = 'once'
-    const iso = firstTriggerConfigValue(config, 'at', 'runAt', 'run_at', 'when', 'iso', 'scheduledAt', 'run_date')
+    const iso = firstTriggerConfigValue(
+      config,
+      'at',
+      'runAt',
+      'run_at',
+      'when',
+      'iso',
+      'scheduledAt',
+      'run_date',
+    )
     at = iso ? toLocalInput(iso) : ''
   } else {
     const hour = Number(firstTriggerConfigValue(config, 'hour') || 9)
     const minute = Number(firstTriggerConfigValue(config, 'minute') || 0)
     if (Number.isFinite(hour) && Number.isFinite(minute)) {
-      dailyAt = `${pad2(hour)}:${pad2(minute)}`
+      dailyAt = `${padNumber(hour)}:${padNumber(minute)}`
     }
   }
   const isWorkflow = Boolean(item.kind === 'dispatch' && item.mode)
@@ -260,7 +268,7 @@ export function buildSchedulePayload(
     const hour = Number(match[1])
     const minute = Number(match[2])
     if (hour > 23 || minute > 59) return { ok: false, error: '时间填成 HH:mm，比如 09:00' }
-    payload.dailyAt = `${pad2(hour)}:${pad2(minute)}`
+    payload.dailyAt = `${padNumber(hour)}:${padNumber(minute)}`
   } else if (draft.kind === 'interval') {
     const value = Number(draft.minutes)
     if (!Number.isFinite(value) || value < 5 || value > 1440) {

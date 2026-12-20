@@ -15,6 +15,8 @@
  *  - 一次性计划按 Asia/Shanghai 墙钟计算，输出 UTC ISO，避免宿主时区漂移。
  */
 
+import { padNumber } from '../utils/pad'
+
 export type StartAutomationScheduleType = 'once' | 'recurring'
 
 export interface StartAutomationDraft {
@@ -147,10 +149,6 @@ function adjustPeriodHour(clock: Clock, text: string): Clock {
   return { hour, minute: clock.minute }
 }
 
-function pad(value: number): string {
-  return String(value).padStart(2, '0')
-}
-
 function extractWeeklyDays(text: string): string[] {
   const days: string[] = []
   const matches = text.matchAll(/(?:周|星期|礼拜)([一二三四五六日天])/g)
@@ -209,7 +207,7 @@ function scheduleFromDaily(text: string): StartAutomationParseResult {
       scheduleType: 'recurring',
       rrule: `FREQ=DAILY;BYHOUR=${adjusted.hour};BYMINUTE=${adjusted.minute}`,
       timezone: DEFAULT_TIMEZONE,
-      scheduleLabel: `每天 ${pad(adjusted.hour)}:${pad(adjusted.minute)}`,
+      scheduleLabel: `每天 ${padNumber(adjusted.hour)}:${padNumber(adjusted.minute)}`,
     },
   }
 }
@@ -231,7 +229,7 @@ function scheduleFromWeekly(text: string): StartAutomationParseResult {
       scheduleType: 'recurring',
       rrule: `FREQ=WEEKLY;BYDAY=${days.join(',')};BYHOUR=${adjusted.hour};BYMINUTE=${adjusted.minute}`,
       timezone: DEFAULT_TIMEZONE,
-      scheduleLabel: `每${days.map((day) => WEEKDAY_LABEL[day]).join('、')} ${pad(adjusted.hour)}:${pad(adjusted.minute)}`,
+      scheduleLabel: `每${days.map((day) => WEEKDAY_LABEL[day]).join('、')} ${padNumber(adjusted.hour)}:${padNumber(adjusted.minute)}`,
     },
   }
 }
@@ -246,7 +244,7 @@ function scheduleFromWeekdays(text: string): StartAutomationParseResult {
       scheduleType: 'recurring',
       rrule: `FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=${adjusted.hour};BYMINUTE=${adjusted.minute}`,
       timezone: DEFAULT_TIMEZONE,
-      scheduleLabel: `每个工作日 ${pad(adjusted.hour)}:${pad(adjusted.minute)}`,
+      scheduleLabel: `每个工作日 ${padNumber(adjusted.hour)}:${padNumber(adjusted.minute)}`,
     },
   }
 }
@@ -261,7 +259,7 @@ function scheduleFromWeekend(text: string): StartAutomationParseResult {
       scheduleType: 'recurring',
       rrule: `FREQ=WEEKLY;BYDAY=SA,SU;BYHOUR=${adjusted.hour};BYMINUTE=${adjusted.minute}`,
       timezone: DEFAULT_TIMEZONE,
-      scheduleLabel: `每周末 ${pad(adjusted.hour)}:${pad(adjusted.minute)}`,
+      scheduleLabel: `每周末 ${padNumber(adjusted.hour)}:${padNumber(adjusted.minute)}`,
     },
   }
 }
@@ -288,7 +286,7 @@ function scheduleFromMonthly(text: string): StartAutomationParseResult {
       scheduleType: 'recurring',
       rrule: `FREQ=MONTHLY;BYMONTHDAY=${day};BYHOUR=${adjusted.hour};BYMINUTE=${adjusted.minute}`,
       timezone: DEFAULT_TIMEZONE,
-      scheduleLabel: `每月${lastDay ? '最后一天' : `${day}号`} ${pad(adjusted.hour)}:${pad(adjusted.minute)}`,
+      scheduleLabel: `每月${lastDay ? '最后一天' : `${day}号`} ${padNumber(adjusted.hour)}:${padNumber(adjusted.minute)}`,
     },
   }
 }
@@ -325,7 +323,7 @@ function scheduleFromOnce(text: string, now: Date): StartAutomationParseResult {
       scheduleType: 'once',
       scheduledAt: iso,
       timezone: DEFAULT_TIMEZONE,
-      scheduleLabel: `${labelPrefix} ${pad(adjusted.hour)}:${pad(adjusted.minute)}`,
+      scheduleLabel: `${labelPrefix} ${padNumber(adjusted.hour)}:${padNumber(adjusted.minute)}`,
     },
   }
 }
