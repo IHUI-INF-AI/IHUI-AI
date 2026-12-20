@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-20T02:31:54.356Z",
+  "sealedAt": "2026-12-20T06:49:22.628Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核并发改动后按当前主线重封根守护清单：纳入 guardian-runner / guardian-executor / guardian-pushgate-cache 已入主线修复",
+  "reason": "复核 guardian-executor 首败早停修复后按 HEAD 面重封根护栏清单",
   "targets": [
     {
       "id": "guardian-runner",
@@ -40,7 +40,7 @@
       "id": "guardian-executor",
       "path": "scripts/lib/guardian-executor.mjs",
       "mode": "file",
-      "sha256": "73110bd64f8f5652538be2da39e01cda96b7cc35ba06bd8ad51dddab9eb95745"
+      "sha256": "1804c8ca5d765cf5e4e6d0fa68ac26f84b689e6db691f705f675b4d868d6c5c9"
     },
     {
       "id": "gate-failure-kind",
