@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { SIDEBAR_WIDTH, Sidebar } from '@/components/sidebar'
 import { Skeleton } from '@/components/ui/skeleton'
-import { TooltipProvider } from '@/components/feedback'
+import { TooltipProvider } from '@/components/feedback/Tooltip'
 // 2026-09-30 用户强制要求(0ms 在场):AISidePanel 回归静态 import(见下方大段注释的 2026-09-30 修订)
 import { AISidePanel as AISidePanelImpl } from '@/components/ai/ai-side-panel'
 import { AIQuestionAutoOpen } from '@/components/ai/ai-question-auto-open'
@@ -50,16 +50,14 @@ const AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip', '/company-float'] as co
  * 不需要侧栏导航;页面内的 AiInputBar 就是 AI 入口,不需要再开对话面板。
  */
 const LIGHT_SHELL_PATHS = ['/edu-ai/marking'] as const
-import {
-  PWAInstallPrompt,
-  PWAUpdatePrompt,
-  PwaUpdateWatcher,
-  AppVersionGatePrompt,
-  UpdatePrompt,
-  NavigationProgress,
-  VisitTracker,
-  AnalyticsCapture,
-} from '@/components/common'
+import { PWAInstallPrompt } from '@/components/common/PWAInstallPrompt'
+import { PWAUpdatePrompt } from '@/components/common/PWAUpdatePrompt'
+import { PwaUpdateWatcher } from '@/components/common/PwaUpdateWatcher'
+import { AppVersionGatePrompt } from '@/components/common/AppVersionGatePrompt'
+import { UpdatePrompt } from '@/components/common/UpdatePrompt'
+import { NavigationProgress } from '@/components/common/NavigationProgress'
+import { VisitTracker } from '@/components/common/VisitTracker'
+import { AnalyticsCapture } from '@/components/common/AnalyticsCapture'
 import { WorkspacePermissionRequestDialog } from '@/components/workspace/workspace-permission-request-dialog'
 import { GlobalTopBar } from '@/components/layout/GlobalTopBar'
 import { TopBarBackAutoRegister } from '@/components/layout/TopBarBackAutoRegister'
