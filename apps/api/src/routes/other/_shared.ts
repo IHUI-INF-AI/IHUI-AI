@@ -6,10 +6,9 @@
  * other 子路由共享工具(从 frontend-stub-other-routes.ts 拆分)。
  * 包含:分页/参数 schema 与解析助手。鉴权 hook 由 barrel hub 统一注册。
  */
-import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
+  createIdParamParser,
   paginationSchema,
-  parseIdParamWith,
   parsePagination,
   strictIdParamSchema,
 } from '../../utils/request-params.js'
@@ -18,7 +17,5 @@ export { paginationSchema, parsePagination }
 
 export const idParamSchema = strictIdParamSchema
 
-export function parseIdParam(request: FastifyRequest, reply: FastifyReply) {
-  return parseIdParamWith(idParamSchema, request, reply)
-}
+export const parseIdParam = createIdParamParser(idParamSchema)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
