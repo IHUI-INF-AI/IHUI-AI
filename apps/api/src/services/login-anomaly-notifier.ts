@@ -24,8 +24,9 @@
 import { createHash } from 'node:crypto'
 import type { Redis } from 'ioredis'
 import { and, desc, eq, gte } from 'drizzle-orm'
-import { db, dbRead } from '../db/index.js'
-import { notifications, securityLogs, type RelayWebhookEvent } from '@ihui/database'
+import { dbRead } from '../db/index.js'
+import { createNotification } from '../db/notification-queries.js'
+import { securityLogs, type RelayWebhookEvent } from '@ihui/database'
 import { sendEmail } from './email-service.js'
 import { renderSecurityLoginEmail } from './email-templates.js'
 import { logger } from '../utils/logger.js'
@@ -432,23 +433,21 @@ async function sendInAppNotification(
   input: LoginAnomalyInput,
 ): Promise<boolean> {
   try {
-    const [row] = await db
-      .insert(notifications)
-      .values({
-        userId,
-        type: NOTIFICATION_TYPE,
-        title,
-        content,
-        data: {
-          kind: 'security_alert',
-          eventType: input.eventType,
-          ip: input.ip,
-          location: input.location,
-          deviceFingerprint: input.deviceFingerprint,
-          timestamp: new Date().toISOString(),
-        },
-      })
-      .returning()
+    // 走通知创建统一出口：集中落库并自动推微信总管（老板私人秘书）
+    const row = await createNotification({
+      userId,
+      type: NOTIFICATION_TYPE,
+      title,
+      content,
+      data: {
+        kind: 'security_alert',
+        eventType: input.eventType,
+        ip: input.ip,
+        location: input.location,
+        deviceFingerprint: input.deviceFingerprint,
+        timestamp: new Date().toISOString(),
+      },
+    })
     if (row) {
       // 安全提醒必须打到手机：账号异常登录是用户最需要"离开电脑也能知道"的事件之一。
       const { deliverNotificationPush } = await import('./business-notify.js')

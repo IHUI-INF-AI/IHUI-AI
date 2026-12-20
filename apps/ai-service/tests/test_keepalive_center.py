@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import asyncio
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -858,5 +859,71 @@ def test_reauth_action_covers_both_reasons_and_unknown_is_none() -> None:
     assert reauth_action(REAUTH_CREDENTIAL_EXPIRED)
     assert reauth_action(None) is None
     assert reauth_action("not_a_reason") is None
+
+
+async def test_publish_inapp_alerts_pushes_master_with_wechat(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """站内信落库后必须同步推总管（微信私人秘书），否则这条通知只会在网页红点里。"""
+    from app.core import db_pool
+    from app.services import master_notify
+    from app.services.keepalive import alerts as alerts_mod
+
+    owner = str(uuid.uuid4())
+    inserted: list[tuple[object, ...]] = []
+    pushed: list[dict[str, object]] = []
+
+    class _FakeConn:
+        async def fetchval(self, _query: str) -> bool:
+            return True
+
+        async def fetch(self, _query: str, _owners: list[str]) -> list[dict[str, str]]:
+            return [{"id": owner}]
+
+        async def execute(self, *args: object) -> str:
+            inserted.append(args)
+            return "INSERT 0 1"
+
+    class _FakePool:
+        def acquire(self) -> object:
+            class _Ctx:
+                async def __aenter__(self) -> _FakeConn:
+                    return _FakeConn()
+
+                async def __aexit__(self, *_exc: object) -> bool:
+                    return False
+
+            return _Ctx()
+
+    async def _fake_pool() -> _FakePool:
+        return _FakePool()
+
+    async def _fake_notify_master(**kwargs: object) -> dict[str, object]:
+        pushed.append(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr(db_pool, "get_shared_pool", _fake_pool)
+    monkeypatch.setattr(master_notify, "notify_master", _fake_notify_master)
+
+    stats = await alerts_mod.publish_inapp_alerts(
+        [
+            {
+                "owner": owner,
+                "platform": "wechat_hub",
+                "kind": "expired",
+                "display": "测试账号",
+                "message": "凭证已过期",
+                "ref": "wx-1",
+            }
+        ]
+    )
+
+    assert stats["inserted"] == 1
+    assert len(inserted) == 1
+    assert len(pushed) == 1
+    assert pushed[0]["user_id"] == owner
+    assert pushed[0]["source"] == "keepalive_alert"
+    assert "账号保活告警" in str(pushed[0]["text"])
+    assert "测试账号" in str(pushed[0]["text"])
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

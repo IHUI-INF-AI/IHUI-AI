@@ -19,10 +19,45 @@ import {
   type Notification,
   type Message,
 } from '@ihui/database'
+import { logger } from '../utils/logger.js'
 
 // =============================================================================
 // Notifications
 // =============================================================================
+
+/**
+ * 站内通知创建后，异步推一份到用户的微信总管会话（2026-12-20 立）。
+ *
+ * 为什么放在这里而不是 notifyUser：通知有多个创建出口（notifyUser、通知队列 worker、
+ * 广播、预算告警、登录异常、HR/教育/社交业务直建），全部最终落到本文件的三个创建函数。
+ * 把推送挂在这条单一出口上，才能做到「本项目的所有通知」都像老板秘书一样进微信。
+ * 用函数内动态 import 避开 db 层 ↔ wechat-hub 服务的循环依赖；失败只记日志、不抛，
+ * 推送绝不拖垮通知本身。
+ */
+function pushCreatedNotificationsToWechatMaster(
+  rows: ReadonlyArray<Pick<Notification, 'id' | 'userId' | 'title' | 'content'>>,
+): void {
+  if (rows.length === 0) return
+  const inputs = rows
+    .map((row) => ({
+      id: row.id,
+      userId: row.userId,
+      title: row.title,
+      content: row.content,
+    }))
+    .filter((row) =>
+      [row.title, row.content].some((part) => typeof part === 'string' && part.trim()),
+    )
+  if (inputs.length === 0) return
+  void import('../services/wechat-hub/master-push.js')
+    .then(({ pushWechatMasterNotifications }) => pushWechatMasterNotifications(inputs))
+    .catch((err) => {
+      logger.warn('notification-queries: 微信总管推送失败', {
+        err,
+        notificationIds: inputs.map((row) => row.id),
+      })
+    })
+}
 
 /** D195 分区契约的声明在 @ihui/types(跨端唯一类型源),本文件只取用不再另写一份。 */
 
@@ -110,6 +145,7 @@ export async function createNotification(input: {
     .returning()
   const row = rows[0]
   if (!row) throw new Error('创建通知失败')
+  pushCreatedNotificationsToWechatMaster([row])
   return row
 }
 
@@ -176,6 +212,7 @@ export async function createNotificationIdempotent(input: {
       const plain = await db.insert(notifications).values(baseValues).returning()
       const plainRow = plain[0]
       if (!plainRow) throw new Error('创建通知失败')
+      pushCreatedNotificationsToWechatMaster([plainRow])
       return { notification: plainRow, created: true }
     }
     if (code !== '42P10') throw err
@@ -186,7 +223,10 @@ export async function createNotificationIdempotent(input: {
       .returning()
   }
   const row = rows[0]
-  if (row) return { notification: row, created: true }
+  if (row) {
+    pushCreatedNotificationsToWechatMaster([row])
+    return { notification: row, created: true }
+  }
 
   const existing = await db
     .select()
@@ -726,6 +766,7 @@ export async function broadcastNotification(input: {
         )
         .returning()
       created.push(...rows)
+      pushCreatedNotificationsToWechatMaster(rows)
     } catch (e) {
       const batchNo = Math.floor(offset / BROADCAST_INSERT_CHUNK_SIZE) + 1
       throw new Error(
