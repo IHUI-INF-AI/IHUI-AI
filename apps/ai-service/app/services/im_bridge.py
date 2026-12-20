@@ -640,7 +640,17 @@ class ImBridgeService:
                     "[ImBridge] 总管模型返回失败内容(model=%s): %s", model, reply[:200]
                 )
                 continue
-            return await self._send_text(user_id, platform, chat_id, reply[:1800])
+            sent = await self._send_text(user_id, platform, chat_id, reply[:1800])
+            if sent:
+                # 用户刚发来消息，iLink 上下文已刷新；把之前因额度/过期没送达的
+                # 通知合并补发一条，通知不丢也不用用户手动催。
+                try:
+                    from .master_notify import flush_pending_pushes
+
+                    await flush_pending_pushes(user_id, platform, chat_id)
+                except Exception as error:  # noqa: BLE001 -- 补发失败不影响本轮回复
+                    logger.warning("[ImBridge] 补发待发通知失败: %s", error)
+            return sent
 
         # 所有候选都失败：回一句真实情况（不再谎称“任务还在后台跑”），
         # 并返回发送结果：发出去即消费本条，避免队列反复重投制造超时风暴。

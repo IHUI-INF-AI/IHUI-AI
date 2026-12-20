@@ -23077,7 +23077,11 @@ def _install_master_tools() -> None:
         mode = str(arguments.get("mode") or "").strip()
         task = str(arguments.get("task") or "").strip()
         title = str(arguments.get("title") or "").strip() or "定时任务回报"
-        always_on = title.startswith("7×24 常驻")
+        # 标题兼容「7×24 常驻」「7x24」「7X24」等写法：此前只认全角 × + 空格，
+        # 导致 5 分钟一轮的 7x24 常驻任务被当成普通定时任务，每轮成功都推 IM，
+        # 一轮就把 iLink 单次互动的主动消息额度耗尽（后续通知全部失败）。
+        _title_norm = title.lower().replace("×", "x").replace(" ", "")
+        always_on = _title_norm.startswith("7x24") or "常驻值班" in _title_norm
         note = str(arguments.get("note") or "").strip()
         steps = arguments.get("steps") if isinstance(arguments.get("steps"), list) else None
         agents = arguments.get("agents") if isinstance(arguments.get("agents"), list) else None

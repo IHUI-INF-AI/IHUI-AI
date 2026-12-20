@@ -552,7 +552,7 @@ export class IlinkAdapter implements WechatAdapter {
           await this.persistPushHealth(
             false,
             contextExpired
-              ? '微信主动推送上下文已过期：长期未互动平台会拒绝主动消息，请在微信里给总管发任意一句话刷新'
+              ? '微信主动推送额度已用完或上下文已过期：平台限制一轮互动最多约 10 条主动消息，请在微信里给总管发任意一句话刷新（未送达通知会自动留底，互动后补发）'
               : `微信平台拒绝发送：${reason}`,
           )
           return {
