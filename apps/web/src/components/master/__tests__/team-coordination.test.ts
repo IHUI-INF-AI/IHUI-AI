@@ -4,10 +4,10 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { AgentTeamsTeamRow } from '@ihui/rn-app/features/agent-teams/AgentTeamsScreen'
 import { buildTeamCoordinationPrompt, summarizeAgentTeams } from '../team-coordination'
+import type { TeamCoordinationTeam } from '../team-coordination'
 
-const TEAMS: AgentTeamsTeamRow[] = [
+const TEAMS: TeamCoordinationTeam[] = [
   { id: 't1', name: '内容组', status: 'active', memberCount: 3, createdAtText: '10:00' },
   { id: 't2', name: '投放组', status: 'active', memberCount: 2, createdAtText: '11:00' },
   { id: 't3', name: '旧项目', status: 'dissolved', memberCount: 4, createdAtText: '09:00' },
@@ -33,7 +33,7 @@ describe('team-coordination', () => {
   })
 
   it('团队超过 6 支时只列前 6 个名字并注明总数', () => {
-    const many: AgentTeamsTeamRow[] = Array.from({ length: 8 }, (_, i) => ({
+    const many: TeamCoordinationTeam[] = Array.from({ length: 8 }, (_, i) => ({
       id: `t${i}`,
       name: `团队${i + 1}`,
       status: 'active' as const,

@@ -454,7 +454,7 @@ export function SharedAiWorldPage() {
               type="button"
               onClick={() => handleSwitchTab(key)}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-body transition ${
                 active
                   ? 'bg-card font-medium text-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
@@ -516,7 +516,7 @@ export function SharedAiWorldPage() {
               <p className="text-body text-muted-foreground">{rankError}</p>
               <Button variant="outline" size="sm" onClick={() => setRankReloadKey((k) => k + 1)}>
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('aiWorld.rankEmpty')}
+                {t('common.retry')}
               </Button>
             </Card>
           ) : rankings.length === 0 ? (
@@ -582,7 +582,7 @@ export function SharedAiWorldPage() {
                 }}
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-                清除筛选
+                {t('common.clear')}
               </Button>
             ) : null}
             <Button
@@ -641,7 +641,7 @@ export function SharedAiWorldPage() {
             <Card className="flex flex-col items-center gap-3 p-8 text-center">
               <p className="text-body text-muted-foreground">{error}</p>
               <Button variant="outline" size="sm" onClick={() => void loadPage(0)}>
-                {t('aiWorld.rankEmpty')}
+                {t('common.retry')}
               </Button>
             </Card>
           ) : items.length === 0 ? (

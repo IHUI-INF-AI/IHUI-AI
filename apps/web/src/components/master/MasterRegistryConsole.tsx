@@ -154,7 +154,7 @@ export function MasterRegistryConsole({
 
             {ctx.view === 'monetize' && <MasterMonetizeBoard onClose={dismissWorkspace} />}
 
-            {ctx.view === 'collab' && <MasterTeamsPanel />}
+            {ctx.view === 'collab' && <MasterTeamsPanel onAfterHandoff={dismissWorkspace} />}
 
             {ctx.view === 'chat' && (
               // 2026-12-11 用户定档「必须全局使用全局唯一的 AI 面板」:

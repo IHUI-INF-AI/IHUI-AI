@@ -20,15 +20,17 @@ import {
   Plus,
   RefreshCw,
   Send,
+  Sparkles,
   UserPlus,
   Users,
   X,
 } from 'lucide-react'
 
-import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import {
   addAgentTeamMember,
   createAgentTeam,
+  discussTeam,
   dissolveAgentTeam,
   getAgentTeam,
   listAgentTeams,
@@ -41,6 +43,9 @@ import {
   type AgentTeamListRow,
   type AgentTeamMember,
 } from '@/lib/agent-team'
+import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { buildTeamCoordinationPrompt } from './team-coordination'
 import { masterApi } from './master-api'
 // 未读归属与派单失败两条判据直接取共享层(不经过 `@/lib/agent-team` 的 HTTP 门):
 // 这样测试 mock 掉 HTTP 模块时判据仍是真实实现,也不会被端内复制第二份。
@@ -98,7 +103,17 @@ const INBOX_KIND_LABEL: Record<string, string> = {
   system: '系统',
 }
 
-export function MasterTeamsPanel({ className = '' }: { className?: string }) {
+/** 派单与全队研讨由后台智能体写回，团队通讯每 5 秒静默拉一次最新流水。 */
+const INBOX_POLL_MS = 5000
+
+export function MasterTeamsPanel({
+  className = '',
+  onAfterHandoff,
+}: {
+  className?: string
+  /** 交接总管提示词后收起宿主抽屉，让用户直接看到已预填的输入框。 */
+  onAfterHandoff?: () => void
+}) {
   const [rows, setRows] = React.useState<AgentTeamListRow[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
@@ -128,6 +143,7 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
   // 默认勾上：给智能体发话的目的通常是让它干活；只留言时取消勾选即可（2026-12-08）。
   const [msgDispatch, setMsgDispatch] = React.useState(true)
   const [sending, setSending] = React.useState(false)
+  const [discussing, setDiscussing] = React.useState(false)
   const [readingId, setReadingId] = React.useState('')
   const [readingAll, setReadingAll] = React.useState(false)
 
@@ -217,8 +233,28 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
     }
   }
 
+  React.useEffect(() => {
+    const teamId = selected?.team.id
+    if (!teamId || selected?.team.status !== 'active') return
+    let alive = true
+    const timer = window.setInterval(() => {
+      void (async () => {
+        try {
+          const data = await listTeamInbox(teamId)
+          if (alive) setInbox(data.entries ?? [])
+        } catch {
+          // 后台轮询失败不打扰输入，手动点「看回复」时再显错。
+        }
+      })()
+    }, INBOX_POLL_MS)
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+    }
+  }, [selected?.team.id, selected?.team.status])
+
   async function sendMessage() {
-    if (!selected || !msgPick || !msgText.trim() || sending) return
+    if (!selected || !msgPick || !msgText.trim() || sending || discussing) return
     const text = msgText.trim()
     setSending(true)
     setInboxError('')
@@ -258,6 +294,40 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
       setInboxError((cause as Error).message || '发消息失败')
     } finally {
       setSending(false)
+    }
+  }
+
+  async function discuss() {
+    if (!selected || !msgText.trim() || discussing || sending) return
+    const agentCount = members.filter((member) => member.memberKind === 'agent').length
+    if (agentCount < 2) return
+    const text = msgText.trim()
+    setDiscussing(true)
+    setInboxError('')
+    setNotice('')
+    try {
+      const result = await discussTeam(selected.team.id, {
+        text,
+        idempotencyKey: `web_discuss_${crypto.randomUUID()}`,
+      })
+      const state = result.discussion?.state
+      if (state === 'failed') {
+        setInboxError(`全队研讨没有启动：${result.discussion?.reason ?? '未知原因'}`)
+      } else if (state === 'skipped') {
+        setNotice(result.discussion?.reason ?? '这次没有启动全队研讨。')
+      } else {
+        const agents = result.discussion?.agents
+        const rounds = result.discussion?.rounds
+        setNotice(
+          `已交给全队${agents ? ` ${agents} 个` : ''}智能体${rounds ? `，自动 ${rounds} 轮研讨` : ''}，回复会自动出现在团队通讯里。`,
+        )
+        setMsgText('')
+      }
+      void refreshInbox(selected.team.id)
+    } catch (cause) {
+      setInboxError((cause as Error).message || '全队研讨没有启动')
+    } finally {
+      setDiscussing(false)
     }
   }
 
@@ -395,6 +465,24 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
     members.filter((member) => member.memberKind === 'agent').map((member) => member.memberId),
   )
   const availableAgents = agentOptions.filter((option) => !activeAgentIds.has(option.id))
+
+  const activeRows = rows.filter((row) => row.team.status === 'active')
+  const overviewMembers = activeRows.reduce((sum, row) => sum + row.memberCount, 0)
+  const overviewDissolved = rows.length - activeRows.length
+
+  function coordinateMaster() {
+    if (rows.length === 0) return
+    const promptTeams = rows.map((row) => ({
+      id: row.team.id,
+      name: row.team.name,
+      status: row.team.status,
+      memberCount: row.memberCount,
+      createdAtText: formatTime(row.team.createdAt),
+    }))
+    setPendingAiPrompt(buildTeamCoordinationPrompt(promptTeams))
+    useAiPanelStore.getState().openMaster()
+    onAfterHandoff?.()
+  }
 
   if (selected) {
     const agentMembers = members.filter((member) => member.memberKind === 'agent')
@@ -591,7 +679,7 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                       onKeyDown={(event) => {
                         if (event.key === 'Enter') void sendMessage()
                       }}
-                      placeholder="写一句话给这个成员…"
+                      placeholder="写一句话给成员，或交给全队一起研讨…"
                       aria-label="团队消息内容"
                       maxLength={4000}
                       className="h-8 min-w-0 flex-1 rounded-md border border-master-line bg-master-surface px-2 text-size-label text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-stroke-focus"
@@ -599,7 +687,7 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                     <button
                       type="button"
                       aria-label="发送团队消息"
-                      disabled={!msgPick || !msgText.trim() || sending}
+                      disabled={!msgPick || !msgText.trim() || sending || discussing}
                       onClick={() => void sendMessage()}
                       className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
                     >
@@ -608,13 +696,30 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                     </button>
                   </div>
 
+                  {agentMembers.length >= 2 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <button
+                        type="button"
+                        disabled={!msgText.trim() || discussing || sending}
+                        onClick={() => void discuss()}
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
+                      >
+                        <Users className="h-3.5 w-3.5" />
+                        {discussing ? '研讨中…' : '全队研讨'}
+                      </button>
+                      <span className="text-size-body-sm leading-5 text-master-ink-faint">
+                        把上面这句话发给全队智能体，自动接龙研讨，汇总会回到团队通讯。
+                      </span>
+                    </div>
+                  )}
+
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <label className="inline-flex cursor-pointer items-center gap-1.5 text-size-body-sm text-master-ink-muted">
                       <input
                         type="checkbox"
                         checked={msgDispatch}
                         onChange={(event) => setMsgDispatch(event.target.checked)}
-                        className="h-3.5 w-3.5 rounded-md border border-master-line"
+                        className="h-3.5 w-3.5 rounded-xs border border-master-line"
                         style={{ accentColor: 'var(--color-master-gold)' }}
                       />
                       让 TA 立刻执行这句话
@@ -669,6 +774,9 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                   // 端内不再各写一份条件,RN 补界面时直接复用同一份口径。
                   const unread = isOwnUnread(entry, viewer)
                   const dispatchFailed = isDispatchFailed(entry.payload)
+                  const discussionSummary =
+                    entry.payload.teamDiscussionSummary === true ||
+                    entry.payload.teamDiscussionSummary === 'true'
                   return (
                     <li
                       key={entry.id}
@@ -678,9 +786,15 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="min-w-0 truncate text-master-ink">
-                          <span className="text-master-ink-muted">{from}</span>
-                          {' 发给 '}
-                          <span>{to}</span>
+                          <span className="text-master-ink-muted">
+                            {discussionSummary ? '全队研讨汇总' : from}
+                          </span>
+                          {!discussionSummary && (
+                            <>
+                              {' 发给 '}
+                              <span>{to}</span>
+                            </>
+                          )}
                           <span
                             className={`ml-1.5 rounded-xs px-1 text-size-body-sm ${
                               dispatchFailed
@@ -833,6 +947,41 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
             <p className="mt-1 text-size-label text-master-ink-faint">
               在上面起一个名字就能建；建完把智能体拉进来。
             </p>
+          </div>
+        )}
+
+        {!loading && rows.length > 0 && (
+          <div className="mb-3 rounded-lg bg-master-soft-2 p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-4">
+                <div>
+                  <p className="text-size-strong font-semibold leading-6 text-master-ink">
+                    {activeRows.length}
+                  </p>
+                  <p className="text-size-body-sm text-master-ink-subtle">进行中团队</p>
+                </div>
+                <div>
+                  <p className="text-size-strong font-semibold leading-6 text-master-ink">
+                    {overviewMembers}
+                  </p>
+                  <p className="text-size-body-sm text-master-ink-subtle">在队成员</p>
+                </div>
+                <div>
+                  <p className="text-size-strong font-semibold leading-6 text-master-ink">
+                    {overviewDissolved}
+                  </p>
+                  <p className="text-size-body-sm text-master-ink-subtle">已解散</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={coordinateMaster}
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-master-ink px-2.5 text-size-label font-medium text-white transition hover:opacity-90"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                让总管统一协调
+              </button>
+            </div>
           </div>
         )}
 

@@ -5,7 +5,13 @@
  * 团队页只能看到一支支队伍；总管才是总调度。这里把当前团队概况压成一句
  * 可直接交给总管的提示词（只预填、不自动发送），由总管去盘点阻塞、催办或接管。
  */
-import type { AgentTeamsTeamRow } from '@ihui/rn-app/features/agent-teams/AgentTeamsScreen'
+export interface TeamCoordinationTeam {
+  id: string
+  name: string
+  status: 'active' | 'dissolved'
+  memberCount: number
+  createdAtText?: string
+}
 
 export interface TeamCoordinationSummary {
   activeCount: number
@@ -13,7 +19,7 @@ export interface TeamCoordinationSummary {
   dissolvedCount: number
 }
 
-export function summarizeAgentTeams(teams: AgentTeamsTeamRow[]): TeamCoordinationSummary {
+export function summarizeAgentTeams(teams: TeamCoordinationTeam[]): TeamCoordinationSummary {
   const active = teams.filter((team) => team.status === 'active')
   return {
     activeCount: active.length,
@@ -22,7 +28,7 @@ export function summarizeAgentTeams(teams: AgentTeamsTeamRow[]): TeamCoordinatio
   }
 }
 
-export function buildTeamCoordinationPrompt(teams: AgentTeamsTeamRow[]): string {
+export function buildTeamCoordinationPrompt(teams: TeamCoordinationTeam[]): string {
   const active = teams.filter((team) => team.status === 'active')
   const summary = summarizeAgentTeams(teams)
   const names = active
