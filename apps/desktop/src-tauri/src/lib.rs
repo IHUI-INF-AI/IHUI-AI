@@ -8412,6 +8412,7 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_back,
             embedded_browser_dock::embedded_browser_dock_forward,
             embedded_browser_dock::embedded_browser_dock_reload,
+            embedded_browser_dock::embedded_browser_dock_hard_reload,
             embedded_browser_dock::embedded_browser_dock_repair,
             embedded_browser_dock::embedded_browser_dock_stop,
             embedded_browser_dock::embedded_browser_dock_home,

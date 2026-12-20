@@ -5219,7 +5219,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
                     0x4A if !shift => Some("downloads"),         // J 下载
                     0x4C => Some("focus-address"),        // L
                     0x50 if !shift => Some("print"),             // P 打印/另存 PDF
-                    0x52 => Some("reload"),               // R
+                    0x52 => Some(if shift { "hard-reload" } else { "reload" }), // R（Shift 忽略缓存）
                     0x53 if !shift => Some("save-page"),         // S 保存网页
                     0x55 if !shift => Some("view-source"),       // U 查看源码
                     0xBB | 0x6B => Some("zoom-in"),       // OEM + / 小键盘 +
@@ -5241,7 +5241,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
             } else if alt && vk == 0x27 {
                 Some("forward")
             } else if vk == 0x74 {
-                Some("reload")
+                Some(if shift { "hard-reload" } else { "reload" }) // F5（Shift 忽略缓存）
             } else if vk == 0x7B {
                 Some("devtools")
             } else {
@@ -5921,6 +5921,62 @@ pub fn forward_active(app: &AppHandle) -> Result<(), String> {
 pub fn reload_active(app: &AppHandle) -> Result<(), String> {
     let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
     wv.reload().map_err(|e| format!("刷新失败: {e}"))
+}
+
+/// 强制刷新（忽略缓存）的 CDP 参数：只让本次导航绕过 HTTP 缓存，不删除磁盘缓存，
+/// 也不会影响其它标签页的缓存复用。
+const HARD_RELOAD_CDP_PARAMS: &str = r#"{"ignoreCache":true}"#;
+
+/// 强制刷新当前标签页：通过 WebView2 的 CDP `Page.reload` 带 `ignoreCache` 重载。
+#[cfg(target_os = "windows")]
+async fn hard_reload_active(app: &AppHandle) -> Result<(), String> {
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+    use windows_core::HSTRING;
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+    let tx_ok = tx.clone();
+    let tx_fail = tx.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            let tx_handler = tx_ok.clone();
+            let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |hr, _raw: String| {
+                let out = match hr {
+                    Ok(()) => Ok(()),
+                    Err(e) => Err(format!("强制刷新失败: {e}")),
+                };
+                let _ = tx_handler.send(out);
+                Ok(())
+            }));
+            unsafe {
+                core.CallDevToolsProtocolMethod(
+                    &HSTRING::from("Page.reload"),
+                    &HSTRING::from(HARD_RELOAD_CDP_PARAMS),
+                    &handler,
+                )?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = outcome {
+            let _ = tx_fail.send(Err(format!("强制刷新失败: {e}")));
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("强制刷新失败: {e}"));
+    }
+    let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(8)))
+        .await
+        .map_err(|e| format!("等待强制刷新失败: {e}"))?;
+    match waited {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(e)) => Err(e),
+        Err(_) => Err("强制刷新超时".to_string()),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+async fn hard_reload_active(_app: &AppHandle) -> Result<(), String> {
+    Err("强制刷新仅支持 Windows(WebView2)".to_string())
 }
 
 /// 手动「修复页面」：只清磁盘缓存(不动 Cookie / 登录态)后重载当前标签。
@@ -6638,6 +6694,12 @@ pub fn embedded_browser_dock_reload(app: AppHandle) -> Result<(), String> {
     reload_active(&app)
 }
 
+/// 强制刷新当前标签页（忽略 HTTP 缓存，不删除磁盘缓存）。
+#[tauri::command]
+pub async fn embedded_browser_dock_hard_reload(app: AppHandle) -> Result<(), String> {
+    hard_reload_active(&app).await
+}
+
 /// 修复页面：清磁盘缓存(不动 Cookie)后重载活动标签 —— 白屏/卡加载的确定出口。
 #[tauri::command]
 pub fn embedded_browser_dock_repair(app: AppHandle) -> Result<(), String> {
@@ -7024,6 +7086,12 @@ mod tests {
         assert_eq!(site_mode_key("about:blank"), None);
         assert_eq!(site_mode_key("ftp://example.com"), None);
         assert!(MOBILE_SITE_USER_AGENT.contains("Mobile"));
+    }
+
+    #[test]
+    fn hard_reload_cdp_params_ignore_cache() {
+        let params: Value = serde_json::from_str(HARD_RELOAD_CDP_PARAMS).unwrap();
+        assert_eq!(params.get("ignoreCache").and_then(Value::as_bool), Some(true));
     }
 
     #[test]

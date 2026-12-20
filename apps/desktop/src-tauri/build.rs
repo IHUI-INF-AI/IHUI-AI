@@ -52,6 +52,7 @@ fn main() {
             "embedded_browser_dock_back",
             "embedded_browser_dock_forward",
             "embedded_browser_dock_reload",
+            "embedded_browser_dock_hard_reload",
             // 2026-12-10:白屏自愈的确定出口 —— 只清磁盘缓存(不动 Cookie)后重载。
             "embedded_browser_dock_repair",
             "embedded_browser_dock_stop",
