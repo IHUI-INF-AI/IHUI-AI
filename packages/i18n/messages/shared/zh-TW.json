@@ -7273,14 +7273,15 @@
     "deviceReadFailed": "讀取手機健康資料失敗，請稍後重試",
     "deviceUploadFailed": "上傳裝置健康資料失敗，請檢查網路後重試",
     "deviceSyncFailed": "同步裝置資料失敗，請稍後重試",
+    "recordsTitle": "最近記錄",
     "bodyTitle": "選擇身體結構",
-    "bodyHint": "行動端提供結構檢索與點選對話；完整 3D 可旋轉模型請在 Web 桌面端 /hospital 使用。",
-    "searchPlaceholder": "搜尋器官、經絡、筋膜鏈",
+    "bodyHint": "拖動即可旋轉 3D 人體，點選器官、經絡、筋膜與筋骨可查看科普並向健康智慧體提問；Web 桌面端另有高精度模型。",
+    "searchPlaceholder": "搜尋器官、經絡、筋膜與筋骨",
     "noSearchResult": "沒有符合的結構",
     "category": {
       "organs": "常見器官",
       "meridians": "經絡",
-      "fascia": "筋膜鏈"
+      "fascia": "筋膜與筋骨"
     },
     "selectionLabel": "目前結構",
     "commonIssues": "常見相關不適",

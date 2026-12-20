@@ -7256,14 +7256,15 @@
     "deviceReadFailed": "Failed to read phone health data; please try again later",
     "deviceUploadFailed": "Failed to upload device health data; check your network and retry",
     "deviceSyncFailed": "Failed to sync device data; please try again later",
+    "recordsTitle": "Recent records",
     "bodyTitle": "Choose a body structure",
-    "bodyHint": "Mobile offers structure search and tap-to-chat; use the Web desktop /hospital for the full rotatable 3D model.",
-    "searchPlaceholder": "Search organs, meridians, fascia lines",
+    "bodyHint": "Drag to rotate the 3D body; tap organs, meridians, fascia or musculoskeletal structures for details and to ask the health assistant. The Web desktop adds high-detail models.",
+    "searchPlaceholder": "Search organs, meridians, fascia and musculoskeletal tissues",
     "noSearchResult": "No matching structure",
     "category": {
       "organs": "Common organs",
       "meridians": "Meridians",
-      "fascia": "Fascia lines"
+      "fascia": "Fascia & tissues"
     },
     "selectionLabel": "Selected",
     "commonIssues": "Common issues",

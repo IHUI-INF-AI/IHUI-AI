@@ -7241,14 +7241,15 @@
     "deviceReadFailed": "读取手机健康数据失败，请稍后重试",
     "deviceUploadFailed": "上传设备健康数据失败，请检查网络后重试",
     "deviceSyncFailed": "同步设备数据失败，请稍后重试",
+    "recordsTitle": "最近记录",
     "bodyTitle": "选择身体结构",
-    "bodyHint": "移动端提供结构检索与点选对话；完整 3D 可旋转模型请在 Web 桌面端 /hospital 使用。",
-    "searchPlaceholder": "搜索器官、经络、筋膜链",
+    "bodyHint": "拖动即可旋转 3D 人体，点选器官、经络、筋膜与筋骨可查看科普并向健康智能体提问；Web 桌面端另有高精度模型。",
+    "searchPlaceholder": "搜索器官、经络、筋膜与筋骨",
     "noSearchResult": "没有匹配的结构",
     "category": {
       "organs": "常见器官",
       "meridians": "经络",
-      "fascia": "筋膜链"
+      "fascia": "筋膜与筋骨"
     },
     "selectionLabel": "当前结构",
     "commonIssues": "常见相关不适",

@@ -34669,7 +34669,7 @@
     "retry": "再試行",
     "refresh": "更新",
     "viewerTitle": "全身 3D 解剖図",
-    "viewerHint": "ドラッグで回転 · ホイールで拡大縮小 · 臓器 / 筋肉 / 骨 / 経絡 / 筋膜ラインをクリックして健康エージェントと対話",
+    "viewerHint": "ドラッグで回転 · ホイールで拡大縮小 · 臓器 / 筋肉 / 骨 / 経絡 / 筋膜・腱・靭帯をクリックして健康エージェントと対話",
     "layerGroupLabel": "解剖レイヤー",
     "layers": {
       "body": "体表",
@@ -34682,7 +34682,7 @@
       "endocrine": "内分泌",
       "reproductive": "生殖",
       "meridians": "経絡",
-      "fascia": "筋膜ライン"
+      "fascia": "筋膜・腱・靭帯"
     },
     "viewFront": "正面",
     "viewBack": "背面",
@@ -34692,7 +34692,7 @@
     "autoRotateOn": "自動回転",
     "autoRotateOff": "回転停止",
     "pickMeridian": "経絡を選択",
-    "pickFascia": "筋膜ラインを選択",
+    "pickFascia": "筋膜・腱・靭帯を選択",
     "attribution": "解剖モデル：",
     "chatTitle": "健康エージェント",
     "clearSelection": "選択解除",

@@ -16,6 +16,7 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { healthProfiles, healthRecords } from '@ihui/database'
 import {
   HEALTH_METRIC_BY_KEY,
+  buildHealthFallbackReply,
   buildMetricsContext,
   buildStructureChatSystemPrompt,
   isHealthMetricKey,
@@ -138,7 +139,10 @@ function normalizeRecordInput(
     return { ok: false, message: `${def.zhName}需要填写数值` }
   }
   if ((def.min !== null && input.value < def.min) || (def.max !== null && input.value > def.max)) {
-    return { ok: false, message: `${def.zhName}数值超出合理范围（${def.min}–${def.max}${def.unit}）` }
+    return {
+      ok: false,
+      message: `${def.zhName}数值超出合理范围（${def.min}–${def.max}${def.unit}）`,
+    }
   }
   return {
     ok: true,
@@ -209,7 +213,8 @@ function toSharedProfile(row: typeof healthProfiles.$inferSelect | undefined): H
 
 function describeProfile(profile: HealthProfile): string {
   const bits: string[] = []
-  if (profile.sex) bits.push(`性别：${profile.sex === 'male' ? '男' : profile.sex === 'female' ? '女' : '其他'}`)
+  if (profile.sex)
+    bits.push(`性别：${profile.sex === 'male' ? '男' : profile.sex === 'female' ? '女' : '其他'}`)
   if (profile.heightCm) bits.push(`身高：${profile.heightCm} cm`)
   if (profile.birthYear) bits.push(`出生年：${profile.birthYear}`)
   if (profile.bloodType) bits.push(`血型：${profile.bloodType}`)
@@ -241,7 +246,11 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
     }
     const userId = request.userId
     if (!userId) return reply.status(401).send(error(401, '请先登录'))
-    const [row] = await db.select().from(healthProfiles).where(eq(healthProfiles.userId, userId)).limit(1)
+    const [row] = await db
+      .select()
+      .from(healthProfiles)
+      .where(eq(healthProfiles.userId, userId))
+      .limit(1)
     return reply.send(success({ profile: toSharedProfile(row) }))
   })
 
@@ -322,7 +331,9 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
     }
     const userId = request.userId
     if (!userId) return reply.status(401).send(error(401, '请先登录'))
-    const q = (request.query as { metric?: string; from?: string; to?: string; limit?: string } | undefined) ?? {}
+    const q =
+      (request.query as
+        { metric?: string; from?: string; to?: string; limit?: string } | undefined) ?? {}
     const limitRaw = Number(q.limit ?? 100)
     const limit = Number.isFinite(limitRaw) ? Math.min(200, Math.max(1, Math.floor(limitRaw))) : 100
     const conds = [eq(healthRecords.userId, userId)]
@@ -542,11 +553,49 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
     )
       return
 
+    // 非流式健康问答可能耗时超过网关的响应头超时（边缘路由器默认 8s 收不到响应头即 504）。
+    // 鉴权、配额与积分预检通过后立刻回响应头并接管 raw 流，再把最终 JSON 作为响应体写回：
+    // 客户端协议仍是普通 JSON，但网关计时器在收到响应头时即解除，避免长回答被拦腰截断。
+    const raw = reply.raw
+    const referenceId = `health-chat:${request.id}`
+    reply.hijack()
+    raw.writeHead(200, {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    })
+    const finish = (payload: unknown) => {
+      if (!raw.writableEnded) raw.end(JSON.stringify(payload))
+    }
+    const fallback = async (reason: string, detail?: Record<string, unknown>) => {
+      request.log.warn(detail ?? {}, `health-chat fallback: ${reason}`)
+      try {
+        await settleLlmPointsUsage({
+          userId,
+          modelId: model,
+          promptTokens: 0,
+          completionTokens: 0,
+          source: 'health_chat',
+          description: '健康智能体对话（结构知识兜底）',
+          referenceId,
+          holdReferenceId: referenceId,
+        })
+      } catch (e) {
+        request.log.warn({ err: e, userId }, 'health-chat 兜底释放积分冻结失败')
+      }
+      finish(
+        success({
+          content: buildHealthFallbackReply(brief),
+          model: 'health-knowledge',
+          fallback: true,
+        }),
+      )
+    }
+
     try {
       const resp = await aiServiceFetch(request, '/api/llm/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        timeoutMs: 30_000,
+        timeoutMs: 20_000,
         body: JSON.stringify({
           messages: [
             { role: 'system', content: systemPrompt },
@@ -560,11 +609,8 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       })
       if (!resp.ok) {
         const errBody = await resp.text().catch(() => '')
-        const status = resp.status === 504 ? 504 : 502
-        request.log.warn({ status: resp.status, errBody: errBody.slice(0, 500) }, 'health-chat upstream failed')
-        return reply
-          .status(status)
-          .send(error(status, `AI 服务调用失败: ${resp.status} ${errBody.slice(0, 200)}`))
+        await fallback('upstream_http', { status: resp.status, errBody: errBody.slice(0, 500) })
+        return
       }
       const data = (await resp.json()) as {
         text?: string
@@ -575,10 +621,14 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
         usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
       }
       const content =
-        data.content?.trim() || data.reasoning?.trim() || data.text?.trim() || data.output?.trim() || ''
+        data.content?.trim() ||
+        data.reasoning?.trim() ||
+        data.text?.trim() ||
+        data.output?.trim() ||
+        ''
       if (!content) {
-        request.log.warn({ data }, 'health-chat upstream returned empty content')
-        return reply.status(502).send(error(502, 'AI 服务返回内容为空，请稍后重试'))
+        await fallback('empty_content', { data })
+        return
       }
       // 先记账结算再返回，与 ai-career-advice 同口径（失败不阻断响应）。
       const promptTokens = data.usage?.prompt_tokens ?? estimateTokens(promptForEstimate)
@@ -587,7 +637,9 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
         await recordAiCost({
           userId,
           model: data.model ?? model,
-          provider: (data.model ?? model).includes('/') ? (data.model ?? model).split('/')[0]! : 'unknown',
+          provider: (data.model ?? model).includes('/')
+            ? (data.model ?? model).split('/')[0]!
+            : 'unknown',
           promptTokens,
           completionTokens,
           totalTokens: promptTokens + completionTokens,
@@ -604,8 +656,8 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
           completionTokens,
           source: 'health_chat',
           description: '健康智能体对话',
-          referenceId: `health-chat:${request.id}`,
-          holdReferenceId: `health-chat:${request.id}`,
+          referenceId,
+          holdReferenceId: referenceId,
         })
         if (settlement.shortfall > 0) {
           request.log.warn(
@@ -616,14 +668,15 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         request.log.warn({ err: e, userId }, 'health-chat 积分结算失败(不影响响应)')
       }
-      return reply.send(success({ content, model: data.model ?? model }))
+      finish(success({ content, model: data.model ?? model }))
     } catch (e) {
       if (e instanceof AiServiceTimeoutError) {
         request.log.error({ err: e }, 'health-chat upstream timed out')
-        return reply.status(504).send(error(504, 'AI 服务响应超时，请稍后重试'))
+        await fallback('upstream_timeout')
+        return
       }
       request.log.error({ err: e }, 'health-chat upstream call failed')
-      return reply.status(502).send(error(502, 'AI 服务调用失败，请稍后重试'))
+      await fallback('upstream_error', { err: String(e) })
     }
   })
 }

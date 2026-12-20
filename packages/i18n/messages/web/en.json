@@ -34665,7 +34665,7 @@
     "retry": "Retry",
     "refresh": "Refresh",
     "viewerTitle": "Full-body 3D anatomy",
-    "viewerHint": "Drag to rotate · Scroll to zoom · Click an organ / muscle / bone / meridian / fascia line to inspect it and chat with the health agent",
+    "viewerHint": "Drag to rotate · Scroll to zoom · Click an organ / muscle / bone / meridian / fascia, tendon or ligament to inspect it and chat with the health agent",
     "layerGroupLabel": "Anatomy layers",
     "layers": {
       "body": "Body surface",
@@ -34678,7 +34678,7 @@
       "endocrine": "Endocrine",
       "reproductive": "Reproductive",
       "meridians": "Meridians",
-      "fascia": "Fascia lines"
+      "fascia": "Fascia, tendons & ligaments"
     },
     "viewFront": "Front",
     "viewBack": "Back",
@@ -34688,7 +34688,7 @@
     "autoRotateOn": "Auto rotate",
     "autoRotateOff": "Stop rotate",
     "pickMeridian": "Pick a meridian",
-    "pickFascia": "Pick a fascia line",
+    "pickFascia": "Pick a fascia, tendon or ligament",
     "attribution": "Anatomy model:",
     "chatTitle": "Health Agent",
     "clearSelection": "Clear selection",

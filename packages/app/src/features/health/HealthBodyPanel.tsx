@@ -2,22 +2,26 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// AI 健康 · 人体结构面板：常见器官 / 经络 / 筋膜链检索与点选，选中后带上下文询问健康智能体。
-// 完整 3D 可旋转模型由 Web 桌面端 /hospital 承载；移动端以结构化检索 + 点选对话对齐。
+// AI 健康 · 人体结构面板：RN 端 3D 可旋转人体（SVG 投影）+ 全量结构检索与本体，选中后带上下文询问健康智能体。
+// 与 Web 端 /hospital 共享同一份器官 / 经络 / 筋膜与筋骨数据；Web 端另提供 GLB 高精度模型。
 
 import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Input, OptionChip, Tappable } from '@ihui/ui-native'
 import {
   ANATOMY_STRUCTURES,
+  FASCIA_CATEGORY_ZH,
   FASCIA_LINES,
+  FASCIA_STRUCTURES,
   MERIDIANS,
   ORGAN_ZH_NAME,
   STRUCTURE_KNOWLEDGE,
   type AnatomySelection,
   type AnatomyStructure,
+  type FasciaCategory,
   type StructureBrief,
 } from '@ihui/shared/health'
+import { HealthBody3D } from './HealthBody3D'
 import type { HealthStyles } from './health-styles'
 
 export interface HealthBodyPanelProps {
@@ -50,26 +54,95 @@ export function HealthBodyPanel({
   onClear,
 }: HealthBodyPanelProps) {
   const [category, setCategory] = useState<BodyCategory>('organs')
+  const [viewMode, setViewMode] = useState<'3d' | 'list'>('3d')
+  const [fasciaCat, setFasciaCat] = useState<'chain' | Exclude<FasciaCategory, 'chain'>>('chain')
   const [query, setQuery] = useState('')
 
   const organItems = useMemo(
     () =>
-      ANATOMY_STRUCTURES.filter((s) => s.kind === 'organ' && STRUCTURE_KNOWLEDGE[s.id]).slice(0, 24),
+      ANATOMY_STRUCTURES.filter((s) => s.kind === 'organ' && STRUCTURE_KNOWLEDGE[s.id]).slice(
+        0,
+        24,
+      ),
     [],
   )
 
   const keywords = query.trim().toLowerCase()
   const searchResults = useMemo(() => {
     if (!keywords) return []
-    return ANATOMY_STRUCTURES.filter((s) => {
+    const hits: Array<{ key: string; selection: AnatomySelection; title: string; sub: string }> = []
+    for (const s of ANATOMY_STRUCTURES) {
       const zh = zhLabelOf(s.id, '')
-      return (
+      if (
         s.id.toLowerCase().includes(keywords) ||
         s.name.toLowerCase().includes(keywords) ||
         zh.includes(keywords)
-      )
-    }).slice(0, 30)
+      ) {
+        hits.push({
+          key: `anatomy-${s.id}`,
+          selection: { kind: 'anatomy', id: s.id },
+          title: structureLabel(s),
+          sub: s.name,
+        })
+      }
+    }
+    for (const m of MERIDIANS) {
+      if (m.zhName.includes(keywords) || m.id.includes(keywords) || m.organZh.includes(keywords)) {
+        hits.push({
+          key: `meridian-${m.id}`,
+          selection: { kind: 'meridian', id: m.id },
+          title: m.zhName,
+          sub: `${m.yinYang} · ${m.organZh}`,
+        })
+      }
+    }
+    for (const f of FASCIA_LINES) {
+      if (
+        f.zhName.includes(keywords) ||
+        f.enName.toLowerCase().includes(keywords) ||
+        f.id.includes(keywords)
+      ) {
+        hits.push({
+          key: `fascia-line-${f.id}`,
+          selection: { kind: 'fascia', id: f.id },
+          title: f.zhName,
+          sub: `筋膜链 · ${f.enName}`,
+        })
+      }
+    }
+    for (const f of FASCIA_STRUCTURES) {
+      if (
+        f.zhName.includes(keywords) ||
+        f.enName.toLowerCase().includes(keywords) ||
+        f.id.includes(keywords)
+      ) {
+        hits.push({
+          key: `fascia-structure-${f.id}`,
+          selection: { kind: 'fascia', id: f.id },
+          title: f.zhName,
+          sub: `${FASCIA_CATEGORY_ZH[f.category]} · ${f.region} · ${f.enName}`,
+        })
+      }
+    }
+    return hits.slice(0, 60)
   }, [keywords])
+
+  const fasciaSubCats: Array<'chain' | Exclude<FasciaCategory, 'chain'>> = [
+    'chain',
+    'fascia',
+    'tendon',
+    'ligament',
+    'aponeurosis',
+    'retinaculum',
+  ]
+  const fasciaList =
+    fasciaCat === 'chain'
+      ? FASCIA_LINES.map((f) => ({ id: f.id, zhName: f.zhName, sub: f.enName }))
+      : FASCIA_STRUCTURES.filter((s) => s.category === fasciaCat).map((s) => ({
+          id: s.id,
+          zhName: s.zhName,
+          sub: `${s.region} · ${s.enName}`,
+        }))
 
   return (
     <View style={styles.card}>
@@ -89,14 +162,17 @@ export function HealthBodyPanel({
           {searchResults.length === 0 ? (
             <Text style={styles.muted}>{t('health.noSearchResult')}</Text>
           ) : (
-            searchResults.map((s) => (
+            searchResults.map((hit) => (
               <Tappable
-                key={s.id}
+                key={hit.key}
                 style={styles.listItem}
-                onPress={() => onSelect({ kind: 'anatomy', id: s.id })}
+                onPress={() => {
+                  onSelect(hit.selection)
+                  setQuery('')
+                }}
               >
-                <Text style={styles.bodyText}>{structureLabel(s)}</Text>
-                <Text style={styles.muted}>{s.name}</Text>
+                <Text style={styles.bodyText}>{hit.title}</Text>
+                <Text style={styles.muted}>{hit.sub}</Text>
               </Tappable>
             ))
           )}
@@ -105,73 +181,121 @@ export function HealthBodyPanel({
         <>
           <View style={styles.wrap}>
             <OptionChip
-              label={t('health.category.organs')}
-              selected={category === 'organs'}
-              onPress={() => setCategory('organs')}
+              label="3D 模型"
+              selected={viewMode === '3d'}
+              onPress={() => setViewMode('3d')}
               variant="soft"
               role="tab"
             />
             <OptionChip
-              label={t('health.category.meridians')}
-              selected={category === 'meridians'}
-              onPress={() => setCategory('meridians')}
-              variant="soft"
-              role="tab"
-            />
-            <OptionChip
-              label={t('health.category.fascia')}
-              selected={category === 'fascia'}
-              onPress={() => setCategory('fascia')}
+              label="结构列表"
+              selected={viewMode === 'list'}
+              onPress={() => setViewMode('list')}
               variant="soft"
               role="tab"
             />
           </View>
 
-          {category === 'organs'
-            ? organItems.map((s) => (
-                <Tappable
-                  key={s.id}
-                  style={styles.listItem}
-                  onPress={() => onSelect({ kind: 'anatomy', id: s.id })}
-                >
-                  <Text style={styles.bodyText}>{structureLabel(s)}</Text>
-                  <Text style={styles.muted}>{s.name}</Text>
-                </Tappable>
-              ))
-            : null}
+          {viewMode === '3d' ? (
+            <HealthBody3D
+              styles={styles}
+              selection={selection}
+              briefName={brief?.zhName ?? ''}
+              onSelect={onSelect}
+            />
+          ) : (
+            <>
+              <View style={styles.wrap}>
+                <OptionChip
+                  label={t('health.category.organs')}
+                  selected={category === 'organs'}
+                  onPress={() => setCategory('organs')}
+                  variant="soft"
+                  role="tab"
+                />
+                <OptionChip
+                  label={t('health.category.meridians')}
+                  selected={category === 'meridians'}
+                  onPress={() => setCategory('meridians')}
+                  variant="soft"
+                  role="tab"
+                />
+                <OptionChip
+                  label={t('health.category.fascia')}
+                  selected={category === 'fascia'}
+                  onPress={() => setCategory('fascia')}
+                  variant="soft"
+                  role="tab"
+                />
+              </View>
 
-          {category === 'meridians'
-            ? MERIDIANS.map((m) => (
-                <Tappable
-                  key={m.id}
-                  style={styles.listItem}
-                  onPress={() => onSelect({ kind: 'meridian', id: m.id })}
-                >
-                  <Text style={styles.bodyText}>{m.zhName}</Text>
-                  <Text style={styles.muted}>{`${m.yinYang} · ${m.organZh} · ${m.period}`}</Text>
-                </Tappable>
-              ))
-            : null}
+              {category === 'organs'
+                ? organItems.map((s) => (
+                    <Tappable
+                      key={s.id}
+                      style={styles.listItem}
+                      onPress={() => onSelect({ kind: 'anatomy', id: s.id })}
+                    >
+                      <Text style={styles.bodyText}>{structureLabel(s)}</Text>
+                      <Text style={styles.muted}>{s.name}</Text>
+                    </Tappable>
+                  ))
+                : null}
 
-          {category === 'fascia'
-            ? FASCIA_LINES.map((f) => (
-                <Tappable
-                  key={f.id}
-                  style={styles.listItem}
-                  onPress={() => onSelect({ kind: 'fascia', id: f.id })}
-                >
-                  <Text style={styles.bodyText}>{f.zhName}</Text>
-                  <Text style={styles.muted}>{f.enName}</Text>
-                </Tappable>
-              ))
-            : null}
+              {category === 'meridians'
+                ? MERIDIANS.map((m) => (
+                    <Tappable
+                      key={m.id}
+                      style={styles.listItem}
+                      onPress={() => onSelect({ kind: 'meridian', id: m.id })}
+                    >
+                      <Text style={styles.bodyText}>{m.zhName}</Text>
+                      <Text
+                        style={styles.muted}
+                      >{`${m.yinYang} · ${m.organZh} · ${m.period}`}</Text>
+                    </Tappable>
+                  ))
+                : null}
+
+              {category === 'fascia' ? (
+                <>
+                  <Text style={styles.muted}>
+                    {`筋膜链 ${FASCIA_LINES.length} 条 · 筋膜/肌腱/韧带/腱膜/支持带 ${FASCIA_STRUCTURES.length} 个`}
+                  </Text>
+                  <View style={styles.wrap}>
+                    {fasciaSubCats.map((cat) => (
+                      <OptionChip
+                        key={cat}
+                        label={cat === 'chain' ? '筋膜链' : FASCIA_CATEGORY_ZH[cat]}
+                        selected={fasciaCat === cat}
+                        onPress={() => setFasciaCat(cat)}
+                        variant="soft"
+                      />
+                    ))}
+                  </View>
+                  {fasciaList.map((f) => (
+                    <Tappable
+                      key={f.id}
+                      style={styles.listItem}
+                      onPress={() => onSelect({ kind: 'fascia', id: f.id })}
+                    >
+                      <Text style={styles.bodyText}>{f.zhName}</Text>
+                      <Text style={styles.muted}>{f.sub}</Text>
+                    </Tappable>
+                  ))}
+                </>
+              ) : null}
+            </>
+          )}
         </>
       )}
 
       {brief ? (
         <View style={styles.card}>
           <Text style={styles.subtitle}>{`${t('health.selectionLabel')} · ${brief.zhName}`}</Text>
-          <Text style={styles.muted}>{`${brief.systemZh}${brief.parentZh ? ` · ${brief.parentZh}` : ''}`}</Text>
+          <Text
+            style={styles.muted}
+          >{`${brief.systemZh}${brief.parentZh ? ` · ${brief.parentZh}` : ''}`}</Text>
           <Text style={styles.bodyText}>{brief.summary}</Text>
           {brief.functions.slice(0, 3).map((line) => (
             <Text key={line} style={styles.muted}>{`· ${line}`}</Text>

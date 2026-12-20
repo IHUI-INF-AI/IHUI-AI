@@ -7256,14 +7256,15 @@
     "deviceReadFailed": "휴대폰 건강 데이터를 읽지 못했습니다. 잠시 후 다시 시도해 주세요",
     "deviceUploadFailed": "기기 건강 데이터 업로드에 실패했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요",
     "deviceSyncFailed": "기기 데이터 동기화에 실패했습니다. 잠시 후 다시 시도해 주세요",
+    "recordsTitle": "최근 기록",
     "bodyTitle": "신체 구조 선택",
-    "bodyHint": "모바일은 구조 검색과 탭 대화를 제공합니다. 전체 3D 회전 모델은 Web 데스크톱 /hospital을 이용하세요.",
-    "searchPlaceholder": "장기·경락·근막선 검색",
+    "bodyHint": "드래그해 3D 인체를 회전하고 장기·경락·근막·근골격 구조를 탭하면 설명을 보고 건강 어시스턴트에게 질문할 수 있습니다. Web 데스크톱에는 고정밀 모델이 있습니다.",
+    "searchPlaceholder": "장기·경락·근막·인대 검색",
     "noSearchResult": "일치하는 구조가 없습니다",
     "category": {
       "organs": "주요 장기",
       "meridians": "경락",
-      "fascia": "근막선"
+      "fascia": "근막·인대"
     },
     "selectionLabel": "선택된 구조",
     "commonIssues": "흔한 불편 증상",

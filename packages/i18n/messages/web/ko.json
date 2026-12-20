@@ -34669,7 +34669,7 @@
     "retry": "다시 시도",
     "refresh": "새로고침",
     "viewerTitle": "전신 3D 해부도",
-    "viewerHint": "드래그 회전 · 휠 확대/축소 · 장기 / 근육 / 뼈 / 경락 / 근막선을 클릭해 건강 에이전트와 대화",
+    "viewerHint": "드래그 회전 · 휠 확대/축소 · 장기 / 근육 / 뼈 / 경락 / 근막·힘줄·인대를 클릭해 건강 에이전트와 대화",
     "layerGroupLabel": "해부 레이어",
     "layers": {
       "body": "체표",
@@ -34682,7 +34682,7 @@
       "endocrine": "내분비",
       "reproductive": "생식",
       "meridians": "경락",
-      "fascia": "근막선"
+      "fascia": "근막·힘줄·인대"
     },
     "viewFront": "정면",
     "viewBack": "후면",
@@ -34692,7 +34692,7 @@
     "autoRotateOn": "자동 회전",
     "autoRotateOff": "회전 중지",
     "pickMeridian": "경락 선택",
-    "pickFascia": "근막선 선택",
+    "pickFascia": "근막·힘줄·인대 선택",
     "attribution": "해부 모델:",
     "chatTitle": "건강 에이전트",
     "clearSelection": "선택 해제",

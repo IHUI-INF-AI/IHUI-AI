@@ -36401,7 +36401,7 @@
     "retry": "重试",
     "refresh": "刷新",
     "viewerTitle": "全身 3D 解剖图",
-    "viewerHint": "拖拽旋转 · 滚轮缩放 · 点击器官 / 肌肉 / 骨骼 / 经络 / 筋膜链即可查看并与健康智能体对话",
+    "viewerHint": "拖拽旋转 · 滚轮缩放 · 点击器官 / 肌肉 / 骨骼 / 经络 / 筋膜、肌腱、韧带等结构即可查看并与健康智能体对话",
     "layerGroupLabel": "选择解剖图层",
     "layers": {
       "body": "体表轮廓",
@@ -36414,7 +36414,7 @@
       "endocrine": "内分泌",
       "reproductive": "生殖",
       "meridians": "经络",
-      "fascia": "筋膜链"
+      "fascia": "筋膜与筋骨"
     },
     "viewFront": "正面",
     "viewBack": "背面",
@@ -36424,7 +36424,7 @@
     "autoRotateOn": "自动旋转",
     "autoRotateOff": "停止旋转",
     "pickMeridian": "点选经络",
-    "pickFascia": "点选筋膜链",
+    "pickFascia": "点选筋膜、肌腱、韧带等结构",
     "attribution": "解剖模型：",
     "chatTitle": "健康智能体",
     "clearSelection": "取消选择",

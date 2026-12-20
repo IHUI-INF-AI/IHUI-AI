@@ -7256,14 +7256,15 @@
     "deviceReadFailed": "スマホの健康データを読み取れませんでした。後でもう一度お試しください",
     "deviceUploadFailed": "端末健康データのアップロードに失敗しました。ネットワークを確認して再試行してください",
     "deviceSyncFailed": "端末データの同期に失敗しました。後でもう一度お試しください",
+    "recordsTitle": "最近の記録",
     "bodyTitle": "身体構造を選択",
-    "bodyHint": "モバイルでは構造検索とタップ対話を提供します。回転可能な完全な 3D モデルは Web デスクトップの /hospital をご利用ください。",
-    "searchPlaceholder": "臓器・経絡・筋膜ラインを検索",
+    "bodyHint": "ドラッグで 3D 人体を回転でき、臓器・経絡・筋膜・筋骨をタップすると解説の表示と健康アシスタントへの質問ができます。Web デスクトップには高精度モデルがあります。",
+    "searchPlaceholder": "臓器・経絡・筋膜・靭帯を検索",
     "noSearchResult": "一致する構造がありません",
     "category": {
       "organs": "主な臓器",
       "meridians": "経絡",
-      "fascia": "筋膜ライン"
+      "fascia": "筋膜・靭帯"
     },
     "selectionLabel": "選択中",
     "commonIssues": "よくある不快症状",

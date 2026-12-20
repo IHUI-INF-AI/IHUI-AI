@@ -10,13 +10,16 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Move3d, RotateCcw, Play, Pause } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import {
   ANATOMY_LAYERS,
+  FASCIA_CATEGORY_ZH,
   FASCIA_LINES,
+  FASCIA_STRUCTURES,
   MERIDIANS,
   type AnatomyLayerId,
   type AnatomySelection,
+  type FasciaCategory,
   type StructureBrief,
 } from '@ihui/shared/health'
 import { cn } from '@/lib/utils'
@@ -25,7 +28,9 @@ import type { AnatomyViewDir, ViewCommand } from './anatomy-scene'
 const AnatomyScene = dynamic(() => import('./anatomy-scene'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">…</div>
+    <div className="font-[weight:inherit] flex h-full w-full items-center justify-center text-body text-muted-foreground">
+      …
+    </div>
   ),
 })
 
@@ -54,6 +59,8 @@ export function HealthViewer({
   const t = useTranslations('healthPage')
   const [viewCommand, setViewCommand] = React.useState<ViewCommand>({ dir: 'home', seq: 0 })
   const [autoRotate, setAutoRotate] = React.useState(false)
+  const [fasciaCategory, setFasciaCategory] = React.useState<'all' | FasciaCategory>('all')
+  const [fasciaQuery, setFasciaQuery] = React.useState('')
 
   const issueView = (dir: AnatomyViewDir) => {
     setViewCommand((prev) => ({ dir, seq: prev.seq + 1 }))
@@ -61,6 +68,28 @@ export function HealthViewer({
 
   const activeMeridianId = selection?.kind === 'meridian' ? selection.id : null
   const activeFasciaId = selection?.kind === 'fascia' ? selection.id : null
+
+  const fasciaKeyword = fasciaQuery.trim().toLowerCase()
+  const matchFascia = (zh: string, en: string) =>
+    !fasciaKeyword ||
+    zh.toLowerCase().includes(fasciaKeyword) ||
+    en.toLowerCase().includes(fasciaKeyword)
+  const showLines = fasciaCategory === 'all' || fasciaCategory === 'chain'
+  const shownLines = showLines ? FASCIA_LINES.filter((f) => matchFascia(f.zhName, f.enName)) : []
+  const shownStructures = FASCIA_STRUCTURES.filter((s) => {
+    if (fasciaCategory === 'chain') return false
+    if (fasciaCategory !== 'all' && s.category !== fasciaCategory) return false
+    return matchFascia(s.zhName, s.enName)
+  })
+  const fasciaCategories: Array<'all' | FasciaCategory> = [
+    'all',
+    'chain',
+    'fascia',
+    'tendon',
+    'ligament',
+    'aponeurosis',
+    'retinaculum',
+  ]
 
   return (
     <Card className="overflow-hidden">
@@ -75,7 +104,12 @@ export function HealthViewer({
               {t(item.key)}
             </Button>
           ))}
-          <Button size="xs" variant="ghost" onClick={() => setAutoRotate((v) => !v)} aria-pressed={autoRotate}>
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => setAutoRotate((v) => !v)}
+            aria-pressed={autoRotate}
+          >
             {autoRotate ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {autoRotate ? t('autoRotateOff') : t('autoRotateOn')}
           </Button>
@@ -98,7 +132,7 @@ export function HealthViewer({
                 title={layer.hint}
                 onClick={() => onToggleLayer(layer.id)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors',
+                  'font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-label transition-colors',
                   active
                     ? 'border-line-selected bg-primary/10 text-foreground'
                     : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
@@ -117,7 +151,9 @@ export function HealthViewer({
 
         {visibleLayers.includes('meridians') ? (
           <div className="space-y-1.5">
-            <div className="text-xs text-muted-foreground">{t('pickMeridian')}</div>
+            <div className="font-[weight:inherit] text-label text-muted-foreground">
+              {t('pickMeridian')}
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {MERIDIANS.map((m) => (
                 <button
@@ -126,7 +162,7 @@ export function HealthViewer({
                   aria-pressed={activeMeridianId === m.id}
                   onClick={() => onSelect({ kind: 'meridian', id: m.id })}
                   className={cn(
-                    'rounded-md px-2 py-0.5 text-xs transition-colors',
+                    'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeMeridianId === m.id
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-muted text-muted-foreground hover:bg-muted/70',
@@ -140,25 +176,78 @@ export function HealthViewer({
         ) : null}
 
         {visibleLayers.includes('fascia') ? (
-          <div className="space-y-1.5">
-            <div className="text-xs text-muted-foreground">{t('pickFascia')}</div>
-            <div className="flex flex-wrap gap-1.5">
-              {FASCIA_LINES.map((f) => (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-[weight:inherit] text-label text-muted-foreground">
+                {t('pickFascia')} · {FASCIA_LINES.length} 条链 + {FASCIA_STRUCTURES.length} 个结构
+              </div>
+              <Input
+                value={fasciaQuery}
+                onChange={(e) => setFasciaQuery(e.target.value)}
+                placeholder="搜索筋膜、肌腱、韧带、腱膜、支持带…"
+                aria-label="搜索筋膜与筋骨结构"
+                className="h-7 w-56 text-label"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="筋膜与筋骨分类">
+              {fasciaCategories.map((cat) => {
+                const active = fasciaCategory === cat
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFasciaCategory(cat)}
+                    className={cn(
+                      'font-[weight:inherit] rounded-md border px-2 py-0.5 text-label transition-colors',
+                      active
+                        ? 'border-line-selected bg-primary/10 text-foreground'
+                        : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
+                    )}
+                  >
+                    {cat === 'all' ? '全部' : cat === 'chain' ? '筋膜链' : FASCIA_CATEGORY_ZH[cat]}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
+              {shownLines.map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   aria-pressed={activeFasciaId === f.id}
                   onClick={() => onSelect({ kind: 'fascia', id: f.id })}
+                  title={f.enName}
                   className={cn(
-                    'rounded-md px-2 py-0.5 text-xs transition-colors',
+                    'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeFasciaId === f.id
                       ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/70',
+                      : 'bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300',
                   )}
                 >
                   {f.zhName}
                 </button>
               ))}
+              {shownStructures.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={activeFasciaId === s.id}
+                  onClick={() => onSelect({ kind: 'fascia', id: s.id })}
+                  title={`${s.enName} · ${s.region}`}
+                  className={cn(
+                    'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
+                    activeFasciaId === s.id
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/70',
+                  )}
+                >
+                  {s.zhName}
+                </button>
+              ))}
+              {shownLines.length === 0 && shownStructures.length === 0 ? (
+                <span className="text-label text-muted-foreground">没有匹配的筋膜或筋骨结构</span>
+              ) : null}
             </div>
           </div>
         ) : null}

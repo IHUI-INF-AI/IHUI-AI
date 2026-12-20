@@ -17,10 +17,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   ANATOMY_LAYERS,
   FASCIA_LINES,
+  FASCIA_STRUCTURES,
+  FASCIA_STRUCTURE_BY_ID,
   MERIDIANS,
   type AnatomyLayerDef,
   type AnatomyLayerId,
   type AnatomySelection,
+  type FasciaCategory,
   type Vec3,
 } from '@ihui/shared/health'
 
@@ -151,7 +154,11 @@ function GlbFileLayer({
   }, [scene, shellMaterial, pickable])
   if (!scene) return null
 
-  const handleClick = (e: { stopPropagation: () => void; object: THREE.Object3D; point: THREE.Vector3 }) => {
+  const handleClick = (e: {
+    stopPropagation: () => void
+    object: THREE.Object3D
+    point: THREE.Vector3
+  }) => {
     if (!pickable) return
     e.stopPropagation()
     const id = extractAnatomyId(e.object)
@@ -177,7 +184,16 @@ function GlbFileLayer({
   )
 }
 
-/** 经络 / 筋膜链示意图层：世界坐标为米，Y 向上（0 脚底，约 1.72 头顶）。 */
+/** 经络 / 筋膜与筋骨示意图层：世界坐标为米，Y 向上（0 脚底，约 1.72 头顶）。 */
+const FASCIA_CATEGORY_COLOR: Record<FasciaCategory, string> = {
+  chain: '#38bdf8',
+  fascia: '#22d3ee',
+  tendon: '#f97316',
+  ligament: '#a3e635',
+  aponeurosis: '#c084fc',
+  retinaculum: '#facc15',
+}
+
 function TubeOverlay({
   items,
   kind,
@@ -186,7 +202,7 @@ function TubeOverlay({
   activeId,
   onPick,
 }: {
-  items: Array<{ id: string; path: Vec3[] }>
+  items: Array<{ id: string; paths: Vec3[][]; category?: FasciaCategory }>
   kind: 'meridian' | 'fascia'
   color: string
   visible: boolean
@@ -195,17 +211,29 @@ function TubeOverlay({
 }) {
   const tubes = React.useMemo(
     () =>
-      items.map((item) => {
-        const points = item.path.map(([x, y, z]) => new THREE.Vector3(x, y, z))
-        const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.5)
-        const radius = kind === 'meridian' ? 0.0065 : 0.0055
-        return {
-          id: item.id,
-          main: new THREE.TubeGeometry(curve, 64, radius, 6, false),
-          hit: new THREE.TubeGeometry(curve, 40, 0.022, 4, false),
-        }
-      }),
-    [items, kind],
+      items.flatMap((item) =>
+        item.paths.map((path, index) => {
+          const points = path.map(([x, y, z]) => new THREE.Vector3(x, y, z))
+          const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.5)
+          const radius =
+            kind === 'meridian'
+              ? 0.0065
+              : item.category === 'chain'
+                ? 0.0055
+                : item.category === 'ligament'
+                  ? 0.0038
+                  : 0.0045
+          const tubeColor = item.category ? FASCIA_CATEGORY_COLOR[item.category] : color
+          return {
+            key: `${item.id}-${index}`,
+            id: item.id,
+            color: tubeColor,
+            main: new THREE.TubeGeometry(curve, 48, radius, 6, false),
+            hit: new THREE.TubeGeometry(curve, 28, 0.02, 4, false),
+          }
+        }),
+      ),
+    [items, kind, color],
   )
 
   React.useEffect(
@@ -220,10 +248,7 @@ function TubeOverlay({
 
   if (!visible) return null
 
-  const emit = (
-    e: { stopPropagation: () => void; point: THREE.Vector3 },
-    id: string,
-  ) => {
+  const emit = (e: { stopPropagation: () => void; point: THREE.Vector3 }, id: string) => {
     e.stopPropagation()
     onPick({ kind, id }, [e.point.x, e.point.y, e.point.z])
   }
@@ -233,11 +258,11 @@ function TubeOverlay({
       {tubes.map((t) => {
         const active = activeId === t.id
         return (
-          <group key={t.id}>
+          <group key={t.key}>
             <mesh geometry={t.main} onClick={(e) => emit(e, t.id)}>
               <meshStandardMaterial
-                color={active ? '#f59e0b' : color}
-                emissive={active ? '#f59e0b' : color}
+                color={active ? '#f59e0b' : t.color}
+                emissive={active ? '#f59e0b' : t.color}
                 emissiveIntensity={active ? 1.3 : 0.45}
                 transparent
                 opacity={active ? 1 : 0.8}
@@ -267,7 +292,10 @@ function TubeOverlay({
 /** 相机预设视角：由外部命令驱动（正面/背面/左右/复位）。 */
 function CameraRig({ command }: { command: ViewCommand }) {
   const camera = useThree((s) => s.camera)
-  const controls = useThree((s) => s.controls) as { target: THREE.Vector3; update: () => void } | null
+  const controls = useThree((s) => s.controls) as {
+    target: THREE.Vector3
+    update: () => void
+  } | null
 
   React.useEffect(() => {
     const center = new THREE.Vector3(0, 0.92, 0)
@@ -294,6 +322,12 @@ function CameraRig({ command }: { command: ViewCommand }) {
 function midpointOf(path: Vec3[]): [number, number, number] {
   return path[Math.floor(path.length / 2)] ?? [0, 1.2, 0]
 }
+
+const MERIDIAN_OVERLAY_ITEMS = MERIDIANS.map((m) => ({ id: m.id, paths: [m.path] }))
+const FASCIA_OVERLAY_ITEMS = [
+  ...FASCIA_LINES.map((f) => ({ id: f.id, paths: [f.path], category: 'chain' as const })),
+  ...FASCIA_STRUCTURES.map((s) => ({ id: s.id, paths: s.paths, category: s.category })),
+]
 
 export default function AnatomyScene({
   visibleLayers,
@@ -337,6 +371,8 @@ export default function AnatomyScene({
       return m ? midpointOf(m.path) : null
     }
     if (selection.kind === 'fascia') {
+      const s = FASCIA_STRUCTURE_BY_ID[selection.id]
+      if (s) return midpointOf(s.path)
       const f = FASCIA_LINES.find((x) => x.id === selection.id)
       return f ? midpointOf(f.path) : null
     }
@@ -359,7 +395,9 @@ export default function AnatomyScene({
     [onSelect],
   )
 
-  const glbLayers = ANATOMY_LAYERS.filter((l): l is AnatomyLayerDef => !l.overlay && l.files.length > 0)
+  const glbLayers = ANATOMY_LAYERS.filter(
+    (l): l is AnatomyLayerDef => !l.overlay && l.files.length > 0,
+  )
 
   return (
     <Canvas
@@ -391,7 +429,7 @@ export default function AnatomyScene({
       )}
 
       <TubeOverlay
-        items={MERIDIANS}
+        items={MERIDIAN_OVERLAY_ITEMS}
         kind="meridian"
         color="#14b8a6"
         visible={visibleLayers.includes('meridians')}
@@ -399,7 +437,7 @@ export default function AnatomyScene({
         onPick={handleOverlayPick}
       />
       <TubeOverlay
-        items={FASCIA_LINES}
+        items={FASCIA_OVERLAY_ITEMS}
         kind="fascia"
         color="#38bdf8"
         visible={visibleLayers.includes('fascia')}
@@ -409,7 +447,7 @@ export default function AnatomyScene({
 
       {selection && marker && labelText ? (
         <Html position={marker} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 0]}>
-          <div className="whitespace-nowrap rounded-md bg-background/95 px-2.5 py-1 text-xs font-medium text-foreground shadow-elevation-sm">
+          <div className="whitespace-nowrap rounded-md bg-background/95 px-2.5 py-1 text-label font-medium text-foreground shadow-elevation-sm">
             {labelText}
           </div>
         </Html>

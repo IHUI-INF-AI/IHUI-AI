@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Activity, HeartPulse, RefreshCw, TriangleAlert } from 'lucide-react'
+import { Activity, HeartPulse, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { deleteHealthRecord, type HealthOverviewResult } from '@ihui/api-client'
@@ -21,7 +21,6 @@ import { cn } from '@/lib/utils'
 import { MetricTrend } from './metric-trend'
 import { QuickRecordForm } from './quick-record-form'
 import { ProfileForm } from './profile-form'
-import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface HealthTrackerProps {
   data: HealthOverviewResult | null
@@ -75,9 +74,8 @@ export function HealthTracker({
   }, [records])
 
   React.useEffect(() => {
-    const first = numericMetrics[0]
-    if (first && !numericMetrics.includes(trendMetric)) {
-      setTrendMetric(first)
+    if (numericMetrics.length && !numericMetrics.includes(trendMetric)) {
+      setTrendMetric(numericMetrics[0])
     }
   }, [numericMetrics, trendMetric])
 
@@ -276,15 +274,15 @@ export function HealthTracker({
                         <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                           {t(SOURCE_KEY[r.source] ?? 'sourceManual')}
                         </span>
-                        <RowDeleteButton
+                        <Button
                           size="icon-3xs"
                           variant="icon-muted"
-                          tone="default"
-                          iconClassName={null}
                           title={t('deleteRecord')}
                           disabled={deletingId === r.id}
                           onClick={() => void removeRecord(r.id)}
-                        />
+                        >
+                          <Trash2 />
+                        </Button>
                       </li>
                     )
                   })}
