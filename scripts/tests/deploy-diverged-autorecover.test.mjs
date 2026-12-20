@@ -44,7 +44,8 @@ test('L3 取 node 走绝对路径兜底,不裸写 node', () => {
 test('L1 报警前必须过连续轮数阈值,且未达阈值是优雅退出而非"部署成功"', () => {
   const i = SRC.indexOf('Not possible to fast-forward')
   assert.ok(i > 0, '分叉判据分支不在了')
-  const win = SRC.slice(i, i + 2600)
+  // 2026-12-21:分叉分支新增 REQUEUE(重排立即部署请求)约 1.1KB,窗口由 2600 扩到 4600。
+  const win = SRC.slice(i, i + 4600)
   const order = [
     ['计数', /streak\s*=\s*Add-DivergedStreak/],
     ['收敛', /Invoke-AutoConverge/],
