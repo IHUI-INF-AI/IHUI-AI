@@ -14,7 +14,7 @@ import {
   parseSseFrameSchema,
   SSE_DECORATIVE_FIELDS,
   SSE_FRAME_SCHEMAS,
-} from '../src/sse/contract'
+} from '../src/sse/frame-schemas'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '../../..')
