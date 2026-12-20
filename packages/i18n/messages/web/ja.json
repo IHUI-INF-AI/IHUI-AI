@@ -15725,7 +15725,9 @@
       "members": "メンバー数",
       "owner": "オーナー",
       "save": "保存",
-      "userId": "ユーザーID"
+      "userId": "ユーザーID",
+      "success": "成功",
+      "subtitle": "ユーザーグループの作成・管理"
     },
     "letters": {
       "delete": "削除",
@@ -16743,7 +16745,9 @@
       "points": "{n}点",
       "submittedAt": "提出時間：{time}",
       "unanswered": "未回答",
-      "yourAnswer": "あなたの回答："
+      "yourAnswer": "あなたの回答：",
+      "reviewCorrect": "正解",
+      "reviewWrong": "不正解"
     },
     "score": "得点 {score} / {total}",
     "startExam": "試験を開始",
@@ -17315,7 +17319,9 @@
     "loading": "読み込み中...",
     "subtitle": "ガイド・よくある質問・ヘルプ記事を探す",
     "searchPlaceholder": "ヘルプ記事を検索",
-    "allArticles": "すべての記事"
+    "allArticles": "すべての記事",
+    "prev": "前へ",
+    "next": "次へ"
   },
   "home": {
     "greetingMorning": "おはようございます",
@@ -18062,7 +18068,20 @@
   },
   "invitations": {
     "expiresAt": "有効期限",
-    "rewardValue": "+{inviter} / られる +{invitee} ポイント"
+    "rewardValue": "+{inviter} / られる +{invitee} ポイント",
+    "title": "招待キャンペーン",
+    "subtitle": "友達を招待すると、双方に特典がもらえます",
+    "generate": "招待コード生成",
+    "myCodes": "マイコード",
+    "loading": "読み込み中...",
+    "copied": "コピーしました",
+    "copy": "コピー",
+    "emptyCodes": "招待コードがありません。右上から生成してください",
+    "invitees": "招待したユーザー",
+    "user": "ユーザー",
+    "registeredAt": "登録時間",
+    "reward": "報酬",
+    "emptyInvitees": "招待したユーザーがいません"
   },
   "kbArticleForm": {
     "articleInfo": "記事情報",
@@ -18560,7 +18579,10 @@
         "importTitle": "設定をインポート",
         "invalidJson": "無効な JSON です。ファイルを確認してください",
         "title": "一括インポート/エクスポート",
-        "a": "批量操作"
+        "a": "批量操作",
+        "parseJson": "JSON を解析",
+        "parseConfirmDesc": "「インポート開始」をクリックして確認",
+        "importErrors": "{count} 件失敗：{errors}"
       },
       "compare": "比較",
       "compareDialog": {
@@ -18778,7 +18800,10 @@
         "step3": "API Key を入力(AES-256-GCM で暗号化保存され、プラットフォームには平文が見えません)",
         "step4": "使うモデルを追加",
         "step5": "呼び出し時は自動的にあなたの Key が優先されます",
-        "gotIt": "了解"
+        "gotIt": "了解",
+        "modeLabel": "BYOK モード",
+        "modeDesc": ":設定した API Key は暗号化保存(AES-256-GCM)され、呼び出し時はあなたの Key で直接各ベンダーにアクセスします。プラットフォームの手数料は 5-20% のみで、Cloudflare / GitHub Models / HuggingFace などの無料 provider は無料です。",
+        "viewGuide": "ガイドを見る"
       },
       "health": {
         "degraded": "低下",
@@ -22476,7 +22501,13 @@
   "rankingPage": {
     "empty": "ランキングデータがありません",
     "subtitle": "ユーザーのポイントとアクティブ度ランキングを表示",
-    "title": "総合ランキング"
+    "title": "総合ランキング",
+    "loading": "読み込み中...",
+    "col": {
+      "rank": "ランク",
+      "user": "ユーザー",
+      "score": "ポイント"
+    }
   },
   "recruitmentDetailPage": {
     "applicantsTitle": "応募者一覧",
@@ -28597,7 +28628,18 @@
     "scoreWithUnit": "{score}点",
     "studentId": "学生ID",
     "csvFileName": "成績エクスポート_{date}.csv",
-    "confirmDeleteScore": "この成績記録を削除しますか？"
+    "confirmDeleteScore": "この成績記録を削除しますか？",
+    "trendTitle": "成績推移分析",
+    "trendSubtitle": "学生 {studentId} の成績推移と不得意分野",
+    "scoreTrend": "成績推移",
+    "subjectScoreDistribution": "科目別成績分布",
+    "emptySubjects": "科目データがありません",
+    "radarSeriesName": "成績",
+    "weaknesses": "不得意分野",
+    "weakBadge": "不得意",
+    "avgScoreStat": "平均点: {score}",
+    "scoreRateStat": "得点率: {percentage}%",
+    "examCountStat": "試験回数: {count}"
   },
   "eduParent": {
     "relationshipFather": "父",
@@ -29480,7 +29522,13 @@
       "allCategories": "すべての分類",
       "empty": "記事がありません"
     },
-    "detail": {},
+    "detail": {
+      "notFound": "記事が存在しません",
+      "viewCount": "{count} 回閲覧",
+      "toc": "目次",
+      "prev": "前の記事",
+      "next": "次の記事"
+    },
     "search": {
       "backToKb": "ナレッジベースに戻る",
       "title": "検索結果",
@@ -29492,7 +29540,8 @@
     "create": {
       "title": "ナレッジベースの記事を作成",
       "subtitle": "新しいナレッジベースの記事を執筆して公開します"
-    }
+    },
+    "searchPlaceholder": "ナレッジベースの記事を検索..."
   },
   "webviewFrame": {
     "loadingText": "読み込み中...",
@@ -34261,5 +34310,34 @@
     "reportPeriod": "最新号 {period}",
     "sourceHint": "ローカルスナップショット優先 · 上流障害でも空白になりません",
     "scoreHint": "AI スコア 0–100 · 高いほど読む価値あり"
+  },
+  "supportNewTicketForm": {
+    "errTitleMin": "タイトルは 2 文字以上で入力してください",
+    "errDescMin": "説明は 10 文字以上で入力してください",
+    "titleLabel": "タイトル",
+    "titlePlaceholder": "問題を簡潔に説明してください",
+    "categoryLabel": "カテゴリ",
+    "categoryPlaceholder": "カテゴリを選択",
+    "priorityLabel": "優先度",
+    "descLabel": "問題の説明",
+    "descPlaceholder": "問題を詳しく説明してください（10 文字以上）",
+    "cancel": "キャンセル",
+    "submit": "チケットを送信"
+  },
+  "ticketDetailDialog": {
+    "statusPrefix": "ステータス: ",
+    "priorityPrefix": "優先度: ",
+    "descriptionLabel": "問題の説明",
+    "commentsLabel": "コミュニケーション記録",
+    "noComments": "返信なし",
+    "adminRole": "サポート",
+    "userRole": "自分",
+    "replyLabel": "追加返信",
+    "replyPlaceholder": "追加内容を入力...",
+    "send": "送信",
+    "myRating": "私の評価",
+    "serviceRating": "サービス評価",
+    "ratingCommentPlaceholder": "評価コメント（任意）",
+    "submitRating": "評価を送信"
   }
 }

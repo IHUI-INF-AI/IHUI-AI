@@ -15691,7 +15691,9 @@
       "members": "成員數",
       "owner": "群主",
       "save": "保存",
-      "userId": "用戶 ID"
+      "userId": "用戶 ID",
+      "success": "操作成功",
+      "subtitle": "創建和管理你的用戶群組"
     },
     "letters": {
       "delete": "刪除",
@@ -16710,7 +16712,9 @@
       "points": "{n}分",
       "submittedAt": "提交時間：{time}",
       "unanswered": "未答",
-      "yourAnswer": "你的答案："
+      "yourAnswer": "你的答案：",
+      "reviewCorrect": "回答正確",
+      "reviewWrong": "回答錯誤"
     },
     "score": "得分 {score} / {total}",
     "startExam": "開始考試",
@@ -17281,7 +17285,9 @@
     "loading": "載入中...",
     "subtitle": "尋找使用指南、常見問題與幫助文章",
     "searchPlaceholder": "搜尋幫助文章",
-    "allArticles": "全部文章"
+    "allArticles": "全部文章",
+    "prev": "上一篇",
+    "next": "下一篇"
   },
   "home": {
     "greetingMorning": "早晨好",
@@ -18028,7 +18034,20 @@
   },
   "invitations": {
     "expiresAt": "過期時間",
-    "rewardValue": "邀請人 +{inviter} / 被邀請人 +{invitee} 智匯值"
+    "rewardValue": "邀請人 +{inviter} / 被邀請人 +{invitee} 智匯值",
+    "title": "邀請有獎",
+    "subtitle": "邀請好友，雙方均可獲得獎勵",
+    "generate": "生成邀請碼",
+    "myCodes": "我的邀請碼",
+    "loading": "加載中...",
+    "copied": "已復制",
+    "copy": "復制",
+    "emptyCodes": "暫無邀請碼，點擊右上角生成",
+    "invitees": "已邀請用戶",
+    "user": "用戶",
+    "registeredAt": "注冊時間",
+    "reward": "獎勵",
+    "emptyInvitees": "暫無已邀請用戶"
   },
   "kbArticleForm": {
     "articleInfo": "文章信息",
@@ -18526,7 +18545,10 @@
         "importTitle": "導入配置",
         "invalidJson": "JSON 格式錯誤,請檢查文件內容",
         "title": "批量導入/導出",
-        "a": "批量操作"
+        "a": "批量操作",
+        "parseJson": "解析 JSON",
+        "parseConfirmDesc": "點擊「開始導入」確認",
+        "importErrors": "{count} 個失敗：{errors}"
       },
       "compare": "加入對比",
       "compareDialog": {
@@ -18750,7 +18772,10 @@
         "step3": "填入你的 API Key(AES-256-GCM 加密存儲,平臺無法看到明文)",
         "step4": "添加你要用的模型",
         "step5": "調用時系統自動優先使用你的 Key",
-        "gotIt": "知道了"
+        "gotIt": "知道了",
+        "modeLabel": "BYOK 模式",
+        "modeDesc": ":你配置的 API Key 加密存儲(AES-256-GCM),調用時直接使用你的 Key 訪問大廠。平臺只收 5-20% 服務費,Cloudflare / GitHub Models / HuggingFace 等免費 provider 不收費。",
+        "viewGuide": "查看引導"
       },
       "groupSidebar": {
         "all": "全部",
@@ -22741,7 +22766,13 @@
   "rankingPage": {
     "empty": "暫無排行數據",
     "subtitle": "查看用戶智匯值與活躍度排名",
-    "title": "綜合排行榜"
+    "title": "綜合排行榜",
+    "loading": "加載中...",
+    "col": {
+      "rank": "排名",
+      "user": "用戶",
+      "score": "積分"
+    }
   },
   "recruitmentDetailPage": {
     "applicantsTitle": "申請人列表",
@@ -28874,7 +28905,18 @@
     "scoreWithUnit": "{score}分",
     "studentId": "學生ID",
     "csvFileName": "成績匯出_{date}.csv",
-    "confirmDeleteScore": "確定刪除該成績記錄？"
+    "confirmDeleteScore": "確定刪除該成績記錄？",
+    "trendTitle": "成績趨勢分析",
+    "trendSubtitle": "學生 {studentId} 的成績趨勢與薄弱環節",
+    "scoreTrend": "成績趨勢",
+    "subjectScoreDistribution": "科目成績分佈",
+    "emptySubjects": "暫無科目數據",
+    "radarSeriesName": "成績",
+    "weaknesses": "薄弱環節",
+    "weakBadge": "薄弱",
+    "avgScoreStat": "平均分: {score}",
+    "scoreRateStat": "得分率: {percentage}%",
+    "examCountStat": "考試次數: {count}"
   },
   "eduParent": {
     "relationshipFather": "父親",
@@ -29757,7 +29799,13 @@
       "allCategories": "全部分類",
       "empty": "暫無文章"
     },
-    "detail": {},
+    "detail": {
+      "notFound": "文章不存在",
+      "viewCount": "{count} 次瀏覽",
+      "toc": "目錄",
+      "prev": "上一篇",
+      "next": "下一篇"
+    },
     "search": {
       "backToKb": "返回知識庫",
       "title": "搜索結果",
@@ -29769,7 +29817,8 @@
     "create": {
       "title": "新建知識庫文章",
       "subtitle": "撰寫新的知識庫文章併發布"
-    }
+    },
+    "searchPlaceholder": "搜索知識庫文章..."
   },
   "webviewFrame": {
     "loadingText": "加載中...",
@@ -36158,5 +36207,34 @@
     "reportPeriod": "最新一期 {period}",
     "sourceHint": "站內快照優先 · 上游抖動不空白",
     "scoreHint": "AI 評分 0-100 · 越高越值得看"
+  },
+  "supportNewTicketForm": {
+    "errTitleMin": "標題至少 2 個字符",
+    "errDescMin": "描述至少 10 個字符",
+    "titleLabel": "標題",
+    "titlePlaceholder": "簡述您的問題",
+    "categoryLabel": "分類",
+    "categoryPlaceholder": "選擇分類",
+    "priorityLabel": "優先級",
+    "descLabel": "問題描述",
+    "descPlaceholder": "請詳細描述您遇到的問題（至少 10 個字符）",
+    "cancel": "取消",
+    "submit": "提交工單"
+  },
+  "ticketDetailDialog": {
+    "statusPrefix": "狀態：",
+    "priorityPrefix": "優先級：",
+    "descriptionLabel": "問題描述",
+    "commentsLabel": "溝通記錄",
+    "noComments": "暫無回復",
+    "adminRole": "客服",
+    "userRole": "我",
+    "replyLabel": "補充回復",
+    "replyPlaceholder": "輸入補充內容...",
+    "send": "發送",
+    "myRating": "我的評價",
+    "serviceRating": "服務評價",
+    "ratingCommentPlaceholder": "評價備注（可選）",
+    "submitRating": "提交評價"
   }
 }

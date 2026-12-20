@@ -15701,7 +15701,9 @@
       "members": "成员数",
       "owner": "群主",
       "save": "保存",
-      "userId": "用户 ID"
+      "userId": "用户 ID",
+      "success": "操作成功",
+      "subtitle": "创建和管理你的用户群组"
     },
     "letters": {
       "delete": "删除",
@@ -16720,7 +16722,9 @@
       "points": "{n}分",
       "submittedAt": "提交时间：{time}",
       "unanswered": "未答",
-      "yourAnswer": "你的答案："
+      "yourAnswer": "你的答案：",
+      "reviewCorrect": "回答正确",
+      "reviewWrong": "回答错误"
     },
     "score": "得分 {score} / {total}",
     "startExam": "开始考试",
@@ -17291,7 +17295,9 @@
     "loading": "加载中",
     "subtitle": "查找使用指南、常见问题与帮助文章",
     "searchPlaceholder": "搜索帮助文章",
-    "allArticles": "全部文章"
+    "allArticles": "全部文章",
+    "prev": "上一篇",
+    "next": "下一篇"
   },
   "home": {
     "greetingMorning": "早上好",
@@ -18038,7 +18044,20 @@
   },
   "invitations": {
     "expiresAt": "过期时间",
-    "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 智汇值"
+    "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 智汇值",
+    "title": "邀请有奖",
+    "subtitle": "邀请好友，双方均可获得奖励",
+    "generate": "生成邀请码",
+    "myCodes": "我的邀请码",
+    "loading": "加载中...",
+    "copied": "已复制",
+    "copy": "复制",
+    "emptyCodes": "暂无邀请码，点击右上角生成",
+    "invitees": "已邀请用户",
+    "user": "用户",
+    "registeredAt": "注册时间",
+    "reward": "奖励",
+    "emptyInvitees": "暂无已邀请用户"
   },
   "kbArticleForm": {
     "articleInfo": "文章信息",
@@ -18536,7 +18555,10 @@
         "importTitle": "导入配置",
         "invalidJson": "JSON 格式错误，请检查文件内容",
         "title": "批量导入/导出",
-        "a": "批量操作"
+        "a": "批量操作",
+        "parseJson": "解析 JSON",
+        "parseConfirmDesc": "点击「开始导入」确认",
+        "importErrors": "{count} 个失败：{errors}"
       },
       "compare": "加入对比",
       "compareDialog": {
@@ -18760,7 +18782,10 @@
         "step3": "填入你的 API Key(AES-256-GCM 加密存储，平台无法看到明文)",
         "step4": "添加你要用的模型",
         "step5": "调用时系统自动优先使用你的 Key",
-        "gotIt": "知道了"
+        "gotIt": "知道了",
+        "modeLabel": "BYOK 模式",
+        "modeDesc": ":你配置的 API Key 加密存储(AES-256-GCM),调用时直接使用你的 Key 访问大厂。平台只收 5-20% 服务费,Cloudflare / GitHub Models / HuggingFace 等免费 provider 不收费。",
+        "viewGuide": "查看引导"
       },
       "groupSidebar": {
         "all": "全部",
@@ -22751,7 +22776,13 @@
   "rankingPage": {
     "empty": "暂无排行数据",
     "subtitle": "查看用户智汇值与活跃度排名",
-    "title": "综合排行榜"
+    "title": "综合排行榜",
+    "loading": "加载中...",
+    "col": {
+      "rank": "排名",
+      "user": "用户",
+      "score": "积分"
+    }
   },
   "recruitmentDetailPage": {
     "applicantsTitle": "申请人列表",
@@ -28884,7 +28915,18 @@
     "scoreWithUnit": "{score}分",
     "studentId": "学生ID",
     "csvFileName": "成绩导出_{date}.csv",
-    "confirmDeleteScore": "确定删除该成绩记录？"
+    "confirmDeleteScore": "确定删除该成绩记录？",
+    "trendTitle": "成绩趋势分析",
+    "trendSubtitle": "学生 {studentId} 的成绩趋势与薄弱环节",
+    "scoreTrend": "成绩趋势",
+    "subjectScoreDistribution": "科目成绩分布",
+    "emptySubjects": "暂无科目数据",
+    "radarSeriesName": "成绩",
+    "weaknesses": "薄弱环节",
+    "weakBadge": "薄弱",
+    "avgScoreStat": "平均分: {score}",
+    "scoreRateStat": "得分率: {percentage}%",
+    "examCountStat": "考试次数: {count}"
   },
   "eduParent": {
     "relationshipFather": "父亲",
@@ -29767,7 +29809,13 @@
       "allCategories": "全部分类",
       "empty": "暂无文章"
     },
-    "detail": {},
+    "detail": {
+      "notFound": "文章不存在",
+      "viewCount": "{count} 次浏览",
+      "toc": "目录",
+      "prev": "上一篇",
+      "next": "下一篇"
+    },
     "search": {
       "backToKb": "返回知识库",
       "title": "搜索结果",
@@ -29779,7 +29827,8 @@
     "create": {
       "title": "新建知识库文章",
       "subtitle": "撰写新的知识库文章并发布"
-    }
+    },
+    "searchPlaceholder": "搜索知识库文章..."
   },
   "webviewFrame": {
     "loadingText": "加载中...",
@@ -36165,5 +36214,34 @@
     "reportPeriod": "最新一期 {period}",
     "sourceHint": "站内快照优先 · 上游抖动不空白",
     "scoreHint": "AI 评分 0-100 · 越高越值得看"
+  },
+  "supportNewTicketForm": {
+    "errTitleMin": "标题至少 2 个字符",
+    "errDescMin": "描述至少 10 个字符",
+    "titleLabel": "标题",
+    "titlePlaceholder": "简述您的问题",
+    "categoryLabel": "分类",
+    "categoryPlaceholder": "选择分类",
+    "priorityLabel": "优先级",
+    "descLabel": "问题描述",
+    "descPlaceholder": "请详细描述您遇到的问题（至少 10 个字符）",
+    "cancel": "取消",
+    "submit": "提交工单"
+  },
+  "ticketDetailDialog": {
+    "statusPrefix": "状态：",
+    "priorityPrefix": "优先级：",
+    "descriptionLabel": "问题描述",
+    "commentsLabel": "沟通记录",
+    "noComments": "暂无回复",
+    "adminRole": "客服",
+    "userRole": "我",
+    "replyLabel": "补充回复",
+    "replyPlaceholder": "输入补充内容...",
+    "send": "发送",
+    "myRating": "我的评价",
+    "serviceRating": "服务评价",
+    "ratingCommentPlaceholder": "评价备注（可选）",
+    "submitRating": "提交评价"
   }
 }

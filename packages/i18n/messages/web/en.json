@@ -15691,7 +15691,9 @@
       "members": "Members",
       "owner": "Owner",
       "save": "Save",
-      "userId": "User ID"
+      "userId": "User ID",
+      "success": "Done",
+      "subtitle": "Create and manage your user groups"
     },
     "letters": {
       "delete": "Delete",
@@ -16710,7 +16712,9 @@
       "points": "{n} pts",
       "submittedAt": "Submitted at: {time}",
       "unanswered": "Unanswered",
-      "yourAnswer": "Your answer:"
+      "yourAnswer": "Your answer:",
+      "reviewCorrect": "Correct",
+      "reviewWrong": "Incorrect"
     },
     "score": "Score {score} / {total}",
     "startExam": "Start Exam",
@@ -17281,7 +17285,9 @@
     "loading": "Loading",
     "subtitle": "Find guides, FAQs, and help articles",
     "searchPlaceholder": "Search help articles",
-    "allArticles": "All Articles"
+    "allArticles": "All Articles",
+    "prev": "Previous",
+    "next": "Next"
   },
   "home": {
     "greetingMorning": "Good morning",
@@ -18028,7 +18034,20 @@
   },
   "invitations": {
     "expiresAt": "Expires",
-    "rewardValue": "Inviter +{inviter} / Invitee +{invitee} points"
+    "rewardValue": "Inviter +{inviter} / Invitee +{invitee} points",
+    "title": "Invitations",
+    "subtitle": "Invite friends and both of you earn rewards",
+    "generate": "Generate Code",
+    "myCodes": "My Codes",
+    "loading": "Loading...",
+    "copied": "Copied",
+    "copy": "Copy",
+    "emptyCodes": "No codes yet, generate one above",
+    "invitees": "Invitees",
+    "user": "User",
+    "registeredAt": "Registered",
+    "reward": "Reward",
+    "emptyInvitees": "No invitees yet"
   },
   "kbArticleForm": {
     "articleInfo": "Article info",
@@ -18526,7 +18545,10 @@
         "importTitle": "Import Configs",
         "invalidJson": "Invalid JSON, please check the file",
         "title": "Bulk Import/Export",
-        "a": "Bulk Operation"
+        "a": "Bulk Operation",
+        "parseJson": "Parse JSON",
+        "parseConfirmDesc": "Click “Start import” to confirm",
+        "importErrors": "{count} failed: {errors}"
       },
       "compare": "Compare",
       "compareDialog": {
@@ -18744,7 +18766,10 @@
         "step3": "Enter your API key (stored encrypted with AES-256-GCM; the platform never sees the plaintext)",
         "step4": "Add the models you want to use",
         "step5": "When calling, the system automatically prefers your key",
-        "gotIt": "Got it"
+        "gotIt": "Got it",
+        "modeLabel": "BYOK mode:",
+        "modeDesc": "Your API keys are stored encrypted (AES-256-GCM) and used directly to access vendors when calling. The platform charges only a 5-20% service fee; free providers such as Cloudflare / GitHub Models / HuggingFace cost nothing.",
+        "viewGuide": "View guide"
       },
       "health": {
         "degraded": "Degraded",
@@ -22652,7 +22677,13 @@
   "rankingPage": {
     "empty": "No ranking data available",
     "subtitle": "View user points and activity rankings",
-    "title": "Comprehensive Ranking"
+    "title": "Comprehensive Ranking",
+    "loading": "Loading...",
+    "col": {
+      "rank": "Rank",
+      "user": "User",
+      "score": "Score"
+    }
   },
   "recruitmentDetailPage": {
     "applicantsTitle": "Applicants",
@@ -28773,7 +28804,18 @@
     "scoreWithUnit": "{score} pts",
     "studentId": "Student ID",
     "csvFileName": "grades_export_{date}.csv",
-    "confirmDeleteScore": "Delete this score record?"
+    "confirmDeleteScore": "Delete this score record?",
+    "trendTitle": "Score Trend Analysis",
+    "trendSubtitle": "Score trends and weak areas for student {studentId}",
+    "scoreTrend": "Score Trend",
+    "subjectScoreDistribution": "Subject Score Distribution",
+    "emptySubjects": "No subject data yet",
+    "radarSeriesName": "Score",
+    "weaknesses": "Weak Areas",
+    "weakBadge": "Weak",
+    "avgScoreStat": "Average score: {score}",
+    "scoreRateStat": "Score rate: {percentage}%",
+    "examCountStat": "Exam count: {count}"
   },
   "eduParent": {
     "relationshipFather": "Father",
@@ -29656,7 +29698,13 @@
       "allCategories": "All categories",
       "empty": "No articles yet"
     },
-    "detail": {},
+    "detail": {
+      "notFound": "Article not found",
+      "viewCount": "{count} views",
+      "toc": "Contents",
+      "prev": "Previous",
+      "next": "Next"
+    },
     "search": {
       "backToKb": "Back to knowledge base",
       "title": "Search results",
@@ -29668,7 +29716,8 @@
     "create": {
       "title": "New knowledge base article",
       "subtitle": "Write and publish a new knowledge base article"
-    }
+    },
+    "searchPlaceholder": "Search knowledge base articles..."
   },
   "webviewFrame": {
     "loadingText": "Loading...",
@@ -34257,5 +34306,34 @@
     "reportPeriod": "Latest {period}",
     "sourceHint": "Local snapshot first · resilient to upstream hiccups",
     "scoreHint": "AI score 0–100 · higher means more worth reading"
+  },
+  "supportNewTicketForm": {
+    "errTitleMin": "Title must be at least 2 characters",
+    "errDescMin": "Description must be at least 10 characters",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Briefly describe your issue",
+    "categoryLabel": "Category",
+    "categoryPlaceholder": "Select a category",
+    "priorityLabel": "Priority",
+    "descLabel": "Issue Description",
+    "descPlaceholder": "Please describe your issue in detail (at least 10 characters)",
+    "cancel": "Cancel",
+    "submit": "Submit Ticket"
+  },
+  "ticketDetailDialog": {
+    "statusPrefix": "Status: ",
+    "priorityPrefix": "Priority: ",
+    "descriptionLabel": "Issue Description",
+    "commentsLabel": "Communication Log",
+    "noComments": "No replies yet",
+    "adminRole": "Support",
+    "userRole": "Me",
+    "replyLabel": "Additional Reply",
+    "replyPlaceholder": "Enter additional content...",
+    "send": "Send",
+    "myRating": "My Rating",
+    "serviceRating": "Service Rating",
+    "ratingCommentPlaceholder": "Rating comment (optional)",
+    "submitRating": "Submit Rating"
   }
 }

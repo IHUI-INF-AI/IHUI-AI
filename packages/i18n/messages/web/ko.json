@@ -15725,7 +15725,9 @@
       "members": "멤버 수",
       "owner": "소유자",
       "save": "저장",
-      "userId": "사용자 ID"
+      "userId": "사용자 ID",
+      "success": "성공",
+      "subtitle": "사용자 그룹 생성 및 관리"
     },
     "letters": {
       "delete": "삭제",
@@ -16743,7 +16745,9 @@
       "points": "{n}점",
       "submittedAt": "제출 시간: {time}",
       "unanswered": "미응답",
-      "yourAnswer": "사용자 답변:"
+      "yourAnswer": "사용자 답변:",
+      "reviewCorrect": "정답",
+      "reviewWrong": "오답"
     },
     "score": "점수 {score} / {total}",
     "startExam": "시험 시작",
@@ -17315,7 +17319,9 @@
     "loading": "설정( S)...",
     "subtitle": "가이드, FAQ, 도움말 찾기",
     "searchPlaceholder": "도움말 검색",
-    "allArticles": "전체 글"
+    "allArticles": "전체 글",
+    "prev": "이전",
+    "next": "다음"
   },
   "home": {
     "greetingMorning": "좋은 아침이에요",
@@ -18062,7 +18068,20 @@
   },
   "invitations": {
     "expiresAt": "만료일",
-    "rewardValue": "초대자 +{inviter} / 피초대자 +{invitee} 포인트"
+    "rewardValue": "초대자 +{inviter} / 피초대자 +{invitee} 포인트",
+    "title": "초대 이벤트",
+    "subtitle": "친구를 초대하면 양쪽 모두 보상을 받습니다",
+    "generate": "초대 코드 생성",
+    "myCodes": "내 초대 코드",
+    "loading": "로딩 중...",
+    "copied": "복사됨",
+    "copy": "복사",
+    "emptyCodes": "초대 코드가 없습니다. 우측 상단에서 생성하세요",
+    "invitees": "초대한 사용자",
+    "user": "사용자",
+    "registeredAt": "가입시간",
+    "reward": "보상",
+    "emptyInvitees": "초대한 사용자가 없습니다"
   },
   "kbArticleForm": {
     "articleInfo": "문서 정보",
@@ -18560,7 +18579,10 @@
         "importTitle": "설정 가져오기",
         "invalidJson": "잘못된 JSON입니다. 파일을 확인하세요",
         "title": "일괄 가져오기/내보내기",
-        "a": "일괄 작업"
+        "a": "일괄 작업",
+        "parseJson": "JSON 파싱",
+        "parseConfirmDesc": "“가져오기 시작”을 눌러 확인하세요",
+        "importErrors": "{count}개 실패: {errors}"
       },
       "compare": "비교",
       "compareDialog": {
@@ -18778,7 +18800,10 @@
         "step3": "API Key를 입력하세요(AES-256-GCM으로 암호화 저장되며 플랫폼은 평문을 볼 수 없습니다)",
         "step4": "사용할 모델을 추가하세요",
         "step5": "호출 시 자동으로 당신의 Key가 우선 사용됩니다",
-        "gotIt": "알겠습니다"
+        "gotIt": "알겠습니다",
+        "modeLabel": "BYOK 모드",
+        "modeDesc": ":설정된 API Key는 암호화 저장(AES-256-GCM)되며, 호출 시 당신의 Key로 벤더에 직접 접속합니다. 플랫폼 수수료는 5-20%뿐이고, Cloudflare / GitHub Models / HuggingFace 등 무료 provider는 수수료가 없습니다.",
+        "viewGuide": "가이드 보기"
       },
       "health": {
         "degraded": "성능 저하",
@@ -22476,7 +22501,13 @@
   "rankingPage": {
     "empty": "랭킹 데이터가 없습니다",
     "subtitle": "사용자 포인트 및 활동 순위 조회",
-    "title": "종합 랭킹"
+    "title": "종합 랭킹",
+    "loading": "로딩 중...",
+    "col": {
+      "rank": "순위",
+      "user": "사용자",
+      "score": "포인트"
+    }
   },
   "recruitmentDetailPage": {
     "applicantsTitle": "지원자 목록",
@@ -28597,7 +28628,18 @@
     "scoreWithUnit": "{score}점",
     "studentId": "학생 ID",
     "csvFileName": "성적_내보내기_{date}.csv",
-    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?"
+    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?",
+    "trendTitle": "성적 추이 분석",
+    "trendSubtitle": "학생 {studentId}의 성적 추이와 취약 부분",
+    "scoreTrend": "성적 추이",
+    "subjectScoreDistribution": "과목별 성적 분포",
+    "emptySubjects": "과목 데이터가 없습니다",
+    "radarSeriesName": "성적",
+    "weaknesses": "취약 부분",
+    "weakBadge": "취약",
+    "avgScoreStat": "평균점수: {score}",
+    "scoreRateStat": "득점률: {percentage}%",
+    "examCountStat": "시험 횟수: {count}"
   },
   "eduParent": {
     "relationshipFather": "아버지",
@@ -29480,7 +29522,13 @@
       "allCategories": "전체 분류",
       "empty": "문서가 없습니다"
     },
-    "detail": {},
+    "detail": {
+      "notFound": "문서가 존재하지 않습니다",
+      "viewCount": "{count}회 조회",
+      "toc": "목차",
+      "prev": "이전 문서",
+      "next": "다음 문서"
+    },
     "search": {
       "backToKb": "지식 베이스로 돌아가기",
       "title": "검색 결과",
@@ -29492,7 +29540,8 @@
     "create": {
       "title": "새 지식 베이스 문서",
       "subtitle": "새 지식 베이스 문서를 작성하고 게시합니다"
-    }
+    },
+    "searchPlaceholder": "지식 베이스 문서 검색..."
   },
   "webviewFrame": {
     "loadingText": "로딩 중...",
@@ -34261,5 +34310,34 @@
     "reportPeriod": "최신호 {period}",
     "sourceHint": "로컬 스냅샷 우선 · 업스트림 장애에도 비지 않음",
     "scoreHint": "AI 평점 0–100 · 높을수록 읽을 가치 있음"
+  },
+  "supportNewTicketForm": {
+    "errTitleMin": "제목은 최소 2자 이상이어야 합니다",
+    "errDescMin": "설명은 최소 10자 이상이어야 합니다",
+    "titleLabel": "제목",
+    "titlePlaceholder": "문제를 간단히 설명해 주세요",
+    "categoryLabel": "카테고리",
+    "categoryPlaceholder": "카테고리 선택",
+    "priorityLabel": "우선순위",
+    "descLabel": "문제 설명",
+    "descPlaceholder": "문제를 자세히 설명해 주세요 (최소 10자)",
+    "cancel": "취소",
+    "submit": "티켓 제출"
+  },
+  "ticketDetailDialog": {
+    "statusPrefix": "상태: ",
+    "priorityPrefix": "우선순위: ",
+    "descriptionLabel": "문제 설명",
+    "commentsLabel": "소통 기록",
+    "noComments": "답변이 없습니다",
+    "adminRole": "지원",
+    "userRole": "나",
+    "replyLabel": "추가 답변",
+    "replyPlaceholder": "추가 내용을 입력하세요...",
+    "send": "전송",
+    "myRating": "내 평가",
+    "serviceRating": "서비스 평가",
+    "ratingCommentPlaceholder": "평가 메모(선택)",
+    "submitRating": "평가 제출"
   }
 }
