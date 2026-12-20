@@ -8466,6 +8466,7 @@ pub fn run() {
             store_browser::store_account_keepalive_target,
             store_browser::store_account_probe,
             browser_bookmarks::embedded_browser_data,
+            browser_bookmarks::embedded_browser_replace_data,
             browser_bookmarks::embedded_browser_add_bookmark,
             browser_bookmarks::embedded_browser_update_bookmark,
             browser_bookmarks::embedded_browser_delete_bookmark,

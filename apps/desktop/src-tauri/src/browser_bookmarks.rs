@@ -109,6 +109,37 @@ fn normalize(data: &mut BrowserData) {
     data.history.truncate(MAX_HISTORY);
 }
 
+/// 账号同步落地前的兜底清洗:裁空白、补空 id/标题、丢弃非法 URL、去重并截断。
+fn sanitize_sync_data(mut data: BrowserData) -> BrowserData {
+    let now = now_ms();
+    for b in &mut data.bookmarks {
+        b.id = b.id.trim().to_string();
+        b.url = b.url.trim().to_string();
+        b.title = b.title.trim().to_string();
+        if b.id.is_empty() {
+            b.id = new_bookmark_id(now);
+        }
+        if b.title.is_empty() {
+            b.title = b.url.clone();
+        }
+        if b.created_at <= 0 {
+            b.created_at = now;
+        }
+    }
+    for h in &mut data.history {
+        h.url = h.url.trim().to_string();
+        h.title = h.title.trim().to_string();
+        if h.title.is_empty() {
+            h.title = h.url.clone();
+        }
+        if h.visited_at <= 0 {
+            h.visited_at = now;
+        }
+    }
+    normalize(&mut data);
+    data
+}
+
 /// 从 Chrome/Edge 的 Bookmarks JSON 里递归收集 `(url, title)`。
 ///
 /// 结构固定为 `roots.{bookmark_bar,other,synced}.children[]`,文件夹再嵌套
@@ -313,6 +344,18 @@ fn save_data_to(path: &Path, data: &BrowserData) -> Result<(), String> {
 #[tauri::command]
 pub fn embedded_browser_data(app: AppHandle) -> Result<BrowserData, String> {
     Ok(load_data_from(&store_path(&app)?))
+}
+
+/// 账号同步落地:整包替换书签与历史(先清洗、去重、截断,再原子写盘)。
+#[tauri::command]
+pub fn embedded_browser_replace_data(
+    app: AppHandle,
+    bookmarks: Vec<Bookmark>,
+    history: Vec<HistoryEntry>,
+) -> Result<BrowserData, String> {
+    let data = sanitize_sync_data(BrowserData { bookmarks, history });
+    save_data_to(&store_path(&app)?, &data)?;
+    Ok(data)
 }
 
 /// 添加书签(按 URL 去重:已存在则只刷新标题,返回既有条目)。
@@ -964,5 +1007,52 @@ mod tests {
         assert!(!escaped.contains('<'));
         assert_eq!(html_unescape(&escaped), raw);
         assert_eq!(html_unescape("&#x4e2d;&#25991; &#39;"), "中文 '");
+    }
+
+    #[test]
+    fn sync_replace_sanitizes_ids_titles_urls_and_duplicates() {
+        let data = sanitize_sync_data(BrowserData {
+            bookmarks: vec![
+                Bookmark {
+                    id: "  ".into(),
+                    url: " https://aizhs.top/ ".into(),
+                    title: "  ".into(),
+                    created_at: 0,
+                },
+                Bookmark {
+                    id: "dup".into(),
+                    url: "https://aizhs.top/".into(),
+                    title: "重复".into(),
+                    created_at: 10,
+                },
+                Bookmark {
+                    id: "bad".into(),
+                    url: "javascript:alert(1)".into(),
+                    title: "bad".into(),
+                    created_at: 11,
+                },
+            ],
+            history: vec![
+                HistoryEntry {
+                    url: " https://example.com/a ".into(),
+                    title: " ".into(),
+                    visited_at: 0,
+                },
+                HistoryEntry {
+                    url: "javascript:void(0)".into(),
+                    title: "bad".into(),
+                    visited_at: 1,
+                },
+            ],
+        });
+        assert_eq!(data.bookmarks.len(), 1);
+        assert_eq!(data.bookmarks[0].url, "https://aizhs.top/");
+        assert_eq!(data.bookmarks[0].title, "https://aizhs.top/");
+        assert!(!data.bookmarks[0].id.trim().is_empty());
+        assert!(data.bookmarks[0].created_at > 0);
+        assert_eq!(data.history.len(), 1);
+        assert_eq!(data.history[0].url, "https://example.com/a");
+        assert_eq!(data.history[0].title, "https://example.com/a");
+        assert!(data.history[0].visited_at > 0);
     }
 }

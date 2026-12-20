@@ -97,6 +97,7 @@ fn main() {
             "embedded_browser_dock_zoom",
             "embedded_browser_dock_find",
             "embedded_browser_data",
+            "embedded_browser_replace_data",
             "embedded_browser_add_bookmark",
             "embedded_browser_update_bookmark",
             "embedded_browser_delete_bookmark",

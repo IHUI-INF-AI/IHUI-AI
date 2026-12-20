@@ -124,6 +124,8 @@ import type {
 import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
 import { DockSettingsModal } from './dock-settings-modal'
 import { DockLibraryModal } from './dock-library-modal'
+import { DockSyncPanel } from './dock-sync-panel'
+import { useDockBrowserSync } from '@/hooks/use-dock-browser-sync'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
 import { useDockMenuFocus } from './use-dock-menu-focus'
 import { captureDockOverlaySnapshot, setDockPageVisibleWithRetry } from './dock-overlay-snapshot'
@@ -644,9 +646,11 @@ export function WebWorkPanel() {
     bookmarks: [],
     history: [],
   })
+  const [dockLibraryLoaded, setDockLibraryLoaded] = React.useState(false)
   const refreshDockLibrary = React.useCallback(async () => {
     const data = await getDockedBrowserBookmarks()
     setDockLibrary(data)
+    setDockLibraryLoaded(true)
   }, [])
   // 依赖只取"落点集合"而不是整个 dockTabs:标题变化(未读数之类)不该触发拉取,
   // 且重定向链会连续改 URL —— 300ms 去抖把它们合成一次请求。
@@ -657,9 +661,13 @@ export function WebWorkPanel() {
   React.useEffect(() => {
     if (!desktop || !isDockedMode) return
     let alive = true
+    setDockLibraryLoaded(false)
     const timer = setTimeout(() => {
       void getDockedBrowserBookmarks().then((data) => {
-        if (alive) setDockLibrary(data)
+        if (alive) {
+          setDockLibrary(data)
+          setDockLibraryLoaded(true)
+        }
       })
     }, 300)
     return () => {
@@ -684,6 +692,21 @@ export function WebWorkPanel() {
       alive = false
     }
   }, [desktop, isDockedMode])
+
+  const handleDockSyncApplied = React.useCallback(
+    (data: DockBrowserData, preferences: Partial<BrowserSettings>) => {
+      setDockLibrary(data)
+      setBrowserSettingsState((prev) => ({ ...prev, ...preferences }))
+    },
+    [],
+  )
+  const dockSync = useDockBrowserSync({
+    library: dockLibrary,
+    libraryLoaded: desktop && isDockedMode && dockLibraryLoaded,
+    settings: browserSettings,
+    settingsLoaded: desktop && isDockedMode && dockSettingsLoaded,
+    onApplied: handleDockSyncApplied,
+  })
 
   const closedDockUrlsRef = React.useRef<string[]>([])
   const handleDockTabSelect = React.useCallback(
@@ -3620,6 +3643,7 @@ export function WebWorkPanel() {
           onClearHistory={() => void handleClearHistory()}
           onClearSitePermissions={() => void handleClearPermissions()}
           onClose={() => setSettingsOpen(false)}
+          syncSlot={<DockSyncPanel t={tr} controller={dockSync} />}
         />
       ) : null}
       {libraryOpen ? (
