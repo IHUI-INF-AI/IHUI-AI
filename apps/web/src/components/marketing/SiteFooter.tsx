@@ -37,6 +37,7 @@ import { TelecomLicenseLink } from '@/components/legal/telecom-license-dialog'
 import { SoftwareCopyrightLink } from '@/components/legal/software-copyright-dialog'
 import { TELECOM_LICENSE } from '@ihui/shared/constants/telecom-license'
 import { SOFTWARE_COPYRIGHT } from '@ihui/shared/constants/software-copyright'
+import { WEBSITE_FILING } from '@ihui/shared/constants/website-filing'
 
 /**
  * SiteFooter — 公司信息 + 生态平台 + 推广平台 + 二维码 + 协议/联系弹窗
@@ -481,31 +482,46 @@ export function SiteFooter({ className }: { className?: string }) {
           </div>
         </div>
 
-        {/* Row 2: ICP + 版权居中(v10 拉高 — 备案图标 h-5 w-5 替代 h-4 w-4 让 16→20px 更清晰)
-            - justify-center 居中显示
-            - 只保留 ICP 图标 + ICP 文字 + 版权
-            2026-08-12 改:Row 2 mt-2 pt-2 → mt-0 pt-1.5(配合外层 gap-0),让 Row 1/Row 2 真正贴合
-            (用户反馈"两 div 没挨上")。 */}
-        <div className="font-[weight:inherit] flex flex-wrap items-center justify-center gap-1.5 mt-0 pt-1.5 text-label text-muted-foreground">
-          <Image
-            src="/footer/erweima/footer-icon-1.png"
-            alt={t('icp')}
-            width={20}
-            height={20}
-            className="h-5 w-5 object-contain"
-            {...IMG_LAZY}
-          />
+        {/* Row 2: ICP备案 + 公安联网备案 + 模型备案 + 版权居中
+            - ICP 图标改用蓝色 ICP 徽标；公安备案使用公安警徽图标(h-5 w-5，20px 清晰可见)
+            - 2026-12-21 按合规补齐公安联网备案号并外链全国互联网安全管理服务平台 */}
+        <div className="font-[weight:inherit] flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 mt-0 pt-1.5 text-label text-muted-foreground">
           {/* 备案号合规(工信部要求:页脚展示备案号并链接 https://beian.miit.gov.cn/):
               i18n 值是**主体**备案号,站点实际备案是网站号 = 主体号 + "-2" 后缀(2026-11-03 核实为真)。
-              后缀是纯 ASCII 法定标识,5 语言一致,故在组件侧拼接、不进语言包;
-              此前链接指向站内页 /settings/icp-record,不满足"链接工信部",已改外链。 */}
+              后缀是纯 ASCII 法定标识,5 语言一致,故在组件侧拼接、不进语言包(单一真相源 WEBSITE_FILING)。 */}
           <a
-            href="https://beian.miit.gov.cn/"
+            href={WEBSITE_FILING.icpVerifyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="whitespace-nowrap transition-colors hover:text-primary"
+            className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-primary"
           >
-            {t('icp') + '-2'}
+            <Image
+              src="/footer/erweima/footer-icp.png"
+              alt={t('icp')}
+              width={20}
+              height={20}
+              className="h-5 w-5 object-contain"
+              {...IMG_LAZY}
+            />
+            <span>{t('icp') + WEBSITE_FILING.icpSuffix}</span>
+          </a>
+          <span className="text-line-container">·</span>
+          {/* 公安联网备案(公安部要求:页脚展示备案号并链接全国互联网安全管理服务平台)。 */}
+          <a
+            href={WEBSITE_FILING.publicSecurityVerifyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-primary"
+          >
+            <Image
+              src="/footer/erweima/footer-icon-1.png"
+              alt=""
+              width={20}
+              height={20}
+              className="h-5 w-5 object-contain"
+              {...IMG_LAZY}
+            />
+            <span>{WEBSITE_FILING.publicSecurityNumber}</span>
           </a>
           <span className="text-line-container">·</span>
           <Link

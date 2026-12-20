@@ -81,6 +81,14 @@ test.describe('SiteFooter v10/v11 防回归', () => {
         ).toBeGreaterThanOrEqual(18) // 容差 2px(避免 sub-pixel 误差)
       }
 
+      // 3.1 工信部网站 ICP 备案号与公安联网备案号必须同时可见并外链官方核验平台
+      await expect(page.locator('footer a[href*="beian.miit.gov.cn"]')).toContainText(
+        '吉ICP备2025027274号-2',
+      )
+      const publicSecurityLink = page.locator('footer a[href*="beian.mps.gov.cn"]')
+      await expect(publicSecurityLink).toContainText('吉公网安备22010502000999号')
+      await expect(publicSecurityLink).toBeVisible()
+
       // 4. 5 个 ECOSYSTEM_GROUPS 分组全渲染(v11 拆分国际/国产)
       // 通过 h5 标签查找分组标题(国际大模型/国产大模型 等 5 个)
       const groupTitles = page.locator('footer h5')
@@ -94,12 +102,14 @@ test.describe('SiteFooter v10/v11 防回归', () => {
       // 2026-08-26 修复:lg → xl —— 1024 视口内容区 470px 不够 5 列(组件 lg:grid-cols-5
       // 改为 xl:grid-cols-5,1024-1279 保持 2 列)
       if (width >= 1280) {
-        // 找包含 5 个 h5 子元素的 grid 容器
-        const ecosystemGrid = page.locator('footer .grid.xl\\:grid-cols-5').first()
+        // 2026-12-21 修复: 2026-12-20 起生态合作改用容器查询布局(.site-footer-ecosystem),
+        // 不再使用视口断点 grid.xl:grid-cols-5;断言容器可见且 5 个分组挂载。
+        const ecosystem = page.locator('footer .site-footer-ecosystem').first()
         await expect(
-          ecosystemGrid,
-          `视口 ${width}px 找不到 xl:grid-cols-5 生态合作容器`,
+          ecosystem,
+          `视口 ${width}px 找不到 .site-footer-ecosystem 生态合作容器`,
         ).toBeVisible()
+        await expect(ecosystem.locator('.site-footer-groups > div')).toHaveCount(5)
       }
 
       // 6. 用户协议/隐私政策/联系我们 3 个 Dialog 按钮可见

@@ -19,6 +19,7 @@ import { TelecomLicenseLink } from '@/components/legal/telecom-license-dialog'
 import { SoftwareCopyrightLink } from '@/components/legal/software-copyright-dialog'
 import { TELECOM_LICENSE } from '@ihui/shared/constants/telecom-license'
 import { SOFTWARE_COPYRIGHT } from '@ihui/shared/constants/software-copyright'
+import { WEBSITE_FILING } from '@ihui/shared/constants/website-filing'
 
 const LINK_CLASS = 'whitespace-nowrap transition-colors hover:text-primary'
 const SEP = <span className="text-line-container">·</span>
@@ -42,12 +43,22 @@ export function CommerceDisclosure() {
       </p>
       <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <a
-          href="https://beian.miit.gov.cn/"
+          href={WEBSITE_FILING.icpVerifyUrl}
           target="_blank"
           rel="noopener noreferrer"
           className={LINK_CLASS}
         >
-          {t('icp')}-2
+          {t('icp')}
+          {WEBSITE_FILING.icpSuffix}
+        </a>
+        {SEP}
+        <a
+          href={WEBSITE_FILING.publicSecurityVerifyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={LINK_CLASS}
+        >
+          {WEBSITE_FILING.publicSecurityNumber}
         </a>
         {SEP}
         <BusinessLicenseLink className={LINK_CLASS} />

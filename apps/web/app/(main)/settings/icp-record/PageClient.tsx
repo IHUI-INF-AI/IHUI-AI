@@ -9,15 +9,19 @@ import { ExternalLink } from 'lucide-react'
 
 import { Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
+import { WEBSITE_FILING } from '@ihui/shared/constants/website-filing'
 
-const ICP_NO = '吉ICP备2025027274号-7A'
 const ICP_ROWS = [
-  { labelKey: 'icpRecordNumber', value: ICP_NO },
-  { labelKey: 'icpRecordPublicSecurity', value: '吉公网安备22010502000999号' },
-  { labelKey: 'icpRecordEntity', value: '吉林省爱智汇人工智能科技有限公司' },
+  { labelKey: 'icpRecordNumber', value: WEBSITE_FILING.icpNumber },
+  {
+    labelKey: 'icpRecordPublicSecurity',
+    value: WEBSITE_FILING.publicSecurityNumber,
+    href: WEBSITE_FILING.publicSecurityVerifyUrl,
+  },
+  { labelKey: 'icpRecordEntity', value: WEBSITE_FILING.entity },
   { labelKey: 'icpRecordEntityType', value: '企业' },
-  { labelKey: 'icpRecordTime', value: '2026-01-15' },
-  { labelKey: 'icpRecordUrl', value: 'aizhs.top', href: 'https://beian.miit.gov.cn' },
+  { labelKey: 'icpRecordTime', value: WEBSITE_FILING.icpApprovedAt },
+  { labelKey: 'icpRecordUrl', value: WEBSITE_FILING.domain, href: WEBSITE_FILING.icpVerifyUrl },
   { labelKey: 'icpRecordScope', value: '互联网信息服务' },
 ] as const
 
@@ -43,7 +47,7 @@ export default function IcpRecordPageClient() {
             >
               <span className="text-body text-muted-foreground">
                 {row.labelKey === 'icpRecordPublicSecurity'
-                  ? '公安网安备号'
+                  ? '公网安备号'
                   : t(row.labelKey as never)}
               </span>
               {'href' in row && row.href ? (
