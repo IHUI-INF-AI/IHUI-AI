@@ -97,7 +97,9 @@ vi.mock('../src/utils/crypto.js', () => ({
 
 global.fetch = mockFetch as unknown as typeof fetch
 
-const { checkSingleKey } = await import('../src/services/relay-health-check-service.js')
+const { checkSingleKey, buildModelsUrl } = await import(
+  '../src/services/relay-health-check-service.js'
+)
 const { elapsedClockStats } = await import('../src/utils/elapsed-ms.js')
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -279,6 +281,30 @@ describe('格② relay 健康巡检耗时经唯一出口', () => {
     const metaText = JSON.stringify((updates[0] as Record<string, unknown>).extraMetadata)
     expect(metaText).toContain('consecutiveFailures')
     expect(metaText).toContain('":0')
+  })
+})
+
+describe('渠道模型列表地址拼接', () => {
+  it('已带版本段或 OpenAI 兼容基址时直接拼 /models', () => {
+    expect(buildModelsUrl('https://api.llm7.io/v1')).toBe('https://api.llm7.io/v1/models')
+    expect(buildModelsUrl('https://text.pollinations.ai/openai')).toBe(
+      'https://text.pollinations.ai/openai/models',
+    )
+    expect(buildModelsUrl('https://generativelanguage.googleapis.com/v1beta/openai')).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/openai/models',
+    )
+    expect(buildModelsUrl('https://open.bigmodel.cn/api/paas/v4')).toBe(
+      'https://open.bigmodel.cn/api/paas/v4/models',
+    )
+  })
+
+  it('无版本段的裸域名继续补 /v1/models，并去掉尾部斜杠', () => {
+    expect(buildModelsUrl('https://api.deepseek.com')).toBe(
+      'https://api.deepseek.com/v1/models',
+    )
+    expect(buildModelsUrl('https://api.deepseek.com/')).toBe(
+      'https://api.deepseek.com/v1/models',
+    )
   })
 })
 

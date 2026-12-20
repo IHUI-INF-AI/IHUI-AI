@@ -93,14 +93,24 @@ async function findBaseUrlByProvider(providerCode: string): Promise<string | nul
   return row?.baseUrl ?? null
 }
 
-/** 规范化 base_url（去尾部斜杠），拼接 /models 或 /v1/models。 */
-function buildModelsUrl(baseUrl: string): string {
+/**
+ * 规范化 base_url（去尾部斜杠），拼接模型列表端点。
+ *
+ * OpenAI 兼容 base_url 不都以 /v1 结尾：例如 Pollinations 是 `/openai`、
+ * Gemini 是 `/v1beta/openai`、智谱是 `/api/paas/v4`，这些地址后面应直接拼
+ * `/models`，再补 `/v1` 会得到上游 400/404，把可用通道误判为 degraded。
+ */
+export function buildModelsUrl(baseUrl: string): string {
   const trimmed = baseUrl.replace(/\/+$/, '')
-  // base_url 已以 /v1 结尾 → 拼 /models（避免 /v1/v1/models 双重拼接）
-  if (trimmed.endsWith('/v1')) {
+  if (
+    trimmed.endsWith('/v1') ||
+    trimmed.endsWith('/openai') ||
+    trimmed.endsWith('/v1beta') ||
+    trimmed.endsWith('/v4')
+  ) {
     return `${trimmed}/models`
   }
-  // base_url 不含 /v1 → 拼 /v1/models（向后兼容）
+  // base_url 不含版本段（如 DeepSeek 的 https://api.deepseek.com）→ 拼 /v1/models
   return `${trimmed}/v1/models`
 }
 
