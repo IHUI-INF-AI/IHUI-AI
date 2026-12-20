@@ -62,15 +62,31 @@ describe('D182 行为层:ai-panel store 会话级全屏状态', () => {
         version: 5,
       }),
     )
-    // 2026-12-17 起 open 按当前视口档位收敛：宽屏(docked)才保持打开，窄屏不自动铺开。
+    // 2026-12-20 起 open 按当前视口档位收敛：停靠档(≥1280)与浮窗档(640–1279)
+    // 默认展开；只有手机全屏抽屉档(<640)默认收起为 FAB，避免整页被盖死。
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 })
     await useAiPanelStore.persist.rehydrate()
-    const s = useAiPanelStore.getState()
+    let s = useAiPanelStore.getState()
     expect(s.workAreaFullscreen).toBe(false)
     expect(s.open).toBe(true)
     expect(s.floatMinimized).toBe(false)
     // merge 只强制会话级键:用户拖拽宽度偏好仍被保留
     expect(s.width).toBe(401)
+
+    // 浮窗档（平板/小窗）刷新后同样保持展开，预水合由 globals.css 首帧直接呈现
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1087 })
+    await useAiPanelStore.persist.rehydrate()
+    s = useAiPanelStore.getState()
+    expect(s.open).toBe(true)
+    expect(s.floatMinimized).toBe(false)
+
+    // 手机全屏抽屉档仍默认收起，防止整屏被盖死
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    await useAiPanelStore.persist.rehydrate()
+    s = useAiPanelStore.getState()
+    expect(s.open).toBe(false)
+
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 })
   })
 })
 

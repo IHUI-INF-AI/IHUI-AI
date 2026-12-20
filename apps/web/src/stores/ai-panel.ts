@@ -210,8 +210,8 @@ interface AiPanelState {
 
 /**
  * 全局 AI docked 面板状态。
- * - open 不持久化:每次刷新按档位定默认 —— 停靠档(≥1280)展开,窄档收起,
- *   避免手机上全屏抽屉把整页盖死(2026-12-11 改);merge 里同步按档位覆盖
+ * - open 不持久化:每次刷新按档位定默认 —— 停靠档(≥1280)与浮窗档(640–1279)默认展开,
+ *   只有手机全屏抽屉档(<640)默认收起,避免整屏被盖死;merge 里同步按档位覆盖
  * - width 持久化:保留用户拖拽偏好
  */
 export const useAiPanelStore = create<AiPanelState>()(
@@ -220,8 +220,9 @@ export const useAiPanelStore = create<AiPanelState>()(
       // 2026-12-20 首帧 0ms 显示根治：初始一律 open=true，与静态 SSR 的 AISidePanel 保持一致，
       // 真实面板 HTML 随文档首帧到达（不再先渲染关闭态+空白预占列，等水合后才显示出面板）。
       // 真实视口档位与持久化偏好在挂载后由 persist.rehydrate() 的 merge 校正：
-      // ≥1280 保持展开；<1280 由面板自身响应式类与 globals.css 断点首帧隐藏停靠列，
-      // 水合后立刻切回浮窗/FAB。这样既没有首屏空列，也不会在手机端触发水合错位。
+      // ≥640（停靠/浮窗档）保持展开；globals.css 在 640–1279 预水合阶段就把停靠节点
+      // 按浮窗几何直接呈现，第一帧即见于屏幕；<640 手机档保持收起为 FAB，
+      // 不触发水合错位，也不会把整页盖死。
       open: true,
       width: AI_PANEL_DEFAULT_WIDTH,
       isResizing: false,
@@ -402,10 +403,10 @@ export const useAiPanelStore = create<AiPanelState>()(
         return {
           ...currentState,
           ...persisted,
-          // 2026-12-11:open 只应在停靠档(≥1280)默认开。手机上(<640)面板是全屏抽屉,
-          // 默认开等于把整页盖死(实测 /master、/m/master、/master-float 三处均被盖)。
-          // 用户要说话自己点页头/浮球叫出来,不该刷新就先把内容挡上。
-          open: getPanelBucket(viewport.width) === 'docked',
+          // 2026-12-20:open 在停靠档(≥1280)与浮窗档(640–1279)默认开 —— 浮窗是覆盖层,
+          // 首帧由 globals.css 直接按浮窗几何呈现,不再等水合后才出现;只有手机(<640)的
+          // 全屏抽屉默认收成 FAB,避免把整页盖死(实测 /master、/m/master、/master-float)。
+          open: getPanelBucket(viewport.width) !== 'sheet',
           floatMode: false,
           // D182 工作面全屏同为会话级:rehydrate 后强制回默认,防旧残留把工作面锁在全屏
           workAreaFullscreen: false,
