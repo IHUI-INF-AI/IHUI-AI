@@ -1608,8 +1608,11 @@ function writeStateFile(active, ports) {
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.once(sig, () => {
     log('info', 'shutting down', { signal: sig })
+    // 2026-12-21:入口层重启先主动断开存量连接(含 keep-alive / 长连接)，避免 server.close
+    // 一直等连接自然结束；2s 兜底定时器不 unref，确保即使 close 回调不触发也按时退出。
     server.close(() => process.exit(0))
-    setTimeout(() => process.exit(0), 5000).unref()
+    if (typeof server.closeAllConnections === 'function') server.closeAllConnections()
+    setTimeout(() => process.exit(0), 2000)
   })
 }
 

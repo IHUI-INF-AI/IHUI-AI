@@ -721,21 +721,40 @@ function Get-NssmExe {
     return $null
 }
 
+function Get-ServiceDirectChildPids {
+    # NSSM 托管的 node 子进程 PID。实测 WEB router 的 nssm stop 偶发 rc=1 且服务仍 Running，
+    # 旧实现只等 20s 就返回 false，调用方又只看 HTTP 200 ⇒ 老进程把探针答绿，入口层代码其实
+    # 从未加载（2026-12-21 实测子进程 23:09 启动，02:40 部署仍报「已重启」）。重启必须证明
+    # “确实换了新进程”，停不掉时按子进程强制回收。
+    param([string]$Name)
+    $svcPid = 0
+    try {
+        $cim = Get-CimInstance Win32_Service -Filter "Name='$Name'" -ErrorAction SilentlyContinue
+        if ($cim -and $cim.ProcessId) { $svcPid = [int]$cim.ProcessId }
+    } catch {}
+    if ($svcPid -le 0) { return @() }
+    try {
+        return @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$svcPid" -ErrorAction SilentlyContinue |
+            ForEach-Object { [int]$_.ProcessId })
+    } catch {
+        return @()
+    }
+}
+
 function Restart-IhuiService {
     # 服务重启走 NSSM 优先(本机实测:sc.exe 被程序黑名单封死,nssm 可用);取不到才回落 SCM。
-    # 返回 $true 只代表「命令层成功」,端口是否真监听必须由调用方另证(见 Wait-ServiceProbe)。
+    # 返回 $true 仅代表「确认换成了新进程且服务 Running」，端口是否真监听由调用方另证。
     param([string]$Name)
     $nssm = Get-NssmExe
     try {
         if ($nssm) {
-            # 2026-12-18 提速:实测 nssm restart 在 STOP_PENDING 时直接 rc=1 且不补启(每轮白等
-            # 10s 探测 + 10s 间隔 + 第 2 次重启 = ~23s)。改为显式 stop → 等 SCM Stopped → start,
-            # 既保留完整启停语义,又消除 STOP_PENDING 假失败。
             $svcNow = Get-Service -Name $Name -ErrorAction SilentlyContinue
+            $oldPids = @(Get-ServiceDirectChildPids -Name $Name)
             if ($svcNow -and $svcNow.Status -ne 'Stopped') {
                 $o = (& $nssm stop $Name 2>&1 | Out-String).Trim()
-                Log "  停止 $Name(nssm rc=$LASTEXITCODE)"
-                $deadline = (Get-Date).AddSeconds(20)
+                $stopRc = $LASTEXITCODE
+                Log "  停止 $Name(nssm rc=$stopRc)"
+                $deadline = (Get-Date).AddSeconds(6)
                 $stopped = $false
                 while ((Get-Date) -lt $deadline) {
                     Start-Sleep -Milliseconds 250
@@ -743,13 +762,48 @@ function Restart-IhuiService {
                     if (-not $svcNow -or $svcNow.Status -eq 'Stopped') { $stopped = $true; break }
                 }
                 if (-not $stopped) {
-                    Log "WARN  停止 $Name 超时未达 Stopped(当前状态=$(if ($svcNow) { $svcNow.Status } else { 'missing' }))"
+                    $killIds = @($oldPids + @(Get-ServiceDirectChildPids -Name $Name) | Select-Object -Unique)
+                    Log "WARN  停止 $Name 超时(当前状态=$(if ($svcNow) { $svcNow.Status } else { 'missing' }))⇒ 强制终止子进程 pid=$($killIds -join ',')"
+                    foreach ($childPid in $killIds) {
+                        try { Stop-Process -Id $childPid -Force -ErrorAction Stop } catch {}
+                    }
+                    $deadline = (Get-Date).AddSeconds(8)
+                    while ((Get-Date) -lt $deadline) {
+                        Start-Sleep -Milliseconds 250
+                        $svcNow = Get-Service -Name $Name -ErrorAction SilentlyContinue
+                        if (-not $svcNow -or $svcNow.Status -eq 'Stopped') { $stopped = $true; break }
+                    }
+                }
+                if (-not $stopped) {
+                    try { Stop-Service -Name $Name -Force -ErrorAction Stop } catch {}
+                    $deadline = (Get-Date).AddSeconds(5)
+                    while ((Get-Date) -lt $deadline) {
+                        Start-Sleep -Milliseconds 250
+                        $svcNow = Get-Service -Name $Name -ErrorAction SilentlyContinue
+                        if (-not $svcNow -or $svcNow.Status -eq 'Stopped') { $stopped = $true; break }
+                    }
+                }
+                if (-not $stopped) {
+                    Log "WARN  停止 $Name 失败(当前状态=$(if ($svcNow) { $svcNow.Status } else { 'missing' }))"
                     return $false
                 }
             }
             $o = (& $nssm start $Name 2>&1 | Out-String).Trim()
-            Log "  启动 $Name(nssm rc=$LASTEXITCODE)"
-            return ($LASTEXITCODE -eq 0)
+            $startRc = $LASTEXITCODE
+            Log "  启动 $Name(nssm rc=$startRc)"
+            if ($startRc -ne 0) { return $false }
+            $deadline = (Get-Date).AddSeconds(10)
+            while ((Get-Date) -lt $deadline) {
+                Start-Sleep -Milliseconds 250
+                $svcNow = Get-Service -Name $Name -ErrorAction SilentlyContinue
+                $newPids = @(Get-ServiceDirectChildPids -Name $Name | Where-Object { $oldPids -notcontains $_ })
+                if ($svcNow -and $svcNow.Status -eq 'Running' -and $newPids.Count -gt 0) {
+                    Log "  已确认 $Name 新进程 pid=$($newPids -join ',')$(if ($oldPids.Count -gt 0) { "(旧 pid=$($oldPids -join ','))" })"
+                    return $true
+                }
+            }
+            Log "WARN  $Name 启动后 10s 未确认新进程(状态=$(if ($svcNow) { $svcNow.Status } else { 'missing' }))"
+            return $false
         }
         Restart-Service -Name $Name -Force -ErrorAction Stop
         Log "  重启 $Name(Restart-Service)"
@@ -866,13 +920,18 @@ function Invoke-EntryLayerRefresh {
         $ok = $false
         for ($attempt = 1; $attempt -le 2; $attempt++) {
             Log "ROLLOUT 重启 $($t.Name)(第 $attempt/2 次)"
-            $null = Restart-IhuiService -Name $t.Name
+            $restarted = Restart-IhuiService -Name $t.Name
             # 2026-12-19:10s 窗口太窄 —— 06:28 轮两次 10s 探测都没等到 listen 就判 HARD-FAIL,
             # 但同进程约 40s 后 :8801/__bg/status 已 200 正常服务(入口由 ihui-local-edge 换成
             # 同一份 ihui-api-router 后模块装载更久)。放宽到 45s 且命中即返回,不拖慢健康情形。
-            if (Wait-ServiceProbe -Url $t.Url -TimeoutSec 45) { $ok = $true; break }
-            Log "WARN  $($t.Name) 重启后 45s 内 :$($t.Port)/__bg/status 未返回 200(第 $attempt/2 次)"
-            if ($attempt -lt 2) { Start-Sleep -Seconds 10 }
+            # 2026-12-21:探针 200 可能来自没停掉的老进程 ⇒ 必须先由 Restart-IhuiService 确认换新进程。
+            if ($restarted -and (Wait-ServiceProbe -Url $t.Url -TimeoutSec 45)) { $ok = $true; break }
+            if (-not $restarted) {
+                Log "WARN  $($t.Name) 未确认重启换新进程(第 $attempt/2 次)"
+            } else {
+                Log "WARN  $($t.Name) 重启后 45s 内 :$($t.Port)/__bg/status 未返回 200(第 $attempt/2 次)"
+            }
+            if ($attempt -lt 2) { Start-Sleep -Seconds 5 }
         }
         if ($ok) { Ok "入口层 $($t.Name) 已重启并自证 :$($t.Port)/__bg/status=200" }
         else { Log "FAIL-SUMMARY class=entry-layer-router service=$($t.Name) attempts=2"; $allOk = $false }
