@@ -34694,6 +34694,7 @@
     "unnamedTask": "Untitled task",
     "noticePause": "Pause requested; it will stop at the next checkpoint",
     "noticeResume": "Resume requested",
+    "noticeStop": "Stop requested; it will finish the current step and end",
     "actionFailed": "Action failed",
     "logFailed": "Could not load logs",
     "handedTitle": "Handed to the supervisor",
@@ -34703,6 +34704,8 @@
     "activeCount": "{count} running",
     "pause": "Pause",
     "resume": "Resume",
+    "stop": "Stop",
+    "stopConfirm": "Confirm stop",
     "logs": "Logs",
     "artifacts": "{count} outputs",
     "retry": "Retry as-is",
@@ -34716,7 +34719,7 @@
     "talkPlaceholder": "Add a quick note, e.g. skip the styling for now and wire up the API",
     "talkSend": "Send",
     "noticeTalk": "Message delivered; it will see it in the next round",
-    "pauseUnsupportedHint": "This kind of task cannot pause; send a note to steer it"
+    "pauseUnsupportedHint": "This kind of task cannot pause; send a note to steer it or stop it directly"
   },
   "masterComposerExtra": {
     "filesMore": " and {count} files in total",

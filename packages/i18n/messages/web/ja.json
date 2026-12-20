@@ -34698,6 +34698,7 @@
     "unnamedTask": "無題のタスク",
     "noticePause": "一時停止リクエストを送信しました。次のチェックポイントで停止します",
     "noticeResume": "再開リクエストを送信しました",
+    "noticeStop": "停止リクエストを送信しました。現在のステップが終わり次第終了します",
     "actionFailed": "操作に失敗しました",
     "logFailed": "ログを読み込めませんでした",
     "handedTitle": "スーパーバイザーに引き継ぎました",
@@ -34707,6 +34708,8 @@
     "activeCount": "実行中 {count} 件",
     "pause": "一時停止",
     "resume": "再開",
+    "stop": "停止",
+    "stopConfirm": "停止を確認",
     "logs": "ログ",
     "artifacts": "成果物 {count}",
     "retry": "そのまま再試行",
@@ -34720,7 +34723,7 @@
     "talkPlaceholder": "ひとこと補足（例：まずスタイルは触らず、API を繋いで）",
     "talkSend": "送信",
     "noticeTalk": "伝えました。次のラウンドで反映されます",
-    "pauseUnsupportedHint": "このタスクは一時停止できません。ひとこと補足して方向を調整できます"
+    "pauseUnsupportedHint": "このタスクは一時停止できません。ひとこと補足して方向を調整するか、直接停止できます"
   },
   "masterComposerExtra": {
     "filesMore": " ほか計 {count} ファイル",

@@ -34865,6 +34865,7 @@
     "unnamedTask": "未命名任务",
     "noticePause": "已发出暂停请求，会在下一个检查点停下",
     "noticeResume": "已发出继续请求",
+    "noticeStop": "已发出停止请求，当前这一步结束后收工",
     "actionFailed": "操作失败",
     "logFailed": "日志没读到",
     "handedTitle": "已经交给总管处理",
@@ -34874,6 +34875,8 @@
     "activeCount": "{count} 个在跑",
     "pause": "暂停",
     "resume": "继续",
+    "stop": "停止",
+    "stopConfirm": "确认停止",
     "logs": "日志",
     "artifacts": "产物 {count}",
     "retry": "原样重试",
@@ -34887,7 +34890,7 @@
     "talkPlaceholder": "补一句话，比如：先别改样式，把接口接上",
     "talkSend": "发出去",
     "noticeTalk": "话已经带到了，下一轮它会看到",
-    "pauseUnsupportedHint": "这类任务不能暂停，可补一句话调方向"
+    "pauseUnsupportedHint": "这类任务不能暂停，可补一句话调方向或直接停止"
   },
   "masterComposerExtra": {
     "filesMore": " 等 {count} 个文件",

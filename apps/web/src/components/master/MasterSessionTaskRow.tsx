@@ -12,7 +12,7 @@
  * 失败的任务给「原样重试 / 换人重跑 / 我接手」三选一（交给总管按工具链真去办）。
  */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FileText, Pause, Play } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
@@ -30,7 +30,7 @@ export interface MasterSessionTaskRowProps {
   busy: string | null
   logState?: { items: MasterRunLogItem[]; error?: string }
   logsOpen: boolean
-  onControl: (runId: string, action: 'pause' | 'resume') => void
+  onControl: (runId: string, action: 'pause' | 'resume' | 'stop') => void
   onToggleLogs: (runId: string) => void
   onTalk: (runId: string, message: string) => Promise<boolean>
   onFollowup: (kind: RunFollowupKind, run: MasterRunView) => void
@@ -51,11 +51,20 @@ export function MasterSessionTaskRow({
   const locale = useLocale()
   const [talkOpen, setTalkOpen] = useState(false)
   const [talkText, setTalkText] = useState('')
+  const [stopArmed, setStopArmed] = useState(false)
+
+  useEffect(() => {
+    if (!stopArmed) return
+    const timer = window.setTimeout(() => setStopArmed(false), 3000)
+    return () => window.clearTimeout(timer)
+  }, [stopArmed])
 
   const controllable = run.status === 'running' || run.status === 'queued'
   // 团队协作 / 分段递归没有可暂停的中间点，提前收起暂停按钮并说清能怎么改方向。
   const pausable = isPausableRunMode(run.mode)
   const resumable = run.status === 'paused'
+  // 暂停中的任务同样可以停掉，不能只给「继续」把用户卡在暂停态。
+  const stoppable = controllable || resumable
 
   const submitTalk = async () => {
     const message = talkText.trim()
@@ -122,6 +131,29 @@ export function MasterSessionTaskRow({
             className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
           >
             {t('talk')}
+          </Button>
+        )}
+        {stoppable && (
+          <Button
+            variant="outline"
+            type="button"
+            disabled={busy !== null}
+            onClick={() => {
+              if (!stopArmed) {
+                setStopArmed(true)
+                return
+              }
+              setStopArmed(false)
+              onControl(run.id, 'stop')
+            }}
+            className={cn(
+              'inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none transition-colors disabled:opacity-40',
+              stopArmed
+                ? 'bg-master-red-soft text-master-red'
+                : 'text-master-ink-subtle hover:bg-master-red-soft hover:text-master-red',
+            )}
+          >
+            {stopArmed ? t('stopConfirm') : t('stop')}
           </Button>
         )}
         <Button

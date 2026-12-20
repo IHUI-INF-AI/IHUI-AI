@@ -34698,6 +34698,7 @@
     "unnamedTask": "제목 없는 작업",
     "noticePause": "일시정지 요청을 보냈습니다. 다음 체크포인트에서 멈춥니다",
     "noticeResume": "재개 요청을 보냈습니다",
+    "noticeStop": "중지 요청을 보냈습니다. 현재 단계가 끝나면 종료됩니다",
     "actionFailed": "조치 실패",
     "logFailed": "로그를 읽지 못했습니다",
     "handedTitle": "슈퍼바이저에게 넘겼습니다",
@@ -34707,6 +34708,8 @@
     "activeCount": "실행 중 {count}개",
     "pause": "일시정지",
     "resume": "재개",
+    "stop": "중지",
+    "stopConfirm": "중지 확인",
     "logs": "로그",
     "artifacts": "산출물 {count}",
     "retry": "그대로 재시도",
@@ -34720,7 +34723,7 @@
     "talkPlaceholder": "한마디 덧붙이기 (예: 스타일은 건드리지 말고 API부터 연결)",
     "talkSend": "보내기",
     "noticeTalk": "전달했습니다. 다음 라운드에서 확인합니다",
-    "pauseUnsupportedHint": "이런 작업은 일시정지할 수 없으며, 한마디 덧붙여 방향을 조정할 수 있습니다"
+    "pauseUnsupportedHint": "이런 작업은 일시정지할 수 없으며, 한마디 덧붙여 방향을 조정하거나 바로 중지할 수 있습니다"
   },
   "masterComposerExtra": {
     "filesMore": " 등 총 {count}개 파일",
