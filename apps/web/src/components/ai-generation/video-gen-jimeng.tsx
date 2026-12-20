@@ -6,22 +6,20 @@
 
 import { useAiTask } from '@/lib/ai-task-query'
 import { unwrapApiResult } from '@/lib/api-result'
-import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Label, Textarea } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { toMediaStreamUrl } from '@/lib/media-proxy'
 import {
   AdvancedParamsPanel,
   parseParamValues,
   type ParamFieldSpec,
   type ParamValues,
 } from './vendor-models'
+import { AiGenerateButton, AiPromptField, VideoGenTaskResult } from './generation-ui'
 
 // 即梦视频官方参数(火山引擎 CVSync2AsyncSubmitTask:req_key/seed/video_quality/duration/aspect_ratio/framespersecond/watermark/i2v_align/image_urls/use_pre_llm/camera_fixed)
 const JIMENG_VIDEO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
@@ -70,9 +68,6 @@ const JIMENG_VIDEO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
   { key: 'i2v_align', label: 'i2vAlign', type: 'text', placeholder: '-' },
   { key: 'image_urls', label: 'imageUrls', type: 'text', placeholder: '-' },
 ]
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 /** 即梦视频任务行(videoGenerationTasks 表,日期字段序列化为字符串) */
 interface JimengVideoTask {
@@ -151,48 +146,22 @@ export function VideoGenJimeng() {
         <p className="text-body text-muted-foreground">{t('jimengVideoSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="jimeng-video-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="jimeng-video-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="jimeng-video-prompt" value={prompt} onChange={setPrompt} />
         <AdvancedParamsPanel
           fields={JIMENG_VIDEO_FIELDS}
           values={advanced}
           onChange={setAdvanced}
         />
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {taskId && (
-          <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
-              {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
-            </div>
-            {task?.status === 'accepted' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t('polling')}
-              </div>
-            ) : null}
-            {task?.status === 'failed' && task.message ? (
-              <p className="text-body text-destructive">{task.message}</p>
-            ) : null}
-            {videos.map((url) => (
-              <video key={url} src={toMediaStreamUrl(url)} controls className="w-full rounded-md">
-                <track kind="captions" />
-              </video>
-            ))}
-          </div>
-        )}
+        <VideoGenTaskResult
+          taskId={taskId}
+          task={task}
+          videos={videos}
+          pollingStatuses={['accepted', 'running']}
+          errorSource="message"
+          showDiagnosis={false}
+        />
       </CardContent>
     </Card>
   )

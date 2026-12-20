@@ -12,29 +12,24 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  Input,
   Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
+import { AiGenerateButton, AiImageUrlField, AiPromptField } from './generation-ui'
 
 const SIZES = ['1920x1080', '1080x1920', '1024x1024'] as const
 const MODELS = ['cogvideox-3', 'cogvideox-2', 'cogvideox'] as const
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 interface ZhipuVideoSubmitResult {
   id?: string
@@ -112,17 +107,7 @@ export function VideoGenZhipu() {
         <p className="text-body text-muted-foreground">{t('zhipuVideoSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="zhipu-video-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="zhipu-video-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="zhipu-video-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>{t('model')}</Label>
@@ -155,19 +140,8 @@ export function VideoGenZhipu() {
             </Select>
           </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="zhipu-video-image">{t('imageToVideo')}</Label>
-          <Input
-            id="zhipu-video-image"
-            value={image}
-            onChange={(e) => setImage(e.target.value)}
-            placeholder={t('imageUrlPlaceholder')}
-          />
-        </div>
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiImageUrlField id="zhipu-video-image" value={image} onChange={setImage} />
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
         {upstreamId && (
           <div className="space-y-3">
