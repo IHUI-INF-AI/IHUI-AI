@@ -30,6 +30,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Highlighted } from './highlighted'
 import { TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { useFocusOnArrival } from '@/hooks/use-focus-on-arrival'
 /** 层栈 id(见 @/lib/overlay-stack):本弹层的 Esc 只在栈顶时消费 */
 const GLOBAL_SEARCH_OVERLAY_ID = 'global-search-palette'
 
@@ -90,11 +91,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
     return () => popOverlay(GLOBAL_SEARCH_OVERLAY_ID)
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 0)
-    return () => window.clearTimeout(timer)
-  }, [open])
+  useFocusOnArrival(inputRef, open)
 
   // 关掉时清空，避免下次打开还挂着上一次的旧结果（旧结果配新输入最误导）。
   useEffect(() => {
