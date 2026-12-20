@@ -6,6 +6,16 @@
 
 import * as React from 'react'
 
+export interface UseFullPageScrollOptions {
+  /**
+   * 自由滚动模式(2026-12-21 首页 v2 改版):
+   * - 不再拦截 wheel / touch,滚轮与手势走原生滚动(长内容屏如「能力全景」可完整展开)
+   * - 滚动时用 rAF 节流的 scroll-spy 同步当前屏,分页指示器仍跟着实际位置走
+   * - PageUp / PageDown 与分页指示器点击照旧可跳屏
+   */
+  freeScroll?: boolean
+}
+
 export interface UseFullPageScrollReturn {
   /** 当前页索引(0-based) */
   section: number
@@ -37,7 +47,11 @@ export interface UseFullPageScrollReturn {
  *   // 子页: className="snap-start h-screen"
  *   <PageIndicator current={section} total={total} onClick={scrollTo} />
  */
-export function useFullPageScroll(initialTotal = 0): UseFullPageScrollReturn {
+export function useFullPageScroll(
+  initialTotal = 0,
+  options?: UseFullPageScrollOptions,
+): UseFullPageScrollReturn {
+  const freeScroll = options?.freeScroll === true
   const [section, setSection] = React.useState(0)
   const [total, setTotal] = React.useState(initialTotal)
   const lockRef = React.useRef(false)
@@ -79,9 +93,9 @@ export function useFullPageScroll(initialTotal = 0): UseFullPageScrollReturn {
     [next, prev],
   )
 
-  // 监听滚轮事件实现全屏翻页(带节流锁)
+  // 监听滚轮事件实现全屏翻页(带节流锁);freeScroll 模式下交给原生滚动
   React.useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || freeScroll) return
     const handler = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) < 30) return
       e.preventDefault()
@@ -92,11 +106,11 @@ export function useFullPageScroll(initialTotal = 0): UseFullPageScrollReturn {
     if (!container) return
     container.addEventListener('wheel', handler, { passive: false })
     return () => container.removeEventListener('wheel', handler)
-  }, [triggerPage])
+  }, [triggerPage, freeScroll])
 
-  // 监听触摸事件(移动端)
+  // 监听触摸事件(移动端);freeScroll 模式下交给原生滚动
   React.useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || freeScroll) return
     const container = document.getElementById('home-scroll-container')
     if (!container) return
 
@@ -118,7 +132,41 @@ export function useFullPageScroll(initialTotal = 0): UseFullPageScrollReturn {
       container.removeEventListener('touchstart', onTouchStart)
       container.removeEventListener('touchend', onTouchEnd)
     }
-  }, [triggerPage])
+  }, [triggerPage, freeScroll])
+
+  // freeScroll 模式:scroll-spy 同步当前屏(rAF 节流,滚动停下前后都保持指示器准确)
+  React.useEffect(() => {
+    if (!freeScroll || typeof window === 'undefined') return
+    const container = document.getElementById('home-scroll-container')
+    if (!container) return
+    let raf = 0
+    const compute = () => {
+      raf = 0
+      const containerTop = container.getBoundingClientRect().top
+      // 该屏顶端越过容器顶部 35% 才算「进入该屏」,避免轻微滚动就跳指示器
+      const threshold = containerTop + container.clientHeight * 0.35
+      let current = 0
+      for (let i = 0; i < total; i += 1) {
+        const el = document.getElementById(`home-page-${i + 1}`)
+        if (el && el.getBoundingClientRect().top <= threshold) current = i
+      }
+      // 滚到底:末屏可能比视口矮,顶端永远过不了阈值,到底即视为最后一屏
+      if (container.scrollTop + container.clientHeight >= container.scrollHeight - 2) {
+        current = Math.max(0, total - 1)
+      }
+      setSection((prev) => (prev === current ? prev : current))
+    }
+    const onScroll = () => {
+      if (raf) return
+      raf = window.requestAnimationFrame(compute)
+    }
+    container.addEventListener('scroll', onScroll, { passive: true })
+    compute()
+    return () => {
+      container.removeEventListener('scroll', onScroll)
+      if (raf) window.cancelAnimationFrame(raf)
+    }
+  }, [freeScroll, total])
 
   // 监听键盘事件(PageUp/PageDown)
   // 2026-09-22 键位归属改版:此前 ↑/↓/Home/End 也在这里 preventDefault 翻页,而

@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Check, Globe, ShieldCheck, Users, Zap } from 'lucide-react'
+import { Globe, ShieldCheck, Users, Zap } from 'lucide-react'
 import { AnimatedNumber } from '@/components/common/AnimatedNumber'
 import { RevealOnView } from '@/components/common/RevealOnView'
 import { Marquee } from '@/components/marketing/Marquee'
@@ -13,6 +13,9 @@ import { GithubStarBanner } from '@/components/marketing/GithubStarBanner'
 import { BrandMarquee } from '@/components/marketing/BrandMarquee'
 import { HomeFeatureGrid } from '@/components/marketing/HomeFeatureGrid'
 import { HomeScenarios } from '@/components/marketing/HomeScenarios'
+import { HomeCapabilityAtlas, focusAtlasDomain } from '@/components/marketing/HomeCapabilityAtlas'
+import { HomePersonas } from '@/components/marketing/HomePersonas'
+import { CAPABILITY_DOMAINS } from '@/components/marketing/home-capability-atlas'
 import { HomeRoi } from '@/components/marketing/HomeRoi'
 import { HomeComparison } from '@/components/marketing/HomeComparison'
 import { HomePage3Magazine } from '@/components/marketing/HomePage3Magazine'
@@ -36,15 +39,6 @@ import type { HomeSchema, SectionComponentType } from '@/components/marketing/ho
  *
  * 零回归:默认 schema = 现有 7-section,渲染结果与原 HomeSections 完全一致。
  */
-
-const BENEFITS_KEYS = [
-  'benefit1',
-  'benefit2',
-  'benefit3',
-  'benefit4',
-  'benefit5',
-  'benefit6',
-] as const
 
 /** section 公共 wrapper — 收敛 id/snap-start/minHeight/aria-label(从原 HomeSections 迁移) */
 function HomeSectionFrame({
@@ -83,10 +77,9 @@ interface SectionProps {
   pageIndex: number
 }
 
-/** Page 1: Hero typewriter + 4 信任徽章 + 6 Benefits + 通知跑马灯 */
+/** Page 1: Hero typewriter + 信任徽章 + 能力速览(10 大领域) + 通知跑马灯 */
 function HeroSection({ pageIndex }: SectionProps) {
   const t = useTranslations('marketing')
-  const benefits = BENEFITS_KEYS.map((k) => t(`welcome.benefits.${k}`))
   const platforms = DOWNLOADS.length
   const entryPlan = getHomeEntryPlan()
   const entryPrice = entryPlan
@@ -127,22 +120,33 @@ function HeroSection({ pageIndex }: SectionProps) {
             {t('welcome.multiEnd', { platforms })}
           </span>
         </RevealOnView>
-        <ul className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-2 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4 min-[1280px]:grid-cols-6">
-          {benefits.map((b, i) => (
-            <RevealOnView
-              key={i}
-              as="li"
-              delay={0.5 + i * 0.06}
-              className="group relative flex items-center gap-2 overflow-hidden rounded-lg border border-line-container bg-card px-3 py-2 text-label transition-all duration-200 hover:bg-primary/5 min-[768px]:text-body"
-            >
-              <Check
-                className="h-3.5 w-3.5 shrink-0 text-success-text transition-transform duration-200 group-hover:scale-110"
-                aria-hidden="true"
-              />
-              <span className="truncate">{b}</span>
-            </RevealOnView>
-          ))}
-        </ul>
+        <RevealOnView delay={0.45} as="div" className="mx-auto w-full max-w-5xl space-y-2">
+          <p className="text-center text-size-caption text-muted-foreground min-[768px]:text-label">
+            {t('welcome.quickNavHint')}
+          </p>
+          <ul className="grid w-full grid-cols-2 gap-1.5 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-5">
+            {CAPABILITY_DOMAINS.map((d) => {
+              const Icon = d.icon
+              return (
+                <li key={d.id}>
+                  <button
+                    type="button"
+                    onClick={() => focusAtlasDomain(d.id)}
+                    className="group flex w-full items-center gap-1.5 rounded-lg border border-line-container bg-card px-2.5 py-1.5 text-left transition-colors hover:border-line-container-strong hover:bg-primary/5"
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate text-size-caption font-medium text-foreground min-[768px]:text-label">
+                      {d.name}
+                    </span>
+                    <span className="shrink-0 text-size-badge text-muted-foreground">
+                      {d.items.length}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </RevealOnView>
       </div>
     </HomeSectionFrame>
   )
@@ -162,6 +166,24 @@ function createSingleComponentSection(
           <div className="w-full">
             <Component />
           </div>
+        </div>
+      </HomeSectionFrame>
+    )
+  }
+}
+
+/** 长内容 section(能力全景 / 身份场景):顶部对齐、自然撑高,自由滚动下完整展开 */
+function createTallSection(
+  Component: React.ComponentType,
+  labelKey: string,
+  fallbackLabel: string,
+): React.ComponentType<SectionProps> {
+  return function TallSection({ pageIndex }: SectionProps) {
+    const t = useTranslations('marketing')
+    return (
+      <HomeSectionFrame page={pageIndex} ariaLabel={t(labelKey, { fallback: fallbackLabel })}>
+        <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-start px-4 py-5 min-[768px]:px-8 min-[768px]:py-7">
+          <Component />
         </div>
       </HomeSectionFrame>
     )
@@ -278,6 +300,8 @@ function MagazineSection({ showFooter, pageIndex }: SectionProps) {
 /** 组件注册表:component type → React 组件(新增 section 只需在此注册) */
 const sectionRegistry: Record<SectionComponentType, React.ComponentType<SectionProps>> = {
   hero: HeroSection,
+  capabilityAtlas: createTallSection(HomeCapabilityAtlas, 'atlas.title', 'Capabilities'),
+  personas: createTallSection(HomePersonas, 'personas.title', 'Personas'),
   featureGrid: createSingleComponentSection(HomeFeatureGrid, 'features.title', 'Features'),
   scenarios: createSingleComponentSection(HomeScenarios, 'scenarios.title', 'Scenarios'),
   roi: createSingleComponentSection(HomeRoi, 'roi.title', 'ROI'),

@@ -20,13 +20,13 @@ import { useHomeSchema } from '@/hooks/use-home-schema'
  * 2026-08-01 P3-4.3:接入 Server-Driven UI,通过 useHomeSchema 加载后端 schema 配置,
  * section 顺序/显隐可由 admin 在 system_configs(category='home_schema')调整。
  *
- * - 外壳:scroll 容器(全屏 100vh - 58px) + useFullPageScroll hook
- * - 内容:HomeSections(schema 驱动,showFooter=true 渲染 SiteFooter)
- * - 控件:PageIndicator(右侧分页指示器)
+ * 2026-12-21 首页 v2(能力全景改版):
+ * - 滚动容器改为自由滚动(freeScroll),不再拦截滚轮/手势;PageUp/PageDown 与右侧分页指示器照旧可跳屏
+ * - 内容:hero → 能力全景(10 领域 96 项) → 按身份选场景 → ROI → 对比 → 定价 → 资讯/页脚
  */
 export default function HomePage() {
   const schema = useHomeSchema()
-  const { section, total, setTotal, scrollTo } = useFullPageScroll(TOTAL_PAGES)
+  const { section, total, setTotal, scrollTo } = useFullPageScroll(TOTAL_PAGES, { freeScroll: true })
 
   // schema 加载后同步更新分页总数(enabled section 数量)
   React.useEffect(() => {
@@ -46,7 +46,7 @@ export default function HomePage() {
        */}
       <main
         id="home-scroll-container"
-        className="snap-y snap-proximity overflow-x-hidden overflow-y-scroll"
+        className="overflow-x-hidden overflow-y-scroll"
         style={{ height: 'calc(100vh - 58px)' }}
       >
         <HomeSections schema={schema} />

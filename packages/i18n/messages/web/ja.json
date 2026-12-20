@@ -570,9 +570,6 @@
     "settingsClearSiteData": "Cookie とサイトデータを消去",
     "settingsClearSiteDataHint": "「Cookie とサイトデータを消去」はログイン中のサイトからログアウトし、ローカルストレージ、IndexedDB、キャッシュストレージを消去します。メインアプリ、ブックマーク、履歴には影響しません。",
     "settingsSiteDataCleared": "Cookie とサイトデータを消去しました。ページを再読み込みしました。",
-    "settingsClearAutofill": "自動入力とパスワードを消去",
-    "settingsClearAutofillHint": "保存されたフォームの自動入力内容とパスワードを消去します。現在のサイトのログイン状態は維持され、ブックマークや履歴にも影響しません。",
-    "settingsAutofillCleared": "自動入力とパスワードを消去しました",
     "settingsClearDataFailed": "閲覧データの消去に失敗しました：{error}",
     "settingsRepairHint": "「キャッシュを消去して再読み込み」は描画キャッシュのみ再構築し、ログアウトや Cookie の削除は行いません。",
     "settingsSave": "設定を保存",
@@ -19328,19 +19325,39 @@
         "benefit5": "AIアシスタントの優先体験",
         "benefit6": "不満の場合は全額返金"
       },
-      "brandSubtitle": "{platforms}プラットフォーム · {models} 大モデル · {apis} API · 年間 ¥18万節約",
+      "brandSubtitle": "ひとつの AI マネージャーが {models} 大モデル・{apis} API・{platforms} 端末を使いこなし、仕事を完成させます",
       "description": "Zhihui AI は Agent マーケットプレイス、ナレッジベース RAG、マルチモデル統合ディスパッチ、MCP ツールプロトコルを統合。Web / デスクトップ / ミニプログラム / ブラウザ拡張 / React Native / CLI の 6 プラットフォームに対応、Apache 2.0 オープンソース、プライベート展開をサポート。",
       "earlyBird": "体験月 {price} · お一人様1回限り",
       "multiEnd": "{platforms}プラットフォーム全面カバー · 幅広いカバレッジ",
       "perYear": "/年",
       "seats": "18席限定 · 意思決定者専用",
       "subtitle": "フルスタック AI OS・8 プラットフォーム対応・ワンストップエージェント連携",
-      "title": "智匯AIコミュニティへようこそ"
+      "title": "智匯AIコミュニティへようこそ",
+      "quickNavHint": "10 大機能領域 · クリックで機能アトラスへ"
     },
     "status": {
       "operational": "コアサービスは安定稼働中",
       "degraded": "一部チャネルはメンテナンス中",
       "maintenance": "チャネル巡回メンテナンス中"
+    },
+    "atlas": {
+      "title": "機能アトラス",
+      "titleEn": "CAPABILITY ATLAS",
+      "subtitle": "{domains} 大領域・{total} 項の機能。すべて実際のページへ直接移動できます。キーワード検索もどうぞ。",
+      "searchPlaceholder": "検索：時間割、動画、勤怠、請求書…",
+      "all": "すべて",
+      "clear": "クリア",
+      "empty": "「{query}」に一致する機能が見つかりません",
+      "emptyHint": "別のキーワードを試すか、AI マネージャーに直接頼んでください。",
+      "askAi": "AI マネージャーに頼む",
+      "browseAll": "全機能ディレクトリを見る（650+ ページ）",
+      "itemsUnit": "項",
+      "matched": "{count} 件一致"
+    },
+    "personas": {
+      "title": "役割から選ぶ",
+      "titleEn": "START BY ROLE",
+      "subtitle": "どこから始めるか迷ったら、あなたの役割を選んでよく使う機能へ直接移動。"
     }
   },
   "mcp": {
@@ -21767,7 +21784,7 @@
     "amount": "変動",
     "balance": "残高",
     "current": "Current device",
-    "dailyCreditHint": "毎日{granted}ポイント贈呈中（本日の残り{remaining}）。当日のみ有効、翌日リセット",
+    "dailyCreditHint": "毎日{granted}ポイント贈呈中（本日の残り{remaining}）。今夜24:00に失効、残り{hours}時間{minutes}分",
     "description": "説明",
     "empty": "なしデータ",
     "level": "レベル",
@@ -21848,7 +21865,9 @@
     "mallTitle": "ポイントモール",
     "redeemSuccess": "交換しました",
     "redeemFailed": "交換に失敗しました",
-    "mallLink": "ポイントモール"
+    "mallLink": "ポイントモール",
+    "currentBreakdown": "固定残高 {balance} + 本日贈呈 {daily} - 予約 {reserved}",
+    "ledgerNote": "明細の残高は各取引完了時点のスナップショットです。毎日の贈呈分は当日のみ有効で、今夜24:00にリセットされ、明細には個別表示されません。"
   },
   "pricingPage": {
     "badge": "期間限定アーリーバード",
@@ -34682,23 +34701,6 @@
     "submitRating": "評価を送信"
   },
   "healthPage": {
-    "reportTitle": "AI 健康レポート",
-    "reportEmpty": "健康アシスタントに質問すると、レポートが自動で作成されここに保存されます。",
-    "reportKindAi": "AI 分析",
-    "reportKindLocal": "ローカル健康要約",
-    "reportQuestion": "今回の質問",
-    "reportAssessment": "総合評価",
-    "reportFocus": "注目ポイント",
-    "reportNoFocus": "最近の指標に明らかな異常はありません",
-    "reportSymptoms": "最近の症状",
-    "reportNoSymptoms": "テキストの症状記録はまだありません",
-    "reportMetrics": "指標スナップショット",
-    "reportProfile": "健康プロフィール要約",
-    "reportAdvice": "行動のヒント",
-    "reportStructure": "関連構造",
-    "reportHistory": "過去のレポート",
-    "reportDisclaimer": "このレポートは健康記録をもとに AI が自動整理したもので、健康科普とセルフケアの参考用です。医師の診断に代わるものではありません。",
-    "autoSavedReport": "自動保存し、健康レポートを作成しました",
     "title": "AI ヘルス",
     "subtitle": "3D 人体解剖 · タップして質問 · 健康指標のリアルタイム管理",
     "disclaimer": "本セクションは健康リテラシーとセルフケアの参考情報であり、医師の診断・治療の代わりにはなりません。症状が続く・悪化する場合は医療機関を受診してください。",
@@ -34775,7 +34777,7 @@
     "sourceManual": "手動",
     "sourceAiChat": "AI 会話",
     "autoSaved": "健康記録に自動保存しました",
-    "autoSaveHint": "送信した症状は自動保存され、健康レポートも作成されます。手動入力は不要です",
+    "autoSaveHint": "送信した症状や質問は健康トラッキングに自動保存されます",
     "sourceHealthConnect": "Health Connect",
     "sourceHealthKit": "Apple ヘルスケア",
     "sourceWearable": "ウェアラブル",
@@ -36584,5 +36586,20 @@
     "imageAlt": "吉林省愛智匯人工智能科技有限公司 計算機ソフトウェア著作権登録証書（公式サイト照会専用透かし版）",
     "imageNotice": "証書画像には「智匯AI公式サイトでの資格公示・照会専用・無断転用禁止」の透かしが入っています。公式サイトでの資格公示・照会のみに使用し、透かしなしの原本は提供しません。",
     "officialNote": "上記の登録情報は証書の中国語原文および国家版権局の登録に基づきます。登録番号は中国版権登録照会サービスプラットフォーム（register.ccopyright.com.cn）で照会できます。"
+  },
+  "dailyCheckin": {
+    "title": "デイリーチェックイン",
+    "subtitle": "毎日チェックインしてポイント獲得。連続チェックインで報酬アップ。",
+    "rewardLabel": "本日のチェックイン報酬",
+    "streak": "{days}日連続チェックイン中",
+    "streakStart": "今日チェックインして連続記録をスタート",
+    "signInNow": "今すぐチェックイン",
+    "signing": "チェックイン中…",
+    "later": "あとで",
+    "successTitle": "チェックイン成功",
+    "successBody": "{points}ポイント獲得・{days}日連続",
+    "gotIt": "受け取る",
+    "failed": "チェックインに失敗しました。後でもう一度お試しください。",
+    "already": "本日はチェックイン済みです"
   }
 }

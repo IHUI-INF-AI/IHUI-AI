@@ -570,9 +570,6 @@
     "settingsClearSiteData": "쿠키 및 사이트 데이터 지우기",
     "settingsClearSiteDataHint": "‘쿠키 및 사이트 데이터 지우기’는 로그인한 웹사이트에서 로그아웃하고 로컬 저장소, IndexedDB, 캐시 저장소를 지웁니다. 기본 앱, 북마크, 기록에는 영향을 주지 않습니다.",
     "settingsSiteDataCleared": "쿠키 및 사이트 데이터를 지우고 페이지를 새로고침했습니다.",
-    "settingsClearAutofill": "자동 완성 및 비밀번호 지우기",
-    "settingsClearAutofillHint": "저장된 양식 자동 완성 내용과 비밀번호를 지웁니다. 현재 사이트의 로그인 상태는 유지되며 북마크와 방문 기록에는 영향을 주지 않습니다.",
-    "settingsAutofillCleared": "자동 완성 및 비밀번호를 지웠습니다",
     "settingsClearDataFailed": "브라우징 데이터를 지우지 못했습니다: {error}",
     "settingsRepairHint": "‘캐시 지우고 새로고침’은 렌더링 캐시만 다시 만들며 로그아웃하거나 쿠키를 삭제하지 않습니다.",
     "settingsSave": "설정 저장",
@@ -19328,19 +19325,39 @@
         "benefit5": "AI 어시스턴트 우선 체험",
         "benefit6": "불만족 시 전액 환불"
       },
-      "brandSubtitle": "{platforms}개 플랫폼 · {models} LLM · {apis} API · 연간 ¥18만 절약",
+      "brandSubtitle": "하나의 AI 매니저가 {models}개 모델 · {apis}개 API · {platforms}개 플랫폼을 아우러 일을 끝냅니다",
       "description": "Zhihui AI는 Agent 마켓플레이스, 지식 베이스 RAG, 다중 모델 통합 디스패치, MCP 도구 프로토콜을 통합합니다. Web / Desktop / 미니 프로그램 / 브라우저 확장 / React Native / CLI 6개 플랫폼을 지원하며 Apache 2.0 오픈소스, 프라이빗 배포를 지원합니다.",
       "earlyBird": "체험 월 {price} · 1인 1회 한정",
       "multiEnd": "{platforms}개 플랫폼 전체 커버리지 · 폭넓은 지원",
       "perYear": "/년",
       "seats": "18석 한정 의사결정자",
       "subtitle": "풀스택 AI OS · 8개 플랫폼 지원 · 원스톱 에이전트 협업",
-      "title": "지후이 AI 커뮤니티에 오신 것을 환영합니다"
+      "title": "지후이 AI 커뮤니티에 오신 것을 환영합니다",
+      "quickNavHint": "10대 기능 영역 · 클릭하면 기능 아틀라스로 이동"
     },
     "status": {
       "operational": "핵심 서비스 안정 운영 중",
       "degraded": "일부 채널 유지보수 중",
       "maintenance": "채널 점검 유지보수 중"
+    },
+    "atlas": {
+      "title": "기능 아틀라스",
+      "titleEn": "CAPABILITY ATLAS",
+      "subtitle": "{domains}개 영역 · {total}개 기능, 모두 실제 페이지로 바로 이동할 수 있습니다. 검색도 해보세요.",
+      "searchPlaceholder": "검색: 시간표, 영상, 근태, 세금계산서…",
+      "all": "전체",
+      "clear": "지우기",
+      "empty": "「{query}」와 일치하는 기능이 없습니다",
+      "emptyHint": "다른 단어를 입력하거나 AI 매니저에게 바로 맡겨보세요.",
+      "askAi": "AI 매니저에게 맡기기",
+      "browseAll": "전체 기능 디렉터리 보기 (650+ 페이지)",
+      "itemsUnit": "개",
+      "matched": "{count}개 일치"
+    },
+    "personas": {
+      "title": "역할별로 시작하기",
+      "titleEn": "START BY ROLE",
+      "subtitle": "어디서 시작할지 모르겠다면 역할을 선택해 자주 쓰는 기능으로 바로 이동하세요."
     }
   },
   "mcp": {
@@ -21767,7 +21784,7 @@
     "amount": "변경",
     "balance": "잔액",
     "current": "Current device",
-    "dailyCreditHint": "매일 {granted} 포인트 증정, 오늘 남은 {remaining}. 당일만 유효, 다음 날 초기화",
+    "dailyCreditHint": "매일 {granted} 포인트 증정, 오늘 남은 {remaining}. 오늘 자정 24:00에 만료, {hours}시간 {minutes}분 남음",
     "description": "설명",
     "empty": "없음데이마음",
     "level": "레벨",
@@ -21848,7 +21865,9 @@
     "mallTitle": "포인트 몰",
     "redeemSuccess": "교환 완료",
     "redeemFailed": "교환 실패",
-    "mallLink": "포인트 몰"
+    "mallLink": "포인트 몰",
+    "currentBreakdown": "고정 잔액 {balance} + 오늘 증정 {daily} - 예약 차감 {reserved}",
+    "ledgerNote": "내역의 잔액은 각 거래 완료 시점의 스냅샷입니다. 일일 증정 포인트는 당일만 유효하며 오늘 자정 24:00에 초기화되고 내역에 개별 표시되지 않습니다."
   },
   "pricingPage": {
     "badge": "한정 얼리버드",
@@ -34682,23 +34701,6 @@
     "submitRating": "평가 제출"
   },
   "healthPage": {
-    "reportTitle": "AI 건강 리포트",
-    "reportEmpty": "건강 어시스턴트에게 질문하면 리포트가 자동으로 생성되어 여기에 저장됩니다.",
-    "reportKindAi": "AI 분석",
-    "reportKindLocal": "로컬 건강 요약",
-    "reportQuestion": "이번 질문",
-    "reportAssessment": "종합 평가",
-    "reportFocus": "중점 사항",
-    "reportNoFocus": "최근 지표에서 뚜렷한 이상이 없습니다",
-    "reportSymptoms": "최근 증상",
-    "reportNoSymptoms": "아직 텍스트 증상 기록이 없습니다",
-    "reportMetrics": "지표 스냅샷",
-    "reportProfile": "건강 프로필 요약",
-    "reportAdvice": "행동 제안",
-    "reportStructure": "관련 구조",
-    "reportHistory": "지난 리포트",
-    "reportDisclaimer": "이 리포트는 건강 기록을 바탕으로 AI가 자동 정리한 것으로, 건강 정보 및 자기 관리 참고용이며 의사의 진단을 대신할 수 없습니다.",
-    "autoSavedReport": "자동 저장하고 건강 리포트를 생성했습니다",
     "title": "AI 헬스",
     "subtitle": "3D 인체 해부 · 눌러서 질문 · 건강 지표 실시간 추적",
     "disclaimer": "이 영역은 건강 정보 및 자기 관리 참고용이며 의사의 진단·치료를 대신하지 않습니다. 증상이 지속되거나 악화되면 의료 기관을 방문하세요.",
@@ -34775,7 +34777,7 @@
     "sourceManual": "수동",
     "sourceAiChat": "AI 대화",
     "autoSaved": "건강 기록에 자동 저장됨",
-    "autoSaveHint": "보낸 증상은 자동 저장되고 건강 리포트도 생성됩니다. 수동 입력이 필요 없습니다",
+    "autoSaveHint": "보낸 증상과 질문은 건강 추적에 자동으로 저장됩니다",
     "sourceHealthConnect": "Health Connect",
     "sourceHealthKit": "Apple 건강",
     "sourceWearable": "웨어러블",
@@ -36584,5 +36586,20 @@
     "imageAlt": "지린성 아이즈후이 인공지능 기술유한회사 컴퓨터 소프트웨어 저작권 등록증서(공식 홈페이지 조회 전용 워터마크판)",
     "imageNotice": "증서 이미지에는 “즈후이 AI 공식 홈페이지 자격 공시·조회 전용, 무단 도용 및 전재 금지” 워터마크가 표시되어 있습니다. 공식 홈페이지 자격 공시·조회 용도로만 제공되며 워터마크 없는 원본은 제공하지 않습니다.",
     "officialNote": "위 등록 정보는 증서 중국어 원문 및 국가판권국 등록 내용을 기준으로 합니다. 등록번호는 중국 판권 등록 조회 서비스 플랫폼(register.ccopyright.com.cn)에서 조회할 수 있습니다."
+  },
+  "dailyCheckin": {
+    "title": "매일 체크인",
+    "subtitle": "매일 출석하고 포인트를 받으세요. 연속 출석하면 보상이 커집니다.",
+    "rewardLabel": "오늘의 출석 보상",
+    "streak": "{days}일 연속 출석 중",
+    "streakStart": "오늘 출석하고 연속 기록을 시작하세요",
+    "signInNow": "지금 출석하기",
+    "signing": "출석 중…",
+    "later": "나중에",
+    "successTitle": "출석 완료",
+    "successBody": "{points} 포인트 획득 · {days}일 연속 출석",
+    "gotIt": "받기",
+    "failed": "출석에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "already": "오늘은 이미 출석했습니다"
   }
 }
