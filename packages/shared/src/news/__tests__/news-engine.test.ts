@@ -109,12 +109,12 @@ describe('news engine shared model', () => {
 
     const clusters = buildNewsEngineClusters(items, { now: NOW })
     expect(clusters).toHaveLength(1)
-    expect(clusters[0].sourceCount).toBe(3)
-    expect(clusters[0].itemCount).toBe(3)
-    expect(clusters[0].hotness).toBeGreaterThan(30)
-    expect(clusters[0].sources).toContain('OpenAI News')
-    expect(clusters[0].sources).toContain('TechCrunch AI')
-    expect(clusters[0].items.some((item) => item.participationMode === 'hot_signal')).toBe(false)
+    expect(clusters[0]?.sourceCount).toBe(3)
+    expect(clusters[0]?.itemCount).toBe(3)
+    expect(clusters[0]?.hotness).toBeGreaterThan(30)
+    expect(clusters[0]?.sources).toContain('OpenAI News')
+    expect(clusters[0]?.sources).toContain('TechCrunch AI')
+    expect(clusters[0]?.items.some((item) => item.participationMode === 'hot_signal')).toBe(false)
 
     const withSameUrlSignal = buildNewsEngineItems([
       raw({}),
@@ -129,8 +129,8 @@ describe('news engine shared model', () => {
       }),
     ])
     const merged = buildNewsEngineClusters(withSameUrlSignal, { now: NOW })
-    expect(merged[0].sourceCount).toBe(2)
-    expect(merged[0].items).toHaveLength(2)
+    expect(merged[0]?.sourceCount).toBe(2)
+    expect(merged[0]?.items).toHaveLength(2)
   })
 
   it('总览归一：容错缺字段并把接口数据转成稳定结构', () => {
@@ -145,8 +145,8 @@ describe('news engine shared model', () => {
     })
     expect(overview).not.toBeNull()
     expect(overview?.stats.sources).toBe(1)
-    expect(overview?.sources[0].tier).toBe('T1')
-    expect(overview?.clusters[0].items[0].score).toBe(0)
+    expect(overview?.sources[0]?.tier).toBe('T1')
+    expect(overview?.clusters[0]?.items[0]?.score).toBe(0)
     expect(normalizeNewsEngineOverview(null)).toBeNull()
   })
 })
