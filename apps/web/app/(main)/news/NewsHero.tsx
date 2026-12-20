@@ -10,6 +10,7 @@ import { Sparkles } from 'lucide-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import type { NewsIntelligencePayload } from '@ihui/shared/news'
 import { formatNewsHeat, newsHotTopicHeat, newsHotTopicHeatTier } from '@ihui/shared/news'
+import { formatNewsClock as formatClock } from './helpers'
 
 function formatMastheadDate(): string {
   try {
@@ -20,21 +21,6 @@ function formatMastheadDate(): string {
     }).format(new Date())
   } catch {
     return ''
-  }
-}
-
-function formatClock(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return date.toLocaleTimeString()
   }
 }
 

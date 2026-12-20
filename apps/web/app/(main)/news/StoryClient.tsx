@@ -18,23 +18,7 @@ import { PageShell } from '@/components/common'
 import { NewsDeskNav } from './NewsDeskNav'
 import { NewsRichDigest } from './NewsRichDigest'
 import { cn } from '@/lib/utils'
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return iso
-  }
-}
+import { formatNewsDateTime as formatDateTime } from './helpers'
 
 function sourceTone(name: string): string {
   let hash = 0

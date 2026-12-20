@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve as resolvePath, isAbsolute } from 'node:path'
 import { Buffer } from 'node:buffer'
 
+import { isRecord } from '@ihui/types'
+
 import { PtcInvalidRequestError } from './errors.js'
 import { PTC_JOB_GUARD_SCRIPT, startWindowsJobGuard, type WindowsJobGuard } from './job-guard.js'
 import { killProcessTree } from './process-tree.js'
@@ -847,10 +849,6 @@ export function childEnvironment(): NodeJS.ProcessEnv {
     if (value !== undefined) env[key] = value
   }
   return env
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 export function positiveIntegerOption(

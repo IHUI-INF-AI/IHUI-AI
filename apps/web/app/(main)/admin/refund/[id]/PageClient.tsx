@@ -41,16 +41,18 @@ export default function RefundDetailPage() {
   const [reason, setReason] = React.useState('')
   const [err, setErr] = React.useState<string | null>(null)
 
+  const onActionSuccess = () => {
+    qc.invalidateQueries({ queryKey: ['admin', 'refund'] })
+    setAction(null)
+  }
+
   const auditMut = useMutation({
     mutationFn: (act: 'approve' | 'reject') =>
       apiOrThrow(`/api/refunds/${params.id}/audit`, {
         method: 'POST',
         body: JSON.stringify({ action: act, reason: reason.trim() || undefined }),
       }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'refund'] })
-      setAction(null)
-    },
+    onSuccess: onActionSuccess,
     onError: (e: Error) => setErr(e.message),
   })
 
@@ -60,10 +62,7 @@ export default function RefundDetailPage() {
         method: 'POST',
         body: JSON.stringify({ reason: reason.trim() || undefined }),
       }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'refund'] })
-      setAction(null)
-    },
+    onSuccess: onActionSuccess,
     onError: (e: Error) => setErr(e.message),
   })
 

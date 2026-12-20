@@ -16,24 +16,7 @@ import {
 } from '@ihui/shared/news'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return iso
-  }
-}
-
+import { formatNewsDateTime as formatDateTime } from './helpers'
 
 function ReportItemRow({ item }: { item: NewsReportItem }) {
   const href = item.originalUrl || item.aihotUrl
@@ -174,7 +157,10 @@ export function NewsDailyBoard() {
                 </h3>
                 <ul className="space-y-1.5">
                   {report.highlights.map((item, index) => (
-                    <li key={item.id || `${item.title}-${index}`} className="flex items-start gap-2 text-body-sm">
+                    <li
+                      key={item.id || `${item.title}-${index}`}
+                      className="flex items-start gap-2 text-body-sm"
+                    >
                       <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted text-caption font-semibold text-muted-foreground">
                         {index + 1}
                       </span>
@@ -204,7 +190,10 @@ export function NewsDailyBoard() {
                 {report.flashes.map((flash, index) => {
                   const href = flash.originalUrl || flash.aihotUrl
                   return (
-                    <li key={`${flash.title}-${index}`} className="text-body-sm text-muted-foreground">
+                    <li
+                      key={`${flash.title}-${index}`}
+                      className="text-body-sm text-muted-foreground"
+                    >
                       {href ? (
                         <a
                           href={href}

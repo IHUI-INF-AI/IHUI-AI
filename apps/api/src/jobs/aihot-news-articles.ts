@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // AIHOT 条目镜像到站内 news_articles 表:
 // 1) 让 /news 主资讯流直接消费同一批实时内容, 无需额外数据接口;
@@ -12,6 +13,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { newsArticles, newsCategories } from '@ihui/database'
 import { matchNewsTopics, NEWS_TOPIC_SLUGS } from '@ihui/shared/news'
+import { escapeHtml } from '@ihui/shared/utils/escape-html'
 import type { AihotItem } from './aihot-news.js'
 
 const COVER_UA =
@@ -76,15 +78,6 @@ function cleanText(value: string | null | undefined, max: number): string {
   return (value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
 function titleKey(value: string): string {
   return value
     .toLowerCase()
@@ -122,8 +115,7 @@ export async function fetchAihotCover(item: AihotItem): Promise<string | null> {
       host = ''
     }
   }
-  const skippedHost =
-    !host || SKIP_COVER_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))
+  const skippedHost = !host || SKIP_COVER_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))
   if (!skippedHost) {
     const direct = await fetchSourceCover(originalUrl)
     if (direct) return direct
@@ -220,7 +212,9 @@ function extractCoverUrl(html: string, pageUrl: string): string | null {
   let raw: string | null = null
   for (const key of keys) {
     for (const tag of tags) {
-      const name = /(?:property|name|itemprop)\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]?.toLowerCase()
+      const name = /(?:property|name|itemprop)\s*=\s*["']([^"']+)["']/i
+        .exec(tag)?.[1]
+        ?.toLowerCase()
       if (name !== key) continue
       const content = /content\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]
       if (content) {
@@ -281,7 +275,8 @@ function buildContent(item: AihotItem, sourceName: string): string {
   const summary = cleanText(item.summary, 500) || cleanText(item.title, 500)
   const reason = cleanText(item.reason, 1000)
   const originalUrl = item.links?.original?.trim() || ''
-  const aihotUrl = item.links?.aihot?.trim() || (item.id ? `https://aihot.news/items/${item.id}` : '')
+  const aihotUrl =
+    item.links?.aihot?.trim() || (item.id ? `https://aihot.news/items/${item.id}` : '')
   const parts = [
     AIHOT_MARKER,
     `<article data-aihot-id="${escapeHtml(item.id ?? '')}">`,
@@ -344,7 +339,8 @@ export function buildIntelligencePatch(item: AihotItem, now = new Date()) {
   const title = cleanText(item.title, 200)
   const summary = cleanText(item.summary, 500)
   const originalUrl = item.links?.original?.trim() || ''
-  const aihotUrl = item.links?.aihot?.trim() || (item.id ? `https://aihot.news/items/${item.id}` : '')
+  const aihotUrl =
+    item.links?.aihot?.trim() || (item.id ? `https://aihot.news/items/${item.id}` : '')
   const originalPublishedAt = parseItemDate(item.publishedAt)
   const topicTags = matchNewsTopics(
     `${title} ${summary} ${cleanText(item.reason, 500)} ${item.category ?? ''}`,
@@ -414,7 +410,8 @@ export async function syncAihotArticles(
       // 存量文章（此前以旧逻辑采集，缺少评分/推荐理由/原文链接）就地回填情报字段，
       // 不覆盖人工维护的封面与正文；仅当库里还是默认/空封面且本轮抓到远程原图时升级为直链。
       const coverUpgrade =
-        remoteCover && (!existing.coverImage || existing.coverImage.startsWith('/uploads/news-covers/'))
+        remoteCover &&
+        (!existing.coverImage || existing.coverImage.startsWith('/uploads/news-covers/'))
           ? { coverImage: remoteCover }
           : {}
       updates.push({ id: existing.id, patch: { ...patch, ...coverUpgrade } })
@@ -494,3 +491,4 @@ export async function syncAihotArticles(
 
   return { inserted, updated, skipped, failed }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

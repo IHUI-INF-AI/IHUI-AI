@@ -27,6 +27,9 @@
   },
   "author": "李春川 (Li Chunchuan) <IHUI AI (智汇AI)>",
   "homepage": "https://aizhs.top",
+  "dependencies": {
+    "@ihui/types": "workspace:*"
+  },
   "devDependencies": {
     "@ihui/tsconfig": "workspace:*",
     "@types/node": "catalog:",

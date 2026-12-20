@@ -72,6 +72,11 @@ function RefundList({
     },
   })
 
+  const onActionSuccess = () => {
+    qc.invalidateQueries({ queryKey: ['admin', 'refund'] })
+    setAction(null)
+  }
+
   const mut = useMutation({
     mutationFn: () => {
       const url =
@@ -84,10 +89,7 @@ function RefundList({
           : { reason: reason.trim() || undefined }
       return apiOrThrow(url, { method: 'POST', body: JSON.stringify(body) })
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'refund'] })
-      setAction(null)
-    },
+    onSuccess: onActionSuccess,
     onError: (e: Error) => setErr(e.message),
   })
 
@@ -97,10 +99,7 @@ function RefundList({
         method: 'POST',
         body: JSON.stringify({ action: 'approve', reason: reason.trim() || undefined }),
       }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'refund'] })
-      setAction(null)
-    },
+    onSuccess: onActionSuccess,
     onError: (e: Error) => setErr(e.message),
   })
 

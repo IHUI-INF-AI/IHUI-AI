@@ -4,10 +4,7 @@
 
 'use client'
 
-import {
-  eduTermListQueryOptions,
-  eduClassListQueryOptions,
-} from '../edu-queries'
+import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -229,6 +226,14 @@ export default function StudyPlanPage() {
     queryClient.invalidateQueries({ queryKey: ['edu-ai-management'] })
   }, [queryClient])
 
+  const onPlanItemsChanged = React.useCallback(() => {
+    invalidate()
+    if (!selectedPlan) return
+    queryClient.invalidateQueries({
+      queryKey: ['edu-ai-management', 'study-plan', selectedPlan.id, 'items'],
+    })
+  }, [invalidate, queryClient, selectedPlan])
+
   const createPlan = useMutation({
     mutationFn: async (data: {
       title: string
@@ -315,12 +320,7 @@ export default function StudyPlanPage() {
       })
       return unwrapApiResult(r)
     },
-    onSuccess: () => {
-      invalidate()
-      queryClient.invalidateQueries({
-        queryKey: ['edu-ai-management', 'study-plan', selectedPlan!.id, 'items'],
-      })
-    },
+    onSuccess: onPlanItemsChanged,
   })
 
   const updateItem = useMutation({
@@ -328,12 +328,7 @@ export default function StudyPlanPage() {
       const r = await eduPlanItemUpdate(id, data)
       return unwrapApiResult(r)
     },
-    onSuccess: () => {
-      invalidate()
-      queryClient.invalidateQueries({
-        queryKey: ['edu-ai-management', 'study-plan', selectedPlan!.id, 'items'],
-      })
-    },
+    onSuccess: onPlanItemsChanged,
   })
 
   const deleteItem = useMutation({
@@ -341,12 +336,7 @@ export default function StudyPlanPage() {
       const r = await eduPlanItemDelete(id)
       return unwrapApiResult(r)
     },
-    onSuccess: () => {
-      invalidate()
-      queryClient.invalidateQueries({
-        queryKey: ['edu-ai-management', 'study-plan', selectedPlan!.id, 'items'],
-      })
-    },
+    onSuccess: onPlanItemsChanged,
   })
 
   const toggleItemCompleted = useMutation({
@@ -354,12 +344,7 @@ export default function StudyPlanPage() {
       const r = await eduPlanItemUpdate(id, { completed })
       return unwrapApiResult(r)
     },
-    onSuccess: () => {
-      invalidate()
-      queryClient.invalidateQueries({
-        queryKey: ['edu-ai-management', 'study-plan', selectedPlan!.id, 'items'],
-      })
-    },
+    onSuccess: onPlanItemsChanged,
   })
 
   const saveTerm = useMutation({

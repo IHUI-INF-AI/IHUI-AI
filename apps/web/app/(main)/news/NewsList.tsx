@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { ListPager, Empty } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { ErrorState } from '@/components/common/ErrorState'
+import { formatNewsClock as formatTimeOfDay, newsDayKey as dayKeyOf } from './helpers'
 
 interface Props {
   items: NewsListArticle[]
@@ -38,13 +39,6 @@ interface Props {
   emptyDescription?: string
 }
 
-function dayKeyOf(iso: string | null | undefined): string {
-  if (!iso) return 'unknown'
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return 'unknown'
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
-}
-
 function formatDayHeading(iso: string | null | undefined): string {
   if (!iso) return ''
   const date = new Date(iso)
@@ -57,21 +51,6 @@ function formatDayHeading(iso: string | null | undefined): string {
     }).format(date)
   } catch {
     return date.toLocaleDateString()
-  }
-}
-
-function formatTimeOfDay(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return date.toLocaleTimeString()
   }
 }
 

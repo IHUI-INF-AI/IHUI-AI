@@ -31,6 +31,7 @@ import type { AiWorldItem, AiWorldNewsBrief } from './types'
 import { AiNewsCard } from './AiNewsCard'
 import { HotTopicsList } from '../HotTopicsList'
 import { NEWS_WEB_STORAGE } from '../news-storage'
+import { newsDayKey as dayKeyOf } from '../helpers'
 import { cn } from '@/lib/utils'
 
 type ScopeKey = 'selected' | 'latest' | 'all'
@@ -54,13 +55,6 @@ const CATEGORY_OPTIONS: Array<{ key: string; label: string; dot: string }> = [
 function storyIdFromUrl(url: string): string {
   const match = /\/story\/([A-Za-z0-9_-]+)/.exec(url || '')
   return match?.[1] ?? ''
-}
-
-function dayKeyOf(iso: string | null | undefined): string {
-  if (!iso) return 'unknown'
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return 'unknown'
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
 }
 
 function dayHeadingOf(iso: string | null | undefined): string {
