@@ -18,13 +18,14 @@ const ITEMS: ReadonlyArray<{
 }> = [
   { href: '/news', label: '精选', exact: true },
   { href: '/news/hot', label: '热点', prefixes: ['/news/hot', '/news/story'] },
+  { href: '/news/stories', label: '事件库', prefixes: ['/news/stories'] },
   { href: '/news/topics', label: '主题', prefixes: ['/news/topics'] },
   { href: '/news/daily', label: '日报' },
   { href: '/news/ai-news#leaderboard', label: '模型榜', requiresHash: '#leaderboard' },
   { href: '/news/ai-news', label: '情报台', exact: true },
 ]
 
-/** AI 资讯子产品导航：首页 / 热点 / 日报 / 模型榜 / 情报台 五条主入口。 */
+/** AI 资讯子产品导航：精选 / 热点 / 事件库 / 主题 / 日报 / 模型榜 / 情报台。 */
 export function NewsDeskNav() {
   const pathname = usePathname() || ''
   const [hash, setHash] = useState('')

@@ -378,7 +378,7 @@ export interface HotTopicCoverageStat {
 export async function findHotTopicCoverageStats(
   storyIds: readonly string[],
 ): Promise<Map<string, HotTopicCoverageStat>> {
-  const ids = Array.from(new Set(storyIds.map((id) => id.trim()).filter(Boolean))).slice(0, 20)
+  const ids = Array.from(new Set(storyIds.map((id) => id.trim()).filter(Boolean))).slice(0, 60)
   const out = new Map<string, HotTopicCoverageStat>()
   if (ids.length === 0) return out
   const rows = await db
@@ -436,6 +436,38 @@ export async function findNewsStoryPayload(
     .where(eq(newsReports.reportKey, newsStoryReportKey(storyId)))
     .limit(1)
   return (rows[0]?.payload as Record<string, unknown> | undefined) ?? null
+}
+
+export function newsStoryArchiveReportKey(): string {
+  return 'story_archive:latest'
+}
+
+/** 轻量读取报告快照抓取时间，供同步任务判断是否需要刷新事件库全量档案。 */
+export async function findNewsReportFetchedAt(reportKey: string): Promise<Date | null> {
+  const rows = await db
+    .select({ fetchedAt: newsReports.fetchedAt })
+    .from(newsReports)
+    .where(eq(newsReports.reportKey, reportKey))
+    .limit(1)
+  return rows[0]?.fetchedAt ?? null
+}
+
+/** 读取全量 AI 事件档案快照（news_reports kind='story_archive'）。 */
+export async function findNewsStoryArchiveSnapshot(): Promise<{
+  payload: Record<string, unknown>
+  fetchedAt: Date
+} | null> {
+  const rows = await db
+    .select({ payload: newsReports.payload, fetchedAt: newsReports.fetchedAt })
+    .from(newsReports)
+    .where(eq(newsReports.reportKey, newsStoryArchiveReportKey()))
+    .limit(1)
+  const row = rows[0]
+  if (!row || !row.payload || typeof row.payload !== 'object') return null
+  return {
+    payload: row.payload as Record<string, unknown>,
+    fetchedAt: row.fetchedAt,
+  }
 }
 
 /** 同一事件下已入库的站内文章（按原文发布时间倒序）。 */

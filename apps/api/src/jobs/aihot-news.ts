@@ -8,6 +8,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sql } from 'drizzle-orm'
 import { Agent, fetch as undiciFetch } from 'undici'
 import { db } from '../db/index.js'
+import { findNewsReportFetchedAt, newsStoryArchiveReportKey } from '../db/news-queries.js'
 import { aiWorldItems } from '@ihui/database'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import {
@@ -21,6 +22,7 @@ import {
   syncHotRankingToDb,
   syncHotTopicsToDb,
   syncReportToDb,
+  syncStoryArchiveToDb,
   syncStoryToDb,
   type AihotHotRankingSnapshot,
   type AihotReportPayload,
@@ -142,6 +144,27 @@ export interface AihotSiteHotResponse extends AihotHotRankingSnapshot {
   entries?: AihotSiteHotEntry[]
 }
 
+export interface AihotSiteStoryArchiveEntry {
+  publicId: string
+  title: string
+  summary: string
+  status: string
+  sourceCount: number
+  reportCount: number
+  firstReportAt: string | null
+  latestAt: string | null
+  topics: Array<{ slug: string; name: string }>
+}
+
+export interface AihotSiteStoriesResponse {
+  entries: AihotSiteStoryArchiveEntry[]
+  page: number
+  pageCount: number
+  pageSize: number
+  total: number
+  latestAt: string | null
+}
+
 function absoluteAihotUrl(value: string | null | undefined): string | null {
   if (!value) return null
   const trimmed = value.trim()
@@ -194,6 +217,160 @@ function normalizeSiteHotEntry(entry: AihotSiteHotEntry): AihotSiteHotEntry {
     latest: typeof entry.latest === 'string' ? entry.latest : null,
     cover: entry.cover?.url ? { url: absoluteAihotUrl(entry.cover.url) } : null,
   }
+}
+
+function normalizeSiteStoryArchiveEntry(
+  raw: AihotSiteStoryArchiveEntry | Record<string, unknown>,
+): AihotSiteStoryArchiveEntry | null {
+  const entry = raw as unknown as Record<string, unknown>
+  const publicId = typeof entry.publicId === 'string' ? entry.publicId.trim() : ''
+  const title = typeof entry.title === 'string' ? entry.title.trim() : ''
+  if (!publicId || !title) return null
+  const statusRaw = typeof entry.status === 'string' ? entry.status.trim().toLowerCase() : ''
+  const status =
+    statusRaw === 'active' || statusRaw === 'watching' || statusRaw === 'settled'
+      ? statusRaw
+      : 'unknown'
+  const rawTopics = Array.isArray(entry.topics) ? entry.topics : []
+  const topics = rawTopics
+    .map((item) => {
+      const t = (item ?? {}) as Record<string, unknown>
+      const slug = typeof t.slug === 'string' ? t.slug.trim() : ''
+      const name = typeof t.name === 'string' ? t.name.trim() : ''
+      return slug && name ? { slug, name } : null
+    })
+    .filter((t): t is { slug: string; name: string } => Boolean(t))
+  return {
+    publicId,
+    title,
+    summary: typeof entry.summary === 'string' ? entry.summary.trim() : '',
+    status,
+    sourceCount: Math.max(0, Number(entry.sourceCount ?? 0) || 0),
+    reportCount: Math.max(0, Number(entry.reportCount ?? 0) || 0),
+    firstReportAt: typeof entry.firstReportAt === 'string' ? entry.firstReportAt : null,
+    latestAt: typeof entry.latestAt === 'string' ? entry.latestAt : null,
+    topics,
+  }
+}
+
+function normalizeSiteStoriesResponse(
+  raw: Partial<AihotSiteStoriesResponse> | null | undefined,
+  fallbackPage: number,
+): AihotSiteStoriesResponse {
+  const entries = (Array.isArray(raw?.entries) ? raw.entries : [])
+    .map(normalizeSiteStoryArchiveEntry)
+    .filter((entry): entry is AihotSiteStoryArchiveEntry => Boolean(entry))
+  const page = Math.max(1, Number(raw?.page ?? fallbackPage) || fallbackPage)
+  const pageSize = Math.max(1, Number(raw?.pageSize ?? 0) || 30)
+  const pageCount = Math.max(
+    1,
+    Number(raw?.pageCount ?? 0) ||
+      Math.max(1, Math.ceil((Number(raw?.total ?? 0) || 0) / pageSize)),
+  )
+  return {
+    entries,
+    page,
+    pageCount,
+    pageSize,
+    total: Math.max(entries.length, Number(raw?.total ?? 0) || 0),
+    latestAt: typeof raw?.latestAt === 'string' ? raw.latestAt : (entries[0]?.latestAt ?? null),
+  }
+}
+
+const siteStoriesPageCache = new Map<number, { data: AihotSiteStoriesResponse; at: number }>()
+const SITE_STORIES_PAGE_CACHE_MAX = 24
+
+/** 读取 AIHOT 事件库单页快照；60s 内存缓存，失败时回落到最近 15 分钟缓存。 */
+export async function fetchAihotSiteStoriesPage(
+  page: number,
+  opts: { fresh?: boolean } = {},
+): Promise<AihotSiteStoriesResponse | null> {
+  const safePage = Math.max(1, Math.floor(Number(page) || 1))
+  const cached = siteStoriesPageCache.get(safePage)
+  if (!opts.fresh && cached && Date.now() - cached.at < 60_000) return cached.data
+  try {
+    const raw = await aihotSiteGet<Partial<AihotSiteStoriesResponse>>(
+      `/stories?page=${encodeURIComponent(String(safePage))}`,
+    )
+    const data = normalizeSiteStoriesResponse(raw, safePage)
+    if (data.entries.length === 0) throw new Error('AIHOT site stories returned 0 entries')
+    if (
+      siteStoriesPageCache.size >= SITE_STORIES_PAGE_CACHE_MAX &&
+      !siteStoriesPageCache.has(safePage)
+    ) {
+      const oldestKey = siteStoriesPageCache.keys().next().value
+      if (oldestKey !== undefined) siteStoriesPageCache.delete(oldestKey)
+    }
+    siteStoriesPageCache.set(safePage, { data, at: Date.now() })
+    return data
+  } catch {
+    if (cached && Date.now() - cached.at < 15 * 60_000) return cached.data
+    return null
+  }
+}
+
+/** 拉取 AIHOT 事件库全部页面（当前 91 页/约 2718 个事件），并发 4 + 3 次重试，任缺一页返回 null。 */
+export async function fetchAihotSiteStoriesArchive(): Promise<AihotSiteStoriesResponse | null> {
+  const first = await fetchAihotSiteStoriesPage(1, { fresh: true })
+  if (!first || first.entries.length === 0) return null
+  const pageCount = Math.max(1, first.pageCount)
+  if (pageCount <= 1) {
+    return {
+      ...first,
+      entries: first.entries,
+      page: 1,
+      pageCount: 1,
+      total: Math.max(first.total, first.entries.length),
+    }
+  }
+  const byPage = new Map<number, AihotSiteStoryArchiveEntry[]>()
+  byPage.set(1, first.entries)
+  let failedCount = 0
+  await mapWithConcurrency(
+    Array.from({ length: pageCount - 1 }, (_, index) => index + 2),
+    4,
+    async (page) => {
+      let pageData: AihotSiteStoriesResponse | null = null
+      for (let attempt = 0; attempt < 3 && !pageData; attempt += 1) {
+        pageData = await fetchAihotSiteStoriesPage(page, { fresh: true })
+        if (!pageData && attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)))
+        }
+      }
+      if (pageData) byPage.set(page, pageData.entries)
+      else failedCount += 1
+    },
+  )
+  if (failedCount > 0) return null
+  const entries: AihotSiteStoryArchiveEntry[] = []
+  for (let page = 1; page <= pageCount; page += 1) {
+    entries.push(...(byPage.get(page) ?? []))
+  }
+  return {
+    entries,
+    page: 1,
+    pageCount,
+    pageSize: first.pageSize,
+    total: entries.length,
+    latestAt: first.latestAt ?? entries[0]?.latestAt ?? null,
+  }
+}
+
+let storyArchiveSyncInFlight: Promise<number> | null = null
+
+/** 立即同步事件库全量快照（并发去重）；成功返回归档事件数，失败返回 0。 */
+export async function ensureAihotStoryArchiveSnapshot(): Promise<number> {
+  if (!storyArchiveSyncInFlight) {
+    storyArchiveSyncInFlight = (async () => {
+      const archive = await fetchAihotSiteStoriesArchive()
+      if (!archive || archive.entries.length === 0) return 0
+      const ok = await syncStoryArchiveToDb(archive)
+      return ok ? archive.entries.length : 0
+    })().finally(() => {
+      storyArchiveSyncInFlight = null
+    })
+  }
+  return storyArchiveSyncInFlight
 }
 
 const CATEGORY_MAP: Record<string, string> = {
@@ -355,12 +532,14 @@ export async function fetchAihotStory(storyPublicId: string): Promise<AihotStory
 export async function syncAihotIntelligence(): Promise<{
   hotTopics: number
   storiesEnriched: number
+  storyArchive: number
   reports: Record<NewsReportKind, boolean>
   errors: string[]
 }> {
   const errors: string[] = []
   let hotTopics = 0
   let storiesEnriched = 0
+  let storyArchive = 0
   const reports: Record<NewsReportKind, boolean> = {
     daily: false,
     weekly: false,
@@ -450,7 +629,15 @@ export async function syncAihotIntelligence(): Promise<{
       errors.push(`${kind}: ${errorMessage(err)}`)
     }
   }
-  return { hotTopics, storiesEnriched, reports, errors }
+  // 事件库全量档案（约 91 页 / 2700+ 事件）6 小时刷新一次；其余同步轮次只读时间戳，不重复拉全量。
+  try {
+    const fetchedAt = await findNewsReportFetchedAt(newsStoryArchiveReportKey())
+    const stale = !fetchedAt || Date.now() - fetchedAt.getTime() > 6 * 60 * 60_000
+    if (stale) storyArchive = await ensureAihotStoryArchiveSnapshot()
+  } catch (err) {
+    errors.push(`story-archive: ${errorMessage(err)}`)
+  }
+  return { hotTopics, storiesEnriched, storyArchive, reports, errors }
 }
 
 export async function fetchAihotDaily(): Promise<AihotDailyReport | null> {

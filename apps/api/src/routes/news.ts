@@ -35,6 +35,7 @@ import {
   findNewsReportByPeriod,
   findNewsReports,
   findNewsStoryPayload,
+  findNewsStoryArchiveSnapshot,
   findPublishedArticlesByStoryId,
   findStoryRelatedArticles,
   findNewsDeskStats,
@@ -46,8 +47,10 @@ import {
 } from '../db/news-queries.js'
 import {
   AIHOT_SITE_ORIGIN,
+  ensureAihotStoryArchiveSnapshot,
   fetchAihotSiteHot,
   fetchAihotSiteStory,
+  fetchAihotSiteStoriesPage,
   fetchAihotStory,
   getAihotBrief,
   type AihotSiteHotEntry,
@@ -59,8 +62,10 @@ import {
   rankNewsAskCandidates,
   buildNewsTrends,
   normalizeNewsReportPayload,
+  normalizeNewsStoryArchiveResponse,
   newsReportToMarkdown,
   type NewsReportKind,
+  type NewsStoryArchiveResponse,
   type NewsTrendRange,
 } from '@ihui/shared/news'
 import {
@@ -135,6 +140,15 @@ const articlesQuerySchema = z.object({
 })
 
 const reportKindSchema = z.enum(['daily', 'weekly', 'monthly'])
+
+const storyArchiveQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(10).max(50).default(30),
+  status: z.enum(['all', 'active', 'watching', 'settled']).default('all'),
+  topic: z.string().trim().max(64).optional(),
+  q: z.string().trim().max(80).optional(),
+  sort: z.enum(['latest', 'reports', 'sources']).default('latest'),
+})
 
 const newsTrendsQuerySchema = z.object({
   days: z.coerce
@@ -800,6 +814,107 @@ async function loadHotTopicsData(limit = 10) {
   }
 }
 
+let storyArchiveSnapshotCache: {
+  row: Awaited<ReturnType<typeof findNewsStoryArchiveSnapshot>> | null
+  at: number
+} | null = null
+
+/** 事件库全量快照进程内缓存 60s；首次无快照时现场拉取一次全量并回写。 */
+async function loadStoryArchiveSnapshotCached() {
+  if (storyArchiveSnapshotCache && Date.now() - storyArchiveSnapshotCache.at < 60_000) {
+    return storyArchiveSnapshotCache.row
+  }
+  let row = await findNewsStoryArchiveSnapshot().catch((err) => {
+    logger.warn('[news] story archive snapshot read failed', { err })
+    return null
+  })
+  if (!row) {
+    const synced = await ensureAihotStoryArchiveSnapshot().catch((err) => {
+      logger.warn('[news] story archive snapshot sync failed', { err })
+      return 0
+    })
+    if (synced > 0) {
+      row = await findNewsStoryArchiveSnapshot().catch(() => null)
+    }
+  }
+  storyArchiveSnapshotCache = { row, at: Date.now() }
+  return row
+}
+
+async function buildStoryArchivePage(
+  archive: NewsStoryArchiveResponse,
+  query: z.infer<typeof storyArchiveQuerySchema>,
+  opts: {
+    source: 'snapshot' | 'live'
+    singlePage?: boolean
+    pageOverride?: { page: number; pageCount: number; total: number }
+  },
+): Promise<Record<string, unknown>> {
+  const keyword = (query.q ?? '').trim().toLowerCase()
+  const topicSlug = (query.topic ?? '').trim()
+  const filtered = archive.entries.filter((entry) => {
+    if (query.status !== 'all' && entry.status !== query.status) return false
+    if (topicSlug && !entry.topics.some((t) => t.slug === topicSlug)) return false
+    if (keyword) {
+      const haystack =
+        `${entry.title} ${entry.summary} ${entry.topics.map((t) => t.name).join(' ')}`.toLowerCase()
+      if (!haystack.includes(keyword)) return false
+    }
+    return true
+  })
+  const sorted = filtered.slice().sort((a, b) => {
+    if (query.sort === 'reports' && b.reportCount !== a.reportCount) {
+      return b.reportCount - a.reportCount
+    }
+    if (query.sort === 'sources' && b.sourceCount !== a.sourceCount) {
+      return b.sourceCount - a.sourceCount
+    }
+    return (b.latestAt ?? '').localeCompare(a.latestAt ?? '')
+  })
+  const pageSize = query.pageSize
+  const total = opts.pageOverride ? opts.pageOverride.total : sorted.length
+  const pageCount = opts.pageOverride
+    ? Math.max(1, opts.pageOverride.pageCount)
+    : Math.max(1, Math.ceil(sorted.length / pageSize))
+  const page = Math.max(1, Math.min(opts.pageOverride?.page ?? query.page, pageCount))
+  const slice = opts.singlePage
+    ? sorted.slice(0, pageSize)
+    : sorted.slice((page - 1) * pageSize, page * pageSize)
+  let coverage = new Map<
+    string,
+    { articleCount: number; sourceCount: number; maxAiScore: number | null }
+  >()
+  try {
+    coverage = await findHotTopicCoverageStats(slice.map((entry) => entry.publicId))
+  } catch (err) {
+    logger.warn('[news] story archive coverage stats failed', { err })
+  }
+  const entries = slice.map((entry) => {
+    const stat = coverage.get(entry.publicId)
+    return {
+      ...entry,
+      coverageCount: stat?.articleCount ?? entry.coverageCount,
+      coverageSources: stat?.sourceCount ?? entry.coverageSources,
+      maxAiScore: stat?.maxAiScore ?? entry.maxAiScore,
+    }
+  })
+  return {
+    entries,
+    page,
+    pageCount,
+    pageSize,
+    total,
+    latestAt: entries[0]?.latestAt ?? archive.latestAt ?? null,
+    statusCounts: archive.statusCounts,
+    topTopics: archive.topTopics,
+    meta: {
+      source: opts.source,
+      syncedAt: archive.meta.syncedAt,
+      archivedTotal: archive.meta.archivedTotal || archive.entries.length,
+    },
+  }
+}
+
 function mergeStoryPayloads(
   v1: AihotStoryPayload | null,
   site: AihotStoryPayload | null,
@@ -992,6 +1107,68 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
     const payload = await server.cacheResilience.getOrLoad('news:hot-topics:v3', 60, load)
     return reply
       .header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60')
+      .send(success(payload))
+  })
+
+  // GET /news/stories - 全量 AI 事件库（2718+ 事件）：状态/主题/关键词检索 + 报道量/信源量排序 + 站内收录交叉标记
+  server.get('/news/stories', async (request, reply) => {
+    const parsed = storyArchiveQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, '无效的事件库查询参数'))
+    }
+    const query = parsed.data
+    const cacheKey = `news:stories:v1:${createHash('sha1')
+      .update(JSON.stringify(query))
+      .digest('hex')
+      .slice(0, 16)}`
+    const load = async () => {
+      const row = await loadStoryArchiveSnapshotCached()
+      if (row) {
+        const normalized = normalizeNewsStoryArchiveResponse({
+          ...row.payload,
+          meta: {
+            source: 'snapshot',
+            syncedAt:
+              typeof row.payload.syncedAt === 'string'
+                ? row.payload.syncedAt
+                : row.fetchedAt.toISOString(),
+            archivedTotal: Array.isArray(row.payload.entries) ? row.payload.entries.length : 0,
+          },
+        })
+        if (normalized.entries.length > 0) {
+          return buildStoryArchivePage(normalized, query, {
+            source: 'snapshot',
+          })
+        }
+      }
+      const live = await fetchAihotSiteStoriesPage(query.page)
+      if (!live) {
+        const empty = normalizeNewsStoryArchiveResponse({
+          meta: { source: 'live', archivedTotal: 0 },
+        })
+        return buildStoryArchivePage(empty, query, {
+          source: 'live',
+          singlePage: true,
+          pageOverride: { page: 1, pageCount: 1, total: 0 },
+        })
+      }
+      const normalized = normalizeNewsStoryArchiveResponse({
+        ...live,
+        meta: { source: 'live', archivedTotal: live.total },
+      })
+      return buildStoryArchivePage(normalized, query, {
+        source: 'live',
+        singlePage: true,
+        pageOverride: {
+          page: live.page,
+          pageCount: live.pageCount,
+          total: live.total,
+        },
+      })
+    }
+    const payload = await server.cacheResilience.getOrLoad(cacheKey, 60, load)
+    return reply
+      .header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120')
       .send(success(payload))
   })
 

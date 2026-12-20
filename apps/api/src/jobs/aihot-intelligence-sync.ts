@@ -13,6 +13,7 @@
 import { eq, inArray, notInArray } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { newsArticles, newsHotTopics, newsReports } from '@ihui/database'
+import { newsStoryArchiveReportKey } from '../db/news-queries.js'
 import type { AihotHotTopic } from './aihot-news.js'
 
 export interface AihotStoryReport {
@@ -274,6 +275,61 @@ export async function syncHotRankingToDb(
     summary: null,
     payload,
     generatedAt: computedAt,
+    fetchedAt: now,
+    updatedAt: now,
+  }
+  await db
+    .insert(newsReports)
+    .values(row)
+    .onConflictDoUpdate({
+      target: newsReports.reportKey,
+      set: {
+        title: row.title,
+        summary: row.summary,
+        payload: row.payload,
+        generatedAt: row.generatedAt,
+        fetchedAt: now,
+        updatedAt: now,
+      },
+    })
+  return true
+}
+
+export interface AihotStoryArchiveSnapshot {
+  entries?: unknown[] | null
+  page?: number | null
+  pageCount?: number | null
+  pageSize?: number | null
+  total?: number | null
+  latestAt?: string | null
+}
+
+/** 把 AIHOT 全量事件档案落到 news_reports(kind='story_archive')，供事件库检索/筛选/分页离线使用。 */
+export async function syncStoryArchiveToDb(
+  snapshot: AihotStoryArchiveSnapshot | null | undefined,
+): Promise<boolean> {
+  if (!snapshot || !Array.isArray(snapshot.entries) || snapshot.entries.length === 0) return false
+  const now = new Date()
+  const entries = snapshot.entries
+  const payload: Record<string, unknown> = {
+    entries,
+    page: 1,
+    pageCount:
+      Math.max(1, Number(snapshot.pageCount ?? 0) || 0) ||
+      Math.max(1, Math.ceil(entries.length / Math.max(1, Number(snapshot.pageSize ?? 30) || 30))),
+    pageSize: Math.max(1, Number(snapshot.pageSize ?? 30) || 30),
+    total: Math.max(entries.length, Number(snapshot.total ?? 0) || 0),
+    latestAt: snapshot.latestAt ?? null,
+    syncedAt: now.toISOString(),
+  }
+  const row = {
+    reportKey: newsStoryArchiveReportKey(),
+    kind: 'story_archive',
+    period: 'latest',
+    title: 'AI 事件库 · 全量档案',
+    summary: `归档 ${entries.length} 个事件`,
+    payload,
+    generatedAt: parseDate(snapshot.latestAt),
     fetchedAt: now,
     updatedAt: now,
   }

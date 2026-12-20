@@ -19,6 +19,7 @@ import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsHotDesk } from '../desks/NewsHotDesk'
 import { NewsTopicsDesk } from '../desks/NewsTopicsDesk'
 import { NewsDailyDesk } from '../desks/NewsDailyDesk'
+import { NewsStoriesDesk } from '../desks/NewsStoriesDesk'
 import { StoryClient } from '../StoryClient'
 import { NewsHashScroll } from './NewsHashScroll'
 
@@ -48,6 +49,13 @@ export async function generateMetadata({
     return {
       title: 'AI 日报 · 周报 · 月报 — 智汇 AI',
       description: 'AI 自动汇总每日、每周、每月重要情报，支持往期归档查阅与全文复制。',
+    }
+  }
+  if (desk === 'stories') {
+    return {
+      title: 'AI 事件库 — 全量事件档案检索 | 智汇 AI',
+      description:
+        '全量 AI 事件档案，支持按发酵中/观察中/已平息、主题与关键词检索，按报道量与信源量排序。',
     }
   }
   if (desk === 'story') {
@@ -103,6 +111,7 @@ export default async function AiNewsPage({
   if (desk === 'hot') return <NewsHotDesk />
   if (desk === 'topics') return <NewsTopicsDesk />
   if (desk === 'daily') return <NewsDailyDesk />
+  if (desk === 'stories') return <NewsStoriesDesk />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')
   // allSettled 降级:任一 fetch 失败不阻塞整页,用空数组/默认值降级
