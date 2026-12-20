@@ -32,6 +32,7 @@
 import { sleep } from '@ihui/shared/utils/async'
 import { File, FileMode } from '@/platform/fs'
 import { createSpeedMeter, DownloadCancellation, DownloadCancelledError } from './ranged-download'
+import { createOnceCleanupSettler } from './once-cleanup-settler'
 
 /** 16 路是 2026-12-18 实测档:16 路 16.09 MB/s 零错误;32 路会触发 Gitee 反爬挑战。 */
 const DEFAULT_PARTS_CONCURRENCY = 16
@@ -237,17 +238,12 @@ function createXhrPartTransport(): PartTransport {
     get(url, timeoutMs, cancellation, onBytes) {
       return new Promise<PartResponse>((resolve, reject) => {
         const xhr = new XMLHttpRequest()
-        let settled = false
         let reported = 0
         // 先占位再赋值:令牌若在进入本函数前就已取消,onCancel 会**同步**回调,
         // 此时 settle 里读 off 会撞 TDZ(ReferenceError 而非取消)。
         let off: () => void = () => {}
-        const settle = (fn: () => void): void => {
-          if (settled) return
-          settled = true
-          off()
-          fn()
-        }
+        const settler = createOnceCleanupSettler()
+        const settle = settler.settle
         off = cancellation.onCancel(() => {
           try {
             xhr.abort()
@@ -256,6 +252,7 @@ function createXhrPartTransport(): PartTransport {
           }
           settle(() => reject(new DownloadCancelledError()))
         })
+        settler.setCleanup(off)
         xhr.open('GET', url, true)
         xhr.responseType = 'arraybuffer'
         xhr.timeout = Math.max(1000, Math.floor(timeoutMs))
@@ -292,15 +289,10 @@ function createXhrManifestTransport(): ManifestTransport {
     get(url, timeoutMs, cancellation) {
       return new Promise<string>((resolve, reject) => {
         const xhr = new XMLHttpRequest()
-        let settled = false
         // 同上:onCancel 可能在赋值前同步回调,off 必须先有初值。
         let off: () => void = () => {}
-        const settle = (fn: () => void): void => {
-          if (settled) return
-          settled = true
-          off()
-          fn()
-        }
+        const settler = createOnceCleanupSettler()
+        const settle = settler.settle
         off = cancellation.onCancel(() => {
           try {
             xhr.abort()
@@ -309,6 +301,7 @@ function createXhrManifestTransport(): ManifestTransport {
           }
           settle(() => reject(new DownloadCancelledError()))
         })
+        settler.setCleanup(off)
         xhr.open('GET', url, true)
         xhr.timeout = Math.max(1000, Math.floor(timeoutMs))
         xhr.onload = () => {
