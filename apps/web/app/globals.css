@@ -4056,11 +4056,9 @@ html.high-contrast .ink-scenery {
 }
 @keyframes quant-live-log-in {
   from {
-    opacity: 0;
     transform: translateY(-4px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
