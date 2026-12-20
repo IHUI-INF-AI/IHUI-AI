@@ -373,7 +373,7 @@ export function ForgeScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacing.sm,
+    gap: rnSpacingFor.cardGap,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
