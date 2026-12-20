@@ -39,6 +39,7 @@ import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
 import { knowledgeRagService } from '../services/knowledge-rag-service.js'
 import { success, error } from '../utils/response.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
 // Schemas
@@ -139,7 +140,7 @@ export const conversationKnowledgeRoutes: FastifyPluginAsync = async (server) =>
       // source 用 'knowledge_ingest' 与五种导入来源区分(varchar(32) 容得下,无需迁移)。
       try {
         await db.insert(conversationImports).values({
-          id: crypto.randomUUID(),
+          id: createClientId(),
           ownerUuid: userId,
           source: 'knowledge_ingest',
           conversationId,
@@ -180,7 +181,7 @@ export const conversationKnowledgeRoutes: FastifyPluginAsync = async (server) =>
       // status 的 failed 态永不可达 —— 这正是"静默失败"的形态。
       try {
         await db.insert(conversationImports).values({
-          id: crypto.randomUUID(),
+          id: createClientId(),
           ownerUuid: userId,
           source: 'knowledge_ingest',
           conversationId,

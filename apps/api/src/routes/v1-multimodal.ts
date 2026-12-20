@@ -76,6 +76,7 @@ import { multimodalPriceRequest } from '../services/multimodal-pricing-gate.js'
 import { logger } from '../utils/logger.js'
 import { forwardToChannel, type SelectedChannelKey } from '../services/relay-upstream-forwarder.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
 // 常量
@@ -759,7 +760,7 @@ export async function getImageTask(id: string): Promise<ImageTask | null> {
  * @returns 认领令牌(认领成功)或 null(已被他人认领 / 任务已终结)
  */
 export async function claimImageTask(id: string): Promise<string | null> {
-  const token = crypto.randomUUID()
+  const token = createClientId()
   const claimKey = `${IMG_TASK_CLAIM_PREFIX}${id}`
   if (imageTaskRedis) {
     try {
@@ -2688,7 +2689,7 @@ const v1MultimodalRoutes: FastifyPluginAsync = async (server) => {
       // taskId 查计费流水会找不到对应行,贸然接会误退款;缺口如实记录在票面。
       // task 保存后再扣费:saveImageTask 失败则任务未入 Redis/Map,不产生费用。
       const task: ImageTask = {
-        id: crypto.randomUUID(),
+        id: createClientId(),
         status: 'pending',
         model,
         prompt,

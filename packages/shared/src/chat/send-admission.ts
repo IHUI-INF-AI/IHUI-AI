@@ -131,8 +131,6 @@ export function createInputId(): string {
   return createClientId('in')
 }
 
-/** 退化路径的进程内自增,保证同毫秒同随机源也不撞 */
-
 /** 隐式准入证据:不是服务端回执。只有后两档能证明这一轮真的开始了。 */
 export type AdmissionEvidence =
   /**
