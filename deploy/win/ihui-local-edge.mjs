@@ -1509,7 +1509,7 @@ function loadTls() {
 function requestHost(req) {
   const raw = String(req.headers[':authority'] || req.headers.host || '').trim().toLowerCase()
   const host = raw.startsWith('[') ? raw : raw.split(':')[0]
-  return host === 'www.aizhs.top' || host === 'fast.aizhs.top' ? host : HOST
+  return host === 'www.aizhs.top' || host === 'fast.aizhs.top' || host === 'api.aizhs.top' ? host : HOST
 }
 
 function normalizeIp(ip) {
@@ -4051,6 +4051,12 @@ function handle(req, res) {
   // R36：每个请求入口都做节流构建探测（含绕过缓存的查询串页面与分片请求），
   // 绝不把旧构建 manifest 的 core chunk 桩发给新构建页面。
   syncActiveWebBuild()
+  // R54：本机加速器同时承接 api.aizhs.top（浏览器端 WS/换票/流式直连域名）。
+  // 主机名命中 api 时全部路径原样转 API(8802)，不进 HTML/静态缓存与改写链路。
+  if (requestHost(req) === 'api.aizhs.top') {
+    proxyToUpstream(req, res, started, API_PORT)
+    return
+  }
   if (isDirectDownloadPath(req.url)) {
     serveEdgeApkDownload(req, res, {
       rootDir: SERVER_ROOT,
@@ -4146,7 +4152,7 @@ function attachUpgradeHandler(server) {
   server.on('upgrade', (req, socket, head) => {
     const upstream = http.request({
       host: UPSTREAM_HOST,
-      port: upstreamPortFor(req.url),
+      port: requestHost(req) === 'api.aizhs.top' ? API_PORT : upstreamPortFor(req.url),
       method: req.method,
       path: req.url,
       headers: upstreamHeaders(req, { forUpgrade: true }),
