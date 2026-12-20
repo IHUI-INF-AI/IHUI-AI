@@ -17,8 +17,8 @@ export type MainStackParamList = {
   HomeMain: undefined
   /** 公司 —— 第三 tab（TabBar `company`）；真实 Web /company 承载 */
   CompanyMain: undefined
-  /** 资讯 —— 第四 tab（TabBar `news`）；desk 让深链/通知直达情报台指定视图（如 daily） */
-  NewsMain: { desk?: NewsDeskView } | undefined
+  /** 资讯 —— 第四 tab（TabBar `news`）；desk 让深链/通知直达情报台指定视图（如 daily），q 直达搜索/情报直答态 */
+  NewsMain: { desk?: NewsDeskView; q?: string } | undefined
   /** 我的 —— 第五 tab（TabBar `mine`） */
   ProfileMain: undefined
 }

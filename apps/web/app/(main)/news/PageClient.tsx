@@ -25,6 +25,7 @@ import { NewsList } from './NewsList'
 import { NewsCategoryBar, NewsSidebar } from './NewsSidebar'
 import { NewsFeedToolbar, type NewsDeskView } from './NewsFeedToolbar'
 import { NewsDeskNav } from './NewsDeskNav'
+import { NewsAnswerCard } from './NewsAnswerCard'
 import { PageShell } from '@/components/common'
 import { useAuthStore } from '@/stores/auth'
 import { useTranslations } from 'next-intl'
@@ -154,6 +155,7 @@ export default function NewsPageClient() {
               pinned={pinned}
               onItemOpen={markRead}
             />
+            {feed.search.trim() ? <NewsAnswerCard query={feed.search} onOpen={markRead} /> : null}
             <NewsList
               items={items}
               isLoading={isLoading}

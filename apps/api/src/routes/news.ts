@@ -38,7 +38,7 @@ import {
 } from '../db/news-queries.js'
 import { fetchAihotStory, getAihotBrief } from '../jobs/aihot-news.js'
 import { syncStoryToDb } from '../jobs/aihot-intelligence-sync.js'
-import { findNewsTopic } from '@ihui/shared/news'
+import { findNewsTopic, buildNewsAskResult, rankNewsAskCandidates } from '@ihui/shared/news'
 import {
   createNewsTop,
   deleteNewsTop,
@@ -101,6 +101,11 @@ const agentQuerySchema = z.object({
     .enum(['0', '1', 'true', 'false'])
     .optional()
     .transform((v) => v === '1' || v === 'true'),
+})
+
+const newsAskQuerySchema = z.object({
+  q: z.string().trim().min(1, '请输入想查询的资讯问题').max(80),
+  limit: z.coerce.number().int().min(1).max(8).default(5),
 })
 
 /** 数据库尚未完成首次情报同步时，用上游实时简报兜底，避免首屏热点榜空白。 */
@@ -567,6 +572,38 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
       .header('Content-Type', 'text/markdown; charset=utf-8')
       .header('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=60')
       .send(lines.join('\n'))
+  })
+
+  // GET /news/ask - 情报直答:自然语言问句 → 相关资讯排序 + 抽取式综述 + 原文引用(2026-12-20)
+  server.get('/news/ask', async (request, reply) => {
+    const parsed = newsAskQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const { q, limit } = parsed.data
+    const load = async () => {
+      // 取最近 400 条已发布资讯作为检索池,按相关度 + AI 评分 + 时效统一排序;
+      // 排序/检索词抽取/综述全部走 @ihui/shared/news(与 Web/RN 共用同一套模型定义)。
+      const page = await findPublishedArticles({ page: 1, pageSize: 400, sort: 'latest' })
+      const now = Date.now()
+      const { analysis, ranked, searchedCount } = rankNewsAskCandidates(page.list, q, limit, now)
+      return buildNewsAskResult({
+        query: q,
+        ranked,
+        analysis,
+        searchedCount,
+        generatedAt: new Date(now).toISOString(),
+        nowMs: now,
+      })
+    }
+    const payload = await server.cacheResilience.getOrLoad(
+      `news:ask:v1:${limit}:${q.toLowerCase()}`,
+      120,
+      load,
+    )
+    return reply
+      .header('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=60')
+      .send(success(payload))
   })
 
   // GET /news/hot - 热门资讯（公开，按浏览量排序）

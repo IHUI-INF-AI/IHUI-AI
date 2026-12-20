@@ -216,5 +216,22 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
     expect(webBoard).toContain('newsReportToMarkdown')
     expect(webBoard).not.toContain('function reportToMarkdown')
   })
+
+  it('情报直答在 Web/RN/后端共用共享模型与接口，搜索态两端都接线', () => {
+    const sharedAsk = read('packages/shared/src/news/ask.ts')
+    expect(sharedAsk, '直答排序与综述必须收在共享模型').toContain('rankNewsAskCandidates')
+    expect(sharedAsk).toContain('buildNewsAskResult')
+    expect(read('packages/shared/src/news/index.ts')).toContain("export * from './ask'")
+    expect(read('packages/shared/src/hooks/use-news-ask.ts')).toContain('getNewsAsk')
+    expect(read('packages/api-client/src/endpoints/news.ts')).toContain("'/news/ask'")
+    expect(read('apps/api/src/routes/news.ts')).toContain("'/news/ask'")
+    expect(read(SCREEN)).toContain('NewsAnswerCard')
+    expect(read(SCREEN)).toContain('listHeader={feedListHeader}')
+    expect(read('apps/web/app/(main)/news/PageClient.tsx')).toContain('NewsAnswerCard')
+    expect(read('apps/web/app/(main)/news/NewsAnswerCard.tsx')).toContain('useNewsAsk')
+    expect(read('packages/app/src/features/NewsAnswerCard.tsx')).toContain('useNewsAsk')
+    expect(read(SCREEN), 'RN 深链 ?q= 必须直达搜索/情报直答态').toContain('route.params?.q')
+    expect(read('apps/mobile-rn/src/navigation/tab-utils.ts')).toContain('q?: string')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
