@@ -14,6 +14,7 @@
 
 import type { CompiledColumn, CompiledCrud } from '../spec/compile'
 import type { CrudSpec } from '../spec/schema'
+import { formatNumber } from '@ihui/shared/utils/date-utils'
 
 export interface PreviewInput {
   spec: CrudSpec
@@ -53,7 +54,7 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>): strin
       return `<span class="badge ${truthy ? 'badge-on' : 'badge-off'}">${esc(text)}</span>`
     }
     case 'number':
-      return `<span class="num">${esc(Number(raw).toLocaleString('zh-CN'))}</span>`
+      return `<span class="num">${esc(formatNumber(Number(raw)))}</span>`
     default:
       return `<span>${esc(raw)}</span>`
   }

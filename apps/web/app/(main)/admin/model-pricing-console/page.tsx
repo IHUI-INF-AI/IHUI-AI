@@ -9,6 +9,7 @@
 'use client'
 
 import { formatLocalYmd } from '@ihui/shared/utils/date-utils'
+import { formatNumber } from '@/lib/format'
 
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -530,28 +531,28 @@ export default function PricingConsolePage() {
                   icon={<Wallet className="size-5" />}
                   label="在途冻结"
                   value={`${holdHealth.data.held.count} 笔`}
-                  hint={`${holdHealth.data.held.points.toLocaleString('zh-CN')} 智汇值 · 最老 ${holdHealth.data.held.oldestAgeMinutes} 分钟`}
+                  hint={`${formatNumber(holdHealth.data.held.points)} 智汇值 · 最老 ${holdHealth.data.held.oldestAgeMinutes} 分钟`}
                   tone={holdHealth.data.staleHeld.count > 0 ? 'warn' : 'ok'}
                 />
                 <StatCard
                   icon={<AlertTriangle className="size-5" />}
                   label="过期未回收"
                   value={`${holdHealth.data.staleHeld.count} 笔`}
-                  hint={`${holdHealth.data.staleHeld.points.toLocaleString('zh-CN')} 智汇值;每日任务会自动回收`}
+                  hint={`${formatNumber(holdHealth.data.staleHeld.points)} 智汇值;每日任务会自动回收`}
                   tone={holdHealth.data.staleHeld.count > 0 ? 'bad' : 'ok'}
                 />
                 <StatCard
                   icon={<CheckCircle2 className="size-5" />}
                   label="24h 结算"
                   value={`${holdHealth.data.last24h.settled.count} 笔`}
-                  hint={`收回 ${holdHealth.data.last24h.settled.points.toLocaleString('zh-CN')} 智汇值 · 过期回收 ${holdHealth.data.last24h.expired.points.toLocaleString('zh-CN')} · 主动释放 ${holdHealth.data.last24h.released.points.toLocaleString('zh-CN')}`}
+                  hint={`收回 ${formatNumber(holdHealth.data.last24h.settled.points)} 智汇值 · 过期回收 ${formatNumber(holdHealth.data.last24h.expired.points)} · 主动释放 ${formatNumber(holdHealth.data.last24h.released.points)}`}
                   tone="ok"
                 />
                 <StatCard
                   icon={<ShieldCheck className="size-5" />}
                   label="reserved 账面偏差"
                   value={`${holdHealth.data.reservedMismatch.users} 户`}
-                  hint={`差额 ${holdHealth.data.reservedMismatch.points.toLocaleString('zh-CN')} 智汇值;应为 0`}
+                  hint={`差额 ${formatNumber(holdHealth.data.reservedMismatch.points)} 智汇值;应为 0`}
                   tone={holdHealth.data.reservedMismatch.users > 0 ? 'bad' : 'ok'}
                 />
               </div>
@@ -570,7 +571,7 @@ export default function PricingConsolePage() {
                       >
                         <span>{r.source}</span>
                         <span>
-                          {r.count} 笔 · {r.points.toLocaleString('zh-CN')} 智汇值
+                          {r.count} 笔 · {formatNumber(r.points)} 智汇值
                         </span>
                       </div>
                     ))}

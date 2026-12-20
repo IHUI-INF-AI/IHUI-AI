@@ -9,8 +9,25 @@ import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Coins, Loader2, Pencil, Plus, ShieldAlert } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
+import { formatNumber } from '@/lib/format'
 import { ListPager, AdminPageTitle } from '@/components/common'
-import { Button, Card, CardContent, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
@@ -55,10 +72,9 @@ const MODE_LABEL: Record<BillingMode, string> = {
 /** 价格摘要(与公开定价页同口径:token=元/百万 token,其余=元/次|张|秒) */
 function priceSummary(row: PricingRow): string {
   const mode = row.billingMode ?? 'token'
-  const yuan = (cents: number) =>
-    (cents / 100).toLocaleString('zh-CN', { maximumFractionDigits: 4 })
+  const yuan = (cents: number) => formatNumber(cents / 100, { maximumFractionDigits: 4 })
   if (mode === 'token') {
-    return `入 ${(row.inputTokenPrice * 10).toLocaleString('zh-CN', { maximumFractionDigits: 4 })} / 出 ${(row.outputTokenPrice * 10).toLocaleString('zh-CN', { maximumFractionDigits: 4 })} 元/百万token`
+    return `入 ${formatNumber(row.inputTokenPrice * 10, { maximumFractionDigits: 4 })} / 出 ${formatNumber(row.outputTokenPrice * 10, { maximumFractionDigits: 4 })} 元/百万token`
   }
   if (mode === 'per_call') {
     const t = row.tieredCallPrices
@@ -80,7 +96,7 @@ function costSummary(row: PricingRow): string {
   if (mode !== 'per_image' && mode !== 'per_video') return '—'
   if (row.costUnitPrice === null || row.costUnitPrice === undefined) return '未配置'
   const unit = mode === 'per_image' ? '张' : row.videoUnit === 'second' ? '秒' : '次'
-  return `${(row.costUnitPrice / 100).toLocaleString('zh-CN', { maximumFractionDigits: 4 })} 元/${unit}`
+  return `${formatNumber(row.costUnitPrice / 100, { maximumFractionDigits: 4 })} 元/${unit}`
 }
 
 interface FormState {

@@ -20,6 +20,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
+import { formatNumber } from '@/lib/format'
 
 interface AiWorldItemRaw {
   id: string
@@ -193,9 +194,7 @@ export default function AiWorldDetailPage() {
         </div>
         <ErrorState
           message={
-            worldQ.error
-              ? (worldQ.error as Error).message
-              : t('aiWorldDetailPage.fetchFailed')
+            worldQ.error ? (worldQ.error as Error).message : t('aiWorldDetailPage.fetchFailed')
           }
           onRetry={() => void worldQ.refetch()}
           retryLabel={t('common.retry')}
@@ -325,9 +324,7 @@ export default function AiWorldDetailPage() {
               {(data.stars ?? 0) > 0 ? (
                 <div className="rounded-xl bg-muted/50 p-3">
                   <p className="text-label text-muted-foreground">GitHub Stars</p>
-                  <p className="text-body font-medium">
-                    {Number(data.stars).toLocaleString('zh-CN')}
-                  </p>
+                  <p className="text-body font-medium">{formatNumber(data.stars)}</p>
                 </div>
               ) : null}
             </div>

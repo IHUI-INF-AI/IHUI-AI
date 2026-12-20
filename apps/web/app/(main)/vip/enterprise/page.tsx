@@ -12,6 +12,7 @@ import { Building2, Loader2, MailCheck, Server, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent, Input, Textarea } from '@ihui/ui-react'
 import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { apiOrThrow } from '@/lib/api'
+import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
 
@@ -192,13 +193,12 @@ export default function VipEnterprisePage() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-brand" />
             <span className="section-title">
-              内容代做包 · ¥{contentPackMonthlyYuan.toLocaleString('zh-CN')} /
-              月（先看结果，再付款）
+              内容代做包 · ¥{formatNumber(contentPackMonthlyYuan)} / 月（先看结果，再付款）
             </span>
           </div>
           <div className="font-[weight:inherit] text-body text-text-secondary">
-            不卖智汇值，直接交付成品：每月 30 条口播稿、50 张封面、10 条短视频切片，2 次修改。 每月限
-            5 席，先确认档期与交付清单，确认后再付款。
+            不卖智汇值，直接交付成品：每月 30 条口播稿、50 张封面、10 条短视频切片，2 次修改。
+            每月限 5 席，先确认档期与交付清单，确认后再付款。
           </div>
           <ul className="font-[weight:inherit] space-y-1 text-body text-text-secondary">
             {(contentPackProduct?.deliverables ?? []).map((d) => (
@@ -216,7 +216,7 @@ export default function VipEnterprisePage() {
           <div className="flex items-center gap-2">
             <Server className="h-5 w-5 text-brand" />
             <span className="section-title">
-              私有化部署授权 · ¥{privateYearYuan.toLocaleString('zh-CN')} / 年
+              私有化部署授权 · ¥{formatNumber(privateYearYuan)} / 年
             </span>
           </div>
           <div className="font-[weight:inherit] text-body text-text-secondary">
@@ -285,14 +285,13 @@ export default function VipEnterprisePage() {
             <div className="space-y-1 rounded-lg bg-muted/30 p-3 text-body">
               <div className="font-medium">按 {seatsNum} 人估算</div>
               <div className="text-text-secondary">
-                企业版 ¥{enterpriseYearYuan.toLocaleString('zh-CN')} / 年，含{' '}
-                {enterprisePoints.toLocaleString('zh-CN')} 点算力，人均约 ¥
-                {enterprisePerSeatMonthly.toFixed(0)} / 月。
+                企业版 ¥{formatNumber(enterpriseYearYuan)} / 年，含 {formatNumber(enterprisePoints)}{' '}
+                点算力，人均约 ¥{enterprisePerSeatMonthly.toFixed(0)} / 月。
               </div>
               <div className="text-text-secondary">
                 {enterpriseWins
-                  ? `专业版 ¥${proMonthlyYuan}/人/月，${seatsNum} 人一年约 ¥${proAnnualTotal.toLocaleString('zh-CN')}，企业版更划算。`
-                  : `专业版 ¥${proMonthlyYuan}/人/月，${seatsNum} 人一年约 ¥${proAnnualTotal.toLocaleString('zh-CN')}，先用专业版更省。`}
+                  ? `专业版 ¥${proMonthlyYuan}/人/月，${seatsNum} 人一年约 ¥${formatNumber(proAnnualTotal)}，企业版更划算。`
+                  : `专业版 ¥${proMonthlyYuan}/人/月，${seatsNum} 人一年约 ¥${formatNumber(proAnnualTotal)}，先用专业版更省。`}
               </div>
               <div className="text-label text-text-medium">
                 仅为估算，最终报价按团队规模与用量核定，不先付款。
