@@ -18,7 +18,21 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
+import {
+  Card,
+  CardContent,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Empty, ListPager, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
@@ -116,11 +130,7 @@ export default function EduAiPolicyPage() {
     month: '2-digit',
     day: '2-digit',
   })
-  const fmtDate = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? v : dateFmt.format(d)
-  }
+  const fmtDate = (v?: string | null) => formatWithDateFormatterOrRaw(v, dateFmt, '-')
 
   const levelLabel = (lv?: string | null) => {
     if (lv === 'national') return t('national')

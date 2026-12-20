@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
+import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
 import { useAuthStore } from '@/stores/auth'
 import { Button } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -198,11 +199,7 @@ export default function VoicesPage() {
     hour: '2-digit',
     minute: '2-digit',
   })
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? v : dateFmt.format(d)
-  }
+  const fmt = (v?: string) => formatWithDateFormatterOrRaw(v, dateFmt, '-')
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4">
@@ -245,9 +242,7 @@ export default function VoicesPage() {
       <p className="text-label text-muted-foreground">{t('uploadHint')}</p>
 
       {error && (
-        <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
-          {error}
-        </div>
+        <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">{error}</div>
       )}
 
       {info && (

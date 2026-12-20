@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
+import { formatWithDateFormatter } from '@/lib/date-format'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTheme } from '@/hooks/use-theme'
@@ -83,11 +84,7 @@ export default function InvitationsPage() {
     [locale],
   )
   const fmt = useCallback(
-    (v?: string | null) => {
-      if (!v) return '-'
-      const d = new Date(v)
-      return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-    },
+    (v?: string | null) => formatWithDateFormatter(v, dateFmt, '-'),
     [dateFmt],
   )
 

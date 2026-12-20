@@ -5,6 +5,7 @@
 'use client'
 
 import { unwrapApiResult } from '@/lib/api-result'
+import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -134,10 +135,7 @@ export default function WrongQuestionsPage() {
     paperTitle: row.paperTitle,
     wrongCount: row.wrongCount,
     isMastered: row.isMastered,
-    createdAtText: (() => {
-      const d = new Date(row.createdAt)
-      return Number.isNaN(d.getTime()) ? row.createdAt : dateFmt.format(d)
-    })(),
+    createdAtText: formatWithDateFormatterOrRaw(row.createdAt, dateFmt, ''),
   }))
 
   return (

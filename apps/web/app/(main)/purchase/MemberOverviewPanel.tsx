@@ -20,6 +20,7 @@ import { formatPrice } from '@ihui/shared/utils/format'
 
 import { Card, CardContent } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
+import { formatWithDateFormatter } from '@/lib/date-format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface MemberSummary {
@@ -86,8 +87,7 @@ export function MemberOverviewPanel() {
 
   const expireText = React.useMemo(() => {
     if (!summary.expireAt) return null
-    const d = new Date(summary.expireAt)
-    return Number.isNaN(d.getTime()) ? null : dateFmt.format(d)
+    return formatWithDateFormatter(summary.expireAt, dateFmt, '') || null
   }, [summary.expireAt, dateFmt])
 
   const tiles = [
@@ -170,7 +170,6 @@ export function MemberOverviewPanel() {
                 </p>
                 <ul className="space-y-1">
                   {ordersData.list.map((o) => {
-                    const d = new Date(o.createdAt)
                     return (
                       <li
                         key={o.orderNo}
@@ -181,7 +180,7 @@ export function MemberOverviewPanel() {
                         </span>
                         <span className="tabular-nums">{formatPrice(o.payAmount)}</span>
                         <span className="text-muted-foreground">
-                          {Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)}
+                          {formatWithDateFormatter(o.createdAt, dateFmt, '-')}
                         </span>
                       </li>
                     )

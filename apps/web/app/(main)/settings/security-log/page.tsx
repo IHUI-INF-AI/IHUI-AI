@@ -25,6 +25,7 @@ import {
   Button,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
 import { buildQs, type PageData } from '@/lib/edu'
 
 /**
@@ -74,11 +75,7 @@ export default function SecurityLogPage() {
     () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }),
     [locale],
   )
-  const fmtTime = (iso: string) => {
-    const d = new Date(iso)
-    // 解析不了就交原文，不编一个时间给表格
-    return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d)
-  }
+  const fmtTime = (iso: string) => formatWithDateFormatterOrRaw(iso, dateFmt, '')
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 

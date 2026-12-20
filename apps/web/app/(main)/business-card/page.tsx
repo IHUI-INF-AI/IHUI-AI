@@ -11,6 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { CreditCard, Plus, Star, Loader2, Pencil, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { formatWithDateFormatter } from '@/lib/date-format'
 import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -112,11 +113,7 @@ export default function BusinessCardPage() {
   })
 
   const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
-  const fmt = (v?: string) => {
-    if (!v) return ''
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '' : dateFmt.format(d)
-  }
+  const fmt = (v?: string) => formatWithDateFormatter(v, dateFmt, '')
 
   return (
     <PageShell className="mx-auto w-full max-w-4xl space-y-4">

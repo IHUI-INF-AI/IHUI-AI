@@ -7,12 +7,9 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  GroupsScreen,
-  type GroupFormValues,
-  type GroupView,
-} from '@ihui/rn-app/pilot'
+import { GroupsScreen, type GroupFormValues, type GroupView } from '@ihui/rn-app/pilot'
 import { apiOrThrow } from '@/lib/api'
+import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
 import { confirmDialog } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAuthStore } from '@/stores/auth'
@@ -123,10 +120,7 @@ export default function GroupsPage() {
       loading={!allow ? false : listQ.isLoading}
       error={listQ.error instanceof Error ? listQ.error.message : null}
       currentUserId={userId}
-      formatDate={(iso) => {
-        const d = new Date(iso)
-        return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d)
-      }}
+      formatDate={(iso) => formatWithDateFormatterOrRaw(iso, dateFmt, '')}
       onRefresh={() => void listQ.refetch()}
       onCreate={async (values) => {
         await createMut.mutateAsync(values)

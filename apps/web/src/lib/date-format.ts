@@ -16,3 +16,14 @@ export function formatWithDateFormatter(
         : null
   return date && !Number.isNaN(date.getTime()) ? formatter.format(date) : empty
 }
+
+/** 空值回退 empty；无法解析的字符串保留原文，便于日志/表单显示原始输入。 */
+export function formatWithDateFormatterOrRaw(
+  value: string | null | undefined,
+  formatter: Intl.DateTimeFormat,
+  empty = '-',
+): string {
+  if (!value) return empty
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : formatter.format(date)
+}

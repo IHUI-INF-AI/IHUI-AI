@@ -22,6 +22,7 @@ import {
 } from '@/components/data'
 import { textareaClass } from '../helpers'
 import { apiOrThrow } from '@/lib/api'
+import { formatWithDateFormatterOrRaw } from '@/lib/date-format'
 import type { ListData } from '../types'
 
 const STATUS_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'danger'> = {
@@ -83,9 +84,7 @@ export default function DemandAuditDetailPage() {
   })
 
   function fmtDate(v?: string) {
-    if (!v) return '-'
-    const d = new Date(v)
-    return isNaN(d.getTime()) ? v : dateFmt.format(d)
+    return formatWithDateFormatterOrRaw(v, dateFmt, '-')
   }
 
   const status = (row?.status ?? '') as string

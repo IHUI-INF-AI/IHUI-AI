@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Star, Loader2, ArrowLeft, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { formatWithDateFormatter } from '@/lib/date-format'
 import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt, Empty } from '@/components/common'
@@ -64,11 +65,7 @@ export default function CardFavoritesPage() {
   })
 
   const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
-  const fmt = (v?: string) => {
-    if (!v) return ''
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '' : dateFmt.format(d)
-  }
+  const fmt = (v?: string) => formatWithDateFormatter(v, dateFmt, '')
 
   const items = data ?? []
 
