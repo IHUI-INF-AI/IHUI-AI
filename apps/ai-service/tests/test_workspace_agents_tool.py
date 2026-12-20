@@ -391,6 +391,90 @@ async def test_delete_with_confirm_passes_through() -> None:
 
 
 @pytest.mark.asyncio
+async def test_delete_accepts_agent_name_in_id_and_resolves_uuid() -> None:
+    """模型把「周报助手」直接填进 id 时，先查唯一同名智能体再发起删除预检。"""
+    calls: list[dict[str, Any]] = []
+    resolved_id = "1a2b3c4d-0000-4000-8000-000000000009"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "list":
+            assert body["keyword"] == "周报助手"
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "action": "list",
+                        "result": {
+                            "items": [{"id": resolved_id, "name": "周报助手"}],
+                            "total": 1,
+                        },
+                    },
+                },
+            )
+        if body["action"] == "delete":
+            assert body["id"] == resolved_id
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "action": "delete",
+                        "result": {"needsConfirm": True, "id": resolved_id, "name": "周报助手"},
+                    },
+                },
+            )
+        raise AssertionError(f"意外动作 {body['action']}")
+
+    envelope = await _tool(handler).handle(
+        {"action": "delete", "id": "周报助手"}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is True, envelope
+    assert envelope["data"]["needsConfirm"] is True
+    assert calls == [
+        {"action": "list", "keyword": "周报助手", "limit": 50, "page": 1},
+        {"action": "delete", "id": resolved_id},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_named_id_reports_ambiguity_without_guessing() -> None:
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": {
+                    "action": "list",
+                    "result": {
+                        "items": [
+                            {"id": "1a2b3c4d-0000-4000-8000-000000000001", "name": "周报助手"},
+                            {"id": "1a2b3c4d-0000-4000-8000-000000000002", "name": "周报审稿"},
+                        ],
+                        "total": 2,
+                    },
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {"action": "delete", "id": "周报"}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "WORKSPACE_AGENTS_ID_AMBIGUOUS"
+    assert "周报助手" in envelope["error"]["message"]
+    assert [call["action"] for call in calls] == ["list"]
+
+
+@pytest.mark.asyncio
 async def test_delete_settlement_block_is_wrapped() -> None:
     def handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(
