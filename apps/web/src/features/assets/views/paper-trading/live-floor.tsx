@@ -15,6 +15,7 @@ import {
   CyberTrendIcon,
 } from './cyber-icons'
 import { fetchApi } from '@/lib/api'
+import { createDateFormatter } from '@/lib/date-format'
 import {
   SIGNAL_LABELS,
   cleanReason,
@@ -54,12 +55,8 @@ interface LiveTradingFloorProps {
   fx?: PaperUsdCnyRate | null
 }
 
-const CLOCK_FORMAT = new Intl.DateTimeFormat('zh-CN', {
+const CLOCK_FORMAT = createDateFormatter('zh-CN', 'hourMinuteSecond24', {
   timeZone: 'Asia/Shanghai',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
 })
 
 const clockOf = (ms: number) => CLOCK_FORMAT.format(new Date(ms))

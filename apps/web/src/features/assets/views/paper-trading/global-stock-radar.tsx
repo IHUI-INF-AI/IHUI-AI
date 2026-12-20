@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { fetchApi } from '@/lib/api'
 import { CyberCrystalIcon, CyberGlobeIcon } from './cyber-icons'
+import { createDateFormatter } from '@/lib/date-format'
 import { createNumberFormatter } from '@/lib/format'
 
 type MarketKey = 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'uk' | 'de' | 'otc'
@@ -69,12 +70,7 @@ const MARKET_LABELS: Array<{ key: MarketKey; name: string }> = [
   { key: 'otc', name: '粉单' },
 ]
 
-const CLOCK_FORMAT = new Intl.DateTimeFormat('zh-CN', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-})
+const CLOCK_FORMAT = createDateFormatter('zh-CN', 'hourMinuteSecond24')
 
 function fmtPrice(quote: GlobalQuote): string {
   if (!Number.isFinite(quote.price) || quote.price <= 0) return '—'
