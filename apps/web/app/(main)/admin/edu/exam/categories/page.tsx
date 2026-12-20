@@ -18,7 +18,8 @@ import { CategoriesTable } from './CategoriesTable'
 import { CategoriesDialog } from './CategoriesDialog'
 import { EMPTY } from './helpers'
 import type { Category } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduExamCategoriesPage() {
   const t = useTranslations('admin.edu.exam.categories')
@@ -87,10 +88,7 @@ export default function EduExamCategoriesPage() {
   const categories = data ?? []
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/exam">

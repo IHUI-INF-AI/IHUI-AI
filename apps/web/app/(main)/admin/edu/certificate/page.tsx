@@ -17,7 +17,8 @@ import type { Certificate, Template, CForm } from './types'
 import { CertificateFilter } from './CertificateFilter'
 import { CertificateTable } from './CertificateTable'
 import { CertificateDialog } from './CertificateDialog'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduCertificatePage() {
   const t = useTranslations('admin.edu.certificate')
@@ -118,10 +119,7 @@ export default function EduCertificatePage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <CertificateFilter
         search={search}
         onSearchChange={setSearch}

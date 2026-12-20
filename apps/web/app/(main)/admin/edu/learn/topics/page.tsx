@@ -19,7 +19,8 @@ import { TopicsTable } from './TopicsTable'
 import { TopicsDialog } from './TopicsDialog'
 import { PAGE_SIZE, EMPTY, topicToForm } from './helpers'
 import type { Topic, TForm } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduLearnTopicsPage() {
   const t = useTranslations('admin.edu.learn.topics')
@@ -110,10 +111,7 @@ export default function EduLearnTopicsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <TopicsFilter onCreate={openCreate} />
       <TopicsTable
         rows={rows}

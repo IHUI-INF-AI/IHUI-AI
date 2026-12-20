@@ -16,7 +16,8 @@ import { TagTable } from './TagTable'
 import { TagFormDialog, TagDeleteDialog } from './TagDialog'
 import { api, fetchTags, EMPTY_FORM, tagToForm } from './helpers'
 import type { TagItem, TagForm } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminTagsPage() {
   const t = useTranslations('admin.tags')
@@ -73,10 +74,7 @@ export default function AdminTagsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <div>
-          <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
         <Button onClick={openCreate} size="sm">
           <Plus className="mr-1.5 h-4 w-4" />
           {t('create')}

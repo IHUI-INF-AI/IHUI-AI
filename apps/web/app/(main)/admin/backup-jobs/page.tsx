@@ -34,7 +34,8 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatBytes } from '@/lib/format'
-import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -290,15 +291,14 @@ export default function BackupJobsPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <HardDriveDownload className="h-5 w-5" aria-hidden />
-            数据库备份作业
-          </AdminPageTitle>
-          <p className="page-subtitle">
-            pg_dump + gzip 定时备份到本地目录,成功后按保留份数清理超额产物;支持随时手动触发一次。
-          </p>
-        </div>
+        <AdminPageHeading
+          icon={HardDriveDownload}
+          iconClassName="h-5 w-5"
+          iconAriaHidden
+          titleClassName="flex items-center gap-2"
+          title="数据库备份作业"
+          subtitle="pg_dump + gzip 定时备份到本地目录,成功后按保留份数清理超额产物;支持随时手动触发一次。"
+        />
         <div className="flex gap-2">
           <Button
             size="sm"

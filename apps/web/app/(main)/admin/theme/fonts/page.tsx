@@ -10,7 +10,8 @@ import { Upload, Trash2, Loader2, Type } from 'lucide-react'
 
 import { Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface FontItem {
@@ -81,10 +82,7 @@ export default function FontsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>字体配置</AdminPageTitle>
-        <p className="page-subtitle">管理自定义与系统字体</p>
-      </div>
+      <AdminPageHeading title="字体配置" subtitle="管理自定义与系统字体" />
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
       {error && (

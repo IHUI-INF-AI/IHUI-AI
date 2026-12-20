@@ -23,7 +23,8 @@ import { type Resource, type Category, fetchResources, api, selectClass, PAGE_SI
 import { StatCard } from '@/components/common/stat-card'
 import { ResourcesTable } from './ResourcesTable'
 import { ResourceFormDialog } from './ResourceFormDialog'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminResourcesPage() {
   const t = useTranslations('admin.resources')
@@ -77,10 +78,7 @@ export default function AdminResourcesPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href="/admin/resources/categories">

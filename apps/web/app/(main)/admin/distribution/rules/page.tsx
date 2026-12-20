@@ -17,7 +17,8 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Drawer } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { AdminPageTitle, AdminPageContainer } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 interface Rule {
   id: string
@@ -153,10 +154,7 @@ export default function AdminDistributionRulesPage() {
       </Link>
 
       <div className="flex items-center justify-between">
-        <div>
-          <AdminPageTitle>佣金规则</AdminPageTitle>
-          <p className="page-subtitle">配置分级佣金比例</p>
-        </div>
+        <AdminPageHeading title="佣金规则" subtitle="配置分级佣金比例" />
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4" />
           新增规则

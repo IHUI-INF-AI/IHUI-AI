@@ -13,7 +13,8 @@ import { ChevronLeft, ChevronRight, ChevronDown, Package, Loader2 } from 'lucide
 import { Button, TapTarget } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 
 // 2026-07-25 P2 治理:resource_products.pid 自引用列 + GET /api/admin/resources/products/tree
@@ -109,10 +110,10 @@ export default function AdminProductCategoriesPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <AdminPageTitle>商品分类树</AdminPageTitle>
-          <p className="page-subtitle">按父子层级查看产品、价格与上架状态；增删改仍在产品管理。</p>
-        </div>
+        <AdminPageHeading
+          title="商品分类树"
+          subtitle="按父子层级查看产品、价格与上架状态；增删改仍在产品管理。"
+        />
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/resources">
             <ChevronLeft className="h-4 w-4" />

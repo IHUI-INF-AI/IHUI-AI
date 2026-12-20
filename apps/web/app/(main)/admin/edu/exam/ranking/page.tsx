@@ -11,7 +11,8 @@ import { useTranslations } from 'next-intl'
 import { ChevronLeft, Trophy } from 'lucide-react'
 import { eduApi, buildQs, selectClass } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import {
   Button,
   Select,
@@ -112,10 +113,7 @@ export default function EduExamRankingPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/exam">

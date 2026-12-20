@@ -20,7 +20,8 @@ import { ProductDialog } from './ProductDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, EMPTY_FORM, fetchProducts, productToForm } from './helpers'
 import type { Product, ProductForm, ResourcesData } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminResourceProductsPage() {
   const t = useTranslations('admin.resources')
@@ -134,10 +135,7 @@ export default function AdminResourceProductsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('productsTitle')}</AdminPageTitle>
-        <p className="page-subtitle">{t('productsSubtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('productsTitle')} subtitle={t('productsSubtitle')} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">

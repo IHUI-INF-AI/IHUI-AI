@@ -36,7 +36,8 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
-import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 import { finishMutationSave } from '@/lib/mutation-feedback'
@@ -308,13 +309,14 @@ export default function AlertRulesPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <BellRing className="h-5 w-5" aria-hidden />
-            告警规则引擎
-          </AdminPageTitle>
-          <p className="page-subtitle">自定义指标阈值,每 5 分钟自动评估,触发即推送并记录事件流。</p>
-        </div>
+        <AdminPageHeading
+          icon={BellRing}
+          iconClassName="h-5 w-5"
+          iconAriaHidden
+          titleClassName="flex items-center gap-2"
+          title="告警规则引擎"
+          subtitle="自定义指标阈值,每 5 分钟自动评估,触发即推送并记录事件流。"
+        />
         <div className="flex gap-2">
           <Button
             size="sm"

@@ -11,7 +11,8 @@ import { Upload, Trash2, Loader2, Image as ImageIcon } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 
 interface Asset {
@@ -66,10 +67,7 @@ export default function AssetsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>品牌资产</AdminPageTitle>
-        <p className="page-subtitle">管理 Logo / Favicon / 品牌图片</p>
-      </div>
+      <AdminPageHeading title="品牌资产" subtitle="管理 Logo / Favicon / 品牌图片" />
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
       {error && (

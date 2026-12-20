@@ -15,7 +15,8 @@ import { Button, CheckCircle2, ChevronLeft, ClipboardList, Loader2, XCircle } fr
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { type PageData } from '@ihui/api-client'
-import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 interface ExamRecord {
   id: string
@@ -145,10 +146,7 @@ function RecordsContent() {
 
   return (
     <PageShell adminSurface className="space-y-4 py-6">
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/exam">

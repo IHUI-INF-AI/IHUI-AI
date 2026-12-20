@@ -15,7 +15,8 @@ import { cn } from '@/lib/utils'
 import { BookOpen, Button, ChevronLeft, RotateCcw, Trash2 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
@@ -159,10 +160,7 @@ export default function EduCourseTrashPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">

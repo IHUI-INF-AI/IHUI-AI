@@ -19,7 +19,8 @@ import { MapsTable } from './MapsTable'
 import { MapsDialog } from './MapsDialog'
 import { PAGE_SIZE, EMPTY, mapToForm } from './helpers'
 import type { Map } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduLearnMapsPage() {
   const t = useTranslations('admin.edu.learn.maps')
@@ -99,10 +100,7 @@ export default function EduLearnMapsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <MapsFilter onCreate={openCreate} />
       <MapsTable
         rows={rows}

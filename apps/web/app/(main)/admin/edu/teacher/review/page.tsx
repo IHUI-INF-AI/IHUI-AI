@@ -12,7 +12,8 @@ import { useTranslations } from 'next-intl'
 import { ChevronLeft, ShieldCheck, Check, X } from 'lucide-react'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Button } from '@ihui/ui-react'
 
@@ -76,7 +77,9 @@ export default function EduTeacherReviewPage() {
       key: 'intro',
       title: t('colIntro'),
       render: (a) => (
-        <div className="max-w-xs break-words text-label text-muted-foreground">{a.intro ?? '-'}</div>
+        <div className="max-w-xs break-words text-label text-muted-foreground">
+          {a.intro ?? '-'}
+        </div>
       ),
     },
     {
@@ -117,10 +120,7 @@ export default function EduTeacherReviewPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/teacher">

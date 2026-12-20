@@ -39,7 +39,8 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 import { finishMutationSave } from '@/lib/mutation-feedback'
@@ -329,15 +330,14 @@ export default function PromptAuditPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <ScanSearch className="h-5 w-5" aria-hidden />
-            提示词审计
-          </AdminPageTitle>
-          <p className="page-subtitle">
-            对入站提示词做关键字风险检测(涉敏内容、注入特征),命中后按动作记录 / 告警 / 拦截。
-          </p>
-        </div>
+        <AdminPageHeading
+          icon={ScanSearch}
+          iconClassName="h-5 w-5"
+          iconAriaHidden
+          titleClassName="flex items-center gap-2"
+          title="提示词审计"
+          subtitle="对入站提示词做关键字风险检测(涉敏内容、注入特征),命中后按动作记录 / 告警 / 拦截。"
+        />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" aria-hidden />
           <span>新建规则</span>

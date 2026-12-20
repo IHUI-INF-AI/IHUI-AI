@@ -21,7 +21,8 @@ import { ChannelDialog } from './ChannelDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, fetchChannels, EMPTY_FORM, channelToForm } from './helpers'
 import type { Channel, ChannelForm } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminPointPage() {
   const t = useTranslations('admin.point')
@@ -120,10 +121,7 @@ export default function AdminPointPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <AdminPageTitle>{t('channelsTitle')}</AdminPageTitle>
-          <p className="page-subtitle">{t('channelsSubtitle')}</p>
-        </div>
+        <AdminPageHeading title={t('channelsTitle')} subtitle={t('channelsSubtitle')} />
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href="/admin/point/rules">

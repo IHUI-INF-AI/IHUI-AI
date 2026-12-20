@@ -18,7 +18,8 @@ import type { Paper, PaperForm } from './types'
 import { ExamFilter } from './ExamFilter'
 import { ExamTable } from './ExamTable'
 import { ExamDialog } from './ExamDialog'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { StatCard } from '@/components/common/stat-card'
 
 export default function EduExamPage() {
@@ -131,10 +132,7 @@ export default function EduExamPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         <StatCard

@@ -16,7 +16,8 @@ import type { Member, MForm } from './types'
 import { MemberFilter } from './MemberFilter'
 import { MemberTable } from './MemberTable'
 import { MemberDialog } from './MemberDialog'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduClassMembersPage() {
   const t = useTranslations('admin.eduClassMembers')
@@ -79,10 +80,7 @@ export default function EduClassMembersPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <MemberFilter
         classId={classId}
         onClassIdChange={(v) => {

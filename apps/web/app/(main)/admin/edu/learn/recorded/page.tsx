@@ -20,7 +20,8 @@ import { RecordedTable } from './RecordedTable'
 import { RecordedDialog } from './RecordedDialog'
 import { PAGE_SIZE, API, EMPTY_FORM, videoToForm, LEVEL_KEY, AUDIT_KEY } from './helpers'
 import type { Video, CForm, RecordedSearch } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { toggleAllSelectedIds, toggleSelectedId } from '@/lib/selection'
 
 export default function EduLearnRecordedPage() {
@@ -185,10 +186,7 @@ export default function EduLearnRecordedPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <RecordedFilter
         q={q}
         onSearchChange={handleSearchChange}

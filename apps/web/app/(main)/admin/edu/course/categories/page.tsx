@@ -20,7 +20,8 @@ import type { Category, CForm } from './types'
 import { CategoryFilter } from './CategoryFilter'
 import { CategoryTable } from './CategoryTable'
 import { CategoryDialog } from './CategoryDialog'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { toggleAllSelectedIds, toggleSelectedId } from '@/lib/selection'
 
 export default function EduCourseCategoriesPage() {
@@ -135,10 +136,7 @@ export default function EduCourseCategoriesPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <CategoryFilter
         q={q}
         onQChange={(patch) => {

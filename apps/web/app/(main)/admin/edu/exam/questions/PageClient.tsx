@@ -19,7 +19,8 @@ import type { Paper, Question, QForm } from './types'
 import { QuestionsFilter } from './QuestionsFilter'
 import { QuestionsTable } from './QuestionsTable'
 import { QuestionsDialog } from './QuestionsDialog'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 function QuestionsContent() {
   const t = useTranslations('admin.edu.exam.questions')
@@ -156,10 +157,7 @@ function QuestionsContent() {
 
   return (
     <PageShell adminSurface className="space-y-4 py-6">
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <QuestionsFilter
         paperId={paperId}

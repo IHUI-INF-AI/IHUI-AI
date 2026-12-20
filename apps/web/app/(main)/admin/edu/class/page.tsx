@@ -20,7 +20,8 @@ import { EduClassTable } from './EduClassTable'
 import { EduClassDialog } from './EduClassDialog'
 import { PAGE_SIZE, EMPTY, classToForm } from './helpers'
 import type { ClassGroup, CForm } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduClassPage() {
   const t = useTranslations('admin.edu.class')
@@ -112,10 +113,7 @@ export default function EduClassPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">

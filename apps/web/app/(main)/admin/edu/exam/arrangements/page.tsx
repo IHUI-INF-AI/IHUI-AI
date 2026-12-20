@@ -17,7 +17,8 @@ import { ArrangementsTable } from './ArrangementsTable'
 import { ArrangementsDialog } from './ArrangementsDialog'
 import { PAGE_SIZE, EMPTY, arrangementToForm } from './helpers'
 import type { AForm, Arrangement, Paper } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduExamArrangementsPage() {
   const t = useTranslations('admin.edu.exam.arrangements')
@@ -100,10 +101,7 @@ export default function EduExamArrangementsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <ArrangementsFilter onCreate={openCreate} />
       <ArrangementsTable
         rows={rows}

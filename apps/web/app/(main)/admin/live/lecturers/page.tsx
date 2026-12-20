@@ -20,7 +20,8 @@ import { LecturerDialog } from './LecturerDialog'
 import { PAGE_SIZE, fetchLecturers, EMPTY_FORM, lecturerToForm } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { Lecturer, LecturerForm } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminLiveLecturersPage() {
   const t = useTranslations('admin.live')
@@ -113,10 +114,7 @@ export default function AdminLiveLecturersPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('lecturersTitle')}</AdminPageTitle>
-        <p className="page-subtitle">{t('lecturersSubtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('lecturersTitle')} subtitle={t('lecturersSubtitle')} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">

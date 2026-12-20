@@ -11,9 +11,18 @@ import { useTranslations } from 'next-intl'
 import { ChevronLeft, History } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data'
-import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 interface PointRecord {
   id: string
@@ -112,10 +121,7 @@ export default function AdminPointRecordsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('recordsTitle')}</AdminPageTitle>
-        <p className="page-subtitle">{t('recordsSubtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('recordsTitle')} subtitle={t('recordsSubtitle')} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">

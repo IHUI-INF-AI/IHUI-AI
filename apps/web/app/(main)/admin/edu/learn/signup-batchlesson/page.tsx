@@ -13,8 +13,16 @@ import { BookCopy, ChevronLeft, Download, Upload } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
@@ -174,10 +182,7 @@ export default function AdminLearnSignupBatchLessonPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>批量课程报名</AdminPageTitle>
-        <p className="page-subtitle">管理课程批量报名,支持导入与重试</p>
-      </div>
+      <AdminPageHeading title="批量课程报名" subtitle="管理课程批量报名,支持导入与重试" />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">

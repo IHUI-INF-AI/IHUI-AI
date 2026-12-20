@@ -21,7 +21,8 @@ import { PayLogFilter } from './PayLogFilter'
 import { PayLogTable } from './PayLogTable'
 import { PayLogDialog } from './PayLogDialog'
 import { PaymentRecordDialog } from './PaymentRecordDialog'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { toggleAllSelectedIds, toggleSelectedId } from '@/lib/selection'
 
 export default function EduFinancePage() {
@@ -143,10 +144,7 @@ export default function EduFinancePage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
         <Button size="sm" onClick={() => setPayOpen(true)}>
           <Plus className="h-4 w-4" />
           {t('recordTitle')}

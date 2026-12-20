@@ -25,7 +25,8 @@ import { EMPTY_CH } from './helpers'
 import type { Lesson, Chapter, ChForm } from './types'
 import { ChapterList } from './ChapterList'
 import { ChapterDialog } from './ChapterDialog'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { toggleSetValue } from '@/lib/toggle-set'
 
 export default function EduCourseChaptersPage() {
@@ -129,10 +130,7 @@ export default function EduCourseChaptersPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/course">

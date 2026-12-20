@@ -15,7 +15,8 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { getMyRecords, type PageData } from '@ihui/api-client'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 interface AnswerRecord {
   id: string
@@ -138,10 +139,7 @@ function CardContent2() {
   return (
     <PageShell adminSurface className="space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu">
             <ChevronLeft className="h-4 w-4" />

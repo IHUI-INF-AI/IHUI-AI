@@ -14,7 +14,8 @@ import { fetchApiOrThrow as safeFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { DataTable, type Column } from '@/components/data'
-import { AdminPageTitle, AdminPageContainer, Empty } from '@/components/common'
+import { AdminPageContainer, Empty } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 
 interface Settlement {
@@ -73,13 +74,14 @@ export default function AdminDistributionSettlementsPage() {
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
 
-  const fmtDate = (v: string | null | undefined) => formatIntlDate(v, locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const fmtDate = (v: string | null | undefined) =>
+    formatIntlDate(v, locale, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
 
   const fmtPeriod = (it: Settlement) => {
     if (it.period) return it.period
@@ -147,10 +149,7 @@ export default function AdminDistributionSettlementsPage() {
         返回分销中心
       </Link>
 
-      <div>
-        <AdminPageTitle>结算记录</AdminPageTitle>
-        <p className="page-subtitle">佣金结算单与周期记录</p>
-      </div>
+      <AdminPageHeading title="结算记录" subtitle="佣金结算单与周期记录" />
 
       {listQ.isError && (
         <ErrorState

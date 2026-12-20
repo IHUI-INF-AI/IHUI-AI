@@ -10,7 +10,8 @@ import { RotateCcw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { OrdersTab } from './OrdersTab'
 import { FiatWithdrawalsTab } from './FiatWithdrawalsTab'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminOrdersPage() {
   const t = useTranslations('admin.orders')
@@ -28,10 +29,7 @@ export default function AdminOrdersPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
         {/* 2026-12-11:退款原先在订单页内做了一份子集表,与独立退款管理页重复;
             子集缺少统计与详情,已删除,这里只保留跳转,退款统一走 /admin/refund。 */}
         <Button asChild variant="outline" size="sm">

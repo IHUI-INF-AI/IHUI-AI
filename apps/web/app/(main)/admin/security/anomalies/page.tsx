@@ -20,7 +20,8 @@ import {
   PAGE_SIZE,
 } from './helpers'
 import type { AnomalyEvent } from './types'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { toggleSetValue } from '@/lib/toggle-set'
 
@@ -139,10 +140,7 @@ export default function AnomaliesPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <Card>
         <CardHeader>

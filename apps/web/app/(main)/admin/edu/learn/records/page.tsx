@@ -10,10 +10,18 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ListOrdered } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 interface LearnRecord {
   id: string
@@ -68,9 +76,7 @@ export default function EduLearnRecordsPage() {
     {
       key: 'student',
       title: t('colStudent'),
-      render: (r) => (
-        <span className="font-medium">{r.userName ?? r.userId.slice(0, 8)}</span>
-      ),
+      render: (r) => <span className="font-medium">{r.userName ?? r.userId.slice(0, 8)}</span>,
     },
     {
       key: 'type',
@@ -105,10 +111,7 @@ export default function EduLearnRecordsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/learn">

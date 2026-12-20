@@ -33,7 +33,8 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 import { finishMutationSave } from '@/lib/mutation-feedback'
@@ -270,15 +271,14 @@ export default function ErrorRulesPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5" aria-hidden />
-            上游错误透传规则
-          </AdminPageTitle>
-          <p className="page-subtitle">
-            把上游错误改写为对客状态码与文案,避免泄漏上游身份与原始报错;未命中规则时按默认透传口径处理。
-          </p>
-        </div>
+        <AdminPageHeading
+          icon={ShieldAlert}
+          iconClassName="h-5 w-5"
+          iconAriaHidden
+          titleClassName="flex items-center gap-2"
+          title="上游错误透传规则"
+          subtitle="把上游错误改写为对客状态码与文案,避免泄漏上游身份与原始报错;未命中规则时按默认透传口径处理。"
+        />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" aria-hidden />
           <span>新建规则</span>

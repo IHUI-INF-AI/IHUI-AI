@@ -26,7 +26,8 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatCompactCount as formatTokens } from '@/lib/number-format'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 
@@ -124,10 +125,10 @@ export default function CapacityPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <AdminPageTitle>容量与趋势</AdminPageTitle>
-          <p className="page-subtitle">Key 池容量汇总与增长/调用趋势,实测聚合,辅助容量规划。</p>
-        </div>
+        <AdminPageHeading
+          title="容量与趋势"
+          subtitle="Key 池容量汇总与增长/调用趋势,实测聚合,辅助容量规划。"
+        />
         <div className="flex items-center gap-2">
           <Select value={String(days)} onValueChange={(v) => setDays(Number(v) || 30)}>
             <SelectTrigger className="w-28">

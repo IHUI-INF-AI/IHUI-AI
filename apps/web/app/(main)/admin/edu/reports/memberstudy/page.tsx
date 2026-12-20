@@ -9,10 +9,20 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data'
-import { BarChart3, BookOpen, Button, Card, CardContent, CheckCircle, ChevronLeft, Clock } from '@ihui/ui-react'
+import {
+  BarChart3,
+  BookOpen,
+  Button,
+  Card,
+  CardContent,
+  CheckCircle,
+  ChevronLeft,
+  Clock,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 interface MemberStudyReport {
   userId: string
@@ -76,10 +86,7 @@ export default function EduReportsMemberStudyPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>学员学习报表</AdminPageTitle>
-        <p className="page-subtitle">按学员统计报名课程、完成数与平均进度</p>
-      </div>
+      <AdminPageHeading title="学员学习报表" subtitle="按学员统计报名课程、完成数与平均进度" />
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
         <Card>

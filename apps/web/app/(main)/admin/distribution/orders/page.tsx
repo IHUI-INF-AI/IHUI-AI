@@ -16,7 +16,8 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { OrdersTable } from './OrdersTable'
 import { PAGE_SIZE } from './types'
 import type { ListData } from './types'
-import { AdminPageTitle, AdminPageContainer } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 
 export default function AdminDistributionOrdersPage() {
@@ -45,13 +46,14 @@ export default function AdminDistributionOrdersPage() {
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
 
-  const fmtDate = (v: string | null | undefined) => formatIntlDate(v, locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const fmtDate = (v: string | null | undefined) =>
+    formatIntlDate(v, locale, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
 
   return (
     <AdminPageContainer>
@@ -62,10 +64,7 @@ export default function AdminDistributionOrdersPage() {
         返回分销中心
       </Link>
 
-      <div>
-        <AdminPageTitle>分销订单</AdminPageTitle>
-        <p className="page-subtitle">查看佣金订单明细与状态</p>
-      </div>
+      <AdminPageHeading title="分销订单" subtitle="查看佣金订单明细与状态" />
 
       {listQ.isError && (
         <ErrorState

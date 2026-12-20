@@ -31,7 +31,8 @@ import {
 import { LiveStats } from './LiveStats'
 import { ChannelsTable } from './ChannelsTable'
 import { ChannelFormDialog } from './ChannelFormDialog'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminLivePage() {
   const t = useTranslations('admin.live')
@@ -96,10 +97,7 @@ export default function AdminLivePage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <p className="page-subtitle">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href="/admin/live/categories">

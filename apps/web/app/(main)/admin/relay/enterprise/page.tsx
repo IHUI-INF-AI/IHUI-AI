@@ -16,7 +16,8 @@ import { Building2, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Input } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { cn } from '@/lib/utils'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -158,15 +159,14 @@ export default function EnterprisePage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Building2 className="h-5 w-5" aria-hidden />
-            企业合规
-          </AdminPageTitle>
-          <p className="page-subtitle">
-            企业认证 / 发票 / 合同 / 对公结算;对公确认后自动完成订单并激活订阅。
-          </p>
-        </div>
+        <AdminPageHeading
+          icon={Building2}
+          iconClassName="h-5 w-5"
+          iconAriaHidden
+          titleClassName="flex items-center gap-2"
+          title="企业合规"
+          subtitle="企业认证 / 发票 / 合同 / 对公结算;对公确认后自动完成订单并激活订阅。"
+        />
         <Button size="sm" variant="outline" onClick={() => q.refetch()} disabled={q.isFetching}>
           <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden />
           <span>刷新</span>

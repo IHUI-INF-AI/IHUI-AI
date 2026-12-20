@@ -22,7 +22,8 @@ import { Gauge, Loader2, RotateCcw } from 'lucide-react'
 
 import { Badge, Button, Input, Label, Loader2 as LoaderIcon, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { RelayPoolPolicyCard } from '@/components/admin/relay-pool-policy-card'
 
@@ -282,16 +283,15 @@ export default function KeySchedulingPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <Gauge className="h-5 w-5" aria-hidden />
-          号池调度精细控制
-        </AdminPageTitle>
-        <p className="page-subtitle">
-          账号级临时摘除(不打健康牌)、速率倍率覆盖、RPM 覆盖。留空 =
-          恢复全局默认;改动写库后选路即时生效。
-        </p>
-      </div>
+      <AdminPageHeading
+        icon={Gauge}
+        iconClassName="h-5 w-5"
+        iconAriaHidden
+        titleClassName="flex items-center gap-2"
+        title="号池调度精细控制"
+        subtitle="账号级临时摘除(不打健康牌)、速率倍率覆盖、RPM 覆盖。留空 =
+          恢复全局默认;改动写库后选路即时生效。"
+      />
 
       <DataTable
         columns={columns}

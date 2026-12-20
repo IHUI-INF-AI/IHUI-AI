@@ -19,7 +19,8 @@ import { EMPTY } from './helpers'
 import type { Level, LForm } from './types'
 import { LevelTable } from './LevelTable'
 import { LevelDialog } from './LevelDialog'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduStudentLevelsPage() {
   const t = useTranslations('admin.edu.student.levels')
@@ -96,10 +97,7 @@ export default function EduStudentLevelsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/student">

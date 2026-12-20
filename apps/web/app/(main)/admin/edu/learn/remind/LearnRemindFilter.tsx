@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { Plus, ChevronLeft } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 interface Props {
   onCreate: () => void
@@ -18,10 +18,7 @@ export function LearnRemindFilter({ onCreate }: Props) {
   const t = useTranslations('admin.edu.learn.remind')
   return (
     <>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/learn">

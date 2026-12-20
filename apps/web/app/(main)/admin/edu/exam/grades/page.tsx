@@ -19,7 +19,8 @@ import { GradesTable } from './GradesTable'
 import { GradesDialog } from './GradesDialog'
 import { PAGE_SIZE } from './helpers'
 import type { MarkRecord, PageData, RecordDetail } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduExamGradesPage() {
   const t = useTranslations('admin.edu.exam.grades')
@@ -85,10 +86,7 @@ export default function EduExamGradesPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/exam">

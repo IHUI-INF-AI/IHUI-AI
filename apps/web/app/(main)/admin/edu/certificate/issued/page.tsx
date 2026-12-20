@@ -11,10 +11,20 @@ import { useQuery } from '@tanstack/react-query'
 import { Award, ChevronLeft } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { Button, Card, CardContent, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
@@ -125,10 +135,7 @@ export default function EduCertificateIssuedPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('issuedTitle')}</AdminPageTitle>
-        <p className="page-subtitle">{t('issuedSubtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('issuedTitle')} subtitle={t('issuedSubtitle')} />
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-4">
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">

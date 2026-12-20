@@ -17,7 +17,8 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Theme {
@@ -122,10 +123,7 @@ export default function ExportPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>导出 / 导入</AdminPageTitle>
-        <p className="page-subtitle">主题配置的导出与导入</p>
-      </div>
+      <AdminPageHeading title="导出 / 导入" subtitle="主题配置的导出与导入" />
 
       {error && (
         <AiAlert

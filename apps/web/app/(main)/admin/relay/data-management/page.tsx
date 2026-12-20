@@ -22,7 +22,8 @@ import { Database, Eraser, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Input, Label, Loader2 as LoaderIcon } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -172,15 +173,14 @@ export default function DataManagementPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Database className="h-5 w-5" aria-hidden />
-            数据保留与清理
-          </AdminPageTitle>
-          <p className="page-subtitle">
-            日志与事件流保留期管理:按表统计行数与最老记录,按保留天数批量清理,防磁盘膨胀。
-          </p>
-        </div>
+        <AdminPageHeading
+          icon={Database}
+          iconClassName="h-5 w-5"
+          iconAriaHidden
+          titleClassName="flex items-center gap-2"
+          title="数据保留与清理"
+          subtitle="日志与事件流保留期管理:按表统计行数与最老记录,按保留天数批量清理,防磁盘膨胀。"
+        />
         <div className="flex gap-2">
           <Button
             size="sm"

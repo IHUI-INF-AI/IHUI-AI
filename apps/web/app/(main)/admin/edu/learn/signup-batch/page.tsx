@@ -12,7 +12,8 @@ import { ChevronLeft, Download, Layers } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -141,10 +142,7 @@ export default function AdminLearnSignupBatchPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>批量报名管理</AdminPageTitle>
-        <p className="page-subtitle">查看批量报名记录，支持导出</p>
-      </div>
+      <AdminPageHeading title="批量报名管理" subtitle="查看批量报名记录，支持导出" />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">

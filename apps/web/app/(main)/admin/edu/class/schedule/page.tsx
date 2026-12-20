@@ -19,7 +19,8 @@ import { EMPTY, PAGE_SIZE } from './helpers'
 import type { Schedule, SForm } from './types'
 import { ScheduleTable } from './ScheduleTable'
 import { ScheduleDialog } from './ScheduleDialog'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduClassSchedulePage() {
   const t = useTranslations('admin.eduClassSchedule')
@@ -109,10 +110,7 @@ export default function EduClassSchedulePage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/class">

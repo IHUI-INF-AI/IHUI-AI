@@ -17,7 +17,8 @@ import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 import { TitleDialog } from './TitleDialog'
-import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { AdminPageContainer, Empty } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import {
@@ -203,10 +204,7 @@ export default function AdminInvoiceTitlesPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <div>
-          <AdminPageTitle>发票抬头管理</AdminPageTitle>
-          <p className="page-subtitle">管理用户与企业发票抬头信息</p>
-        </div>
+        <AdminPageHeading title="发票抬头管理" subtitle="管理用户与企业发票抬头信息" />
         <Button onClick={openCreate} size="sm">
           <Plus className="h-4 w-4" />
           新建抬头

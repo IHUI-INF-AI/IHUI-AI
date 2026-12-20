@@ -18,7 +18,8 @@ import { CertTemplateTable } from './CertTemplateTable'
 import { CertTemplateDialog } from './CertTemplateDialog'
 import { PAGE_SIZE, EMPTY, templateToForm, encodeValidityPolicy } from './helpers'
 import type { Template, TForm } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function EduCertificateTemplatesPage() {
   const t = useTranslations('admin.eduCertTemplate')
@@ -118,10 +119,7 @@ export default function EduCertificateTemplatesPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className="page-subtitle">{t('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <CertTemplateFilter onCreate={openCreate} />
 

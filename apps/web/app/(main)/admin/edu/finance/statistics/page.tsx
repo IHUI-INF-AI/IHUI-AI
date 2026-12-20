@@ -12,7 +12,8 @@ import { Loader2, ChevronLeft, BarChart3, TrendingUp, DollarSign, ShoppingCart }
 import { eduApi, buildQs, selectClass } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import {
   Card,
   CardContent,
@@ -86,10 +87,7 @@ export default function EduFinanceStatisticsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{tc('title')}</AdminPageTitle>
-        <p className="page-subtitle">{tc('subtitle')}</p>
-      </div>
+      <AdminPageHeading title={tc('title')} subtitle={tc('subtitle')} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/finance">

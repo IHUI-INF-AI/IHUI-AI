@@ -11,7 +11,8 @@ import { Plus, Edit, Trash2, Loader2 } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ColorScheme {
@@ -79,10 +80,7 @@ export default function ColorsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <div>
-          <AdminPageTitle>颜色方案</AdminPageTitle>
-          <p className="page-subtitle">管理可复用的颜色方案</p>
-        </div>
+        <AdminPageHeading title="颜色方案" subtitle="管理可复用的颜色方案" />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
           新建颜色方案

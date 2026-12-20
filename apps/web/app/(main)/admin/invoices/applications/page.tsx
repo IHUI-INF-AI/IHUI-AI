@@ -12,7 +12,8 @@ import { Loader2, FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data'
 import {
   Button,
@@ -207,10 +208,7 @@ export default function AdminInvoiceApplicationsPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>发票申请管理</AdminPageTitle>
-        <p className="page-subtitle">审核用户发票申请并管理开票流程</p>
-      </div>
+      <AdminPageHeading title="发票申请管理" subtitle="审核用户发票申请并管理开票流程" />
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
         {STATUS_TABS.map((tb) => (

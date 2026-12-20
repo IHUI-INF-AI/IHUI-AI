@@ -8,16 +8,28 @@ import { AdminPageTitle } from '@/components/common'
 
 interface AdminPageHeadingProps {
   icon?: LucideIcon
+  iconClassName?: string
+  iconAriaHidden?: boolean
+  titleClassName?: string
   title: ReactNode
   subtitle: ReactNode
 }
 
 /** 后台页面标题区：图标 + 标题 + 副标题。 */
-export function AdminPageHeading({ icon: Icon, title, subtitle }: AdminPageHeadingProps) {
+export function AdminPageHeading({
+  icon: Icon,
+  iconClassName = 'h-6 w-6 text-primary',
+  iconAriaHidden = false,
+  titleClassName,
+  title,
+  subtitle,
+}: AdminPageHeadingProps) {
   return (
     <div>
-      <AdminPageTitle className={Icon ? 'flex items-center gap-2' : undefined}>
-        {Icon ? <Icon className="h-6 w-6 text-primary" /> : null}
+      <AdminPageTitle className={titleClassName ?? (Icon ? 'flex items-center gap-2' : undefined)}>
+        {Icon ? (
+          <Icon className={iconClassName} aria-hidden={iconAriaHidden ? true : undefined} />
+        ) : null}
         {title}
       </AdminPageTitle>
       <p className="page-subtitle">{subtitle}</p>

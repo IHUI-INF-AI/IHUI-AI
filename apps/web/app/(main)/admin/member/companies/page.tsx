@@ -20,7 +20,8 @@ import { CompanyDialog } from './CompanyDialog'
 import { PAGE_SIZE, EMPTY_FORM, fetchCompanies } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { Company } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminMemberCompaniesPage() {
   const t = useTranslations('admin.member')
@@ -129,10 +130,7 @@ export default function AdminMemberCompaniesPage() {
 
   return (
     <AdminPageContainer>
-      <div>
-        <AdminPageTitle>{t('companiesTitle')}</AdminPageTitle>
-        <p className="page-subtitle">{t('companiesSubtitle')}</p>
-      </div>
+      <AdminPageHeading title={t('companiesTitle')} subtitle={t('companiesSubtitle')} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
