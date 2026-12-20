@@ -117,7 +117,10 @@ describe('首屏性能修复不得回潮', () => {
     // 旧写法:SSR 关闭态 + [data-ai-panel-slot] 空白 div 占宽，用户盯着空白列等水合后才冒面板
     expect(shell).not.toMatch(/data-ai-panel-slot/)
     expect(shell).toMatch(/AISidePanel as AISidePanelImpl/)
-    expect(shell).toMatch(/fallback=\{<AiPanelPlaceholder \/>\}/)
+    // 2026-12-20 首屏直出:禁止再用 React.Suspense 包裹 AISidePanel——外层边界会把展开态
+    // 整块面板推进 Next 的 hidden 流式分块(B:1/S:1),首帧只剩骨架并受 $RC 300ms 批处理延迟。
+    expect(shell).not.toMatch(/fallback=\{\s*<AiPanelPlaceholder/)
+    expect(shell).toMatch(/\{!isLightShell && <AISidePanel \/>\}/)
     // 面板首帧默认展开、持久化恢复延后到挂载后，SSR 与首次水合渲染同一份真实面板
     const store = read('src/stores/ai-panel.ts')
     expect(store).toMatch(/open:\s*true/)
@@ -126,13 +129,15 @@ describe('首屏性能修复不得回潮', () => {
     expect(panel).toMatch(/hydrateAiPanelStore\(\)/)
   })
 
-  it('AI 面板展开态的图标懒加载不把整块面板推入 hidden 流式分块', () => {
-    // 旧写法:React.lazy 在 SSR 推挂起,整个 AISidePanel 被推进 hidden 分块,
-    // 首屏先看到骨架,必须等客户端执行 $RC/$RV 才显示真实面板。
+  it('AI 面板展开态不推入 hidden 流式分块(外层 Suspense 已移除)', () => {
+    // 旧架构:React.lazy / 外层 React.Suspense 会把整块 AISidePanel 推入 hidden 流式分块,
+    // 首屏先看到骨架,必须等客户端执行 $RC/$RV 才替换,连续分块还会被 Next 延迟 300ms。
+    const shell = read('src/components/layout/GlobalShell.tsx')
+    expect(shell).not.toMatch(/<\s*(?:React\.)?Suspense\b[\s\S]{0,600}<\s*AISidePanel\b/)
     const parts = read('src/components/chat/model-selector-parts.tsx')
     expect(parts).not.toMatch(/React\.lazy\s*\(/)
     expect(parts).toMatch(/dynamic\([\s\S]*brand-icon[\s\S]*ssr:\s*false/)
-    // 内置浏览器/后台标签页 rAF 暂停时,Next 流式替换仍需由低频定时器兜底完成
+    // 内置浏览器/后台标签页 rAF 暂停时,其它流式分块仍由低频定时器兜底完成替换
     const layout = read('app/layout.tsx')
     expect(layout).toMatch(/window\.\$RB/)
     expect(layout).toMatch(/window\.\$RV\(b\)/)

@@ -107,8 +107,8 @@ import { startAutoRefresh } from '@/lib/tokenUtils'
  *   width/activeWorkspace 持久化值与 SSR 默认值(480/null)的差异由客户端 hydration
  *   就地纠正(面板全程可见,仅宽度/标题一帧内校正);open 由 store merge 恒 true,两端一致。
  * - WebWorkPanel 维持 ssr:false(内部 mounted 门渲染 null,SSR 与之等价,无用户可见差异)。
- * - AiPanelPlaceholder 保留:作外层 React.Suspense 的 fallback(静态 import 不再触发,
- *   纯语义兜底)。
+ * - AiPanelPlaceholder 保留:作为占位组件契约/测试取样对象;AISidePanel 不再由
+ *   React.Suspense 包裹(2026-12-20 首屏直出,避免外层边界把整块面板推进 hidden 流式分块)。
  *
  * 2026-09-13 性能重构:外层包 React.memo。两者都**不接收任何 props**,其自身的
  * 开关/宽度/浮窗状态全部由内部 zustand 订阅获得 —— memo 后 GlobalShell 因导航
@@ -128,18 +128,18 @@ const GlobalTopBarMemo = React.memo(GlobalTopBar)
 // 被**内层**边界接住 —— 外层 React.Suspense 的等宽占位 fallback 从未渲染过
 // (实测 t+800ms 面板挂载把 work-area 从 x=160 推到 x=466,一次性 CLS 0.21,
 // web-vitals.spec.ts 实锤)。故当时把等宽占位挂到 dynamic 的 loading 插槽。
-// 2026-09-30 起 AISidePanel 改回静态 import(见上方修订),不再有内层边界,
-// 本占位现在只是外层 Suspense 的语义兜底(正常不会渲染)。
+// 2026-09-30 起 AISidePanel 改回静态 import(见上方修订),不再有内层边界;
+// 2026-12-20 起外层 React.Suspense 也已移除(首屏面板必须直接内联,不能进 hidden 流式分块)。
+// 本组件保留为占位几何契约与测试取样对象,不再挂在 AISidePanel 外层。
 // 占位几何与真实容器对齐:width 引用 layout.tsx inline script 预设的 --ai-panel-width
 // (读 localStorage ihui-ai-panel state.width,范围 320-720,fallback 380)。
 /**
- * AI 面板加载占位(2026-09-30 升级为骨架屏 · 现为语义兜底)
+ * AI 面板加载占位(2026-09-30 升级为骨架屏 · 现保留为几何契约/测试取样对象)
  *
  * 历史:此组件曾是 next/dynamic 的 loading 插槽 —— 首帧渲染到分包到位才被替换,
  * 空白 div 让用户体感"右侧一块空白,过一会突然冒出面板",故升级为同构骨架屏。
- * 现状:AISidePanel 静态 import 后真实 HTML 随文档到达,本占位几乎不会出现在用户眼前;
- * 保留它是为了让外层 Suspense 的 fallback 仍有正确几何(万一未来某个子组件再次挂起,
- * 也不会出现"从 0 宽度弹开"的 CLS)。
+ * 现状:AISidePanel 静态 import 且不再由 Suspense 包裹,真实 HTML 随文档直接到达;
+ * 本组件仅保留几何契约与骨架屏测试取样(防未来再次引入占位时几何漂移导致 CLS)。
  *
  * 几何约束(改动前必读,破一条就回归历史 bug):
  * - width: var(--ai-panel-width) —— 与真实容器同一变量,挂载时不跳变
@@ -519,38 +519,20 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
             {/* 提问自动唤起常驻挂载(2026-12-13):不渲染 DOM,只在 WS 收到 ai_question 时
                 切会话并打开面板。不能放进 AISidePanel 内容树 —— 面板收起时那棵树会卸载。 */}
             {!isLightShell && <AIQuestionAutoOpen />}
-            {/* 首帧停靠列由 AISidePanel 本体直接占据：面板初始 open=true 且持久化恢复延后到
-                挂载后（skipHydration），SSR HTML 随文档到达即有真实面板，不再先渲染一块空白
-                预占列等水合。窄屏档由面板自身的 min-[640px]:block 与 globals.css 断点隐藏，
-                水合后按真实视口切回浮窗/FAB，避免 <1280 首屏闪出停靠列。 */}
-            {/* output: 'export' 模式:Sidebar 内部 useSearchParams() 需 Suspense 包裹 */}
-            {/*
-            AISidePanel(2026-07-30 彻底根治:从 fixed 改为 flex 流内布局)
+            {/* AISidePanel(2026-07-30 彻底根治:从 fixed 改为 flex 流内布局)
             - 旧架构根因:AISidePanel 用 fixed 定位 + work-area-portal-root 用 padding-left 避让,
               padding-left 压缩整个 work-area(包括 TagsView),导致标签栏反复消失
             - 新架构:AISidePanel 作为 flex-row 第一个子元素,open 时占 width px,close 时 width:0
             - flex 布局保证 AISidePanel 与 work-area-portal-root 永不重叠,TagsView 永不被压缩
             - --ai-panel-occupy CSS 变量仍同步到 :root(供 WebWorkPanel 计算最大可用宽度)
-          */}
-            {!isLightShell && (
-              <React.Suspense
-                // 2026-08-28 CLS 根治:与 Sidebar 同模式。此前 fallback={null},AISidePanel 挂起期间
-                // 不占空间,挂载后以 width+6px(默认 386px)插入 flex 流,把 work-area 从 1120px
-                // 压到 734px —— 一次性 0.26 CLS。修复:fallback 渲染等宽占位:
-                // - width 引用 layout.tsx inline script 预设的 --ai-panel-width(读 localStorage
-                //   ihui-ai-panel state.width,范围 320-720,fallback 380),与真实面板宽度策略一致
-                // - hidden + min-[640px]:block 复制真实容器的响应式显隐(<640px 走浮窗不占 flex 空间)
-                // - mr-1.5 py-2 shrink-0 与真实容器(展开态)class 一致,占位与实体几何对齐
-                // - open 恒为 true(store merge 强制)、floatMode/workAreaCollapsed 恒为默认 false
-                //   (不持久化),首帧占位宽度与挂载后真实宽度必然一致
-                // 2026-09-30:改为复用 AiPanelPlaceholder 组件本体(此前是内联复制的一份
-                // 同形 div,两份几何会各自漂移)。注:next/dynamic 自带内层 Suspense 边界,
-                // 真正渲染的是 dynamic 的 loading 插槽;此处保留只为语义兜底与几何一致。
-                fallback={<AiPanelPlaceholder />}
-              >
-                <AISidePanel />
-              </React.Suspense>
-            )}
+
+            2026-12-20 首屏 AI 面板直出(用户实报"刚打开页面 AI 面板要等好久"):
+            AISidePanel 早已是静态 import,外层 React.Suspense 是 2026-08 为旧 next/dynamic
+            预留的遗物。保留它会把展开态整块面板推进 Next 的 hidden 流式分块(B:1/S:1),
+            首帧只画骨架,必须等客户端执行 $RC/$RV 才替换;而 $RC 的批处理会让连续分块
+            至少再等 300ms,内置浏览器/后台页 rAF 暂停时更久。去掉该边界后真实面板直接
+            内联进首屏 HTML,不再依赖任何脚本调度或骨架占位。 */}
+            {!isLightShell && <AISidePanel />}
             {/*
             work-area-portal-root:作为 TagsView 搜索弹层(TagsViewSearchButton) 的 portal 目标。
             overflow-hidden 裁剪搜索弹层 slide-in-from-top 动画的初始 translateY(-100%)。
