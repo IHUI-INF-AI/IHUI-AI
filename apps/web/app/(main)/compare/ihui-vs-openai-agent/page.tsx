@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs OpenAI Agent Builder:多模型中立 vs OpenAI 生态锁定',
   description:
     'OpenAI Agent Builder 锁定 OpenAI 模型(高成本、闭源、不支持私有化);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,支持 30+ 模型中立调度、跨云部署、数据自有。',
-  aboutName: 'OpenAI Agent Builder',
+  aboutNames: ['OpenAI Agent Builder'],
   breadcrumbName: 'IHUI AI vs OpenAI Agent Builder',
 })
 

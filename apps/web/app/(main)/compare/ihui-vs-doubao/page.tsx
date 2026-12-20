@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs 豆包:企业级开源 Agent 平台 vs 字节 C 端 AI',
   description:
     '豆包是字节 C 端 AI 助手;IHUI AI 是 Apache 2.0 开源企业级 Agent 平台,含私有化+数据主权+Agent 市场+六端分发。',
-  aboutName: 'Doubao / 豆包',
+  aboutNames: ['Doubao / 豆包'],
   breadcrumbName: 'IHUI AI vs 豆包',
 })
 

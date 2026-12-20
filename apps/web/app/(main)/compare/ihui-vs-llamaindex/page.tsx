@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs LlamaIndex:全栈 AI 操作系统 vs 数据连接 RAG 框架',
   description:
     'LlamaIndex 是专业的数据连接 + RAG 框架(Python/TS SDK);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含 RAG + Agent + 工作流 + 六端分发。本文深度对比。',
-  aboutName: 'LlamaIndex',
+  aboutNames: ['LlamaIndex'],
   breadcrumbName: 'IHUI AI vs LlamaIndex',
 })
 

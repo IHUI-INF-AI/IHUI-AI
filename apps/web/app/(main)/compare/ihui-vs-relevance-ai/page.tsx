@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Relevance AI:全栈 Agent OS vs AI Worker 平台',
   description:
     'Relevance AI 是 AI Worker 平台;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,Agent 编排+知识库+六端分发+私有化+团队协作。',
-  aboutName: 'Relevance AI',
+  aboutNames: ['Relevance AI'],
   breadcrumbName: 'IHUI AI vs Relevance AI',
 })
 

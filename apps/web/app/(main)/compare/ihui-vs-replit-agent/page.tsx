@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Replit Agent:全栈 AI 操作系统 vs 云端 IDE + AI Agent',
   description:
     'Replit Agent 是云端 IDE + AI Agent(2025 现象级产品,专注云端开发 + 部署);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-  aboutName: 'Replit Agent',
+  aboutNames: ['Replit Agent'],
   breadcrumbName: 'IHUI AI vs Replit Agent',
 })
 

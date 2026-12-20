@@ -4,37 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-crewai#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-crewai',
-      name: 'IHUI AI vs CrewAI:全栈 AI 操作系统 vs 角色扮演多 Agent 框架',
-      description:
-        'CrewAI 是角色扮演多 Agent 协作的 Python SDK;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含可视化编排 + Agent 市场 + 知识库 RAG + 六端分发。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [{ '@id': 'https://www.aizhs.top/#organization' }, { '@type': 'Thing', name: 'CrewAI' }],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-crewai#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs CrewAI',
-          item: 'https://www.aizhs.top/compare/ihui-vs-crewai',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-crewai',
+  name: 'IHUI AI vs CrewAI:全栈 AI 操作系统 vs 角色扮演多 Agent 框架',
+  description:
+    'CrewAI 是角色扮演多 Agent 协作的 Python SDK;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含可视化编排 + Agent 市场 + 知识库 RAG + 六端分发。本文深度对比。',
+  aboutNames: ['CrewAI'],
+  breadcrumbName: 'IHUI AI vs CrewAI',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs CrewAI:全栈 AI 操作系统 vs 角色扮演多 Agent 框架 | 2026 对比',

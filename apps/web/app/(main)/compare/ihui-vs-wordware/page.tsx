@@ -4,37 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-wordware#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-wordware',
-      name: 'IHUI AI vs Wordware:零代码全栈 OS vs 可读 AI 编程',
-      description:
-        'Wordware 是可读 AI 编程语言;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,零代码可视化+200+ 模板+六端分发+团队协作。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [{ '@id': 'https://www.aizhs.top/#organization' }, { '@type': 'Thing', name: 'Wordware' }],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-wordware#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Wordware',
-          item: 'https://www.aizhs.top/compare/ihui-vs-wordware',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-wordware',
+  name: 'IHUI AI vs Wordware:零代码全栈 OS vs 可读 AI 编程',
+  description:
+    'Wordware 是可读 AI 编程语言;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,零代码可视化+200+ 模板+六端分发+团队协作。',
+  aboutNames: ['Wordware'],
+  breadcrumbName: 'IHUI AI vs Wordware',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Wordware:零代码全栈 OS vs 可读 AI 编程 | 2026 对比',

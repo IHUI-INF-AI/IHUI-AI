@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Claude Code:全栈 AI 操作系统 vs 终端内 AI 编程助手',
   description:
     'Claude Code 是 Anthropic 出品的终端内 AI 编程助手(2025 现象级产品,仅 CLI);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-  aboutName: 'Claude Code',
+  aboutNames: ['Claude Code'],
   breadcrumbName: 'IHUI AI vs Claude Code',
 })
 

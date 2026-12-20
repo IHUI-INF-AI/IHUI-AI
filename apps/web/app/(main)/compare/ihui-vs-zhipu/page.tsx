@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs 智谱清言:跨模型 Agent OS vs GLM 应用平台',
   description:
     '智谱清言是 GLM 模型应用平台;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,跨模型(含 GLM)+Agent 市场+知识库+六端分发。',
-  aboutName: 'Zhipu Qingyan / 智谱清言',
+  aboutNames: ['Zhipu Qingyan / 智谱清言'],
   breadcrumbName: 'IHUI AI vs 智谱清言',
 })
 

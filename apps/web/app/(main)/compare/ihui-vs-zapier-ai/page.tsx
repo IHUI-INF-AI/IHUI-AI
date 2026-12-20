@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Zapier AI:AI 优先全栈 OS vs 自动化集成平台',
   description:
     'Zapier 是自动化集成平台;IHUI AI 是 Apache 2.0 开源 AI 优先全栈操作系统,LLM/Agent 是一等公民+知识库+六端分发+团队协作。',
-  aboutName: 'Zapier AI Actions',
+  aboutNames: ['Zapier AI Actions'],
   breadcrumbName: 'IHUI AI vs Zapier AI',
 })
 

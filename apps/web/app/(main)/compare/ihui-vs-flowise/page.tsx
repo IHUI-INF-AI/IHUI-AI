@@ -4,37 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-flowise#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-flowise',
-      name: 'IHUI AI vs Flowise:全栈 AI 操作系统 vs 可视化 LangChain',
-      description:
-        'Flowise 是开源可视化 LangChain 应用构建器(Web 拖拽);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含可视化 + Agent 市场 + 六端分发 + 团队协作。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [{ '@id': 'https://www.aizhs.top/#organization' }, { '@type': 'Thing', name: 'Flowise' }],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-flowise#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Flowise',
-          item: 'https://www.aizhs.top/compare/ihui-vs-flowise',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-flowise',
+  name: 'IHUI AI vs Flowise:全栈 AI 操作系统 vs 可视化 LangChain',
+  description:
+    'Flowise 是开源可视化 LangChain 应用构建器(Web 拖拽);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含可视化 + Agent 市场 + 六端分发 + 团队协作。本文深度对比。',
+  aboutNames: ['Flowise'],
+  breadcrumbName: 'IHUI AI vs Flowise',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Flowise:全栈 AI 操作系统 vs 可视化 LangChain | 2026 对比',

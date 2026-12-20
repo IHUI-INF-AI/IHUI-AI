@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs GitHub Copilot:全栈 AI 操作系统 vs AI 编程助手插件',
   description:
     'GitHub Copilot 是老牌 AI 编程助手(IDE 插件,深度集成 VS Code);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-  aboutName: 'GitHub Copilot',
+  aboutNames: ['GitHub Copilot'],
   breadcrumbName: 'IHUI AI vs GitHub Copilot',
 })
 
