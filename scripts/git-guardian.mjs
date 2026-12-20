@@ -663,7 +663,7 @@ function git(args, allowFail = false) {
       // 〈原 5 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l331(门 103 C1 收口)〉首意: 2026-10-16 立:缺省 maxBuffer = 1MiB,而 `for-each-ref refs/heads refs/tags refs/remotes`
       maxBuffer: GIT_ENUM_MAX_BUFFER,
       // 〈原 6 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l337(门 103 C1 收口)〉首意: 2026-10-22 立:**守护的 git 派生一律不抢"可选锁"**。
-      env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' },
+      env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' },
     }).trim()
   } catch (e) {
     if (allowFail) return null
