@@ -15,7 +15,7 @@ import { formatCnyCents } from '@/lib/display-currency'
 import { Avatar, Badge, Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { cn } from '@/lib/utils'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface Category {
   categoryId: string
@@ -73,10 +73,6 @@ export default function AgentCategoryDetailPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDay')
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const agents = agentsData?.list ?? []
 
@@ -146,7 +142,9 @@ export default function AgentCategoryDetailPage() {
                   {category.description}
                 </p>
               ) : null}
-              <p className="text-label text-muted-foreground">{fmt(category.createdAt)}</p>
+              <p className="text-label text-muted-foreground">
+                {formatWithDateFormatter(category.createdAt, dateFmt)}
+              </p>
             </div>
           </div>
         </CardContent>

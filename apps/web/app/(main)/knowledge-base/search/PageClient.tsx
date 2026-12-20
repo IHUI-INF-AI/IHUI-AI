@@ -16,7 +16,7 @@ import { AuthGatePrompt } from '@/components/common'
 import { searchKnowledgeBase } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Input } from '@ihui/ui-react'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface KBArticle {
   id: string
@@ -78,11 +78,6 @@ function SearchContent() {
   })
 
   const dateFmt = createDateFormatter(locale, 'monthShortDay')
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const items = data?.list ?? []
   const total = data?.total ?? 0
@@ -165,7 +160,7 @@ function SearchContent() {
                   {item.categoryName && (
                     <span className="rounded bg-muted px-1.5 py-0.5">{item.categoryName}</span>
                   )}
-                  <span>{fmt(item.updatedAt)}</span>
+                  <span>{formatWithDateFormatter(item.updatedAt, dateFmt)}</span>
                 </CardFooter>
               </Card>
             </Link>

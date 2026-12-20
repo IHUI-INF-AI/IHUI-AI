@@ -17,7 +17,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { extractToc, markdownComponents } from '@/lib/content'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface HelpArticleRaw {
   slug?: string
@@ -76,11 +76,6 @@ export default function HelpArticlePage() {
   const toc = useMemo(() => extractToc(article?.content ?? ''), [article?.content])
 
   const dateFmt = createDateFormatter(locale, 'longDate')
-  const fmt = (value?: string | null) => {
-    if (!value) return '-'
-    const d = new Date(value)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   if (articleQ.isLoading) {
     return (
@@ -131,7 +126,7 @@ export default function HelpArticlePage() {
             {articleQ.data?.categoryName ?? article.category ?? ''}
           </span>
           <span>
-            {t('updatedAt')}: {fmt(article.updatedAt)}
+            {t('updatedAt')}: {formatWithDateFormatter(article.updatedAt, dateFmt)}
           </span>
           {typeof article.viewCount === 'number' ? (
             <span className="inline-flex items-center gap-1">

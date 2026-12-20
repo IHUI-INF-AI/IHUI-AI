@@ -56,7 +56,7 @@ import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import { TRIGGER_KEYS, INSTANCE_STATUS_KEYS, DETAIL_TAB_KEYS } from '../helpers'
 import { WorkflowEditor } from '../editor/WorkflowEditor'
 import type { WorkflowStep } from '../editor/types'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 type TriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
 type InstStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
@@ -226,11 +226,6 @@ export default function WorkflowDetailPage() {
   }
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDayTimeSeconds')
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   // 2026-09-30 登录态门:未登录时用最简外壳 + 登录引导
   if (!allow)
@@ -496,10 +491,10 @@ export default function WorkflowDetailPage() {
                   </span>
                   <div className="min-w-0 flex-1 text-label text-muted-foreground">
                     <div>
-                      {t('detail.startedAt')}: {fmt(i.startedAt)}
+                      {t('detail.startedAt')}: {formatWithDateFormatter(i.startedAt, dateFmt)}
                     </div>
                     <div>
-                      {t('detail.completedAt')}: {fmt(i.completedAt)}
+                      {t('detail.completedAt')}: {formatWithDateFormatter(i.completedAt, dateFmt)}
                     </div>
                     {i.error && (
                       <div className="mt-1 text-destructive">

@@ -23,7 +23,7 @@ import {
   type Announcement,
   type AnnouncementDetail,
 } from '@/lib/content'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface ListItem extends Announcement {
   isRead?: boolean
@@ -53,11 +53,6 @@ export default function AnnouncementDetailPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'longDate')
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const a = data
 
@@ -163,7 +158,7 @@ export default function AnnouncementDetailPage() {
                 </span>
               ) : null}
               <span className="ml-auto text-label text-muted-foreground">
-                {tAnn('publishedAt')} {fmt(a.publishedAt)}
+                {tAnn('publishedAt')} {formatWithDateFormatter(a.publishedAt, dateFmt)}
               </span>
             </div>
             <h1 className="text-display font-semibold leading-tight tracking-tight">{a.title}</h1>

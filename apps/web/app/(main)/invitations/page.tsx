@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { formatLocalDateTime } from '@/lib/date-utils'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, UserPlus, Copy, Gift, Clock, Check, Users } from 'lucide-react'
@@ -97,11 +97,7 @@ export default function InvitationsPage() {
     }
   }
 
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : formatLocalDateTime(d, locale)
-  }
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
 
   const codes = codesQ.data ?? []
   const invitees = inviteesQ.data ?? []
@@ -168,7 +164,7 @@ export default function InvitationsPage() {
                   </div>
                   <div className="flex items-center gap-1 text-label text-muted-foreground">
                     <Clock className="h-3.5 w-3.5" />
-                    {t('expiresAt')}: {fmt(c.expiresAt)}
+                    {t('expiresAt')}: {formatWithDateFormatter(c.expiresAt, dateFmt)}
                   </div>
                   <Button
                     variant="outline"
@@ -233,7 +229,7 @@ export default function InvitationsPage() {
                           </div>
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">
-                          {fmt(u.usedAt ?? u.createdAt)}
+                          {formatWithDateFormatter(u.usedAt ?? u.createdAt, dateFmt)}
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">{u.rewardInvitee}</td>
                       </tr>

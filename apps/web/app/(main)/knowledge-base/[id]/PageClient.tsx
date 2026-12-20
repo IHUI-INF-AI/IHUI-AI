@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { extractToc } from '@/lib/content'
 import { MarkdownViewer } from '@/components/media'
 import { Card, CardContent } from '@ihui/ui-react'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface KBArticle {
   id: string
@@ -52,11 +52,6 @@ export default function KBDetailPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'longDate')
-  const fmt = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   if (isLoading)
     return (
@@ -109,7 +104,7 @@ export default function KBDetailPage() {
           )}
           <span className="inline-flex items-center gap-1">
             <Calendar className="h-4 w-4" />
-            {fmt(article.updatedAt)}
+            {formatWithDateFormatter(article.updatedAt, dateFmt)}
           </span>
           <span className="inline-flex items-center gap-1">
             <Eye className="h-4 w-4" />
