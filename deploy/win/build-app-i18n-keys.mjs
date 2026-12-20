@@ -196,27 +196,37 @@ function indexAppDir(dir, segs) {
 }
 indexAppDir(APP_DIR, [])
 
-let publicShell = new Set()
-try {
-  const keys = JSON.parse(readFileSync(join(HERE, 'public-edge', 'i18n-trim', 'keys.json'), 'utf8'))
-  if (Array.isArray(keys.publicShell)) publicShell = new Set(keys.publicShell)
-} catch {}
+// 2026-12-20：白名单改为「壳词库（shell-ns.json）+ 路由映射（route-ns-map.json）」两份扫描产物，
+// 不再把 (main)/layout 深 12 层闭包 + 公开营销页壳（publicShell）全量灌进每个应用页 ——
+// 旧口径 /chat 放行 285 个命名空间（合并词典约 558KB），改写后只剩约 105 个（约 404KB）。
+// 动态路由模板键（/news/[id]）按通配键（/news/*）查映射。
 const routeNsMap = JSON.parse(readFileSync(join(REPO, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'))
+const shellNs = JSON.parse(readFileSync(join(REPO, 'apps/web/src/i18n/shell-ns.json'), 'utf8'))
 const layout = join(APP_DIR, '(main)/layout.tsx')
 const rootLayout = join(APP_DIR, 'layout.tsx')
 
 const routes = {}
+let fallbackRoutes = 0
 for (const route of ALL_ROUTES) {
+  const mapped = routeNsMap[route] ?? routeNsMap[route.replace(/\[[^\]]+\]/g, '*')]
+  if (Array.isArray(mapped)) {
+    routes[route] = [...new Set([...shellNs, ...mapped])].sort()
+    continue
+  }
+  // 映射缺失时的兜底（旧口径闭包）：正常两份扫描产物应覆盖全部路由，缺失会点名告警
   const dir = routeDirIndex.get(route)
   const candidates = dir
     ? ['page.tsx', 'layout.tsx', 'loading.tsx', 'error.tsx'].map((f) => join(dir, f)).filter(existsSync)
     : []
   const namespaces = collectNamespaces([layout, rootLayout, ...candidates], 12)
-  const allowed = new Set([...publicShell, ...GLOBAL_APP_NS, ...(routeNsMap[route] || []), ...namespaces])
-  routes[route] = [...allowed].sort()
+  routes[route] = [...new Set([...shellNs, ...GLOBAL_APP_NS, ...namespaces])].sort()
+  fallbackRoutes += 1
+  console.warn('[app-keys] 路由未命中 route-ns-map，已回落旧闭包:', route)
 }
 
 const json = JSON.stringify({ version: 1, builtAt: new Date().toISOString(), routes })
 writeFileSync(OUT, json)
-console.log(`app-keys.json ${json.length} bytes`)
+const routeKeys = Object.keys(routes)
+const avgNs = (routeKeys.reduce((a, k) => a + routes[k].length, 0) / routeKeys.length).toFixed(1)
+console.log(`app-keys.json ${json.length} bytes, routes ${routeKeys.length}, avg ns ${avgNs}, fallback ${fallbackRoutes}`)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

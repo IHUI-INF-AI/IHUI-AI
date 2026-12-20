@@ -2687,13 +2687,18 @@ function shrinkPublicPageMessagesHtml(raw, routePath, locale) {
 const APP_I18N_KEYS_FILE = 'app-keys.json'
 let appI18nKeys = null
 let appI18nKeysLoaded = false
+let appI18nKeysMtimeMs = 0
 
 function loadAppI18nKeys() {
-  if (appI18nKeysLoaded) return appI18nKeys
-  appI18nKeysLoaded = true
+  // 2026-12-20：白名单按文件 mtime 热重载 —— 重新生成 app-keys.json 后无需重启边缘进程即可生效。
   try {
-    const parsed = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, APP_I18N_KEYS_FILE), 'utf8'))
-    if (parsed && parsed.routes && typeof parsed.routes === 'object') appI18nKeys = parsed
+    const file = resolve(PUBLIC_I18N_TRIM_ROOT, APP_I18N_KEYS_FILE)
+    const mtimeMs = statSync(file).mtimeMs
+    if (appI18nKeysLoaded && mtimeMs === appI18nKeysMtimeMs) return appI18nKeys
+    const parsed = JSON.parse(readFileSync(file, 'utf8'))
+    appI18nKeys = parsed && parsed.routes && typeof parsed.routes === 'object' ? parsed : null
+    appI18nKeysMtimeMs = mtimeMs
+    appI18nKeysLoaded = true
   } catch {}
   return appI18nKeys
 }
