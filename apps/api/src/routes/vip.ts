@@ -75,29 +75,11 @@ import {
   buildSignedUrl,
   queryOrder as queryAlipayOrder,
 } from '../services/alipay.js'
+import { rowToConfig } from '../utils/route-config-row.js'
 
 // =============================================================================
 // system_configs JSON 存储辅助（用于无独立表的资源 CRUD，按 category 区分）
 // =============================================================================
-
-function parseJSONValue(s: unknown): Record<string, unknown> {
-  if (typeof s !== 'string') return {}
-  try {
-    const v = JSON.parse(s)
-    return typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {}
-  } catch {
-    return {}
-  }
-}
-
-function rowToConfig(r: Record<string, unknown>): Record<string, unknown> {
-  return {
-    ...parseJSONValue(r.value),
-    id: r.id,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-  }
-}
 
 async function configList(
   category: string,

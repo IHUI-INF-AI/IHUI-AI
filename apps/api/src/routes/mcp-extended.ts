@@ -53,25 +53,7 @@ const integrationBody = z.object({
 })
 
 import { parsePaging } from '../utils/paging.js'
-
-function parseJSONValue(s: unknown): Record<string, unknown> {
-  if (typeof s !== 'string') return {}
-  try {
-    const v = JSON.parse(s)
-    return typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {}
-  } catch {
-    return {}
-  }
-}
-
-function rowToConfig(r: Record<string, unknown>): Record<string, unknown> {
-  return {
-    ...parseJSONValue(r.value),
-    id: r.id,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-  }
-}
+import { parseJSONValue, rowToConfig } from '../utils/route-config-row.js'
 
 /**
  * 归属判据(2026-11-01 安全强化):这两族条目是**用户各自的项目/集成**(调用方 =
@@ -515,9 +497,7 @@ export const mcpExtendedRoutes: FastifyPluginAsync = async (server) => {
           payload !== null && typeof payload === 'object' && 'error' in payload
             ? String((payload as { error: unknown }).error)
             : null
-        return reply
-          .status(resp.status)
-          .send(error(resp.status, detail ?? '重连 MCP Server 失败'))
+        return reply.status(resp.status).send(error(resp.status, detail ?? '重连 MCP Server 失败'))
       }
       return reply.send(success(payload))
     } catch (e) {

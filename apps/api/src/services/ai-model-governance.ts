@@ -15,6 +15,7 @@ import { aiModelConfig, aiModelConfigModels, aiRelayAccountPool } from '@ihui/da
 import { dbRead } from '../db/index.js'
 import { isTokenZeroPriceIssue } from './ai-model-governance-policy.js'
 import { providerRuntimeMode, type ProviderRuntimeMode } from './ai-provider-metadata.js'
+import { toIso } from '../utils/iso-date.js'
 
 export interface AccountPoolSummary {
   providerCode: string
@@ -77,12 +78,6 @@ export interface AiModelGovernance {
   byConfig: Record<string, ConfigGovernance>
   byProvider: Record<string, AccountPoolSummary>
   issues: GovernanceIssue[]
-}
-
-function toIso(value: unknown): string | null {
-  if (value === null || value === undefined) return null
-  const date = value instanceof Date ? value : new Date(String(value))
-  return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
 function emptyPool(providerCode: string): AccountPoolSummary {
