@@ -19,6 +19,7 @@ import {
   buildHealthFallbackReply,
   buildMetricsContext,
   buildStructureChatSystemPrompt,
+  isAutoRecordableHealthMessage,
   isHealthMetricKey,
   resolveStructureBrief,
   summarizeHealthRecords,
@@ -42,7 +43,7 @@ import {
 } from '../../services/ai-points-billing.js'
 import { checkPlatformKeyQuota } from './ai-capabilities-routes.js'
 
-const RECORD_SOURCES = ['manual', 'health_connect', 'healthkit', 'wearable', 'import'] as const
+const RECORD_SOURCES = ['manual', 'ai_chat', 'health_connect', 'healthkit', 'wearable', 'import'] as const
 
 const selectionSchema = z.object({
   kind: z.enum(['anatomy', 'meridian', 'fascia']),
@@ -233,6 +234,37 @@ async function loadRecords(userId: string, since: Date, limit = 500): Promise<He
     .orderBy(desc(healthRecords.measuredAt))
     .limit(limit)
   return rows.map((r) => toSharedRecord(r as HealthRecordRowLike))
+}
+
+// 健康对话自动落库：把用户发出的有效症状/问题写成一条 symptom 流水（source=ai_chat），
+// 这样用户不用再手动录入，健康跟踪与后续对话上下文都能直接读到。
+async function autoRecordChatMessage(
+  userId: string,
+  message: string,
+  brief: { zhName: string } | null,
+  requestId: string,
+): Promise<string | null> {
+  if (!isAutoRecordableHealthMessage(message)) return null
+  try {
+    const [row] = await db
+      .insert(healthRecords)
+      .values({
+        userId,
+        metric: 'symptom',
+        value: null,
+        valueText: message.trim(),
+        unit: '',
+        measuredAt: new Date(),
+        source: 'ai_chat',
+        externalId: `chat:${requestId}`,
+        note: brief ? `AI 问诊 · ${brief.zhName}` : 'AI 问诊',
+      })
+      .returning({ id: healthRecords.id })
+    return row?.id ?? null
+  } catch {
+    // 自动记录失败不阻断问答，响应里 autoRecorded=false 让客户端如实呈现。
+    return null
+  }
 }
 
 const healthRoutes: FastifyPluginAsync = async (server) => {
@@ -525,12 +557,18 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
         loadRecords(userId, new Date(Date.now() - 60 * 24 * 60 * 60 * 1000), 300),
       ])
       profileContext = describeProfile(toSharedProfile(profileRow))
-      metricsContext = buildMetricsContext(summarizeHealthRecords(records), { maxLines: 16 })
+      metricsContext = buildMetricsContext(summarizeHealthRecords(records), {
+        maxLines: 16,
+        recentRecords: records,
+      })
     } catch (e) {
       request.log.warn({ err: e }, 'health chat context load failed (continuing)')
     }
 
     const systemPrompt = buildStructureChatSystemPrompt(brief, metricsContext, profileContext)
+    // 先自动记入症状流水，再走配额/模型调用；即使后续模型失败或配额不足，用户描述的健康信息也不会丢。
+    const autoRecordId = await autoRecordChatMessage(userId, message, brief, request.id)
+    const autoRecorded = Boolean(autoRecordId)
     const quota = await checkPlatformKeyQuota(server, request, userId)
     if (!quota.allowed) {
       const quotaStatus = quota.statusCode ?? 402
@@ -587,6 +625,8 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
           content: buildHealthFallbackReply(brief),
           model: 'health-knowledge',
           fallback: true,
+          autoRecorded,
+          autoRecordId: autoRecordId ?? undefined,
         }),
       )
     }
@@ -668,7 +708,14 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         request.log.warn({ err: e, userId }, 'health-chat 积分结算失败(不影响响应)')
       }
-      finish(success({ content, model: data.model ?? model }))
+      finish(
+        success({
+          content,
+          model: data.model ?? model,
+          autoRecorded,
+          autoRecordId: autoRecordId ?? undefined,
+        }),
+      )
     } catch (e) {
       if (e instanceof AiServiceTimeoutError) {
         request.log.error({ err: e }, 'health-chat upstream timed out')

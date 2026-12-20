@@ -96,6 +96,7 @@ export function HealthChatPanel({
         autoCapitalize="none"
         autoCorrect={false}
       />
+      <Text style={styles.muted}>{t('health.autoSaveHint')}</Text>
       <OptionChip
         label={sending ? t('health.thinking') : t('health.send')}
         selected

@@ -21,7 +21,13 @@ export type HealthMetricKey =
 
 export type HealthMetricGroup = 'vitals' | 'body' | 'lifestyle' | 'feeling'
 
-export type HealthRecordSource = 'manual' | 'health_connect' | 'healthkit' | 'wearable' | 'import'
+export type HealthRecordSource =
+  | 'manual'
+  | 'ai_chat'
+  | 'health_connect'
+  | 'healthkit'
+  | 'wearable'
+  | 'import'
 
 export interface HealthMetricDef {
   key: HealthMetricKey
@@ -148,7 +154,7 @@ export function summarizeHealthRecords(records: HealthRecord[], now: Date = new 
 
   const alerts: HealthAlert[] = []
   for (const m of metrics) {
-    if (m.metric === 'symptom' || m.metric === 'mood' || m.latest?.value == null) continue
+    if (m.metric === 'symptom' || m.metric === 'mood' || m.latest?.value === null || m.latest?.value === undefined) continue
     const def = HEALTH_METRIC_BY_KEY[m.metric]
     const v = m.latest.value
     if (m.status === 'high') {
@@ -217,12 +223,37 @@ export const EMPTY_HEALTH_PROFILE: HealthProfile = {
   familyHistory: null,
 }
 
+/** 健康对话里的寒暄/纯道谢不写入健康档案；其余有效提问与症状描述自动记录。 */
+export function isAutoRecordableHealthMessage(message: string): boolean {
+  const text = message.trim()
+  if (text.length < 4) return false
+  if (/^(你好|您好|hi|hello|谢谢|好的|嗯+|在吗|测试)[！!。.？?]*$/i.test(text)) return false
+  return true
+}
+
 /** 把最近记录压成一段给健康智能体看的文字摘要（控制长度）。 */
-export function buildMetricsContext(summary: HealthSummary, options?: { maxLines?: number }): string {
+export function buildMetricsContext(
+  summary: HealthSummary,
+  options?: { maxLines?: number; recentRecords?: HealthRecord[] },
+): string {
   const lines: string[] = []
+  const recent = options?.recentRecords
   for (const m of summary.metrics) {
-    if (!m.latest) continue
     const def = HEALTH_METRIC_BY_KEY[m.metric]
+    if (def.text && recent) {
+      const textRows = recent
+        .filter((r) => r.metric === def.key && r.valueText?.trim())
+        .sort((a, b) => toTime(b.measuredAt) - toTime(a.measuredAt))
+        .slice(0, 3)
+      if (textRows.length) {
+        for (const row of textRows) {
+          const sourceLabel = row.source === 'ai_chat' ? '，AI对话自动记录' : ''
+          lines.push(`${def.zhName}：${row.valueText}（${row.measuredAt.slice(0, 10)}${sourceLabel}）`)
+        }
+        continue
+      }
+    }
+    if (!m.latest) continue
     if (def.text) {
       lines.push(`${def.zhName}：${m.latest.valueText ?? ''}（${m.latest.measuredAt.slice(0, 10)}）`)
     } else {

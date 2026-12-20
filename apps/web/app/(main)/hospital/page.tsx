@@ -100,6 +100,7 @@ export default function HospitalPage() {
             onSelect={setSelection}
             authRequired={authRequired}
             onLogin={goLogin}
+            onSaved={() => void load()}
           />
         </div>
       </div>

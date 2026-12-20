@@ -9,6 +9,7 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 import { Bot, Loader2, Send, Stethoscope, X } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { healthChat } from '@ihui/api-client'
@@ -26,6 +27,7 @@ interface StructureChatProps {
   onSelect: (selection: AnatomySelection | null) => void
   authRequired?: boolean
   onLogin?: () => void
+  onSaved?: () => void
 }
 
 interface ChatMessage {
@@ -46,7 +48,13 @@ function selectionKey(sel: AnatomySelection | null): string {
   return sel ? `${sel.kind}:${sel.id}` : 'none'
 }
 
-export function StructureChat({ selection, onSelect, authRequired, onLogin }: StructureChatProps) {
+export function StructureChat({
+  selection,
+  onSelect,
+  authRequired,
+  onLogin,
+  onSaved,
+}: StructureChatProps) {
   const t = useTranslations('healthPage')
   const tChat = useTranslations('chat')
   const tAuth = useTranslations('auth')
@@ -116,6 +124,10 @@ export function StructureChat({ selection, onSelect, authRequired, onLogin }: St
         return
       }
       setMessages((prev) => [...prev, { role: 'assistant', content: res.data.content }])
+      if (res.data.autoRecorded) {
+        toast.success(t('autoSaved'))
+        onSaved?.()
+      }
     } catch (e) {
       const raw = errorMessageOr(e, '')
       if (isTransientHealthChatError(raw)) {
@@ -300,7 +312,10 @@ export function StructureChat({ selection, onSelect, authRequired, onLogin }: St
             }}
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">{t('chatDisclaimer')}</span>
+            <div className="space-y-0.5">
+              <span className="block text-[11px] text-muted-foreground">{t('autoSaveHint')}</span>
+              <span className="block text-[11px] text-muted-foreground">{t('chatDisclaimer')}</span>
+            </div>
             <Button size="sm" disabled={sending || !input.trim()} onClick={() => void send()}>
               {sending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

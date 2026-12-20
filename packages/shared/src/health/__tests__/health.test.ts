@@ -14,6 +14,7 @@ import {
   buildMetricsContext,
   buildStructureChatSystemPrompt,
   computeBmi,
+  isAutoRecordableHealthMessage,
   isTransientHealthChatError,
   resolveStructureBrief,
   summarizeHealthRecords,
@@ -89,6 +90,32 @@ describe('health shared metrics', () => {
       NOW,
     )
     expect(summary.metrics.find((m) => m.metric === 'symptom')?.status).toBe('unknown')
+  })
+
+  it('健康对话自动记录过滤寒暄，并把多条症状最近记录带入上下文', () => {
+    expect(isAutoRecordableHealthMessage('你好')).toBe(false)
+    expect(isAutoRecordableHealthMessage('谢谢！')).toBe(false)
+    expect(isAutoRecordableHealthMessage('左侧小腿外侧发紧伴肉跳')).toBe(true)
+    const rows = [
+      rec({
+        metric: 'symptom',
+        value: null,
+        valueText: '左侧小腿外侧发紧伴肉跳',
+        source: 'ai_chat',
+      }),
+      rec({
+        metric: 'symptom',
+        value: null,
+        valueText: '走路后脚底发空',
+        source: 'ai_chat',
+        measuredAt: '2026-12-19T09:00:00+08:00',
+      }),
+    ]
+    const summary = summarizeHealthRecords(rows, NOW)
+    const context = buildMetricsContext(summary, { recentRecords: rows })
+    expect(context).toContain('左侧小腿外侧发紧伴肉跳')
+    expect(context).toContain('走路后脚底发空')
+    expect(context).toContain('AI对话自动记录')
   })
 })
 

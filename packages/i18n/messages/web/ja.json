@@ -34713,7 +34713,7 @@
     "briefCare": "日々のケア",
     "briefAcupoints": "代表的なツボ（参考）",
     "trackerTitle": "健康状態の追跡",
-    "trackerSubtitle": "手動記録 + スマホ / 時計の同期",
+    "trackerSubtitle": "AI 会話の自動記録 + 手動記録 + スマホ / スマートウォッチ同期",
     "summaryTitle": "指標の概要",
     "trendTitle": "トレンド",
     "recentTitle": "最近の記録",
@@ -34741,6 +34741,9 @@
       "unknown": "—"
     },
     "sourceManual": "手動",
+    "sourceAiChat": "AI 会話",
+    "autoSaved": "健康記録に自動保存しました",
+    "autoSaveHint": "送信した症状や質問は健康トラッキングに自動保存されます",
     "sourceHealthConnect": "Health Connect",
     "sourceHealthKit": "Apple ヘルスケア",
     "sourceWearable": "ウェアラブル",
