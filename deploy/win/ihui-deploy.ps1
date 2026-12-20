@@ -3920,19 +3920,27 @@ function Get-PsqlExe {
     return $null
 }
 
+function Get-CommittedMigrationJournalEntries {
+    # 迁移源码面只认已提交 HEAD(AGENTS §0.4):共享工作树常被并行会话改动,
+    # 实测出现过 HEAD 有 547 条而工作树被删成 546 条,按工作树判会误报 0 pending。
+    $jpRel = 'packages/database/drizzle/meta/_journal.json'
+    $raw = (& git -C $Root show "HEAD:$jpRel" 2>$null | Out-String)
+    if ($LASTEXITCODE -ne 0 -or -not $raw.Trim()) { throw "git show HEAD:$jpRel 失败或为空" }
+    $entries = @((($raw | ConvertFrom-Json).entries))
+    if ($entries.Count -lt 1) { throw "HEAD 的 journal entries 为空" }
+    return $entries
+}
+
 function Get-PendingMigrationCount {
     # 返回 $null 表示"判不了"(取不到 journal 或连不上库)—— 宁可不说,也不误报 0。
     # 2026-09-26 票:$null 有 6 条路径,而旧写法把它们全折成一句"未知"—— 而调用侧
     # $null -gt 0 为假 ⇒ "判不了"与"没有待办"在输出面合流,直落"完成"。现在每条 $null
     # 路径都写 $script:PendingMigrationReason,由调用侧"无法判定"分支原样打印。
     $script:PendingMigrationReason = $null
-    $total = 0
+    $entries = @()
     try {
-        $jp = Join-Path $Root 'packages\database\drizzle\meta\_journal.json'
-        if (-not (Test-Path $jp)) { $script:PendingMigrationReason = "journal 文件缺失:$jp"; return $null }
-        $total = (@((Get-Content $jp -Raw | ConvertFrom-Json).entries)).Count
-        if ($total -lt 1) { $script:PendingMigrationReason = 'journal entries 为空'; return $null }
-    } catch { $script:PendingMigrationReason = "journal 读取异常:$_"; return $null }
+        $entries = @(Get-CommittedMigrationJournalEntries)
+    } catch { $script:PendingMigrationReason = "HEAD journal 读取异常:$_"; return $null }
     try {
         $psql = Get-PsqlExe
         if (-not $psql) { $script:PendingMigrationReason = 'psql.exe 不可达(绝对候选与 PATH 均落空)'; return $null }
@@ -3941,10 +3949,11 @@ function Get-PendingMigrationCount {
         # journal 多时被夹成 0 ⇒ 判"0 pending"跳过 db:migrate,待办迁移永远不落地
         # (生产实测 journal 455 / 账本 460 / 缺 connector_instances 一枚,却整轮跳过)。
         # 现按 drizzle 自身口径:账本最大 created_at 之后的 journal 条目就是待办。
+        # 2026-12-21 补:乱序插入的迁移 when 可能 <= 账本水位;逐枚审计由
+        # Invoke-DbMigrate 早闸兜底(以内容 hash 判),不再只信这条水位算数。
         $raw = ((& $psql $env:DATABASE_URL -At -c "select coalesce(max(created_at),0) from drizzle.__drizzle_migrations;" 2>$null) | Out-String).Trim()
         if ($raw -notmatch '^\d+$') { $script:PendingMigrationReason = 'psql 输出非数字(连不上库或迁移表不存在)'; return $null }
         $last = [long]$raw
-        $entries = @((Get-Content $jp -Raw | ConvertFrom-Json).entries)
         $d = @($entries | Where-Object { [long]$_.when -gt $last }).Count
         return $d
     } catch { $script:PendingMigrationReason = "psql 调用异常:$_"; return $null }
@@ -4276,9 +4285,8 @@ function Test-MigrateOrphans {
     # 与 folderMillis 比较会判定全部迁移已应用 → 假成功、pending 永久清不掉。
     # 返回 $true=有孤儿(已打日志,由调用方决定是否告警);$false=无;$null=判不了。
     try {
-        $jp = Join-Path $Root 'packages\database\drizzle\meta\_journal.json'
-        if (-not (Test-Path $jp)) { return $null }
-        $jMax = [long](@((Get-Content $jp -Raw | ConvertFrom-Json).entries) | Select-Object -Last 1 | ForEach-Object { $_.when })
+        $entries = @(Get-CommittedMigrationJournalEntries)
+        $jMax = [long](($entries | ForEach-Object { [long]$_.when } | Measure-Object -Maximum).Maximum)
     } catch { return $null }
     try {
         $psql = Get-PsqlExe
@@ -4605,7 +4613,46 @@ function Invoke-DbMigrate {
             if ($_ -match '^\s*DATABASE_URL\s*=\s*(.+)\s*$') { $env:DATABASE_URL = $Matches[1].Trim('"',"'") }
         }
     }
-    Push-Location "$Root\packages\database"
+    # ── 逐枚落地审计早闸(2026-12-21 根治)────────────────────────────────────
+    # 以内容 hash 判而不是 when 水位算数:时间水位既有乱序迁移漏报,又把"已落地但 when 改动"
+    # 误判成待应用,触发 3 分钟全库 pg_dump 快照空跑。审计全绿 ⇒ 直接返回,快照与 migrate 都不跑。
+    $landedPre = Invoke-MigrationsLandedAudit
+    $auditMissing = 0
+    if ($landedPre.Code -eq 0) {
+        Ok "逐枚落地审计通过(journal 每条在库内都有本人行)⇒ 无需迁移,跳过快照与 db:migrate"
+        return
+    }
+    if ($landedPre.Code -eq 1) {
+        try {
+            $aj = $landedPre.Out | ConvertFrom-Json -ErrorAction Stop
+            if ($null -ne $aj.missingCount) { $auditMissing = [int]$aj.missingCount }
+        } catch {}
+        Log "MIG   逐枚审计点名缺 $auditMissing 枚(内容 hash 口径)⇒ 进入迁移流程"
+    } else {
+        Log "MIG   WARN 逐枚落地审计未判定(exit=$($landedPre.Code)):$($landedPre.Out)"
+    }
+    # 迁移源码面优先用净面(= 已提交 HEAD),不受共享工作树并发脏改动影响;
+    # 同步失败才回退共享工作树,并在日志里大声标注风险。
+    $dbPkgDir = Join-Path $Root 'packages\database'
+    if ($CleanBuildEnabled -and $CleanBuildWt) {
+        try {
+            $migSha = (& git -C $Root rev-parse HEAD 2>$null | Out-String).Trim()
+            if ($migSha -match '^[0-9a-f]{40}$') {
+                if ((Get-CleanBuildSourceSha -Wt $CleanBuildWt) -ne $migSha) {
+                    Log "[MIG] 同步净面源码层到已提交 HEAD($($migSha.Substring(0, 10)))以供迁移读取"
+                    Export-CleanBuildSource -Wt $CleanBuildWt -Sha $migSha
+                }
+                $cleanDb = Join-Path $CleanBuildWt 'packages\database'
+                if ((Get-CleanBuildSourceSha -Wt $CleanBuildWt) -eq $migSha `
+                    -and (Test-Path -LiteralPath (Join-Path $cleanDb 'drizzle\meta\_journal.json')) `
+                    -and (Test-Path -LiteralPath (Join-Path $cleanDb 'node_modules\.bin\drizzle-kit.cmd'))) {
+                    $dbPkgDir = $cleanDb
+                    Log "[MIG] 迁移源码面=净面 HEAD:$cleanDb"
+                }
+            }
+        } catch { Log "[MIG] WARN 净面源码同步失败,回退共享工作树(可能受脏迁移文件影响):$_" }
+    }
+    Push-Location $dbPkgDir
     try {
         $script:MigRetryNote = ''   # 瞬时失败重试说明(2026-10-13 加),Note-MigrateFailure 读它追加到告警文案
         $migBudgetSec = Get-MigrateBudgetSec
@@ -4615,6 +4662,10 @@ function Invoke-DbMigrate {
         # 快照失败 ⇒ Fail:不执行迁移、不切流、非 0 退出(旧链在这里只是记一笔然后继续切流)。
         $script:LastMigrationSnapshot = ''
         $pendPre = Get-PendingMigrationCount
+        if ($auditMissing -gt 0 -and ($null -eq $pendPre -or $pendPre -lt $auditMissing)) {
+            Log ("MIG   水位算数 pending={0},但逐枚审计缺 {1} 枚 ⇒ 按 {1} 个待应用迁移执行(防乱序 when 漏跑)" -f $(if ($null -eq $pendPre) { '未知' } else { "$pendPre 个" }), $auditMissing)
+            $pendPre = $auditMissing
+        }
         if ($null -eq $pendPre) {
             Log "MIG   前置快照跳过:待应用迁移数无法判定(原因:${script:PendingMigrationReason})—— 不据此硬失败,迁移照旧执行"
         } elseif ($pendPre -gt 0) {
@@ -5485,9 +5536,21 @@ if ($env:IHUI_DEPLOY_FORCE_WEB -ne '1' -and $prevBuilt -and $buildSha -match '^[
 if ($SkipWebBuild) {
     Log '[FAST-PATH] 跳过 备份/构建/切流 三段(web 源码面未变),继续执行迁移/重启/门禁'
 } else {
-    # G-204 独立构建证明(门 98 全量,约 3 分钟)只读 HEAD blob、不依赖构建产物;
-    # 放到构建分支开头后台并行跑,切流后直接取结果,不再阻塞健康门禁关键路径。
+    # G-204 独立构建证明(门 98 全量,实测约 42s)只读 HEAD blob、不依赖构建产物;
+    # 放到构建分支最开头后台并行跑(与回滚点/净面导出/next build/切流并行),切流后直接取结果。
     $script:G98Proc = $null; $script:G98Started = $false; $script:G98OutFile = ''; $script:G98ErrFile = ''
+try {
+    $nodeG98 = Resolve-NodeExe
+    if ($nodeG98) {
+        $script:G98OutFile = Join-Path $DevEnvRoot 'logs\gate98-async.out'
+        $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
+        Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
+        $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
+        try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
+        $script:G98Started = $true
+        Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与净面导出/next build/切流并行" -f $script:G98Proc.Id)
+    }
+} catch { Log "[G-204] 门 98 后台启动异常(不阻塞构建):$_" }
 
 # 1) 备份当前 web 构建 → .rollback(web 保持在线,只读复制)
 Update-DeployLockHeartbeat   # merge/seed 之后、构建之前的阶段边界(见 :980 那条注释)
@@ -5608,21 +5671,6 @@ try {
         [void](Write-DeployDecision -Action 'build-fail' -Sha $buildSha -GateVerdict 'not-run' -Dims 'web' -Reason "构建失败,未切流,保持当前在线版本:$_")
         Fail "构建失败 → 保持当前在线版本,不动 web,已记冷却(30 分钟后自动重试)" -Detail "原始报错:$_" -Reason "$_"
     }
-
-# 2026-12-18 提速:门 98 全量证明纯读 HEAD blob,不依赖构建产物;放到 next build 完成后
-# 再后台启动,避免其 5 分钟级单核扫描/大内存读取与 next build/tsc 抢磁盘和 CPU。
-try {
-    $nodeG98 = Resolve-NodeExe
-    if ($nodeG98) {
-        $script:G98OutFile = Join-Path $DevEnvRoot 'logs\gate98-async.out'
-        $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
-        Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
-        $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
-        try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
-        $script:G98Started = $true
-        Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与切流/drain 并行(不再与 next build/tsc 抢资源)" -f $script:G98Proc.Id)
-    }
-} catch { Log "[G-204] 门 98 后台启动异常(不阻塞构建):$_" }
 
 # 2.5) 回收后台回滚点备份(通常早已完成;失败则不切流)
 if ($rollbackJob) {
@@ -6287,13 +6335,12 @@ try {
     } else {
         $g98Proc = $script:G98Proc
         $g98Exited = $false
-        # 2026-12-20 再提速:门 98 解析导出面加缓存后全量实测 47.8s,切流/drain 并行约 50s 时已接近收尾;
-        # 旧 0.3s 等待会把马上完成的证明直接杀掉。给 30s 收尾窗口(最多多等这 30s,不拖垮主链),
-        # 完成则本轮就有真实独立构建证明,不必等下一轮重验。
-        try { $g98Exited = $g98Proc.WaitForExit(30000) } catch { $g98Exited = $false }
+        # 2026-12-21 再提速:门 98 已提前到构建分支开头后台跑(与净面导出/build/切流并行约 3.5 分钟,
+        # 实测正常 42s 早已完成);收尾等待从 30s 缩到 8s,防止极端争抢时白等半分钟。
+        try { $g98Exited = $g98Proc.WaitForExit(8000) } catch { $g98Exited = $false }
         if (-not $g98Exited) {
             try { if (-not $g98Proc.HasExited) { $g98Proc.Kill($true) } } catch { try { Stop-Process -Id $g98Proc.Id -Force -ErrorAction SilentlyContinue } catch {} }
-            Log "[G-204] 门 98 后台并行收尾 30s 仍未结束 ⇒ 本轮不等待(不阻塞主链),已终止后台证明进程,下一轮重验"
+            Log "[G-204] 门 98 后台并行收尾 8s 仍未结束 ⇒ 本轮不等待(不阻塞主链),已终止后台证明进程,下一轮重验"
         } else {
             $g98Rc = $g98Proc.ExitCode
             $g98Out = @()
