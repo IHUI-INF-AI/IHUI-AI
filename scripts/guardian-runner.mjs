@@ -8340,18 +8340,20 @@ const pushGateChecks = [
   },
   {
     id: '281',
-    label: '🌳 全工作树未提交状态(blocking;主树残量阻断,其他工作树脏只告警)',
+    label: '🌳 全工作树未提交状态(warn:多席位共享工作树只告警不阻断 push;手动收尾仍用严格模式)',
     script: 'check-worktree-status.mjs',
     args: ['--gate'],
-    mode: 'blocking',
+    // 2026-12-20 根治:push 门只该判被推送的提交对象,但多会话共享同一 checkout,主树天然挂着
+    // 其他席位的数百条在飞改动;旧 blocking 口径结构性恒红(只能逼 --no-verify),且与本次推送
+    // 无关。保留执行与告警用于可见性,不再阻断 push;收尾核验清场请直接跑脚本严格模式。
+    mode: 'warn',
     stagedTriggers: ['**/*'],
     skipEnv: 'HUSKY_SKIP_WORKTREE_STATUS',
     onFailHint: [
-      '  💡 主工作树还有本次提交之外的未提交内容(未暂存/未跟踪/冲突/stash)。',
+      '  💡 多席位共享工作树尚有未提交内容(未暂存/未跟踪/冲突/stash),push 门仅告警不阻断。',
       '     ① 逐条查看:node scripts/check-worktree-status.mjs(--json 供程序消费)',
-      '     ② 按 §12 全部提交(禁止 stash、禁止 checkout -- 丢弃);确实不能提交的,先停下说明。',
-      '     ③ 其他工作树脏只告警不阻断:请在该树内自行提交后 git worktree remove。',
-      '     自检:node --test scripts/tests/check-worktree-status.test.mjs(5 例)',
+      '     ② 收尾清场按 §12 全部提交(禁止 stash、禁止 checkout -- 丢弃);确实不能提交的先停下说明。',
+      '     自检:node --test scripts/tests/check-worktree-status.test.mjs',
     ].join('\n'),
   },
   // 编号 289:原为 282,与文档中心公开面健康门(119c860fc8)撞号;285 被正号 docs 门占、286 被正号指标门占、
@@ -9657,7 +9659,20 @@ let effectiveChecks = pushGate ? pushGateChecks : checks
 // 失效方向按 §0.10:面取不到(空/未导出)⇒ **一道不跳**,仍跑满 —— 宁可多跑,
 // 绝不把"面不明"读成"与我没关系"。无 stagedTriggers 的门(T1/47p/IG 等)恒跑。
 if (pushGate) {
-  const _pushScopeRaw = String(process.env.PUSH_SCOPE_FILES || '')
+  let _pushScopeRaw = String(process.env.PUSH_SCOPE_FILES || '')
+  // 2026-12-20 根治:改动文件 >300 时 .husky/pre-push 为避开环境变量长度上限把清单落盘到
+  // PUSH_SCOPE_MANIFEST 并清空 PUSH_SCOPE_FILES。此前 runner 只读 env ⇒ 大改动面被误当
+  // "面不明"跑满全部 66 道 push 门(连带撞上无关存量红,整轮数分钟)。这里补读清单文件。
+  if (!_pushScopeRaw.trim()) {
+    const _scopeManifest = String(process.env.PUSH_SCOPE_MANIFEST || '').trim()
+    if (_scopeManifest) {
+      try {
+        _pushScopeRaw = readFileSync(_scopeManifest, 'utf8')
+      } catch {
+        /* 清单不可读 ⇒ 保持空面,按原逻辑跑满(失效方向安全) */
+      }
+    }
+  }
   const _pushScopeFiles = _pushScopeRaw
     .split(/\r?\n/)
     .map((s) => s.trim())

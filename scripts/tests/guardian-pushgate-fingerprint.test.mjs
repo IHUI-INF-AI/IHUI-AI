@@ -130,7 +130,7 @@ test('PF5 工作区改了根配置 package.json(未提交)⇒ 指纹必变(DG-02
   }
 })
 
-test('PF6 脏条目超过 400 仍给出全量内容指纹(不再因共享工作树脏即弃用缓存),且任一脏文件改动必变', () => {
+test('PF6 共享工作树 apps/ 下数百条脏噪声不使缓存失效;判据相关脏文件改动仍必变', () => {
   const dir = makeRepo()
   try {
     for (let i = 0; i < 401; i++) {
@@ -142,7 +142,10 @@ test('PF6 脏条目超过 400 仍给出全量内容指纹(不再因共享工作�
     assert.match(a, /^[0-9a-f]{40}$/, '应返回完整的全量内容指纹')
     writeFileSync(join(dir, 'apps', 'dirty-400.txt'), 'changed\n')
     const b = fingerprintOf(dir, specs)
-    assert.notEqual(a, b, '任一脏文件内容变化指纹必变(全量内容哈希,无截断)')
+    assert.equal(a, b, '其他席位在 apps/ 的在飞改动/构建产物不应拖垮 push 缓存(推送只认已提交 HEAD 树)')
+    writeFileSync(join(dir, 'scripts', 'note.txt'), 'dirty gate script\n')
+    const c = fingerprintOf(dir, specs)
+    assert.notEqual(b, c, '判据相关脏文件(scripts/**)内容变化必须使缓存失效')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

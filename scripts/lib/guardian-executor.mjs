@@ -40,6 +40,9 @@ import { probeSubstrate } from './substrate-probe.mjs'
 // 2026-11-08(DG-01):单门超时预算与旁路落地器共用同一张登记表(scripts/data/land-gate-budgets.json),
 // 避免"执行面一套 300s、落地面另一套"把 30a 在两条腿上判成两个结论。
 import { resolveGateBudget } from './land-gate-rerun.mjs'
+// 2026-12-20 根治:看门狗/退出清理必须终止整棵子进程树(Windows 走 taskkill /T /F)。
+// 旧实现只 child.kill() 直系子进程,超时后的 cmd/pnpm/tsc 后代继续吃 CPU/内存成孤儿。
+import { killChildTree } from './proc-tree.mjs'
 import { createGatePhaseWatchdog } from './gate-phase-watchdog.mjs'
 // G-611:子门"被信号杀死"与"检查结论失败"的分界用共享尺子判(集合/分类唯一实现在该 lib;
 // 75 传播语义见执行段 catch)。此前本 runner 只认 status===75,子门被可捕获信号杀掉而
@@ -963,7 +966,9 @@ export async function runGuardianBatch({
   const parMaxRaw = Number.parseInt(process.env.GUARDIAN_PAR || '', 10)
   // 2026-10-21:12 并发实测更慢(check-dangling-local-imports 从秒级涨到 32.8s,CPU 竞争反噬),
   // 回到 8;达标靠"快档"而不是堆并发。
-  const parMax = Number.isFinite(parMaxRaw) && parMaxRaw >= 1 ? parMaxRaw : 8
+  // 2026-12-20:push 门里 T1 可能并发重建多个包 dist(单包 tsc 可达 2GB 内存),默认 8 并发
+  // 叠加其他席位/部署会打穿内存并把门拖过看门狗。push 面默认降到 4;仍可用 GUARDIAN_PAR 覆盖。
+  const parMax = Number.isFinite(parMaxRaw) && parMaxRaw >= 1 ? parMaxRaw : pushGate ? 4 : 8
   // ─── 单门超时看门狗(并行档 2026-10-12 立;2026-11-06 BUG-43① 补到串行档)──────
   // 并行分支有 gateTimer + ETIMEDOUT 兜底,串行 spawnSync 此前**无 timeout** ⇒ 非并行池的写者门
   // 挂住时整条提交链无界等待。并行与串行共用同一枚旋钮 GUARDIAN_GATE_TIMEOUT_MS(0 = 仅排障关闭),
@@ -1060,11 +1065,7 @@ export async function runGuardianBatch({
   // 中断传播 / stopOnFirst / 正常收口都走 process.exit:统一在此收割在飞子进程。
   process.on('exit', () => {
     for (const child of parLive) {
-      try {
-        child.kill()
-      } catch {
-        /* 子进程已退出 */
-      }
+      killChildTree(child)
     }
   })
 
@@ -1215,11 +1216,7 @@ export async function runGuardianBatch({
         waitLimitMs: budget.waitMs,
         spawnedAt,
         onExpire: (t) => {
-          try {
-            child.kill('SIGKILL')
-          } catch {
-            /* kill 失败也要 finish,不能把兜底本身变成新的挂起点 */
-          }
+          killChildTree(child)
           finish(() => {
             job.error = t
             job.stdout = Buffer.concat(outChunks).toString('utf8')
@@ -1233,11 +1230,7 @@ export async function runGuardianBatch({
         if (finished) return
         const te = new Error(`守门脚本超时未退出(${budget.ms}ms)—— ${check.id} ${check.script}`)
         te.code = 'ETIMEDOUT'
-        try {
-          child.kill('SIGKILL')
-        } catch {
-          /* kill 失败也要 finish,不能把兜底本身变成新的挂起点 */
-        }
+        killChildTree(child)
         finish(() => {
           job.error = te
           job.stdout = Buffer.concat(outChunks).toString('utf8')
@@ -1699,6 +1692,26 @@ export async function runGuardianBatch({
       // 超时由 spawnSync 回吐 error.code=ETIMEDOUT ⇒ 未判定分流,不洗绿。
       timeout: gateTimeoutFor(check),
     })
+    // spawnSync 超时只会结束直系子进程;门里再派生的 cmd/pnpm/tsc 后代仍会活在后台成孤儿,
+    // 这里按返回的 pid 补一刀整树终止(Windows taskkill /T /F)。
+    if (r?.error?.code === 'ETIMEDOUT' && r.pid) {
+      try {
+        if (process.platform === 'win32') {
+          spawnSync('taskkill', ['/PID', String(r.pid), '/T', '/F'], {
+            stdio: 'ignore',
+            windowsHide: true,
+          })
+        } else {
+          try {
+            process.kill(-r.pid, 'SIGKILL')
+          } catch {
+            process.kill(r.pid, 'SIGKILL')
+          }
+        }
+      } catch {
+        /* 已退出 */
+      }
+    }
     // stock 面门 stdout 已改为 pipe(为了落台账),这里原样回放,保证现场观感不丢。
     if (gateFace(check) === 'stock' && typeof r.stdout === 'string' && r.stdout.length > 0) {
       process.stdout.write(r.stdout)

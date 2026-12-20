@@ -33,13 +33,29 @@ function gateSpecsOf(checks) {
 }
 
 /**
- * 计算门检查输入的内容指纹:HEAD 全树 + 工作区**全量**脏状态(含脏文件内容)
+ * 哪些未提交路径会真正影响 push 门判据?
+ * 2026-12-20 根治:旧指纹把工作树全部脏文件(含其他席位正在改的 apps/packages 代码与
+ * 上千个未跟踪构建产物)都算进去 ⇒ 共享 checkout 里指纹每秒都在变,push 缓存形同虚设,
+ * 每个会话每次推送都重跑全套门禁。push 推的是提交对象,源码判据读 HEAD blob;只有
+ * 门体/门数据(scripts/**)、钩子(.husky/**)与根配置(无斜杠的根文件)会改变判据本身,
+ * 这些脏改动必须使缓存失效。其余工作树噪声不参与指纹(命中缓存也不会漏判已提交内容,
+ * 因为 HEAD 全树哈希始终在指纹里)。
+ */
+function isFingerprintRelevantDirty(rel) {
+  const p = String(rel).replace(/\\/g, '/')
+  if (!p) return false
+  if (p.startsWith('scripts/') || p.startsWith('.husky/')) return true
+  return !p.includes('/')
+}
+
+/**
+ * 计算门检查输入的内容指纹:HEAD 全树 + 判据相关未提交文件内容(scripts/.husky/根配置)
  * + **push 门注册表规格**(门集合/参数变化必须使旧缓存失效;否则新挂的门会被老缓存放过去)。
  *
- * 2026-11-08(DG-02):脏状态路径面由 `-- apps packages` 放宽到**全仓**(`-uall`)。
- * 立因:门 47 / 门体 / 根配置(tsconfig、package.json 等)未提交的改动此前既不在
- * status 面、也不在 HEAD 树面 ⇒ 指纹不变 ⇒ 带着未提交的判据改动也能命中旧缓存跳过 push 门。
- * 同时撤掉 400 条截断:超限时返回 null(缓存 fail-closed 失效),绝不用"部分哈希"冒充全量。
+ * 2026-11-08(DG-02):曾要求未提交的判据/根配置改动必须使缓存失效;2026-12-20 收紧为
+ * 只哈希判据相关脏文件,避免共享工作树里 apps/packages 的在飞代码与构建产物把缓存拖成
+ * 永久失效。判据相关脏条目不做 400 条截断:超限时返回 null(缓存 fail-closed 失效),
+ * 绝不用"部分哈希"冒充全量。
  */
 export function computeGateFingerprint({ gateSpecs } = {}) {
   try {
@@ -56,31 +72,35 @@ export function computeGateFingerprint({ gateSpecs } = {}) {
     )
     const h = createHash('sha1')
     h.update(trees)
-    h.update(statusRaw)
     h.update('\0push-gate-specs\0')
     h.update(gateSpecs ?? '')
     const tokens = statusRaw.split('\0').filter(Boolean)
-    // 2026-12-20 根治:共享工作树常有上千个未跟踪产物(本轮实测 1642 条),旧逻辑一超过 400 条
-    // 就返回 null ⇒ push 门缓存永久失效,每个并发推送都重跑全套门禁、吃掉 15GB+ 内存并把部署
-    // 环的可用内存压到 1GB 以下白等 15 分钟。现改为对全部脏文件内容做流式哈希(内容变了指纹
-    // 必变,不丢正确性);只有极端规模(>20000 条或累计 >1GB)才 fail-closed 放弃缓存。
-    if (tokens.length > 20000) return null
+    let relevantCount = 0
     let hashedBytes = 0
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i]
       if (tok.length <= 3 || tok[2] !== ' ') continue
       const xy = tok.slice(0, 2)
-      try {
-        const buf = readFileSync(resolve(process.cwd(), tok.slice(3)))
-        hashedBytes += buf.length
-        if (hashedBytes > 1024 * 1024 * 1024) return null
-        h.update(tok.slice(3))
+      const rel = tok.slice(3)
+      const isRenameCopy = xy.includes('R') || xy.includes('C')
+      if (isFingerprintRelevantDirty(rel)) {
+        relevantCount += 1
+        if (relevantCount > 20000) return null
+        h.update(xy)
+        h.update(' ')
+        h.update(rel)
         h.update('\0')
-        h.update(buf)
-      } catch {
-        /* 删除态/瞬时不可读文件跳过,不影响指纹整体有效性 */
+        try {
+          const buf = readFileSync(resolve(process.cwd(), rel))
+          hashedBytes += buf.length
+          if (hashedBytes > 1024 * 1024 * 1024) return null
+          h.update(buf)
+        } catch {
+          // 删除态/瞬时不可读:保留 xy+路径 进入指纹即可(删除本身改变指纹),不丢弃整项
+          h.update('<unreadable>')
+        }
       }
-      if (xy.includes('R') || xy.includes('C')) i++ // 跳过 rename 的 old path 段
+      if (isRenameCopy) i++ // 跳过 rename/copy 的 old path 段
     }
     return h.digest('hex')
   } catch {

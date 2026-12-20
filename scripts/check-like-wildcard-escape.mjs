@@ -40,7 +40,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { COLORS as C } from './lib/logger.mjs'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
-import { Undetermined, assertRepoRoot, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw, selectFace } from './lib/face-reader.mjs'
 import { maskComments, maskCommentsAndStrings } from './lib/code-mask.mjs'
 import {
   headAnchors,
@@ -157,11 +157,37 @@ export async function run({ staged, worktree, selfTest = false } = {}) {
   }
   const today = new Date().toISOString().slice(0, 10)
 
-  const listed = sourceCandidates(top, face, {
-    prefilterRe: '[%_]|replace|ilike|LIKE',
+  // 2026-12-20 根治:旧预筛只写 `[%_]|replace|ilike|LIKE`,几乎每个 TS 文件都含下划线 ⇒
+  // 12645 个候选、155MB 逐字符遮罩,实测单门跑满 300s 被 executor 杀成 error,拖死每轮 push。
+  // 这里只保留三条判据真正可能命中的字面形态(是下面正则的必要条件,漏不掉真违规):
+  //   D1 `.replace(/…[%_…]…)` 或 `= /[%_…]/`(含折行后行首正则);D2 模板 `%${…}%` 或 `'%' +`。
+  // 台账登记的文件另行补入(即使不含这些形态也不能误报"已不在被审面")。
+  const PREFILTER_RE = "replace[[:space:]]*\\(|=[[:space:]]*/\\[[^]]*[%_]|^[[:space:]]*/\\[[^]]*[%_]|`%|'%'"
+  let listed = sourceCandidates(top, face, {
+    prefilterRe: PREFILTER_RE,
     pathspecs: SCAN_GLOBS,
     skipSegmentTest: (seg) => isExcludedDirName(seg) || /^(tests|__tests__)$/.test(seg),
   })
+  {
+    const set = new Set(listed)
+    for (const entry of Array.isArray(ledger?.entries) ? ledger.entries : []) {
+      const rel = entry?.file
+      if (typeof rel !== 'string' || set.has(rel)) continue
+      let existsOnFace = false
+      try {
+        if (face === 'worktree') existsOnFace = existsSync(join(top, rel))
+        else {
+          const rev = face === 'staged' ? `:${rel}` : `HEAD:${rel}`
+          gitRaw(['cat-file', '-e', rev], top, { timeout: 30_000 })
+          existsOnFace = true
+        }
+      } catch {
+        existsOnFace = false
+      }
+      if (existsOnFace) set.add(rel)
+    }
+    listed = [...set]
+  }
   const { texts } = readSources(top, face, listed)
   const files = listed.filter((rel) => texts.has(rel))
   if (files.length === 0) {
