@@ -21954,8 +21954,8 @@
     "balance": "交易后余额",
     "current": "当前可用智汇值",
     "currentBreakdown": "固定余额 {balance} + 今日赠送 {daily} - 预扣 {reserved}",
-    "ledgerNote": "明细里的余额为每笔交易完成时的快照；每日赠送仅当日有效、次日清零，不逐笔写入明细。",
-    "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；仅当日有效，次日清零",
+    "ledgerNote": "明细里的余额为每笔交易完成时的快照；每日赠送仅当日有效，每晚 24:00 清零，不逐笔写入明细。",
+    "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；今晚 24:00 失效，还剩 {hours} 小时 {minutes} 分钟",
     "description": "描述",
     "empty": "暂无数据",
     "level": "等级",
@@ -36597,5 +36597,20 @@
     "imageAlt": "吉林省爱智汇人工智能科技有限公司计算机软件著作权登记证书（官网亮证专用水印版）",
     "imageNotice": "亮证图已加注“仅限智汇AI官网资质公示核验，禁止冒用或转载”水印，仅供官网资质公示核验，不提供无水印原图。",
     "officialNote": "以上登记信息以证照中文原文及国家版权局登记为准；登记号可在中国版权登记查询服务平台（register.ccopyright.com.cn）查询核验。"
+  },
+  "dailyCheckin": {
+    "title": "每日签到",
+    "subtitle": "每天签到领智汇值，连续签到奖励更多",
+    "rewardLabel": "今日签到奖励",
+    "streak": "已连续签到 {days} 天",
+    "streakStart": "今天签到即可开启连续签到",
+    "signInNow": "立即签到",
+    "signing": "签到中…",
+    "later": "稍后再说",
+    "successTitle": "签到成功",
+    "successBody": "获得 {points} 智汇值，已连续签到 {days} 天",
+    "gotIt": "收下奖励",
+    "failed": "签到失败，请稍后重试",
+    "already": "今天已经签过到了"
   }
 }

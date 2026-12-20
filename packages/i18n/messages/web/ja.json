@@ -21767,7 +21767,7 @@
     "amount": "変動",
     "balance": "残高",
     "current": "Current device",
-    "dailyCreditHint": "毎日{granted}ポイント贈呈中（本日の残り{remaining}）。当日のみ有効、翌日リセット",
+    "dailyCreditHint": "毎日{granted}ポイント贈呈中（本日の残り{remaining}）。今夜24:00に失効、残り{hours}時間{minutes}分",
     "description": "説明",
     "empty": "なしデータ",
     "level": "レベル",
@@ -21848,7 +21848,9 @@
     "mallTitle": "ポイントモール",
     "redeemSuccess": "交換しました",
     "redeemFailed": "交換に失敗しました",
-    "mallLink": "ポイントモール"
+    "mallLink": "ポイントモール",
+    "currentBreakdown": "固定残高 {balance} + 本日贈呈 {daily} - 予約 {reserved}",
+    "ledgerNote": "明細の残高は各取引完了時点のスナップショットです。毎日の贈呈分は当日のみ有効で、今夜24:00にリセットされ、明細には個別表示されません。"
   },
   "pricingPage": {
     "badge": "期間限定アーリーバード",
@@ -36584,5 +36586,20 @@
     "imageAlt": "吉林省愛智匯人工智能科技有限公司 計算機ソフトウェア著作権登録証書（公式サイト照会専用透かし版）",
     "imageNotice": "証書画像には「智匯AI公式サイトでの資格公示・照会専用・無断転用禁止」の透かしが入っています。公式サイトでの資格公示・照会のみに使用し、透かしなしの原本は提供しません。",
     "officialNote": "上記の登録情報は証書の中国語原文および国家版権局の登録に基づきます。登録番号は中国版権登録照会サービスプラットフォーム（register.ccopyright.com.cn）で照会できます。"
+  },
+  "dailyCheckin": {
+    "title": "デイリーチェックイン",
+    "subtitle": "毎日チェックインしてポイント獲得。連続チェックインで報酬アップ。",
+    "rewardLabel": "本日のチェックイン報酬",
+    "streak": "{days}日連続チェックイン中",
+    "streakStart": "今日チェックインして連続記録をスタート",
+    "signInNow": "今すぐチェックイン",
+    "signing": "チェックイン中…",
+    "later": "あとで",
+    "successTitle": "チェックイン成功",
+    "successBody": "{points}ポイント獲得・{days}日連続",
+    "gotIt": "受け取る",
+    "failed": "チェックインに失敗しました。後でもう一度お試しください。",
+    "already": "本日はチェックイン済みです"
   }
 }

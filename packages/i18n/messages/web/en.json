@@ -21943,7 +21943,7 @@
     "amount": "Change",
     "balance": "Balance",
     "current": "Current Points",
-    "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; valid today only, resets tomorrow",
+    "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; expires tonight at 24:00, {hours}h {minutes}m remaining",
     "description": "Description",
     "empty": "No data",
     "level": "Level",
@@ -22024,7 +22024,9 @@
     "mallTitle": "Points Mall",
     "redeemSuccess": "Redeemed successfully",
     "redeemFailed": "Redemption failed",
-    "mallLink": "Points Mall"
+    "mallLink": "Points Mall",
+    "currentBreakdown": "Fixed balance {balance} + daily grant {daily} - reserved {reserved}",
+    "ledgerNote": "Balances shown are snapshots taken when each transaction completed. Daily grants are valid for the current day only, reset at 24:00 tonight, and are not listed as individual transactions."
   },
   "pricingPage": {
     "badge": "Limited Early Bird",
@@ -36580,5 +36582,20 @@
     "imageAlt": "Computer Software Copyright Registration Certificate of Jilin Aizhihui Artificial Intelligence Technology Co., Ltd. (watermarked official-website copy)",
     "imageNotice": "The certificate image carries the watermark “For official qualification verification on the ZHIHUI AI website only; misuse or reproduction is prohibited.” It is published solely for official qualification verification; an unwatermarked original is not provided.",
     "officialNote": "The registration information above follows the original Chinese certificate text and the National Copyright Administration registration. The registration number can be verified on the China Copyright Registration Query Service Platform (register.ccopyright.com.cn)."
+  },
+  "dailyCheckin": {
+    "title": "Daily Check-in",
+    "subtitle": "Check in every day to earn points. Keep your streak for bigger rewards.",
+    "rewardLabel": "Today's check-in reward",
+    "streak": "{days}-day check-in streak",
+    "streakStart": "Check in today to start a streak",
+    "signInNow": "Check in now",
+    "signing": "Checking in…",
+    "later": "Later",
+    "successTitle": "Checked in!",
+    "successBody": "Earned {points} points · {days}-day streak",
+    "gotIt": "Got it",
+    "failed": "Check-in failed. Please try again later.",
+    "already": "Already checked in today"
   }
 }

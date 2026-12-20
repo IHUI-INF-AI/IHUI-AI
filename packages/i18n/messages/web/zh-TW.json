@@ -21943,7 +21943,7 @@
     "amount": "變動",
     "balance": "餘額",
     "current": "當前智匯值",
-    "dailyCreditHint": "每日贈送 {granted} 智匯值，今日剩餘 {remaining}；僅當日有效，次日清零",
+    "dailyCreditHint": "每日贈送 {granted} 智匯值，今日剩餘 {remaining}；今晚 24:00 失效，還剩 {hours} 小時 {minutes} 分鐘",
     "description": "描述",
     "empty": "暫無數據",
     "level": "等級",
@@ -22024,7 +22024,9 @@
     "mallTitle": "智匯值商城",
     "redeemSuccess": "兌換成功",
     "redeemFailed": "兌換失敗",
-    "mallLink": "智匯值商城"
+    "mallLink": "智匯值商城",
+    "currentBreakdown": "固定餘額 {balance} + 今日贈送 {daily} - 預扣 {reserved}",
+    "ledgerNote": "明細裡的餘額為每筆交易完成時的快照；每日贈送僅當日有效，每晚 24:00 清零，不逐筆寫入明細。"
   },
   "pricingPage": {
     "badge": "限時早鳥",
@@ -36595,5 +36597,20 @@
     "imageAlt": "吉林省愛智匯人工智能科技有限公司計算機軟體著作權登記證書（官網亮證專用水印版）",
     "imageNotice": "亮證圖已加註「僅限智匯AI官網資質公示核驗，禁止冒用或轉載」水印，僅供官網資質公示核驗，不提供無水印原圖。",
     "officialNote": "以上登記資訊以證照中文原文及國家版權局登記為準；登記號可在中國版權登記查詢服務平台（register.ccopyright.com.cn）查詢核驗。"
+  },
+  "dailyCheckin": {
+    "title": "每日簽到",
+    "subtitle": "每天簽到領智匯值，連續簽到獎勵更多",
+    "rewardLabel": "今日簽到獎勵",
+    "streak": "已連續簽到 {days} 天",
+    "streakStart": "今天簽到即可開啟連續簽到",
+    "signInNow": "立即簽到",
+    "signing": "簽到中…",
+    "later": "稍後再說",
+    "successTitle": "簽到成功",
+    "successBody": "獲得 {points} 智匯值，已連續簽到 {days} 天",
+    "gotIt": "收下獎勵",
+    "failed": "簽到失敗，請稍後重試",
+    "already": "今天已經簽過了"
   }
 }
