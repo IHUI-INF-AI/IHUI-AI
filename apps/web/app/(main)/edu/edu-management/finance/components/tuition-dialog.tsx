@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Trash2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import {
   Button,
@@ -27,6 +27,7 @@ import {
 import { BILLING_CYCLES } from '../constants'
 import type { TuitionFormData } from '../types'
 import { runDialogDelete } from '@/lib/form-dialog'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface TuitionDialogInitial {
   classId: string
@@ -197,14 +198,18 @@ export function TuitionDialog({
         </div>
         <DialogFooter>
           {initial && onDelete && (
-            <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleting}>
-              {deleting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="mr-1 h-4 w-4" />
-              )}
+            <RowDeleteButton
+              variant="destructive"
+              size="sm"
+              tone="default"
+              onClick={handleDelete}
+              disabled={deleting}
+              loading={deleting}
+              iconClassName="mr-1 h-4 w-4"
+              loadingIconClassName="mr-1 h-4 w-4"
+            >
               {t('delete')}
-            </Button>
+            </RowDeleteButton>
           )}
           <Button
             onClick={handleSave}
