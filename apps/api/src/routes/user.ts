@@ -6,10 +6,11 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { and, eq, desc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { userThirdPartyAccounts, users, auditLogs } from '@ihui/database'
+import { userThirdPartyAccounts, users, auditLogs, signInRecords } from '@ihui/database'
 import { checkAuth } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { revokeRefreshToken } from '../db/queries.js'
+import { calcSignInReward, shiftDate, todayString } from '../utils/checkin-helpers.js'
 
 export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
   // 用户设置页：设备管理 / IP 白名单 / 会话管理
@@ -192,6 +193,93 @@ export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
       status: r.deletedAt ? ('disabled' as const) : ('active' as const),
     }))
     return reply.send(success(list))
+  })
+
+  // GET /user/check-in/status - 当日签到状态(只读,主体只取 request.userId)
+  server.get('/user/check-in/status', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    const today = todayString()
+    const [todayRecord] = await db
+      .select({
+        consecutiveDays: signInRecords.consecutiveDays,
+        rewardPoints: signInRecords.rewardPoints,
+      })
+      .from(signInRecords)
+      .where(
+        and(
+          eq(signInRecords.userId, request.userId!),
+          eq(signInRecords.signInDate, today),
+        ),
+      )
+      .limit(1)
+    if (todayRecord) {
+      return reply.send(
+        success({
+          signedIn: true,
+          consecutiveDays: todayRecord.consecutiveDays,
+          todayReward: todayRecord.rewardPoints,
+        }),
+      )
+    }
+    const [yesterdayRecord] = await db
+      .select({ consecutiveDays: signInRecords.consecutiveDays })
+      .from(signInRecords)
+      .where(
+        and(
+          eq(signInRecords.userId, request.userId!),
+          eq(signInRecords.signInDate, shiftDate(today, -1)),
+        ),
+      )
+      .limit(1)
+    const streak = yesterdayRecord?.consecutiveDays ?? 0
+    return reply.send(
+      success({
+        signedIn: false,
+        consecutiveDays: streak,
+        todayReward: calcSignInReward(streak + 1),
+      }),
+    )
+  })
+
+  // POST /user/check-in - 当日签到,连续天数只由本人昨日记录推导
+  server.post('/user/check-in', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    const today = todayString()
+    const [existing] = await db
+      .select({ id: signInRecords.id })
+      .from(signInRecords)
+      .where(
+        and(
+          eq(signInRecords.userId, request.userId!),
+          eq(signInRecords.signInDate, today),
+        ),
+      )
+      .limit(1)
+    if (existing) return reply.status(409).send(error(409, '今日已签到'))
+    const [yesterdayRecord] = await db
+      .select({ consecutiveDays: signInRecords.consecutiveDays })
+      .from(signInRecords)
+      .where(
+        and(
+          eq(signInRecords.userId, request.userId!),
+          eq(signInRecords.signInDate, shiftDate(today, -1)),
+        ),
+      )
+      .limit(1)
+    const consecutiveDays = (yesterdayRecord?.consecutiveDays ?? 0) + 1
+    const rewardPoints = calcSignInReward(consecutiveDays)
+    const [record] = await db
+      .insert(signInRecords)
+      .values({
+        userId: request.userId!,
+        signInDate: today,
+        consecutiveDays,
+        rewardPoints,
+      })
+      .returning()
+    return reply
+      .status(201)
+      .send(success({ signedIn: true, record, consecutiveDays, rewardPoints }))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
