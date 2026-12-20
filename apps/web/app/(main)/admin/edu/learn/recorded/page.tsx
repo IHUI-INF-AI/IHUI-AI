@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, createRequiredFormSubmit, openEditFormDialog } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+  openFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog, confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -99,10 +104,13 @@ export default function EduLearnRecordedPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm({ ...EMPTY_FORM, courseId: urlCourseId })
-    setErr(null)
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: { ...EMPTY_FORM, courseId: urlCourseId },
+      setErr,
+      setOpen,
+    })
   }
   function openEdit(r: Video) {
     openEditFormDialog({

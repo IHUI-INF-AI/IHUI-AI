@@ -4,7 +4,7 @@
 
 'use client'
 
-import { openEditFormDialog } from '@/lib/form-dialog'
+import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
@@ -90,9 +90,12 @@ export default function AdminDistributionRulesPage() {
   }
 
   const openCreate = () => {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: EMPTY_FORM,
+      setOpen,
+    })
   }
 
   const columns: Column<(typeof items)[number]>[] = [

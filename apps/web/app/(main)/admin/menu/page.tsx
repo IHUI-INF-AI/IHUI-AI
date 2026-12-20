@@ -4,7 +4,7 @@
 
 'use client'
 
-import { openEditFormDialog } from '@/lib/form-dialog'
+import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -78,9 +78,12 @@ export default function MenuPage() {
   })
 
   function openCreate(parentId?: string) {
-    setEditing(null)
-    setForm({ ...EMPTY_FORM, parentId: parentId ?? null })
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: { ...EMPTY_FORM, parentId: parentId ?? null },
+      setOpen,
+    })
   }
   function openEdit(m: MenuItem) {
     openEditFormDialog({

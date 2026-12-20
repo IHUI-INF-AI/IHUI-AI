@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { Download, Edit, Loader2, Plus, type LucideIcon } from 'lucide-react'
@@ -197,10 +197,13 @@ export function BannerAdminPage({
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(makeEmptyForm(hasPosition))
-    setErr(null)
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: makeEmptyForm(hasPosition),
+      setErr,
+      setOpen,
+    })
   }
 
   function openEdit(item: BannerItem) {

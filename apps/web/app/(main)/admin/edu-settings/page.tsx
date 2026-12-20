@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, createRequiredFormSubmit, openEditFormDialog } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+  openFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -75,10 +80,13 @@ export default function AdminEduSettingsPage() {
   }, [list])
 
   function openCreate() {
-    setEditing(null)
-    setForm({ ...EMPTY_FORM, group: group === 'all' ? 'site' : group })
-    setErr(null)
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: { ...EMPTY_FORM, group: group === 'all' ? 'site' : group },
+      setErr,
+      setOpen,
+    })
   }
   function openEdit(c: EduSetting) {
     openEditFormDialog({

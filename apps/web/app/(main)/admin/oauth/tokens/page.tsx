@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -88,9 +88,12 @@ export default function AuthTokensPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: EMPTY_FORM,
+      setOpen,
+    })
   }
   function openEdit(item: Item) {
     openEditFormDialog({

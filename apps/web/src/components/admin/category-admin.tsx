@@ -11,7 +11,7 @@
  * 本文件成为唯一事实来源；各域页面退化为一行配置，类型/表单/确认框不再各写一份。
  */
 
-import { closeFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import { closeFormDialog, createRequiredFormSubmit, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -398,10 +398,13 @@ export function AdminCategoryPage({
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm({ pid: '', name: '', sort: '0', status: true })
-    setErr(null)
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: { pid: '', name: '', sort: '0', status: true },
+      setErr,
+      setOpen,
+    })
   }
 
   function openEdit(cat: AdminCategory) {

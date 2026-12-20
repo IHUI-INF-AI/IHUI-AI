@@ -4,7 +4,7 @@
 
 'use client'
 
-import { openEditFormDialog } from '@/lib/form-dialog'
+import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -87,10 +87,13 @@ export default function PostPage() {
     setPage(1)
   }
   const openCreate = () => {
-    setEditing(null)
-    setForm(EMPTY)
-    setErr(null)
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: EMPTY,
+      setErr,
+      setOpen,
+    })
   }
   const openEdit = (p: Post) => {
     openEditFormDialog({

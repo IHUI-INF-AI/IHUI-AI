@@ -11,7 +11,7 @@
  * 数据源 /api/admin/relay/alert-rules*(后端 6 端点已就绪,commit 6cc5a811c4d)。
  * 交互:立即评估返回 evaluated/triggered/skipped 并 toast;启用 Switch 即时 PATCH。
  */
-import { openEditFormDialog } from '@/lib/form-dialog'
+import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -203,9 +203,12 @@ export default function AlertRulesPage() {
   })
 
   const openCreate = () => {
-    setEditing(null)
-    setForm(emptyForm)
-    setDialogOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: emptyForm,
+      setOpen: setDialogOpen,
+    })
   }
   const openEdit = (rule: AlertRule) => {
     openEditFormDialog({
