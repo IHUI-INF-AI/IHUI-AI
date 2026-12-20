@@ -5,7 +5,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { confirmAction } from '@/components/feedback'
+import { confirmDeleteAction } from '@/components/feedback'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { Edit, Trash2, FileText, Upload, EyeOff } from 'lucide-react'
@@ -60,7 +60,7 @@ export function ResourcesTable({
   })
 
   function handleDelete(res: Resource) {
-    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(res.id))
+    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(res.id))
   }
 
   function togglePublish(res: Resource) {

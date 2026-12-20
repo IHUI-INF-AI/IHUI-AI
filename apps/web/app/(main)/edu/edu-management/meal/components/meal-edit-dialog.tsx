@@ -7,26 +7,27 @@
 import * as React from 'react'
 
 import { useTranslations } from 'next-intl'
+import { Trash2, Loader2 } from 'lucide-react'
+
 import {
-  Trash2,
-  Loader2,
-} from 'lucide-react'
-
-
-
-
-
-import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Label } from '@ihui/ui-react'
-
-
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  Label,
+} from '@ihui/ui-react'
 
 /* ─── Types ─── */
-import {
-  type MealRecipe,
-  MEAL_TYPES,
-  type MealFormData,
-  emptyMealForm,
-} from '../meal-shared'
+import { type MealRecipe, MEAL_TYPES, type MealFormData, emptyMealForm } from '../meal-shared'
+import { runDialogDelete } from '@/lib/form-dialog'
 
 export function MealEditDialog({
   open,
@@ -85,16 +86,7 @@ export function MealEditDialog({
     }
   }
 
-  const handleDelete = async () => {
-    if (!onDelete) return
-    setDeleting(true)
-    try {
-      await onDelete()
-      onOpenChange(false)
-    } finally {
-      setDeleting(false)
-    }
-  }
+  const handleDelete = () => runDialogDelete({ onDelete, onOpenChange, setDeleting })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -6,7 +6,7 @@
 
 import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmAction } from '@/components/feedback'
+import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
@@ -124,7 +124,7 @@ export default function EduTeacherPage() {
         error={error as Error | null}
         onEdit={openEdit}
         onDelete={(tc) => {
-          confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(tc.id))
+          confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(tc.id))
         }}
         deletePending={deleteMut.isPending}
       />

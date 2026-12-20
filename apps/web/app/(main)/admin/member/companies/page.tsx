@@ -6,7 +6,7 @@
 
 import { closeFormDialog, openFormDialog, submitRequiredForm } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmAction } from '@/components/feedback'
+import { confirmDeleteAction } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -123,7 +123,7 @@ export default function AdminMemberCompaniesPage() {
   }
 
   function handleDelete(company: Company) {
-    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(company.id))
+    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(company.id))
   }
 
   const total = data?.total ?? 0

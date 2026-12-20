@@ -6,7 +6,7 @@
 
 import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmAction } from '@/components/feedback'
+import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { CalendarClock, Plus } from 'lucide-react'
@@ -102,7 +102,7 @@ export default function OfflineRecordsPage() {
     saveMut.mutate()
   }
   function handleDelete(record: OfflineRecord) {
-    confirmAction({ title: t('deleteConfirm') }, () => delMut.mutate(record.id))
+    confirmDeleteAction(t('deleteConfirm'), () => delMut.mutate(record.id))
   }
 
   return (

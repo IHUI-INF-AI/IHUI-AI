@@ -8,7 +8,7 @@ import { openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { NativeSelect } from '@ihui/ui-react'
 
-import { confirmDialog, confirmAction } from '@/components/feedback'
+import { confirmDialog, confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -131,7 +131,7 @@ export default function AdminAsksPage() {
     })
   }
   function handleDelete(item: AskItem) {
-    confirmAction({ title: t('deleteConfirm') }, () => deleteMut.mutate(item.id))
+    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(item.id))
   }
 
   const total = data?.total ?? 0

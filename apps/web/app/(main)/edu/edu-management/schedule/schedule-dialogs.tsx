@@ -26,6 +26,7 @@ import { Tooltip } from '@/components/feedback'
 import { applyTermToForm } from '../term-form'
 import { type EduClass, type Term } from '../study-plan/types'
 import { ClassDialogView } from '../class-dialog'
+import { runDialogDelete } from '@/lib/form-dialog'
 
 export interface ScheduleEntry {
   id: string
@@ -155,16 +156,7 @@ export function ScheduleEditDialog({
     }
   }
 
-  const handleDelete = async () => {
-    if (!onDelete) return
-    setDeleting(true)
-    try {
-      await onDelete()
-      onOpenChange(false)
-    } finally {
-      setDeleting(false)
-    }
-  }
+  const handleDelete = () => runDialogDelete({ onDelete, onOpenChange, setDeleting })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
