@@ -111,6 +111,7 @@ export default function PointsScreen() {
       const [pRes, lRes, sRes] = await Promise.all([
         fetchApi<{
           availableCents?: number
+          balanceCents?: number
           dailyCents?: number
           totalEarnedCents?: number
           totalSpentCents?: number
@@ -124,7 +125,14 @@ export default function PointsScreen() {
       setAccount(
         pRes.success && pRes.data
           ? {
-              points: pRes.data.availableCents ?? 0,
+              // 共享屏会自行把「今日赠送剩余」加到当前可用里；这里只传永久余额，避免重复相加。
+              points:
+                pRes.data.balanceCents ??
+                Math.max(
+                  0,
+                  (pRes.data.availableCents ?? 0) -
+                    (pRes.data.dailyCredit?.remaining ?? pRes.data.dailyCents ?? 0),
+                ),
               totalEarned: pRes.data.totalEarnedCents ?? 0,
               totalSpent: pRes.data.totalSpentCents ?? 0,
               level: pRes.data.level ?? 0,

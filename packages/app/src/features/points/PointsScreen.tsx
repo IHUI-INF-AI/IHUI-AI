@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Award, Coins, Gift, ListChecks, Stamp } from 'lucide-react-native'
 import {
@@ -22,6 +22,7 @@ import { SectionHeader } from '../../components/SectionHeader'
 
 import { cardSurface, Button, buttonForeground, Loading, ProgressBar } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
+import { dailyCreditCountdown } from '@ihui/shared/utils/daily-credit-expiry'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
  *
@@ -49,8 +50,8 @@ export interface PointsAccountInfo {
   experience: number
   /** 今日赠送剩余（旧接口兼容：可能没有这个字段） */
   dailyPoints?: number
-  /** 今日赠送状态（granted/remaining/date）；后端下发，前端不硬编码 100 */
-  dailyCredit?: { granted: number; remaining: number; date: string }
+  /** 今日赠送状态（granted/remaining/date/expiresAt）；后端下发，前端不硬编码 100 */
+  dailyCredit?: { granted: number; remaining: number; date: string; expiresAt?: string }
 }
 
 /** 经验等级档位(GET /api/levels/current 的 current / next) */
@@ -166,12 +167,24 @@ export function PointsScreen({
 }: PointsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
 
   const remaining = pointsExpToNext(level)
   // 当前积分 = 永久余额 + 今日赠送剩余：后者当天可花、次日清零，只显示 points 会像“账上没钱”。
   const availablePoints = account
     ? account.points + (account.dailyCredit?.remaining ?? account.dailyPoints ?? 0)
     : undefined
+  const dailyCountdown = account?.dailyCredit?.expiresAt
+    ? dailyCreditCountdown(account.dailyCredit.expiresAt, now)
+    : null
+  const showDailyHint =
+    !!account?.dailyCredit &&
+    account.dailyCredit.remaining > 0 &&
+    (!dailyCountdown || !dailyCountdown.expired)
   const stats = [
     { key: 'earned', label: t('points.totalEarned'), value: account ? formatPrice(account.totalEarned) : undefined },
     { key: 'spent', label: t('points.totalSpent'), value: account ? formatPrice(account.totalSpent) : undefined },
@@ -219,11 +232,13 @@ export function PointsScreen({
               testID="points-hero"
             />
 
-            {account?.dailyCredit ? (
-              <Text style={styles.cardMuted}>
+            {showDailyHint && account?.dailyCredit ? (
+              <Text style={styles.cardMuted} testID="points-daily-credit-hint">
                 {t('points.dailyCreditHint', {
                   remaining: formatPrice(account.dailyCredit.remaining),
                   granted: formatPrice(account.dailyCredit.granted),
+                  hours: dailyCountdown?.hours ?? 0,
+                  minutes: dailyCountdown?.minutes ?? 0,
                 })}
               </Text>
             ) : null}

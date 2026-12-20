@@ -173,6 +173,8 @@ export interface DailyCreditInfo {
   granted: number
   used: number
   remaining: number
+  /** 本次赠送失效时刻（次日 00:00 Asia/Shanghai，ISO 8601） */
+  expiresAt?: string
 }
 
 /** GET /api/levels/current 回包(current 恒有值:`findCurrentLevel` 空配置会抛错)。 */

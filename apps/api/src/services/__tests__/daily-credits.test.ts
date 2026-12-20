@@ -37,7 +37,22 @@ describe('daily-credits 纯口径', () => {
       granted: DAILY_GRANT_POINTS,
       used: 0,
       remaining: DAILY_GRANT_POINTS,
+      expiresAt: '2026-11-23T16:00:00.000Z',
     })
+  })
+
+  it('每日赠送失效时刻固定为所属业务日次日 00:00（Asia/Shanghai）', () => {
+    const beforeMidnight = dailyCreditStateOf(
+      { ...baseRow, dailyPoints: 100, dailyPointsDate: '2026-11-24' },
+      new Date('2026-11-24T15:59:00Z'),
+    )
+    expect(beforeMidnight.expiresAt).toBe('2026-11-24T16:00:00.000Z')
+    const afterMidnight = dailyCreditStateOf(
+      { ...baseRow, dailyPoints: 100, dailyPointsDate: '2026-11-24' },
+      new Date('2026-11-24T16:00:00Z'),
+    )
+    expect(afterMidnight.remaining).toBe(0)
+    expect(afterMidnight.expiresAt).toBe('2026-11-25T16:00:00.000Z')
   })
 
   it('会员档位额度（创作者 100 / 专业 300）由 grantPoints 传入，不再全员同额', () => {

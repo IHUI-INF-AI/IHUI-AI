@@ -8,9 +8,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { Star, TrendingUp, Coins, Award, Calendar, Loader2 } from 'lucide-react'
+import { Star, TrendingUp, Coins, Award, Calendar, Clock, Loader2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { dailyCreditCountdown } from '@ihui/shared/utils/daily-credit-expiry'
+import { useMinuteNow } from '@/hooks/use-minute-now'
 import { formatZhihui } from './format'
 import type { PointsData, LevelData } from './types'
 
@@ -69,6 +71,11 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading, onOp
   const remaining = level?.nextLevelPoints
     ? Math.max(0, level.nextLevelPoints - level.currentPoints)
     : 0
+  const hasDailyRemaining = !!points && (points.dailyRemaining ?? 0) > 0
+  const now = useMinuteNow(hasDailyRemaining && !!points?.dailyExpiresAt)
+  const countdown = points?.dailyExpiresAt ? dailyCreditCountdown(points.dailyExpiresAt, now) : null
+  const showDailyHint =
+    hasDailyRemaining && !!points?.dailyGranted && (!countdown || !countdown.expired)
 
   return (
     <>
@@ -87,12 +94,20 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading, onOp
             <h1 className="page-heading">{t('title')}</h1>
           </div>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
-          {points?.dailyGranted ? (
-            <p className="text-label text-muted-foreground">
-              {t('dailyCreditHint', {
-                remaining: formatZhihui(points.dailyRemaining ?? 0),
-                granted: formatZhihui(points.dailyGranted ?? 0),
-              })}
+          {showDailyHint && points ? (
+            <p
+              className="flex items-start gap-1.5 text-label font-medium text-amber-700 dark:text-amber-300"
+              data-testid="daily-credit-expiry"
+            >
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                {t('dailyCreditHint', {
+                  remaining: formatZhihui(points.dailyRemaining ?? 0),
+                  granted: formatZhihui(points.dailyGranted ?? 0),
+                  hours: countdown?.hours ?? 0,
+                  minutes: countdown?.minutes ?? 0,
+                })}
+              </span>
             </p>
           ) : null}
         </div>
@@ -122,7 +137,7 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading, onOp
           label={t('current')}
           value={points ? formatZhihui(points.current) : undefined}
           hint={
-            points && points.permanentBalance != null
+            points && points.permanentBalance !== null && points.permanentBalance !== undefined
               ? t('currentBreakdown', {
                   balance: formatZhihui(points.permanentBalance),
                   daily: formatZhihui(points.dailyRemaining ?? 0),

@@ -15,7 +15,7 @@
 
 import { DAILY_GRANT_POINTS } from '../constants/daily-credits.js'
 import { ensureDailyCreditRow, resolveDailyGrantPoints } from '../db/gamification-queries.js'
-import { bizDayKey } from '../utils/biz-day.js'
+import { bizDayKey, bizDayStartUtc } from '../utils/biz-day.js'
 
 export { DAILY_GRANT_POINTS }
 
@@ -67,6 +67,8 @@ export interface DailyCreditState {
   used: number
   /** 当天还剩；跨日归零，不结转 */
   remaining: number
+  /** 本次赠送失效时刻（次日 00:00 Asia/Shanghai，ISO 8601） */
+  expiresAt: string
 }
 
 /** 积分行 → 今日赠送状态（纯函数：调用方已经拿到对齐后的行时不必再查一次库）。 */
@@ -87,6 +89,7 @@ export function dailyCreditStateOf(
     // 未对齐 = 今天还没发也没用，used 必须为 0（不能拿 granted - remaining 推成 100）。
     used: aligned ? granted - remaining : 0,
     remaining,
+    expiresAt: bizDayStartUtc(-1, at).toISOString(),
   }
 }
 

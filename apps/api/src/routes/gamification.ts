@@ -170,6 +170,7 @@ export const gamificationRoutes: FastifyPluginAsync = async (server) => {
     })
     return reply.send(
       success({
+        date: today,
         signedIn,
         consecutiveDays,
         todayReward,

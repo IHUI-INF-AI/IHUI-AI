@@ -30,6 +30,8 @@ export interface PointsData {
   dailyRemaining?: number
   /** 今日赠送总量（后端下发，前端不硬编码 100） */
   dailyGranted?: number
+  /** 今日赠送失效时刻（次日 00:00 Asia/Shanghai，ISO 8601） */
+  dailyExpiresAt?: string | null
   /** 永久余额（分，不含今日赠送与预扣） */
   permanentBalance?: number
   /** 预扣占用（分） */

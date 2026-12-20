@@ -33,6 +33,7 @@ const CommandPalette = dynamic(
   { ssr: false },
 )
 import { CloseChoiceDialog } from '@/components/common/CloseChoiceDialog'
+import { DailyCheckInPrompt } from '@/components/common/DailyCheckInPrompt'
 // O37/O38 全站 AI 接力(2026-12-03 立):登录态翻转后把失败页/空态留下的待续上下文交给 AI。
 import { AiAssistResumer } from '@/components/ai/ai-assist'
 import { MasterGlobalNotifier } from '@/components/master/MasterGlobalNotifier'
@@ -302,6 +303,8 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
         组件自身在非 Tauri 环境直接 no-op,不注册监听、不渲染 DOM。
       */}
       <CloseChoiceDialog />
+      {/* 每日签到自动弹窗：登录用户每天首次进入未签到时弹出一次，关闭/签到后当天不再打扰 */}
+      <DailyCheckInPrompt />
       {showHelpPanel && (
         <div
           role="presentation"
