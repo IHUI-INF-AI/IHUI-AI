@@ -497,14 +497,9 @@ export function ChatFlowCanvas({
       return (
         <div
           className={cn(
-            'relative flex h-full min-h-0 w-full items-center justify-center overflow-hidden rounded-md bg-background p-4 text-center',
+            'relative flex h-full min-h-0 w-full items-center justify-center overflow-hidden rounded-md p-4 text-center',
             className,
           )}
-          style={{
-            backgroundImage:
-              'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
-            backgroundSize: '20px 20px',
-          }}
         >
           <p className="max-w-[260px] text-size-caption leading-relaxed text-muted-foreground">
             {isLoading
@@ -516,13 +511,8 @@ export function ChatFlowCanvas({
     }
     return (
       <div
-        className={cn('relative h-full min-h-0 w-full overflow-hidden bg-background', className)}
+        className={cn('relative h-full min-h-0 w-full overflow-hidden', className)}
         data-testid="chat-flow-canvas-empty"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
-        }}
       >
         <EmptyState
           isLoading={isLoading}
