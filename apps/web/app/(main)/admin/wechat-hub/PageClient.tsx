@@ -42,7 +42,8 @@ import AskPanel from './AskPanel'
 import JobsPanel from './JobsPanel'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 type TabKey =
   | 'conversations'
@@ -111,16 +112,13 @@ export default function PageClient() {
 
   return (
     <PageShell adminSurface className="space-y-4 px-1">
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <MessagesSquare className="h-6 w-6 text-primary" />
-          <span>微信智联</span>
-        </AdminPageTitle>
-        <p className="page-subtitle">
-          扫码登录 → 实时收消息 → 联系人/群管理 → 自动回复与定时日报 → 知识库 RAG → 群发与朋友圈 →
-          AI 分析，全链路可审计。
-        </p>
-      </div>
+      <AdminPageHeading
+        icon={MessagesSquare}
+        titleClassName="flex items-center gap-2"
+        title={<span>微信智联</span>}
+        subtitle="扫码登录 → 实时收消息 → 联系人/群管理 → 自动回复与定时日报 → 知识库 RAG → 群发与朋友圈 →
+          AI 分析，全链路可审计。"
+      />
 
       {accountsQuery.isError ? (
         <ErrorState

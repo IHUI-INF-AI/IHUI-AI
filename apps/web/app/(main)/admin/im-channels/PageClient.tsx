@@ -24,7 +24,8 @@ import MessageHistory from './MessageHistory'
 import PlatformList from './PlatformList'
 import type { ImPlatformMeta } from '@ihui/types'
 import type { TabKey } from './types'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 
 export default function PageClient() {
@@ -77,13 +78,12 @@ export default function PageClient() {
 
   return (
     <PageShell adminSurface className="space-y-4">
-      <div>
-        <AdminPageTitle className="flex items-center gap-2">
-          <MessageSquare className="h-6 w-6 text-primary" />
-          <span>IM 渠道管理</span>
-        </AdminPageTitle>
-        <p className="page-subtitle">统一管理 16 平台 IM 适配器配置、连接状态与消息历史</p>
-      </div>
+      <AdminPageHeading
+        icon={MessageSquare}
+        titleClassName="flex items-center gap-2"
+        title={<span>IM 渠道管理</span>}
+        subtitle="统一管理 16 平台 IM 适配器配置、连接状态与消息历史"
+      />
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)}>
         <TabsList>

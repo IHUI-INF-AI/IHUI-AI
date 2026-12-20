@@ -11,7 +11,8 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Plus, Server } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { Skeleton, CenteredText, PageShell, AdminPageTitle } from '@/components/common'
+import { Skeleton, CenteredText, PageShell } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 import { TenantFilter } from './_components/TenantFilter'
 import { TenantTable } from './_components/TenantTable'
@@ -164,13 +165,12 @@ export default function AdminSaasPage() {
     <>
       <PageShell className="space-y-4">
         <div className="flex items-start justify-between">
-          <div>
-            <AdminPageTitle className="flex items-center gap-2">
-              <Server className="h-6 w-6 text-primary" />
-              <CenteredText>{t('title')}</CenteredText>
-            </AdminPageTitle>
-            <p className="page-subtitle">{t('subtitle')}</p>
-          </div>
+          <AdminPageHeading
+            icon={Server}
+            titleClassName="flex items-center gap-2"
+            title={<CenteredText>{t('title')}</CenteredText>}
+            subtitle={t('subtitle')}
+          />
           <Button size="sm" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
             <CenteredText>{t('createTenant')}</CenteredText>

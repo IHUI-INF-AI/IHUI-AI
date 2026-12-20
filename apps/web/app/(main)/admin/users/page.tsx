@@ -10,7 +10,8 @@ import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { Users, Plus, ArrowUpDown } from 'lucide-react'
 import { Button, NativeSelect } from '@ihui/ui-react'
-import { CenteredText, PageShell, AdminPageTitle } from '@/components/common'
+import { CenteredText, PageShell } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 import { UserFilter } from './UserFilter'
 import { UserDialog } from './UserDialog'
@@ -279,13 +280,12 @@ export default function AdminUsersPage() {
         </aside>
         <PageShell className="min-w-0 space-y-4">
           <div className="flex items-start justify-between">
-            <div>
-              <AdminPageTitle className="flex items-center gap-2">
-                <Users className="h-6 w-6 text-primary" />
-                <CenteredText>{t('title')}</CenteredText>
-              </AdminPageTitle>
-              <p className="page-subtitle">{t('subtitle')}</p>
-            </div>
+            <AdminPageHeading
+              icon={Users}
+              titleClassName="flex items-center gap-2"
+              title={<CenteredText>{t('title')}</CenteredText>}
+              subtitle={t('subtitle')}
+            />
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
               <CenteredText>{t('createUser')}</CenteredText>
