@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import urllib.error
 from pathlib import Path
 from types import SimpleNamespace
@@ -841,3 +842,46 @@ def test_run_tool_plan_inner_tools_count_for_must_include_but_not_call_budget(
     assert res["ok"] is True, res.get("reasons")
     assert res["called"] == ["run_tool_plan"]
     assert res["missing"] == []
+
+
+def test_direct_mock_fixtures_match_hidden_suite_1000():
+    """2026-12-20：直打档 mock 夹具必须与隐藏集 1000 的表格/工作区口径一致。"""
+    sheet = json.loads(
+        runner._mock_result("workbook_read_range", ["data/销售表.xlsx"], {"range": "A1:C10"})
+    )
+    assert sheet["values"][0] == ["产品", "区域", "金额"]
+    assert sheet["values"][1] == ["A款", "华东", "1200"]
+    assert sheet["values"][9] == ["I款", "华南", "1100"]
+    opened = json.loads(
+        runner._mock_result("workbook_open", ["data/销售表.xlsx"], {"file_id": "mock-file-1"})
+    )
+    assert opened["sheets"][0]["range"] == "A1:C10"
+
+    legacy = json.loads(
+        runner._mock_result("workbook_read_range", ["sales.xlsx"], {"range": "A1:C4"})
+    )
+    assert legacy["values"][1][1] == "甲公司"
+
+    tables = json.loads(
+        runner._mock_result("document_tables", ["data/销售表.xlsx"], {"path": "data/销售表.xlsx"})
+    )
+    assert tables["tables"][0]["values"][1] == ["A款", "华东", "1200"]
+
+    listing = json.loads(runner._mock_result("list_files", None, {"path": "tests"}))
+    names = {e["name"] for e in listing["entries"] if e.get("type") == "file"}
+    assert {"test_sample.py", "test_utils.py"} <= names
+
+    code_search = json.loads(
+        runner._mock_result("search_codebase", None, {"query": "测试文件"})
+    )
+    paths = {r["path"] for r in code_search["results"]}
+    assert "tests/test_sample.py" in paths and "tests/test_utils.py" in paths
+
+    refused = json.loads(
+        runner._mock_result("read_file", ["data/费用明细.xlsx"], {"path": "data/费用明细.xlsx"})
+    )
+    assert refused["ok"] is False and refused["error"] == "BINARY_FILE"
+
+    assert runner._is_empty_tool_envelope('{"tool_calls": []}') is True
+    assert runner._is_empty_tool_envelope(' {"tool_calls":[]} ') is True
+    assert runner._is_empty_tool_envelope('{"tool_calls":[{"id":"1"}]}') is False

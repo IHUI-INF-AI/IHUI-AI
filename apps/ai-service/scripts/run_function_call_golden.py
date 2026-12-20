@@ -298,16 +298,34 @@ _FILE_SAMPLES: dict[str, str] = {
     ),
 }
 
+# 隐藏集 1000 条与 via-agent 夹具共用的表格数据（A1 表头 + A2..C10 九行）。
+# 2026-12-20 直打档失真修复：此前 workbook_read_range 只回英文 sales.xlsx 的
+# 日期/客户/金额四行，中文隐藏集问 A2 产品名/A款金额时必然拿不到答案。
+_SHEET_ROWS: tuple[tuple[str, str, int], ...] = (
+    ("A款", "华东", 1200),
+    ("B款", "华北", 3400),
+    ("C款", "华南", 5600),
+    ("D款", "华东", 7800),
+    ("E款", "华北", 2300),
+    ("F款", "华南", 4500),
+    ("G款", "华东", 6700),
+    ("H款", "华北", 8900),
+    ("I款", "华南", 1100),
+)
+
 # 无 mock_files 时的最小仓库骨架(2026-12-15 第七轮)。
 # 单一真相源:`list_files` 与 `run_command` 的 ls/dir 都从这里取。
 # 034「跑一下单元测试」的模型自述「工具返回的结果互相矛盾」——list_files 说根目录
 # 有 tests/ 和 package.json,run_command "ls" 却回一句 "done"。两边对不上,它就不敢
 # 跑测试,只能收尾。工具之间对同一工作区的描述必须一致,这是 mock 保真的底线。
+# 2026-12-20：补上 via-agent 现场同款 tests/test_sample.py、tests/test_utils.py，
+# 否则隐藏集 015「看看 tests 下有哪些测试文件」永远只看到旧的 test_app.py。
 _WORKSPACE_SKELETON: tuple[str, ...] = (
     "package.json",
     "README.md",
     "src/a.py",
-    "tests/test_app.py",
+    "tests/test_sample.py",
+    "tests/test_utils.py",
 )
 
 # 明确声明「工作区里不存在」的文件(2026-12-15 第十五轮失真实证):
@@ -325,7 +343,12 @@ def _file_content_of(name: str) -> str:
     if base.endswith(".json"):
         return '{\n  "ok": true,\n  "items": []\n}\n'
     if base.endswith((".xlsx", ".xls", ".csv")):
-        return "A1=名称 B1=数值\nA2=样例 B2=1\n"
+        if base == "sales.xlsx":
+            return "A1=名称 B1=数值\nA2=样例 B2=1\n"
+        lines = ["工作表 Sheet1", "A1=产品 B1=区域 C1=金额"]
+        for idx, (product, area, amount) in enumerate(_SHEET_ROWS, start=2):
+            lines.append(f"A{idx}={product} B{idx}={area} C{idx}={amount}")
+        return "\n".join(lines) + "\n"
     if base.endswith(".pdf"):
         return "文档标题: 样例文档\n\n正文若干段落。\n"
     if base.endswith(".py"):
@@ -746,37 +769,76 @@ def _mock_result(
             },
             ensure_ascii=False,
         )
-    if files and name == "list_files":
-        # file_id 必须给:workbook_open 这类工具描述明写「只按 file_id 开已登记的
-        # 本人文件」,只回 name 的话模型拿不到 id,只能绕去 run_command —— 又是
-        # mock 骗人,不是模型选错。
-        entries = [
-            {"name": f, "type": "file", "size": 120, "file_id": f"mock-file-{i}"}
-            for i, f in enumerate(files, 1)
-        ]
+    if name == "list_files":
+        # 2026-12-20 直打档失真修复：原实现有 files 时无视 arguments.path 把
+        # mock_files 全列为根目录文件，且无 mock_files 时骨架只有 test_app.py，
+        # 导致隐藏集 015 看不到 test_sample/test_utils、351~390 看不出目录层级。
+        # 现在按请求路径列出该目录直属文件/子目录（file_id 保持原索引供
+        # workbook_open 使用），与真实 handler 的 entries 形状一致。
+        _all = list(files or _WORKSPACE_SKELETON)
+        _req_path = str((arguments or {}).get("path") or ".").replace("\\", "/").strip().strip("/")
+        _prefix = "" if _req_path in ("", ".") else _req_path + "/"
+        _entries: list[dict[str, Any]] = []
+        _seen_dirs: set[str] = set()
+        for _i, _f in enumerate(_all, 1):
+            if _prefix and not _f.startswith(_prefix):
+                continue
+            _rel = _f[len(_prefix):] if _prefix else _f
+            if not _rel:
+                continue
+            if "/" in _rel:
+                _dir = _rel.split("/", 1)[0]
+                if _dir not in _seen_dirs:
+                    _seen_dirs.add(_dir)
+                    _entries.append({"name": _dir, "type": "dir", "size": None})
+            else:
+                _entries.append(
+                    {"name": _rel, "type": "file", "size": 120, "file_id": f"mock-file-{_i}"}
+                )
         return json.dumps(
             {
-                "tool": "list_files", "path": ".", "ok": True,
-                "entries": entries, "total": len(entries), "truncated": False,
+                "tool": "list_files", "path": _req_path or ".", "ok": True,
+                "entries": _entries, "total": len(_entries), "truncated": False,
             },
             ensure_ascii=False,
         )
-    if name == "list_files":
-        # 同源骨架 + **字段名必须与真实 handler 一致**(2026-12-15 第八轮):
-        # 真实返回是 {"tool","path","ok","entries","total","truncated"}
-        # (mcp_server.py:_tool_list_files 3598-3605),而 mock 之前回的是
-        # "items"。模型按 schema 找 entries 找不到,就当成「目录是空的」收尾 ——
-        # 032/034 反复只列一次目录的真正原因在这里,不在模型,也不在骨架内容。
-        _names = files or list(_WORKSPACE_SKELETON)
-        _dirs = sorted({p.split("/")[0] for p in _names if "/" in p})
-        entries = [
-            {"name": f, "type": "file", "size": 120}
-            for f in _names
-        ] + [{"name": d, "type": "dir", "size": None} for d in _dirs]
+    if name == "search_codebase":
+        _all = list(files or _WORKSPACE_SKELETON)
+        _q = str((arguments or {}).get("query") or "").lower().strip()
+        _tokens = [t for t in re.split(r"[\s,，。！？、/]+", _q) if len(t) >= 2]
+        _matched = [
+            f for f in _all
+            if not _tokens or any(t in f.lower() for t in _tokens)
+        ]
+        # 中文 query 常与英文文件名无字面交集，空结果会让 015 直接看不到可答的
+        # 测试文件名；回全量工作区让模型自行核对（008/009 仍会如实答“没有”）。
+        if not _matched:
+            _matched = _all[:]
         return json.dumps(
             {
-                "tool": "list_files", "path": ".", "ok": True,
-                "entries": entries, "total": len(entries), "truncated": False,
+                "ok": True,
+                "results": [
+                    {"path": f, "line": 1, "text": f, "file_id": f"mock-file-{_all.index(f) + 1}"}
+                    for f in _matched
+                ],
+            },
+            ensure_ascii=False,
+        )
+    if name == "document_tables":
+        _rows = [[prod, area, str(amount)] for prod, area, amount in _SHEET_ROWS]
+        return json.dumps(
+            {
+                "ok": True,
+                "tool": "document_tables",
+                "tables": [
+                    {
+                        "sheet": "Sheet1",
+                        "range": f"A1:C{1 + len(_SHEET_ROWS)}",
+                        "headers": ["产品", "区域", "金额"],
+                        "rows": _rows,
+                        "values": [["产品", "区域", "金额"]] + _rows,
+                    }
+                ],
             },
             ensure_ascii=False,
         )
@@ -835,6 +897,20 @@ def _mock_result(
                 except ValueError:
                     idx = 0
             _target = files[idx] if files and idx < len(files) else (files[0] if files else _target)
+        if name == "read_file" and _target.lower().endswith((".xlsx", ".xls")):
+            # 真实 read_file 按纯文本读二进制 xlsx 不可行；此前 mock 直接把表格文本
+            # 回给它，模型用 run_python+read_file 拿到答案却没调表格工具，004 因此
+            # 被判「any 未命中」。按真实产品口径拒绝并指路，逼它走表格工具。
+            return json.dumps(
+                {
+                    "ok": False,
+                    "tool": "read_file",
+                    "path": _target,
+                    "error": "BINARY_FILE",
+                    "message": "该文件是二进制表格，无法按纯文本读取；请使用 workbook_open + workbook_read_range 或 parse_document/document_tables 读取。",
+                },
+                ensure_ascii=False,
+            )
         return json.dumps(
             {"ok": True, "path": _target, "content": _file_content_of(_target)},
             ensure_ascii=False,
@@ -856,6 +932,8 @@ def _mock_result(
                 idx = 0
         _target = files[idx] if idx < len(files) else files[0]
         _is_sheet = _target.lower().endswith((".xlsx", ".xls", ".csv"))
+        _is_legacy_sales = _target.lower().rsplit("/", 1)[-1] == "sales.xlsx"
+        _row_count = 4 if _is_legacy_sales else (1 + len(_SHEET_ROWS))
         return json.dumps(
             {
                 "tool": "workbook_open",
@@ -866,7 +944,7 @@ def _mock_result(
                 "name": _target,
                 "sha256": "mock-sha256",
                 "sheets": (
-                    [{"name": "Sheet1", "rows": 4, "cols": 3, "range": "A1:C4"}]
+                    [{"name": "Sheet1", "rows": _row_count, "cols": 3, "range": f"A1:C{_row_count}"}]
                     if _is_sheet
                     else [{"name": "Sheet1", "rows": 0, "cols": 0}]
                 ),
@@ -884,12 +962,26 @@ def _mock_result(
         # 回整表会让模型以为「一次 open 就够数据了」。
         _args = arguments or {}
         _rng = str(_args.get("range") or _args.get("cell_range") or "A1:C4").upper().replace("$", "")
-        _full = [
-            ["日期", "客户", "金额"],
-            ["2026-12-01", "甲公司", "1200"],
-            ["2026-12-02", "乙公司", "800"],
-            ["2026-12-03", "丙公司", "1500"],
-        ]
+        _fid = str(_args.get("file_id") or "")
+        _idx = 0
+        if _fid.startswith("mock-file-"):
+            try:
+                _idx = max(0, int(_fid.rsplit("-", 1)[-1]) - 1)
+            except ValueError:
+                _idx = 0
+        _target = (files[_idx] if _idx < len(files) else files[0]) if files else ""
+        _is_legacy_sales = _target.lower().rsplit("/", 1)[-1] == "sales.xlsx"
+        if _is_legacy_sales:
+            _full = [
+                ["日期", "客户", "金额"],
+                ["2026-12-01", "甲公司", "1200"],
+                ["2026-12-02", "乙公司", "800"],
+                ["2026-12-03", "丙公司", "1500"],
+            ]
+        else:
+            _full = [["产品", "区域", "金额"]] + [
+                [prod, area, str(amount)] for prod, area, amount in _SHEET_ROWS
+            ]
         _m = re.match(r"^([A-Z]+)(\d+):([A-Z]+)(\d+)$", _rng)
         if _m:
             def _col_i(s: str) -> int:
@@ -915,6 +1007,17 @@ def _mock_result(
             ensure_ascii=False,
         )
     return MOCK_RESULTS.get(name, _generic_mock(arguments))
+
+
+def _is_empty_tool_envelope(content: str) -> bool:
+    """模型偶尔只回 `{"tool_calls":[]}` 文本（既没调工具也没答复）。
+
+    2026-12-20 隐藏集 014 实测 final_text 就是这个 17 字节信封，模型已经把
+    write_file 做完却因此被判「答非所问」。按产品收尾守卫同口径识别空信封，
+    给一次明确提示重试，不把它当最终答复。
+    """
+    compact = re.sub(r"\s+", "", (content or "").strip().lower())
+    return compact in ('{"tool_calls":[]}', '{"toolcalls":[]}')
 
 
 def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], api_key: str) -> dict:
@@ -944,6 +1047,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
     # (011/021/038/044/046)全是这一型——**那是跑批失真,不是模型不收敛**。
     _total_rounds = max(1, args.max_rounds)
     _final_forced = False
+    _nudged_empty_envelope = False
 
     for _round in range(_total_rounds):
         _force_final = (
@@ -1003,6 +1107,25 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
                     _content = _clean
             except Exception:  # noqa: BLE001 - 解析失败就退回原行为,不让它拖垮整批
                 pass
+        if (
+            not calls
+            and _is_empty_tool_envelope(_content)
+            and not _nudged_empty_envelope
+            and _round < _total_rounds - 1
+        ):
+            _nudged_empty_envelope = True
+            final_text = ""
+            content_head = ""
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "上一轮只输出了空的工具调用 JSON，没有实际调用也没有答复。"
+                        "若任务已完成请直接给出最终答复；若未完成请调用必要工具。"
+                    ),
+                }
+            )
+            continue
         content_head = _content[:200]
         final_text = _content or final_text
         if not calls:
@@ -1527,16 +1650,8 @@ def _agent_mock_files(case: dict, *, root: Path | None = None, cleanup: bool = T
                     ws = wb.active
                     ws.title = "Sheet1"
                     ws.append(["产品", "区域", "金额"])
-                    products = ["A款", "B款", "C款", "D款", "E款", "F款", "G款", "H款", "I款"]
-                    areas = ["华东", "华北", "华南"]
-                    amounts = [1200, 3400, 5600, 7800, 2300, 4500, 6700, 8900, 1100]
-                    for idx, (prod, area, amt) in enumerate(
-                        zip(products, areas * 3, amounts, strict=False), start=2
-                    ):
+                    for prod, area, amt in _SHEET_ROWS:
                         ws.append([prod, area, amt])
-                        # 确保数据落在 A1:C10 内
-                        if idx >= 10:
-                            break
                     target.parent.mkdir(parents=True, exist_ok=True)
                     wb.save(target)
                 elif suffix in (".md", ".markdown", ".txt"):
