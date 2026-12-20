@@ -14,22 +14,16 @@
  * 3. 上游状态码与响应体原样回传，不翻译、不吞掉 detail.code。
  */
 
-import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { buildForwardHeaders } from '../utils/master-forward-headers.js'
 
 const UPSTREAM_SCHEDULE_PATH = '/api/v1/ai/master/schedule'
 /** 调度器 taskId 是 uuid4().hex 或调用方给的短名；只做防拼接的最小校验。 */
 const TASK_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 
 /** 与 master-runs.ts 同源：cookie 必须显式转给 ai-service 才是有效身份。 */
-function buildForwardHeaders(request: FastifyRequest): Record<string, string> {
-  const headers: Record<string, string> = { 'content-type': 'application/json' }
-  const cookie = request.headers.cookie
-  if (cookie) headers.cookie = cookie
-  return headers
-}
-
 export const masterScheduleRoutes: FastifyPluginAsync = async (server) => {
   /**
    * 建一条定时任务（2026-12-11 补）。

@@ -38,6 +38,7 @@ import {
   llmCallLogs,
   type PriceDiscountSchedule,
 } from '@ihui/database'
+import { stripLiteLLMPrefix } from '../utils/litellm-prefix.js'
 
 // =============================================================================
 // 类型定义
@@ -103,17 +104,6 @@ export interface PricingAggregateRow {
  * 去 LiteLLM 自定义前缀(stepfun/agnes),返回 DB 中存储的原始 model_id。
  * 与 tiered-pricing-service.ts 的 stripLiteLLMPrefix 逻辑一致。
  */
-function stripLiteLLMPrefix(model: string): string {
-  const slashIdx = model.indexOf('/')
-  if (slashIdx > 0) {
-    const prefix = model.slice(0, slashIdx)
-    if (prefix === 'stepfun' || prefix === 'agnes') {
-      return model.slice(slashIdx + 1)
-    }
-  }
-  return model
-}
-
 /** 解析 numeric 倍率为 number(默认 1.0) */
 function parseMultiplier(value: unknown): number {
   const n = Number(value)

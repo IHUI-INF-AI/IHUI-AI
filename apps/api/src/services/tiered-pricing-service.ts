@@ -14,6 +14,7 @@
 import { eq, and, gte, or, like, sql, asc } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { tieredPricingRules, llmCallLogs, type TieredPricingRule } from '@ihui/database'
+import { stripLiteLLMPrefix } from '../utils/litellm-prefix.js'
 
 // =============================================================================
 // 类型定义
@@ -60,17 +61,6 @@ export interface TieredProgressResult {
  * 去 LiteLLM 自定义前缀(stepfun/agnes),返回 DB 中存储的原始 model_id。
  * 与 relay-billing-service.ts 的 stripLiteLLMPrefix 逻辑一致。
  */
-function stripLiteLLMPrefix(model: string): string {
-  const slashIdx = model.indexOf('/')
-  if (slashIdx > 0) {
-    const prefix = model.slice(0, slashIdx)
-    if (prefix === 'stepfun' || prefix === 'agnes') {
-      return model.slice(slashIdx + 1)
-    }
-  }
-  return model
-}
-
 /**
  * 获取 UTC+8 当月 1 日 00:00:00 对应的 UTC Date。
  * 当月定义:UTC+8 当月 1 日 00:00 至当前。

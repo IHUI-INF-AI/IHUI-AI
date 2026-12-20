@@ -19,6 +19,7 @@
 
 import type { Redis } from 'ioredis'
 import { logger } from '../utils/logger.js'
+import { setWithLRU } from '../utils/lru-map.js'
 
 /* -------------------------------------------------------------------------- */
 /* 类型                                                                        */
@@ -148,14 +149,6 @@ function ipMatchesAnyCidr(ip: string, cidrs: readonly string[]): boolean {
  * Map 的 keys() 按插入顺序迭代,超限时删除最早插入的 key(简易 LRU)。
  * 已存在 key 时直接覆盖(不触发淘汰),保持 LRU 语义。
  */
-function setWithLRU<K, V>(map: Map<K, V>, key: K, value: V, max: number): void {
-  if (map.size >= max && !map.has(key)) {
-    const firstKey = map.keys().next().value
-    if (firstKey !== undefined) map.delete(firstKey)
-  }
-  map.set(key, value)
-}
-
 /* -------------------------------------------------------------------------- */
 /* Redis key 命名                                                              */
 /* -------------------------------------------------------------------------- */

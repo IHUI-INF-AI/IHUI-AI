@@ -25,16 +25,10 @@ import {
 import { generateReturn, listReturns } from '../services/fin-accounting/filing-return-service.js'
 import { listClients, listLedgers } from '../services/fin-accounting/ledger-service.js'
 import { ensureFilingCalendar } from '../services/fin-accounting/tax-service.js'
+import { ymd } from '../utils/ymd.js'
 
 let timer: NodeJS.Timeout | null = null
 let running = false
-
-function ymd(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
 
 function monthOf(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`

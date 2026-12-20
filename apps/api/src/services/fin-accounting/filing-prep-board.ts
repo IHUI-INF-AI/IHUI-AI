@@ -21,15 +21,9 @@ import {
   prepGuideFor,
   taxTypeLabel,
 } from './filing-prep-guide.js'
+import { ymd } from '../../utils/ymd.js'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
-
-function ymd(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
 
 function addDays(iso: string, days: number): string {
   const t = Date.parse(`${iso}T00:00:00Z`)
@@ -37,7 +31,9 @@ function addDays(iso: string, days: number): string {
 }
 
 function diffDays(fromIso: string, toIso: string): number {
-  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000)
+  return Math.round(
+    (Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000,
+  )
 }
 
 export type PrepUrgency = 'overdue' | 'urgent' | 'soon' | 'normal'

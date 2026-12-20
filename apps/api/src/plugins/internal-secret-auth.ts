@@ -18,7 +18,6 @@
  * 判据顺序来自 `internal-service-token.ts` 的既有教训:老门是"有一把常驻密钥就过",
  * 若先判它,任何一张伪造的票都会因为"顺便带了把对的旧密钥"而被放过。
  */
-import { createHash, timingSafeEqual } from 'node:crypto'
 import type { FastifyRequest } from 'fastify'
 import { config, isProductionGuard } from '../config/index.js'
 import { logger } from '../utils/logger.js'
@@ -28,18 +27,12 @@ import {
   verifyInternalServiceTicket,
   type InternalTicketScope,
 } from './internal-service-ticket.js'
+import { secretsEqual } from './internal-service-token.js'
 
 /** 老门请求头(族内 5 个端点共用的那个名字)。 */
 const INTERNAL_SECRET_HEADER = 'x-internal-secret'
 
 type InternalSecretAuthMode = 'ticket' | 'dual' | 'legacy'
-
-/** 同一把密钥的比较口径必须全族一致:sha256 定长后再 timingSafeEqual。 */
-function secretsEqual(a: string, b: string): boolean {
-  const ha = createHash('sha256').update(a, 'utf8').digest()
-  const hb = createHash('sha256').update(b, 'utf8').digest()
-  return timingSafeEqual(ha, hb)
-}
 
 function readHeader(request: FastifyRequest, name: string): string | undefined {
   const raw = request.headers[name]

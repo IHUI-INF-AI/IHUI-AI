@@ -77,14 +77,6 @@ const K_RATE = (ip: string) => `captcha:ratelimit:${ip}`
  * Map 的 keys() 按插入顺序迭代,超限时删除最早插入的 key(简易 LRU)。
  * 已存在 key 时直接覆盖(不触发淘汰),保持 LRU 语义。
  */
-function setWithLRU<K, V>(map: Map<K, V>, key: K, value: V, max: number): void {
-  if (map.size >= max && !map.has(key)) {
-    const firstKey = map.keys().next().value
-    if (firstKey !== undefined) map.delete(firstKey)
-  }
-  map.set(key, value)
-}
-
 /* -------------------------------------------------------------------------- */
 /* 服务实现                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -497,6 +489,7 @@ function mathProblem(): { text: string; result: number } {
 
 // escapeXml 的唯一实现住在 utils/xml-escape.ts(§0.6:同一件事不留第二份)
 import { escapeXml } from '../utils/xml-escape.js'
+import { setWithLRU } from '../utils/lru-map.js'
 
 /* -------------------------------------------------------------------------- */
 /* 单例工厂                                                                    */

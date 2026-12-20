@@ -12,21 +12,15 @@
  * 3. 上游状态码与响应体原样回传（403 白名单拒绝 / 404 不存在 / 400 参数错都不翻译）。
  */
 
-import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { buildForwardHeaders } from '../utils/master-forward-headers.js'
 
 const UPSTREAM_PROJECTS_PATH = '/api/v1/ai/master/projects'
 const PROJECT_PATH_MAX = 512
 
 /** 与 master-runs.ts / master-schedule.ts 同源：cookie 必须显式转给 ai-service 才是有效身份。 */
-function buildForwardHeaders(request: FastifyRequest): Record<string, string> {
-  const headers: Record<string, string> = { 'content-type': 'application/json' }
-  const cookie = request.headers.cookie
-  if (cookie) headers.cookie = cookie
-  return headers
-}
-
 export const masterProjectsRoutes: FastifyPluginAsync = async (server) => {
   /** 白名单根内可被总管读取的项目列表（名称 / 路径 / Git / 包 / 计划计数）。 */
   server.get('/projects', async (request, reply) => {
