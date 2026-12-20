@@ -25,10 +25,7 @@ import {
 import { AgreementDialog } from './AgreementDialog'
 import { ContactDialog } from './ContactDialog'
 import { Tooltip } from '@/components/feedback'
-import {
-  TOOLTIP_HOVER_MOTION_CLASS,
-  TOOLTIP_SURFACE_CHROME_CLASS,
-} from '@ihui/ui-react/tooltip'
+import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CHROME_CLASS } from '@ihui/ui-react/tooltip'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { QrImage, TapTarget } from '@ihui/ui-react'
@@ -36,6 +33,8 @@ import {
   BUSINESS_LICENSE_PUBLIC,
   BusinessLicenseLink,
 } from '@/components/legal/business-license-dialog'
+import { TelecomLicenseLink } from '@/components/legal/telecom-license-dialog'
+import { TELECOM_LICENSE } from '@ihui/shared/constants/telecom-license'
 
 /**
  * SiteFooter — 公司信息 + 生态平台 + 推广平台 + 二维码 + 协议/联系弹窗
@@ -310,6 +309,10 @@ export function SiteFooter({ className }: { className?: string }) {
               <p className="text-size-caption leading-snug text-muted-foreground">
                 {tbl('creditCode')} {BUSINESS_LICENSE_PUBLIC.creditCode}
               </p>
+              {/* 2026-12-20：按机主确认公开增值电信业务经营许可证（只亮证号，弹层看许可信息与带水印亮证图）。 */}
+              <p className="text-size-caption leading-snug text-muted-foreground">
+                {t('telecomLicense')} {TELECOM_LICENSE.number}
+              </p>
               <p className="text-size-caption leading-snug text-muted-foreground">
                 {t('companyContact')}
               </p>
@@ -319,6 +322,7 @@ export function SiteFooter({ className }: { className?: string }) {
             </div>
             <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-muted-foreground">
               <BusinessLicenseLink className={FOOTER_BTN} />
+              <TelecomLicenseLink className={FOOTER_BTN} label={t('telecomLicense')} />
               <Link
                 href="/about"
                 className={FOOTER_BTN}

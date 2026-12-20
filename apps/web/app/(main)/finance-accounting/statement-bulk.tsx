@@ -16,6 +16,7 @@ import { Link2 } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
+import { formatMoney } from '@ihui/shared/utils/format'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -94,11 +95,7 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
       key: 'amount',
       title: t('amount'),
       align: 'right',
-      render: (s) => (
-        <span className="tabular-nums">
-          {Number(s.amount).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
-        </span>
-      ),
+      render: (s) => <span className="tabular-nums">{formatMoney(Number(s.amount))}</span>,
     },
     { key: 'counterparty', title: t('counterparty'), render: (s) => s.counterparty ?? '-' },
     {

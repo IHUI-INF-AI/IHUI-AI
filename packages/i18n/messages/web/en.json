@@ -17302,7 +17302,8 @@
     "repoCopied": "Repository URL copied to clipboard",
     "supportedPlatforms": "Supported Platforms",
     "userAgreement": "User Agreement",
-    "workingHours": "Hours: Mon-Fri 9:00-18:00 (UTC+8)"
+    "workingHours": "Hours: Mon-Fri 9:00-18:00 (UTC+8)",
+    "telecomLicense": "Value-Added Telecom Business License"
   },
   "forbidden": {
     "backToHome": "Back to Home",
@@ -36482,5 +36483,23 @@
     "searchHint": "Enter the keyword and press Enter to search",
     "empty": "No matching content yet",
     "resultCount": "Total {count} results"
+  },
+  "telecomLicense": {
+    "licenseTitle": "Value-Added Telecom Business License",
+    "licenseSubtitle": "Issued by the Jilin Provincial Communications Administration · Verifiable via the MIIT system",
+    "link": "Value-Added Telecom Business License",
+    "linkHint": "View Value-Added Telecom Business License information",
+    "number": "License No.",
+    "name": "Company Name",
+    "legalRep": "Legal Representative",
+    "serviceScope": "Service Type & Coverage",
+    "authority": "Issuing Authority",
+    "issuedAt": "Issue Date",
+    "validUntil": "Valid Until",
+    "verifyAction": "Verify on MIIT System",
+    "viewScan": "Open License Scan",
+    "imageAlt": "Value-Added Telecom Business License of Jilin Aizhihui Artificial Intelligence Technology Co., Ltd. (watermarked official-website copy)",
+    "imageNotice": "The license image carries the watermark “For official verification on the ZHIHUI AI website only; misuse or reproduction is prohibited.” It is published solely for official qualification verification; an unwatermarked original is not provided.",
+    "officialNote": "The license information above follows the original Chinese license text and the registration of the Jilin Provincial Communications Administration. The license number can be verified on the MIIT Telecommunications Business Market Comprehensive Management Information System."
   }
 }

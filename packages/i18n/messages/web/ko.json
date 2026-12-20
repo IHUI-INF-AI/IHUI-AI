@@ -17336,7 +17336,8 @@
     "repoCopied": "저장소 URL이 클립보드에 복사되었습니다",
     "supportedPlatforms": "지원 플랫폼",
     "userAgreement": "이용약관",
-    "workingHours": "영업시간: 월~금 9:00-18:00"
+    "workingHours": "영업시간: 월~금 9:00-18:00",
+    "telecomLicense": "부가가치통신사업 경영허가증"
   },
   "forbidden": {
     "backToHome": "홈으로 돌아가기",
@@ -36486,5 +36487,23 @@
     "searchHint": "키워드를 입력하고 Enter를 눌러 검색하세요.",
     "empty": "아직 일치하는 콘텐츠가 없습니다.",
     "resultCount": "총 {count} 결과"
+  },
+  "telecomLicense": {
+    "licenseTitle": "부가가치통신사업 경영허가증",
+    "licenseSubtitle": "지린성 통신관리국 발급 · 공업정보화부 시스템에서 공개 조회 가능",
+    "link": "부가가치통신사업 경영허가증",
+    "linkHint": "부가가치통신사업 경영허가증 정보 보기",
+    "number": "경영허가증 번호",
+    "name": "회사명",
+    "legalRep": "법정대표자",
+    "serviceScope": "업무 종류(서비스 항목) 및 적용 범위",
+    "authority": "발급 기관",
+    "issuedAt": "발급일",
+    "validUntil": "유효기간 만료일",
+    "verifyAction": "공업정보화부 시스템에서 조회하기",
+    "viewScan": "허가증 스캔본 열기",
+    "imageAlt": "지린성 아이즈후이 인공지능 기술유한회사 부가가치통신사업 경영허가증(공식 홈페이지 조회 전용 워터마크판)",
+    "imageNotice": "허가증 이미지에는 “즈후이 AI 공식 홈페이지 조회 전용, 무단 도용 및 전재 금지” 워터마크가 표시되어 있습니다. 공식 홈페이지 자격 공시 조회 용도로만 제공되며 워터마크 없는 원본은 제공하지 않습니다.",
+    "officialNote": "위 허가 정보는 허가증 중국어 원문 및 지린성 통신관리국 등록 내용을 기준으로 합니다. 허가증 번호는 공업정보화부 전기통신사업 시장 종합관리정보시스템에서 조회할 수 있습니다."
   }
 }

@@ -2,6 +2,8 @@ import { createDateFormatter } from '@/lib/date-format' // © 2026 IHUI AI (智�
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { formatMoney } from '@ihui/shared/utils/format'
+
 export interface PaperAccount {
   id?: string
   baseAsset?: string
@@ -193,22 +195,17 @@ export const SIGNAL_LABELS: Record<string, string> = {
   hold: '观望',
 }
 
-export const fmtUsdt = (cents: number) =>
-  (cents / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const fmtUsdt = (cents: number) => formatMoney(cents / 100)
 
 export const fmtMoney = (cents: number) => `${fmtUsdt(cents)} 模拟 USDT`
 
 export const fmtCny = (usdtCents: number, usdCnyRate: number | null | undefined) => {
   if (!usdCnyRate || usdCnyRate <= 0) return '—'
-  const value = Math.abs((usdtCents / 100) * usdCnyRate).toLocaleString('zh-CN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
+  const value = formatMoney(Math.abs((usdtCents / 100) * usdCnyRate))
   return `${usdtCents < 0 ? '-' : ''}¥${value}`
 }
 
-export const fmtPrice = (cents: number) =>
-  `$${(cents / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+export const fmtPrice = (cents: number) => `$${formatMoney(cents / 100)}`
 
 export const fmtQty = (sats: number) => `${(sats / 1e8).toFixed(4)} BTC`
 
