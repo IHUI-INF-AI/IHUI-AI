@@ -16,7 +16,7 @@ import type {
   GuardianWarningEvent,
 } from '@ihui/api-client'
 import { normalizeSSEAlertSeverity } from '@ihui/shared'
-import { subscribeListener } from '@ihui/shared/utils/listener-set'
+import { notifyListeners, subscribeListener } from '@ihui/shared/utils/listener-set'
 
 /** 告警档位键(同时是 i18n 键片段 `streamAlert.<kind>.title`) */
 export type StreamAlertKind = 'configWarning' | 'deprecationNotice' | 'guardianWarning'
@@ -41,10 +41,6 @@ const EMPTY_SNAPSHOT: StreamAlertSnapshot = {
 let snapshot: StreamAlertSnapshot = EMPTY_SNAPSHOT
 const listeners = new Set<() => void>()
 
-function notifyListeners(): void {
-  for (const listener of listeners) listener()
-}
-
 /**
  * send-message.ts 三条 on* 回调的唯一写点。severity 在此再归一一次:
  * api-client 解析层已归一,但本落点是"上屏真相"的最后一道闸 —— 直写(测试/未来
@@ -53,25 +49,23 @@ function notifyListeners(): void {
 export function setStreamAlert(kind: StreamAlertKind, event: StreamAlertFrame): void {
   const severity: AlertSeverity = normalizeSSEAlertSeverity(event.severity)
   snapshot = { ...snapshot, [kind]: { ...event, severity } }
-  notifyListeners()
+  notifyListeners(listeners)
 }
 
 /** 用户点掉某一条;无帧可清时零通知,不做无谓重渲 */
 export function clearStreamAlert(kind: StreamAlertKind): void {
   if (snapshot[kind] === null) return
   snapshot = { ...snapshot, [kind]: null }
-  notifyListeners()
+  notifyListeners(listeners)
 }
 
 /** 新会话/离开页面时整表回收;整表已空时零通知 */
 export function clearAllStreamAlerts(): void {
-  if (
-    STREAM_ALERT_KINDS.every((kind) => snapshot[kind] === null)
-  ) {
+  if (STREAM_ALERT_KINDS.every((kind) => snapshot[kind] === null)) {
     return
   }
   snapshot = EMPTY_SNAPSHOT
-  notifyListeners()
+  notifyListeners(listeners)
 }
 
 /** useSyncExternalStore 的 client snapshot 口 */

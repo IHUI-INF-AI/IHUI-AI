@@ -2739,6 +2739,72 @@ fn install_dock_downloads(
     let _ = unsafe { core4.add_DownloadStarting(&handler, &mut token) };
 }
 
+/// 把「自动填充表单 / 保存并自动填写密码」同步到 WebView2 共享 Profile。
+/// Profile6 的这两个开关作用于整个用户配置目录，设置一次即对所有停靠标签生效；
+/// 旧版 WebView2 运行时若没有该接口，只记录警告，不影响网页正常打开。
+#[cfg(target_os = "windows")]
+fn apply_dock_autofill(
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+) -> bool {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2Profile6, ICoreWebView2_13,
+    };
+    use windows::core::Interface;
+
+    let settings = crate::browser_settings::current();
+    let profile = core
+        .cast::<ICoreWebView2_13>()
+        .and_then(|core13| unsafe { core13.Profile() })
+        .and_then(|profile| profile.cast::<ICoreWebView2Profile6>());
+    let profile6 = match profile {
+        Ok(p) => p,
+        Err(e) => {
+            log::warn!("[embedded-browser-dock] 当前 WebView2 不支持自动填充/密码保存接口: {e}");
+            return false;
+        }
+    };
+    let mut ok = true;
+    if let Err(e) = unsafe { profile6.SetIsGeneralAutofillEnabled(settings.autofill_enabled) } {
+        log::warn!("[embedded-browser-dock] 设置常规自动填充失败: {e}");
+        ok = false;
+    }
+    if let Err(e) =
+        unsafe { profile6.SetIsPasswordAutosaveEnabled(settings.password_save_enabled) }
+    {
+        log::warn!("[embedded-browser-dock] 设置密码保存失败: {e}");
+        ok = false;
+    }
+    if ok {
+        log::info!(
+            "[embedded-browser-dock] 自动填充={} 密码保存={} 已应用到 WebView2 Profile",
+            settings.autofill_enabled,
+            settings.password_save_enabled
+        );
+    }
+    ok
+}
+
+/// 设置保存后立即把自动填充/密码保存开关应用到已有停靠标签（无需重启）。
+pub fn apply_autofill_settings(app: &AppHandle) {
+    #[cfg(target_os = "windows")]
+    {
+        for id in tab_ids(app) {
+            let Some(wv) = app.get_webview(&tab_label(id)) else {
+                continue;
+            };
+            let _ = wv.with_webview(|pw| {
+                if let Ok(core) = unsafe { pw.controller().CoreWebView2() } {
+                    let _ = apply_dock_autofill(&core);
+                }
+            });
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+    }
+}
+
 /// 挂载广告/跟踪请求拦截：所有请求经过滤规则判定，命中即返回 403 空响应。
 /// 开关每次判定时现读设置，用户关掉后无需重建标签立即放行。
 #[cfg(target_os = "windows")]
@@ -4243,6 +4309,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
         let Ok(core) = (unsafe { controller.CoreWebView2() }) else {
             return;
         };
+        apply_dock_autofill(&core);
         install_dock_adblock(&core, &environment, tab_id);
         install_dock_downloads(&app, &core, tab_id);
         install_dock_permissions(&app, &core);

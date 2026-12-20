@@ -7,9 +7,9 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
 import { localizedMeta } from '@/lib/localized-meta'
 import { PUBLIC_PAGE_META } from '@/lib/public-page-meta'
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
-import { Activity, AlertTriangle, Clock, Server, ShieldAlert, type LucideIcon } from 'lucide-react'
+import { Activity, AlertTriangle, Clock, Server, ShieldAlert } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
+import { IconSectionCard as Section } from '@/components/common/icon-section-card'
 import { getTranslations } from 'next-intl/server'
 import { cn } from '@/lib/utils'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
@@ -247,28 +247,6 @@ function SeverityBadge({ severity }: { severity: IncidentSeverity }) {
     <span className={cn('rounded-md px-2 py-0.5 text-label font-medium', styles[severity])}>
       {labels[severity]}
     </span>
-  )
-}
-
-function Section({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: LucideIcon
-  title: string
-  children: ReactNode
-}) {
-  return (
-    <Card>
-      <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-        <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 text-primary" />
-          <p className="section-title-sm">{title}</p>
-        </div>
-        {children}
-      </CardContent>
-    </Card>
   )
 }
 

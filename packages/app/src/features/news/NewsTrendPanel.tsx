@@ -2,12 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
-import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { useMemo, useState } from 'react'
+import { Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
-import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { NEWS_TREND_RANGES, type NewsTrendRange } from '@ihui/shared/news'
+import { getTokens } from '../../theme/tokens'
+import { createNewsTrendPanelStyles } from './news-trend-panel-styles'
 
 interface Props {
   colorScheme?: 'light' | 'dark'
@@ -21,15 +22,16 @@ interface Props {
  */
 export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
-  const { data, isLoading, error } = useNewsTrends(7)
+  const styles = useMemo(() => createNewsTrendPanelStyles(tk), [tk])
+  const [days, setDays] = useState<NewsTrendRange>(7)
+  const { data, isLoading, error } = useNewsTrends(days)
 
   if (error) return null
   if (isLoading && data.total === 0) {
     return (
-      <View style={styles.card} accessibilityLabel="7 日情报脉搏">
-        <Text style={styles.title}>7 日情报脉搏</Text>
-        <Text style={styles.muted}>正在汇总近 7 日趋势…</Text>
+      <View style={styles.card} accessibilityLabel={`${days} 日情报脉搏`}>
+        <Text style={styles.title}>{days} 日情报脉搏</Text>
+        <Text style={styles.muted}>正在汇总近 {days} 日趋势…</Text>
       </View>
     )
   }
@@ -41,20 +43,40 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
   const changeText =
     change === null
       ? data.previousTotal === 0
-        ? '前期暂无对比数据'
-        : '较前期持平'
+        ? `${days} 日前期暂无对比数据`
+        : `较前 ${days} 日持平`
       : change === 0
-        ? '较前 7 日持平'
-        : `较前 7 日 ${change > 0 ? '+' : ''}${change}%`
+        ? `较前 ${days} 日持平`
+        : `较前 ${days} 日 ${change > 0 ? '+' : ''}${change}%`
   const sourcesText = data.topSources
     .slice(0, 3)
     .map((source) => `${source.name} ${source.count}`)
     .join(' · ')
+  const labelStep = days === 7 ? 1 : days === 14 ? 2 : 5
 
   return (
-    <View style={styles.card} accessibilityLabel="7 日情报脉搏">
+    <View style={styles.card} accessibilityLabel={`${days} 日情报脉搏`}>
       <View style={styles.headRow}>
-        <Text style={styles.title}>7 日情报脉搏</Text>
+        <Text style={styles.title}>{days} 日情报脉搏</Text>
+        <View style={styles.rangeRow} accessibilityRole="tablist">
+          {NEWS_TREND_RANGES.map((range) => {
+            const active = days === range
+            return (
+              <Tappable
+                key={range}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${range} 日趋势`}
+                onPress={() => setDays(range)}
+                style={styles.rangeChip}
+              >
+                <Text style={[styles.rangeText, active ? styles.rangeTextActive : null]}>
+                  {range} 日
+                </Text>
+              </Tappable>
+            )
+          })}
+        </View>
         <Text
           style={[
             styles.change,
@@ -69,26 +91,32 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
         </Text>
       </View>
       <Text style={styles.muted}>
-        近 7 日入库 {data.total} 条 · {data.activeSources} 个活跃信源
+        近 {days} 日入库 {data.total} 条 · {data.activeSources} 个活跃信源
         {data.avgScore !== null ? ` · 平均 AI 评分 ${data.avgScore}` : ''}
       </Text>
 
       <View style={styles.chart}>
-        {data.daily.map((day) => {
+        {data.daily.map((day, index) => {
           const height = day.total > 0 ? Math.max(8, (day.total / maxDayTotal) * 100) : 4
+          const showCount = days <= 7 || day.total === maxDayTotal
+          const showLabel = index % labelStep === 0 || index === data.daily.length - 1
           return (
             <View
               key={day.date}
               style={styles.dayCol}
               accessibilityLabel={`${day.date} 入库 ${day.total} 条`}
             >
-              <Text style={styles.dayCount}>{day.total > 0 ? day.total : '·'}</Text>
+              <Text style={styles.dayCount}>
+                {showCount && day.total > 0 ? day.total : '\u00a0'}
+              </Text>
               <View style={styles.barTrack}>
                 <View
                   style={[styles.barFill, { height }, day.total === 0 ? styles.barFillEmpty : null]}
                 />
               </View>
-              <Text style={styles.dayLabel}>{day.label}</Text>
+              <Text style={[styles.dayLabel, showLabel ? null : styles.dayLabelHidden]}>
+                {day.label}
+              </Text>
             </View>
           )
         })}
@@ -124,104 +152,4 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
   )
 }
 
-function createStyles(tk: AppThemeTokens) {
-  return StyleSheet.create({
-    card: {
-      ...cardSurface(tk),
-      borderRadius: rnRadiusFor.card,
-      padding: rnSpacing.md,
-      gap: rnSpacing.sm,
-    },
-    headRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      gap: rnSpacing.xs,
-    },
-    title: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    change: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.medium,
-    },
-    changeUp: {
-      color: tk.success.DEFAULT,
-    },
-    changeDown: {
-      color: tk.danger.DEFAULT,
-    },
-    muted: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-    },
-    chart: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      gap: rnSpacing.xs,
-    },
-    dayCol: {
-      flex: 1,
-      alignItems: 'center',
-      gap: rnSpacing['2xs'],
-    },
-    dayCount: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      color: tk.text.medium,
-    },
-    barTrack: {
-      height: 48,
-      width: '100%',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-    },
-    barFill: {
-      width: '72%',
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.brandAccent.deep,
-    },
-    barFillEmpty: {
-      backgroundColor: tk.surface.muted,
-    },
-    dayLabel: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      color: tk.text.medium,
-    },
-    topics: {
-      gap: rnSpacing.xs,
-    },
-    sectionLabel: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.medium,
-    },
-    topicRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: rnSpacing.xs,
-    },
-    topicChip: {
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      backgroundColor: tk.surface.muted,
-    },
-    topicText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
-  } satisfies Record<string, ViewStyle | TextStyle>)
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

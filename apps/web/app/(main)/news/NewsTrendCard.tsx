@@ -4,8 +4,10 @@
 
 'use client'
 
+import { useState } from 'react'
 import { Activity, Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
+import { NEWS_TREND_RANGES, type NewsTrendRange } from '@ihui/shared/news'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { cn } from '@/lib/utils'
 
@@ -19,13 +21,14 @@ interface Props {
  * 数据来自 GET /news/trends（与 RN NewsTrendPanel 同一共享 Hook / 后端接口）。
  */
 export function NewsTrendCard({ onSelectTopic }: Props) {
-  const { data, isLoading, error } = useNewsTrends(7)
+  const [days, setDays] = useState<NewsTrendRange>(7)
+  const { data, isLoading, error } = useNewsTrends(days)
 
   if (error) return null
   if (isLoading && data.total === 0) {
     return (
       <section
-        aria-label="7 日情报脉搏"
+        aria-label={`${days} 日情报脉搏`}
         className="rounded-2xl bg-card p-4 shadow-sm"
         role="status"
       >
@@ -42,22 +45,42 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
   const changeText =
     change === null
       ? data.previousTotal === 0
-        ? '前期暂无对比数据'
-        : '较前期持平'
+        ? `${days} 日前期暂无对比数据`
+        : `较前 ${days} 日持平`
       : change === 0
-        ? '较前 7 日持平'
-        : `较前 7 日 ${change > 0 ? '+' : ''}${change}%`
+        ? `较前 ${days} 日持平`
+        : `较前 ${days} 日 ${change > 0 ? '+' : ''}${change}%`
   const ChangeIcon =
     change === null || change === 0 ? Minus : change > 0 ? TrendingUp : TrendingDown
+  const labelStep = days === 7 ? 1 : days === 14 ? 2 : 5
 
   return (
-    <section aria-label="7 日情报脉搏" className="rounded-2xl bg-card p-4 shadow-sm">
+    <section aria-label={`${days} 日情报脉搏`} className="rounded-2xl bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <h3 className="inline-flex items-center gap-1.5 text-body font-semibold text-foreground">
-          <Activity className="h-4 w-4 text-amber-500" aria-hidden />7 日情报脉搏
+          <Activity className="h-4 w-4 text-amber-500" aria-hidden />
+          {days} 日情报脉搏
         </h3>
+        <div className="inline-flex items-center gap-2.5" role="group" aria-label="趋势周期">
+          {NEWS_TREND_RANGES.map((range) => (
+            <button
+              key={range}
+              type="button"
+              aria-pressed={days === range}
+              onClick={() => setDays(range)}
+              className={cn(
+                'text-caption transition-colors',
+                days === range
+                  ? 'font-semibold text-foreground'
+                  : 'font-normal text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {range} 日
+            </button>
+          ))}
+        </div>
         <span className="text-caption text-muted-foreground">
-          近 7 日入库 {data.total} 条 · {data.activeSources} 个活跃信源
+          近 {days} 日入库 {data.total} 条 · {data.activeSources} 个活跃信源
           {data.avgScore !== null ? ` · 平均 AI 评分 ${data.avgScore}` : ''}
         </span>
         <span
@@ -78,14 +101,16 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
       <div className="mt-3 flex flex-wrap gap-4">
         <div className="min-w-[240px] flex-1 basis-[320px]">
           <div className="flex items-end gap-1.5 sm:gap-2">
-            {data.daily.map((day) => {
+            {data.daily.map((day, index) => {
               const height = day.total > 0 ? Math.max(8, (day.total / maxDayTotal) * 100) : 4
               const tooltip = `${day.date} · ${day.total} 条${day.selected ? ` · 精选 ${day.selected}` : ''}`
+              const showCount = days <= 7 || day.total === maxDayTotal
+              const showLabel = index % labelStep === 0 || index === data.daily.length - 1
               return (
                 <Tooltip key={day.date} content={tooltip}>
                   <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
                     <span className="text-badge tabular-nums text-muted-foreground">
-                      {day.total > 0 ? day.total : '·'}
+                      {showCount && day.total > 0 ? day.total : '\u00a0'}
                     </span>
                     <div className="flex h-16 w-full items-end justify-center">
                       <div
@@ -96,7 +121,12 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
                         style={{ height: `${height}%` }}
                       />
                     </div>
-                    <span className="text-badge tabular-nums text-muted-foreground">
+                    <span
+                      className={cn(
+                        'text-badge tabular-nums text-muted-foreground',
+                        showLabel ? '' : 'invisible',
+                      )}
+                    >
                       {day.label}
                     </span>
                   </div>
@@ -105,7 +135,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
             })}
           </div>
           <p className="mt-2 text-badge text-muted-foreground">
-            按北京时间自然日统计已发布资讯入库量
+            按北京时间自然日统计近 {days} 日已发布资讯入库量
             {data.hottestDay
               ? ` · 峰值 ${data.hottestDay.date.slice(5)}（${data.hottestDay.total} 条）`
               : ''}

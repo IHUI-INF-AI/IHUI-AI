@@ -129,34 +129,5 @@ export function terminateActiveStream(deps: TerminateStreamDeps): boolean {
   return true
 }
 
-/**
- * 切换模型时是否该终止在途流。
- *
- * 三条都要成立,缺一条就是"界面看起来卡住"或"凭空发一次服务端中止":
- *  - 模型确实变了(首次渲染 / 持久化回填不算);
- *  - 有在途控制器;
- *  - 不是同一件事被重复触发(prev 与 current 已被上一轮记过账)。
- */
-export function shouldTerminateForModelSwitch(args: {
-  previousModel: string
-  currentModel: string
-  hasLiveStream: boolean
-}): boolean {
-  if (args.previousModel === args.currentModel) return false
-  return args.hasLiveStream
-}
-
-/**
- * 本轮真正该用的模型(V3 #68 的竞态收口)。
- *
- * 成因:`sendMessage` 在入口就把 `store.currentModel` 取成了局部值,而它到真正发起流之间
- * 隔着多个 await(建会话、成本预检,其中「成本协商」还会**等用户点确认**)。这段时间里
- * 用户改了模型,旧值就会带着上一个档位进入 provider —— 即票面禁止的"用旧模型发新一轮"。
- * 因此在最后一个 await 之后、写消息与发起流之前复核一次:以**最新**档位为准。
- * 刻意取"最新非空值"而不是"值变了就终止本轮":用户已经按了发送,让他重发一次
- * 就是票面说的"还得手动再发一遍";而这一轮尚未触达 provider,终止反而只会留下一条空气泡。
- */
-export function resolveRoundModel(capturedModel: string, latestModel: string): string {
-  return latestModel || capturedModel
-}
+export { resolveRoundModel, shouldTerminateForModelSwitch } from '@ihui/shared/chat/model-switch'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

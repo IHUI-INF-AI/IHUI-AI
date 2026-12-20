@@ -4994,7 +4994,9 @@ fn set_browser_settings(
     app: tauri::AppHandle,
     patch: browser_settings::BrowserSettingsPatch,
 ) -> Result<browser_settings::BrowserSettings, IpcError> {
-    browser_settings::apply(&app, patch)
+    let next = browser_settings::apply(&app, patch)?;
+    embedded_browser_dock::apply_autofill_settings(&app);
+    Ok(next)
 }
 
 /// 前端对 `desktop-close-requested` 的答复。choice ∈ {"hide","quit","cancel"}。

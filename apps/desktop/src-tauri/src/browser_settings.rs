@@ -46,6 +46,10 @@ pub struct BrowserSettings {
     pub download_dir: String,
     /// 是否拦截广告与跟踪请求(默认开启;关掉后现有标签立即放行)。
     pub block_ads: bool,
+    /// 是否启用 WebView2 原生常规表单自动填充(姓名、地址、邮箱等)。
+    pub autofill_enabled: bool,
+    /// 是否启用 WebView2 原生密码保存与自动填充。
+    pub password_save_enabled: bool,
 }
 
 /// 支持切换的搜索引擎 id 白名单。
@@ -65,6 +69,8 @@ impl Default for BrowserSettings {
             search_engine: DEFAULT_SEARCH_ENGINE.to_string(),
             download_dir: String::new(),
             block_ads: true,
+            autofill_enabled: true,
+            password_save_enabled: true,
         }
     }
 }
@@ -87,6 +93,10 @@ pub struct BrowserSettingsPatch {
     pub download_dir: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub block_ads: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub autofill_enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub password_save_enabled: Option<bool>,
 }
 
 impl BrowserSettingsPatch {
@@ -99,6 +109,8 @@ impl BrowserSettingsPatch {
             search_engine: self.search_engine.unwrap_or(base.search_engine),
             download_dir: self.download_dir.unwrap_or(base.download_dir),
             block_ads: self.block_ads.unwrap_or(base.block_ads),
+            autofill_enabled: self.autofill_enabled.unwrap_or(base.autofill_enabled),
+            password_save_enabled: self.password_save_enabled.unwrap_or(base.password_save_enabled),
         }
     }
 }
@@ -257,6 +269,8 @@ mod tests {
         assert_eq!(d.search_engine, DEFAULT_SEARCH_ENGINE);
         assert!(d.download_dir.is_empty());
         assert!(d.block_ads);
+        assert!(d.autofill_enabled);
+        assert!(d.password_save_enabled);
         assert_eq!(normalize_settings(d.clone()), d, "默认值必须已经是归一后的形态");
     }
 
@@ -307,6 +321,8 @@ mod tests {
             search_engine: "baidu".to_string(),
             download_dir: "D:\\Downloads".to_string(),
             block_ads: false,
+            autofill_enabled: false,
+            password_save_enabled: false,
         };
         save_settings_to(&path, &wanted).expect("save");
         assert_eq!(load_settings_from(&path), wanted);
@@ -327,7 +343,28 @@ mod tests {
         assert_eq!(merged.idle_discard_secs, 900);
         assert_eq!(merged.home_page, DEFAULT_HOME_PAGE);
         assert_eq!(merged.search_engine, DEFAULT_SEARCH_ENGINE);
+        assert!(merged.autofill_enabled);
+        assert!(merged.password_save_enabled);
         assert_eq!(serde_json::to_string(&BrowserSettingsPatch::default()).unwrap(), "{}");
+    }
+
+    #[test]
+    fn autofill_and_password_flags_merge_independently() {
+        let merged = BrowserSettingsPatch {
+            password_save_enabled: Some(false),
+            ..Default::default()
+        }
+        .merge_into(BrowserSettings::default());
+        assert!(merged.autofill_enabled);
+        assert!(!merged.password_save_enabled);
+
+        let merged = BrowserSettingsPatch {
+            autofill_enabled: Some(false),
+            ..Default::default()
+        }
+        .merge_into(BrowserSettings::default());
+        assert!(!merged.autofill_enabled);
+        assert!(merged.password_save_enabled);
     }
 
     #[test]

@@ -133,14 +133,14 @@ export function canGoForward(history: NavHistory): boolean {
   return history.cursor < history.entries.length - 1
 }
 
-/** 后退一步,返回新的 history 和目标 entry;不可后退返回 null。 */
-export function goBack(
+function moveHistory(
   history: NavHistory,
+  delta: -1 | 1,
 ): { history: NavHistory; entry: NavEntry } | null {
-  if (!canGoBack(history)) {
+  if (delta < 0 ? !canGoBack(history) : !canGoForward(history)) {
     return null
   }
-  const nextCursor = history.cursor - 1
+  const nextCursor = history.cursor + delta
   const entry = history.entries[nextCursor]
   if (!entry) {
     return null
@@ -148,29 +148,21 @@ export function goBack(
   return { history: { ...history, cursor: nextCursor }, entry }
 }
 
+/** 后退一步,返回新的 history 和目标 entry;不可后退返回 null。 */
+export function goBack(history: NavHistory): { history: NavHistory; entry: NavEntry } | null {
+  return moveHistory(history, -1)
+}
+
 /** 前进一步,返回新的 history 和目标 entry;不可前进返回 null。 */
-export function goForward(
-  history: NavHistory,
-): { history: NavHistory; entry: NavEntry } | null {
-  if (!canGoForward(history)) {
-    return null
-  }
-  const nextCursor = history.cursor + 1
-  const entry = history.entries[nextCursor]
-  if (!entry) {
-    return null
-  }
-  return { history: { ...history, cursor: nextCursor }, entry }
+export function goForward(history: NavHistory): { history: NavHistory; entry: NavEntry } | null {
+  return moveHistory(history, 1)
 }
 
 /**
  * 从历史中移除指定会话的所有会话条目(会话被删除时调用)。
  * 运行记录条目不属于会话生命周期,必须原样保留。
  */
-export function removeSessionFromNavHistory(
-  history: NavHistory,
-  sessionId: string,
-): NavHistory {
+export function removeSessionFromNavHistory(history: NavHistory, sessionId: string): NavHistory {
   const currentEntry = history.cursor >= 0 ? history.entries[history.cursor] : null
   const filtered = history.entries.filter(
     (entry) => !(entry.kind === 'session' && entry.sessionId === sessionId),

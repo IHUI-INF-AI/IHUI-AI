@@ -37,10 +37,8 @@ import { requireAuth, requireSelf } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
-import {
-  CanvasAiOperationError,
-  applyCanvasAiOperations,
-} from '../services/canvas-ai-ops.js'
+import { asTrimmedString as trimmedField } from '@ihui/shared/utils/trim-string'
+import { CanvasAiOperationError, applyCanvasAiOperations } from '../services/canvas-ai-ops.js'
 
 /** POST /run 请求体:对齐 web CanvasDag(宽松透传 position 等额外字段) */
 const runSchema = z.object({
@@ -217,10 +215,6 @@ function canvasHistoryKey(projectId: string): string {
   return `ai_canvas:history:${projectId}`
 }
 
-function trimmedField(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
 function canvasTemplateDocument(
   template: 'empty' | 'starter' | 'workflow' | 'ai_panel_board',
   titleArg?: string,
@@ -367,7 +361,9 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
         .where(and(eq(aiCanvases.userId, userId), eq(aiCanvases.title, projectTitle)))
         .orderBy(desc(aiCanvases.updatedAt))
         .limit(1)
-      return row ? { row } : { row: null, status: 404, message: `未找到标题为「${projectTitle}」的画布` }
+      return row
+        ? { row }
+        : { row: null, status: 404, message: `未找到标题为「${projectTitle}」的画布` }
     }
     if (options.forbidImplicit) {
       return { row: null, status: 400, message: '该操作需要明确指定 projectId 或 projectTitle' }
@@ -416,12 +412,14 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
         version: aiCanvases.version,
         createdAt: aiCanvases.createdAt,
         updatedAt: aiCanvases.updatedAt,
-        nodeCount: sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'nodes') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'nodes') ELSE 0 END`.mapWith(
-          Number,
-        ),
-        edgeCount: sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'edges') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'edges') ELSE 0 END`.mapWith(
-          Number,
-        ),
+        nodeCount:
+          sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'nodes') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'nodes') ELSE 0 END`.mapWith(
+            Number,
+          ),
+        edgeCount:
+          sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'edges') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'edges') ELSE 0 END`.mapWith(
+            Number,
+          ),
       })
       .from(aiCanvases)
       .where(eq(aiCanvases.userId, userId))
@@ -477,7 +475,9 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
     if (!params.success) return reply.status(400).send(error(400, 'id 非法'))
     const resolved = await resolveCanvasRow(userId, params.data.id)
     if (!resolved.row) {
-      return reply.status(resolved.status ?? 404).send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+      return reply
+        .status(resolved.status ?? 404)
+        .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
     }
     await setActiveCanvasId(userId, resolved.row.id)
     return reply.send(success({ activeProjectId: resolved.row.id }))
@@ -621,12 +621,14 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
           version: aiCanvases.version,
           createdAt: aiCanvases.createdAt,
           updatedAt: aiCanvases.updatedAt,
-          nodeCount: sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'nodes') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'nodes') ELSE 0 END`.mapWith(
-            Number,
-          ),
-          edgeCount: sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'edges') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'edges') ELSE 0 END`.mapWith(
-            Number,
-          ),
+          nodeCount:
+            sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'nodes') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'nodes') ELSE 0 END`.mapWith(
+              Number,
+            ),
+          edgeCount:
+            sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'edges') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'edges') ELSE 0 END`.mapWith(
+              Number,
+            ),
         })
         .from(aiCanvases)
         .where(eq(aiCanvases.userId, userId))
@@ -684,7 +686,8 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
             edges: document.edges,
             nodeOffset: offset,
             returnedNodeCount: sliced.length,
-            nextNodeOffset: offset + sliced.length < matchedNodes.length ? offset + sliced.length : null,
+            nextNodeOffset:
+              offset + sliced.length < matchedNodes.length ? offset + sliced.length : null,
             filteredByType: filterType || null,
           },
         }),
@@ -736,7 +739,10 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
           .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
       }
       const row = resolved.row
-      const document = { ...normalizeCanvasDocument(row.document), title: safeCanvasTitle(newTitle, row.title) }
+      const document = {
+        ...normalizeCanvasDocument(row.document),
+        title: safeCanvasTitle(newTitle, row.title),
+      }
       const [updated] = await db
         .update(aiCanvases)
         .set({
@@ -745,7 +751,13 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
           version: sql`${aiCanvases.version} + 1`,
           updatedAt: new Date(),
         })
-        .where(and(eq(aiCanvases.id, row.id), eq(aiCanvases.userId, userId), eq(aiCanvases.version, row.version)))
+        .where(
+          and(
+            eq(aiCanvases.id, row.id),
+            eq(aiCanvases.userId, userId),
+            eq(aiCanvases.version, row.version),
+          ),
+        )
         .returning()
       if (!updated) {
         return reply.status(409).send(error(409, '画布同时被其他操作修改，请重新读取后再试'))
@@ -886,7 +898,13 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
           version: sql`${aiCanvases.version} + 1`,
           updatedAt: new Date(),
         })
-        .where(and(eq(aiCanvases.id, row.id), eq(aiCanvases.userId, userId), eq(aiCanvases.version, row.version)))
+        .where(
+          and(
+            eq(aiCanvases.id, row.id),
+            eq(aiCanvases.userId, userId),
+            eq(aiCanvases.version, row.version),
+          ),
+        )
         .returning()
       if (!updated) {
         try {
@@ -931,7 +949,9 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
     const title = safeCanvasTitle(applied.document.title, row.title)
     const document = { ...applied.document, title }
     if (documentTooLarge(document)) {
-      return reply.status(400).send(error(400, '操作后的画布内容超过上限，未保存，请减少节点或精简素材'))
+      return reply
+        .status(400)
+        .send(error(400, '操作后的画布内容超过上限，未保存，请减少节点或精简素材'))
     }
     await rememberCanvasSnapshot(row)
     const [updated] = await db
@@ -942,7 +962,13 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
         version: sql`${aiCanvases.version} + 1`,
         updatedAt: new Date(),
       })
-      .where(and(eq(aiCanvases.id, row.id), eq(aiCanvases.userId, userId), eq(aiCanvases.version, row.version)))
+      .where(
+        and(
+          eq(aiCanvases.id, row.id),
+          eq(aiCanvases.userId, userId),
+          eq(aiCanvases.version, row.version),
+        ),
+      )
       .returning()
     if (!updated) {
       return reply.status(409).send(error(409, '画布同时被其他操作修改，请重新读取后再试'))

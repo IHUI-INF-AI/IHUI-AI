@@ -227,7 +227,7 @@ export async function findNewsTrendCandidates(
         sql`coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt})`,
       ),
     )
-    .limit(Math.max(1, Math.min(limit, 5000)))
+    .limit(Math.max(1, Math.min(limit, 20000)))
 }
 
 /** 当前热点事件 + 与站内文章按事件 ID/外部条目 ID 关联出的详情入口。 */

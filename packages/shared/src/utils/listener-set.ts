@@ -9,3 +9,8 @@ export function subscribeListener<T>(listeners: Set<T>, listener: T): () => void
     listeners.delete(listener)
   }
 }
+
+/** 通知监听器集合中的每个回调（零参通知的单一实现，避免各 store 各写一遍循环）。 */
+export function notifyListeners(listeners: Iterable<() => void>): void {
+  for (const listener of listeners) listener()
+}

@@ -12,7 +12,8 @@ import { toast } from 'sonner'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { IconSectionCard as Section } from '@/components/common/icon-section-card'
+import { TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ErrorCodeTable } from '@/components/api-docs/ErrorCodeTable'
@@ -111,28 +112,6 @@ const QUICK_ENDPOINTS: Array<{ method: 'POST' | 'GET'; path: string; descKey: En
     descKey: 'endpoints.developerConversations',
   },
 ]
-
-function Section({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: typeof Code
-  title: string
-  children: React.ReactNode
-}) {
-  return (
-    <Card>
-      <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-        <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 text-primary" />
-          <p className="section-title-sm">{title}</p>
-        </div>
-        {children}
-      </CardContent>
-    </Card>
-  )
-}
 
 export default function ApiDocsPage() {
   const t = useTranslations('developerApiDocsPage')

@@ -29,6 +29,24 @@ export function formatNewsDateTime(iso: string | null | undefined): string {
   }
 }
 
+/** 资讯热榜/事件脉络通用的紧凑中文月日 + 时分展示；空值或非法时间返回空串。 */
+export function formatNewsCompactDateTime(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {
+      month: 'numeric',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(date)
+  } catch {
+    return iso
+  }
+}
+
 /** 资讯卡片通用的 24 小时制时分展示；空值或非法时间返回空串。 */
 export function formatNewsClock(iso: string | null | undefined): string {
   if (!iso) return ''

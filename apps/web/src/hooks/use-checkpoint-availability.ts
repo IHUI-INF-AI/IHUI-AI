@@ -24,6 +24,7 @@ import type { CheckpointAvailabilityEvent, CheckpointAvailabilityState } from '@
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import { subscribeListener } from '@ihui/shared/utils/listener-set'
+import { clearMapAndNotify } from '@ihui/shared/utils/map-reset'
 
 export interface CheckpointAvailabilityEntry {
   workspacePath: string
@@ -91,9 +92,7 @@ export function subscribeCheckpointAvailability(listener: () => void): () => voi
 
 /** 清空(登出/单测隔离用:广播面不会自己清空,登出后留着别人的工作区名是错的) */
 export function clearCheckpointAvailability(): void {
-  if (entries.size === 0) return
-  entries.clear()
-  publish()
+  clearMapAndNotify(entries, publish)
 }
 
 /**
