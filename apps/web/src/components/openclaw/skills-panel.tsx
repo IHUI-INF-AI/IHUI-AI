@@ -9,7 +9,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
-import { Download, Trash2, Loader2, CheckCircle2 } from 'lucide-react'
+import { Download, Loader2, CheckCircle2 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -175,26 +175,27 @@ export function SkillsPanel() {
                         </p>
                       )}
                     </div>
-                    <Button
-                      variant={isInstalled ? 'outline' : 'default'}
-                      size="sm"
-                      onClick={() =>
-                        isInstalled ? uninstallMutation.mutate(s.id) : installMutation.mutate(s.id)
-                      }
-                      disabled={installMutation.isPending || uninstallMutation.isPending}
-                    >
-                      {isInstalled ? (
-                        <>
-                          <Trash2 className="h-3.5 w-3.5" />
-                          {t('uninstall')}
-                        </>
-                      ) : (
-                        <>
-                          <Download className="h-3.5 w-3.5" />
-                          {t('install')}
-                        </>
-                      )}
-                    </Button>
+                    {isInstalled ? (
+                      <RowDeleteButton
+                        variant="outline"
+                        size="sm"
+                        tone="default"
+                        onClick={() => uninstallMutation.mutate(s.id)}
+                        disabled={installMutation.isPending || uninstallMutation.isPending}
+                        iconClassName="h-3.5 w-3.5"
+                      >
+                        {t('uninstall')}
+                      </RowDeleteButton>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() => installMutation.mutate(s.id)}
+                        disabled={installMutation.isPending || uninstallMutation.isPending}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {t('install')}
+                      </Button>
+                    )}
                   </li>
                 )
               })}
