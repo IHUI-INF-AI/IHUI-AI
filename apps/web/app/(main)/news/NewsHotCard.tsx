@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Minus, Radio, Sparkles, TrendingDown, TrendingUp, Users } from 'lucide-react'
+import { Minus, Radio, Sparkles, TrendingDown, TrendingUp } from 'lucide-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import {
   formatNewsHeat,
@@ -25,36 +25,51 @@ const RANK_TONE: Record<number, string> = {
   3: 'bg-sky-500/12 text-sky-700 dark:text-sky-400',
 }
 
-function ParticipantStack({ participants }: { participants?: NewsHotParticipant[] }) {
+function ParticipantStack({
+  participants,
+  total,
+}: {
+  participants?: NewsHotParticipant[]
+  total?: number
+}) {
   const list = (participants ?? []).filter((p) => Boolean(p.name)).slice(0, 5)
-  if (list.length === 0) return null
+  const fallbackCount = (participants ?? []).length
+  const count =
+    typeof total === 'number' && Number.isFinite(total) && total > 0
+      ? Math.round(total)
+      : fallbackCount
+  if (list.length === 0 && count === 0) return null
   return (
     <span className="inline-flex items-center">
-      <span className="flex -space-x-1.5">
-        {list.map((p, index) => (
-          <span
-            key={`${p.sourceId || p.name}-${index}`}
-            title={`${p.name}${p.kind === 'editorial' ? ' · 媒体/编辑' : p.kind === 'signal' ? ' · 一手信号' : ''}`}
-            className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-md border border-line-inverse bg-muted text-[9px] font-semibold text-muted-foreground"
-          >
-            {p.iconUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- 头像来自上游信源代理，域名不可枚举
-              <img
-                src={p.iconUrl}
-                alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              p.name.slice(0, 1).toUpperCase()
-            )}
-          </span>
-        ))}
-      </span>
-      <span className="ml-1.5 text-caption text-muted-foreground">
-        {(participants ?? []).length} 参与
-      </span>
+      {list.length > 0 && (
+        <span className="flex -space-x-1.5">
+          {list.map((p, index) => (
+            <span
+              key={`${p.sourceId || p.name}-${index}`}
+              title={`${p.name}${p.kind === 'editorial' ? ' · 媒体/编辑' : p.kind === 'signal' ? ' · 一手信号' : ''}`}
+              className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-md border border-line-inverse bg-muted text-[9px] font-semibold text-muted-foreground"
+            >
+              {p.iconUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 头像来自上游信源代理，域名不可枚举
+                <img
+                  src={p.iconUrl}
+                  alt=""
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                p.name.slice(0, 1).toUpperCase()
+              )}
+            </span>
+          ))}
+        </span>
+      )}
+      {count > 0 && (
+        <span className={cn('text-caption text-muted-foreground', list.length > 0 && 'ml-1.5')}>
+          {count} 参与
+        </span>
+      )}
     </span>
   )
 }
@@ -155,7 +170,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
                 <Radio className="h-3 w-3" aria-hidden />
                 {topic.sourceCount} 源
               </span>
-              <ParticipantStack participants={topic.participants} />
+              <ParticipantStack participants={topic.participants} total={topic.participantCount} />
               {coverage > 0 && (
                 <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
                   站内已收录 {coverage} 篇
@@ -221,10 +236,6 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
               <Radio className="h-3.5 w-3.5" aria-hidden />
               {topic.sourceCount} 家信源
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Users className="h-3.5 w-3.5" aria-hidden />
-              {topic.participantCount} 参与
-            </span>
             {coverage > 0 && (
               <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
                 站内已收录 {coverage} 篇
@@ -238,7 +249,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
             )}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <ParticipantStack participants={topic.participants} />
+            <ParticipantStack participants={topic.participants} total={topic.participantCount} />
             <div className="flex flex-wrap items-center gap-3 text-caption">
               <Link
                 href={storyHref}
