@@ -36,6 +36,8 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
+import { assertNoSecretLeak } from '../../utils/secret-leak-guard.js'
+export { assertNoSecretLeak }
 
 /** 目标标识(通用:string,不再限定枚举) */
 export type SwitchTargetId = string
@@ -494,16 +496,6 @@ export function applySwitch(paths: SwitchPaths, plan: SwitchPlan): SwitchApplyRe
 }
 
 /** 输出脱敏守卫:lines 不得包含任一 secrets(≥12 位才判) */
-export function assertNoSecretLeak(lines: string[], secrets: string[]): void {
-  for (const line of lines) {
-    for (const s of secrets) {
-      if (s.length >= 12 && line.includes(s)) {
-        throw new Error(`输出泄漏敏感串(前4位 ${s.slice(0, 4)}…),已阻断`)
-      }
-    }
-  }
-}
-
 /**
  * 零泄漏自检素材:从目标文件里抽出"带引号的长字面量"(凭据最常见的形态),
  * 供 CLI 在打印前过 assertNoSecretLeak。exclude 里的串(路径/文件名)不当作凭据。

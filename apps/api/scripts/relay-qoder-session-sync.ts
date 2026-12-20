@@ -44,6 +44,7 @@ const API_DIR = resolvePath(SCRIPT_DIR, '..')
 
 // .env 必须早于服务模块导入(它们在建连/加密时读环境)
 import { config } from 'dotenv'
+import { parseArgs } from './relay-session-sync-args.js'
 config({ path: resolvePath(API_DIR, '.env') })
 
 const { and, eq, sql } = await import('drizzle-orm')
@@ -250,7 +251,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Qod
             uid,
             decision: 'auto-import',
             applied: false,
-            error: `归属判据装载失败(未判定): ${(errorMessage(e)).slice(0, 160)}`,
+            error: `归属判据装载失败(未判定): ${errorMessage(e).slice(0, 160)}`,
           })
           continue
         }
@@ -364,7 +365,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Qod
         uid,
         decision: 'apply',
         applied: false,
-        error: (errorMessage(e)).slice(0, 200),
+        error: errorMessage(e).slice(0, 200),
       })
     }
   }
@@ -373,25 +374,6 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Qod
   summary.heartbeat = await touchClientHeartbeat(heartbeatRowIds, payload.clientActiveAt, dryRun)
   if (summary.failed > 0) summary.ok = false
   return summary
-}
-
-function parseArgs(argv: string[]): {
-  stdin: boolean
-  dryRun: boolean
-  json: boolean
-  error: string | null
-} {
-  const options = { stdin: false, dryRun: false, json: false, error: null as string | null }
-  for (const a of argv) {
-    if (a === '--stdin') options.stdin = true
-    else if (a === '--dry-run') options.dryRun = true
-    else if (a === '--json') options.json = true
-    else if (a === '--')
-      continue // pnpm 透传的裸分隔符,不是参数
-    else options.error = `未知参数: ${a}`
-  }
-  if (!options.stdin && !options.error) options.error = '必须 --stdin(凭据经标准输入,不落盘)'
-  return options
 }
 
 export async function main(argv: string[]): Promise<number> {
@@ -404,9 +386,7 @@ export async function main(argv: string[]): Promise<number> {
   try {
     payloadText = await readStdin()
   } catch (e) {
-    process.stderr.write(
-      `❌ 读 stdin 失败(未判定): ${errorMessage(e)}\n`,
-    )
+    process.stderr.write(`❌ 读 stdin 失败(未判定): ${errorMessage(e)}\n`)
     return 2
   }
   if (payloadText.trim() === '') {
