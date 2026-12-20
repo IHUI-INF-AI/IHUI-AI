@@ -37,7 +37,7 @@ import { assertSafeFetchUrl, formatSsrfRejection, type SelfHostedTrust } from '@
 // 对端 stderr 是任意内容,原样拼进 error.message 就等于把它泄进日志/上报链路。
 import { sanitizeEvidenceText } from '@ihui/shared/utils/redact';
 import { loadMcpConfig, listProjectMcpConfigSources, type McpServer, type McpStdioFraming } from '../commands/mcp-config.js';
-import { isRecord } from '../util/json.js';
+import { asRecord, isRecord } from '../util/json.js';
 import { createStdioFrameDecoder, encodeContentLength, encodeNdjson } from './mcp-stdio-framing.js';
 import {
   openMcpOnToolHost,
@@ -1738,12 +1738,6 @@ export interface McpToolResultDriverOptions {
 
 const MCP_MRTR_MAX_ROUNDS = 10;
 const MCP_TASK_POLL_DEFAULT_MS = 1_000;
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-}
 
 function normalizeInputRequests(value: unknown): McpInputRequests {
   const record = asRecord(value);

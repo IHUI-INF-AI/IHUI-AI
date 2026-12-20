@@ -40,7 +40,12 @@ import {
   AI_ENDPOINTS_GENERATED_AT,
 } from './ai-endpoints.generated.js'
 import { aiEndpointCatalog, type AiEndpointRecord } from './ai-bridge-catalog.js'
-import { asNumber, asString, normalizeTail, runAiHttp } from './ai-bridge-runner.js'
+import {
+  argNumber as asNumber,
+  argString as asString,
+  normalizeTail,
+  runAiHttp,
+} from './ai-bridge-runner.js'
 import type { Tool, ToolParameter } from './index.js'
 
 export { aiEndpointCatalog, aiPathParamsOf, type AiEndpointRecord } from './ai-bridge-catalog.js'
