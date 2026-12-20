@@ -15,6 +15,7 @@ import {
   runPaperTradingCycle,
   setPaperAutoEnabled,
 } from '../services/paper-trading-service.js'
+import { fetchPaperLiveMarket } from '../services/paper-trading-market.js'
 
 const settingsSchema = z.object({
   autoEnabled: z.boolean(),
@@ -36,6 +37,14 @@ export const paperTradingRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(success(await getPaperAccountState(request.userId!)))
     } catch (e) {
       return fail(request, reply, e, 'paper trading state failed')
+    }
+  })
+
+  server.get('/market', async (request, reply) => {
+    try {
+      return reply.send(success(await fetchPaperLiveMarket()))
+    } catch (e) {
+      return fail(request, reply, e, 'paper trading live market failed')
     }
   })
 
