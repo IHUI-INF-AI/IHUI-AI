@@ -131,18 +131,20 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
         })}
       </View>
       {plans.autoRenewLabel ? (
-        <View style={styles.autoRenewRow}>
+        <Tappable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: plans.autoRenew }}
+          accessibilityLabel={plans.autoRenewLabel}
+          style={styles.autoRenewRow}
+          onPress={() => plans.onToggleAutoRenew?.()}
+        >
           <Checkbox
             checked={plans.autoRenew}
-            onCheckedChange={() => plans.onToggleAutoRenew?.()}
             checkedColor={tk.vip.goldText}
             checkColor={tk.surface.light}
-            accessibilityLabel={plans.autoRenewLabel}
           />
-          <Text style={styles.autoRenewText} onPress={plans.onToggleAutoRenew}>
-            {plans.autoRenewLabel}
-          </Text>
-        </View>
+          <Text style={styles.autoRenewText}>{plans.autoRenewLabel}</Text>
+        </Tappable>
       ) : null}
       {plans.manageLabel && plans.onManage ? (
         <Tappable accessibilityRole="button" onPress={plans.onManage}>

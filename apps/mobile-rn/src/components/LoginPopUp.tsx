@@ -381,21 +381,25 @@ export function LoginPopUp({
               </View>
             ) : null}
             {showAgreementRow ? (
-              <View style={styles.agreementRow}>
+              <Tappable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: agreeChecked }}
+                accessibilityLabel={`${tStatic('uiText.userAgreementTitle')} ${tStatic('uiText.and')} ${tStatic('uiText.privacyPolicyTitle')}`}
+                style={styles.agreementRow}
+                onPress={() => handleAgreeToggle()}
+              >
                 <Checkbox
                   checked={agreeChecked}
-                  onCheckedChange={() => handleAgreeToggle()}
-                  accessibilityLabel={tStatic('uiText.userAgreementTitle')}
                   boxSize={LOGIN_POPUP_CHECKBOX_SIZE_PX}
                   markSize={LOGIN_POPUP_AGREEMENT_MARK_PX}
                   style={styles.agreementCheckbox}
                 />
-                <Text style={styles.agreementText} onPress={handleAgreeToggle}>
+                <Text style={styles.agreementText}>
                   <Text style={styles.agreementLink}>{tStatic('uiText.userAgreementTitle')}</Text>
                   <Text style={styles.agreementSeparator}> {tStatic('uiText.and')} </Text>
                   <Text style={styles.agreementLink}>{tStatic('uiText.privacyPolicyTitle')}</Text>
                 </Text>
-              </View>
+              </Tappable>
             ) : null}
           </>
         )}

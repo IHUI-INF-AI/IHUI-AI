@@ -294,18 +294,20 @@ export function VipScreen({
               </View>
             ))}
             {overlay.agree ? (
-              <View style={styles.agreeRow}>
+              <Tappable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: overlay.agree.checked }}
+                accessibilityLabel={overlay.agree.label}
+                style={styles.agreeRow}
+                onPress={overlay.agree.onToggle}
+              >
                 <Checkbox
                   checked={overlay.agree.checked}
-                  onCheckedChange={overlay.agree.onToggle}
                   checkedColor={tk.vip.goldText}
                   checkColor={tk.surface.light}
-                  accessibilityLabel={overlay.agree.label}
                 />
-                <Text style={styles.agreeText} onPress={overlay.agree.onToggle}>
-                  {overlay.agree.label}
-                </Text>
-              </View>
+                <Text style={styles.agreeText}>{overlay.agree.label}</Text>
+              </Tappable>
             ) : null}
             {overlay.methods && overlay.methods.length > 0 ? (
               <View style={styles.methods}>

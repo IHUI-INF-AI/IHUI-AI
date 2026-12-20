@@ -15,7 +15,15 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Checkbox, Loading, Refreshable, Button } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Checkbox,
+  Loading,
+  Refreshable,
+  Button,
+  Tappable,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Trash2 } from 'lucide-react-native'
@@ -289,16 +297,18 @@ export default function KnowledgeRagManageScreen() {
             {feedback?.type === 'error' ? <ErrorToast message={feedback.text} /> : null}
             {!loading && !error && docs.length > 0 ? (
               <View style={styles.toolbar}>
-                <View style={styles.selectAll}>
-                  <Checkbox
-                    checked={allSelected}
-                    onCheckedChange={() => toggleAll()}
-                    accessibilityLabel={t('knowledgeRagManage.selectAll')}
-                  />
-                  <Text style={styles.selectAllText} onPress={toggleAll}>
+                <Tappable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: allSelected }}
+                  accessibilityLabel={`${t('knowledgeRagManage.selectAll')} ${selected.size}/${docs.length}`}
+                  style={styles.selectAll}
+                  onPress={toggleAll}
+                >
+                  <Checkbox checked={allSelected} />
+                  <Text style={styles.selectAllText}>
                     {t('knowledgeRagManage.selectAll')} {selected.size}/{docs.length}
                   </Text>
-                </View>
+                </Tappable>
                 <Button
                   variant="destructive-outline"
                   size="sm"

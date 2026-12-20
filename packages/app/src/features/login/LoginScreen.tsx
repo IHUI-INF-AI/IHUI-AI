@@ -1020,16 +1020,16 @@ function PasswordTabContent({
         showAgreeErr={showAgreeErr}
         rightNode={
           // 自动登录复选框(对齐 web 密码登录;勾选后登录成功记住凭据 + 下次启动静默登录)
-          <View style={styles.autoLoginRow}>
-            <Checkbox
-              checked={autoLogin}
-              onCheckedChange={(value) => onAutoLoginChange(value)}
-              accessibilityLabel={t('auth.autoLogin')}
-            />
-            <Text style={styles.autoLoginText} onPress={() => onAutoLoginChange(!autoLogin)}>
-              {t('auth.autoLogin')}
-            </Text>
-          </View>
+          <Tappable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: autoLogin }}
+            accessibilityLabel={t('auth.autoLogin')}
+            style={styles.autoLoginRow}
+            onPress={() => onAutoLoginChange(!autoLogin)}
+          >
+            <Checkbox checked={autoLogin} />
+            <Text style={styles.autoLoginText}>{t('auth.autoLogin')}</Text>
+          </Tappable>
         }
       />
       <PrimaryLoginButton t={t} styles={styles} loading={loading} onPress={onLogin} />

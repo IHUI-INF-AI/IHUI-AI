@@ -8,7 +8,7 @@ import { Minus, Package, Plus, Trash2 } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createCartStyles } from './cart-styles'
-import { AppImage, Button, Checkbox } from '@ihui/ui-native'
+import { AppImage, Button, Checkbox, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -187,14 +187,16 @@ export function CartScreen({
       />
       {items.length > 0 ? (
         <View style={styles.footer}>
-          <Checkbox
-            checked={allSelected}
-            onCheckedChange={onToggleAll}
+          <Tappable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: allSelected }}
             accessibilityLabel={t('cart.selectAll')}
-          />
-          <Text style={styles.selectAll} onPress={onToggleAll}>
-            {t('cart.selectAll')}
-          </Text>
+            style={styles.selectAllRow}
+            onPress={onToggleAll}
+          >
+            <Checkbox checked={allSelected} />
+            <Text style={styles.selectAll}>{t('cart.selectAll')}</Text>
+          </Tappable>
           <View style={styles.totalWrap}>
             <Text style={styles.totalLabel}>{t('cart.total')}:</Text>
             <Text style={styles.totalPrice}>¥{totalPrice.toFixed(2)}</Text>

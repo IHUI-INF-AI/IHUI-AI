@@ -17,7 +17,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, HeaderIconButton, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, ErrorState, HeaderIconButton, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -107,17 +107,24 @@ export function MyAppsScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      onBack={() => navigation.goBack()}
-      backLabel={t('apps.myApps')}
-      title={t('apps.myApps')}
-      subtitle={`AI 生成的声明式应用，保存即生效；共 ${total}个`}
-      actions={
-        <HeaderIconButton
-          icon={Store}
-          onPress={() => navigation.navigate('AppSquare' as never)}
-          accessibilityLabel="应用广场"
-          colorScheme={resolvedTheme}
-        />
+      header={
+        <PageShell.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label={t('apps.myApps')}
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>{t('apps.myApps')}</Text>
+          <HeaderIconButton
+            icon={Store}
+            onPress={() => navigation.navigate('AppSquare' as never)}
+            accessibilityLabel="应用广场"
+            colorScheme={resolvedTheme}
+          />
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            AI 生成的声明式应用，保存即生效；共 {total} 个
+          </Text>
+        </PageShell.Header>
       }
     >
       {loading && items.length === 0 ? (
@@ -126,15 +133,11 @@ export function MyAppsScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('apps.loadingApps')}</Text>
         </View>
       ) : error ? (
-        <View style={styles.center}>
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Text
-            style={[styles.retry, { color: tk.text.primary }]}
-            onPress={() => void load(1, true)}
-          >
-            重试
-          </Text>
-        </View>
+        <ErrorState
+          colorScheme={resolvedTheme}
+          message={error}
+          onRetry={() => void load(1, true)}
+        />
       ) : items.length === 0 && capItems.length === 0 ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>
@@ -323,11 +326,6 @@ const styles = StyleSheet.create({
   meta: { fontSize: rnType.label.size },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
-  retry: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

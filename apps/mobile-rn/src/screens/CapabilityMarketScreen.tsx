@@ -22,7 +22,15 @@ import {
 } from '@ihui/api-client/endpoints/mcp'
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
 import { Button, Loading } from '@ihui/ui-native'
-import { BrandHero, CategoryMenu, SegmentedTabs, SearchInput, PageShell } from '@ihui/rn-app'
+import {
+  BrandHero,
+  BackChevron,
+  CategoryMenu,
+  ErrorState,
+  SegmentedTabs,
+  SearchInput,
+  PageShell,
+} from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -110,26 +118,36 @@ export function CapabilityMarketScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      onBack={() => navigation.goBack()}
-      backLabel={t('capabilityMarket.title')}
-      title={t('capabilityMarket.title')}
-      subtitle={
-        tab === 'market' ? `MCP 工具 / 资源 / 提示词，共 ${total} 项` : 'IHUI 落位路径能力清单'
-      }
-      actions={
-        tab === 'market' && categories.length > 0 ? (
-          <CategoryMenu
-            items={[
-              { id: 'all', label: '全部' },
-              ...categories.map((cat) => ({ id: cat, label: cat })),
-            ]}
-            selectedId={category || 'all'}
-            onSelect={(id) => setCategory(id === 'all' ? '' : id)}
+      header={
+        <PageShell.Header colorScheme={resolvedTheme}>
+          <BackChevron
             colorScheme={resolvedTheme}
-            placeholder="全部"
-            testID="capability-market-category"
+            onPress={() => navigation.goBack()}
+            label={t('capabilityMarket.title')}
           />
-        ) : null
+          <Text style={[styles.title, { color: tk.text.primary }]}>
+            {t('capabilityMarket.title')}
+          </Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            {tab === 'market'
+              ? `MCP 工具 / 资源 / 提示词，共 ${total} 项`
+              : 'IHUI 落位路径能力清单'}
+          </Text>
+          {/* 页面级单轴分类筛选统一放页头右侧动作槽;能力总览 tab 不显示 */}
+          {tab === 'market' && categories.length > 0 ? (
+            <CategoryMenu
+              items={[
+                { id: 'all', label: '全部' },
+                ...categories.map((cat) => ({ id: cat, label: cat })),
+              ]}
+              selectedId={category || 'all'}
+              onSelect={(id) => setCategory(id === 'all' ? '' : id)}
+              colorScheme={resolvedTheme}
+              placeholder="全部"
+              testID="capability-market-category"
+            />
+          ) : null}
+        </PageShell.Header>
       }
     >
       <View style={styles.tabs}>
@@ -161,15 +179,11 @@ export function CapabilityMarketScreen() {
               <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载能力…</Text>
             </View>
           ) : error ? (
-            <View style={styles.center}>
-              <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-              <Text
-                style={[styles.retry, { color: tk.text.primary }]}
-                onPress={() => void load(query, category)}
-              >
-                重试
-              </Text>
-            </View>
+            <ErrorState
+              colorScheme={resolvedTheme}
+              message={error}
+              onRetry={() => void load(query, category)}
+            />
           ) : items.length === 0 ? (
             <View style={styles.center}>
               <Text style={[styles.hint, { color: tk.text.secondary }]}>没有匹配的能力</Text>
@@ -280,11 +294,6 @@ const styles = StyleSheet.create({
   },
   meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, flex: 1 },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
-  retry: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

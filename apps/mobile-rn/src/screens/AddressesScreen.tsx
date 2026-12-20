@@ -12,6 +12,7 @@ import {
   buttonForeground,
   Checkbox,
   Loading,
+  Tappable,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -262,16 +263,16 @@ export default function AddressesScreen() {
                 />
               </View>
             ))}
-            <View style={styles.checkRow}>
-              <Checkbox
-                checked={form.isDefault}
-                onCheckedChange={(value) => set('isDefault', value)}
-                accessibilityLabel={t('memberAddressFormPage.setDefault')}
-              />
-              <Text style={styles.checkLabel} onPress={() => set('isDefault', !form.isDefault)}>
-                {t('memberAddressFormPage.setDefault')}
-              </Text>
-            </View>
+            <Tappable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: form.isDefault }}
+              accessibilityLabel={t('memberAddressFormPage.setDefault')}
+              style={styles.checkRow}
+              onPress={() => set('isDefault', !form.isDefault)}
+            >
+              <Checkbox checked={form.isDefault} />
+              <Text style={styles.checkLabel}>{t('memberAddressFormPage.setDefault')}</Text>
+            </Tappable>
             <Button
               variant="default"
               style={[saving && styles.buttonDisabled]}

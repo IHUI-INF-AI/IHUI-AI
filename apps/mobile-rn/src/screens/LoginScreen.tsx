@@ -1276,16 +1276,19 @@ export function LoginScreen() {
           />
           {/* 访问令牌登录：口令不可得时的唯一合规入口（2026-12-16 立，见 handleTokenLogin 注释） */}
           <View style={styles.tokenLoginWrap}>
-            <Text
+            <Button
+              variant="ghost"
+              size="regular"
               style={styles.tokenLoginToggle}
               onPress={() => {
                 setTokenPanelOpen((v) => !v)
                 setTokenError('')
               }}
-              accessibilityRole="button"
             >
-              {tokenPanelOpen ? '收起访问令牌登录' : '用访问令牌登录'}
-            </Text>
+              <Text style={styles.tokenLoginToggleText}>
+                {tokenPanelOpen ? '收起访问令牌登录' : '用访问令牌登录'}
+              </Text>
+            </Button>
             {tokenPanelOpen ? (
               <View style={styles.tokenLoginPanel}>
                 <TextField
@@ -1498,11 +1501,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
   },
   tokenLoginToggle: {
+    alignSelf: 'center',
+  },
+  tokenLoginToggleText: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
     textAlign: 'center',
-    paddingVertical: rnSpacing.sm,
   },
   tokenLoginPanel: {
     marginTop: rnSpacing.sm,

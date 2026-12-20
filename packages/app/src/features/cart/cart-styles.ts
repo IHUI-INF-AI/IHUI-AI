@@ -103,6 +103,11 @@ export function createCartStyles(tk: AppThemeTokens) {
       // region-bg-exempt: 停靠在页面底部的结算操作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },
+    selectAllRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
     selectAll: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading } from '@ihui/ui-native'
-import { BrandHero, PageShell, SearchInput } from '@ihui/rn-app'
+import { BrandHero, BackChevron, ErrorState, PageShell, SearchInput } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -106,10 +106,19 @@ export function ModelsPricingScreen() {
     <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
-      onBack={() => navigation.goBack()}
-      backLabel="模型价目表"
-      title={'模型价目表'}
-      subtitle={`公开售价与上游倍率，共 ${total}个模型`}
+      header={
+        <PageShell.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="模型价目表"
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>模型价目表</Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            公开售价与上游倍率，共 {total} 个模型
+          </Text>
+        </PageShell.Header>
+      }
     >
       <BrandHero
         colorScheme={resolvedTheme}
@@ -134,15 +143,12 @@ export function ModelsPricingScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载价目表…</Text>
         </View>
       ) : error ? (
-        <View style={styles.center}>
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Text
-            style={[styles.retry, { color: tk.text.primary }]}
-            onPress={() => void load(1, query, true)}
-          >
-            {t('modelsPricing.retry')}
-          </Text>
-        </View>
+        <ErrorState
+          colorScheme={resolvedTheme}
+          message={error}
+          retryLabel={t('modelsPricing.retry')}
+          onRetry={() => void load(1, query, true)}
+        />
       ) : (
         <FlatList
           data={rows}
@@ -213,10 +219,5 @@ const styles = StyleSheet.create({
   price: { fontSize: rnType.body.size },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
   hint: { fontSize: rnType.body.size },
-  retry: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
