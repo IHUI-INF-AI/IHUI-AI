@@ -1,0 +1,59 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  extractMedicalRefreshTokens,
+  isHrssProbeSuccess,
+  isMedicalRefreshSuccess,
+} from '../src/services/official-channel/official-session-keepalive.js'
+
+describe('官方网厅会话保活解析', () => {
+  it('从医保刷新响应中提取新票据，兼容嵌套与大小写字段', () => {
+    expect(
+      extractMedicalRefreshTokens({
+        code: 0,
+        data: { accessToken: 'new-access', refreshToken: 'new-refresh' },
+      }),
+    ).toEqual({ accessToken: 'new-access', refreshToken: 'new-refresh' })
+
+    expect(
+      extractMedicalRefreshTokens({
+        data: { tokenInfo: { accesstoken: 'lower-access', refreshtoken: 'lower-refresh' } },
+      }),
+    ).toEqual({ accessToken: 'lower-access', refreshToken: 'lower-refresh' })
+  })
+
+  it('忽略空值与超长异常值，避免把错误信息当票据', () => {
+    expect(
+      extractMedicalRefreshTokens({
+        data: {
+          accessToken: '',
+          refreshToken: 'x'.repeat(5000),
+          message: '登录已过期',
+        },
+      }),
+    ).toEqual({ accessToken: '', refreshToken: '' })
+  })
+
+  it('医保刷新成功只认成功码，错误信封一律判失败', () => {
+    expect(isMedicalRefreshSuccess({ code: 0, data: {} })).toBe(true)
+    expect(isMedicalRefreshSuccess({ code: '0000', data: {} })).toBe(true)
+    expect(isMedicalRefreshSuccess({ code: 163396, type: 'error', message: '登录已过期' })).toBe(false)
+    expect(isMedicalRefreshSuccess({ code: 0, type: 'error', message: '失败' })).toBe(false)
+    expect(isMedicalRefreshSuccess({ success: true })).toBe(true)
+    expect(isMedicalRefreshSuccess(null)).toBe(false)
+  })
+
+  it('人社探活成功按 resultData.code 判定，登录过期(0)一律判失败', () => {
+    expect(isHrssProbeSuccess({ code: '1', resultData: { code: '1', message: '认证通过' } })).toBe(true)
+    expect(isHrssProbeSuccess({ code: '1', resultData: { code: '0', message: '登录已过期' } })).toBe(false)
+    expect(isHrssProbeSuccess({ code: 200 })).toBe(true)
+    expect(isHrssProbeSuccess({ success: true })).toBe(true)
+    expect(isHrssProbeSuccess({ code: '-1', message: '登录已过期' })).toBe(false)
+    expect(isHrssProbeSuccess(undefined)).toBe(false)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -343,6 +343,38 @@ export async function saveOfficialSessionFromTarget(
   }
 }
 
+/** 直接写回已更新的会话载荷(如服务端刷新接口换回新票据后),按账号覆盖对应号池文件 */
+export async function saveOfficialSessionPayload(
+  payload: OfficialSessionPayload,
+): Promise<OfficialSessionMeta | null> {
+  try {
+    if (!payload.channel || !payload.accountKey) return null
+    const filePath = join(vaultDir(), `${payload.channel}-${hashKey(payload.accountKey)}.json`)
+    await writeVaultFile(filePath, payload)
+    const expiring = payload.cookies
+      .map((cookie) => cookie.expires)
+      .filter((expires): expires is number => typeof expires === 'number' && expires > 0)
+    const hasSessionCookie = payload.cookies.some((cookie) => typeof cookie.expires !== 'number')
+    const expiresAt =
+      payload.expiresAt ??
+      (hasSessionCookie || expiring.length === 0
+        ? null
+        : new Date(Math.max(...expiring) * 1000).toISOString())
+    return {
+      id: hashKey(payload.accountKey),
+      channel: payload.channel,
+      accountLabel: payload.accountLabel,
+      capturedAt: payload.capturedAt,
+      expiresAt,
+      cookieCount: payload.cookies.length,
+      storageOriginCount: payload.storages?.length ?? 0,
+      expired: isExpired(expiresAt),
+    }
+  } catch {
+    return null
+  }
+}
+
 export async function listOfficialSessions(
   channel?: OfficialChannel,
 ): Promise<OfficialSessionMeta[]> {
@@ -396,6 +428,14 @@ async function loadSessionPayloads(channel: OfficialChannel): Promise<OfficialSe
   } catch {
     return []
   }
+}
+
+/** 读取某渠道最近一次保存的登录会话(仅在保活续期时使用,内容不外传) */
+export async function loadLatestOfficialSessionPayload(
+  channel: OfficialChannel,
+): Promise<OfficialSessionPayload | null> {
+  const payloads = await loadSessionPayloads(channel)
+  return payloads[0] ?? null
 }
 
 async function applySessionPayload(
