@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ManageRow } from './ManageRow'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface DocSummary {
   id: number
@@ -86,10 +87,7 @@ export default function KnowledgeRagManagePage() {
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(docs.map((d) => d.id)))
   const toggleOne = (id: number) =>
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
 
   const singleDeleteMut = useMutation({

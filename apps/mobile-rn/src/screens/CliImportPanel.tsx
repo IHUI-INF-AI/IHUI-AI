@@ -31,6 +31,7 @@ import { useHostPorts } from '../host/use-host-ports'
 import { rnSpacingFor } from '@ihui/design-tokens'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 import Loading from '../components/common/Loading'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface SourceOption {
   source: CliConfigSource
@@ -282,10 +283,7 @@ export function CliImportPanel() {
                 key={provider.sourceId}
                 onPress={() =>
                   setSelected((prev) => {
-                    const next = new Set(prev)
-                    if (next.has(provider.sourceId)) next.delete(provider.sourceId)
-                    else next.add(provider.sourceId)
-                    return next
+                    return toggleSetValue(prev, provider.sourceId)
                   })
                 }
                 className={`mt-2 rounded-md border p-3 ${

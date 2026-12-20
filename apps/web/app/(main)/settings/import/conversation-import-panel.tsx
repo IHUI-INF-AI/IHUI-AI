@@ -67,6 +67,7 @@ import { formatSpeakerList, readImportProvenance } from '@ihui/shared/import-ana
 import { formatSize } from './helpers'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 /**
  * 「用场景分析」弹窗按需加载(D28 补齐层)。
@@ -462,10 +463,7 @@ export function ConversationImportPanel() {
 
   function toggleSelected(i: number) {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(i)) next.delete(i)
-      else next.add(i)
-      return next
+      return toggleSetValue(prev, i)
     })
   }
 

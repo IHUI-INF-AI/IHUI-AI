@@ -28,6 +28,7 @@ import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
 import type { ReferenceType, ReferenceItem } from '@/hooks/use-message-references'
 import { canReviseDocumentName } from '@/lib/file-preview-kind'
+import { toggleSetValue } from '@/lib/toggle-set'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface ContextReferencePanelProps {
@@ -65,10 +66,7 @@ export function ContextReferencePanel({
 
   const toggle = (id: string) => {
     setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

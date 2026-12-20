@@ -47,6 +47,7 @@ import { HunkHeader, HunkToolbar } from './diff-hunk-controls'
 import { buildFilePatch, buildGitApplyCommand } from './diff-hunk-controls'
 import type { InlineDiffInfo } from './types'
 import type { DiffApplyStatus } from '@/stores/chat'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 // ============================================================================
 // D98①:单卡已审阅态(组件 localStorage 持久化,键含内容 hash —— 同一文件的
@@ -258,10 +259,7 @@ export function InlineDiffCard({
 
   const toggleHunk = React.useCallback((hunkId: number) => {
     setRejectedHunks((prev) => {
-      const next = new Set(prev)
-      if (next.has(hunkId)) next.delete(hunkId)
-      else next.add(hunkId)
-      return next
+      return toggleSetValue(prev, hunkId)
     })
   }, [])
   // D88:暂存态切换(与 accepted 正交)。staged 仅锁定 hunk,不改变其 accepted 状态。

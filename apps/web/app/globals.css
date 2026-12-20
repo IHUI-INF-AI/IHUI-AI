@@ -2556,6 +2556,30 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
+
+/* 公开文章列表页（2026-12-20）：复用 .news-desk 容器档，工作区右侧面板把内容区压到
+ * ~620px 时不再提前切两栏，主列独占整行；>=760px 才给分类侧栏 280px。列表卡片在
+ * 超窄容器（<=479px）把封面改到标题上方，避免 160px 缩略图把标题挤成竖排单字。 */
+.news-articles-layout {
+  gap: 24px;
+}
+.news-article-row {
+  flex-direction: row;
+}
+.news-article-cover {
+  width: 10rem;
+  height: 6rem;
+}
+@container news-desk (max-width: 479px) {
+  .news-article-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .news-article-cover {
+    width: 100%;
+    height: 11.25rem;
+  }
+}
 @container news-desk (min-width: 760px) {
   .news-split {
     grid-template-columns: minmax(0, 1fr) var(--news-aside-w, 280px);

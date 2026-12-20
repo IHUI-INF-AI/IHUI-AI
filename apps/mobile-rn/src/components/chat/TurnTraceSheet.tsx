@@ -37,6 +37,7 @@ import { tokens, currentRnTheme } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { EmptyState } from '@ihui/rn-app'
 import BottomPops from '../BottomPops'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export interface TurnTraceStripProps {
   messages: readonly TurnTraceMessageLike[]
@@ -94,10 +95,7 @@ export function TurnTraceSheet({
 
   const toggleRow = (index: number) => {
     setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(index)) next.delete(index)
-      else next.add(index)
-      return next
+      return toggleSetValue(prev, index)
     })
   }
 

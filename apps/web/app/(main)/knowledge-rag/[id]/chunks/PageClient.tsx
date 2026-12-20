@@ -16,6 +16,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface DocSummary {
   id: number
@@ -64,10 +65,7 @@ export default function KnowledgeRagChunksPage() {
 
   const toggle = React.useCallback((chunkId: number) => {
     setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(chunkId)) next.delete(chunkId)
-      else next.add(chunkId)
-      return next
+      return toggleSetValue(prev, chunkId)
     })
   }, [])
 
@@ -93,7 +91,9 @@ export default function KnowledgeRagChunksPage() {
         {error || docError ? (
           <ErrorState
             message={
-              (error as Error | null)?.message ?? (docError as Error | null)?.message ?? tc('loadFailed')
+              (error as Error | null)?.message ??
+              (docError as Error | null)?.message ??
+              tc('loadFailed')
             }
             onRetry={() => {
               void refetchDoc()

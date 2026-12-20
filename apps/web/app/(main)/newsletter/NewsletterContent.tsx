@@ -17,6 +17,7 @@ import {
 import { AnimatedNumber, PageShell } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
@@ -31,10 +32,7 @@ export function NewsletterContent(): React.JSX.Element {
 
   const toggleInterest = (tag: InterestTag) => {
     setInterests((prev) => {
-      const next = new Set(prev)
-      if (next.has(tag)) next.delete(tag)
-      else next.add(tag)
-      return next
+      return toggleSetValue(prev, tag)
     })
   }
 

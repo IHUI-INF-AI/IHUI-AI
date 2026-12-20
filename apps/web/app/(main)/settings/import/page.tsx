@@ -48,6 +48,7 @@ import type {
 } from './types'
 import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 const CONFLICT_STRATEGIES: ImportConflictStrategy[] = ['overwrite', 'skip', 'clone']
 
@@ -165,10 +166,7 @@ function CliImportSection() {
 
   function toggleSelected(id: string) {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

@@ -39,6 +39,7 @@ import {
   isScanLoginBlocked,
   sortPlatformIdsByTier,
 } from '@/lib/publish/platform-schemas'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface Account {
   id?: number
@@ -137,10 +138,7 @@ export default function AiDraftPage() {
 
   function togglePlatform(platform: string) {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(platform)) next.delete(platform)
-      else next.add(platform)
-      return next
+      return toggleSetValue(prev, platform)
     })
   }
 
@@ -188,9 +186,7 @@ export default function AiDraftPage() {
           {t('eyebrow')}
         </p>
         <h2 className="text-heading font-semibold tracking-tight">{t('pageTitle')}</h2>
-        <p className="text-body leading-relaxed text-muted-foreground">
-          {t('pageDesc')}
-        </p>
+        <p className="text-body leading-relaxed text-muted-foreground">{t('pageDesc')}</p>
       </section>
 
       <Card>
@@ -295,9 +291,7 @@ export default function AiDraftPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/30 px-3 py-2">
-            <span className="text-caption text-muted-foreground">
-              {t('fixedSpec')}
-            </span>
+            <span className="text-caption text-muted-foreground">{t('fixedSpec')}</span>
             <Button onClick={generate} disabled={!canSubmit} className="gap-2">
               {generating ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -330,10 +324,18 @@ export default function AiDraftPage() {
             {result.errorCode === 'NO_ACCOUNT' && (
               <div className="space-y-2 text-caption text-muted-foreground">
                 {result.missingPlatforms && result.missingPlatforms.length > 0 && (
-                  <p>{t('missingAccounts', { list: result.missingPlatforms.map((code) => platformName(code)).join('、') })}</p>
+                  <p>
+                    {t('missingAccounts', {
+                      list: result.missingPlatforms.map((code) => platformName(code)).join('、'),
+                    })}
+                  </p>
                 )}
                 {result.availablePlatforms && result.availablePlatforms.length > 0 && (
-                  <p>{t('availableAccounts', { list: result.availablePlatforms.map((code) => platformName(code)).join('、') })}</p>
+                  <p>
+                    {t('availableAccounts', {
+                      list: result.availablePlatforms.map((code) => platformName(code)).join('、'),
+                    })}
+                  </p>
                 )}
                 <Link href="/account-pool" className="inline-flex text-primary hover:underline">
                   {t('goPool')}
@@ -374,8 +376,12 @@ export default function AiDraftPage() {
             </div>
             <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
               <span>{t('statusLabel', { status: result.status ?? 'draft' })}</span>
-              {typeof result.charCount === 'number' && <span>{t('charCount', { n: result.charCount })}</span>}
-              {typeof result.titleLength === 'number' && <span>{t('titleLength', { n: result.titleLength })}</span>}
+              {typeof result.charCount === 'number' && (
+                <span>{t('charCount', { n: result.charCount })}</span>
+              )}
+              {typeof result.titleLength === 'number' && (
+                <span>{t('titleLength', { n: result.titleLength })}</span>
+              )}
               {typeof result.hashtagCount === 'number' && (
                 <span>{t('hashtagCount', { n: result.hashtagCount })}</span>
               )}
@@ -395,7 +401,9 @@ export default function AiDraftPage() {
             {result.targets && result.targets.length > 0 && (
               <p className="text-caption text-muted-foreground">
                 {t('targets', {
-                  list: result.targets.map((target) => platformName(target.platform ?? '')).join('、'),
+                  list: result.targets
+                    .map((target) => platformName(target.platform ?? ''))
+                    .join('、'),
                 })}
               </p>
             )}

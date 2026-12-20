@@ -25,6 +25,7 @@ import {
 import type { CheckinAccount } from '@ihui/api-client'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { Tooltip } from '@/components/feedback'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 const DAY_MS = 86_400_000
 
@@ -201,10 +202,7 @@ export function AccountTable({
 
   const toggleSelected = (id: number) => {
     onSelectedIdsChange((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

@@ -20,6 +20,7 @@ import { FilterBar } from './FilterBar'
 import { TaskCard } from './TaskCard'
 import { normalizeHistoryStatusFilter, normalizeHistoryTaskFocus } from './history-helpers'
 import { PageShell } from '@/components/common'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface Target {
   platform: string
@@ -166,10 +167,7 @@ export default function HistoryPage() {
 
   function toggle(id: number) {
     setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 
@@ -212,9 +210,7 @@ export default function HistoryPage() {
               key={task.id}
               id={`publish-task-${task.id}`}
               className={
-                focusedTask?.id === task.id
-                  ? 'rounded-lg ring-2 ring-line-selected'
-                  : undefined
+                focusedTask?.id === task.id ? 'rounded-lg ring-2 ring-line-selected' : undefined
               }
             >
               <TaskCard

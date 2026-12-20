@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 
 import type { CheckpointScope } from '@/api/checkpoint-api'
 import { CheckpointRollbackConfirm } from '@/components/ai/checkpoint-rollback-confirm'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface Checkpoint {
   id: string
@@ -42,10 +43,7 @@ export function CheckpointHistoryPanel({
 
   const toggle = (id: string) => {
     setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

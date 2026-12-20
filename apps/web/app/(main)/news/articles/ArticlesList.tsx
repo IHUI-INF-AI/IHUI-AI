@@ -61,8 +61,8 @@ export function ArticlesList({
           {items.map((item) => (
             <Link key={item.id} href={`/news/articles/${item.id}`} className="block">
               <Card className="overflow-hidden transition-colors hover:bg-accent">
-                <CardContent className="min-[640px]:p-3 flex gap-4 p-3">
-                  <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-md bg-muted">
+                <CardContent className="news-article-row flex gap-4 p-3">
+                  <div className="news-article-cover relative h-24 w-40 shrink-0 overflow-hidden rounded-md bg-muted">
                     {item.coverImage ? (
                       <NewsCoverImage
                         fill

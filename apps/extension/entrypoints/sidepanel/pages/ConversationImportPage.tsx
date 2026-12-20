@@ -33,6 +33,7 @@ import {
 import { Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 /** 会话导入来源卡片配置(accept 供文件选择器按来源过滤,hint 为典型导出文件) */
 const IMPORT_SOURCES: Array<{
@@ -238,10 +239,7 @@ export default function ConversationImportPage() {
 
   const toggleSelected = (i: number) => {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(i)) next.delete(i)
-      else next.add(i)
-      return next
+      return toggleSetValue(prev, i)
     })
   }
 

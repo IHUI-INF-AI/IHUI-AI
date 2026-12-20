@@ -60,7 +60,7 @@ export default function ArticlesPageClient() {
   const items = data?.list ?? []
 
   return (
-    <PageShell className="mx-auto w-full max-w-6xl space-y-4">
+    <PageShell className="news-desk mx-auto w-full max-w-6xl space-y-4">
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Newspaper className="h-6 w-6 text-primary" />
@@ -78,7 +78,7 @@ export default function ArticlesPageClient() {
         aria-label={t('search')}
       />
 
-      <div className="flex flex-col gap-6 min-[1024px]:flex-row">
+      <div className="news-split news-articles-layout">
         <ArticlesList
           items={items}
           isLoading={isLoading}
