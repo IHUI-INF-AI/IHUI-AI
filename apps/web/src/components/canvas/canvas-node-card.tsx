@@ -43,7 +43,10 @@ import { CanvasWorkNodeBody } from './canvas-work-node-body'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 
-export type CanvasFlowNode = Node<{ node: CanvasNode; aiActive?: boolean }, 'ihuiCanvasNode'>
+export type CanvasFlowNode = Node<
+  { node: CanvasNode; aiActive?: boolean; aiBadge?: string },
+  'ihuiCanvasNode'
+>
 
 const CATEGORY_ICON: Record<CanvasNodeCategory, React.ComponentType<{ className?: string }>> = {
   media: Type,
@@ -104,6 +107,16 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   if (!node) return null
   const aiActive = Boolean(data.aiActive)
   const aiGenerating = String(node.data?.status ?? '') === 'generating'
+  const aiBadge = typeof data.aiBadge === 'string' && data.aiBadge.trim() ? data.aiBadge.trim() : null
+  const aiBadgeText = aiBadge ?? (aiGenerating ? 'AI 生成中' : 'AI 操作中')
+  const aiBadgeBusy = aiBadgeText.includes('中')
+  const aiBadgeAria = aiBadgeBusy
+    ? aiGenerating
+      ? 'AI 正在生成此节点'
+      : 'AI 正在操作此节点'
+    : aiBadgeText.includes('失败')
+      ? 'AI 生成此节点失败'
+      : 'AI 刚完成了此节点的操作'
   const spec = getCanvasNodeSpec(node.type)
   const isAiPanel = node.type.startsWith('ai-panel:')
   const isMedia = MEDIA_TYPES.has(node.type)
@@ -185,14 +198,18 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           {aiActive && (
             <span
               data-testid="canvas-node-ai-badge"
-              aria-label={aiGenerating ? 'AI 正在生成此节点' : 'AI 正在操作此节点'}
+              data-ai-badge={aiBadgeText}
+              aria-label={aiBadgeAria}
               className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-caption font-medium text-primary"
             >
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary"
+                className={cn(
+                  'h-1.5 w-1.5 shrink-0 rounded-full bg-primary',
+                  aiBadgeBusy && 'animate-pulse',
+                )}
               />
-              {aiGenerating ? 'AI 生成中' : 'AI 操作中'}
+              {aiBadgeText}
             </span>
           )}
           <GripVertical
