@@ -68,6 +68,49 @@ def test_search_respects_limit() -> None:
     assert len(hits) == 2
 
 
+def test_sheet_intent_surfaces_workbook_tools_beyond_bm25_top12() -> None:
+    """表格/工作簿查询必须有确定性候选兜底，不能被“报销/费用”类 HR 工具挤出可见面。"""
+    tools = [
+        FakeTool(
+            name="hr_my_payroll",
+            description="查询我的工资、报销、费用、金额明细",
+            input_schema={"type": "object", "properties": {}},
+        ),
+        FakeTool(
+            name="ai_reimbursement",
+            description="查询报销单金额与费用明细",
+            input_schema={"type": "object", "properties": {}},
+        ),
+        FakeTool(
+            name="workbook_open",
+            description="打开工作簿文件，返回会话句柄与工作表清单",
+            input_schema={"type": "object", "properties": {}},
+        ),
+        FakeTool(
+            name="workbook_read_range",
+            description="按 A1 区域读取工作簿单元格",
+            input_schema={"type": "object", "properties": {}},
+        ),
+        FakeTool(
+            name="document_tables",
+            description="提取文档中的规范化数据表格",
+            input_schema={"type": "object", "properties": {}},
+        ),
+        FakeTool(
+            name="parse_document",
+            description="解析本地文档为文本，支持 xlsx/docx/pdf",
+            input_schema={"type": "object", "properties": {}},
+        ),
+    ]
+    index = ToolSearchIndex(tools)
+    query = "帮我核对 data/费用明细.xlsx 里 A款 的金额是多少，不要改动表格。"
+    hits = index.search(query, 4)
+    names = [h.name for h in hits]
+    assert "workbook_open" in names
+    assert "workbook_read_range" in names
+    assert len(hits) == 4
+
+
 def test_examples_expand_search_document() -> None:
     from app.services.tool_search import _document
 

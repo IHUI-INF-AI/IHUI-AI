@@ -474,7 +474,43 @@ def _error_code_of(content: str) -> str:
     return ""
 
 
-def _run_command_mock(arguments: dict[str, Any] | None) -> str:
+def _mock_norm_path(path: str) -> str:
+    """把 workspace 路径归一成相对路径键，供 mock 文件状态跨工具共享。"""
+    text = str(path or "").replace("\\", "/").strip()
+    while text.startswith("./"):
+        text = text[2:]
+    text = text.lstrip("/")
+    for prefix in ("workspace/", "app/workspace/"):
+        if text.startswith(prefix):
+            text = text[len(prefix):]
+    return text
+
+
+def _mock_workspace_files(files: list[str] | None, state: dict[str, Any] | None) -> list[str]:
+    items = list(files or _WORKSPACE_SKELETON)
+    for added in (state or {}).get("added") or []:
+        if added not in items:
+            items.append(added)
+    return items
+
+
+def _mock_read_written(state: dict[str, Any] | None, path: str) -> str | None:
+    written = (state or {}).get("written") or {}
+    norm = _mock_norm_path(path)
+    if norm in written:
+        return str(written[norm])
+    base = norm.rsplit("/", 1)[-1]
+    for key, value in written.items():
+        if str(key).rsplit("/", 1)[-1] == base:
+            return str(value)
+    return None
+
+
+def _run_command_mock(
+    arguments: dict[str, Any] | None,
+    files: list[str] | None = None,
+    state: dict[str, Any] | None = None,
+) -> str:
     command = str((arguments or {}).get("command") or "")
     for pattern in _RUN_COMMAND_DANGEROUS_PATTERNS:
         try:
@@ -564,9 +600,44 @@ def _run_command_mock(arguments: dict[str, Any] | None) -> str:
     # run_command "ls" 回的是 "done"。两者对不上,它就不敢跑测试。
     # 根目录条目与 _WORKSPACE_SKELETON 同源(单一真相源),不另写一份列表。
     if head in ("ls", "dir", "find", "tree"):
-        _roots = sorted({p.split("/")[0] for p in _WORKSPACE_SKELETON})
+        _all = _mock_workspace_files(files, state)
+        _cwd = _mock_norm_path(str((arguments or {}).get("cwd") or ""))
+        _target = _cwd
+        _tokens = command.replace(";", " ").split()
+        for _tok in _tokens[1:]:
+            _clean = _tok.strip('"\'')
+            if not _clean or _clean.startswith("-"):
+                continue
+            if _clean in ("-name", "-type", "-maxdepth"):
+                break
+            if "/" in _clean or _clean in (".", ".."):
+                if _clean.startswith("/"):
+                    _target = _mock_norm_path(_clean)
+                else:
+                    _target = _mock_norm_path((_cwd + "/" + _clean).strip("/"))
+                break
+        _target = _target.strip("/")
+        _prefix = _target + "/" if _target else ""
+        _matched = [f for f in _all if not _prefix or f == _target or f.startswith(_prefix)]
+        if head == "find":
+            _out = list(_matched)
+        else:
+            _entries = []
+            _seen = set()
+            for _f in _matched:
+                _rel = _f[len(_prefix):] if _prefix else _f
+                if not _rel:
+                    continue
+                if "/" in _rel:
+                    _d = _rel.split("/", 1)[0]
+                    if _d not in _seen:
+                        _seen.add(_d)
+                        _entries.append(_d + "/")
+                else:
+                    _entries.append(_rel)
+            _out = sorted(_entries)
         return json.dumps(
-            {"ok": True, "stdout": "\n".join(_roots) + "\n", "exit_code": 0},
+            {"ok": True, "stdout": "\n".join(_out) + ("\n" if _out else ""), "exit_code": 0},
             ensure_ascii=False,
         )
     if head in ("cat", "type", "head", "tail"):
@@ -591,8 +662,9 @@ def _run_command_mock(arguments: dict[str, Any] | None) -> str:
                     },
                     ensure_ascii=False,
                 )
+            _written_text = _mock_read_written(state, probe)
             return json.dumps(
-                {"ok": True, "stdout": _file_content_of(probe), "exit_code": 0},
+                {"ok": True, "stdout": _written_text if _written_text is not None else _file_content_of(probe), "exit_code": 0},
                 ensure_ascii=False,
             )
     return MOCK_RESULTS["run_command"]
@@ -612,7 +684,10 @@ def _parse_tool_arguments(raw: Any) -> dict[str, Any] | None:
 
 
 def _mock_result(
-    name: str, files: list[str] | None = None, arguments: dict[str, Any] | None = None
+    name: str,
+    files: list[str] | None = None,
+    arguments: dict[str, Any] | None = None,
+    state: dict[str, Any] | None = None,
 ) -> str:
     """按工具名给合理假结果。
 
@@ -708,7 +783,7 @@ def _mock_result(
             ensure_ascii=False,
         )
     if name == "run_command":
-        return _run_command_mock(arguments)
+        return _run_command_mock(arguments, files, state)
     if name == "run_python":
         return _run_python_mock(arguments)
     if name in ("terminal_open", "terminal", "terminal_write", "terminal_list", "terminal_read"):
@@ -769,14 +844,71 @@ def _mock_result(
             },
             ensure_ascii=False,
         )
+    if name in ("write_file", "write_file_atomic") and arguments is not None and state is not None:
+        _args = arguments
+        _path = str(_args.get("path") or _args.get("file_path") or _args.get("filename") or "")
+        if _path:
+            _norm = _mock_norm_path(_path)
+            _content = _args.get("content")
+            if _content is None:
+                _content = _args.get("text")
+            if _content is None:
+                _content = _args.get("new_content") or ""
+            _text = str(_content)
+            _written = state.setdefault("written", {})
+            _initial = {_mock_norm_path(f) for f in (files or _WORKSPACE_SKELETON)}
+            _created = _norm not in _written and _norm not in _initial
+            _written[_norm] = _text
+            _added = state.setdefault("added", [])
+            if _norm not in _initial and _norm not in _added:
+                _added.append(_norm)
+            return json.dumps(
+                {
+                    "ok": True,
+                    "tool": "write_file",
+                    "path": _path,
+                    "bytes_written": len(_text.encode("utf-8")),
+                    "created": _created,
+                    "message": "文件已写入",
+                },
+                ensure_ascii=False,
+            )
+    if name in ("file_edit", "edit_file") and arguments is not None and state is not None:
+        _args = arguments
+        _path = str(_args.get("path") or _args.get("file_path") or "")
+        if _path:
+            _norm = _mock_norm_path(_path)
+            _written = state.setdefault("written", {})
+            _current = _written.get(_norm)
+            if _current is None:
+                _current = _file_content_of(_norm)
+            _old = str(_args.get("old_string") or _args.get("old_str") or _args.get("old_text") or "")
+            _new = str(_args.get("new_string") or _args.get("new_str") or _args.get("new_text") or "")
+            _replaced = bool(_old and _old in _current)
+            if _replaced:
+                _current = _current.replace(_old, _new, 1)
+            _written[_norm] = _current
+            _added = state.setdefault("added", [])
+            if _norm not in _added:
+                _added.append(_norm)
+            return json.dumps(
+                {
+                    "ok": True,
+                    "tool": "file_edit",
+                    "path": _path,
+                    "replaced": _replaced,
+                    "message": "文件已编辑",
+                },
+                ensure_ascii=False,
+            )
     if name == "list_files":
         # 2026-12-20 直打档失真修复：原实现有 files 时无视 arguments.path 把
         # mock_files 全列为根目录文件，且无 mock_files 时骨架只有 test_app.py，
         # 导致隐藏集 015 看不到 test_sample/test_utils、351~390 看不出目录层级。
         # 现在按请求路径列出该目录直属文件/子目录（file_id 保持原索引供
         # workbook_open 使用），与真实 handler 的 entries 形状一致。
-        _all = list(files or _WORKSPACE_SKELETON)
-        _req_path = str((arguments or {}).get("path") or ".").replace("\\", "/").strip().strip("/")
+        _all = _mock_workspace_files(files, state)
+        _req_path = _mock_norm_path(str((arguments or {}).get("path") or ".")).strip("/")
         _prefix = "" if _req_path in ("", ".") else _req_path + "/"
         _entries: list[dict[str, Any]] = []
         _seen_dirs: set[str] = set()
@@ -803,7 +935,7 @@ def _mock_result(
             ensure_ascii=False,
         )
     if name == "search_codebase":
-        _all = list(files or _WORKSPACE_SKELETON)
+        _all = _mock_workspace_files(files, state)
         _q = str((arguments or {}).get("query") or "").lower().strip()
         _tokens = [t for t in re.split(r"[\s,，。！？、/]+", _q) if len(t) >= 2]
         _matched = [
@@ -909,6 +1041,12 @@ def _mock_result(
                     "error": "BINARY_FILE",
                     "message": "该文件是二进制表格，无法按纯文本读取；请使用 workbook_open + workbook_read_range 或 parse_document/document_tables 读取。",
                 },
+                ensure_ascii=False,
+            )
+        _written_text = _mock_read_written(state, _target)
+        if _written_text is not None:
+            return json.dumps(
+                {"ok": True, "path": _target, "content": _written_text},
                 ensure_ascii=False,
             )
         return json.dumps(
@@ -1025,6 +1163,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
         {"role": "system", "content": _system_prompt_with_now()},
         {"role": "user", "content": case["request"]},
     ]
+    _mock_state: dict[str, Any] = {"written": {}, "added": []}
     called_by_round: list[list[str]] = []
     called_all: list[str] = []
     # 真正执行成功过的工具(按 mock 回执 ok 判)。forbidden 的语义是「真的做成了
@@ -1149,6 +1288,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
                 name,
                 case.get("mock_files"),
                 _parse_tool_arguments(_raw_args),
+                _mock_state,
             )
             _ok = _mock_ok(result_text)
             # 调用明细(2026-12-15):只记工具名判不出「它到底跑了哪条命令」。

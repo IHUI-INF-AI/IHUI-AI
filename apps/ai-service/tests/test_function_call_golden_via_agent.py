@@ -885,3 +885,55 @@ def test_direct_mock_fixtures_match_hidden_suite_1000():
     assert runner._is_empty_tool_envelope('{"tool_calls": []}') is True
     assert runner._is_empty_tool_envelope(' {"tool_calls":[]} ') is True
     assert runner._is_empty_tool_envelope('{"tool_calls":[{"id":"1"}]}') is False
+
+
+def test_direct_mock_write_then_read_and_list_is_stateful():
+    """2026-12-20：直打档 mock 写入后必须能被 read_file/list_files/cat 读回。
+
+    014 实测：模型 write_file 写入 notes.md 后立刻 read_file，旧 mock 按文件名
+    返回通用占位「# 文档标题/正文内容示例」，模型误以为写入失败，连续重写 3 次、
+    跑 9 次工具、耗时 240 秒才 PASS。mock 不复刻落盘状态属于夹具失真。
+    """
+    state: dict = {"written": {}, "added": []}
+    written = json.loads(
+        runner._mock_result(
+            "write_file",
+            None,
+            {"path": "/workspace/notes.md", "content": "# IHUI-AI 说明 · 第 1 行\n"},
+            state,
+        )
+    )
+    assert written["ok"] is True and written["created"] is True
+
+    read_back = json.loads(
+        runner._mock_result("read_file", None, {"path": "/workspace/notes.md"}, state)
+    )
+    assert read_back["content"] == "# IHUI-AI 说明 · 第 1 行\n"
+
+    listing = json.loads(runner._mock_result("list_files", None, {"path": "."}, state))
+    names = {e["name"] for e in listing["entries"] if e.get("type") == "file"}
+    assert "notes.md" in names
+
+    cat = json.loads(
+        runner._mock_result("run_command", None, {"command": "cat notes.md"}, state)
+    )
+    assert cat["stdout"] == "# IHUI-AI 说明 · 第 1 行\n"
+
+    search = json.loads(
+        runner._mock_result("search_codebase", None, {"query": "notes"}, state)
+    )
+    assert any(r["path"] == "notes.md" for r in search["results"])
+
+    tests_listing = json.loads(
+        runner._mock_result("list_files", None, {"path": "/workspace/tests"}, state)
+    )
+    tests_names = {e["name"] for e in tests_listing["entries"]}
+    assert {"test_sample.py", "test_utils.py"} <= tests_names
+
+    ls_tests = json.loads(
+        runner._mock_result(
+            "run_command", None, {"command": "ls -la", "cwd": "/workspace/tests"}, state
+        )
+    )
+    assert "test_sample.py" in ls_tests["stdout"]
+    assert "test_utils.py" in ls_tests["stdout"]

@@ -98,7 +98,23 @@ _BASE_INTENT_BOOSTS: tuple[
 )
 
 # 表格/工作簿场景不抢 read_file：这类查询的对象是单元格，不是文件。
-_SHEET_INTENT_RE = re.compile(r"表格|单元格|工作簿|sheet|excel|a1", re.I)
+_SHEET_INTENT_RE = re.compile(r"表格|单元格|工作簿|sheet|excel|a1|\.(?:xlsx?|csv)\b", re.I)
+_DOCUMENT_INTENT_RE = re.compile(
+    r"\.(?:pdf|docx?|pptx?|odt|ods|odp|rtf|epub)\b|文档|合同|简历|论文|报告文件",
+    re.I,
+)
+# 表格/文档意图的确定性候选兜底：当工作区里真实存在 .xlsx/.docx 等文件时，
+# 不能因为 BM25 把「报销/费用」误配到 HR 工具，就把 workbook_open/read_range
+# 或 parse_document 挤到候选池外（隐藏集 004 实测：21 个可见工具里没有表格工具，
+# 模型只能绕去 run_python/write_file，最终因越权与工具判据未命中被判 FAIL）。
+_SHEET_INTENT_TOOLS: tuple[str, ...] = (
+    "workbook_open",
+    "workbook_read_range",
+    "document_tables",
+    "parse_document",
+    "sheet_formula_eval",
+)
+_DOCUMENT_INTENT_TOOLS: tuple[str, ...] = ("parse_document", "document_tables")
 #: 路径/扩展名本身就是"文件"对象（2026-12-07）：`读一下 apps/web/src/app.tsx` 不含
 #: "文件/代码"字样，旧对象词判据不命中 ⇒ read_file 掉出 top5（golden code-001 实测）。
 #: 只认常见扩展名与盘符，不认裸斜杠 —— 后者会把 `https://` 误判成文件路径。
@@ -716,7 +732,19 @@ class ToolSearchIndex:
             for rank, name in enumerate(names):
                 if name in self.tools:
                     bonus[name] = max(bonus.get(name, 0.0), 0.18 - 0.02 * rank)
+        for rank, name in enumerate(self._intent_candidate_tools(query)):
+            bonus[name] = max(bonus.get(name, 0.0), 0.42 - 0.03 * rank)
         return bonus
+
+    def _intent_candidate_tools(self, query: str) -> list[str]:
+        """表格/文档类明确意图的候选工具：即使 BM25 排在 12 名外也拉进重排池。"""
+        if _SHEET_INTENT_RE.search(query):
+            names = _SHEET_INTENT_TOOLS
+        elif _DOCUMENT_INTENT_RE.search(query):
+            names = _DOCUMENT_INTENT_TOOLS
+        else:
+            names = ()
+        return [name for name in names if name in self.tools]
 
     def _rerank_signals(
         self,
@@ -741,20 +769,34 @@ class ToolSearchIndex:
         ordered.sort(key=lambda item: (-item[1], item[2]))
         return [hit for hit, _score, _index in ordered]
 
+    def _merge_intent_hits(self, query: str, hits: list[ToolSearchHit]) -> list[ToolSearchHit]:
+        extra_names = self._intent_candidate_tools(query)
+        if not extra_names:
+            return hits
+        seen = {h.name for h in hits}
+        merged = list(hits)
+        for name in extra_names:
+            if name not in seen:
+                merged.append(self._hit(name, 0.0))
+                seen.add(name)
+        return merged
+
     def search(self, query: str, limit: int = 5, *, cap: int = 8) -> list[ToolSearchHit]:
         # 查询侧只扩同义词，不扩中英词表：2026-12-07 实测后者会把「文件」扩成
         # file/document 等一大片英文 token，噪声压过 BM25，heldout top1 掉 6.5 点。
         expanded = expand_query(query, self.synonyms)
         # 语料面取宽（至少 12 条）再重排：只在前 8 条里重排，被 BM25 压到第 19 位的
-        # 正确工具永远翻不上来——这正是扩集后 30% 请求 top5 全空的形态。
+        # 正确工具永远翻不上来——这才是扩集后 30% 请求 top5 全空的形态。
         # `cap` 只放开返回条数上限（评测拿深排名用），不改变生产默认 8 条。
         wide = max(12, min(limit, 32))
         bonus = self._base_intent_bonus(query)
         hybrid = self._hybrid_search(expanded, query, wide)
         if hybrid is not None:
-            return self._rerank_signals(query, hybrid, bonus)[: max(1, min(limit, cap))]
+            hits = self._merge_intent_hits(query, hybrid)
+            return self._rerank_signals(query, hits, bonus)[: max(1, min(limit, cap))]
         ranked = self.bm25.rank(expanded)[:wide]
         hits = [self._hit(name, score) for name, score in ranked]
+        hits = self._merge_intent_hits(query, hits)
         return self._rerank_signals(query, hits, bonus)[: max(1, min(limit, cap))]
 
     def search_plan(
