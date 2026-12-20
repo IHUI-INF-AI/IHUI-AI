@@ -271,6 +271,35 @@ const SHARED_PKG_IMPORT_RE = /from\s+['"]@ihui\/rn-app(?:\/[^'"]*)?['"]/
  * 门槛:补共享屏槽位是功能活,按 §12e 不能把存量升成门。
  */
 const WEB_SHARE_REGISTRY = 'scripts/data/web-shareable-registry.json'
+/**
+ * Web 原生迁移裁决台账(2026-12-20 立,李总定规):
+ * Web 桌面端以 Web 原生设计系统为基准，不再让 Web 钱包页经 react-native-web 转出 RN 共享屏；
+ * RN 端仍保留共享屏与原生壳，两端功能与数据契约对齐，但 Web 页不再 import @ihui/rn-app。
+ * W1 棘轮原本把「Web 页摘掉共享屏 import」一律判倒退；这里只允许经显式裁决的页面退出复用，
+ * 每条必须带精确 page 路径、verdict='web-native'、非空理由与 reviewBy(到期失效 ⇒ 照旧判红)。
+ */
+const WEB_NATIVE_VERDICTS = 'scripts/data/web-native-verdicts.json'
+
+function loadWebNativeVerdicts(face = FACE, today = new Date().toISOString().slice(0, 10)) {
+  const txt = faceRead(face, WEB_NATIVE_VERDICTS)
+  if (txt === null) return new Map()
+  try {
+    const j = JSON.parse(txt)
+    const entries = Array.isArray(j?.entries) ? j.entries : []
+    const active = new Map()
+    for (const e of entries) {
+      if (!e || e.verdict !== 'web-native') continue
+      if (typeof e.page !== 'string' || !e.page.startsWith('apps/web/')) continue
+      if (typeof e.reason !== 'string' || e.reason.trim().length < 8) continue
+      if (typeof e.reviewBy !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.reviewBy)) continue
+      if (e.reviewBy < today) continue
+      active.set(e.page, e)
+    }
+    return active
+  } catch {
+    return new Map()
+  }
+}
 
 function loadWebRegistry(face = FACE) {
   const txt = faceRead(face, WEB_SHARE_REGISTRY)
@@ -770,8 +799,15 @@ function run() {
   }
   const lostMirrored = lostMirroredSpecs(anchor.specs, nowMirrored, notApplicable)
   const lostDelegated = [...headDelegatedRn()].filter((x) => !nowDelegated.includes(x))
-  // W1:HEAD 面已复用共享屏的 Web 页,判定面撤掉 ⇒ 红(新增不拦,存量不拦,§12e)
-  const lostWeb = headWeb.hitPages.filter((x) => !web.hitPages.includes(x))
+  // W1:HEAD 面已复用共享屏的 Web 页,判定面撤掉 ⇒ 红(新增不拦,存量不拦,§12e);
+  // 经 web-native 裁决台账显式判定为「Web 原生桌面页」的除外(失效方向 = 照旧判红)。
+  const webNativeVerdicts = loadWebNativeVerdicts()
+  const webNativeAdjudicated = headWeb.hitPages.filter(
+    (x) => !web.hitPages.includes(x) && webNativeVerdicts.has(x),
+  )
+  const lostWeb = headWeb.hitPages.filter(
+    (x) => !web.hitPages.includes(x) && !webNativeVerdicts.has(x),
+  )
   // --- 未判定桶逐类拆解(报数 + 逐枚取证;判定尺度一寸未动) ---
   const gainedByForm = new Map() // 形 -> [spec](只列旧尺认不出的那些)
   for (const [form, set] of formsAgg) {
@@ -884,6 +920,7 @@ function run() {
     webRegistryDesktopOnly: registryDesktop,
     webRegistryNeedsReview: registryNeedsReview,
     webRegistryReadable: webRegistry !== null,
+    webNativeAdjudicated: webNativeAdjudicated.length,
   }
 
   const red = []
@@ -943,7 +980,7 @@ function run() {
     )
     log(`共享屏被 RN 消费        : ${stats.rnConsumedShared}/${stats.sharedTotal}`)
     log(
-      `Web 路由页复用共享屏      : ${stats.webSharedPages}/${stats.webPagesTotal}(${(stats.webSharedRatio * 100).toFixed(1)}%,经本端桥接 ${stats.webBridgedPages} 页 / 桥接模块 ${stats.webBridgeModules} 枚;HEAD 面 ${stats.webHeadSharedPages})`,
+      `Web 路由页复用共享屏      : ${stats.webSharedPages}/${stats.webPagesTotal}(${(stats.webSharedRatio * 100).toFixed(1)}%,经本端桥接 ${stats.webBridgedPages} 页 / 桥接模块 ${stats.webBridgeModules} 枚;HEAD 面 ${stats.webHeadSharedPages};web-native 裁决 ${stats.webNativeAdjudicated} 页)`,
     )
     log(
       `可收编页收编率            : ${stats.webRegistryAdopted - lostRegistry.length}/${stats.webRegistryAdopted}(${stats.webRegistryReadable ? `登记表 adopted;待补共享屏槽位 ${stats.webRegistryPendingSlots} 页 / 桌面专属 ${stats.webRegistryDesktopOnly} 页 / 待核 ${stats.webRegistryNeedsReview} 页` : '登记表取不到 ⇒ 未判定,不记绿'})`,
@@ -1202,6 +1239,7 @@ export const __test__ = {
   headDelegatedRn,
   collectWebUsage,
   hasSharedImport,
+  loadWebNativeVerdicts,
   FACE,
   MARK_RE,
   MARK_RE_LOOSE,

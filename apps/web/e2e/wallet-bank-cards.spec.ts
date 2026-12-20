@@ -142,7 +142,7 @@ test.describe('钱包银行卡管理页', () => {
     expect(await listCards(page)).toEqual([])
   })
 
-  test('提现选卡过滤历史只读投影卡', async ({ authenticatedPage }) => {
+  test('收益提现选卡过滤历史只读投影卡', async ({ authenticatedPage }) => {
     const page = authenticatedPage
     await page.route('**/api/zhihui-value/bank-cards', async (route) => {
       if (route.request().method() !== 'GET') {
@@ -176,10 +176,13 @@ test.describe('钱包银行卡管理页', () => {
         }),
       })
     })
-    await page.goto('/assets/withdraw')
-    await page.getByText('银行卡', { exact: true }).click()
-    await expect(page.getByText('可编辑银行')).toBeVisible({ timeout: 15_000 })
+    await page.goto('/assets?tab=fiat')
+    await page.getByRole('button', { name: '收益提现到银行卡' }).click()
+    const bankSelect = page.locator('select')
+    await expect(bankSelect).toBeVisible({ timeout: 15_000 })
+    await expect(bankSelect.locator('option')).toContainText('可编辑银行')
     // 历史提现投影只有掩码、没有可解密绑定 id，不能出现在可选项里。
+    await expect(bankSelect.locator('option')).not.toContainText('历史银行')
     await expect(page.getByText('历史银行')).toHaveCount(0)
   })
 

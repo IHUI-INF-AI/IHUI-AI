@@ -866,8 +866,8 @@
     "pwaInstall",
     "wallet"
   ],
-  "/assets/bank-cards": ["appUpdate", "common", "dataTable", "pwaInstall"],
-  "/assets/recharge/fail": [],
+  "/assets/bank-cards": ["appUpdate", "bankCard", "common", "dataTable", "pwaInstall"],
+  "/assets/recharge/fail": ["appUpdate", "common", "dataTable", "pwaInstall", "wallet"],
   "/assets/recharge/success": ["wallet"],
   "/automations": [
     "a11y",

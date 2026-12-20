@@ -82,6 +82,7 @@ interface BankCard {
   bankName: string
   holder: string
   isDefault: boolean
+  readOnly?: boolean
 }
 
 interface PaymentCreateData {
@@ -161,7 +162,9 @@ export default function FiatAccountView() {
     )
     setWithdrawals(wdRes.success ? wdRes.data : [])
     const rawCards = cardRes.success ? cardRes.data : []
-    const nextCards = Array.isArray(rawCards) ? rawCards : rawCards.items || []
+    const nextCards = (Array.isArray(rawCards) ? rawCards : rawCards.items || []).filter(
+      (c) => !c.readOnly,
+    )
     setCards(nextCards)
     setBankCardId(
       (prev) => prev || nextCards.find((c) => c.isDefault)?.id || nextCards[0]?.id || '',
