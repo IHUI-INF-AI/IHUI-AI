@@ -572,8 +572,8 @@ export function LiveTradingFloor({
           )}
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-[1.05fr_1.15fr_0.95fr]">
-          <div className="relative order-2 min-h-[310px] overflow-hidden rounded-xl bg-[#04101f] p-3 lg:order-none">
+        <div className="quant-live-main-grid grid min-w-0 gap-3">
+          <div className="quant-live-col-main relative min-h-[310px] min-w-0 overflow-hidden rounded-xl bg-[#04101f] p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <CyberSparkIcon className="h-4 w-4 text-cyan-300" />
@@ -706,7 +706,7 @@ export function LiveTradingFloor({
             </div>
           </div>
 
-          <div className="relative order-first min-h-[310px] overflow-hidden rounded-xl bg-[#04101f] p-3 lg:order-none">
+          <div className="quant-live-col-market relative min-h-[310px] min-w-0 overflow-hidden rounded-xl bg-[#04101f] p-3">
             <div className="quant-live-scan" aria-hidden="true" />
             <div className="flex items-center justify-between gap-2">
               <span className="text-label font-semibold text-slate-100">实时行情雷达 · 比特币</span>
@@ -767,7 +767,7 @@ export function LiveTradingFloor({
             </div>
           </div>
 
-          <div className="flex min-h-[310px] flex-col overflow-hidden rounded-xl bg-[#04101f] p-3">
+          <div className="flex min-h-[310px] min-w-0 flex-col overflow-hidden rounded-xl bg-[#04101f] p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-label font-semibold text-slate-100">实时决策流水</span>
               <span className="flex items-center gap-1.5 text-label text-slate-400">
@@ -794,7 +794,7 @@ export function LiveTradingFloor({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="quant-live-agents-grid grid gap-2">
           {agents.map((agent, index) => {
             const Icon = agent.icon
             return (
