@@ -3767,27 +3767,55 @@
     {
       "version": "7",
       "idx": 540,
+      "when": 1797673200000,
+      "tag": "20261219174000_social_insurance_personal_stop_complete",
+      "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 541,
+      "when": 1797681600000,
+      "tag": "20261219200000_fiat_account_hardening",
+      "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 542,
+      "when": 1797682200000,
+      "tag": "20261219201000_points_mall_order_fulfillment",
+      "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 543,
       "when": 1797685200000,
       "tag": "20261219210000_news_intelligence_layer",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 541,
+      "idx": 544,
       "when": 1797739200000,
       "tag": "20261220120000_ai_relay_routing_groups",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 542,
+      "idx": 545,
+      "when": 1797750000000,
+      "tag": "20261220150000_news_article_change_log",
+      "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 546,
       "when": 1797760800000,
       "tag": "20261220180000_health_module",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 543,
+      "idx": 547,
       "when": 1797793200000,
       "tag": "20261221030000_ai_relay_routing_group_rules",
       "breakpoints": true
