@@ -417,8 +417,8 @@ export function GlobalStockRadar() {
             )}
           </div>
         ) : (
-          <div className="grid gap-2.5 lg:grid-cols-2">
-            <div>
+          <div className="quant-stock-movers-grid grid gap-2.5">
+            <div className="min-w-0">
               <div className="mb-1.5 flex items-center justify-between text-[10px]">
                 <span className="font-medium text-emerald-300">
                   {MARKET_LABELS.find((m) => m.key === activeMarket)?.name} · 涨幅榜
@@ -439,7 +439,7 @@ export function GlobalStockRadar() {
                 )}
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="mb-1.5 flex items-center justify-between text-[10px]">
                 <span className="font-medium text-rose-300">
                   {MARKET_LABELS.find((m) => m.key === activeMarket)?.name} · 跌幅榜
