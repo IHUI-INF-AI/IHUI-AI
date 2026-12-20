@@ -33,15 +33,7 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import {
-  CloseButton,
-  AppImage,
-  AppModal,
-  Button,
-  Input,
-  OptionChip,
-  Tappable,
-} from '@ihui/ui-native'
+import { CloseButton, AppImage, AppModal, Button, Input, OptionChip } from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -218,9 +210,9 @@ export function ChatComposer({
                   placeholderTextColor={tk.text.secondary}
                 />
               ) : (
-                <Tappable
-                  accessibilityRole="button"
-                  style={[styles.agentVarImageBtn, v.value ? null : styles.agentVarImageBtnEmpty]}
+                <Button
+                  variant={v.value ? 'tertiary' : 'secondary'}
+                  style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(index)}
                 >
                   {v.value ? (
@@ -232,7 +224,7 @@ export function ChatComposer({
                   ) : (
                     <Text style={styles.agentVarImageText}>+ {v.description}</Text>
                   )}
-                </Tappable>
+                </Button>
               )}
             </View>
           ))}
@@ -502,22 +494,26 @@ export function ChatComposer({
             <View style={styles.pickerCard}>
               <ScrollView style={styles.pickerList}>
                 {models.map((m: ChatScreenModel) => (
-                  <Tappable
-                    accessibilityRole="button"
+                  <OptionChip
                     key={m.id}
+                    role="radio"
+                    selected={m.id === modelId}
+                    bordered={false}
+                    inactiveSurface="transparent"
+                    label={
+                      <Text
+                        style={[
+                          styles.pickerItemText,
+                          m.id === modelId && styles.pickerItemTextActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {m.name}
+                      </Text>
+                    }
                     style={[styles.pickerItem, m.id === modelId && styles.pickerItemActive]}
                     onPress={() => onModelChange?.(m.id)}
-                  >
-                    <Text
-                      style={[
-                        styles.pickerItemText,
-                        m.id === modelId && styles.pickerItemTextActive,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {m.name}
-                    </Text>
-                  </Tappable>
+                  />
                 ))}
               </ScrollView>
             </View>
@@ -579,14 +575,7 @@ function createStyles(tk: AppThemeTokens) {
     agentVarImageBtn: {
       width: FILE_BOX,
       height: FILE_BOX,
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-    },
-    agentVarImageBtnEmpty: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
+      paddingHorizontal: 0,
     },
     agentVarImage: { width: '100%', height: '100%' },
     agentVarImageText: {
@@ -741,8 +730,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     pickerList: { maxHeight: PICKER_MAX_HEIGHT },
     pickerItem: {
+      alignSelf: 'stretch',
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
+      borderRadius: 0,
     },
     pickerItemActive: { backgroundColor: tk.surface.muted },
     pickerItemText: {

@@ -34,7 +34,7 @@ import {
 } from '@ihui/design-tokens'
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
-import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Input } from '@ihui/ui-native'
 export type { MessageInputAgentVariable, MessageInputFile, MessageInputProps }
 
 const VOICE_BAR_COUNT = 30
@@ -123,9 +123,9 @@ export function MessageInput({
                   placeholderTextColor={tk.text.secondary}
                 />
               ) : (
-                <Tappable
-                  accessibilityRole="button"
-                  style={[styles.agentVarImageBtn, v.value ? null : styles.agentVarImageBtnEmpty]}
+                <Button
+                  variant={v.value ? 'tertiary' : 'secondary'}
+                  style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(i)}
                 >
                   {v.value ? (
@@ -137,7 +137,7 @@ export function MessageInput({
                   ) : (
                     <Text style={styles.agentVarImageText}>+ {v.description}</Text>
                   )}
-                </Tappable>
+                </Button>
               )}
             </View>
           ))}
@@ -395,15 +395,7 @@ function createStyles(tk: AppThemeTokens) {
     agentVarImageBtn: {
       width: 80,
       height: 80,
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-    },
-    agentVarImageBtnEmpty: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderStyle: 'dashed',
+      paddingHorizontal: 0,
     },
     agentVarImage: { width: '100%', height: '100%' },
     agentVarImageText: {
