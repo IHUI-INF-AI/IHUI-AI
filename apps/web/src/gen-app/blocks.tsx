@@ -7,6 +7,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -389,7 +390,7 @@ function useCollectionRecords(collectionKey: string, status?: string, limit = 10
       const result = await ctx.listCollectionRecords(collectionKey, { status, pageSize: limit })
       setItems(result.items)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '记录加载失败')
+      setError(errorMessageOr(err, '记录加载失败'))
     } finally {
       setLoading(false)
     }
@@ -550,7 +551,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
       await reload()
       ctx.refresh()
     } catch (err) {
-      const message = err instanceof Error ? err.message : '操作失败'
+      const message = errorMessageOr(err, '操作失败')
       toast.error(message)
     }
   }
@@ -798,7 +799,7 @@ function FileField({
       const asset = await ctx.uploadAsset(file)
       onChange(`asset://${asset.assetId}`)
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : '上传失败')
+      setMessage(errorMessageOr(err, '上传失败'))
     } finally {
       setUploading(false)
     }
@@ -1029,7 +1030,7 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
         router.push(successPage.startsWith('/') ? successPage : `${base}/${successPage}`)
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : '提交失败，请稍后重试')
+      setFormError(errorMessageOr(err, '提交失败，请稍后重试'))
     } finally {
       setSubmitting(false)
     }
@@ -1136,7 +1137,7 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
         setRecord(target ?? null)
         setError(target ? null : '没有找到这条记录')
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : '记录加载失败')
+        if (!cancelled) setError(errorMessageOr(err, '记录加载失败'))
       } finally {
         if (!cancelled) setLoading(false)
       }

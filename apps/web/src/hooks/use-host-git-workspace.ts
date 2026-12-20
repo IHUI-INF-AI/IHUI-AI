@@ -15,6 +15,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import {
@@ -90,11 +91,7 @@ export interface UseHostGitWorkspaceResult {
 function toChannelError(kind: HostGitChannelError['kind'], err: unknown): HostGitChannelError {
   // invoke() 在 Rust 侧 Err(String) 时 reject 的是那个字符串本身,不是 Error 实例
   const message =
-    typeof err === 'string'
-      ? err
-      : err instanceof Error
-        ? err.message
-        : 'unspecified-host-channel-failure'
+    typeof err === 'string' ? err : errorMessageOr(err, 'unspecified-host-channel-failure')
   return { kind, message }
 }
 
@@ -156,34 +153,31 @@ export function useHostGitWorkspace(): UseHostGitWorkspaceResult {
     }
   }, [])
 
-  const authorize = React.useCallback(
-    async (root: string) => {
-      if (!isTauri()) {
-        setError(toChannelError('not-in-host', 'outside-tauri-host'))
-        return
-      }
-      setBusy('authorize')
-      try {
-        // 授权成功后**立刻**带回一份清单:宿主在同一次调用里就做了状态判定,
-        // 再发一次 status 请求只会多出"两次结论不一致"的窗口。
-        setStatus(await gitAuthorizeWorkspace(root))
-        setError(null)
-        setInfo(await gitChannelInfo())
-        // 根变了(或重新授权):旧根的索引快照与结论全部作废,不许跨根冒充
-        setDiff(null)
-        setIndex(null)
-        setFulltextBuild(null)
-        setFulltext(null)
-        prevIndexRef.current = []
-      } catch (err) {
-        setStatus(null)
-        setError(toChannelError('host-rejected', err))
-      } finally {
-        setBusy(null)
-      }
-    },
-    [],
-  )
+  const authorize = React.useCallback(async (root: string) => {
+    if (!isTauri()) {
+      setError(toChannelError('not-in-host', 'outside-tauri-host'))
+      return
+    }
+    setBusy('authorize')
+    try {
+      // 授权成功后**立刻**带回一份清单:宿主在同一次调用里就做了状态判定,
+      // 再发一次 status 请求只会多出"两次结论不一致"的窗口。
+      setStatus(await gitAuthorizeWorkspace(root))
+      setError(null)
+      setInfo(await gitChannelInfo())
+      // 根变了(或重新授权):旧根的索引快照与结论全部作废,不许跨根冒充
+      setDiff(null)
+      setIndex(null)
+      setFulltextBuild(null)
+      setFulltext(null)
+      prevIndexRef.current = []
+    } catch (err) {
+      setStatus(null)
+      setError(toChannelError('host-rejected', err))
+    } finally {
+      setBusy(null)
+    }
+  }, [])
 
   const getDiff = React.useCallback(async (path?: string) => {
     if (!isTauri()) {

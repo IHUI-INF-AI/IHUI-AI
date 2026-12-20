@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -155,7 +156,7 @@ async function executeAction(
         if (action.into) deps.writeBinding(action.into, payload.result)
         toast.success(`调用完成 · ${payload.elapsedMs}ms`)
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : '调用失败')
+        toast.error(errorMessageOr(err, '调用失败'))
       }
       return
     }
@@ -281,7 +282,7 @@ function useBindings(
           errors.push({
             source: key,
             kind,
-            message: err instanceof Error ? err.message : '加载失败',
+            message: errorMessageOr(err, '加载失败'),
           })
         }
       }),

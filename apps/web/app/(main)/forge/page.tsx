@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 import * as React from 'react'
@@ -267,7 +268,7 @@ export default function ForgePage() {
           setDetail(run)
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : t('errorFallback'))
+        setError(errorMessageOr(e, t('errorFallback')))
       } finally {
         setLoading(false)
       }
@@ -309,7 +310,7 @@ export default function ForgePage() {
       })
       await load(created.run_id)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('errorFallback'))
+      setError(errorMessageOr(e, t('errorFallback')))
     } finally {
       setSubmitting(false)
     }
@@ -324,7 +325,7 @@ export default function ForgePage() {
       })
       await load(runId)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('errorFallback'))
+      setError(errorMessageOr(e, t('errorFallback')))
     }
   }
 
@@ -334,7 +335,7 @@ export default function ForgePage() {
     try {
       setDetail(await apiFetch<RunDetail>(`/api/forge/runs/${runId}`, t('errorFallback')))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('errorFallback'))
+      setError(errorMessageOr(e, t('errorFallback')))
     }
   }
 

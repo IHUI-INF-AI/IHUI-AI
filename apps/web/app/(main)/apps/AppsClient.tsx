@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import Link from 'next/link'
@@ -124,7 +125,7 @@ export function AppsClient() {
     try {
       specRaw = JSON.parse(json)
     } catch (err) {
-      setIssues([`${t('invalidJson')}: ${err instanceof Error ? err.message : ''}`])
+      setIssues([`${t('invalidJson')}: ${errorMessageOr(err, '')}`])
       return
     }
     const draft = {
@@ -153,7 +154,7 @@ export function AppsClient() {
       setCreating(false)
       resetForm()
     } catch (err) {
-      setIssues([err instanceof Error ? err.message : t('saveFailed')])
+      setIssues([errorMessageOr(err, t('saveFailed'))])
     } finally {
       setSaving(false)
     }

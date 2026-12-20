@@ -9,6 +9,7 @@
  * GET /api/finance/withdrawal/summary 与 /list；App 用同一屏承载两处入口。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
   STROKE_WIDTH,
@@ -88,7 +89,7 @@ export function WithdrawalRecordsScreen() {
       setItems(l.data?.items ?? [])
       setTotal(l.data?.total ?? l.data?.items?.length ?? 0)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '提现记录加载失败')
+      setError(errorMessageOr(e, '提现记录加载失败'))
     } finally {
       setLoading(false)
     }

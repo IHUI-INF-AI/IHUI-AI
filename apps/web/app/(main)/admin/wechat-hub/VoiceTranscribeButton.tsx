@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2 } from 'lucide-react'
@@ -166,7 +167,7 @@ export default function VoiceTranscribeButton({ accountId }: { accountId: string
       void qc.invalidateQueries({ queryKey: ['wechat-hub', 'messages', accountId] })
     },
     onError: (e) => {
-      const errMsg = e instanceof Error ? e.message : '语音转写失败'
+      const errMsg = errorMessageOr(e, '语音转写失败')
       const done = progressRef.current.transcribed
       setNotice(null)
       setWarning(done > 0 ? `已转写 ${done} 条后中断：${errMsg}；再点一次继续` : errMsg)

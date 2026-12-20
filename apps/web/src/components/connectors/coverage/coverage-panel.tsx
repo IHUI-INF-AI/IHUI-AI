@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -158,7 +159,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
             : `探测完成:共 ${batches} 批,已探测 ${totalProbed} 条,跳过 ${totalSkipped} 条`,
         )
       } catch (err) {
-        toast.error(`探测失败:${err instanceof Error ? err.message : '网络异常'}`)
+        toast.error(`探测失败:${errorMessageOr(err, '网络异常')}`)
       } finally {
         setProbing(false)
       }
@@ -182,7 +183,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           toast.error(`规划失败:${r.error ?? '未知错误'}`)
         }
       } catch (err) {
-        toast.error(`规划失败:${err instanceof Error ? err.message : '网络异常'}`)
+        toast.error(`规划失败:${errorMessageOr(err, '网络异常')}`)
       } finally {
         setPlanning(false)
       }

@@ -118,7 +118,7 @@ const ANCHORS: Record<string, { zh: string; p: Vec3 }> = {
 }
 
 function anchorPath(names: string[]): Vec3[] {
-  const pts = names.map((name) => ANCHORS[name]?.p ?? [0, 1, 0])
+  const pts = names.map((name): Vec3 => ANCHORS[name]?.p ?? [0, 1, 0])
   if (pts.length === 1) {
     const p = pts[0]!
     return [p, [p[0], p[1] + 0.02, p[2]]]

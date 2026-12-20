@@ -14,6 +14,7 @@
  * 契约:onUploadProgress 收到的是 0-100 的整数百分比,来源必须是传输层回调;
  * 上传结束/失败由调用方清理进度,不得用定时器续命。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import {
   getToken,
   refreshAccessTokenOnce,
@@ -136,7 +137,7 @@ export async function uploadFileWithProgress(
   } catch (e) {
     return {
       success: false,
-      error: e instanceof Error ? e.message : '上传失败',
+      error: errorMessageOr(e, '上传失败'),
     }
   }
 }

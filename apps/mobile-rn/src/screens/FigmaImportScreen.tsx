@@ -9,6 +9,7 @@
  * 后端把这一帧转成可运行代码。端点与 Web 同源：`POST /api/figma/import`
  * （ai-service 侧 LLM 失败时确定性降级为 HTML+内联样式骨架，degraded=true，永不白屏）。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -79,7 +80,7 @@ export function FigmaImportScreen() {
       if (!res.success) throw new Error(res.error || '转码失败')
       setResult(res.data ?? null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '转码失败')
+      setError(errorMessageOr(e, '转码失败'))
     } finally {
       setBusy(false)
     }

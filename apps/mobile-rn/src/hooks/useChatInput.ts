@@ -16,6 +16,7 @@
  *
  * 2026-12-17:收口为 ChatScreen 实际消费的最小面(全屏编辑由 InputArea 自带;旧 MessageInput 专属字段已无消费方)。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
 import * as ImagePicker from '@/platform/image-picker'
@@ -167,7 +168,7 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
       const file = buildFileFromAsset(asset, 'image')
       setInputFiles((prev) => [...prev, file])
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'unknown'
+      const msg = errorMessageOr(err, 'unknown')
       appAlert('image picker error', msg)
     }
   }, [])
@@ -235,7 +236,7 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
       recordingRef.current = false
       setIsRecording(false)
       clearDurationTimer()
-      const msg = err instanceof Error ? err.message : 'unknown'
+      const msg = errorMessageOr(err, 'unknown')
       if (onVoiceUnavailableRef.current) {
         onVoiceUnavailableRef.current('record-failed', msg || '录音启动失败,请重试')
         return

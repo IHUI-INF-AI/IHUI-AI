@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useParams, useRouter } from 'next/navigation'
@@ -202,7 +203,7 @@ export default function AgentDetailPage() {
             : t('linkToMasterAlready', { name }),
       )
     } catch (err) {
-      const detail = err instanceof Error ? err.message : ''
+      const detail = errorMessageOr(err, '')
       toast.error(detail ? `${t('linkToMasterFailed')}：${detail}` : t('linkToMasterFailed'))
     } finally {
       setLinking(false)

@@ -9,6 +9,7 @@
  * 成功按返回 dispatch.id 进原生详情屏；并发上限/循环依赖等结果原样展示。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useState } from 'react'
 import {
   STROKE_WIDTH,
@@ -118,7 +119,7 @@ export function SubagentDispatchCreateScreen() {
       if (data.outcome === 'cyclic_dependency') throw new Error(data.error ?? 'DAG 存在循环依赖')
       throw new Error(data.error ?? `派单失败：${data.outcome}`)
     } catch (e) {
-      setToastError(e instanceof Error ? e.message : '派单失败')
+      setToastError(errorMessageOr(e, '派单失败'))
     } finally {
       setSubmitting(false)
     }

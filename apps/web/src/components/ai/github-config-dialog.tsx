@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -106,7 +107,7 @@ export function GithubConfigDialog() {
       setPhase('auth')
       setPolling(true)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('authFail'))
+      toast.error(errorMessageOr(e, t('authFail')))
     } finally {
       setBusy(null)
     }
@@ -164,7 +165,7 @@ export function GithubConfigDialog() {
         }
       } catch (e) {
         if (cancelled) return
-        toast.error(e instanceof Error ? e.message : t('authFail'))
+        toast.error(errorMessageOr(e, t('authFail')))
         stopAuth()
       }
     }
@@ -212,7 +213,7 @@ export function GithubConfigDialog() {
       closeGithubConfig()
       refresh()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('tokenSaveFailed'))
+      toast.error(errorMessageOr(e, t('tokenSaveFailed')))
     } finally {
       setBusy(null)
     }
@@ -227,7 +228,7 @@ export function GithubConfigDialog() {
       toast.success(t('tokenCleared'))
       refresh()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('tokenCleared'))
+      toast.error(errorMessageOr(e, t('tokenCleared')))
     } finally {
       setBusy(null)
     }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -55,7 +56,7 @@ function MessageBubble({
     onError: (error) => {
       setVoiceNote({
         level: 'error',
-        text: error instanceof Error ? error.message : '语音转写失败',
+        text: errorMessageOr(error, '语音转写失败'),
       })
       void qc.invalidateQueries({ queryKey: ['wechat-hub', 'messages', accountId] })
     },
@@ -150,7 +151,7 @@ export default function ConversationsPanel({
       setTimeout(() => setSwitchNotice(null), 4000)
     },
     onError: (error) => {
-      setSwitchNotice(error instanceof Error ? error.message : '切换会话失败')
+      setSwitchNotice(errorMessageOr(error, '切换会话失败'))
       setTimeout(() => setSwitchNotice(null), 4000)
     },
   })

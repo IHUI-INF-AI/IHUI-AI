@@ -10803,7 +10803,52 @@ async def list_providers_health() -> dict[str, Any]:
     })
 
 
+# R55：provider 健康预检缓存（单飞 + 过期先回旧值、后台异步刷新）。
+# 之前每次打开页面都同步探测，遇到不可达厂商（超时 5s）整页请求就卡 5 秒；
+# 缓存后首访之后全部毫秒级返回，配置/密钥变化自动生成新键不会串数据。
+_PROVIDER_HEALTH_CACHE_TTL_SECONDS = max(1.0, float(os.environ.get("IHUI_PROVIDER_HEALTH_TTL_SECONDS", "30")))
+_provider_health_cache: dict[tuple[str, str, str], tuple[float, dict[str, Any]]] = {}
+_provider_health_inflight: dict[tuple[str, str, str], "asyncio.Task[dict[str, Any]]"] = {}
+
+
 async def _check_single_provider(
+    provider_name: str, api_key: str, api_base: str, client: httpx.AsyncClient
+) -> dict[str, Any]:
+    """带 TTL 缓存与后台刷新的单 provider 健康预检入口。"""
+    import hashlib
+
+    key = (provider_name, api_base, hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:16])
+
+    def _start_refresh() -> "asyncio.Task[dict[str, Any]]":
+        running = _provider_health_inflight.get(key)
+        if running is not None and not running.done():
+            return running
+
+        async def _run() -> dict[str, Any]:
+            try:
+                result = await _probe_single_provider_uncached(provider_name, api_key, api_base, client)
+                _provider_health_cache[key] = (time.monotonic(), result)
+                return result
+            finally:
+                if _provider_health_inflight.get(key) is current:
+                    _provider_health_inflight.pop(key, None)
+
+        task = asyncio.create_task(_run())
+        current = task
+        _provider_health_inflight[key] = task
+        return task
+
+    cached = _provider_health_cache.get(key)
+    if cached is not None:
+        if time.monotonic() - cached[0] < _PROVIDER_HEALTH_CACHE_TTL_SECONDS:
+            return cached[1]
+        # 过期先回旧值（页面不等待），同时只起一个后台刷新任务。
+        _start_refresh()
+        return cached[1]
+    return await _start_refresh()
+
+
+async def _probe_single_provider_uncached(
     provider_name: str, api_key: str, api_base: str, client: httpx.AsyncClient
 ) -> dict[str, Any]:
     """对单个 provider 发 GET {api_base}/models 主动预检 key 有效性。

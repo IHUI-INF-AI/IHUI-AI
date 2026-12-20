@@ -26,6 +26,7 @@
  * 同步缓存策略(未变):CredentialStorage 接口要求同步返回,故模块级内存缓存 + 异步持久化;
  * 模块加载时 fire-and-forget hydrate(LoginScreen 在 ready=true 之后才挂载,时序充足)。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { CredentialStorage, RememberedCredentials } from '@ihui/shared/hooks'
 // key 名与历史上限的唯一真相在 @ihui/shared —— §3「跨端常量不得端内硬编码」。
@@ -92,7 +93,7 @@ async function hydrate(): Promise<void> {
     } catch (e) {
       log.warn(
         `[rn-auth] legacy remembered password could not be purged from the secure store ` +
-          `(will retry on the next cold start): ${e instanceof Error ? e.message : 'unknown error'}`,
+          `(will retry on the next cold start): ${errorMessageOr(e, 'unknown error')}`,
       )
     }
     if (legacyPlaintext) await persistAccount(account)
@@ -101,7 +102,7 @@ async function hydrate(): Promise<void> {
     // 读成"用户没勾",与 lib/token.ts 的 readLogoutMarker 同一条口径。日志走 ASCII(守门 70)。
     log.warn(
       `[rn-auth] credential hydrate failed (remembered credentials fall back to empty for this ` +
-        `session, nothing on disk was modified): ${e instanceof Error ? e.message : 'unknown error'}`,
+        `session, nothing on disk was modified): ${errorMessageOr(e, 'unknown error')}`,
     )
   }
 }

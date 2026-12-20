@@ -8,6 +8,7 @@
  * 对应 Web `/models/eval`:数据集清单 + 评测运行清单(分数/模型/耗时)。
  * 同源端点 `/api/v1/ai/eval/{datasets,runs}`,经 api 透传 ai-service;不内嵌 WebView。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -69,7 +70,7 @@ export function ModelsEvalScreen() {
       setDatasets(Array.isArray(d.data) ? d.data : [])
       setRuns(Array.isArray(r.data) ? r.data : [])
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -220,9 +221,7 @@ export default function PageClient() {
             </div>
           ) : isError ? (
             <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-              <p className="text-body text-destructive">
-                {error instanceof Error ? error.message : '加载失败'}
-              </p>
+              <p className="text-body text-destructive">{errorMessageOr(error, '加载失败')}</p>
               <Button variant="outline" size="sm" onClick={() => refetch()}>
                 重试
               </Button>

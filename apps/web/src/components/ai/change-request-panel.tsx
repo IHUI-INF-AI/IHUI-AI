@@ -17,6 +17,7 @@
  *    `canCreateChangeRequest`,端内不另写)。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, GitPullRequest, RefreshCw } from 'lucide-react'
@@ -126,7 +127,7 @@ export function ChangeRequestPanel() {
         toast.error(res.error ?? t('createFailed'))
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('createFailed'))
+      toast.error(errorMessageOr(e, t('createFailed')))
     } finally {
       setCreating(false)
     }

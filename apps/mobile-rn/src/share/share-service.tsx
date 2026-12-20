@@ -15,6 +15,7 @@
  *
  * 禁止页面再 import `ShareSheet` / `shareContent` / `react-native` 的 `Share`。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import {
@@ -130,7 +131,7 @@ async function shareToWechat(
     )
     return 'shared'
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e)
+    const message = errorMessageOr(e, String(e))
     if (message === 'USER_CANCEL') return 'dismissed'
     return copyPayload(payload, true)
   }

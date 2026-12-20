@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -167,7 +168,7 @@ export default function LivePage() {
         <ErrorState
           dense
           message="直播分类加载失败"
-          hint={categoriesError instanceof Error ? categoriesError.message : undefined}
+          hint={errorMessageOr(categoriesError, undefined)}
           onRetry={() => void refetchCategories()}
           retryLabel="重试"
         />
@@ -181,7 +182,7 @@ export default function LivePage() {
       ) : error ? (
         <ErrorState
           message="直播列表加载失败"
-          hint={error instanceof Error ? error.message : undefined}
+          hint={errorMessageOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel="重试"
         />

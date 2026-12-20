@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -49,7 +50,7 @@ export function ForgotPasswordScreen() {
       setCountdown(60)
       setMessage(t('forgotPassword.codeSent'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('forgotPassword.sendFailed'))
+      setError(errorMessageOr(e, t('forgotPassword.sendFailed')))
     } finally {
       setSending(false)
     }
@@ -73,7 +74,7 @@ export function ForgotPasswordScreen() {
       setMessage(t('forgotPassword.resetSuccess'))
       setTimeout(() => navigation.goBack(), 600)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('forgotPassword.resetFailed'))
+      setError(errorMessageOr(e, t('forgotPassword.resetFailed')))
     } finally {
       setSubmitting(false)
     }
@@ -141,7 +142,9 @@ export function ForgotPasswordScreen() {
           autoCapitalize="none"
           colorScheme={resolvedTheme}
         />
-        {error ? <Text style={[styles.message, { color: tk.danger.deepText }]}>{error}</Text> : null}
+        {error ? (
+          <Text style={[styles.message, { color: tk.danger.deepText }]}>{error}</Text>
+        ) : null}
         {message ? (
           <Text style={[styles.message, { color: tk.text.secondary }]}>{message}</Text>
         ) : null}

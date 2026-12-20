@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -98,7 +99,7 @@ export function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDat
       onOpenChange(false)
       onSuccess()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('eval.datasets.messages.createFailed'))
+      toast.error(errorMessageOr(err, t('eval.datasets.messages.createFailed')))
     } finally {
       setSubmitting(false)
     }

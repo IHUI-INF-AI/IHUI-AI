@@ -13,18 +13,12 @@
  *   · PayrollTab    一键算薪 + 工资单查看 + 状态推进
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { type useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import {
-  BookOpen,
-  Calculator,
-  Download,
-  RotateCcw,
-  Play,
-  TriangleAlert,
-} from 'lucide-react'
+import { BookOpen, Calculator, Download, RotateCcw, Play, TriangleAlert } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Input } from '@ihui/ui-react'
@@ -258,7 +252,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
       a.remove()
       URL.revokeObjectURL(url)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('handoffExportFailed'))
+      toast.error(errorMessageOr(e, t('handoffExportFailed')))
     } finally {
       setExporting(false)
     }

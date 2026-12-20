@@ -9,7 +9,7 @@
  * 取数(GET /api/memory 全量后按 id 筛条)、保存(delete + create 重建,后端无 PATCH)、
  * 删除、导航返回与 i18n / 主题注入。
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { errorMessage, errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { RouteProp } from '@react-navigation/native'
@@ -92,7 +92,7 @@ export function MemoryDetailScreen() {
       setEntry(found)
       if (!found) setError(t('memoryDetail.notFound'))
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('memoryDetail.notFound'))
+      setError(errorMessageOr(err, t('memoryDetail.notFound')))
     } finally {
       setLoading(false)
     }

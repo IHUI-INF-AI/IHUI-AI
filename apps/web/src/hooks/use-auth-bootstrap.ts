@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import { useAuthStore } from '@/stores/auth'
@@ -427,7 +428,7 @@ export function useAuthBootstrap(options?: UseAuthBootstrapOptions): UseAuthBoot
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : '引导失败')
+          setError(errorMessageOr(err, '引导失败'))
         }
       } finally {
         if (!cancelled) setReady(true)

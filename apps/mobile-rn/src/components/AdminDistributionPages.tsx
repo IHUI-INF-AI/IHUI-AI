@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 分销中心 4 页 + SaaS 租户详情/备份 2 页（全部原生）。 */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { apiJson } from './admin-api-json.js'
 import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
@@ -58,7 +59,7 @@ export function AdminDistributionHome({ colorScheme, onOpenPage }: AdminPageProp
       const data = await apiJson<unknown>('/api/distribution/overview')
       setOv(data && typeof data === 'object' ? (data as Record<string, unknown>) : {})
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       setOv(null)
     } finally {
       setLoading(false)
@@ -134,7 +135,7 @@ export function AdminDistributionOrders({ colorScheme }: AdminPageProps) {
         setTotal(box.total)
         setPage(nextPage)
       } catch (e) {
-        setError(e instanceof Error ? e.message : '加载失败')
+        setError(errorMessageOr(e, '加载失败'))
         setRows([])
       } finally {
         setLoading(false)
@@ -244,7 +245,7 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
       const data = await apiJson<unknown>('/api/distribution/rules')
       setRows(rowsBox(data).list as RuleRow[])
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       setRows([])
     } finally {
       setLoading(false)
@@ -285,7 +286,7 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
       resetForm()
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存失败')
+      setError(errorMessageOr(e, '保存失败'))
     } finally {
       setBusy('')
     }
@@ -304,7 +305,7 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
       setOkText('规则已删除')
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '删除失败')
+      setError(errorMessageOr(e, '删除失败'))
     } finally {
       setBusy('')
     }
@@ -427,7 +428,7 @@ export function AdminDistributionSettlements({ colorScheme }: AdminPageProps) {
       setTotal(box.total)
       setPage(nextPage)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       setRows([])
     } finally {
       setLoading(false)
@@ -509,7 +510,7 @@ export function AdminTenantDetail({ colorScheme, params, onOpenPage }: AdminPage
       if (!res.success) throw new Error(res.error || '加载失败')
       setTenant((res.data ?? {}) as unknown as Record<string, unknown>)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       setTenant(null)
     } finally {
       setLoading(false)
@@ -534,7 +535,7 @@ export function AdminTenantDetail({ colorScheme, params, onOpenPage }: AdminPage
       setOkText(ok)
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '操作失败')
+      setError(errorMessageOr(e, '操作失败'))
     } finally {
       setBusy('')
     }
@@ -648,7 +649,7 @@ export function AdminTenantBackups({ colorScheme, params, onOpenPage }: AdminPag
       const box = res.data as { backups?: unknown } | undefined
       setBackups(asList(box?.backups ?? res.data))
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       setBackups([])
     } finally {
       setLoading(false)
@@ -675,7 +676,7 @@ export function AdminTenantBackups({ colorScheme, params, onOpenPage }: AdminPag
       setOkText('恢复已触发')
       setConfirmTimestamp('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : '恢复失败')
+      setError(errorMessageOr(e, '恢复失败'))
     } finally {
       setBusy('')
     }
@@ -697,7 +698,7 @@ export function AdminTenantBackups({ colorScheme, params, onOpenPage }: AdminPag
       setConfirmTimestamp('')
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '删除失败')
+      setError(errorMessageOr(e, '删除失败'))
     } finally {
       setBusy('')
     }

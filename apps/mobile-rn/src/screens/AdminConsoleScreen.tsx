@@ -9,6 +9,7 @@
  * `/admin/hr-data`、`/admin/hr-lifecycle`。全部后台页均已原生化：通用页按 ADMIN_PAGES
  * 表驱动读侧列表，审批 / 处置页进入专用原生面板，29 个原桌面专属页由 AdminExtraPage
  * 路由到各自原生组件；每段端点均与 Web 同源。*/
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { finiteNumberOrZero } from '@ihui/shared/utils/number-guard'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -383,7 +384,7 @@ export function AdminConsoleScreen() {
         }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       setRows([])
     } finally {
       setLoading(false)

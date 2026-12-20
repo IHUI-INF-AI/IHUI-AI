@@ -7,17 +7,32 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, MessageSquare, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { AiReviewFinding, PreviewAnnotationPin } from '@/lib/document-annotations'
-import { reviewDocumentBlocks, reviewDocumentFragment, saveAiFindings } from '@/lib/document-annotations'
+import {
+  reviewDocumentBlocks,
+  reviewDocumentFragment,
+  saveAiFindings,
+} from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { SLIDE_BASE_PX, type PptxTextShape, type PptxTableShape, type PptxVisualShape, type PptxVisualSlide, type PptxVisualDeck, parsePptxVisual, type PptxOutlineSlide, parsePptx } from './pptx-visual-parser'
+import {
+  SLIDE_BASE_PX,
+  type PptxTextShape,
+  type PptxTableShape,
+  type PptxVisualShape,
+  type PptxVisualSlide,
+  type PptxVisualDeck,
+  parsePptxVisual,
+  type PptxOutlineSlide,
+  parsePptx,
+} from './pptx-visual-parser'
 
 export { parsePptxVisual, parsePptx } from './pptx-visual-parser'
 export type { PptxVisualDeck, PptxVisualSlide, PptxOutlineSlide } from './pptx-visual-parser'
@@ -480,7 +495,7 @@ export function PptxPreview({
           created > 0 ? `AI 预审发现 ${created} 条新意见` : 'AI 预审没有新增意见（同一位置已去重）',
         )
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'AI 预审失败，请稍后重试')
+        toast.error(errorMessageOr(error, 'AI 预审失败，请稍后重试'))
       } finally {
         setAiReviewSlide(null)
       }
@@ -565,7 +580,7 @@ export function PptxPreview({
           : `AI 已通读 ${blocks.length} 张幻灯片：同一位置的意见已存在`,
       )
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'AI 全文预审失败，请稍后重试')
+      toast.error(errorMessageOr(error, 'AI 全文预审失败，请稍后重试'))
     } finally {
       setAiFullReviewBusy(false)
     }
@@ -660,4 +675,3 @@ export function PptxPreview({
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { demoCompaction } from '@ihui/api-client'
@@ -71,7 +72,7 @@ export function CompactionTab() {
       setExpanded(false)
       setShowDecompressed(false)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error')
+      setError(errorMessageOr(e, 'Error'))
     } finally {
       setLoading(false)
     }

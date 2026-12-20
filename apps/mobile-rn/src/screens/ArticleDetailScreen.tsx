@@ -12,6 +12,7 @@
  *   ② 评论(icon-comment + count → 原跳 /pagesA/news/comment?id=,该页未实现,点击提示)
  *   ③ 分享(icon-share → RN Share API,对齐 handleShare)
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -160,7 +161,7 @@ export function ArticleDetailScreen() {
         setCommentError(apiFailureToText(res, t('article.commentFail')))
       }
     } catch (e: unknown) {
-      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
       setCommentError(detail.trim() ? toUserFriendlyMessage(e) : t('article.commentFailRetry'))
     } finally {
       setCommentSubmitting(false)

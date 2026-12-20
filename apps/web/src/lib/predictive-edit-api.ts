@@ -22,6 +22,7 @@
  * 只影响"这次没有建议",不得弹错、不得阻塞用户输入或发送。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import { postFimEditIntent, postFimMetrics } from '@ihui/api-client'
@@ -199,7 +200,7 @@ export async function fetchPredictiveEdit(
   } catch (error) {
     if (options.signal?.aborted) return { status: 'failed', reason: 'aborted' }
     debugSilently('调用异常', error)
-    return { status: 'failed', reason: error instanceof Error ? error.message : 'unknown' }
+    return { status: 'failed', reason: errorMessageOr(error, 'unknown') }
   }
 }
 

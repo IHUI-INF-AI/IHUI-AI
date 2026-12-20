@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, MessageSquare } from 'lucide-react'
 import {
@@ -89,7 +90,7 @@ export function AgentSessionList({ agentId }: Props) {
         }
       } catch (e) {
         if (cancelled) return
-        setErr(e instanceof Error ? e.message : '网络异常')
+        setErr(errorMessageOr(e, '网络异常'))
         setSessions([])
       } finally {
         if (!cancelled) setLoading(false)
@@ -115,7 +116,7 @@ export function AgentSessionList({ agentId }: Props) {
         setMsgErr(res.error || '加载消息失败')
       }
     } catch (e) {
-      setMsgErr(e instanceof Error ? e.message : '网络异常，加载消息失败')
+      setMsgErr(errorMessageOr(e, '网络异常，加载消息失败'))
     } finally {
       setMsgLoading(false)
     }

@@ -11,6 +11,7 @@
  * 扫描是只读路径；通过是写动作，会点微信客户端，策略关闭时前端先拦一道，后端再拦一道。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, ShieldCheck, UserPlus } from 'lucide-react'
@@ -47,7 +48,7 @@ interface FriendErrorView {
 
 function describeFriendError(e: unknown): FriendErrorView {
   const errorCode = e instanceof ApiError ? e.errorCode : undefined
-  const rawMessage = e instanceof Error ? e.message : ''
+  const rawMessage = errorMessageOr(e, '')
   const mappedTitle = errorCode ? FRIEND_ERROR_TITLES[errorCode] : undefined
   if (mappedTitle) {
     return {
@@ -172,7 +173,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
       const stamp = new Date().toISOString().slice(0, 10)
       downloadBlob(blob, `friends-audit-${stamp}.csv`)
     } catch (e) {
-      setExportError(e instanceof Error ? e.message : '导出审计失败')
+      setExportError(errorMessageOr(e, '导出审计失败'))
     } finally {
       setExporting(false)
     }

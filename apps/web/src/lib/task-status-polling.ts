@@ -23,6 +23,8 @@
  * 查询合并:上一发查询还在飞时到点的计时器直接跳过(in-flight 去重),不并发叠请求。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 /** 瞬态查询失败的有界退避间隔(毫秒);累计约 7s,用尽如实报错,稳态不产生计时器 */
 export const TRANSIENT_RETRY_DELAYS_MS: readonly number[] = [1000, 2000, 4000]
 
@@ -34,9 +36,7 @@ export const MAX_POLL_ATTEMPTS = 60
 
 /** 单次查询的三态判定结果 */
 export type TaskPollOutcome<T> =
-  | { kind: 'pending' }
-  | { kind: 'succeed'; data: T }
-  | { kind: 'failed'; error: string }
+  { kind: 'pending' } | { kind: 'succeed'; data: T } | { kind: 'failed'; error: string }
 
 export interface TaskStatusPollerCallbacks<T> {
   /** 一次状态查询(网络/解析异常直接 throw,引擎按瞬态处理) */
@@ -71,7 +71,9 @@ function scheduleTimer(delay: number, fn: () => void): TimerHandle {
  * 创建一个任务状态轮询器。同一实例只服务一次任务;新任务 = 新实例
  * (实例创建本身就是"真实事件",退避额度随实例天然归零)。
  */
-export function createTaskStatusPoller<T>(callbacks: TaskStatusPollerCallbacks<T>): TaskStatusPoller {
+export function createTaskStatusPoller<T>(
+  callbacks: TaskStatusPollerCallbacks<T>,
+): TaskStatusPoller {
   let settled = false
   let fresh = false
   let inFlight = false
@@ -131,7 +133,7 @@ export function createTaskStatusPoller<T>(callbacks: TaskStatusPollerCallbacks<T
         // 瞬态查询故障:走有界退避;retry 不重置额度,额度用尽如实报错不再产生计时器
         const delay = TRANSIENT_RETRY_DELAYS_MS[retryAttempt]
         if (delay === undefined) {
-          finishFailed(err instanceof Error ? err.message : '查询失败(重试额度已用尽)')
+          finishFailed(errorMessageOr(err, '查询失败(重试额度已用尽)'))
           return
         }
         retryAttempt += 1

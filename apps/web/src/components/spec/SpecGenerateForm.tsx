@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
 import {
@@ -84,7 +85,7 @@ export function SpecGenerateForm({
       const result = await generateSpec(input)
       onGenerated?.(result)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '生成失败')
+      setError(errorMessageOr(err, '生成失败'))
     } finally {
       setLoading(false)
     }

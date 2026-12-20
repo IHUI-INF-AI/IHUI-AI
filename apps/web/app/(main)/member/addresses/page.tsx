@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -125,7 +126,7 @@ export default function MemberAddressesPage() {
       ) : error ? (
         <ErrorState
           message={t('loadFailed')}
-          hint={error instanceof Error ? error.message : undefined}
+          hint={errorMessageOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={t('retry')}
         />

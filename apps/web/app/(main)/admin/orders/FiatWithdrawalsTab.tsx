@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -73,7 +74,7 @@ export function FiatWithdrawalsTab() {
   React.useEffect(() => {
     setLoading(true)
     load(status, appliedKeyword)
-      .catch((e) => toast.error(e instanceof Error ? e.message : '加载真钱提现申请失败'))
+      .catch((e) => toast.error(errorMessageOr(e, '加载真钱提现申请失败')))
       .finally(() => setLoading(false))
   }, [status, appliedKeyword, load])
 
@@ -89,7 +90,10 @@ export function FiatWithdrawalsTab() {
       const receiptNo = window.prompt('请输入打款或退款回单号')
       if (!receiptNo || !receiptNo.trim()) return
       const receiptVoucherUrl = window.prompt('回单凭证链接（可选，可留空）') || ''
-      body = { receiptNo: receiptNo.trim(), ...(receiptVoucherUrl.trim() ? { receiptVoucherUrl: receiptVoucherUrl.trim() } : {}) }
+      body = {
+        receiptNo: receiptNo.trim(),
+        ...(receiptVoucherUrl.trim() ? { receiptVoucherUrl: receiptVoucherUrl.trim() } : {}),
+      }
     }
     setBusyId(row.id)
     try {
@@ -101,10 +105,16 @@ export function FiatWithdrawalsTab() {
         toast.error(r.error || '操作失败')
         return
       }
-      toast.success(action === 'approve' ? '已审核通过' : action === 'reject' ? '已驳回并退回余额' : '已登记完成')
+      toast.success(
+        action === 'approve'
+          ? '已审核通过'
+          : action === 'reject'
+            ? '已驳回并退回余额'
+            : '已登记完成',
+      )
       await load(status, appliedKeyword)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : '操作失败')
+      toast.error(errorMessageOr(e, '操作失败'))
     } finally {
       setBusyId('')
     }
@@ -165,12 +175,13 @@ export function FiatWithdrawalsTab() {
               >
                 <div className="space-y-0.5">
                   <div className="font-medium">
-                    {row.withdrawalNo} · {row.source === 'principal' ? '本金原路退回' : '收益提现'} ·{' '}
-                    {fmt(row.amountCents)}
+                    {row.withdrawalNo} · {row.source === 'principal' ? '本金原路退回' : '收益提现'}{' '}
+                    · {fmt(row.amountCents)}
                   </div>
                   <div className="text-muted-foreground">
                     {fiatWithdrawStatusLabel(row.status)} ·{' '}
-                    {row.userLabel || row.userEmail || row.userId} · {row.payoutAccount || fiatWithdrawChannelLabel(row.channel)}
+                    {row.userLabel || row.userEmail || row.userId} ·{' '}
+                    {row.payoutAccount || fiatWithdrawChannelLabel(row.channel)}
                     {row.rechargeOrderNo ? ` · 充值单 ${row.rechargeOrderNo}` : ''}
                     {row.receiptNo ? ` · 回单 ${row.receiptNo}` : ''}
                     {row.rejectReason ? ` · 原因：${row.rejectReason}` : ''}

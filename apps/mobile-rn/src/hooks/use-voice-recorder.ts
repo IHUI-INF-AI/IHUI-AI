@@ -21,6 +21,7 @@
  * metering(expo-audio 音量,单位 dBFS),说过话之后连续静音达到阈值就自动 stop() ——
  * 这是移动端"说完自动发送"的唯一可靠信号(小程序没有等价音量接口,那边只能点按结束)。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Animated } from 'react-native'
 import {
@@ -180,7 +181,7 @@ export function useVoiceRecorder({
       const reason: 'credential' | 'other' = isCredentialRejected(e) ? 'credential' : 'other'
       log.warn(
         `[rn-voice] useVoiceRecorder STT failed reason=${reason} ` +
-          `detail=${e instanceof Error ? e.message : 'unknown error'}`,
+          `detail=${errorMessageOr(e, 'unknown error')}`,
       )
       onSttFailed?.(reason)
       onComplete?.('')

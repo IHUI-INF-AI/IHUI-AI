@@ -11,6 +11,7 @@
  *  - POST /api/self-media/koubo/{generate,validate}
  * 发布默认 dryRun(与 Web 一键流水线一致),不会误触发真实群发。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -146,7 +147,7 @@ export function SelfMediaChannelPanel({
       setResult(data)
       if (op === 'publish' && data.ok) onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '执行失败')
+      setError(errorMessageOr(e, '执行失败'))
     } finally {
       setRunning(null)
     }
@@ -197,7 +198,7 @@ export function SelfMediaChannelPanel({
       const data = await post<RunResult>(endpoint('validate'), { filePath: filePath.trim() })
       setResult(data)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '执行失败')
+      setError(errorMessageOr(e, '执行失败'))
     } finally {
       setRunning(null)
     }

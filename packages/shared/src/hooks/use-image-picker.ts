@@ -38,6 +38,7 @@
  * ```
  */
 
+import { errorMessageOr } from '../utils/error-messages'
 import * as React from 'react'
 import {
   buildFileFromAsset,
@@ -141,7 +142,7 @@ export function createUseImagePicker(impl: ImagePickerImpl) {
           }
           return newFiles
         } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : 'unknown'
+          const msg = errorMessageOr(err, 'unknown')
           setError(msg)
           return []
         } finally {

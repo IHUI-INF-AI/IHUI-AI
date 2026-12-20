@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { History, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -205,7 +206,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
       onOpenChange(false)
       onCreated()
     } catch (e) {
-      setErr(e instanceof Error ? e.message : t('networkError'))
+      setErr(errorMessageOr(e, t('networkError')))
     } finally {
       setSubmitting(false)
     }
@@ -306,7 +307,10 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
             <div className="grid grid-cols-2 gap-2 rounded-md p-3 min-[640px]:grid-cols-3">
               {TOOL_OPTIONS.map((tool) => (
                 <label key={tool} className="flex cursor-pointer items-center gap-2 text-label">
-                  <Checkbox checked={tools.includes(tool)} onCheckedChange={() => toggleTool(tool)} />
+                  <Checkbox
+                    checked={tools.includes(tool)}
+                    onCheckedChange={() => toggleTool(tool)}
+                  />
                   <span className="font-mono">{tool}</span>
                 </label>
               ))}

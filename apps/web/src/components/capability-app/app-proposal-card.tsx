@@ -5,6 +5,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, Loader2, Sparkles } from 'lucide-react'
@@ -91,7 +92,7 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
     } catch (err) {
       return {
         ok: false as const,
-        issues: [`$: ${err instanceof Error ? err.message : t('invalidJson')}`],
+        issues: [`$: ${errorMessageOr(err, t('invalidJson'))}`],
       }
     }
   }, [json, t])
@@ -118,7 +119,7 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
       toast.success(t('savedToast'))
       router.push(`/apps/${encodeURIComponent(saved.id)}`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('saveFailed'))
+      toast.error(errorMessageOr(err, t('saveFailed')))
     } finally {
       setSaving(false)
     }

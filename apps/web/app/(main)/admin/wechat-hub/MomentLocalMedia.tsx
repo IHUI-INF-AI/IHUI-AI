@@ -10,6 +10,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Image as ImageIcon, Loader2, Play } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -99,7 +100,7 @@ export default function MomentLocalMedia({
       if (current !== generation.current) return
       setFiles(null)
       clearObjectUrls()
-      setError(e instanceof Error ? e.message : '读取本地媒体失败')
+      setError(errorMessageOr(e, '读取本地媒体失败'))
     } finally {
       if (current === generation.current) setLoading(false)
     }

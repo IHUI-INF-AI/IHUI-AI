@@ -12,6 +12,7 @@
  *     学籍取不到时后端回 409 带可读 reason,本屏如实上屏)
  * 签到成功后重新拉列表,以服务端回读为准,不做本地乐观更新。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { ScanLine } from 'lucide-react-native'
@@ -157,7 +158,7 @@ function EduMyAttendanceScreen() {
     } catch (e) {
       appAlert(
         t('eduAttendance.studentPageTitle'),
-        `${t('eduAttendance.actionFailed')}:${e instanceof Error ? e.message : '-'}`,
+        `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
       )
     } finally {
       setBusy(false)

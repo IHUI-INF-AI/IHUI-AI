@@ -10,6 +10,7 @@
  *   "课程分类区段头"语义不符,故不接入 MoreTitles;仅按任务要求接入
  *   components/common/Loading(对齐原项目 common/Loading 全屏 loading-mask 语义)。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { StyleSheet, View } from 'react-native'
@@ -87,7 +88,7 @@ export function KnowledgePlanetScreen() {
         })),
       )
     } catch (e: unknown) {
-      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
       setError(detail.trim() ? toUserFriendlyMessage(e) : t('common.loadFailPullRetry'))
     } finally {
       setLoading(false)

@@ -9,6 +9,7 @@
  * 支持分页、状态筛选、提交与取消确认，不再需要 WebView。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
   STROKE_WIDTH,
@@ -77,7 +78,7 @@ export function ExamSignUpScreen() {
       setTotal(res.data?.total ?? 0)
       setPage(targetPage)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '报名记录加载失败')
+      setError(errorMessageOr(e, '报名记录加载失败'))
     } finally {
       setLoading(false)
     }
@@ -105,7 +106,7 @@ export function ExamSignUpScreen() {
               if (!res.success) throw new Error(res.error || '操作失败')
               return load(page)
             })
-            .catch((e) => setError(e instanceof Error ? e.message : '操作失败'))
+            .catch((e) => setError(errorMessageOr(e, '操作失败')))
             .finally(() => setBusyId(''))
         },
       },

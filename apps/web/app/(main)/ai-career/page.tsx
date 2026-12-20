@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import {
   GraduationCap,
@@ -88,7 +89,7 @@ export default function AICareerPage() {
       }
       setResult(r.data.content)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('result.failed'))
+      setError(errorMessageOr(e, t('result.failed')))
     } finally {
       setLoading(false)
     }

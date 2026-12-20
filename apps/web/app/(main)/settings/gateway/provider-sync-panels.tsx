@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -153,7 +154,7 @@ export function SyncHistoryTimeline() {
             </div>
           ) : error ? (
             <p className="py-2 text-label text-red-600 dark:text-red-500">
-              {error instanceof Error ? error.message : tm('loadFailed')}
+              {errorMessageOr(error, tm('loadFailed'))}
             </p>
           ) : data && data.length > 0 ? (
             data.map((rec) => <SyncHistoryItem key={rec.id} rec={rec} timeFmt={timeFmt} />)
@@ -266,7 +267,7 @@ export function ResetProviderButton({
       queryClient.invalidateQueries({ queryKey: ['model-sync-health'] })
       setOpen(false)
     },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : tm('unknownError')),
+    onError: (e: unknown) => toast.error(errorMessageOr(e, tm('unknownError'))),
   })
   return (
     <>
@@ -342,7 +343,7 @@ export function SyncConfigPanel() {
       queryClient.invalidateQueries({ queryKey: ['model-sync-status'] })
     },
     onError: (e: unknown) => {
-      const msg = e instanceof Error ? e.message : tm('unknownError')
+      const msg = errorMessageOr(e, tm('unknownError'))
       setValidationError(msg)
       toast.error(msg)
     },
@@ -450,7 +451,7 @@ export function SyncStatsCard() {
           </div>
         ) : error ? (
           <p className="py-2 text-label text-red-600 dark:text-red-500">
-            {error instanceof Error ? error.message : tm('loadFailed')}
+            {errorMessageOr(error, tm('loadFailed'))}
           </p>
         ) : data ? (
           <SyncStatsGrid data={data} timeFmt={timeFmt} />
@@ -575,7 +576,7 @@ export function CleanupHistoryButton() {
       queryClient.invalidateQueries({ queryKey: ['model-sync-history'] })
       setOpen(false)
     },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : tm('unknownError')),
+    onError: (e: unknown) => toast.error(errorMessageOr(e, tm('unknownError'))),
   })
 
   return (

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw, Zap } from 'lucide-react'
@@ -70,7 +71,7 @@ export default function AgentRuntimePage() {
         if (list.length > 0 && !agentId) setAgentId(list[0]?.id ?? '')
       })
       .catch((e: unknown) => {
-        if (!cancelled) setAgentsError(e instanceof Error ? e.message : '加载 Agent 列表失败')
+        if (!cancelled) setAgentsError(errorMessageOr(e, '加载 Agent 列表失败'))
       })
     return () => {
       cancelled = true

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -31,7 +32,7 @@ interface CategoriesData {
   list: Category[]
 }
 
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e) : '')
+const messageOf = (e: unknown) => errorMessageOr(e, e ? String(e) : '')
 
 /** AI 世界条目编辑（Web 原生版，2026-12-20 收口）。 */
 export default function AiWorldEditPage() {

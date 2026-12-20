@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Brain, Loader2 } from 'lucide-react'
@@ -66,7 +67,7 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
     },
     onError: (e) => {
       setRun(null)
-      setError(e instanceof Error ? e.message : '分析失败')
+      setError(errorMessageOr(e, '分析失败'))
     },
   })
 
@@ -85,9 +86,7 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {error ? (
-            <ErrorState message="分析失败" hint={error} dense />
-          ) : null}
+          {error ? <ErrorState message="分析失败" hint={error} dense /> : null}
           <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-3">
             <div className="space-y-1">
               <Label>分析类型</Label>
@@ -167,9 +166,7 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
         </CardContent>
       </Card>
       {run?.result ? <AnalysisResultView result={run.result} /> : null}
-      {run?.error ? (
-        <ErrorState message="模型调用失败" hint={run.error} dense />
-      ) : null}
+      {run?.error ? <ErrorState message="模型调用失败" hint={run.error} dense /> : null}
     </div>
   )
 }

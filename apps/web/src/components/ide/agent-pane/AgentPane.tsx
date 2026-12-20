@@ -7,6 +7,7 @@
 // 2026-09-09 0-6 组件拆分:agent-pane.tsx(667 行)拆为文件夹结构。
 // 主组件保留组合角色:Agent 执行状态 + SSE 事件流处理(executeAgentStream);
 // 输入区/进度区/结果区已抽为独立子组件,纯函数收敛到 model.ts(消除主组件内重复实现)。
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { isNonNegativeFiniteNumber as isValidDurationMs } from '@ihui/shared/utils/number-guard'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -407,7 +408,7 @@ export function AgentPane() {
       await executeAgentStream(params, callbacks, { signal: controller.signal })
     } catch (err) {
       // abort 触发的 AbortError 已由 executeAgentStream 内部处理(调 onDone),不会到这里
-      const msg = err instanceof Error ? err.message : t('agentPane.executeFailed')
+      const msg = errorMessageOr(err, t('agentPane.executeFailed'))
       setError(msg)
       setIsRunning(false)
       abortRef.current = null

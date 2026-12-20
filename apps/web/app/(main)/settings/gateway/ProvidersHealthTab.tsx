@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -333,7 +334,7 @@ export function ProvidersHealthTab() {
           ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
           variant="danger"
           title="加载失败"
-          description={error instanceof Error ? error.message : '请稍后重试'}
+          description={errorMessageOr(error, '请稍后重试')}
         />
       )}
 

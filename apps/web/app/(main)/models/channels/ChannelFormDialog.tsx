@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from 'sonner'
 
@@ -123,7 +124,7 @@ export default function ChannelFormDialog({
       onOpenChange(false)
       onSuccess()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(errorMessageOr(err, '操作失败'))
     } finally {
       setSubmitting(false)
     }
@@ -216,7 +217,7 @@ export default function ChannelFormDialog({
               />
             </div>
           </div>
-<div className="flex items-center justify-between rounded-md px-3 py-2">
+          <div className="flex items-center justify-between rounded-md px-3 py-2">
             <Label htmlFor="ch-enabled" className="text-label">
               启用此渠道
             </Label>

@@ -14,6 +14,7 @@
  * 那些判据来自服务端快照与 `@ihui/types` 的纯函数。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { create } from 'zustand'
 import type { ChangeRequestSnapshot } from '@ihui/types'
 import { getChangeRequests } from '@ihui/api-client'
@@ -92,7 +93,7 @@ export const useChangeRequestsStore = create<ChangeRequestState>((set, get) => (
           [workspacePath]: {
             ...(s.byWorkspace[workspacePath] ?? EMPTY),
             loading: false,
-            error: e instanceof Error ? e.message : 'change-requests-failed',
+            error: errorMessageOr(e, 'change-requests-failed'),
             lastFetchedAt: Date.now(),
           },
         },

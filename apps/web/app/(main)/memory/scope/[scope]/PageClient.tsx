@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -41,7 +42,7 @@ export default function MemoryScopePage() {
       const res = await fetchMemory({ scope })
       setEntries(res.entries)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '加载失败')
+      setError(errorMessageOr(err, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -65,7 +66,7 @@ export default function MemoryScopePage() {
       await deleteMemory(id, { scope })
       setEntries((prev) => prev.filter((e) => e.id !== id))
     } catch (err) {
-      setError(err instanceof Error ? err.message : '删除失败')
+      setError(errorMessageOr(err, '删除失败'))
     } finally {
       setDeletingId(null)
     }

@@ -10,6 +10,7 @@
  * 家长账号调它拿到的是家长自己作为 studentId 的报名(通常为空),结构上答不了
  * "我几个孩子各欠多少"。两个端点喂的都是同一份账目出口 `loadEnrollmentLedger`。
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { eduParentChildBills } from '@ihui/api-client'
@@ -74,7 +75,7 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
           } catch (e) {
             return {
               studentId: child.studentId,
-              failed: e instanceof Error ? e.message : 'request failed',
+              failed: errorMessageOr(e, 'request failed'),
             }
           }
         }),

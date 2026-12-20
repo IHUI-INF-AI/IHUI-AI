@@ -6,6 +6,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import {
@@ -161,7 +162,7 @@ export default function AppSquarePage() {
         }),
       )
     } catch (err) {
-      setError(err instanceof Error ? err.message : '广场加载失败')
+      setError(errorMessageOr(err, '广场加载失败'))
     } finally {
       setLoading(false)
     }
@@ -188,7 +189,7 @@ export default function AppSquarePage() {
           : current,
       )
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '收藏失败')
+      toast.error(errorMessageOr(err, '收藏失败'))
     }
   }
 
@@ -204,7 +205,7 @@ export default function AppSquarePage() {
       await reportSquareApp(item.id, reason.trim())
       toast.success('已提交举报，平台会尽快复核；应用创建者也会收到通知。')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '举报失败')
+      toast.error(errorMessageOr(err, '举报失败'))
     }
   }
 

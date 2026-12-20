@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 运维/系统类后台页原生实现：任务详情、IM 渠道、定向通知、角色用户、IP 信誉、登录日志、税务会话、站点地图、无权限页。 */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { apiJson } from './admin-api-json.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
@@ -80,7 +81,7 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
       setMessages(asList(m))
       setArtifacts(asList(a))
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       setSession(null)
     } finally {
       setLoading(false)
@@ -246,7 +247,7 @@ export function AdminImChannels({ colorScheme }: AdminPageProps) {
       setMessages(asList(msgs.items))
       setPlatform((prev) => prev || String((asList(p)[0] as Row | undefined)?.platform ?? ''))
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -292,7 +293,7 @@ export function AdminImChannels({ colorScheme }: AdminPageProps) {
       setOkText('适配器配置已保存')
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存失败')
+      setError(errorMessageOr(e, '保存失败'))
     } finally {
       setBusy('')
     }
@@ -315,7 +316,7 @@ export function AdminImChannels({ colorScheme }: AdminPageProps) {
       setOkText('测试消息已发送')
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '发送失败')
+      setError(errorMessageOr(e, '发送失败'))
     } finally {
       setBusy('')
     }
@@ -488,7 +489,7 @@ export function AdminNotificationDispatch({ colorScheme }: AdminPageProps) {
       })
       setResult(data)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '发送失败')
+      setError(errorMessageOr(e, '发送失败'))
     } finally {
       setBusy(false)
     }
@@ -594,7 +595,7 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
       setRoles(clean)
       setRoleId((prev) => prev || clean[0]?.id || '')
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载角色失败')
+      setError(errorMessageOr(e, '加载角色失败'))
     }
   }, [])
 
@@ -615,7 +616,7 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
       const data = await apiJson<unknown>(path)
       setRows(rowsOf(data))
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载用户失败')
+      setError(errorMessageOr(e, '加载用户失败'))
       setRows([])
     } finally {
       setLoading(false)
@@ -642,7 +643,7 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
       setOkText('已授权')
       await loadUsers()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '授权失败')
+      setError(errorMessageOr(e, '授权失败'))
     } finally {
       setBusy('')
     }
@@ -660,7 +661,7 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
       setOkText('已取消授权')
       await loadUsers()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '取消授权失败')
+      setError(errorMessageOr(e, '取消授权失败'))
     } finally {
       setBusy('')
     }
@@ -772,7 +773,7 @@ export function AdminIpReputation({ colorScheme }: AdminPageProps) {
       if (!res.success) throw new Error(res.error || '查询失败')
       setResult(res.data ?? null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '查询失败')
+      setError(errorMessageOr(e, '查询失败'))
     } finally {
       setLoading(false)
     }
@@ -794,7 +795,7 @@ export function AdminIpReputation({ colorScheme }: AdminPageProps) {
       setOkText('IP 已封禁')
       await check()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '封禁失败')
+      setError(errorMessageOr(e, '封禁失败'))
     } finally {
       setBusy('')
     }
@@ -812,7 +813,7 @@ export function AdminIpReputation({ colorScheme }: AdminPageProps) {
       setOkText('IP 已解封')
       await check()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '解封失败')
+      setError(errorMessageOr(e, '解封失败'))
     } finally {
       setBusy('')
     }
@@ -918,7 +919,7 @@ export function AdminLoginLogs({ colorScheme }: AdminPageProps) {
         setTotal(box?.total ?? 0)
         setPage(nextPage)
       } catch (e) {
-        setError(e instanceof Error ? e.message : '加载失败')
+        setError(errorMessageOr(e, '加载失败'))
         setRows([])
       } finally {
         setLoading(false)
@@ -943,7 +944,7 @@ export function AdminLoginLogs({ colorScheme }: AdminPageProps) {
       setOkText('日志已删除')
       await load(page)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '删除失败')
+      setError(errorMessageOr(e, '删除失败'))
     } finally {
       setBusy('')
     }
@@ -963,7 +964,7 @@ export function AdminLoginLogs({ colorScheme }: AdminPageProps) {
       setOkText('日志已清空')
       await load(1)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '清空失败')
+      setError(errorMessageOr(e, '清空失败'))
     } finally {
       setBusy('')
     }
@@ -1077,7 +1078,7 @@ export function AdminTaxSession({ colorScheme }: AdminPageProps) {
       const data = await apiJson<unknown>('/api/admin/tax-session')
       setSessions(rowsOf(data))
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       setSessions([])
     } finally {
       setLoading(false)
@@ -1100,7 +1101,7 @@ export function AdminTaxSession({ colorScheme }: AdminPageProps) {
       setOkText(`探测完成：${str(data.state)}${data.reason ? `（${str(data.reason)}）` : ''}`)
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '探测失败')
+      setError(errorMessageOr(e, '探测失败'))
     } finally {
       setBusy('')
     }
@@ -1120,7 +1121,7 @@ export function AdminTaxSession({ colorScheme }: AdminPageProps) {
       )
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '同步失败')
+      setError(errorMessageOr(e, '同步失败'))
     } finally {
       setBusy('')
     }
@@ -1152,7 +1153,7 @@ export function AdminTaxSession({ colorScheme }: AdminPageProps) {
       setOkText('税务会话凭据已保存')
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存失败')
+      setError(errorMessageOr(e, '保存失败'))
     } finally {
       setBusy('')
     }

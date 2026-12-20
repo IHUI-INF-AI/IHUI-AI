@@ -16,6 +16,7 @@
  * - Drawer 侧滑抽屉(对齐 .vue DrawerComponent,菜单按钮控制 tagWrapShow)
  * - FloatBox 悬浮提示
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View, Pressable, Text, StyleSheet, type ViewStyle, type TextStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
@@ -195,7 +196,7 @@ export function PlazaScreen() {
         }
       } catch (e: unknown) {
         // 透出服务端的具体原因(如 429 需人机验证);错误体无可用信息时才回退本页通用文案
-        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+        const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
         const errMsg = detail.trim() ? toUserFriendlyMessage(e) : t('plaza.index.loadFailedRefresh')
         showFloat(errMsg)
         return { success: false as const, error: errMsg }

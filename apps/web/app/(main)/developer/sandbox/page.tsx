@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
@@ -84,7 +85,7 @@ export default function SandboxPage() {
       })
       if (!r.success) toast.error(r.error ?? t('requestFailed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('requestError'))
+      setError(errorMessageOr(e, t('requestError')))
     } finally {
       setLoading(false)
     }

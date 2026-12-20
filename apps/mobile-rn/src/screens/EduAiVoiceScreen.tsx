@@ -10,6 +10,7 @@
  * 媒体面走 `react-native-webrtc` 的原生 RTCPeerConnection，不再用 WebView 冒充。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   STROKE_WIDTH,
@@ -130,7 +131,7 @@ export function EduAiVoiceScreen() {
     } catch (e) {
       cleanup()
       setStatus('idle')
-      setError(e instanceof Error ? e.message : '呼叫失败')
+      setError(errorMessageOr(e, '呼叫失败'))
     } finally {
       setStarting(false)
     }

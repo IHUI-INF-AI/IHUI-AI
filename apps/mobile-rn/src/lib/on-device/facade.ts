@@ -11,6 +11,7 @@
  *   - 每次分类/兜底都打一条诊断(仅 __DEV__),线上不刷日志。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { detectAppControlIntent } from '@ihui/shared/utils/app-control-intent'
 import { probeDeviceCapability } from './device'
 import { createOnDeviceEngine } from './engine'
@@ -157,7 +158,7 @@ async function doEnsure(): Promise<boolean> {
     log('ready', { engineId: engine.id, modelBytes: status.modelBytes ?? undefined })
     return true
   } catch (err) {
-    setStatus({ state: 'error', reason: err instanceof Error ? err.message : 'load_failed' })
+    setStatus({ state: 'error', reason: errorMessageOr(err, 'load_failed') })
     log('load failed', { reason: status.reason ?? undefined })
     return false
   }
@@ -195,7 +196,7 @@ export async function warmIntent(text: string): Promise<void> {
     cacheSet(trimmed, signals)
     log('intent', { label, ui: signals.ui, api: signals.api })
   } catch (err) {
-    log('intent failed', { reason: err instanceof Error ? err.message : 'unknown' })
+    log('intent failed', { reason: errorMessageOr(err, 'unknown') })
   } finally {
     engineBusy = false
     setStatus({ state: 'ready' })
@@ -280,7 +281,7 @@ export async function tryOfflineReply(text: string): Promise<string | null> {
     return reply || null
   } catch (err) {
     rlog.warn('[on-device] offline failed', {
-      reason: err instanceof Error ? err.message : 'unknown',
+      reason: errorMessageOr(err, 'unknown'),
     })
     return null
   } finally {

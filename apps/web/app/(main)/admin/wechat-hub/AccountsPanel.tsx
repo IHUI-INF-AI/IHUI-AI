@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -79,12 +80,12 @@ export default function AccountsPanel({
       if (account?.backend === 'ilink') setQrAccountId(id)
       invalidate()
     },
-    onError: (e) => setError(e instanceof Error ? e.message : '连接失败'),
+    onError: (e) => setError(errorMessageOr(e, '连接失败')),
   })
   const disconnectMutation = useMutation({
     mutationFn: (id: string) => wechatHubApi.disconnect(id),
     onSuccess: invalidate,
-    onError: (e) => setError(e instanceof Error ? e.message : '断开失败'),
+    onError: (e) => setError(errorMessageOr(e, '断开失败')),
   })
 
   const busy = connectMutation.isPending || disconnectMutation.isPending

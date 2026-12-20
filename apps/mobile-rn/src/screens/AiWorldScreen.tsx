@@ -11,6 +11,7 @@
  * - 卡片接入原生 AiWorldDetail;全球模型榜因指标口径复杂,交给 WebView 直渲同一份 Web
  * - 数据:fetchApi(/api/ai-world、/api/ai-world/{tools|apps|news|papers|projects}、/api/ai-world/rankings*)
  */
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -239,7 +240,7 @@ export function AiWorldScreen() {
         if (!res.success) throw new Error(res.error)
         setRankings(res.data.items ?? [])
       } catch (e) {
-        setRankError(e instanceof Error ? e.message : t('aiWorld.rankLoadFailed'))
+        setRankError(errorMessageOr(e, t('aiWorld.rankLoadFailed')))
         setRankings([])
       } finally {
         setRankLoading(false)

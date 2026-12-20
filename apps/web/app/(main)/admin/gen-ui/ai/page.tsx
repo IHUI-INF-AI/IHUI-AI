@@ -14,6 +14,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import {
   AlertCircle,
@@ -55,11 +56,7 @@ import {
   specPreviewPath,
   type SpecVariant,
 } from '@/gen-ui/spec/links'
-import {
-  loadPageSpec,
-  publishPageSpec,
-  savePageSpec,
-} from '@/gen-ui/spec/store'
+import { loadPageSpec, publishPageSpec, savePageSpec } from '@/gen-ui/spec/store'
 import { webSpecStore } from '@/gen-ui/spec/store-web'
 import {
   MagicIcon,
@@ -203,7 +200,7 @@ export default function GenUiAiPage() {
       } catch (error) {
         setLoadedTable(null)
         setLoadedPayload(null)
-        const reason = error instanceof Error ? error.message : String(error)
+        const reason = errorMessageOr(error, String(error))
         setLoadStatus(
           `已加载${variantLabel} spec ${id}（表 ${tableName} 回读失败，字典候选可能不完整）`,
         )
@@ -212,9 +209,7 @@ export default function GenUiAiPage() {
         )
       }
     } catch (error) {
-      setMessage(
-        `加载 ${variantLabel} spec 失败：${error instanceof Error ? error.message : String(error)}`,
-      )
+      setMessage(`加载 ${variantLabel} spec 失败：${errorMessageOr(error, String(error))}`)
     } finally {
       setLoadingExisting(false)
     }
@@ -261,7 +256,7 @@ export default function GenUiAiPage() {
       )
     } catch (error) {
       setLoadedTable(null)
-      setMessage(`读取表结构失败：${error instanceof Error ? error.message : String(error)}`)
+      setMessage(`读取表结构失败：${errorMessageOr(error, String(error))}`)
     } finally {
       setLoadingTable(false)
     }
@@ -319,7 +314,7 @@ export default function GenUiAiPage() {
           note: result.meta?.note ?? null,
         })
       } catch (error) {
-        auditError = error instanceof Error ? error.message : String(error)
+        auditError = errorMessageOr(error, String(error))
       }
       setPendingDiff(null)
       setConfirmOverwrite(false)
@@ -334,7 +329,7 @@ export default function GenUiAiPage() {
           : `已发布 ${result.key}（${result.created ? '新建' : '覆盖'}），可直接打开页面。`,
       )
     } catch (error) {
-      setMessage(`发布失败：${error instanceof Error ? error.message : String(error)}`)
+      setMessage(`发布失败：${errorMessageOr(error, String(error))}`)
     } finally {
       setBusy(false)
     }
@@ -412,7 +407,7 @@ export default function GenUiAiPage() {
       if (controller.signal.aborted) {
         setMessage('已停止生成（已收到的内容保留在编辑框）')
       } else {
-        setMessage(`生成失败：${error instanceof Error ? error.message : String(error)}`)
+        setMessage(`生成失败：${errorMessageOr(error, String(error))}`)
       }
     } finally {
       abortRef.current = null
@@ -486,7 +481,7 @@ export default function GenUiAiPage() {
       if (controller.signal.aborted) {
         setMessage('已停止修订（已收到的内容保留在编辑框）')
       } else {
-        setMessage(`修订失败：${error instanceof Error ? error.message : String(error)}`)
+        setMessage(`修订失败：${errorMessageOr(error, String(error))}`)
       }
     } finally {
       abortRef.current = null
@@ -503,7 +498,7 @@ export default function GenUiAiPage() {
       const result = await savePageSpec(spec.id, spec, webSpecStore, 'draft')
       setMessage(`草稿已保存：${result.key}（${result.created ? '新建' : '覆盖'}）`)
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error))
+      setMessage(errorMessageOr(error, String(error)))
     } finally {
       setBusy(false)
     }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -192,7 +193,7 @@ export default function MemoryListPage() {
       const res = await fetchMemory(query)
       setEntries(res.entries)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '加载失败')
+      setError(errorMessageOr(err, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -221,7 +222,7 @@ export default function MemoryListPage() {
       await deleteMemory(id, query)
       setEntries((prev) => prev.filter((e) => e.id !== id))
     } catch (err) {
-      setError(err instanceof Error ? err.message : '删除失败')
+      setError(errorMessageOr(err, '删除失败'))
     } finally {
       setDeletingId(null)
     }

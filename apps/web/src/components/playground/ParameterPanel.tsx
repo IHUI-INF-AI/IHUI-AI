@@ -8,6 +8,7 @@
  * 参数调节面板:模型选择 + temperature/maxTokens/topP 滑块 + stream 开关 + API Key 输入。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw } from 'lucide-react'
@@ -95,7 +96,7 @@ export function ParameterPanel({
         onParamsChange({ model: list[0] })
       }
     } catch (e) {
-      setModelsError(e instanceof Error ? e.message : t('modelsFetchFailed'))
+      setModelsError(errorMessageOr(e, t('modelsFetchFailed')))
       setModels([])
     } finally {
       setLoadingModels(false)

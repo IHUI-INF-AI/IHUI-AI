@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import {
@@ -36,7 +37,7 @@ export default function DeleteAccountDialog({
       onDeleted()
       onClose()
     },
-    onError: (e) => setError(e instanceof Error ? e.message : '删除失败'),
+    onError: (e) => setError(errorMessageOr(e, '删除失败')),
   })
   return (
     <Dialog open={Boolean(account)} onOpenChange={(open) => !open && onClose()}>
@@ -47,9 +48,7 @@ export default function DeleteAccountDialog({
             将同时删除该账号的会话、消息、分析记录与动作审计，且不可恢复。
           </DialogDescription>
         </DialogHeader>
-        {error ? (
-          <ErrorState message="删除失败" hint={error} dense />
-        ) : null}
+        {error ? <ErrorState message="删除失败" hint={error} dense /> : null}
         <p className="font-[weight:inherit] text-body">确认删除「{account?.label}」？</p>
         <DialogFooter>
           <Button variant="tertiary" onClick={onClose}>

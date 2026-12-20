@@ -19,6 +19,7 @@
  * 仍按普通对话送出去(上游会明确报错),不伪造一个"语音生成"卡。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { generateImage } from '@ihui/api-client'
 import { sleep } from '@ihui/shared/utils/async'
 import { fetchApi } from '@/lib/api'
@@ -158,7 +159,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
       else imageUrl = res.data?.imageUrl
       if (!imageUrl && !failure) failure = '图像生成失败: 服务端未返回图片地址'
     } catch (e) {
-      failure = e instanceof Error ? e.message : '图像生成失败'
+      failure = errorMessageOr(e, '图像生成失败')
     }
     if (imageUrl) {
       deps.updateToolCall(assistantId, toolCallId, {
@@ -191,7 +192,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
     else taskId = create.data?.taskId ?? ''
     if (!taskId && !failure) failure = '视频任务创建失败: 未返回 taskId'
   } catch (e) {
-    failure = e instanceof Error ? e.message : '视频任务创建失败'
+    failure = errorMessageOr(e, '视频任务创建失败')
   }
   if (!taskId) {
     deps.updateToolCall(assistantId, toolCallId, {
@@ -234,7 +235,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
         result: { task_id: taskId, status: r.data?.status ?? 'running' },
       })
     } catch (e) {
-      failure = e instanceof Error ? e.message : '视频任务查询失败'
+      failure = errorMessageOr(e, '视频任务查询失败')
       break
     }
   }

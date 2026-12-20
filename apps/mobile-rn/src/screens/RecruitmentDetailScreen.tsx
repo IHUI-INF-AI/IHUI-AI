@@ -9,6 +9,7 @@
  * App 内不再缺屏，原生渲染岗位职责、权益与数据指标。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -66,7 +67,7 @@ export function RecruitmentDetailScreen() {
         if (!res.success || !res.data) throw new Error(res.error ?? '招聘计划加载失败')
         setPlan(res.data)
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : '招聘计划加载失败')
+        if (!cancelled) setError(errorMessageOr(e, '招聘计划加载失败'))
       } finally {
         if (!cancelled) setLoading(false)
       }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -197,7 +198,7 @@ export function LogDetailDialog({
           // 取不到输入就明说"未判定",不渲染一份看起来完整的空详情
           <div className="rounded-md bg-red-500/10 px-3 py-2 text-label text-red-600 dark:text-red-400">
             {t('detailFailed', {
-              error: error instanceof Error ? error.message : t('unknownError'),
+              error: errorMessageOr(error, t('unknownError')),
             })}
           </div>
         ) : data ? (

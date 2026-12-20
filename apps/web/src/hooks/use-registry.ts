@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useState, useEffect, useCallback } from 'react'
 import { registryApi } from '@/lib/api-registry'
 import type {
@@ -35,7 +36,7 @@ export function useRegistryItems(sort: RegistrySortKey, sourceType?: RegistrySou
       setInstalledIds(res.installedIds)
       setTotal(res.total)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -60,7 +61,7 @@ export function useRegistrySyncLogs() {
       const res = await registryApi.listSyncLogs({ page: 1, pageSize: 20 })
       setLogs(res.logs)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -83,7 +84,7 @@ export function useRegistrySync() {
         setResult(res)
         return res
       } catch (e) {
-        setError(e instanceof Error ? e.message : '同步失败')
+        setError(errorMessageOr(e, '同步失败'))
         return null
       } finally {
         setSyncing(false)
@@ -110,7 +111,7 @@ export function useRegistryInstall() {
       try {
         return await registryApi.install(body)
       } catch (e) {
-        setError(e instanceof Error ? e.message : '安装失败')
+        setError(errorMessageOr(e, '安装失败'))
         return null
       } finally {
         setInstalling(false)
@@ -135,7 +136,7 @@ export function useRegistryUpgradeAll() {
       setResult(res)
       return res
     } catch (e) {
-      setError(e instanceof Error ? e.message : '升级失败')
+      setError(errorMessageOr(e, '升级失败'))
       return null
     } finally {
       setUpgrading(false)
@@ -158,7 +159,7 @@ export function useRegistryConfigDrift() {
       setReport(res)
       return res
     } catch (e) {
-      setError(e instanceof Error ? e.message : '检测失败')
+      setError(errorMessageOr(e, '检测失败'))
       return null
     } finally {
       setLoading(false)
@@ -181,7 +182,7 @@ export function useRegistryWorkerStats() {
       setStats(res)
       return res
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(errorMessageOr(e, '加载失败'))
       return null
     } finally {
       setLoading(false)

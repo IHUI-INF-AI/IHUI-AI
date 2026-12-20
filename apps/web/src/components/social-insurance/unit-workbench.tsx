@@ -12,6 +12,7 @@
  * 真实提交仍走电子税务局;本页负责数据、计算、台账和官方编号登记。
  */
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from 'sonner'
 import { Download, RefreshCw, Upload, UserPlus } from 'lucide-react'
@@ -59,7 +60,7 @@ export function UnitWorkbench() {
       const data = await api<Overview>(`${BASE}/overview?period=${period}`)
       setOverview(data)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '业务台数据加载失败')
+      toast.error(errorMessageOr(err, '业务台数据加载失败'))
     } finally {
       setLoading(false)
     }
@@ -172,7 +173,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       const data = await api<EmployeeRow[]>(`${BASE}/employees?${query.toString()}`)
       setRows(data)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '职工档案加载失败')
+      toast.error(errorMessageOr(err, '职工档案加载失败'))
     } finally {
       setLoading(false)
     }
@@ -204,7 +205,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '新增失败')
+      toast.error(errorMessageOr(err, '新增失败'))
     }
   }
 
@@ -218,7 +219,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '停缴失败')
+      toast.error(errorMessageOr(err, '停缴失败'))
     }
   }
 
@@ -258,7 +259,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '导入失败')
+      toast.error(errorMessageOr(err, '导入失败'))
     }
   }
 
@@ -273,7 +274,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       downloadText(`职工参保档案-${thisMonth()}.tsv`, text, true)
       toast.success('已导出当前档案')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '导出失败')
+      toast.error(errorMessageOr(err, '导出失败'))
     }
   }
 
@@ -458,7 +459,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       const data = await api<WageDeclarationRow[]>(`${BASE}/wage-declarations?period=${period}`)
       setRows(data)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '申报单加载失败')
+      toast.error(errorMessageOr(err, '申报单加载失败'))
     }
   }, [period])
 
@@ -476,7 +477,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '生成失败')
+      toast.error(errorMessageOr(err, '生成失败'))
     }
   }
 
@@ -487,7 +488,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       )
       setDetail({ id, items: data.items })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '明细加载失败')
+      toast.error(errorMessageOr(err, '明细加载失败'))
     }
   }
 
@@ -510,7 +511,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       )
       toast.success('已保存')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存失败')
+      toast.error(errorMessageOr(err, '保存失败'))
     } finally {
       setSavingId(null)
     }
@@ -530,7 +531,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '登记失败')
+      toast.error(errorMessageOr(err, '登记失败'))
     }
   }
 

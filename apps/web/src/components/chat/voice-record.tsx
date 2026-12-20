@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
@@ -97,7 +98,7 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
         })
       }, 1000)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('micError'))
+      setError(errorMessageOr(e, t('micError')))
     }
   }
 
