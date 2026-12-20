@@ -618,11 +618,22 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
         await assertRelayEgressSafe(targetUrl)
         const init = {
           method: 'POST',
-          headers: applyUpstreamHeaderPlugins(plugins, {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${channel.apiKey}`,
-            Accept: req.stream ? 'text/event-stream' : 'application/json',
-          }),
+          headers: applyUpstreamHeaderPlugins(plugins, (() => {
+            const h: Record<string, string> = {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${channel.apiKey}`,
+              Accept: req.stream ? 'text/event-stream' : 'application/json',
+            }
+            // 2026-12-20:Pollinations 匿名免费层会拒绝占位密钥(no-key-required)的
+            // Authorization 头并回 400;无真实密钥时省略该头,按匿名额度调用。
+            if (
+              channel.providerCode === 'pollinations' &&
+              (!channel.apiKey || /^no[-_]?key/i.test(channel.apiKey.trim()))
+            ) {
+              delete h['Authorization']
+            }
+            return h
+          })()),
           body:
             channel.providerCode === 'openrouter'
               ? openrouterSerialized(channel.upstreamModel)

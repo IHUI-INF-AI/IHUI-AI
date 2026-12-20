@@ -209,15 +209,19 @@ describe('Pollinations 请求体兼容', () => {
         keyPoolId: 'pool-p',
         providerCode: 'pollinations',
         baseUrl: 'https://text.pollinations.ai/openai',
-        apiKey: '',
+        apiKey: 'no-key-required',
         upstreamModel: 'openai-fast',
       },
     ] as never[])
     let sent: Record<string, unknown> | null = null
-    mockUndiciFetch.mockImplementation(async (_url: string, init: { body?: unknown }) => {
-      sent = JSON.parse(String(init.body)) as Record<string, unknown>
-      return makeResp(200)
-    })
+    let sentHeaders: Record<string, string> = {}
+    mockUndiciFetch.mockImplementation(
+      async (_url: string, init: { body?: unknown; headers?: unknown }) => {
+        sent = JSON.parse(String(init.body)) as Record<string, unknown>
+        sentHeaders = (init.headers ?? {}) as Record<string, string>
+        return makeResp(200)
+      },
+    )
 
     const res = await forwardToChannel(baseRequest())
     expect(res && res.ok).toBe(true)
@@ -226,6 +230,34 @@ describe('Pollinations 请求体兼容', () => {
       messages: [{ role: 'user', content: 'hi' }],
     })
     expect(sent && Object.prototype.hasOwnProperty.call(sent, 'stream')).toBe(false)
+    // 占位密钥不发送 Authorization 头(Pollinations 匿名层会回 400)
+    expect(sentHeaders.Authorization).toBeUndefined()
+  })
+
+  it('真实密钥仍保留 Authorization 头(不误伤付费/带密钥调用)', async () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+    try {
+      mockSelectChannelCandidates.mockResolvedValue([
+        {
+          keyPoolId: 'pool-p',
+          providerCode: 'pollinations',
+          baseUrl: 'https://text.pollinations.ai/openai',
+          apiKey: 'sk_real_key_example_123456',
+          upstreamModel: 'openai',
+        },
+      ] as never[])
+      let headers: Record<string, string> = {}
+      mockUndiciFetch.mockImplementation(async (_url: string, init: { headers?: unknown }) => {
+        headers = (init.headers ?? {}) as Record<string, string>
+        return makeResp(200)
+      })
+
+      const res = await forwardToChannel(baseRequest())
+      expect(res && res.ok).toBe(true)
+      expect(headers.Authorization).toBe('Bearer sk_real_key_example_123456')
+    } finally {
+      nowSpy.mockRestore()
+    }
   })
 })
 
