@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import { MessageSquare, Plus, Users } from 'lucide-react-native'
 import {
@@ -14,7 +14,15 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Button, badgeBox, cardSurface, AppImage, Loading, Refreshable } from '@ihui/ui-native'
+import {
+  Button,
+  badgeBox,
+  cardSurface,
+  AppImage,
+  Loading,
+  Refreshable,
+  Tappable,
+} from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleListItem, CircleListScreenProps } from '../../types'
 
@@ -62,57 +70,55 @@ export function CircleIndexScreen({
   const cellWidth = cols === 3 ? '32%' : cols === 2 ? '49%' : '100%'
 
   const renderCard = (item: CircleListItem) => (
-    <Pressable
+    <Tappable
       onPress={() => onPressItem(item)}
       accessibilityRole="button"
       accessibilityLabel={item.name}
       style={styles.cellFill}
     >
-      {({ pressed }) => (
-        <View style={[styles.card, pressed ? styles.cardPressed : null]}>
-          <View style={styles.cover}>
-            {item.coverImage ? (
-              <AppImage source={{ uri: item.coverImage }} style={styles.coverImage} />
-            ) : (
-              <View style={styles.coverFallback}>
-                <Users size={ICON_SIZES['3xl']} color={tk.brand.DEFAULT} />
-              </View>
-            )}
-          </View>
-          <View style={styles.cardBody}>
-            <View style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>
-                {item.name}
-              </Text>
-              {item.isJoined ? (
-                <View style={styles.joinedBadge}>
-                  <Text style={styles.joinedText}>{t('circle.index.followed')}</Text>
-                </View>
-              ) : null}
+      <View style={styles.card}>
+        <View style={styles.cover}>
+          {item.coverImage ? (
+            <AppImage source={{ uri: item.coverImage }} style={styles.coverImage} />
+          ) : (
+            <View style={styles.coverFallback}>
+              <Users size={ICON_SIZES['3xl']} color={tk.brand.DEFAULT} />
             </View>
-            {item.description ? (
-              <Text style={styles.description} numberOfLines={2}>
-                {item.description}
-              </Text>
+          )}
+        </View>
+        <View style={styles.cardBody}>
+          <View style={styles.nameRow}>
+            <Text style={styles.name} numberOfLines={1}>
+              {item.name}
+            </Text>
+            {item.isJoined ? (
+              <View style={styles.joinedBadge}>
+                <Text style={styles.joinedText}>{t('circle.index.followed')}</Text>
+              </View>
             ) : null}
-            <View style={styles.stats}>
-              <View style={styles.stat}>
-                <Users size={ICON_SIZES.sm} color={tk.text.secondary} />
-                <Text style={styles.statText}>
-                  {t('circleList.members', { count: item.memberCount })}
-                </Text>
-              </View>
-              <View style={styles.stat}>
-                <MessageSquare size={ICON_SIZES.sm} color={tk.text.secondary} />
-                <Text style={styles.statText}>
-                  {t('circleList.posts', { count: item.postCount })}
-                </Text>
-              </View>
+          </View>
+          {item.description ? (
+            <Text style={styles.description} numberOfLines={2}>
+              {item.description}
+            </Text>
+          ) : null}
+          <View style={styles.stats}>
+            <View style={styles.stat}>
+              <Users size={ICON_SIZES.sm} color={tk.text.secondary} />
+              <Text style={styles.statText}>
+                {t('circleList.members', { count: item.memberCount })}
+              </Text>
+            </View>
+            <View style={styles.stat}>
+              <MessageSquare size={ICON_SIZES.sm} color={tk.text.secondary} />
+              <Text style={styles.statText}>
+                {t('circleList.posts', { count: item.postCount })}
+              </Text>
             </View>
           </View>
         </View>
-      )}
-    </Pressable>
+      </View>
+    </Tappable>
   )
 
   return (
@@ -237,9 +243,6 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacingFor.cardGap,
       overflow: 'hidden',
     },
-    cardPressed: {
-      opacity: 0.6,
-    },
     cover: {
       height: rnSpacing['4xl'],
       backgroundColor: tk.surface.muted,
@@ -271,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     joinedBadge: {
       ...badgeBox,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.muted,
     },
     joinedText: {
       fontSize: rnType.label.size,

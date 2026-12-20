@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import {
   View,
   Text,
-  Pressable,
   ScrollView,
   StyleSheet,
   type ImageStyle,
@@ -85,38 +84,36 @@ export function LearnDevelopScreen({
             // width 47% 是外层在 grid(row + wrap)里"两列一排"的槽位档 ⇒ 留外层;
             // 面档落内层并撑满外层 —— grid 的 alignItems 默认 stretch,同一排里较矮的卡原本会被
             // 拉到本排最高者的高度,内层不写 height:100% 就会缩回自身内容高(观感会变),故补满。
-            <Pressable
+            <Tappable
               key={entry.title}
               style={styles.entryCardBox}
               onPress={entry.onPress}
               accessibilityRole="button"
               accessibilityLabel={entry.title}
             >
-              {({ pressed }) => (
-                <View style={[styles.entryCard, pressed ? styles.entryCardPressed : null]}>
-                  {typeof entry.icon === 'string' ? (
-                    <Text style={styles.entryIcon}>{entry.icon}</Text>
-                  ) : entry.icon ? (
-                    <entry.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
-                  ) : null}
-                  <Text style={styles.entryTitle} numberOfLines={1}>
-                    {entry.title}
-                  </Text>
-                  <Text style={styles.entryDesc} numberOfLines={2}>
-                    {entry.desc}
-                  </Text>
-                  {entry.meta ? <Text style={styles.entryMeta}>{entry.meta}</Text> : null}
-                  {typeof entry.progress === 'number' ? (
-                    <ProgressBar
-                      value={entry.progress}
-                      radius={rnRadiusFor.popover}
-                      fillColor={tk.success.deepText}
-                      style={styles.entryProgress}
-                    />
-                  ) : null}
-                </View>
-              )}
-            </Pressable>
+              <View style={styles.entryCard}>
+                {typeof entry.icon === 'string' ? (
+                  <Text style={styles.entryIcon}>{entry.icon}</Text>
+                ) : entry.icon ? (
+                  <entry.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
+                ) : null}
+                <Text style={styles.entryTitle} numberOfLines={1}>
+                  {entry.title}
+                </Text>
+                <Text style={styles.entryDesc} numberOfLines={2}>
+                  {entry.desc}
+                </Text>
+                {entry.meta ? <Text style={styles.entryMeta}>{entry.meta}</Text> : null}
+                {typeof entry.progress === 'number' ? (
+                  <ProgressBar
+                    value={entry.progress}
+                    radius={rnRadiusFor.popover}
+                    fillColor={tk.success.deepText}
+                    style={styles.entryProgress}
+                  />
+                ) : null}
+              </View>
+            </Tappable>
           ))}
         </View>
         {coursesTitle ? (
@@ -217,7 +214,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       alignItems: 'center',
     } as ViewStyle,
-    entryCardPressed: { backgroundColor: tk.surface.muted } as ViewStyle,
     entryIcon: { fontSize: GLYPH_BOX_SIZES.md } as TextStyle,
     entryTitle: {
       fontSize: rnType.title.size,
