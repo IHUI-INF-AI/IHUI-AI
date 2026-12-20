@@ -5285,42 +5285,31 @@ if ($behind -gt 0) {
                 }
             }
             if (-not $ffRecovered) {
-                # 2026-12-18 根治并发部署卡点(机主偏好:生产签出出现未入仓改动时直接落仓,不再询问):
-                # 共享签出里其他会话的在飞改动挡住 ff 时,不再干等/告警;把被跟踪文件的改动直接落成
-                # 一枚本地提交,本轮优雅让路,下一轮交给既有分叉自动收敛机制把远端合并进来。
+                # 2026-12-20 根治(14:00 实测事故):原「自动落仓」把共享签出里 569 个脏文件
+                # git add -u 成 local main 的正式提交并 attempt push origin/main,直接把旧版
+                # 文件写回主干、制造本地分叉和一轮轮门禁回归。生产签出外来改动只允许按
+                # AGENTS §14 做救援快照(存进 git 对象的独立 ref),绝不改 HEAD、绝不改工作树、
+                # 绝不推送、绝不冒充正式提交。快照成功后让路(exit 0),由物主/收敛流程收尾。
                 if ($env:IHUI_DEPLOY_AUTOLAND_WIP -ne '0') {
                     $autolandDirty = Get-TrackedDirtyEntry
                     if ($autolandDirty.Count -gt 0) {
-                        $autolandBefore = (& git -C $Root rev-parse --short HEAD 2>$null | Out-String).Trim()
-                        & git -C $Root add -u 2>&1 | Out-Null
-                        $autolandOut = (& git -C $Root -c user.name='IHUI Prod Autoland' -c user.email='bot@aizhs.top' -c core.hooksPath=NUL commit -m "chore(prod): 自动落仓生产签出在飞改动($($autolandDirty.Count) files)" 2>&1 | Out-String)
-                        if ($LASTEXITCODE -eq 0) {
-                            $autolandAfter = (& git -C $Root rev-parse --short HEAD 2>$null | Out-String).Trim()
-                            Log "WIP-AUTOLAND 已按机主偏好把 $($autolandDirty.Count) 个生产签出在飞改动直接落仓为本地提交 $autolandAfter(基线 $autolandBefore);本轮让路,下轮收敛后继续部署"
-                            # 2026-12-19 根治(整夜停摆的真成因):落仓只留在本地 ⇒ HEAD 永远领先 origin
-                            # ⇒ 下一轮远端一前进,`merge --ff-only` 必然死于 "Not possible to fast-forward",
-                            # 而自动收敛只会对同一枚本地独有提交反复 rebase、永远收不拢;实测连续 7 轮
-                            # BLOCKED-DIVERGED、部署环整夜不干活。落仓的语义既然是"直接入仓",就必须把这枚
-                            # 提交推到 origin/main,让 HEAD 与远端同源 —— 结构上不再产生本地独有提交。
-                            $autolandFull = (& git -C $Root rev-parse HEAD 2>$null | Out-String).Trim()
-                            if ($autolandFull -match '^[0-9a-f]{40}$') {
-                                $autolandPush = (& git -C $Root push origin "${autolandFull}:refs/heads/main" --no-verify 2>&1 | Out-String)
-                                if ($LASTEXITCODE -eq 0) {
-                                    Log "WIP-AUTOLAND 已推 origin/main($($autolandFull.Substring(0,10))),HEAD 与远端同源,分叉不会再形成"
-                                } else {
-                                    Log "WARN  WIP-AUTOLAND 提交已落仓但推 origin 失败(分叉风险回归,交自动收敛处置):$(($autolandPush -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1))"
+                        $rescueStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+                        $rescueRef = "refs/rescue/prod-foreign-$rescueStamp"
+                        $rescueMsg = "prod-foreign wip snapshot $rescueStamp"
+                        $rescueRaw = (& git -C $Root stash create $rescueMsg 2>&1 | Out-String).Trim()
+                        $rescueSha = @($rescueRaw -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1)[0]
+                        if ($LASTEXITCODE -eq 0 -and $rescueSha -match '^[0-9a-f]{40}$') {
+                            & git -C $Root update-ref $rescueRef $rescueSha 2>&1 | Out-Null
+                            if ($LASTEXITCODE -eq 0) {
+                                Log "WIP-RESCUE 已把 $($autolandDirty.Count) 个生产签出在飞改动快照落仓为 $rescueRef($($rescueSha.Substring(0,10)));未改 HEAD/工作树/未推送,待物主收尾后再部署"
+                                if ($script:DeployWindowEnabled -and $script:DeployWindowRunId) {
+                                    try { Close-IhuiDeployWindow -Path $script:DeployWindowFile -RunId $script:DeployWindowRunId -Result 'noop' -Reason '在飞改动已救援快照,未改主干,待物主收尾' | Out-Null } catch {}
                                 }
-                            } else {
-                                Log "WARN  WIP-AUTOLAND 取不到落仓后的完整 sha,跳过推送(交自动收敛处置)"
+                                try { Release-DeployLock } catch {}
+                                exit 0
                             }
-                            if ($script:DeployWindowEnabled -and $script:DeployWindowRunId) {
-                                try { Close-IhuiDeployWindow -Path $script:DeployWindowFile -RunId $script:DeployWindowRunId -Result 'noop' -Reason '在飞改动已自动落仓,下轮收敛后继续' | Out-Null } catch {}
-                            }
-                            try { Release-DeployLock } catch {}
-                            exit 0
-                        } else {
-                            Log "WARN  WIP-AUTOLAND 落仓失败,回落原有阻断流程:$(($autolandOut -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1))"
                         }
+                        Log "WARN  WIP-RESCUE 快照失败,回落原有阻断流程(不改 HEAD、不改工作树、不推送):$(($rescueRaw -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1))"
                     }
                 }
                 # 明细只进邮件正文(理由见 Invoke-FailNotify 那条"明细绝不进签名")。给这一格的目的是
