@@ -415,6 +415,10 @@ function main() {
   ).split(',')
   const { claims, stat } = extractClaims(text)
   const grouped = groupClaims(claims)
+  if (stat.openRows === 0) {
+    console.log('✅ 未完成条目 0 行(PROJECT_PLAN 无待办票面,无需对账)')
+    process.exit(0)
+  }
   if (grouped.length === 0 || !grouped.some((g) => g.source === 'row')) {
     console.log(
       `⚠️ 登记行本体上未抽到任何可机检声称(未完成条目 ${stat.openRows} 行 / 叙述行声称 ${stat.narrativeClaims} 处 / 判不准 ${stat.undetermined} 处)` +
