@@ -32,6 +32,8 @@ import {
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { assertNoSecretLeak } from '../src/utils/secret-leak-guard.js'
+export { assertNoSecretLeak }
 
 export type IdeId = 'trae' | 'trae-solo' | 'qoder'
 
@@ -354,16 +356,6 @@ export function applyIdeSwitch(paths: IdeSwitchPaths, plan: IdeSwitchPlan): IdeS
 }
 
 /** 输出脱敏守卫:lines 不得包含任一 secrets(≥12 位才判) */
-export function assertNoSecretLeak(lines: string[], secrets: string[]): void {
-  for (const line of lines) {
-    for (const s of secrets) {
-      if (s.length >= 12 && line.includes(s)) {
-        throw new Error(`输出泄漏敏感串(前4位 ${s.slice(0, 4)}…),已阻断`)
-      }
-    }
-  }
-}
-
 function fmtState(ide: IdeId, label: string, st: CurrentState): string {
   const head = st.installed ? `${ide}(${label})` : `${ide}(${label}) 未检测到`
   if (!st.installed) return head

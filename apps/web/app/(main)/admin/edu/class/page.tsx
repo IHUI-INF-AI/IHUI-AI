@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, submitRequiredForm } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
@@ -96,10 +96,13 @@ export default function EduClassPage() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
   function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!form.name.trim()) return setErr(t('nameRequired'))
-    saveMut.mutate()
+    submitRequiredForm({
+      event: e,
+      setErr,
+      requiredValue: form.name,
+      requiredMessage: t('nameRequired'),
+      onSubmit: () => saveMut.mutate(),
+    })
   }
   function handleDelete(c: ClassGroup) {
     confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(c.id))
