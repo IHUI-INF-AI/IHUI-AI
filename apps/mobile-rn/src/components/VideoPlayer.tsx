@@ -25,18 +25,11 @@
 import { tokens } from '../theme/active-tokens'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { acquireVideoImmersive, releaseVideoImmersive } from '../lib/video-immersive'
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type LayoutChangeEvent,
-  type View as ViewType,
-} from 'react-native'
+import { StyleSheet, Text, View, type LayoutChangeEvent, type View as ViewType } from 'react-native'
 import Video, { type VideoRef, type OnProgressData, type OnLoadData } from 'react-native-video'
 import { useI18n } from '../i18n'
 import type { VideoPlayerMinimalProps } from '@ihui/types'
-import { rnRadius, rnRadiusFor } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import {
   VP_CONTROL_BUTTON_HIT_SLOP_PX,
   VP_CONTROL_GAP_PX,
@@ -48,7 +41,7 @@ import {
   VP_TRACK_HEIGHT_PX,
 } from '@ihui/shared/ui/video-player-spec'
 
-import { Loading, ProgressBar } from '@ihui/ui-native'
+import { Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native'
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const
 
 // 共享类型 VideoPlayerMinimalProps 已下沉到 @ihui/types,
@@ -295,17 +288,18 @@ export function VideoPlayer({
         >
           {title ?? ''}
         </Text>
-        <Pressable
+        <Button
+          variant="overlay-soft"
+          size="mini"
           onPress={toggleFullscreen}
           accessibilityLabel={t('player.fullscreen')}
           hitSlop={VP_CONTROL_BUTTON_HIT_SLOP_PX}
-          className="rounded-lg bg-white/10 px-2 py-1 active:opacity-60"
           testID="video-fullscreen"
         >
-          <Text className="text-white" style={{ fontSize: VP_LABEL_FONT_PX }}>
+          <Text style={{ color: tokens.surface.light, fontSize: VP_LABEL_FONT_PX }}>
             {fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
           </Text>
-        </Pressable>
+        </Button>
       </View>
 
       {/* 底部控制条 */}
@@ -314,37 +308,37 @@ export function VideoPlayer({
         style={{ padding: VP_OVERLAY_PADDING_PX }}
       >
         <View className="flex-row items-center" style={{ gap: VP_CONTROL_GAP_PX }}>
-          <Pressable
+          <Button
+            variant="overlay-soft"
+            size="mini"
             onPress={togglePlay}
             accessibilityLabel={paused ? t('player.play') : t('player.pause')}
             hitSlop={VP_CONTROL_BUTTON_HIT_SLOP_PX}
-            className="rounded-lg bg-white/15 px-3 py-1 active:opacity-60"
+            style={{ paddingHorizontal: rnSpacing.md }}
             testID="video-play-pause"
           >
-            <Text className="text-white" style={{ fontSize: VP_LABEL_FONT_PX }}>
+            <Text style={{ color: tokens.surface.light, fontSize: VP_LABEL_FONT_PX }}>
               {paused ? t('player.play') : t('player.pause')}
             </Text>
-          </Pressable>
-          <Pressable
+          </Button>
+          <Button
+            variant="overlay-soft"
+            size="mini"
             onPress={cycleRate}
             accessibilityLabel={t('player.rate')}
             hitSlop={VP_CONTROL_BUTTON_HIT_SLOP_PX}
-            className="rounded-lg bg-white/15 px-2 py-1 active:opacity-60"
             testID="video-rate"
           >
-            <Text className="text-white" style={{ fontSize: VP_LABEL_FONT_PX }}>
-              {rate}x
-            </Text>
-          </Pressable>
+            <Text style={{ color: tokens.surface.light, fontSize: VP_LABEL_FONT_PX }}>{rate}x</Text>
+          </Button>
           <Text className="text-white/80" style={{ fontSize: VP_LABEL_FONT_PX }}>
             {formatTime(currentTime)} / {formatTime(duration)}
           </Text>
         </View>
-        <Pressable
+        <Tappable
           onPress={onProgressBarTap}
           accessibilityLabel={t('player.seek')}
           hitSlop={VP_PROGRESS_BAR_HIT_SLOP_PX}
-          className="justify-center active:opacity-60"
           style={{ marginTop: VP_CONTROL_GAP_PX, height: VP_PROGRESS_ROW_HEIGHT_PX }}
           testID="video-progress"
         >
@@ -355,7 +349,7 @@ export function VideoPlayer({
             trackColor="rgba(255,255,255,0.2)"
             fillColor={tokens.success.deepText}
           />
-        </Pressable>
+        </Tappable>
       </View>
     </View>
   )
