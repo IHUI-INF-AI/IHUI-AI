@@ -68,8 +68,40 @@ function TopicSparkline({ counts, days }: { counts?: number[]; days: number }) {
   )
 }
 
+function momentumOf(topic: NewsTrendCatalogTopic): { text: string; tone: string } | null {
+  const momentum = topic.momentum
+  if (!momentum || momentum.recentDays <= 0) return null
+  const days = momentum.recentDays
+  if (momentum.recentCount === 0 && momentum.priorCount === 0) {
+    return { text: `近 ${days} 日暂无新增`, tone: 'text-muted-foreground' }
+  }
+  if (momentum.priorCount === 0) {
+    return {
+      text: `近 ${days} 日 ${momentum.recentCount} 条 · 前 ${days} 日 0 条`,
+      tone: 'text-emerald-700 dark:text-emerald-300',
+    }
+  }
+  if (momentum.delta > 0) {
+    return {
+      text: `近 ${days} 日 ${momentum.recentCount} 条 · 较前 ${days} 日 +${momentum.changePercent ?? 0}%`,
+      tone: 'text-emerald-700 dark:text-emerald-300',
+    }
+  }
+  if (momentum.delta < 0) {
+    return {
+      text: `近 ${days} 日 ${momentum.recentCount} 条 · 较前 ${days} 日 ${momentum.changePercent ?? 0}%`,
+      tone: 'text-rose-600 dark:text-rose-300',
+    }
+  }
+  return {
+    text: `近 ${days} 日 ${momentum.recentCount} 条 · 与前 ${days} 日持平`,
+    tone: 'text-muted-foreground',
+  }
+}
+
 export function NewsTopicCard({ topic, days }: { topic: NewsTrendCatalogTopic; days: number }) {
   const delta = deltaOf(topic)
+  const momentum = momentumOf(topic)
   const date = shortDate(topic.latest?.publishedAt ?? null)
   return (
     <Link
@@ -95,6 +127,11 @@ export function NewsTopicCard({ topic, days }: { topic: NewsTrendCatalogTopic; d
         {topic.previousCount} 条
       </p>
       <TopicSparkline counts={topic.dailyCounts} days={days} />
+      {momentum ? (
+        <p className={cn('mt-1 text-badge font-medium tabular-nums', momentum.tone)}>
+          {momentum.text}
+        </p>
+      ) : null}
       <div className="mt-2 flex-1 rounded-lg bg-muted/40 p-2">
         {topic.latest ? (
           <>

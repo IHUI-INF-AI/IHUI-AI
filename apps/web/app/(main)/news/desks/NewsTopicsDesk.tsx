@@ -7,7 +7,11 @@
 import * as React from 'react'
 import { Compass, Search } from 'lucide-react'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
-import { NEWS_TOPIC_GROUPS, type NewsTrendCatalogTopic } from '@ihui/shared/news'
+import {
+  NEWS_TOPIC_GROUPS,
+  buildTopicMomentum,
+  type NewsTrendCatalogTopic,
+} from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsTopicCard } from './NewsTopicCard'
@@ -15,11 +19,42 @@ import { cn } from '@/lib/utils'
 
 const RANGE_OPTIONS = [7, 14, 30] as const
 type TopicRangeDays = (typeof RANGE_OPTIONS)[number]
+const SORT_OPTIONS = [
+  { value: 'hot', label: '最热' },
+  { value: 'rising', label: '升温最快' },
+  { value: 'latest', label: '最新' },
+] as const
+type TopicSort = (typeof SORT_OPTIONS)[number]['value']
+
+function latestMs(topic: NewsTrendCatalogTopic): number {
+  const ms = Date.parse(topic.latest?.publishedAt ?? '')
+  return Number.isFinite(ms) ? ms : 0
+}
+
+function compareTopics(
+  a: NewsTrendCatalogTopic,
+  b: NewsTrendCatalogTopic,
+  sort: TopicSort,
+): number {
+  if (sort === 'rising') {
+    return (
+      (b.momentum?.delta ?? 0) - (a.momentum?.delta ?? 0) ||
+      (b.momentum?.recentCount ?? 0) - (a.momentum?.recentCount ?? 0) ||
+      b.count - a.count ||
+      a.slug.localeCompare(b.slug)
+    )
+  }
+  if (sort === 'latest') {
+    return latestMs(b) - latestMs(a) || b.count - a.count || a.slug.localeCompare(b.slug)
+  }
+  return b.count - a.count || b.delta - a.delta || a.slug.localeCompare(b.slug)
+}
 
 export function NewsTopicsDesk() {
   const [groupFilter, setGroupFilter] = React.useState('all')
   const [query, setQuery] = React.useState('')
   const [rangeDays, setRangeDays] = React.useState<TopicRangeDays>(30)
+  const [sort, setSort] = React.useState<TopicSort>('hot')
   const { data, isLoading, error, refresh } = useNewsTrends(rangeDays)
 
   const catalogBySlug = React.useMemo(
@@ -40,28 +75,31 @@ export function NewsTopicsDesk() {
                 topic.keywords.some((word) => word.toLowerCase().includes(keyword))
               )
             })
-            .map<NewsTrendCatalogTopic>(
-              (topic) =>
-                catalogBySlug.get(topic.slug) ?? {
-                  slug: topic.slug,
-                  label: topic.label,
-                  count: 0,
-                  previousCount: 0,
-                  delta: 0,
-                  groupId: group.id,
-                  groupLabel: group.label,
-                  latest: null,
-                  dailyCounts: Array.from({ length: rangeDays }, () => 0),
-                },
-            )
-            .sort((a, b) => b.count - a.count || b.delta - a.delta)
+            .map<NewsTrendCatalogTopic>((topic) => {
+              const existing = catalogBySlug.get(topic.slug)
+              if (existing) return existing
+              const dailyCounts = Array.from({ length: rangeDays }, () => 0)
+              return {
+                slug: topic.slug,
+                label: topic.label,
+                count: 0,
+                previousCount: 0,
+                delta: 0,
+                groupId: group.id,
+                groupLabel: group.label,
+                latest: null,
+                dailyCounts,
+                momentum: buildTopicMomentum(dailyCounts),
+              }
+            })
+            .sort((a, b) => compareTopics(a, b, sort))
           return { ...group, topics }
         })
         .filter((group) => group.topics.length > 0),
-    [catalogBySlug, groupFilter, keyword, rangeDays],
+    [catalogBySlug, groupFilter, keyword, rangeDays, sort],
   )
   const activeCount = data.topicCatalog.filter((topic) => topic.count > 0).length
-  const warmingCount = data.topicCatalog.filter((topic) => topic.delta > 0).length
+  const warmingCount = data.topicCatalog.filter((topic) => (topic.momentum?.delta ?? 0) > 0).length
 
   return (
     <PageShell
@@ -134,6 +172,31 @@ export function NewsTopicsDesk() {
               )
             })}
           </div>
+          <div
+            role="group"
+            aria-label="主题排序"
+            className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
+          >
+            {SORT_OPTIONS.map((option) => {
+              const active = sort === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSort(option.value)}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                    active
+                      ? 'bg-card text-foreground shadow-elevation-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
           <label className="relative inline-flex items-center">
             <Search
               className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground"
@@ -161,7 +224,7 @@ export function NewsTopicsDesk() {
           / {data.topicCatalog.length}
         </span>
         <span>
-          升温主题{' '}
+          近 3 日升温主题{' '}
           <span className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
             {warmingCount}
           </span>
@@ -238,7 +301,8 @@ export function NewsTopicsDesk() {
 
       <p className="text-badge leading-relaxed text-muted-foreground">
         主题按标题、摘要与 AI
-        推荐理由自动归类，同一条资讯可命中多个主题；统计按北京时间自然日计算，点击主题卡片直接进入资讯流筛选。
+        推荐理由自动归类，同一条资讯可命中多个主题；统计按北京时间自然日计算，近期动量对比最近 3
+        日与前 3 日，点击主题卡片直接进入资讯流筛选。
       </p>
     </PageShell>
   )
