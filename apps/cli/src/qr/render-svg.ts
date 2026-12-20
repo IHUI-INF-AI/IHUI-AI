@@ -9,6 +9,7 @@
  * 零外链口径:输出不含 `<script`、不含 `<img`、不含任何 http 引用;
  * xmlns 只在 data URL 形态必需(内联进 HTML 时由 HTML 解析器负责命名空间)。
  */
+import { escapeHtmlLite } from '@ihui/shared/utils/escape-html'
 import { type QrGrid, moduleAt } from './patterns.js';
 
 /** 静区(标准要求 ≥4 模块宽,扫码器靠它把码从页面底色里切出来) */
@@ -68,10 +69,6 @@ function runsToPathD(
   return runs.map(([x, y, width]) => `M${x + quietZone} ${y + quietZone}h${width}v1h-${width}z`).join('');
 }
 
-function escapeAttribute(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
 /** 生成 SVG 字符串(坐标单位即模块,像素尺寸由 width/height 决定) */
 export function renderQrSvg(grid: QrGrid, options: QrSvgOptions = {}): string {
   const modulePixel = options.modulePixel ?? MODULE_PIXEL;
@@ -80,7 +77,7 @@ export function renderQrSvg(grid: QrGrid, options: QrSvgOptions = {}): string {
   const extent = svgModuleExtent(grid);
   const pixels = extent * modulePixel;
   const xmlns = options.standalone ? ' xmlns="http://www.w3.org/2000/svg"' : '';
-  const label = options.label ? ` role="img" aria-label="${escapeAttribute(options.label)}"` : '';
+  const label = options.label ? ` role="img" aria-label="${escapeHtmlLite(options.label)}"` : '';
   const d = runsToPathD(darkModuleRuns(grid));
   return (
     `<svg${xmlns} width="${pixels}" height="${pixels}" viewBox="0 0 ${extent} ${extent}"` +
