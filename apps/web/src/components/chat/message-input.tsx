@@ -4,7 +4,7 @@
 
 'use client'
 
-import { memo } from 'react'
+import { memo, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { ArrowUp, Square, Zap, ListFilter, ListTodo } from 'lucide-react'
 import {
@@ -19,7 +19,7 @@ import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 import { RealtimeVoiceButton } from './realtime-voice-button'
 import { VoiceCompanion } from './voice-companion'
 
-import { ModelSelector } from '@/components/chat/model-selector'
+import { ModelSelector, type ModelSelectorHeaderContext } from '@/components/chat/model-selector'
 import { LaserHaloRing } from '@/components/chat/laser-halo-ring'
 import { AgentNoticeBar } from '@/components/chat/agent-notice-bar'
 import { BrowserCheckpointNotice } from '@/components/chat/browser-checkpoint-notice'
@@ -165,6 +165,59 @@ import {
   type MessageInputProps,
 } from './use-message-input-controller'
 export { PromptPolishEntry }
+
+// 2026-12-20 打字流畅度:输入区每敲一个字都会重渲染 MessageInputImpl(受控 value 在控制器里),
+// 此前所有常驻子组件跟着无条件重跑。下面把不依赖草稿正文的重组件在本地 memo 化
+// (无 props 的全局宿主 + 只吃稳定布尔/回调的常驻件):敲键时直接跳过,状态由各自 store 订阅驱动。
+const MemoHighRiskWarningBanner = memo(HighRiskWarningBanner)
+const MemoTaskStatusBar = memo(TaskStatusBar)
+// 状态槽只在连接/告警/润色提示/差异/额度等状态变化时需要重渲染;重试回调随草稿每次
+// 重建,只在「润色失败且重试按钮可见」时纳入比较,避免打字期间整槽空跑。
+const MemoInputStatusSlot = memo(InputStatusSlot, (prev, next) => {
+  if (
+    prev.isStreaming !== next.isStreaming ||
+    prev.threadId !== next.threadId ||
+    prev.polish.phase !== next.polish.phase ||
+    prev.polish.rejection !== next.polish.rejection ||
+    prev.polish.restartHint !== next.polish.restartHint ||
+    prev.polish.error !== next.polish.error
+  ) {
+    return false
+  }
+  if (prev.polish.phase === 'failed' && prev.onPolishRetry !== next.onPolishRetry) return false
+  return true
+})
+const MemoAgentNoticeBar = memo(AgentNoticeBar)
+const MemoBrowserCheckpointNotice = memo(BrowserCheckpointNotice)
+const MemoRealtimeVoiceButton = memo(RealtimeVoiceButton)
+const MemoFullAccessConfirmBridge = memo(FullAccessConfirmBridge)
+const MemoAgentProgressShortcutHost = memo(AgentProgressShortcutHost)
+const MemoSessionDiffDialog = memo(SessionDiffDialog)
+const MemoModelSelector = memo(ModelSelector)
+// 菜单关闭时它只渲染一个 + 按钮;忽略闭态期间变化的回调/子节点,开菜单那一帧再拿最新 props。
+const MemoAddMenuPopover = memo(
+  AddMenuPopover,
+  (prev, next) => prev.open === next.open && !prev.open,
+)
+// 上下文条在所有槽位均为空时渲染 null:两端皆空直接跳过,有任何 chip 时照常深比。
+const MemoContextChipsRow = memo(ContextChipsRow, (prev, next) => {
+  const prevEmpty =
+    prev.references.length === 0 &&
+    prev.tools.length === 0 &&
+    !prev.quoted &&
+    !prev.hasMentions &&
+    prev.pastePreviews.length === 0 &&
+    prev.queueItems.length === 0
+  const nextEmpty =
+    next.references.length === 0 &&
+    next.tools.length === 0 &&
+    !next.quoted &&
+    !next.hasMentions &&
+    next.pastePreviews.length === 0 &&
+    next.queueItems.length === 0
+  return prevEmpty && nextEmpty
+})
+
 function MessageInputImpl(props: MessageInputProps) {
   const {
     addFileReference,
@@ -286,6 +339,46 @@ function MessageInputImpl(props: MessageInputProps) {
     voiceCompanionId,
   } = useMessageInputController(props)
 
+  // 稳定 ModelSelector 的头部/底部扩展节点引用:否则每次敲键都生成新函数/新元素,
+  // 上面 MemoModelSelector 的浅比较必被击穿,48KB 的模型菜单组件会跟着每个字符重跑。
+  const modelSelectorHeader = useCallback(
+    ({ refreshModels, refreshingModels }: ModelSelectorHeaderContext) => (
+      <ReasoningEffortInputAxis
+        model={model}
+        disabled={isStreaming}
+        // auto 是路由档:传宿主解析出的实际模型 ID 供卡面换可读名;
+        // 还没有信号(或信号就是 'auto')时卡面写「自动」
+        resolvedModel={model === 'auto' ? autoResolvedModel : undefined}
+        modelName={
+          model === 'auto' && (!autoResolvedModel || autoResolvedModel === 'auto')
+            ? t('modelAuto')
+            : undefined
+        }
+        // 2026-11-21:卡片头行那枚圆钮 = 刷新模型列表(原独立菜单行已移植到此)
+        onRefreshModels={refreshModels}
+        refreshingModels={refreshingModels}
+      />
+    ),
+    [model, isStreaming, autoResolvedModel, t],
+  )
+  const modelSelectorFooter = useMemo(
+    () => (
+      <>
+        {/* 高级参数入口(P1-7,2026-09-13):temperature/top_p/top_k/max_tokens +
+            自定义 system prompt,会话级持久化,随请求下发 LLM 网关。
+            2026-11-15:先关模型弹层再开面板(面板挂在本组件,不挂在菜单里)。 */}
+        <SamplingParamsButton
+          disabled={isStreaming}
+          onOpen={() => {
+            setModelMenuOpen(false)
+            setSamplingOpen(true)
+          }}
+        />
+      </>
+    ),
+    [isStreaming, setModelMenuOpen, setSamplingOpen],
+  )
+
   return (
     <div>
       <div
@@ -296,13 +389,13 @@ function MessageInputImpl(props: MessageInputProps) {
             - 提取到 HighRiskWarningBanner 子组件(2026-07-30),行为零变更
             - 内部消费 useAiPanelStore 计算 isHighRisk + useTranslations('chat')
             - 2026-11-20 去掉倒计时透传:完全访问不再 1 小时后自动撤回 */}
-        <HighRiskWarningBanner />
+        <MemoHighRiskWarningBanner />
         {/* 任务进度常驻状态条:此刻最该被看到的动态信息(流式时自动展开明细,空闲时零占位) */}
-        <TaskStatusBar />
+        <MemoTaskStatusBar />
         {/* A 节单状态槽(2026-09-30 深度对齐二轮):断连/下行告警/MCP/润色保稿/diff 意见/
             额度 六源按优先级只展开一条,其余折叠 +N 徽章弹层;全 inactive 整体不渲染。
             高风险横幅与任务条是行动号召,保持槽外独立。 */}
-        <InputStatusSlot
+        <MemoInputStatusSlot
           isStreaming={isStreaming}
           threadId={conversationId}
           polish={polish}
@@ -311,7 +404,7 @@ function MessageInputImpl(props: MessageInputProps) {
         {/* 统一上下文容器(2026-09-30 深度对齐二轮):引用卡 / 已选工具卡 / 引用回复条 /
             提及 chips / 粘贴预览条 / 输入队列收进一个分组,间距由容器统一接管;
             全空时整体不渲染零占位。状态类通知不进容器(走下方状态区)。 */}
-        <ContextChipsRow
+        <MemoContextChipsRow
           references={allReferences}
           onRemoveReference={handleRemoveReference}
           onRetryReference={retryReference}
@@ -430,9 +523,9 @@ function MessageInputImpl(props: MessageInputProps) {
         />
         {/* D01(2026-10-25 立)对话内 Agent 选择器:输入卡上方的「已切换 XX 专家」交代条。
             形态复用 steer-notice-bar 同族的 FoldableSection;未选专家时自渲染为 null。 */}
-        <AgentNoticeBar />
+        <MemoAgentNoticeBar />
         {/* 2026-11-26:浏览器检查点在对话输入区提示,补 TRAE 文章「在对话里提示确认」。 */}
-        <BrowserCheckpointNotice />
+        <MemoBrowserCheckpointNotice />
         {/* D06(2026-10-27 装车)审查对象选择条:票面三类目标(未提交 diff / 指定分支 /
             指定 commit)+ 文件/片段两档补充。与 InputNoticeBanner 同区(输入框上方),
             只在 review 模式渲染;摘掉这一行 ⇒ `review-target-wiring.test.tsx` 的挂载判据红。 */}
@@ -572,7 +665,7 @@ function MessageInputImpl(props: MessageInputProps) {
                 <AgentProgressTrigger variant="status" />
                 {/* "添加"下拉菜单(2026-07-25 终极整合,2026-07-30 提取到 AddMenuPopover 子组件)
                   行为零变更:关闭时重置 menu 态 / disabled 状态 / 所有回调透传 */}
-                <AddMenuPopover
+                <MemoAddMenuPopover
                   open={addMenuOpen}
                   onOpenChange={setAddMenuOpen}
                   mode={addMenuMode}
@@ -686,7 +779,7 @@ function MessageInputImpl(props: MessageInputProps) {
                       {/* D82 一键润色入口(2026-09-30 底栏单行化收纳):对当前草稿**就地改写**
                         (空草稿禁用),失败保稿见输入卡上方提示条 */}
                       <PromptPolishEntry
-                        state={polish}
+                        state={polish.draft === value ? polish : { ...polish, draft: value }}
                         disabled={isStreaming}
                         variant="menu-item"
                         onPolish={() => {
@@ -799,50 +892,21 @@ function MessageInputImpl(props: MessageInputProps) {
                 <div className="ai-input-toolbar-actions flex min-w-0 flex-wrap items-center justify-end gap-1">
                   {/* 实时语音对话(2026-12-03):一击直达,与「+ 菜单」的抽屉生命周期解耦。
                       原路要 4 击且藏在条件挂载的抽屉里,说到一半鼠标移开就断线。 */}
-                  <RealtimeVoiceButton disabled={isStreaming} />
+                  <MemoRealtimeVoiceButton disabled={isStreaming} />
                   {/* 模型选择器 + 顶部推理强度卡片(2026-11-20 用户定档):D130 第三轴由弹层
                     **底栏**上移到弹层**顶部**,样式为"模型名 + 当前档位 + 紫色滑轨"一枚卡片。
                     D130 守门判据要求 <ReasoningEffortInputAxis model={model} 挂载行留在本文件,
                     header 节点即该挂载点 —— 摘掉它档位就永远进不了请求(测试①③) */}
                   {props.modelSlot ?? (
-                    <ModelSelector
+                    <MemoModelSelector
                       value={model}
                       onChange={onModelChange}
                       label={modelLabel}
                       autoResolvedModel={autoResolvedModel}
                       menuOpen={modelMenuOpen}
                       onMenuOpenChange={setModelMenuOpen}
-                      header={({ refreshModels, refreshingModels }) => (
-                        <ReasoningEffortInputAxis
-                          model={model}
-                          disabled={isStreaming}
-                          // auto 是路由档:传宿主解析出的实际模型 ID 供卡面换可读名;
-                          // 还没有信号(或信号就是 'auto')时卡面写「自动」
-                          resolvedModel={model === 'auto' ? autoResolvedModel : undefined}
-                          modelName={
-                            model === 'auto' && (!autoResolvedModel || autoResolvedModel === 'auto')
-                              ? t('modelAuto')
-                              : undefined
-                          }
-                          // 2026-11-21:卡片头行那枚圆钮 = 刷新模型列表(原独立菜单行已移植到此)
-                          onRefreshModels={refreshModels}
-                          refreshingModels={refreshingModels}
-                        />
-                      )}
-                      footer={
-                        <>
-                          {/* 高级参数入口(P1-7,2026-09-13):temperature/top_p/top_k/max_tokens +
-                          自定义 system prompt,会话级持久化,随请求下发 LLM 网关。
-                          2026-11-15:先关模型弹层再开面板(面板挂在本组件,不挂在菜单里)。 */}
-                          <SamplingParamsButton
-                            disabled={isStreaming}
-                            onOpen={() => {
-                              setModelMenuOpen(false)
-                              setSamplingOpen(true)
-                            }}
-                          />
-                        </>
-                      }
+                      header={modelSelectorHeader}
+                      footer={modelSelectorFooter}
                     />
                   )}
                   {samplingOpen ? (
@@ -961,12 +1025,12 @@ function MessageInputImpl(props: MessageInputProps) {
           - popover / Shift+Tab / /permission full 三处切到 bypass-permissions 时共用
           - 用户勾选"我了解"后才能点"继续启用"(内部 markFullAccessSuppressed/Acknowledged)
           - 确认后调 cyclePermissionMode(再次切到 bypass,此时 isFullAccessConfirmSuppressed=true,直走切换) */}
-      <FullAccessConfirmBridge />
+      <MemoFullAccessConfirmBridge />
       {/* Ctrl+Shift+J 任务进度面板的全局监听宿主(2026-11-04 第四轮):
           必须常驻且全应用只挂这一处;两处同时挂载会把一次按键 toggle 成两次。 */}
-      <AgentProgressShortcutHost />
+      <MemoAgentProgressShortcutHost />
       {/* D117:/diff 会话改动总览弹窗(全局单实例) */}
-      <SessionDiffDialog />
+      <MemoSessionDiffDialog />
       {/* 权限模式快捷键帮助面板(2026-07-25 深化,深度对齐统一规范):
           - ? 键(Shift+/)全局唤起/关闭,由本组件内 useEffect 监听
           - 排除 textarea/input/contenteditable 内,用户打字不误触

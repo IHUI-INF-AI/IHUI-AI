@@ -23,12 +23,28 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 
 import { MessageInput } from '@/components/chat/message-input'
-import { MessageList } from '@/components/chat/message-list/MessageList'
-import { ChatFlowCanvas } from '@/components/chat/chat-flow-canvas'
+import { EmptyState } from '@/components/chat/message-list/EmptyState'
 import { cn } from '@/lib/utils'
+
+// 2026-12-20 首屏减负:消息列表 / 无限画布这两个重展示层各自拖着 Markdown 渲染管线
+// (react-markdown + remark-gfm + remark-math 等)。此前静态 import 让空会话 `/chat`
+// 首屏也必须下载、解析、执行整套 Markdown 栈。改为 next/dynamic 拆出独立分包:
+//   - 空会话欢迎面仍由本文件的同步 EmptyState 直出(SSR 首帧可见,零空白/零骨架);
+//   - 真正有消息或流式输出时才挂载重展示层;
+//   - 浏览器 load 完成后的空闲时段预拉分包,首条消息/首屏历史到达时无需等待。
+const loadMessageList = () => import('@/components/chat/message-list/MessageList')
+const loadChatFlowCanvas = () => import('@/components/chat/chat-flow-canvas')
+const MessageList = dynamic(() => loadMessageList().then((m) => m.MessageList), {
+  loading: () => null,
+})
+const ChatFlowCanvas = dynamic(() => loadChatFlowCanvas().then((m) => m.ChatFlowCanvas), {
+  ssr: false,
+  loading: () => null,
+})
 
 type MessageListProps = React.ComponentProps<typeof MessageList>
 type MessageInputProps = React.ComponentProps<typeof MessageInput>
@@ -133,14 +149,59 @@ export function ChatStreamPanel({
   ...rootProps
 }: ChatStreamPanelProps) {
   const t = useTranslations('chat')
+  const tCommon = useTranslations('common')
   const showEmpty = empty !== undefined && messages.length === 0 && !isStreaming
+  // 无限画布空态同步直出(与 ChatFlowCanvas 的非 compact 空态同结构),避免等待懒加载分包。
+  const showFlowEmpty = !showEmpty && flowCanvas && messages.length === 0 && !isStreaming
   const resolvedSendLabel = sendLabel ?? t('send')
   const resolvedStopLabel = stopLabel ?? t('stop')
   const resolvedModelLabel = modelLabel ?? t('model')
 
+  // 首屏关键资源全部落地后再空闲预取重展示层分包;不在文档加载途中抢带宽。
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    let idleId: number | null = null
+    let timerId: ReturnType<typeof setTimeout> | null = null
+    let cancelled = false
+    const preload = () => {
+      if (cancelled) return
+      void loadChatFlowCanvas().catch(() => {})
+      void loadMessageList().catch(() => {})
+    }
+    const schedule = () => {
+      if (cancelled) return
+      const w = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+        cancelIdleCallback?: (id: number) => void
+      }
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(preload, { timeout: 2500 })
+      } else {
+        timerId = setTimeout(preload, 1200)
+      }
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
+    return () => {
+      cancelled = true
+      window.removeEventListener('load', schedule)
+      if (idleId !== null)
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(
+          idleId,
+        )
+      if (timerId !== null) clearTimeout(timerId)
+    }
+  }, [])
+
   return (
     <div {...rootProps} className={cn('flex h-full min-h-0 w-full flex-col', className)}>
-      <div className={cn('min-h-0 flex-1', (flowCanvas || canvasSlot) && 'flex flex-col', contentClassName)}>
+      <div
+        className={cn(
+          'min-h-0 flex-1',
+          (flowCanvas || canvasSlot) && 'flex flex-col',
+          contentClassName,
+        )}
+      >
         {canvasSlot ? (
           <div className="flex min-h-0 flex-1 flex-col" data-testid="chat-stream-canvas-slot">
             {canvasSlot}
@@ -150,6 +211,28 @@ export function ChatStreamPanel({
             {messageListBefore}
             {showEmpty ? (
               empty
+            ) : showFlowEmpty ? (
+              <div
+                className={cn('relative h-full min-h-0 w-full overflow-hidden', 'min-h-0 flex-1')}
+                data-testid="chat-flow-canvas-empty"
+              >
+                <EmptyState
+                  isLoading={messageListProps?.isLoading}
+                  loadingLabel={messageListProps?.loadingLabel ?? t('loading')}
+                  emptyTitle={messageListProps?.emptyTitle ?? t('empty')}
+                  emptyHint={messageListProps?.emptyHint ?? t('emptyHint')}
+                  extra={messageListProps?.emptyExtra}
+                  onTemplateSelect={
+                    messageListProps?.emptyKind === 'anchor-unresolved'
+                      ? undefined
+                      : messageListProps?.onTemplateSelect
+                  }
+                  brandSlogan={
+                    messageListProps?.emptyKind === 'welcome' ? tCommon('brandSlogan') : undefined
+                  }
+                  t={t}
+                />
+              </div>
             ) : flowCanvas ? (
               <ChatFlowCanvas
                 className="min-h-0 flex-1"

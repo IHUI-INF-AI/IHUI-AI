@@ -1028,10 +1028,10 @@ export function useMessageInputController(props: MessageInputProps) {
 
   const [polish, setPolish] = React.useState<PromptPolishState>(() => createPolishState(''))
 
-  React.useEffect(() => {
-    setPolish((prev) => (prev.draft === value ? prev : { ...prev, draft: value }))
-  }, [value])
-
+  // 2026-12-20 打字性能:草稿正文只由受控输入框持有。此前用 effect 把每个字符回写进
+  // polish.draft,导致每次按键额外触发一轮 MessageInput 全树重渲染;而润色状态机只在
+  // 发起润色时读草稿(下方 handlePolish 用当前 value 现拼)、菜单里的入口禁用判据在
+  // 菜单打开渲染时才需要当前草稿(渲染处现拼),中间态无需逐键落 state。
   const handlePolish = React.useCallback(async () => {
     const started = beginPolish({ ...polish, draft: value })
     if (started.phase !== 'polishing') {

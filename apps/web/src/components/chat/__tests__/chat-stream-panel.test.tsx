@@ -80,10 +80,10 @@ const baseProps = {
 }
 
 describe('ChatStreamPanel · 唯一共享壳', () => {
-  it('默认只渲染一处消息流 + 一处输入框,标签走默认词包', () => {
+  it('默认只渲染一处消息流 + 一处输入框,标签走默认词包', async () => {
     render(<ChatStreamPanel {...baseProps} data-testid="chat-stream-panel" />)
 
-    expect(screen.getAllByTestId('chat-stream-message-list')).toHaveLength(1)
+    expect(await screen.findAllByTestId('chat-stream-message-list')).toHaveLength(1)
     const input = screen.getByTestId('chat-stream-message-input')
     expect(input.getAttribute('data-send-label')).toBe('chat.send')
     expect(input.getAttribute('data-stop-label')).toBe('chat.stop')
@@ -104,7 +104,7 @@ describe('ChatStreamPanel · 唯一共享壳', () => {
     expect(screen.queryByTestId('chat-stream-message-list')).toBeNull()
   })
 
-  it('已有消息时不再显示 empty,消息流接管', () => {
+  it('已有消息时不再显示 empty,消息流接管', async () => {
     render(
       <ChatStreamPanel
         {...baseProps}
@@ -115,10 +115,12 @@ describe('ChatStreamPanel · 唯一共享壳', () => {
     )
 
     expect(screen.queryByTestId('chat-stream-empty')).toBeNull()
-    expect(screen.getByTestId('chat-stream-message-list').getAttribute('data-count')).toBe('1')
+    expect((await screen.findByTestId('chat-stream-message-list')).getAttribute('data-count')).toBe(
+      '1',
+    )
   })
 
-  it('flowCanvas 开启时消息区换成流式无限画布,输入框仍保留', () => {
+  it('flowCanvas 开启时消息区换成流式无限画布,输入框仍保留', async () => {
     render(
       <ChatStreamPanel
         {...baseProps}
@@ -130,7 +132,7 @@ describe('ChatStreamPanel · 唯一共享壳', () => {
       />,
     )
 
-    const canvas = screen.getByTestId('chat-flow-canvas-mock')
+    const canvas = await screen.findByTestId('chat-flow-canvas-mock')
     expect(canvas.getAttribute('data-count')).toBe('1')
     expect(canvas.getAttribute('data-streaming')).toBe('1')
     expect(canvas.getAttribute('data-conversation-key')).toBe('conv-1')
