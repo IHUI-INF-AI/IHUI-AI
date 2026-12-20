@@ -78,8 +78,19 @@ describe('频道分类栏背景条与单源回归锁', () => {
   it('频道页签条只有 ChannelTabs 一套实现，资讯/社区壳只做配置', () => {
     const webRoot = resolve(process.cwd())
     const shared = readFileSync(join(webRoot, 'src/components/layout/ChannelTabs.tsx'), 'utf8')
+    const category = readFileSync(join(webRoot, 'src/components/layout/CategoryTabBar.tsx'), 'utf8')
+    const surface = readFileSync(
+      join(webRoot, '../../packages/ui-react/src/components/page-tab-bar.tsx'),
+      'utf8',
+    )
     const sharedCode = shared.replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(sharedCode).toContain('bg-muted')
+    const surfaceCode = surface.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(surfaceCode).toContain('bg-muted')
+    expect(surfaceCode).toContain('rounded-xl')
+    expect(surfaceCode).toContain('bg-card')
+    expect(surfaceCode).not.toMatch(/\bborder-b\b|\bborder-line-selected\b|\bunderline\b/)
+    expect(sharedCode).toContain('CategoryTabBar')
+    expect(category).toContain('pageTabItemClass')
     expect(sharedCode).not.toMatch(/\bborder-b\b|\bborder-line-selected\b|\bunderline\b/)
     expect(sharedCode).not.toMatch(/\bbg-background\b/)
     for (const rel of [
@@ -91,6 +102,30 @@ describe('频道分类栏背景条与单源回归锁', () => {
       expect(src).not.toContain('<nav')
       expect(src).not.toContain('bg-background')
     }
+  })
+
+  it('工作区其他页面顶部分类栏统一复用 CategoryTabBar / bar 档，不再出现下划线页签', () => {
+    const webRoot = resolve(process.cwd())
+    const categoryConsumers = [
+      'src/components/feature-center/FeatureCenterNav.tsx',
+      'app/(main)/self-media/layout.tsx',
+      'app/(main)/publish/layout.tsx',
+      'app/(main)/workflows/[id]/PageClient.tsx',
+      'app/(main)/teams/[id]/PageClient.tsx',
+      'app/(main)/assets/page.tsx',
+    ]
+    for (const rel of categoryConsumers) {
+      const src = readFileSync(join(webRoot, rel), 'utf8')
+      expect(src, rel).toContain("from '@/components/layout/CategoryTabBar'")
+      expect(src, rel).not.toMatch(/\bborder-b-2\b/)
+    }
+    const tabsSrc = readFileSync(
+      join(webRoot, '../../packages/ui-react/src/components/tabs.tsx'),
+      'utf8',
+    )
+    expect(tabsSrc).not.toMatch(/\bunderline\b/)
+    expect(tabsSrc).not.toMatch(/\bborder-b-2\b/)
+    expect(tabsSrc).not.toMatch(/\bborder-line-selected\b/)
   })
 
   it('全站导航条不得再使用全站页面灰底 bg-background', () => {

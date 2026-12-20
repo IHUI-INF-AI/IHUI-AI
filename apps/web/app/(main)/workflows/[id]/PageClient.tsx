@@ -52,6 +52,7 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import { TRIGGER_KEYS, INSTANCE_STATUS_KEYS, DETAIL_TAB_KEYS } from '../helpers'
 import { WorkflowEditor } from '../editor/WorkflowEditor'
 import type { WorkflowStep } from '../editor/types'
@@ -451,26 +452,19 @@ export default function WorkflowDetailPage() {
 
       {/* Tab 导航 */}
       <div>
-        <nav className="flex gap-1">
-          {(['instances', 'definition'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => {
-                setTab(k)
-                if (k !== 'definition') setEditStepsMode(false)
-              }}
-              className={cn(
-                '-mb-0.5 border-b-2 px-3 py-2 text-body font-medium transition-colors',
-                tab === k
-                  ? 'border-brand-accent-deep text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {t(DETAIL_TAB_KEYS[k] ?? 'detail.tab_unknown')}
-            </button>
-          ))}
-        </nav>
+        <CategoryTabBar
+          ariaLabel="工作流详情分类"
+          scrollActiveIntoView={false}
+          items={(['instances', 'definition'] as const).map((k) => ({
+            key: k,
+            label: t(DETAIL_TAB_KEYS[k] ?? 'detail.tab_unknown'),
+            active: tab === k,
+            onClick: () => {
+              setTab(k)
+              if (k !== 'definition') setEditStepsMode(false)
+            },
+          }))}
+        />
       </div>
 
       {/* Tab 内容 */}

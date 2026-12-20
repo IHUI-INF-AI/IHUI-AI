@@ -140,7 +140,7 @@ export default function PointsPage() {
       />
 
       <Tabs value={tab} onValueChange={(v) => changeTab(v as TabKey)}>
-        <TabsList variant="underline" className="flex-nowrap overflow-x-auto border-b-0">
+        <TabsList variant="bar" className="flex-nowrap overflow-x-auto">
           {TAB_META.map((item) => (
             <TabsTrigger
               key={item.key}

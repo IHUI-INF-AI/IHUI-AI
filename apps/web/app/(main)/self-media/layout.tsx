@@ -5,13 +5,12 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Newspaper, Mic } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 
 const TABS = [
   { href: '/self-media/wechat', labelKey: 'wechat', icon: Newspaper },
@@ -20,7 +19,7 @@ const TABS = [
 
 export default function SelfMediaLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('selfMedia')
-  const pathname = usePathname()
+  const pathname = usePathname() ?? '/self-media'
 
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
@@ -28,26 +27,17 @@ export default function SelfMediaLayout({ children }: { children: React.ReactNod
         <h1 className="page-title">{t('title')}</h1>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
-      <nav className="flex items-center gap-1 pb-2">
-        {TABS.map((tab) => {
-          const active = pathname.startsWith(tab.href)
-          const Icon = tab.icon
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className={cn(
-                'inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-body transition-colors',
-                active
-                  ? 'border-line-selected text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{t(tab.labelKey)}</span>
-            </Link>
-          )
-        })}
+      <nav aria-label={t('title')}>
+        <CategoryTabBar
+          scrollActiveIntoView={false}
+          items={TABS.map((tab) => ({
+            key: tab.href,
+            href: tab.href,
+            label: t(tab.labelKey),
+            icon: tab.icon,
+            active: pathname.startsWith(tab.href),
+          }))}
+        />
       </nav>
       {children}
     </PageShell>

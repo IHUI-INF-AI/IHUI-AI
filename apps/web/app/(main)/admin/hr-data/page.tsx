@@ -85,7 +85,7 @@ export default function HrDataPage() {
           不能直接透传 Dispatch<SetStateAction<TabKey>>。回传值只来自本组 TabsTrigger
           (value 全取自 tabs 数组),断言回 TabKey 安全。 */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
-        <TabsList variant="underline" className="flex-wrap border-b-0">
+        <TabsList variant="bar" className="flex-wrap">
           {tabs.map((tb) => (
             <TabsTrigger
               key={tb.key}

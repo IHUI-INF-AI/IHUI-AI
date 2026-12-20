@@ -140,7 +140,7 @@ export default function CapabilityMarketPageClient() {
       </header>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as 'market' | 'overview')}>
-        <TabsList variant="underline" className="border-b-0">
+        <TabsList variant="bar">
           <TabsTrigger value="market">能力市场</TabsTrigger>
           <TabsTrigger value="overview">能力总览</TabsTrigger>
         </TabsList>

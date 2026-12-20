@@ -8,6 +8,10 @@ import * as React from 'react'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
 import { cn } from '../lib/utils'
 import {
+  PAGE_TAB_BAR_CLASS,
+  PAGE_TAB_ITEM_LAYOUT_CLASS,
+} from './page-tab-bar'
+import {
   TABS_LIST_HEIGHT_PX,
   TABS_LIST_PADDING_PX,
   TABS_LIST_RADIUS_TIER,
@@ -23,12 +27,10 @@ const TRIGGER_RADIUS_CLASS: Record<typeof TABS_TRIGGER_RADIUS_TIER, string> = { 
 const TRIGGER_FONT_CLASS: Record<number, string> = { 14: 'text-sm' }
 const TRIGGER_PADDING_Y_CLASS: Record<number, string> = { 4: 'py-1' }
 
-// 2026-12-13 立两档:pill(胶囊,现状默认) / underline(下划线 Tab)。
-// 为什么加 underline:web 端有 5 处「下划线选中」Tab 是 useState + 手写 <button> 搓的
-// (admin/hr-attendance、admin/hr-data、points、capability-app 等)。它们语义上就是 Tab
-// (role=tab 那套键盘/选中契约都该有),但因为 TabsList 只有胶囊一档,只能各自手写。
-// 强行换胶囊 = 视觉回归,所以给 Tabs 补上它本该有的第二形态。
-export type TabsVariant = 'pill' | 'underline'
+// 2026-12-20 李总定规：全站禁止下划线与底部分割线式页签。
+// pill(紧凑胶囊，默认) 之外的第二档改为 bar(整行浅灰圆角背景条 + 选中白底小圆角)，
+// 与工作区顶部分类栏共用 page-tab-bar 同一份视觉真相源。
+export type TabsVariant = 'pill' | 'bar'
 const TabsVariantContext = React.createContext<TabsVariant>('pill')
 
 const Tabs = TabsPrimitive.Root
@@ -42,8 +44,8 @@ const TabsList = React.forwardRef<
       ref={ref}
       className={cn(
         'text-muted-foreground',
-        variant === 'underline'
-          ? 'flex items-center justify-start gap-1'
+        variant === 'bar'
+          ? PAGE_TAB_BAR_CLASS
           : cn(
               'inline-flex items-center justify-center bg-muted',
               LIST_RADIUS_CLASS[TABS_LIST_RADIUS_TIER],
@@ -68,8 +70,12 @@ const TabsTrigger = React.forwardRef<
       ref={ref}
       className={cn(
         'inline-flex items-center justify-center whitespace-nowrap font-medium transition-all focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50',
-        v === 'underline'
-          ? 'border-b-2 border-transparent px-3 pb-2 pt-1 text-muted-foreground data-[state=active]:border-line-selected data-[state=active]:text-foreground'
+        v === 'bar'
+          ? cn(
+              PAGE_TAB_ITEM_LAYOUT_CLASS,
+              'px-3 text-muted-foreground hover:text-foreground',
+              'data-[state=active]:bg-card data-[state=active]:font-medium data-[state=active]:text-foreground',
+            )
           : cn(
               'px-3 data-[state=active]:bg-selection data-[state=active]:text-selection-foreground',
               TRIGGER_RADIUS_CLASS[TABS_TRIGGER_RADIUS_TIER],
