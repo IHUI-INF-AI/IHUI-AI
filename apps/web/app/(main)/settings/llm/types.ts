@@ -2,85 +2,23 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 用户级 LLM 配置 — 类型定义
+/** v1 用户级 LLM 配置类型再导出入口，实现单一真相源位于 @ihui/api-client/endpoints/llm-settings-types。 */
+import { EMPTY_FORM } from '@ihui/api-client/endpoints/llm-settings-types'
+import type {
+  PlatformTemplate,
+  UserLlmConfig,
+  UpstreamModel,
+  TestResult,
+  FetchModelsResult,
+  FormState,
+} from '@ihui/api-client/endpoints/llm-settings-types'
 
-export interface PlatformTemplate {
-  code: string
-  name: string
-  vendor: string
-  description: string
-  baseUrl: string
-  apiFormat: 'openai_chat' | 'anthropic_messages' | 'openai_responses'
-  defaultModelId: string
-  defaultContextLength: number
-  modelsListPath?: string
-  isOfficial: boolean
-  docsUrl?: string
-  signupUrl?: string
+export { EMPTY_FORM }
+export type {
+  PlatformTemplate,
+  UserLlmConfig,
+  UpstreamModel,
+  TestResult,
+  FetchModelsResult,
+  FormState,
 }
-
-export interface UserLlmConfig {
-  id: number
-  name: string
-  providerCode: string
-  isBuiltin: boolean
-  baseUrl: string
-  apiFormat: string
-  modelIdForTest: string | null
-  enabled: boolean
-  description: string | null
-  contextLength: number
-  hasApiKey: boolean
-  lastTestStatus: 'success' | 'failed' | null
-  lastTestResponseMs: number | null
-  lastTestedAt: string | null
-  lastTestError: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-export interface UpstreamModel {
-  id: string
-  owned_by?: string
-  context_length?: number
-}
-
-export interface TestResult {
-  status: 'success' | 'failed'
-  responseMs?: number
-  modelEcho?: string
-  message?: string
-}
-
-export interface FetchModelsResult {
-  total: number
-  models: UpstreamModel[]
-  message?: string
-}
-
-/** 新建/编辑表单状态(用户只填 apiKey / modelId / contextLength / name / baseUrl) */
-export interface FormState {
-  /** 编辑时为已有 id;新建时为 null */
-  id: number | null
-  templateCode: string
-  name: string
-  apiKey: string
-  modelId: string
-  contextLength: string
-  description: string
-  baseUrlOverride: string
-  enabled: boolean
-}
-
-export const EMPTY_FORM: FormState = {
-  id: null,
-  templateCode: 'openai',
-  name: '',
-  apiKey: '',
-  modelId: '',
-  contextLength: '32000',
-  description: '',
-  baseUrlOverride: '',
-  enabled: true,
-}
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
