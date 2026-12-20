@@ -2067,6 +2067,7 @@ pub struct DockDownload {
 
 static DOCK_DOWNLOADS: OnceLock<Mutex<Vec<DockDownload>>> = OnceLock::new();
 static DOCK_DOWNLOADS_FILE: OnceLock<PathBuf> = OnceLock::new();
+static TRANSLATE_CACHE_PATH: OnceLock<PathBuf> = OnceLock::new();
 static DOCK_DOWNLOAD_SEQ: AtomicU64 = AtomicU64::new(0);
 /// 正在进行的下载对应的 WebView2 操作句柄，供暂停/继续/取消命令调用。
 /// COM 接口由 WebView2 运行时持有，命令在 Tauri 主线程同步执行，按 id 取用。
@@ -3515,6 +3516,13 @@ pub async fn embedded_browser_dock_reader_mode(
     dark: Option<bool>,
 ) -> Result<bool, String> {
     let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    // 阅读模式会重建页面主体 DOM：先还原整页翻译的原文，避免翻译状态指向已脱离文档的节点而无法恢复。
+    let _ = crate::embedded_browser_agent::eval_json_on(
+        &wv,
+        TRANSLATE_RESTORE_SCRIPT,
+        Duration::from_secs(3),
+    )
+    .await;
     let config = reader_config(labels, dark);
     let script = render_reader_script(&config);
     let value = crate::embedded_browser_agent::eval_json_on(&wv, &script, Duration::from_secs(5)).await?;
@@ -3544,7 +3552,254 @@ pub async fn embedded_browser_dock_reader_mode(
     Ok(on)
 }
 
-async fn spawn_blocking_sleep(dur: Duration) {
+const TRANSLATE_RESTORE_SCRIPT: &str = r##"(function(){
+  try {
+    var st = window.__ihuiTranslateState;
+    if (!st || !st.active) {
+      if (st) { try { delete window.__ihuiTranslateState; } catch (e) { window.__ihuiTranslateState = null; } }
+      return JSON.stringify({ ok: true, restored: false, count: 0 });
+    }
+    var count = 0;
+    for (var i = 0; i < st.nodes.length; i++) {
+      var it = st.nodes[i];
+      if (it && it.node && it.node.isConnected) {
+        try { it.node.nodeValue = it.original; count++; } catch (e) {}
+      }
+    }
+    if (typeof st.prevLang === 'string') {
+      try { document.documentElement.lang = st.prevLang; } catch (e) {}
+    }
+    delete window.__ihuiTranslateState;
+    return JSON.stringify({ ok: true, restored: true, count: count });
+  } catch (e) {
+    return JSON.stringify({ ok: false, restored: false, error: String((e && e.message) || e) });
+  }
+})()"##;
+
+const TRANSLATE_EXTRACT_TEMPLATE: &str = r##"(function(){
+  try {
+    var TARGET = __IHUI_TRANSLATE_TARGET__;
+    var existing = window.__ihuiTranslateState;
+    if (existing && existing.active) {
+      return JSON.stringify({ ok: true, active: true, texts: [], count: 0, truncated: false });
+    }
+    var root = document.body;
+    if (!root) return JSON.stringify({ ok: true, active: false, texts: [], count: 0, truncated: false });
+    var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1, KBD: 1, SAMP: 1, SVG: 1, CANVAS: 1, IFRAME: 1, SELECT: 1, OPTION: 1, MATH: 1, TEMPLATE: 1 };
+    var MAX_NODES = 500;
+    var MAX_CHARS = 4800;
+    var nodes = [];
+    var unique = [];
+    var seen = Object.create(null);
+    var totalChars = 0;
+    var truncated = false;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        var p = node.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        if (SKIP_TAGS[p.tagName]) return NodeFilter.FILTER_REJECT;
+        if (p.closest && p.closest('svg, [contenteditable=""], [contenteditable="true"], .notranslate, [translate="no"], [data-ihui-translate-skip], [aria-hidden="true"]')) return NodeFilter.FILTER_REJECT;
+        var cs = window.getComputedStyle ? window.getComputedStyle(p) : null;
+        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return NodeFilter.FILTER_REJECT;
+        var raw = node.nodeValue || '';
+        var t = raw.trim();
+        if (t.length < 2) return NodeFilter.FILTER_REJECT;
+        if (!/[\p{L}]/u.test(t)) return NodeFilter.FILTER_REJECT;
+        if (TARGET.indexOf('zh') === 0) {
+          var cjk = (t.match(/[\u3400-\u9fff]/g) || []).length;
+          var latin = (t.match(/[A-Za-z]/g) || []).length;
+          if (cjk >= 2 && cjk >= latin) return NodeFilter.FILTER_REJECT;
+        } else if (TARGET === 'en') {
+          if (/[A-Za-z]/.test(t) && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff\u0e00-\u0e7f]/.test(t)) return NodeFilter.FILTER_REJECT;
+        } else if (TARGET === 'ja') {
+          if (/[\u3040-\u30ff]/.test(t) && !/[A-Za-z]{2,}/.test(t)) return NodeFilter.FILTER_REJECT;
+        } else if (TARGET === 'ko') {
+          if (/[\uac00-\ud7af]/.test(t) && !/[A-Za-z]{2,}/.test(t)) return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var n;
+    while ((n = walker.nextNode())) {
+      if (nodes.length >= MAX_NODES || totalChars >= MAX_CHARS) { truncated = true; break; }
+      var original = n.nodeValue || '';
+      var key = original.trim();
+      if (!key) continue;
+      totalChars += key.length;
+      nodes.push({ node: n, original: original });
+      if (!seen[key]) { seen[key] = 1; unique.push(key); }
+    }
+    window.__ihuiTranslateState = { active: false, target: TARGET, nodes: nodes };
+    return JSON.stringify({
+      ok: true,
+      active: false,
+      texts: unique,
+      count: nodes.length,
+      truncated: truncated,
+      pageLang: (document.documentElement.lang || '').slice(0, 24),
+      title: (document.title || '').slice(0, 120)
+    });
+  } catch (e) {
+    return JSON.stringify({ ok: false, active: false, error: String((e && e.message) || e) });
+  }
+})()"##;
+
+const TRANSLATE_APPLY_TEMPLATE: &str = r##"(function(){
+  try {
+    var st = window.__ihuiTranslateState;
+    if (!st || !Array.isArray(st.nodes)) return JSON.stringify({ ok: false, error: '翻译状态丢失' });
+    var map = __IHUI_TRANSLATE_MAP__;
+    var target = __IHUI_TRANSLATE_TARGET__;
+    var changed = 0;
+    for (var i = 0; i < st.nodes.length; i++) {
+      var it = st.nodes[i];
+      if (!it || !it.node || !it.node.isConnected) continue;
+      var key = (it.original || '').trim();
+      if (!Object.prototype.hasOwnProperty.call(map, key)) continue;
+      var tr = map[key];
+      if (typeof tr !== 'string' || !tr) continue;
+      var m = it.original.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      var lead = m ? m[1] : '';
+      var tail = m ? m[3] : '';
+      try {
+        it.node.nodeValue = lead + tr.trim() + tail;
+        changed++;
+      } catch (e) {}
+    }
+    st.active = true;
+    st.target = target;
+    try {
+      st.prevLang = document.documentElement.lang || '';
+      document.documentElement.lang = target;
+    } catch (e) {}
+    return JSON.stringify({ ok: true, changed: changed });
+  } catch (e) {
+    return JSON.stringify({ ok: false, error: String((e && e.message) || e) });
+  }
+})()"##;
+
+fn build_translate_extract_script(target_lang: &str) -> String {
+    let target = serde_json::to_string(target_lang).unwrap_or_else(|_| "\"zh-CN\"".to_string());
+    TRANSLATE_EXTRACT_TEMPLATE.replace("__IHUI_TRANSLATE_TARGET__", &target)
+}
+
+fn build_translate_apply_script(
+    map: &std::collections::HashMap<String, String>,
+    target_lang: &str,
+) -> String {
+    let map_json = serde_json::to_string(map).unwrap_or_else(|_| "{}".to_string());
+    let target = serde_json::to_string(target_lang).unwrap_or_else(|_| "\"zh-CN\"".to_string());
+    TRANSLATE_APPLY_TEMPLATE
+        .replace("__IHUI_TRANSLATE_MAP__", &map_json)
+        .replace("__IHUI_TRANSLATE_TARGET__", &target)
+}
+
+/// 切换当前页的整页翻译：未翻译时提取正文并调用免费接口后回写译文，已翻译时恢复原文。
+#[tauri::command]
+pub async fn embedded_browser_dock_translate_page(
+    app: AppHandle,
+    target_lang: Option<String>,
+) -> Result<Value, String> {
+    let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    crate::browser_translate::set_cache_file(
+        dock_data_file(
+            &app,
+            &TRANSLATE_CACHE_PATH,
+            "browser-translate-cache.json",
+        )
+        .clone(),
+    );
+    let target = crate::browser_translate::normalize_target_lang(target_lang.as_deref()).to_string();
+    let restored = crate::embedded_browser_agent::eval_json_on(
+        &wv,
+        TRANSLATE_RESTORE_SCRIPT,
+        Duration::from_secs(5),
+    )
+    .await?;
+    if restored.get("ok").and_then(Value::as_bool) == Some(false) {
+        return Err(format!(
+            "恢复原文失败: {}",
+            restored.get("error").and_then(Value::as_str).unwrap_or("未知错误")
+        ));
+    }
+    if restored.get("restored").and_then(Value::as_bool) == Some(true) {
+        let count = restored.get("count").and_then(Value::as_u64).unwrap_or(0);
+        log::info!("[embedded-browser-dock] 页面翻译已恢复原文 count={count}");
+        return Ok(serde_json::json!({ "state": "restored", "count": count }));
+    }
+    let extract_script = build_translate_extract_script(&target);
+    let data = crate::embedded_browser_agent::eval_json_on(
+        &wv,
+        &extract_script,
+        Duration::from_secs(6),
+    )
+    .await?;
+    if data.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!(
+            "提取页面文本失败: {}",
+            data.get("error").and_then(Value::as_str).unwrap_or("未知错误")
+        ));
+    }
+    let texts: Vec<String> = data
+        .get("texts")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(ToString::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    let total = data.get("count").and_then(Value::as_u64).unwrap_or(0);
+    let truncated = data.get("truncated").and_then(Value::as_bool).unwrap_or(false);
+    if total == 0 || texts.is_empty() {
+        log::info!("[embedded-browser-dock] 页面翻译无待译文本 target={target}");
+        return Ok(serde_json::json!({
+            "state": "noop",
+            "count": 0,
+            "total": 0,
+            "truncated": truncated,
+            "target": target
+        }));
+    }
+    log::info!(
+        "[embedded-browser-dock] 页面翻译开始 target={target} texts={} total={total} truncated={truncated}",
+        texts.len()
+    );
+    let started = std::time::Instant::now();
+    let translated = crate::browser_translate::translate_texts(&target, &texts)
+        .await
+        .map_err(|e| {
+            log::warn!("[embedded-browser-dock] 页面翻译失败 target={target}: {e}");
+            e
+        })?;
+    let apply_script = build_translate_apply_script(&translated, &target);
+    let applied = crate::embedded_browser_agent::eval_json_on(
+        &wv,
+        &apply_script,
+        Duration::from_secs(6),
+    )
+    .await?;
+    if applied.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!(
+            "写回译文失败: {}",
+            applied.get("error").and_then(Value::as_str).unwrap_or("未知错误")
+        ));
+    }
+    let changed = applied.get("changed").and_then(Value::as_u64).unwrap_or(0);
+    log::info!(
+        "[embedded-browser-dock] 页面翻译完成 target={target} changed={changed} elapsed_ms={}",
+        started.elapsed().as_millis()
+    );
+    Ok(serde_json::json!({
+        "state": "translated",
+        "count": changed,
+        "total": total,
+        "truncated": truncated,
+        "target": target
+    }))
+}
+
+pub(crate) async fn spawn_blocking_sleep(dur: Duration) {
     let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(dur)).await;
 }
 

@@ -59,6 +59,8 @@ mod browser_bookmarks;
 mod browser_settings;
 // 2026-12-20 立:停靠浏览器广告/跟踪请求拦截规则(WebView2 请求事件挂载见 embedded_browser_dock)。
 mod browser_adblock;
+// 2026-12-20 立:停靠浏览器整页翻译(免费接口解析/分段/缓存;注入脚本见 embedded_browser_dock)。
+mod browser_translate;
 // 2026-09-28 立:托盘/关窗/启动/角标的「行为偏好」——判定与持久化都在模块内,本文件只做接线。
 mod desktop_prefs;
 // 2026-12-13 立:首页常驻桌面(普通用户一键设置)——拉起 WallWebViewer --user,
@@ -8430,6 +8432,7 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_page_source,
             embedded_browser_dock::embedded_browser_dock_save_page,
             embedded_browser_dock::embedded_browser_dock_reader_mode,
+            embedded_browser_dock::embedded_browser_dock_translate_page,
             embedded_browser_dock::embedded_browser_dock_page_context,
             embedded_browser_dock::embedded_browser_dock_screenshot,
             embedded_browser_dock::embedded_browser_dock_tab_action,

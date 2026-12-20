@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { WorkPanel, WebViewFrame, TapTarget, Button, Input, InputShell } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   PictureInPicture2,
   Plus,
@@ -39,6 +39,7 @@ import {
   RotateCw,
   Code2,
   Globe,
+  Languages,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
@@ -106,6 +107,7 @@ import {
   captureDockedBrowserScreenshot,
   saveDockedBrowserPage,
   dockedBrowserReaderMode,
+  dockedBrowserTranslatePage,
   dockedBrowserTabAction,
   pickFile,
   pickSavePath,
@@ -253,6 +255,15 @@ const PERMISSION_LABELS: Record<string, string> = {
 export function WebWorkPanel() {
   const mounted = useMounted()
   const tw = useTranslations('workPanel')
+  const locale = useLocale()
+  const translateTarget = React.useMemo(() => {
+    const l = locale.toLowerCase()
+    if (l.startsWith('zh-tw') || l.startsWith('zh-hk')) return 'zh-TW'
+    if (l.startsWith('en')) return 'en'
+    if (l.startsWith('ja')) return 'ja'
+    if (l.startsWith('ko')) return 'ko'
+    return 'zh-CN'
+  }, [locale])
   const twRef = React.useRef(tw)
   twRef.current = tw
   const tr = React.useCallback(
@@ -884,6 +895,7 @@ export function WebWorkPanel() {
   const [sourceOpen, setSourceOpen] = React.useState(false)
   const [sourceText, setSourceText] = React.useState('')
   const [pageToolsMenu, setPageToolsMenu] = React.useState<{ x: number; y: number } | null>(null)
+  const [translatingPage, setTranslatingPage] = React.useState(false)
   const [tabMenu, setTabMenu] = React.useState<{ id: number; x: number; y: number } | null>(null)
   const [favoritesDropdownOpen, setFavoritesDropdownOpen] = React.useState(false)
   const [addressSuggestOpen, setAddressSuggestOpen] = React.useState(false)
@@ -1592,6 +1604,39 @@ export function WebWorkPanel() {
     }
     toast.success(twRef.current(res.on ? 'readerOn' : 'readerOff'))
   }, [isDockedMode])
+
+  const handleTranslateToggle = React.useCallback(async () => {
+    if (!isDockedMode || translatingPage) return
+    setPageToolsMenu(null)
+    setTranslatingPage(true)
+    const toastId = toast.loading(twRef.current('pageToolsTranslating'))
+    try {
+      const res = await dockedBrowserTranslatePage(translateTarget)
+      if (res.error) {
+        toast.error(twRef.current('pageToolsTranslateFailed', { error: res.error }), {
+          id: toastId,
+        })
+        return
+      }
+      if (res.state === 'restored') {
+        toast.success(twRef.current('pageToolsTranslateRestored'), { id: toastId })
+        return
+      }
+      if (res.state === 'noop' || res.count === 0) {
+        toast.info(twRef.current('pageToolsTranslateNoop'), { id: toastId })
+        return
+      }
+      if (res.truncated) {
+        toast.success(twRef.current('pageToolsTranslatedPartial', { count: res.count }), {
+          id: toastId,
+        })
+        return
+      }
+      toast.success(twRef.current('pageToolsTranslated', { count: res.count }), { id: toastId })
+    } finally {
+      setTranslatingPage(false)
+    }
+  }, [isDockedMode, translatingPage, translateTarget])
 
   const toggleDockTabMute = React.useCallback(
     async (id: number) => {
@@ -3410,6 +3455,12 @@ export function WebWorkPanel() {
               icon={<BookOpen className="h-3.5 w-3.5" />}
               label={tr('pageToolsReader')}
               onClick={() => void handleReaderToggle()}
+            />
+            <DockMenuItem
+              icon={<Languages className="h-3.5 w-3.5" />}
+              label={tr('pageToolsTranslate')}
+              disabled={translatingPage}
+              onClick={() => void handleTranslateToggle()}
             />
             <DockMenuItem
               icon={<Printer className="h-3.5 w-3.5" />}

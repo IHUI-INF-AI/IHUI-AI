@@ -1481,6 +1481,40 @@ export async function dockedBrowserReaderMode(options?: {
   }
 }
 
+/** 按界面语言切换当前页整页翻译：首次调用翻译，再次调用恢复原文。 */
+export async function dockedBrowserTranslatePage(targetLang: string): Promise<{
+  state: 'restored' | 'translated' | 'noop'
+  count: number
+  total: number
+  truncated: boolean
+  target: string
+  error?: string
+}> {
+  if (!isTauri()) {
+    return { state: 'noop', count: 0, total: 0, truncated: false, target: targetLang, error: '仅桌面端支持页面翻译' }
+  }
+  try {
+    const res = await invokeDockIpc<{
+      state?: string
+      count?: number
+      total?: number
+      truncated?: boolean
+      target?: string
+    }>('embedded_browser_dock_translate_page', { targetLang })
+    const state = res?.state === 'restored' || res?.state === 'translated' ? res.state : 'noop'
+    return {
+      state,
+      count: Number(res?.count ?? 0),
+      total: Number(res?.total ?? 0),
+      truncated: Boolean(res?.truncated),
+      target: typeof res?.target === 'string' ? res.target : targetLang,
+    }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { state: 'noop', count: 0, total: 0, truncated: false, target: targetLang, error: err.message }
+  }
+}
+
 /** 单个标签状态操作：静音 / 固定。 */
 export function dockedBrowserTabAction(
   id: number,
