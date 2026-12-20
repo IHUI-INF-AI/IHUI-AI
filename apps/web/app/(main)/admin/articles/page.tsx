@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
@@ -92,16 +92,20 @@ export default function AdminArticlesPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(a: Article) {
-    setEditing(a)
-    setForm({
-      title: a.title,
-      authorName: a.authorName ?? '',
-      summary: a.summary ?? '',
-      content: a.content ?? '',
-      published: a.status === 'published',
+    openEditFormDialog({
+      item: a,
+      toForm: (a) => ({
+        title: a.title,
+        authorName: a.authorName ?? '',
+        summary: a.summary ?? '',
+        content: a.content ?? '',
+        published: a.status === 'published',
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

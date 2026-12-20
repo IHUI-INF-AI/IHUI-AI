@@ -4,7 +4,12 @@
 
 'use client'
 
-import { createRequiredFormSubmit, openFormDialog, closeFormDialog } from '@/lib/form-dialog'
+import {
+  createRequiredFormSubmit,
+  openFormDialog,
+  closeFormDialog,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -66,10 +71,14 @@ export default function AdminConfigsPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(c: Config) {
-    setEditing(c)
-    setForm(configToForm(c))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: c,
+      toForm: configToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
@@ -195,17 +196,21 @@ export default function AdminRelayParamOpsPage() {
   }
 
   const openEdit = (rule: ParamOpRule) => {
-    setEditing(rule)
-    setForm({
-      name: rule.name,
-      priority: rule.priority,
-      enabled: rule.enabled,
-      model: rule.matchConditions.model ?? '',
-      channelId: rule.matchConditions.channelId ?? '',
-      global: rule.matchConditions.global ?? false,
-      opsText: JSON.stringify(rule.ops, null, 2),
+    openEditFormDialog({
+      item: rule,
+      toForm: (rule) => ({
+        name: rule.name,
+        priority: rule.priority,
+        enabled: rule.enabled,
+        model: rule.matchConditions.model ?? '',
+        channelId: rule.matchConditions.channelId ?? '',
+        global: rule.matchConditions.global ?? false,
+        opsText: JSON.stringify(rule.ops, null, 2),
+      }),
+      setEditing,
+      setForm,
+      setOpen: setEditOpen,
     })
-    setEditOpen(true)
   }
 
   const openDryRun = (rule: ParamOpRule) => {

@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -91,10 +96,14 @@ export default function AdminCategoriesPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(cat: Category) {
-    setEditing(cat)
-    setForm(formFromCategory(cat))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: cat,
+      toForm: formFromCategory,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

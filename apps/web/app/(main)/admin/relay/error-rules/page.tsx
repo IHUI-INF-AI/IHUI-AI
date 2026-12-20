@@ -14,6 +14,7 @@
  * 规则命中口径:上游返回 upstreamStatus(可叠加 keyword 子串)时,改写为 downstreamStatus +
  * messageTemplate;priority 高者先命中;exposeUpstreamMessage 决定是否把上游原文透给调用方。
  */
+import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -170,18 +171,22 @@ export default function ErrorRulesPage() {
     setDialogOpen(true)
   }
   const openEdit = (rule: ErrorRule) => {
-    setEditing(rule)
-    setForm({
-      upstreamStatus: String(rule.upstreamStatus),
-      keyword: rule.keyword ?? '',
-      downstreamStatus: String(rule.downstreamStatus),
-      messageTemplate: rule.messageTemplate,
-      exposeUpstreamMessage: rule.exposeUpstreamMessage,
-      priority: rule.priority,
-      enabled: rule.enabled,
-      remark: rule.remark ?? '',
+    openEditFormDialog({
+      item: rule,
+      toForm: (rule) => ({
+        upstreamStatus: String(rule.upstreamStatus),
+        keyword: rule.keyword ?? '',
+        downstreamStatus: String(rule.downstreamStatus),
+        messageTemplate: rule.messageTemplate,
+        exposeUpstreamMessage: rule.exposeUpstreamMessage,
+        priority: rule.priority,
+        enabled: rule.enabled,
+        remark: rule.remark ?? '',
+      }),
+      setEditing,
+      setForm,
+      setOpen: setDialogOpen,
     })
-    setDialogOpen(true)
   }
 
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending

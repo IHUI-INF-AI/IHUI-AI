@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -86,10 +91,14 @@ export default function AdminPointPage() {
   }
 
   function openEdit(channel: Channel) {
-    setEditing(channel)
-    setForm(channelToForm(channel))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: channel,
+      toForm: channelToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
 
   function closeDialog() {

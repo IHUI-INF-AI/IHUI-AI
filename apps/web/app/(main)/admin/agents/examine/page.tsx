@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
@@ -94,10 +94,14 @@ export default function AdminExaminePage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(item: Examine) {
-    setEditing(item)
-    setForm(formFromItem(item))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: item,
+      toForm: formFromItem,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

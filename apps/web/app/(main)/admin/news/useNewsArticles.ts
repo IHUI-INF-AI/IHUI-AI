@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -100,21 +105,25 @@ export function useNewsArticles() {
   }
 
   function openEdit(article: Article) {
-    setEditing(article)
-    setForm({
-      title: article.title,
-      summary: article.summary ?? '',
-      content: article.content,
-      categoryId: article.categoryId ?? '',
-      coverImage: article.coverImage ?? '',
-      authorName: article.authorName ?? '',
-      isPublished: article.isPublished,
-      isPinned: article.isPinned,
-      sort: String(article.sort),
-      status: article.status === 1,
+    openEditFormDialog({
+      item: article,
+      toForm: (article) => ({
+        title: article.title,
+        summary: article.summary ?? '',
+        content: article.content,
+        categoryId: article.categoryId ?? '',
+        coverImage: article.coverImage ?? '',
+        authorName: article.authorName ?? '',
+        isPublished: article.isPublished,
+        isPinned: article.isPinned,
+        sort: String(article.sort),
+        status: article.status === 1,
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
 
   function closeDialog() {

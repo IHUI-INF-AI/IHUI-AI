@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -80,10 +80,14 @@ export default function OfflineRecordsPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(record: OfflineRecord) {
-    setEditing(record)
-    setForm(recordToForm(record))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: record,
+      toForm: recordToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

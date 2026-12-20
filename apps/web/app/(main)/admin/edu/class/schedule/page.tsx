@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import Link from 'next/link'
@@ -81,17 +81,21 @@ export default function EduClassSchedulePage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(s: Schedule) {
-    setEditing(s)
-    setForm({
-      classId: s.classId,
-      title: s.title,
-      teacherName: s.teacherName ?? '',
-      startTime: s.startTime,
-      endTime: s.endTime,
-      location: s.location ?? '',
+    openEditFormDialog({
+      item: s,
+      toForm: (s) => ({
+        classId: s.classId,
+        title: s.title,
+        teacherName: s.teacherName ?? '',
+        startTime: s.startTime,
+        endTime: s.endTime,
+        location: s.location ?? '',
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

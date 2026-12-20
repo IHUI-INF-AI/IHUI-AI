@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -193,17 +193,21 @@ export function OrdersTab({
   }
 
   function openEdit(o: EduOrder) {
-    setEditing(o)
-    setForm({
-      userId: o.userId ?? '',
-      outTradeNo: o.orderNo ?? '',
-      openId: '',
-      amount: o.payAmount ?? '',
-      productId: o.targetId ?? '',
-      refundReason: o.remark ?? '',
+    openEditFormDialog({
+      item: o,
+      toForm: (o) => ({
+        userId: o.userId ?? '',
+        outTradeNo: o.orderNo ?? '',
+        openId: '',
+        amount: o.payAmount ?? '',
+        productId: o.targetId ?? '',
+        refundReason: o.remark ?? '',
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
 
   function closeDialog() {

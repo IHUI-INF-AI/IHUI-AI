@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -86,20 +91,24 @@ export default function EduCoursePage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(r: Course) {
-    setEditing(r)
-    setForm({
-      title: r.title ?? '',
-      subtitle: r.subtitle ?? '',
-      content: r.content ?? '',
-      remark: r.remark ?? '',
-      remarkFile: r.remarkFile ?? '',
-      binding: r.binding ?? '',
-      stage: String(r.stage ?? 0),
-      label: r.label ?? '',
-      creator: r.creator ?? '',
+    openEditFormDialog({
+      item: r,
+      toForm: (r) => ({
+        title: r.title ?? '',
+        subtitle: r.subtitle ?? '',
+        content: r.content ?? '',
+        remark: r.remark ?? '',
+        remarkFile: r.remarkFile ?? '',
+        binding: r.binding ?? '',
+        stage: String(r.stage ?? 0),
+        label: r.label ?? '',
+        creator: r.creator ?? '',
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

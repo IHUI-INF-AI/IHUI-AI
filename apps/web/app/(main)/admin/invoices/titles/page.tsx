@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { confirmDialog } from '@/components/feedback'
@@ -84,19 +84,23 @@ export default function AdminInvoiceTitlesPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(t: InvoiceTitle) {
-    setEditing(t)
-    setForm({
-      titleName: t.titleName,
-      taxNo: t.taxNo,
-      titleType: t.titleType,
-      bankName: t.bankName ?? '',
-      bankAccount: t.bankAccount ?? '',
-      address: t.address ?? '',
-      phone: t.phone ?? '',
-      isDefault: t.isDefault,
+    openEditFormDialog({
+      item: t,
+      toForm: (t) => ({
+        titleName: t.titleName,
+        taxNo: t.taxNo,
+        titleType: t.titleType,
+        bankName: t.bankName ?? '',
+        bankAccount: t.bankAccount ?? '',
+        address: t.address ?? '',
+        phone: t.phone ?? '',
+        isDefault: t.isDefault,
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

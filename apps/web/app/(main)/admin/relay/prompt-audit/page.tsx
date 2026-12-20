@@ -15,6 +15,7 @@
  * 匹配口径:关键字**子串**匹配(大小写不敏感,刻意不支持正则以规避 ReDoS);
  * action:log 仅记录 / warn 告警不阻断 / block 直接拒绝本次调用。
  */
+import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -198,16 +199,20 @@ export default function PromptAuditPage() {
     setDialogOpen(true)
   }
   const openEdit = (rule: AuditRule) => {
-    setEditing(rule)
-    setForm({
-      name: rule.name,
-      keyword: rule.keyword,
-      action: rule.action,
-      severity: String(rule.severity),
-      enabled: rule.enabled,
-      remark: rule.remark ?? '',
+    openEditFormDialog({
+      item: rule,
+      toForm: (rule) => ({
+        name: rule.name,
+        keyword: rule.keyword,
+        action: rule.action,
+        severity: String(rule.severity),
+        enabled: rule.enabled,
+        remark: rule.remark ?? '',
+      }),
+      setEditing,
+      setForm,
+      setOpen: setDialogOpen,
     })
-    setDialogOpen(true)
   }
 
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending

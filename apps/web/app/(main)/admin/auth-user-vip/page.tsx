@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -88,9 +88,13 @@ export default function AuthUserVipPage() {
     setOpen(true)
   }
   function openEdit(item: AuthUserVip) {
-    setEditing(item)
-    setForm(authUserVipToForm(item))
-    setOpen(true)
+    openEditFormDialog({
+      item: item,
+      toForm: authUserVipToForm,
+      setEditing,
+      setForm,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })

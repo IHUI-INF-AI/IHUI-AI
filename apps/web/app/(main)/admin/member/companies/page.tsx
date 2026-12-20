@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -88,18 +93,22 @@ export default function AdminMemberCompaniesPage() {
   }
 
   function openEdit(company: Company) {
-    setEditing(company)
-    setForm({
-      name: company.name,
-      contactName: company.contactName ?? '',
-      contactPhone: company.contactPhone ?? '',
-      address: company.address ?? '',
-      remark: company.remark ?? '',
-      sort: String(company.sort),
-      status: company.status === 1,
+    openEditFormDialog({
+      item: company,
+      toForm: (company) => ({
+        name: company.name,
+        contactName: company.contactName ?? '',
+        contactPhone: company.contactPhone ?? '',
+        address: company.address ?? '',
+        remark: company.remark ?? '',
+        sort: String(company.sort),
+        status: company.status === 1,
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
 
   function closeDialog() {

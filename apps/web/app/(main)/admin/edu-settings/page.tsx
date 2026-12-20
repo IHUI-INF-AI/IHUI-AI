@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import { closeFormDialog, createRequiredFormSubmit, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -81,10 +81,14 @@ export default function AdminEduSettingsPage() {
     setOpen(true)
   }
   function openEdit(c: EduSetting) {
-    setEditing(c)
-    setForm(eduSettingToForm(c))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: c,
+      toForm: eduSettingToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
