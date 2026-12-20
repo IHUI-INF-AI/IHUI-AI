@@ -4427,3 +4427,65 @@ html.high-contrast .ink-scenery {
     animation: none !important;
   }
 }
+
+/* 页脚容器查询(2026-12-20):工作区侧栏展开时主区常被压到 ~620px,Tailwind 视口断点
+ * 仍按 1280px 判定,会把页脚三栏与生态分组挤成竖排图标墙。这里改用页脚自身内容宽度:
+ * - 窄容器:公司信息 → 生态合作 → 官方推广整宽依次排开;支持平台 7 列(手机)/14 列
+ * - 宽容器 ≥940px:上排公司信息 + 官方推广并列,下排生态合作整宽;支持平台 28 个一行
+ * 原生 CSS @container,与 .pn-grid / .news-split 同族(Tailwind v4 container variant 不生成规则)。 */
+.site-footer {
+  container-type: inline-size;
+  container-name: site-footer;
+}
+.site-footer-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'legal'
+    'ecosystem'
+    'promo';
+  align-items: start;
+  gap: 16px;
+}
+.site-footer-legal {
+  grid-area: legal;
+}
+.site-footer-ecosystem {
+  grid-area: ecosystem;
+}
+.site-footer-promo {
+  grid-area: promo;
+}
+.site-footer-platforms {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  justify-items: center;
+}
+.site-footer-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+@container site-footer (min-width: 500px) {
+  .site-footer-platforms {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+  }
+}
+@container site-footer (min-width: 720px) {
+  .site-footer-groups {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container site-footer (min-width: 940px) {
+  .site-footer-main {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-areas:
+      'legal promo'
+      'ecosystem ecosystem';
+    gap: 18px 28px;
+  }
+  .site-footer-platforms {
+    grid-template-columns: repeat(28, minmax(0, 1fr));
+  }
+}
