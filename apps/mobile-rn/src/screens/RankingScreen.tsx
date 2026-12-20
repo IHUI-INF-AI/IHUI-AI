@@ -8,6 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { toRankingRows } from '@ihui/shared'
+import { formatPrice } from '@ihui/shared/utils/format'
 import {
   RankingScreen as SharedRankingScreen,
   type RankingItem,
@@ -26,7 +27,7 @@ import {
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 积分榜数值格式(共享屏 amountFormatter 注入点;佣金榜由小程序端传 ¥ 格式) */
-const formatRankingValue = (value: number): string => String(value)
+const formatRankingValue = (value: number): string => formatPrice(value)
 
 /** 屏内频段词表 → 后端 period 词表(后端只认 day/week/month/total,range 只是别名) */
 const RANGE_TO_PERIOD: Record<string, string> = {
@@ -153,3 +154,4 @@ const shellStyles = {
   bottomFigureWrap: { paddingTop: rnSpacing.lg } as const, // 横向留白已内聚于 BottomFigure(SIDE_INSET)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
