@@ -83,6 +83,9 @@
 
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createHash } from 'node:crypto'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined } from './lib/face-reader.mjs'
 import { radiusLookup, blockOwnerOf, constantMapOf } from './lib/radius-tokens.mjs'
 /**
@@ -875,6 +878,71 @@ export function retreatFacePlan({ face, hasOnlyFiles, inScopeCount }) {
 }
 
 /**
+ * 逐文件判定结果缓存：本门全量要解析 5000+ 个 UI 文件，实测 ~28s；一次提交只改 1~3 个文件，
+ * 却每次 push 都把全仓重解析一遍。缓存键由「脚本自身内容 + 档位表 + 具名档 + 文件路径 + 文件正文」
+ * 五元组决定，任一变化自然失效，不依赖 HEAD/时间等易错状态；缓存只加速、不参与判据。
+ * 存放于系统临时目录，不污染仓库；IHUI_RADIUS_AUDIT_CACHE=0 可强制直算（用于对拍/排障）。
+ */
+const AUDIT_CACHE_KIND = 'radius-role-audit-v1'
+const AUDIT_CACHE_MAX_ENTRIES = 24000
+function auditCacheFor(repoRoot, table, baseConsts) {
+  if (process.env.IHUI_RADIUS_AUDIT_CACHE === '0') {
+    return { audit: (rel, src) => auditFileText(rel, src, table, baseConsts), flush: () => {} }
+  }
+  let scriptStamp = ''
+  try {
+    scriptStamp = createHash('sha1')
+      .update(readFileSync(fileURLToPath(import.meta.url)))
+      .digest('hex')
+      .slice(0, 12)
+  } catch {}
+  const ctx = createHash('sha1')
+    .update(scriptStamp)
+    .update(`\n${JSON.stringify(table)}`)
+    .update(`\n${JSON.stringify([...(baseConsts ?? new Map())])}`)
+    .digest('hex')
+    .slice(0, 20)
+  const file = join(
+    tmpdir(),
+    `ihui-radius-role-audit-${createHash('sha1').update(String(repoRoot)).digest('hex').slice(0, 12)}.json`,
+  )
+  let entries = new Map()
+  try {
+    const raw = JSON.parse(readFileSync(file, 'utf8'))
+    if (raw && raw.kind === AUDIT_CACHE_KIND && raw.entries && typeof raw.entries === 'object') {
+      entries = new Map(Object.entries(raw.entries))
+    }
+  } catch {}
+  let added = 0
+  const audit = (rel, src) => {
+    const key = `${ctx}|${rel}|${createHash('sha1').update(src).digest('hex')}`
+    let r = entries.get(key)
+    if (!r) {
+      r = auditFileText(rel, src, table, baseConsts)
+      entries.set(key, r)
+      added += 1
+    }
+    return r
+  }
+  const flush = () => {
+    if (!added) return
+    try {
+      if (entries.size > AUDIT_CACHE_MAX_ENTRIES) {
+        entries = new Map([...entries.entries()].slice(-AUDIT_CACHE_MAX_ENTRIES))
+      }
+      const tmp = `${file}.tmp-${process.pid}`
+      writeFileSync(
+        tmp,
+        JSON.stringify({ kind: AUDIT_CACHE_KIND, entries: Object.fromEntries(entries) }),
+        'utf8',
+      )
+      renameSync(tmp, file)
+    } catch {}
+  }
+  return { audit, flush }
+}
+
+/**
  * 全量/暂存档的取数与判定:一次 `cat-file --batch` 把**内容 + 档位表 + 台账**同面同轮读满。
  * 任一份取不到 ⇒ 抛 Undetermined(不冒红也不记绿);档位表解析成空 ⇒ 判失明。
  *
@@ -971,11 +1039,12 @@ export function runAudit(repoRoot, face, { only } = {}) {
   let roundedEnd = 0
   let dimsUndetermined = 0
   let exemptionIgnored = 0
+  const auditCache = auditCacheFor(repoRoot, table, baseConsts)
   for (const rel of files) {
     const src = got.get(specAt(rel))
     if (src === null || src === undefined)
       throw new Undetermined(`${FACE_TXT[effFace]}取不到 ${rel}(清单与内容必须同面同轮)`)
-    const r = auditFileText(rel, src, table, baseConsts)
+    const r = auditCache.audit(rel, src)
     usages += r.usages
     marked += r.marked
     compliant += r.compliant
@@ -1036,7 +1105,7 @@ export function runAudit(repoRoot, face, { only } = {}) {
           continue
         }
         const counts = {}
-        for (const v of auditFileText(rel, src, table, baseConsts).violations) {
+        for (const v of auditCache.audit(rel, src).violations) {
           const k = anchorKey(v)
           counts[k] = (counts[k] || 0) + 1
         }
@@ -1047,6 +1116,7 @@ export function runAudit(repoRoot, face, { only } = {}) {
       anchorInfo.tightened = t.tightened
     }
   }
+  auditCache.flush()
   return {
     face: effFace,
     /** 请求的面与真正判定用的面必须都留痕:只留 effFace,"门换了面"就没人看得见。 */
