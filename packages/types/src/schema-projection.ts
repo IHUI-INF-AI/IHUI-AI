@@ -18,6 +18,7 @@
 // (不报错,只会填错),所以证明只能是**同瞬间 A/B**,不是"跑绿了"。
 
 import type { ProviderJsonSchema, ToolShapeDescriptor } from './tool-contract.js'
+import { isRecord } from './record-guard.js'
 
 /** 归一化过程中"引用类"记账键:它们只服务于解析器,provider 侧无意义。 */
 const REFERENCE_BOOKKEEPING_KEYS = [
@@ -158,10 +159,6 @@ export function createProjectionAccount(): ProjectionAccount {
     keyTypesAdded: 0,
     typelessNodes: 0,
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** anyOf / oneOf 的成员里是否只有 `{type:'null'}` 这一档"可空"表达。 */

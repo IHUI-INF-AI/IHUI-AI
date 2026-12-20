@@ -14,15 +14,12 @@
 export * from './host-api-contract-types.js'
 
 import { HostApiContractError } from './host-api-contract-types.js'
+import { isRecord } from '@ihui/types'
 import type {
   HostApiContract,
   HostApiIssue,
   HostApiValidateResult,
 } from './host-api-contract-types.js'
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
 
 function nonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== ''

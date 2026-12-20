@@ -19,6 +19,7 @@
 // 两条轴互不顶替:deliveryKind 只回答"解不解门",reasonCode 只回答"要不要重订阅"。
 // 缺哪个字段就不问哪个出口 —— 不用通道去定码,也不用码去解门。
 
+import { isRecord } from '@ihui/types'
 import {
   createRecoveryGate,
   formatRecoveryGateLedger,
@@ -47,10 +48,6 @@ export interface StreamAuthorityRouter {
   snapshot(): RecoveryGateSnapshot
   ledger(): RecoveryGateLedger
   formatLedger(): string
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function hasOwn(source: Record<string, unknown>, key: string): boolean {
