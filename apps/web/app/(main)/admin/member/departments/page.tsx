@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, createRequiredFormSubmit, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -97,15 +97,16 @@ export default function UserDeptPage() {
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
   }
-  function submit(e: React.FormEvent) {
-    e.preventDefault()
-    for (const f of FIELDS)
-      if (f.required && !form[f.key]?.trim()) {
-        toast.error(`${f.label}为必填项`)
-        return
-      }
-    saveMut.mutate()
-  }
+  const submit = createRequiredFormSubmit({
+    setErr: (message) => {
+      if (message) toast.error(message)
+    },
+    validate: () => {
+      const missing = FIELDS.find((f) => f.required && !form[f.key]?.trim())
+      return missing ? `${missing.label}为必填项` : null
+    },
+    onSubmit: () => saveMut.mutate(),
+  })
   function handleReset() {
     setSearch(Object.fromEntries(SEARCH_FIELDS.map((f) => [f.key, ''])))
     setPage(1)

@@ -10,6 +10,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import type { Lottery, LotteryStatus } from './types'
 import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
+import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 
 const BADGE: Record<LotteryStatus, string> = {
@@ -24,7 +25,6 @@ const STATUS_LABEL: Record<LotteryStatus, string> = {
   finished: '已结束',
   cancelled: '已取消',
 }
-const fmt = (v: string | null) => (v ? v.replace('T', ' ').slice(0, 16) : '—')
 
 const FORM_FIELDS: CrudField[] = [
   { key: 'name', label: '活动名称', type: 'text', placeholder: '如:开门大吉抽奖' },
@@ -92,7 +92,7 @@ export default function AdminLotteryPage() {
       title: '时间',
       render: (l) => (
         <span className="text-label text-muted-foreground">
-          {fmt(l.startTime)} ~ {fmt(l.endTime)}
+          {formatIsoMinuteText(l.startTime, '—')} ~ {formatIsoMinuteText(l.endTime, '—')}
         </span>
       ),
     },

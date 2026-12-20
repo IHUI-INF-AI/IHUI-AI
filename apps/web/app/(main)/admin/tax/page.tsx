@@ -9,6 +9,7 @@ import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
+import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 import type { TaxRule, TaxStatus } from './types'
 
@@ -20,7 +21,6 @@ const STATUS_LABEL: Record<TaxStatus, string> = {
   active: '启用',
   disabled: '停用',
 }
-const fmt = (v: string | null) => (v ? v.replace('T', ' ').slice(0, 16) : '—')
 
 const FORM_FIELDS: CrudField[] = [
   { key: 'name', label: '名称', type: 'text', placeholder: '如:增值税-一般纳税人' },
@@ -78,7 +78,9 @@ export default function AdminTaxPage() {
       key: 'effectiveAt',
       title: '生效时间',
       render: (row) => (
-        <span className="text-label text-muted-foreground">{fmt(row.effectiveAt)}</span>
+        <span className="text-label text-muted-foreground">
+          {formatIsoMinuteText(row.effectiveAt, '—')}
+        </span>
       ),
     },
     {

@@ -6,6 +6,7 @@
 // 用法：node scripts/gen-app-ui-smoke.mjs <webBase> <apiBase>
 import { chromium } from '@playwright/test'
 import fs from 'node:fs'
+import { createSmokeSteps } from './lib/smoke-steps.mjs'
 
 const WEB = process.argv[2] ?? 'http://127.0.0.1:3005'
 const API = process.argv[3] ?? 'http://127.0.0.1:8899'
@@ -48,18 +49,11 @@ page.setDefaultNavigationTimeout(180000)
 page.setDefaultTimeout(60000)
 const errors = []
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
-page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`) })
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(`console: ${m.text()}`)
+})
 
-const steps = []
-async function step(name, fn) {
-  try {
-    await fn()
-    steps.push({ name, ok: true })
-  } catch (e) {
-    steps.push({ name, ok: false, error: String(e?.message ?? e).slice(0, 300) })
-    throw e
-  }
-}
+const { steps, step } = createSmokeSteps()
 
 await step('我的应用列表加载', async () => {
   await page.goto(`${WEB}/apps`, { waitUntil: 'domcontentloaded' })
@@ -73,17 +67,18 @@ await step('打开应用工作区', async () => {
   await card.getByRole('link', { name: '打开' }).click()
   await page.waitForURL(new RegExp(`/apps/${APP_ID}`), { timeout: 20000 })
   await page.waitForLoadState('domcontentloaded')
-  await page.waitForFunction(
-    (name) => document.body.innerText.includes(name),
-    '周末亲子活动报名',
-    { timeout: 60000 },
-  )
+  await page.waitForFunction((name) => document.body.innerText.includes(name), '周末亲子活动报名', {
+    timeout: 60000,
+  })
   await page.screenshot({ path: `${OUT}/gen-app-workspace-admin.png`, fullPage: true })
 })
 
 await step('应用设置页', async () => {
   await page.goto(`${WEB}/apps/${APP_ID}/settings`, { waitUntil: 'domcontentloaded' })
-  await page.getByText(/应用设置 ·/).first().waitFor({ timeout: 60000 })
+  await page
+    .getByText(/应用设置 ·/)
+    .first()
+    .waitFor({ timeout: 60000 })
   await page.waitForTimeout(600)
   await page.screenshot({ path: `${OUT}/gen-app-settings-admin.png`, fullPage: true })
   const text = await page.locator('body').innerText()
@@ -101,11 +96,9 @@ await step('应用分析标签', async () => {
 
 await step('公开分享页', async () => {
   await page.goto(`${WEB}/s/${SHORT_CODE}`, { waitUntil: 'domcontentloaded' })
-  await page.waitForFunction(
-    (name) => document.body.innerText.includes(name),
-    '周末亲子活动报名',
-    { timeout: 60000 },
-  )
+  await page.waitForFunction((name) => document.body.innerText.includes(name), '周末亲子活动报名', {
+    timeout: 60000,
+  })
   await page.screenshot({ path: `${OUT}/gen-app-public-admin.png`, fullPage: true })
   const text = await page.locator('body').innerText()
   if (!text.includes('周末亲子活动报名')) throw new Error('public page missing app name')
@@ -113,19 +106,29 @@ await step('公开分享页', async () => {
 
 await step('应用广场', async () => {
   await page.goto(`${WEB}/app-square`, { waitUntil: 'domcontentloaded' })
-  await page.waitForFunction(
-    () => document.body.innerText.includes('周末亲子活动报名') || document.body.innerText.includes('0 个应用'),
-    undefined,
-    { timeout: 60000 },
-  ).catch(() => {})
+  await page
+    .waitForFunction(
+      () =>
+        document.body.innerText.includes('周末亲子活动报名') ||
+        document.body.innerText.includes('0 个应用'),
+      undefined,
+      { timeout: 60000 },
+    )
+    .catch(() => {})
   await page.waitForTimeout(3000)
   await page.screenshot({ path: `${OUT}/gen-app-square-admin.png`, fullPage: true })
   const text = await page.locator('body').innerText()
-  if (!text.includes('周末亲子活动报名')) throw new Error(`square missing listed app; body=${text.slice(0, 300)}`)
+  if (!text.includes('周末亲子活动报名'))
+    throw new Error(`square missing listed app; body=${text.slice(0, 300)}`)
 })
 
 await browser.close()
-const report = { web: WEB, api: API, steps, errors: errors.map((e) => e.replace(/token=[^&' ]+/g, 'token=<redacted>')).slice(0, 30) }
+const report = {
+  web: WEB,
+  api: API,
+  steps,
+  errors: errors.map((e) => e.replace(/token=[^&' ]+/g, 'token=<redacted>')).slice(0, 30),
+}
 fs.writeFileSync(`${OUT}/gen-app-ui-smoke.json`, JSON.stringify(report, null, 2))
 console.log(JSON.stringify(report, null, 2))
 if (steps.some((s) => !s.ok)) process.exit(2)

@@ -10,6 +10,7 @@ import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
+import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 import type { PointsProduct, PointsProductStatus } from './types'
 import { MallOrdersPanel } from './OrdersPanel'
@@ -30,7 +31,6 @@ const CATEGORY_LABEL: Record<PointsProduct['category'], string> = {
   coupon: '优惠券',
   vip: '会员',
 }
-const fmt = (v: string | null) => (v ? v.replace('T', ' ').slice(0, 16) : '—')
 
 const FORM_FIELDS: CrudField[] = [
   { key: 'name', label: '商品名称', type: 'text', placeholder: '如:VIP 月卡' },
@@ -109,7 +109,7 @@ export default function AdminPointsMallPage() {
       title: '时间',
       render: (row) => (
         <span className="text-label text-muted-foreground">
-          {fmt(row.startTime)} ~ {fmt(row.endTime)}
+          {formatIsoMinuteText(row.startTime, '—')} ~ {formatIsoMinuteText(row.endTime, '—')}
         </span>
       ),
     },

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
@@ -17,6 +17,7 @@ import { apiOrThrow } from '@/lib/api'
 import type { RefundDetail } from '../types'
 import { createCurrencyFormatter } from '@/lib/format'
 import { createDateFormatter } from '@/lib/date-format'
+import { useRefundActionSuccess } from '../use-refund-action'
 
 export default function RefundDetailPage() {
   const t = useTranslations('admin.refund')
@@ -32,15 +33,11 @@ export default function RefundDetailPage() {
     enabled: !!params.id,
   })
 
-  const qc = useQueryClient()
   const [action, setAction] = React.useState<'audit' | 'reject' | null>(null)
   const [reason, setReason] = React.useState('')
   const [err, setErr] = React.useState<string | null>(null)
 
-  const onActionSuccess = () => {
-    qc.invalidateQueries({ queryKey: ['admin', 'refund'] })
-    setAction(null)
-  }
+  const onActionSuccess = useRefundActionSuccess(setAction)
 
   const auditMut = useMutation({
     mutationFn: (act: 'approve' | 'reject') =>

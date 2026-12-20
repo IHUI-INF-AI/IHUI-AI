@@ -9,7 +9,6 @@ import {
   Bookmark,
   History,
   X,
-  Trash2,
   ExternalLink,
   DownloadCloud,
   Upload,
@@ -19,6 +18,7 @@ import {
   Puzzle,
 } from 'lucide-react'
 import { Button, Input, InputShell, SearchInput } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { formatMonthDayTime } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
 import type { DockBookmark, DockBrowserData } from '@/lib/tauri-bridge'
@@ -270,16 +270,18 @@ export function DockLibraryModal({
               wrapperClassName="min-w-0 flex-1"
             />
             {tab === 'history' && data.history.length > 0 && (
-              <Button
+              <RowDeleteButton
                 type="button"
                 size="2xs"
                 variant="tertiary"
+                tone="default"
+                iconClassName="h-3.5 w-3.5"
+                iconProps={{ 'aria-hidden': true }}
                 onClick={onClearHistory}
                 className="shrink-0 gap-1"
               >
-                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('clearHistory')}
-              </Button>
+              </RowDeleteButton>
             )}
           </div>
         )}
@@ -288,7 +290,11 @@ export function DockLibraryModal({
           id={tabPanelId}
           role="tabpanel"
           aria-labelledby={
-            tab === 'bookmarks' ? bookmarksTabId : tab === 'history' ? historyTabId : extensionsTabId
+            tab === 'bookmarks'
+              ? bookmarksTabId
+              : tab === 'history'
+                ? historyTabId
+                : extensionsTabId
           }
           className="hover-scroll min-h-0 flex-1 overflow-y-auto p-2"
         >
@@ -453,15 +459,16 @@ export function DockLibraryModal({
                         >
                           <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                         </Button>
-                        <Button
+                        <RowDeleteButton
                           type="button"
                           size="icon-2xs"
                           variant="icon-muted"
+                          tone="default"
+                          iconClassName="h-3.5 w-3.5"
+                          iconProps={{ 'aria-hidden': true }}
                           aria-label={`${t('libraryDelete')}: ${b.title || b.url}`}
                           onClick={() => onDeleteBookmark(b.id)}
-                        >
-                          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                        </Button>
+                        />
                       </div>
                     )}
                   </div>
@@ -495,16 +502,17 @@ export function DockLibraryModal({
                   <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
                     {formatTime(h.visitedAt)}
                   </span>
-                  <Button
+                  <RowDeleteButton
                     type="button"
                     size="icon-2xs"
                     variant="icon-muted"
+                    tone="default"
+                    iconClassName="h-3.5 w-3.5"
+                    iconProps={{ 'aria-hidden': true }}
                     aria-label={`${t('libraryDelete')}: ${h.title || h.url}`}
                     className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                     onClick={() => onDeleteHistory(h.url)}
-                  >
-                    <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                  </Button>
+                  />
                 </div>
               ))}
             </div>

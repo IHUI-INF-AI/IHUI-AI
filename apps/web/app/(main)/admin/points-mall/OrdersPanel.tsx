@@ -10,6 +10,7 @@ import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
+import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
 
 interface MallOrderRow {
   id: string
@@ -29,7 +30,7 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: '已取消（已退回智汇值）',
 }
 
-const fmtTime = (v: string) => v.slice(0, 16).replace('T', ' ')
+const fmtTime = (v: string) => formatIsoMinuteText(v)
 
 export function MallOrdersPanel() {
   const toast = useToast()
@@ -77,7 +78,8 @@ export function MallOrdersPanel() {
     } else {
       const reason = window.prompt('请输入取消原因（将退回智汇值并恢复库存）', '商品无法履约')
       if (!reason || !reason.trim()) return
-      if (!window.confirm(`确认取消兑换 ${row.id.slice(0, 8)} 并退回 ${row.pointsCost} 智汇值？`)) return
+      if (!window.confirm(`确认取消兑换 ${row.id.slice(0, 8)} 并退回 ${row.pointsCost} 智汇值？`))
+        return
       body = { reason: reason.trim() }
     }
     setBusyId(row.id)
@@ -169,7 +171,11 @@ export function MallOrdersPanel() {
               <div className="flex gap-2">
                 {row.status === 'pending' ? (
                   <>
-                    <Button size="sm" disabled={busyId === row.id} onClick={() => void act(row, 'fulfill')}>
+                    <Button
+                      size="sm"
+                      disabled={busyId === row.id}
+                      onClick={() => void act(row, 'fulfill')}
+                    >
                       标记完成
                     </Button>
                     <Button
@@ -189,11 +195,23 @@ export function MallOrdersPanel() {
       )}
       {total > 20 ? (
         <div className="flex items-center justify-between gap-2 text-label">
-          <Button size="xs" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
             上一页
           </Button>
-          <span className="text-muted-foreground">第 {page} / {totalPages} 页</span>
-          <Button size="xs" variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+          <span className="text-muted-foreground">
+            第 {page} / {totalPages} 页
+          </span>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
             下一页
           </Button>
         </div>

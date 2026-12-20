@@ -11,14 +11,14 @@ import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import type { NewsIntelligencePayload } from '@ihui/shared/news'
 import { formatNewsHeat, newsHotTopicHeat, newsHotTopicHeatTier } from '@ihui/shared/news'
 import { formatNewsClock as formatClock } from './helpers'
+import { createDateFormatter } from '@/lib/date-format'
+
+const mastheadDateFmt = createDateFormatter('zh-CN', 'monthLongDayWeekdayLong')
+const periodFmt = createDateFormatter('zh-CN', 'monthLongDay')
 
 function formatMastheadDate(): string {
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long',
-    }).format(new Date())
+    return mastheadDateFmt.format(new Date())
   } catch {
     return ''
   }
@@ -29,7 +29,7 @@ function formatPeriod(period: string | null | undefined): string {
   const parsed = new Date(period)
   if (Number.isNaN(parsed.getTime())) return period
   try {
-    return new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' }).format(parsed)
+    return periodFmt.format(parsed)
   } catch {
     return period
   }
