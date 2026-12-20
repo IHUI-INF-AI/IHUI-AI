@@ -512,7 +512,10 @@ async function main() {
 
 if (!isMainThread && workerData && workerData.__ihuiCompress) {
   const raw = readFileSync(workerData.file)
-  const br = zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
+  // 首屏 head/tail/core 三个主力包继续 q11 压到最小；数量可达数百个的 route 独有包用 q9，
+  // 体积只差约 1~2%，但每次部署重建从近十分钟压到一分钟内，蓝绿切流后不再长时间退回原始脚本。
+  const quality = /^(?:head|tail|core)-/.test(workerData.name) ? 11 : 9
+  const br = zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: quality, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
   const gz = zlib.gzipSync(raw, { level: 9 })
   writeFileSync(workerData.file + '.br', br)
   writeFileSync(workerData.file + '.gz', gz)
