@@ -49,6 +49,8 @@ export interface DockSettingsModalProps {
   onClearHistory: () => void
   onClearSitePermissions: () => void
   onClose: () => void
+  /** 账号同步区(由工作区面板注入,弹层自身不直接依赖同步钩子)。 */
+  syncSlot?: React.ReactNode
 }
 
 /** 浏览器设置：主页 / 搜索引擎 / 下载目录 / 标签与休眠上限 / 清理数据。 */
@@ -62,6 +64,7 @@ export function DockSettingsModal({
   onClearHistory,
   onClearSitePermissions,
   onClose,
+  syncSlot,
 }: DockSettingsModalProps) {
   const [homePage, setHomePage] = React.useState(settings.homePage)
   const [searchEngine, setSearchEngine] = React.useState(settings.searchEngine)
@@ -296,6 +299,8 @@ export function DockSettingsModal({
               </InputShell>
             </div>
           </div>
+
+          {syncSlot}
 
           <div className="border-t border-line-divider pt-3">
             <div className="text-xs font-medium text-foreground">{t('settingsDataTitle')}</div>

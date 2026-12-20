@@ -1980,6 +1980,23 @@ export async function getDockedBrowserBookmarks(): Promise<DockBrowserData> {
   }
 }
 
+export async function replaceDockedBrowserData(
+  bookmarks: DockBookmark[],
+  history: DockHistoryEntry[],
+): Promise<{ data?: DockBrowserData; error?: string }> {
+  if (!isTauri()) return { error: '仅桌面端支持书签同步' }
+  try {
+    const r = await invokeDockIpc<Partial<DockBrowserData>>('embedded_browser_replace_data', {
+      bookmarks,
+      history,
+    })
+    return { data: { bookmarks: r?.bookmarks ?? [], history: r?.history ?? [] } }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { error: err.message }
+  }
+}
+
 export async function addDockedBrowserBookmark(
   url: string,
   title?: string,

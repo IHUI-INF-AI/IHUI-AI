@@ -244,6 +244,108 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ success: true }))
   })
 
+  // ── 停靠浏览器账号同步(2026-12-20 立)──────────────────────────────────────
+  // 整包 JSON 快照(书签/历史/偏好)存 user_preferences 独立 group，零迁移；
+  // 客户端先拉远端在本地做条目级合并，再带 baseUpdatedAt 做乐观并发写，
+  // 服务端发现云端已被其他设备改过就返回 409，让客户端重拉并重新合并，避免静默覆盖。
+  const BROWSER_SYNC_GROUP = USER_PREFERENCE_GROUPS.browserSync
+  const BROWSER_SYNC_KEY = 'state'
+  const BROWSER_SYNC_STATE_MAX = 2_000_000
+  const browserSyncBodySchema = z.object({
+    state: z.string().min(2).max(BROWSER_SYNC_STATE_MAX),
+    baseUpdatedAt: z.number().int().nullable().optional(),
+  })
+  const browserSyncBookmarkSchema = z.object({
+    id: z.string().min(1).max(200),
+    url: z.string().min(1).max(4096).refine((v) => /^https?:\/\//i.test(v), 'invalid url'),
+    title: z.string().max(2000),
+    createdAt: z.number().finite(),
+    updatedAt: z.number().finite(),
+  })
+  const browserSyncHistorySchema = z.object({
+    url: z.string().min(1).max(4096).refine((v) => /^https?:\/\//i.test(v), 'invalid url'),
+    title: z.string().max(2000),
+    visitedAt: z.number().finite(),
+  })
+  const browserSyncTombstonesSchema = z
+    .record(z.string().max(4096), z.number().finite())
+    .refine((value) => Object.keys(value).length <= 5000, 'too many tombstones')
+  const browserSyncStateSchema = z.object({
+    version: z.literal(1),
+    updatedAt: z.number().finite(),
+    bookmarks: z.array(browserSyncBookmarkSchema).max(2000),
+    history: z.array(browserSyncHistorySchema).max(500),
+    preferences: z.object({
+      homePage: z.string().max(4096),
+      searchEngine: z.string().max(64),
+      blockAds: z.boolean(),
+      autofillEnabled: z.boolean(),
+      passwordSaveEnabled: z.boolean(),
+    }),
+    preferencesUpdatedAt: z.number().finite(),
+    bookmarkTombstones: browserSyncTombstonesSchema,
+    historyTombstones: browserSyncTombstonesSchema,
+    historyClearedAt: z.number().finite(),
+  })
+
+  server.get('/settings/browser-sync', async (request, reply) => {
+    const { list } = await findUserPreferences(request.userId!, BROWSER_SYNC_GROUP)
+    const row = list.find((item) => item.key === BROWSER_SYNC_KEY)
+    return reply.send(
+      success({
+        state: row?.value ?? null,
+        updatedAt: row?.updatedAt ? new Date(row.updatedAt).getTime() : null,
+      }),
+    )
+  })
+
+  server.put('/settings/browser-sync', async (request, reply) => {
+    const parsed = browserSyncBodySchema.safeParse(request.body ?? {})
+    if (!parsed.success) return reply.status(400).send(error(400, '参数错误'))
+    let stateObject: unknown
+    try {
+      stateObject = JSON.parse(parsed.data.state)
+    } catch {
+      return reply
+        .status(400)
+        .send(error(400, '同步数据格式错误', 'BROWSER_SYNC_INVALID_STATE'))
+    }
+    if (!browserSyncStateSchema.safeParse(stateObject).success) {
+      return reply
+        .status(400)
+        .send(error(400, '同步数据格式错误', 'BROWSER_SYNC_INVALID_STATE'))
+    }
+    const userId = request.userId!
+    const { list } = await findUserPreferences(userId, BROWSER_SYNC_GROUP)
+    const current = list.find((item) => item.key === BROWSER_SYNC_KEY)
+    const currentUpdatedAt = current?.updatedAt ? new Date(current.updatedAt).getTime() : null
+    if (
+      parsed.data.baseUpdatedAt !== undefined &&
+      parsed.data.baseUpdatedAt !== currentUpdatedAt
+    ) {
+      return reply
+        .status(409)
+        .send(error(409, '云端浏览器数据已更新，请重新同步', 'BROWSER_SYNC_CONFLICT'))
+    }
+    const row = await upsertUserPreference(
+      userId,
+      BROWSER_SYNC_GROUP,
+      BROWSER_SYNC_KEY,
+      parsed.data.state,
+    )
+    return reply.send(
+      success({
+        success: true,
+        updatedAt: row?.updatedAt ? new Date(row.updatedAt).getTime() : Date.now(),
+      }),
+    )
+  })
+
+  server.delete('/settings/browser-sync', async (request, reply) => {
+    await deleteUserPreferencesByGroup(request.userId!, BROWSER_SYNC_GROUP)
+    return reply.send(success({ success: true }))
+  })
+
   // ── 侧边栏「自定义」栏(2026-10-16 立)────────────────────────────────────────
   // 用户自选的常用侧边栏功能键,有序。存 user_preferences 的独立 group 'sidebar',
   // 与 'preferences'(主题/语言/时区)分开:两者生命周期与消费方完全不同 ——
