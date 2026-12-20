@@ -37,6 +37,8 @@ export {
   HeaderSurface,
 } from './PageHeader'
 export type { PageHeaderProps, PageHeaderTitleProps, HeaderSurfaceProps } from './PageHeader'
+export { HeaderIconButton } from './HeaderIconButton'
+export type { HeaderIconButtonProps } from './HeaderIconButton'
 
 /** 现成的边缘渐变遮罩:与左侧侧边栏 ChatScrollFades / BottomFadeMask edge 同一份停点(bottom-fade-spec) */
 export { EdgeFadeMask } from './EdgeFadeMask'
