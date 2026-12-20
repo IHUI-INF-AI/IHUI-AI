@@ -15,25 +15,14 @@
  * 各端禁止另抄一份渲染逻辑(AGENTS.md §3 跨端单一真相源)。
  */
 
-import type {
-  ArtifactWithPayload,
-  SheetPayload,
-  SlidesDeck,
-  VideoRefPayload,
-} from './types'
-
-/** HTML 文本转义(所有插值一律过它;属性值与文本节点共用同一规则)。 */
-export function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-}
+import type { ArtifactWithPayload, SheetPayload, SlidesDeck, VideoRefPayload } from './types'
+import { escapeHtml } from '../utils/escape-html'
+export { escapeHtml }
 
 function isDeck(payload: ArtifactWithPayload['payload']): payload is SlidesDeck {
-  return typeof payload === 'object' && payload !== null && Array.isArray((payload as SlidesDeck).slides)
+  return (
+    typeof payload === 'object' && payload !== null && Array.isArray((payload as SlidesDeck).slides)
+  )
 }
 
 function isSheet(payload: ArtifactWithPayload['payload']): payload is SheetPayload {
@@ -46,16 +35,18 @@ function isSheet(payload: ArtifactWithPayload['payload']): payload is SheetPaylo
 }
 
 function isVideoRef(payload: ArtifactWithPayload['payload']): payload is VideoRefPayload {
-  return typeof payload === 'object' && payload !== null && typeof (payload as VideoRefPayload).url === 'string'
+  return (
+    typeof payload === 'object' &&
+    payload !== null &&
+    typeof (payload as VideoRefPayload).url === 'string'
+  )
 }
 
 /** slides deck → 内联 HTML 预览串(每页一个 section,notes 落 aside)。 */
 function renderSlidesDeck(deck: SlidesDeck): string {
   const sections = deck.slides
     .map((slide, i) => {
-      const bullets = slide.bullets
-        .map((b) => `<li>${escapeHtml(b)}</li>`)
-        .join('')
+      const bullets = slide.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')
       const notes = slide.notes
         ? `<aside class="artifact-slide-notes">${escapeHtml(slide.notes)}</aside>`
         : ''
@@ -136,9 +127,7 @@ export function artifactToCsv(artifact: ArtifactWithPayload): string {
   const lines: string[] = [artifact.payload.columns.map(esc).join(',')]
   for (const row of artifact.payload.rows) {
     lines.push(
-      row
-        .map((cell) => esc(cell === null || cell === undefined ? '' : String(cell)))
-        .join(','),
+      row.map((cell) => esc(cell === null || cell === undefined ? '' : String(cell))).join(','),
     )
   }
   return lines.join('\r\n')
