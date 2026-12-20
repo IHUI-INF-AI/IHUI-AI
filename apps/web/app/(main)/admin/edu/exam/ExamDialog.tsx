@@ -4,15 +4,12 @@
 
 'use client'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { selectClass } from '@/lib/edu'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  Button,
   Input,
   Label,
   Select,
@@ -25,6 +22,7 @@ import {
 import { useTranslations } from 'next-intl'
 import type { Paper, PaperForm } from './types'
 import { ExamDialogFields } from './ExamDialogFields'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -153,15 +151,12 @@ export function ExamDialog({
             <Label htmlFor="p-status">{t('fieldEnabled')}</Label>
           </div>
           <ExamDialogFields form={form} onFormChange={onFormChange} />
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={pending}
+            onCancel={onClose}
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

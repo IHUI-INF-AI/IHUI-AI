@@ -5,9 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import {
-  Button,
   Input,
   Textarea,
   Label,
@@ -16,9 +14,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@ihui/ui-react'
 import type { GroupForm, MemberGroup } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -70,15 +68,13 @@ export function MemberGroupDialog({
             />
           </div>
           {err && <p className="text-label text-destructive">{err}</p>}
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              取消
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-              {editing ? '保存' : '创建'}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel="取消"
+            submitLabel={editing ? '保存' : '创建'}
+            pendingIconClassName="mr-1.5 h-4 w-4 animate-spin"
+          />
         </form>
       </DialogContent>
     </Dialog>

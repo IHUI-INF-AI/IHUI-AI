@@ -6,21 +6,19 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  Button,
   Input,
   Label,
   Switch,
 } from '@ihui/ui-react'
 import { DatePicker } from '@/components/form/DatePicker'
 import type { ExamineForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface ExamineDialogProps {
   open: boolean
@@ -140,15 +138,12 @@ export function ExamineDialog({
             />
             <Label>{t('fieldEnable')}</Label>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={isPending}
+            onCancel={onClose}
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

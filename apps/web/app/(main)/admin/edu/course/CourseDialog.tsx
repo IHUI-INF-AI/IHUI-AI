@@ -4,7 +4,6 @@
 
 'use client'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import { RichTextEditor } from '@/components/editor/RichTextEditor'
 import { selectClass } from '@/lib/edu'
@@ -13,8 +12,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  Button,
   Input,
   Textarea,
   Label,
@@ -26,6 +23,7 @@ import {
 } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { Course, CForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -141,15 +139,12 @@ export function CourseDialog({
               placeholder={t('contentPlaceholder')}
             />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={pending}
+            onCancel={onClose}
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

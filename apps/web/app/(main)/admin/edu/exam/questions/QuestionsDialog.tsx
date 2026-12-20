@@ -4,7 +4,6 @@
 
 'use client'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { selectClass, textareaClass } from '@/lib/edu'
 import { cn } from '@/lib/utils'
@@ -13,8 +12,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  Button,
   Input,
   Label,
   Select,
@@ -26,6 +23,7 @@ import {
 } from '@ihui/ui-react'
 import { TYPES } from './helpers'
 import type { QForm, QType, Question } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -145,15 +143,12 @@ export function QuestionsDialog({
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {tc('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={pending}
+            onCancel={onClose}
+            cancelLabel={tc('cancel')}
+            submitLabel={tc('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

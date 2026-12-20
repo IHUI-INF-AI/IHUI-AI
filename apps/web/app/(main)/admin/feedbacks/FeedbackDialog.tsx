@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
@@ -14,8 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
-  Button,
   Input,
   Textarea,
   Label,
@@ -29,6 +26,7 @@ import { ImageUpload } from '@/components/form/ImageUpload'
 import { STATUS_OPTIONS, PRIORITY_OPTIONS, selectClass, inputSm } from './helpers'
 import { STATUS_KEY, PRIORITY_KEY } from '@/lib/feedback'
 import type { AdminFeedbackItem, EditForm, CreateForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface FeedbackEditDialogProps {
   open: boolean
@@ -118,15 +116,12 @@ export function FeedbackEditDialog({
               rows={4}
             />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {tc('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={isPending}
+            onCancel={onClose}
+            cancelLabel={tc('cancel')}
+            submitLabel={tc('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>
@@ -224,15 +219,12 @@ export function FeedbackCreateDialog({
               }
             />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {tc('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={isPending}
+            onCancel={onClose}
+            cancelLabel={tc('cancel')}
+            submitLabel={tc('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

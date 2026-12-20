@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
@@ -13,8 +12,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  Button,
   Input,
   Label,
   Select,
@@ -27,6 +24,7 @@ import {
 } from '@ihui/ui-react'
 import { STATUS_OPTIONS, STATUS_KEY, selectClassLg } from './helpers'
 import type { AgentForm, Category } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 const textareaCls =
   'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
@@ -195,15 +193,13 @@ export function AgentEditDialog({
             />
           </div>
           {err && <div className="form-error">{err}</div>}
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {tc('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={isPending}
+            onCancel={onClose}
+            cancelLabel={tc('cancel')}
+            submitLabel={tc('save')}
+            pendingIconClassName="mr-2 h-4 w-4 animate-spin"
+          />
         </form>
       </DialogContent>
     </Dialog>

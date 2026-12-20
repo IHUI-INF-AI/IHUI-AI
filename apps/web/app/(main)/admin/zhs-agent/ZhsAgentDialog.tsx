@@ -5,19 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  Button,
-  Input,
-  Label,
-} from '@ihui/ui-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, Input, Label } from '@ihui/ui-react'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import type { ZhsAgent, ZhsAgentForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -110,14 +101,12 @@ export function ZhsAgentDialog({
               onChange={(e) => setForm({ ...form, remark: e.target.value })}
             />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              取消
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}保存
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel="取消"
+            submitLabel="保存"
+          />
         </form>
       </DialogContent>
     </Dialog>
