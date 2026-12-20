@@ -1,3 +1,4 @@
+import { createClientId } from '../utils/client-id'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -127,23 +128,10 @@ export function readSendAdmissionReceipt(raw: unknown): SendAdmissionReceipt | n
  * 认成自己的",正是本模块要防的那一格。
  */
 export function createInputId(): string {
-  const holder = globalThis as { crypto?: { randomUUID?: () => string } }
-  const fn = holder.crypto?.randomUUID
-  if (typeof fn === 'function') {
-    try {
-      return fn.call(holder.crypto)
-    } catch {
-      // 退化,不向上抛:发送链不能因为取 id 失败而中断
-    }
-  }
-  const stamp = Date.now().toString(36)
-  const noise = Math.random().toString(36).slice(2, 10)
-  const seq = (ID_SEQ += 1).toString(36)
-  return `in-${stamp}-${noise}-${seq}`
+  return createClientId('in')
 }
 
 /** 退化路径的进程内自增,保证同毫秒同随机源也不撞 */
-let ID_SEQ = 0
 
 /** 隐式准入证据:不是服务端回执。只有后两档能证明这一轮真的开始了。 */
 export type AdmissionEvidence =
