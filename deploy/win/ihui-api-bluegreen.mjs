@@ -341,6 +341,21 @@ function readState() {
   }
 }
 
+/** Windows 上父进程轮询 Get-Content 会短暂占住状态文件，rename 可能瞬时 EPERM/EBUSY。
+ *  有界重试（短退避）避免把一次读取竞争误判成蓝绿切换失败；其它错误仍立即抛出。 */
+function renameAtomicSync(from, to) {
+  const retryable = new Set(['EPERM', 'EBUSY', 'EACCES'])
+  for (let attempt = 0; ; attempt++) {
+    try {
+      fs.renameSync(from, to)
+      return
+    } catch (e) {
+      if (!retryable.has(e && e.code) || attempt >= 24) throw e
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.min(40 * (attempt + 1), 200))
+    }
+  }
+}
+
 /** 与 .ps1 的 Write-BgStateAtomic 同语义:先写 .tmp 再改名,router 不会读到半个文件。 */
 function writeStateAtomic(active, ports) {
   fs.mkdirSync(path.dirname(args.stateFile), { recursive: true })
@@ -348,7 +363,7 @@ function writeStateAtomic(active, ports) {
   const local = new Date(Date.now() + 8 * 3600_000).toISOString().replace('Z', '+08:00')
   const payload = { active, blue: ports.blue, green: ports.green, updatedAt: local }
   fs.writeFileSync(tmp, JSON.stringify(payload, null, 2), 'utf8')
-  fs.renameSync(tmp, args.stateFile)
+  renameAtomicSync(tmp, args.stateFile)
 }
 
 // ── 目标色"跑的是不是本次代码"────────────────────────────────────────────────
@@ -408,7 +423,7 @@ function writeRuntime(record) {
     fs.mkdirSync(path.dirname(RUNTIME_FILE), { recursive: true })
     const tmp = `${RUNTIME_FILE}.tmp-${process.pid}`
     fs.writeFileSync(tmp, JSON.stringify(record, null, 2), 'utf8')
-    fs.renameSync(tmp, RUNTIME_FILE)
+    renameAtomicSync(tmp, RUNTIME_FILE)
   } catch (e) {
     // 记录写不进不影响本轮切换对不对,但必须留痕:下一轮会因此重起一次本色。失效方向可接受。
     log('WARN', `运行记录写入失败(不影响切换,下一轮将重起一次本色):${e.message}`)
