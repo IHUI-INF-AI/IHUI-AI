@@ -5,7 +5,7 @@
 'use client'
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
-import { formatIntlDate } from '@/lib/format'
+import { formatDateTimeYmdHm } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -75,14 +75,7 @@ export default function AdminDistributionSettlementsPage() {
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
 
-  const fmtDate = (v: string | null | undefined) =>
-    formatIntlDate(v, locale, {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+  const fmtDate = (v: string | null | undefined) => formatDateTimeYmdHm(v, locale)
 
   const fmtPeriod = (it: Settlement) => {
     if (it.period) return it.period

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatIntlDate } from '@/lib/format'
+import { formatMonthDayHm } from '@/lib/format'
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -122,13 +122,7 @@ export default function EduCourseLearnPage() {
     },
   })
 
-  const fmt = (v: string) =>
-    formatIntlDate(v, locale, {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+  const fmt = (v: string) => formatMonthDayHm(v, locale)
 
   if (!allow)
     return (

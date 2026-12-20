@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatIntlDate } from '@/lib/format'
+import { formatDateTimeYmdHm } from '@/lib/format'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -55,13 +55,7 @@ export default function VideoTasksPage() {
   const { allow } = useAuthGate()
   const [expandedId, setExpandedId] = React.useState<number | null>(null)
 
-  const fmt = (v: string) => formatIntlDate(v, locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const fmt = (v: string) => formatDateTimeYmdHm(v, locale)
 
   const listQuery = useQuery({
     queryKey: ['jimeng-video-tasks'],

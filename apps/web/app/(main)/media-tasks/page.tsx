@@ -5,7 +5,7 @@
 'use client'
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { formatIntlDate } from '@/lib/format'
+import { formatMonthDayHm } from '@/lib/format'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -199,13 +199,7 @@ export default function MediaTasksPage() {
     }
   }
 
-  const fmt = (v: string) =>
-    formatIntlDate(v, locale, {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+  const fmt = (v: string) => formatMonthDayHm(v, locale)
 
   const statusFilters = [
     { key: '', label: t('statusAll') },
