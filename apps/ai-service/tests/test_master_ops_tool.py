@@ -2128,6 +2128,122 @@ async def test_chat_delete_clears_own_session_and_rejects_foreign(
     assert missing_id["error"]["code"] == "AGENT_CHAT_SESSION_REQUIRED"
 
 
+async def test_chat_rename_updates_own_title_and_rejects_blank_or_foreign(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """2026-12-20：总管给单聊改名——空白归一、超长截 60、空标题拒绝、找不到不写幽灵行。"""
+    from types import SimpleNamespace
+
+    import app.services.agent_definition_provider as provider_module
+    from app.services import memory as memory_module
+
+    definition_id = "11111111-1111-1111-1111-111111111111"
+    existing_session = f"agent-{definition_id}-1700000000000"
+    missing_session = f"agent-{definition_id}-1700000008888"
+    added: list[tuple[str, str, str, str | None]] = []
+
+    class FakeProvider:
+        def __init__(self, *_args: Any, **_kwargs: Any) -> None:
+            pass
+
+        async def prepare(self) -> None:
+            return None
+
+        def resolve(self, _ref: str) -> Any:
+            return SimpleNamespace(
+                id=definition_id,
+                name="weekly",
+                display_name="周报整理员",
+                description="整理周报",
+                system_prompt="你负责整理周报。",
+                role="assistant",
+                status="active",
+                model=None,
+            )
+
+    async def fake_get(session_id: str, limit: int = 100, *, user_id: str | None = None):
+        return [{"role": "user", "content": "在吗"}] if session_id == existing_session else []
+
+    async def fake_add(
+        session_id: str,
+        role: str,
+        content: str,
+        metadata: dict[str, Any] | None = None,
+        *,
+        user_id: str | None = None,
+    ) -> None:
+        added.append((session_id, role, content, user_id))
+
+    monkeypatch.setattr(provider_module, "AgentDefinitionProvider", FakeProvider)
+    monkeypatch.setattr(memory_module.memory_store, "get", fake_get)
+    monkeypatch.setattr(memory_module.memory_store, "add", fake_add)
+
+    handler = lambda _request: httpx.Response(200, json={"code": 0})  # noqa: E731
+    tool = _tool(handler)
+
+    renamed = await tool.handle(
+        {
+            "action": "chat_rename",
+            "sessionId": existing_session,
+            "title": "  周报  整理  新标题  ",
+        },
+        user_id="user-1",
+    )
+    assert renamed["ok"] is True, renamed
+    assert renamed["data"]["renamed"] is True
+    assert renamed["data"]["title"] == "周报 整理 新标题"
+    assert renamed["data"]["name"] == "周报整理员"
+    assert added == [(existing_session, "session_title", "周报 整理 新标题", "user-1")]
+
+    long_title = await tool.handle(
+        {"action": "chat_rename", "sessionId": existing_session, "title": "长" * 70},
+        user_id="user-1",
+    )
+    assert long_title["ok"] is True, long_title
+    assert len(long_title["data"]["title"]) == 60
+    assert added[-1][2] == "长" * 60
+
+    blank = await tool.handle(
+        {"action": "chat_rename", "sessionId": existing_session, "title": "   "},
+        user_id="user-1",
+    )
+    assert blank["ok"] is False
+    assert blank["error"]["code"] == "AGENT_CHAT_TITLE_REQUIRED"
+
+    missing = await tool.handle(
+        {"action": "chat_rename", "sessionId": missing_session, "title": "新标题"},
+        user_id="user-1",
+    )
+    assert missing["ok"] is True, missing
+    assert missing["data"]["found"] is False
+    assert missing["data"]["renamed"] is False
+    assert len(added) == 2
+
+    mismatch = await tool.handle(
+        {
+            "action": "chat_rename",
+            "sessionId": "agent-22222222-2222-2222-2222-222222222222-1700000000000",
+            "title": "新标题",
+        },
+        user_id="user-1",
+    )
+    assert mismatch["ok"] is False
+    assert mismatch["error"]["code"] == "AGENT_CHAT_SESSION_MISMATCH"
+
+    invalid = await tool.handle(
+        {"action": "chat_rename", "sessionId": "master-1", "title": "新标题"},
+        user_id="user-1",
+    )
+    assert invalid["ok"] is False
+    assert invalid["error"]["code"] == "AGENT_CHAT_SESSION_INVALID"
+
+    missing_title = await tool.handle(
+        {"action": "chat_rename", "sessionId": existing_session}, user_id="user-1"
+    )
+    assert missing_title["ok"] is False
+    assert missing_title["error"]["code"] == "AGENT_CHAT_TITLE_REQUIRED"
+
+
 def test_effective_max_turns_prefers_budget_then_falls_back() -> None:
     """O73 预算维:budget.maxTurns 真覆盖轮次上限;缺省/bool/越界/非整数一律回落默认。"""
     from app.services.master_tools.ops import _effective_max_turns
