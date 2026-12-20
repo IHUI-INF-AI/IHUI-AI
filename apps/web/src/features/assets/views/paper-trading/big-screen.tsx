@@ -4,19 +4,19 @@
 
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
+import { ChevronDown, Minimize2 } from 'lucide-react'
 import {
-  ChevronDown,
-  ClipboardList,
-  Minimize2,
-  Radio,
-  ShieldCheck,
-  Target,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-  Zap,
-} from 'lucide-react'
+  CyberBoltIcon,
+  CyberCoreIcon,
+  CyberCrystalIcon,
+  CyberLedgerIcon,
+  CyberRadarIcon,
+  CyberShieldIcon,
+  CyberSparkIcon,
+  CyberTrendIcon,
+} from './cyber-icons'
+import { GlobalStockRadar } from './global-stock-radar'
 import { DrawdownChart, PerformanceChart, PriceTradeChart } from './charts'
 import { LiveTradingFloor } from './live-floor'
 import {
@@ -101,7 +101,7 @@ function KpiCard({
   value: string
   valueClass?: string
   detail: ReactNode
-  icon: typeof Wallet
+  icon: ComponentType<{ className?: string }>
 }) {
   return (
     <div className="rounded-xl bg-white/[0.045] p-3">
@@ -208,13 +208,13 @@ export function QuantBigScreen({
   const agents = [
     {
       role: '行情扫描员',
-      icon: Radio,
+      icon: CyberRadarIcon,
       status: sourceLive ? '实时同步' : '离线兜底',
       detail: `BTC/USDT ${fmtPrice(account.lastPriceCents)} · ${analytics?.period.candleCount ?? 0} 根 1 小时 K 线 · 区间 ${fmtPct(buyHoldPct)}`,
     },
     {
       role: '风险评估员',
-      icon: ShieldCheck,
+      icon: CyberShieldIcon,
       status:
         (account.lastSignalReason || '').includes('止损') ||
         (account.lastSignalReason || '').includes('移动止盈')
@@ -224,7 +224,7 @@ export function QuantBigScreen({
     },
     {
       role: '仓位管理员',
-      icon: Wallet,
+      icon: CyberCrystalIcon,
       status: account.positionQtySats > 0 ? '持仓中' : '空仓待机',
       detail:
         account.positionQtySats > 0
@@ -233,13 +233,13 @@ export function QuantBigScreen({
     },
     {
       role: '策略执行员',
-      icon: Zap,
+      icon: CyberBoltIcon,
       status: signalLabel,
       detail: cleanReason(account.lastSignalReason) || '等待下一轮判断',
     },
     {
       role: '记录复盘员',
-      icon: ClipboardList,
+      icon: CyberLedgerIcon,
       status: `已记录 ${account.runCount} 轮`,
       detail: `模拟买入 ${buyCount} 笔 · 模拟卖出 ${sellCount} 笔 · 累计手续费 ${fmtMoney(account.feeCents)}`,
     },
@@ -277,14 +277,18 @@ export function QuantBigScreen({
           fx={fx}
         />
 
+        <GlobalStockRadar />
+
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           <KpiCard
-            icon={Wallet}
+            icon={CyberCoreIcon}
             label="模拟总权益 · 模拟 USDT"
             value={fmtUsdt(account.equityCents)}
             detail={
               <>
-                <span className="text-slate-300">折合人民币约 {fmtCny(account.equityCents, fxRate)}</span>
+                <span className="text-slate-300">
+                  折合人民币约 {fmtCny(account.equityCents, fxRate)}
+                </span>
                 <span className="block text-slate-500">
                   仅模拟、非真钱 · 累计{' '}
                   <span className={toneOf(account.returnPct)}>{fmtPct(account.returnPct)}</span>
@@ -297,7 +301,7 @@ export function QuantBigScreen({
             }
           />
           <KpiCard
-            icon={TrendingUp}
+            icon={CyberTrendIcon}
             label="策略区间收益"
             value={fmtPct(metrics.totalReturnPct)}
             valueClass={toneOf(metrics.totalReturnPct)}
@@ -309,7 +313,7 @@ export function QuantBigScreen({
             }
           />
           <KpiCard
-            icon={TrendingDown}
+            icon={CyberShieldIcon}
             label="最大回撤 / 夏普比率"
             value={`-${metrics.maxDrawdownPct.toFixed(2)}%`}
             valueClass="text-rose-300"
@@ -321,7 +325,7 @@ export function QuantBigScreen({
             }
           />
           <KpiCard
-            icon={Target}
+            icon={CyberCrystalIcon}
             label="胜率 / 盈亏因子"
             value={`${metrics.winRatePct.toFixed(1)}%`}
             detail={
@@ -335,7 +339,7 @@ export function QuantBigScreen({
             }
           />
           <KpiCard
-            icon={ShieldCheck}
+            icon={CyberSparkIcon}
             label="决策正确率 / 错误率"
             value={accuracyValue}
             valueClass={accuracyValueClass}
@@ -647,7 +651,9 @@ export function QuantBigScreen({
                   ))}
                 </div>
               ) : (
-                <p className="text-label text-slate-400">还没有可评估的买卖决策，出现模拟买入或卖出后会自动统计。</p>
+                <p className="text-label text-slate-400">
+                  还没有可评估的买卖决策，出现模拟买入或卖出后会自动统计。
+                </p>
               )}
             </Panel>
 
@@ -659,8 +665,8 @@ export function QuantBigScreen({
                     <div key={agent.role} className="rounded-lg bg-white/[0.03] p-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.06] text-cyan-300">
-                            <Icon className="h-4 w-4" />
+                          <span className="quant-live-icon-frame flex h-8 w-8 items-center justify-center bg-cyan-400/10 text-cyan-300">
+                            <Icon className="h-[18px] w-[18px]" />
                           </span>
                           <span className="text-label font-medium text-slate-200">
                             {agent.role}

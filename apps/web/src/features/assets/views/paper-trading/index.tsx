@@ -7,7 +7,6 @@
 import * as React from 'react'
 import Link from 'next/link'
 import {
-  Activity,
   ArrowLeft,
   Loader2,
   Maximize2,
@@ -22,6 +21,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { QuantBigScreen } from './big-screen'
+import { CyberSparkIcon } from './cyber-icons'
 import { SOURCE_LABELS, type PaperAccount, type PaperState } from './types'
 
 const ICON_BUTTON =
@@ -220,7 +220,7 @@ export default function PaperTradingView() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
-            <Activity className="h-4 w-4" />
+            <CyberSparkIcon className="h-4 w-4" />
           </span>
           <span className="truncate text-body font-semibold text-slate-50">AI 量化交易大屏</span>
           <span className="flex shrink-0 items-center gap-1.5 text-label text-slate-400">

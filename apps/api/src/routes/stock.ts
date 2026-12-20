@@ -12,6 +12,44 @@ import {
   getTokenBalance,
   getStockHistory,
 } from '../services/stock-service.js'
+import {
+  GlobalStockDataError,
+  getGlobalStockOverview,
+  listGlobalStocks,
+  searchGlobalStocks,
+  type GlobalStockMarketKey,
+  type GlobalStockSort,
+} from '../services/global-stock-service.js'
+
+const marketKeys = ['cn', 'hk', 'us', 'jp', 'kr', 'tw', 'uk', 'de', 'otc'] as const
+const marketSorts = [
+  'change',
+  'price',
+  'volume',
+  'amount',
+  'turnover',
+  'amplitude',
+  'marketCap',
+] as const
+
+const marketListSchema = z.object({
+  market: z.enum(marketKeys),
+  sort: z.enum(marketSorts).optional(),
+  order: z.enum(['asc', 'desc']).optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+})
+
+const marketSearchSchema = z.object({
+  q: z.string().trim().min(1).max(40),
+  limit: z.coerce.number().int().min(1).max(20).default(12),
+})
+
+function marketFailure(reply: import('fastify').FastifyReply, err: unknown) {
+  const msg = errorMessage(err)
+  const statusCode = err instanceof GlobalStockDataError ? 503 : 500
+  return reply.status(statusCode).send(error(statusCode, msg))
+}
 
 const analysisSchema = z.object({
   symbol: z.string().min(1).max(20),
@@ -61,6 +99,42 @@ const stockRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
       req.userId,
     )
     return reply.send(success(result))
+  })
+
+  // 全球真实股票行情总览（公开免费行情，无需登录）
+  server.get('/market/overview', async (_req, reply) => {
+    try {
+      return reply.send(success(await getGlobalStockOverview()))
+    } catch (err) {
+      return marketFailure(reply, err)
+    }
+  })
+
+  // 全球真实股票榜单（按市场、涨跌幅/成交额等排序）
+  server.get('/market/list', async (req, reply) => {
+    const query = marketListSchema.parse(req.query)
+    try {
+      const result = await listGlobalStocks({
+        market: query.market as GlobalStockMarketKey,
+        sort: query.sort as GlobalStockSort | undefined,
+        order: query.order,
+        page: query.page,
+        pageSize: query.pageSize,
+      })
+      return reply.send(success(result))
+    } catch (err) {
+      return marketFailure(reply, err)
+    }
+  })
+
+  // 全球真实股票搜索（输入代码或名称，返回对应市场实时报价）
+  server.get('/market/search', async (req, reply) => {
+    const query = marketSearchSchema.parse(req.query)
+    try {
+      return reply.send(success(await searchGlobalStocks(query.q, query.limit)))
+    } catch (err) {
+      return marketFailure(reply, err)
+    }
   })
 
   // Stock WebSocket 端点（流式分析）

@@ -6,14 +6,14 @@
 
 import * as React from 'react'
 import {
-  Activity,
-  ClipboardList,
-  Radio,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  Zap,
-} from 'lucide-react'
+  CyberBoltIcon,
+  CyberCoreIcon,
+  CyberLedgerIcon,
+  CyberRadarIcon,
+  CyberShieldIcon,
+  CyberSparkIcon,
+  CyberTrendIcon,
+} from './cyber-icons'
 import { fetchApi } from '@/lib/api'
 import {
   SIGNAL_LABELS,
@@ -419,8 +419,7 @@ export function LiveTradingFloor({
   const latestDecision = decisionAccuracy?.recent?.[0] ?? null
   const schedulerOnline = scheduler ? scheduler.online : autoOn
   const lastTickMs = scheduler?.lastTickAt ? new Date(scheduler.lastTickAt).getTime() : 0
-  const heartbeatSec =
-    lastTickMs > 0 ? Math.max(0, Math.floor((nowMs - lastTickMs) / 1000)) : null
+  const heartbeatSec = lastTickMs > 0 ? Math.max(0, Math.floor((nowMs - lastTickMs) / 1000)) : null
   const heartbeatText = heartbeatSec === null ? '等待首次心跳' : `心跳 ${heartbeatSec} 秒前`
   const fxRate = fx && fx.rate > 0 ? fx.rate : 0
   const orderCount = orders.length
@@ -430,7 +429,7 @@ export function LiveTradingFloor({
     {
       code: 'AG-01',
       role: '行情雷达员',
-      icon: Radio,
+      icon: CyberRadarIcon,
       status: tickers.length > 0 ? `实时扫描 ${tickers.length} 个币种` : '连接公共行情中',
       detail: `比特币 ${fmtPrice(livePriceCents)} · 24 小时 ${fmtPct(change24hPct)} · 每 4 秒刷新`,
       tone: 'text-cyan-300',
@@ -440,7 +439,7 @@ export function LiveTradingFloor({
     {
       code: 'AG-02',
       role: '趋势策略师',
-      icon: TrendingUp,
+      icon: CyberTrendIcon,
       status: `最新判断：${signalLabel}`,
       detail: `双均线 + 强弱指标 · ${signalReason}`,
       tone:
@@ -455,7 +454,7 @@ export function LiveTradingFloor({
     {
       code: 'AG-03',
       role: '风控守门员',
-      icon: ShieldCheck,
+      icon: CyberShieldIcon,
       status: '风险约束正常',
       detail: `当前仓位 ${positionRatio.toFixed(1)}% · 最大回撤 -${(metrics?.maxDrawdownPct ?? 0).toFixed(2)}%`,
       tone: 'text-emerald-300',
@@ -465,7 +464,7 @@ export function LiveTradingFloor({
     {
       code: 'AG-04',
       role: '模拟执行员',
-      icon: Zap,
+      icon: CyberBoltIcon,
       status: account.positionQtySats > 0 ? '持仓监控中' : '空仓待机',
       detail:
         account.positionQtySats > 0
@@ -478,7 +477,7 @@ export function LiveTradingFloor({
     {
       code: 'AG-05',
       role: '复盘记录员',
-      icon: ClipboardList,
+      icon: CyberLedgerIcon,
       status: `已归档 ${account.runCount} 轮`,
       detail: `模拟成交 ${orderCount} 笔 · 胜率 ${winRatePct.toFixed(1)}% · 决策错误率 ${decisionAccuracy && decisionAccuracy.evaluated > 0 ? `${decisionAccuracy.errorRatePct.toFixed(1)}%` : '统计中'}`,
       tone: 'text-sky-300',
@@ -488,7 +487,7 @@ export function LiveTradingFloor({
     {
       code: 'AG-06',
       role: '托管调度员',
-      icon: Activity,
+      icon: CyberCoreIcon,
       status: autoOn ? (schedulerOnline ? '托管进程在线' : '调度进程重连中') : '托管已停止',
       detail: autoOn
         ? `下一轮 ${countdownText} · 每 60 秒定时循环 · ${heartbeatText}`
@@ -534,7 +533,9 @@ export function LiveTradingFloor({
             <span className="hidden items-center gap-1.5 rounded bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-slate-400 md:inline-flex">
               <span className="quant-live-live-dot h-1 w-1 rounded-full bg-cyan-300" />
               {heartbeatText}
-              {scheduler ? ` · 已调度 ${scheduler.tickCount} 次 · ${scheduler.lastTickDurationMs} 毫秒` : ''}
+              {scheduler
+                ? ` · 已调度 ${scheduler.tickCount} 次 · ${scheduler.lastTickDurationMs} 毫秒`
+                : ''}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-slate-500">
@@ -575,7 +576,7 @@ export function LiveTradingFloor({
           <div className="relative order-2 min-h-[310px] overflow-hidden rounded-xl bg-[#04101f] p-3 lg:order-none">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-cyan-300" />
+                <CyberSparkIcon className="h-4 w-4 text-cyan-300" />
                 <span className="text-label font-semibold text-slate-100">AI 多智能体决策中枢</span>
               </div>
               <span
@@ -700,9 +701,7 @@ export function LiveTradingFloor({
                   {fmtPct(latestDecision.changePct)}
                 </span>
               ) : (
-                <span className="ml-auto shrink-0 text-slate-500">
-                  买卖决策正确率统计中
-                </span>
+                <span className="ml-auto shrink-0 text-slate-500">买卖决策正确率统计中</span>
               )}
             </div>
           </div>
@@ -772,8 +771,8 @@ export function LiveTradingFloor({
             <div className="flex items-center justify-between gap-2">
               <span className="text-label font-semibold text-slate-100">实时决策流水</span>
               <span className="flex items-center gap-1.5 text-label text-slate-400">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />
-                6 个智能体在线 · 持续刷新
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />6
+                个智能体在线 · 持续刷新
               </span>
             </div>
             <div className="quant-live-scroll mt-2 h-[264px] space-y-1.5 overflow-y-auto pr-1">
@@ -807,9 +806,9 @@ export function LiveTradingFloor({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span
-                      className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${agent.iconBg}`}
+                      className={`quant-live-icon-frame relative flex h-8 w-8 shrink-0 items-center justify-center ${agent.iconBg}`}
                     >
-                      <Icon className="h-3.5 w-3.5" />
+                      <Icon className="h-[18px] w-[18px]" />
                       <span className="quant-live-live-dot absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-300" />
                     </span>
                     <div className="min-w-0">
