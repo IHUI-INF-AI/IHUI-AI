@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "license": "Apache-2.0",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
