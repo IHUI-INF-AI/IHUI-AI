@@ -14,7 +14,7 @@ import { StatCard } from '@/components/data'
 import { AdminPageContainer } from '@/components/common'
 import { Card, CardContent, CardHeader, CardTitle, Button, Input } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 interface EventRankItem {
   event: string
@@ -161,12 +161,11 @@ export default function BehaviorAnalyticsPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <AdminPageTitle>行为埋点分析</AdminPageTitle>
-          <p className="text-body text-muted-foreground">
-            用户行为事件统计:点击 / 搜索 / 下载 / 表单 / 停留
-          </p>
-        </div>
+        <AdminPageHeading
+          title={<>行为埋点分析</>}
+          subtitle={'用户行为事件统计:点击 / 搜索 / 下载 / 表单 / 停留'}
+          subtitleClassName="text-body text-muted-foreground"
+        />
         <div className="flex items-center gap-2">
           <Input
             type="date"

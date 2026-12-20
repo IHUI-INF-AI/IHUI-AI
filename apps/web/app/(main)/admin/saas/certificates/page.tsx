@@ -29,7 +29,8 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { CenteredText, Skeleton, AdminPageTitle } from '@/components/common'
+import { CenteredText, Skeleton } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 import { useCertificatesQuery } from '@/hooks/use-saas-tenants'
 import type { CertStatus, TenantCertificate as Certificate } from '@ihui/api-client'
@@ -48,8 +49,7 @@ function StatusBadge({ status }: { status: CertStatus }) {
     healthy: {
       variant: 'default',
       label: t('status.healthy'),
-      className:
-        'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+      className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     },
     warning: {
       variant: 'outline',
@@ -144,15 +144,21 @@ export default function CertificatesPage() {
 
       {/* 标题 + 刷新 */}
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Lock className="h-6 w-6 text-primary" />
-            <CenteredText>{t('title')}</CenteredText>
-          </AdminPageTitle>
-          <p className="mt-1 text-label text-muted-foreground">
-            <CenteredText>{t('subtitle')}</CenteredText>
-          </p>
-        </div>
+        <AdminPageHeading
+          title={
+            <>
+              <Lock className="h-6 w-6 text-primary" />
+              <CenteredText>{t('title')}</CenteredText>
+            </>
+          }
+          subtitle={
+            <>
+              <CenteredText>{t('subtitle')}</CenteredText>
+            </>
+          }
+          subtitleClassName="mt-1 text-label text-muted-foreground"
+          titleClassName="flex items-center gap-2"
+        />
         <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isRefetching}>
           <RefreshCw className={isRefetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
           <CenteredText>{t('refresh')}</CenteredText>

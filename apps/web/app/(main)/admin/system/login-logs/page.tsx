@@ -6,11 +6,9 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { LogIn, Trash2, Eraser, Download } from 'lucide-react'
+import { LogIn } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button } from '@ihui/ui-react'
-import { HasPermi } from '@/components/auth/HasPermi'
 import { exportFromApi } from '@/lib/export-utils'
 import { useLogList } from '@/hooks/use-log-list'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -20,6 +18,7 @@ import { LoginLogTable } from './LoginLogTable'
 import { PAGE_SIZE, RESOURCE, api, EMPTY_SEARCH, getExportColumns } from './helpers'
 import type { LoginLog, LoginLogSearch } from './types'
 import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { LogActionsToolbar } from '@/components/common/log-actions-toolbar'
 
 export default function LoginLogsPage() {
   const t = useTranslations('admin.system')
@@ -71,48 +70,29 @@ export default function LoginLogsPage() {
         onReset={handleReset}
       />
 
-      <div className="flex items-center gap-2">
-        <HasPermi code="system:logininfor:remove">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={log.selected.size === 0 || log.delMut.isPending}
-            onClick={() => {
-              void confirm({
-                title: t('common.confirmDelete', { count: log.selected.size }),
-                variant: 'destructive',
-              }).then((ok) => {
-                if (ok) log.delMut.mutate()
-              })
-            }}
-          >
-            <Trash2 className="h-4 w-4" />
-            {t('common.delete')}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={log.cleanMut.isPending}
-            onClick={() => {
-              void confirm({
-                title: t('loginLogs.confirmClean'),
-                variant: 'destructive',
-              }).then((ok) => {
-                if (ok) log.cleanMut.mutate()
-              })
-            }}
-          >
-            <Eraser className="h-4 w-4" />
-            {t('common.clean')}
-          </Button>
-        </HasPermi>
-        <HasPermi code="system:logininfor:export">
-          <Button size="sm" variant="outline" onClick={handleExport}>
-            <Download className="h-4 w-4" />
-            {t('common.export')}
-          </Button>
-        </HasPermi>
-      </div>
+      <LogActionsToolbar
+        removePermission="system:logininfor:remove"
+        exportPermission="system:logininfor:export"
+        selectedCount={log.selected.size}
+        deletePending={log.delMut.isPending}
+        cleanPending={log.cleanMut.isPending}
+        onDelete={() => {
+          void confirm({
+            title: t('common.confirmDelete', { count: log.selected.size }),
+            variant: 'destructive',
+          }).then((ok) => {
+            if (ok) log.delMut.mutate()
+          })
+        }}
+        onClean={() => {
+          void confirm({ title: t('loginLogs.confirmClean'), variant: 'destructive' }).then(
+            (ok) => {
+              if (ok) log.cleanMut.mutate()
+            },
+          )
+        }}
+        onExport={handleExport}
+      />
 
       <LoginLogTable
         list={log.list}

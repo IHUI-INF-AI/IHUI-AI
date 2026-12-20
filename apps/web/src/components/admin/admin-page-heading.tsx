@@ -11,6 +11,7 @@ interface AdminPageHeadingProps {
   iconClassName?: string
   iconAriaHidden?: boolean
   titleClassName?: string
+  subtitleClassName?: string
   title: ReactNode
   subtitle: ReactNode
 }
@@ -21,6 +22,7 @@ export function AdminPageHeading({
   iconClassName = 'h-6 w-6 text-primary',
   iconAriaHidden = false,
   titleClassName,
+  subtitleClassName = 'page-subtitle',
   title,
   subtitle,
 }: AdminPageHeadingProps) {
@@ -32,7 +34,7 @@ export function AdminPageHeading({
         ) : null}
         {title}
       </AdminPageTitle>
-      <p className="page-subtitle">{subtitle}</p>
+      <p className={subtitleClassName}>{subtitle}</p>
     </div>
   )
 }

@@ -14,7 +14,8 @@ import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowLeft, Database, Download, History, RefreshCw, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { CenteredText, AdminPageTitle } from '@/components/common'
+import { CenteredText } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { formatBytes } from '@/lib/format'
@@ -195,13 +196,17 @@ export default function TenantBackupsPage() {
 
         {/* 顶部标题 + 创建按钮 */}
         <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <AdminPageTitle className="flex items-center gap-2">
-              <Database className="h-6 w-6 text-primary" />
-              <CenteredText>{t('title', { slug })}</CenteredText>
-            </AdminPageTitle>
-            <p className="mt-1 text-label text-muted-foreground">{t('subtitle')}</p>
-          </div>
+          <AdminPageHeading
+            title={
+              <>
+                <Database className="h-6 w-6 text-primary" />
+                <CenteredText>{t('title', { slug })}</CenteredText>
+              </>
+            }
+            subtitle={t('subtitle')}
+            subtitleClassName="mt-1 text-label text-muted-foreground"
+            titleClassName="flex items-center gap-2"
+          />
           <Button
             size="sm"
             onClick={() => setConfirmAction({ type: 'create' })}
@@ -244,9 +249,7 @@ export default function TenantBackupsPage() {
               loading={isLoading}
               errorState={
                 error ? (
-                  <span className="block rounded-lg bg-rose-500/10 px-4 py-3">
-                    {error.message}
-                  </span>
+                  <span className="block rounded-lg bg-rose-500/10 px-4 py-3">{error.message}</span>
                 ) : undefined
               }
               emptyState={t('empty')}

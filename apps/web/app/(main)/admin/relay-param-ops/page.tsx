@@ -33,6 +33,7 @@ import {
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useConfirm } from '@/hooks/use-confirm'
 
 /** 后端 ParamOpRule 契约(简化版,ops 用 unknown[] 避免 any)。 */
@@ -336,10 +337,11 @@ export default function AdminRelayParamOpsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <div>
-          <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <p className="text-body text-muted-foreground">{t('subtitle')}</p>
-        </div>
+        <AdminPageHeading
+          title={t('title')}
+          subtitle={t('subtitle')}
+          subtitleClassName="text-body text-muted-foreground"
+        />
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => refetch()}>
             <RefreshCw className="h-3 w-3" /> {t('refresh')}

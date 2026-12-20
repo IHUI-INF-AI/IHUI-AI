@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 
 import { fetchApi } from '@/lib/api'
 import { Button, SelectableChip } from '@ihui/ui-react'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -200,12 +200,13 @@ export default function GenAppReportsPage() {
       <ConfirmDialogRenderer />
 
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <AdminPageTitle>应用广场举报</AdminPageTitle>
-          <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
-            核实用户举报内容，驳回无效举报或强制下架违规应用。下架只影响广场曝光，不删除应用与已分享链接。
-          </p>
-        </div>
+        <AdminPageHeading
+          title={<>应用广场举报</>}
+          subtitle={
+            '核实用户举报内容，驳回无效举报或强制下架违规应用。下架只影响广场曝光，不删除应用与已分享链接。'
+          }
+          subtitleClassName="font-[weight:inherit] mt-1 text-body text-slate-500"
+        />
         <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
           <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
           刷新

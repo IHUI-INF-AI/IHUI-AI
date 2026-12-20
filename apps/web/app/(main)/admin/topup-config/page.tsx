@@ -24,7 +24,7 @@ import {
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 /**
  * 前端 UI 层 tier(带 id 用于 React key),保存时剥离 id 字段以对齐后端 TopupTier schema。
@@ -182,10 +182,11 @@ export default function AdminTopupConfigPage() {
     return (
       <AdminPageContainer>
         <div className="flex items-center justify-between">
-          <div>
-            <AdminPageTitle>充值阶梯折扣配置</AdminPageTitle>
-            <p className="text-body text-muted-foreground">管理阶梯折扣规则与自定义充值选项</p>
-          </div>
+          <AdminPageHeading
+            title={<>充值阶梯折扣配置</>}
+            subtitle={'管理阶梯折扣规则与自定义充值选项'}
+            subtitleClassName="text-body text-muted-foreground"
+          />
           <Button size="sm" variant="outline" onClick={() => refetch()}>
             <RefreshCw className="h-3 w-3" /> 重试
           </Button>
@@ -272,10 +273,11 @@ export default function AdminTopupConfigPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <div>
-          <AdminPageTitle>充值阶梯折扣配置</AdminPageTitle>
-          <p className="text-body text-muted-foreground">管理阶梯折扣规则与自定义充值选项</p>
-        </div>
+        <AdminPageHeading
+          title={<>充值阶梯折扣配置</>}
+          subtitle={'管理阶梯折扣规则与自定义充值选项'}
+          subtitleClassName="text-body text-muted-foreground"
+        />
         <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
           {saveMut.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />

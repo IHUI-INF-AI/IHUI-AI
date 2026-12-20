@@ -24,7 +24,8 @@ import { Badge, Button } from '@ihui/ui-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useConfirm } from '@/hooks/use-confirm'
 
 import {
@@ -153,15 +154,19 @@ export default function RelayAuthSessionsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-end justify-between">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <RadioTower aria-hidden="true" />
-            自助授权入池
-          </AdminPageTitle>
-          <p className="text-body text-muted-foreground">
-            免客户端把上游账号捞进号池:设备授权(扫码/输码)或个人访问令牌直贴。凭证不外显,终局全部留审计。
-          </p>
-        </div>
+        <AdminPageHeading
+          title={
+            <>
+              <RadioTower aria-hidden="true" />
+              自助授权入池
+            </>
+          }
+          subtitle={
+            '免客户端把上游账号捞进号池:设备授权(扫码/输码)或个人访问令牌直贴。凭证不外显,终局全部留审计。'
+          }
+          subtitleClassName="text-body text-muted-foreground"
+          titleClassName="flex items-center gap-2"
+        />
         <div className="flex gap-2">
           <Button
             size="sm"

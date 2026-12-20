@@ -41,7 +41,8 @@ import {
   type WorkbuddyTaskKind,
   type WorkbuddyTaskRunView,
 } from '@/lib/relay-task-center'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface RelayTask {
@@ -108,7 +109,10 @@ export default function RelayTasksPage() {
         <div>
           <div className="font-medium">{t.name}</div>
           {t.indeterminateReason && (
-            <div className="mt-1 text-label text-amber-600"><TriangleAlert className="mr-1 inline h-3 w-3" aria-hidden="true" />未判定:{t.indeterminateReason}</div>
+            <div className="mt-1 text-label text-amber-600">
+              <TriangleAlert className="mr-1 inline h-3 w-3" aria-hidden="true" />
+              未判定:{t.indeterminateReason}
+            </div>
           )}
           {t.disabledReason && !t.indeterminateReason && (
             <div className="mt-1 text-label text-red-600">已停用:{t.disabledReason}</div>
@@ -191,12 +195,13 @@ export default function RelayTasksPage() {
   return (
     <PageShell adminSurface className="space-y-4 p-6">
       <div className="flex items-center justify-between">
-        <div>
-          <AdminPageTitle>号池任务中心</AdminPageTitle>
-          <p className="text-muted-foreground mt-1 text-body">
-            四类载体的周期任务一张表:上次执行/下次执行/成败。调度仍由各载体自己承载,此处只观测与手动触发。
-          </p>
-        </div>
+        <AdminPageHeading
+          title={<>号池任务中心</>}
+          subtitle={
+            '四类载体的周期任务一张表:上次执行/下次执行/成败。调度仍由各载体自己承载,此处只观测与手动触发。'
+          }
+          subtitleClassName="text-muted-foreground mt-1 text-body"
+        />
         <div className="flex items-center gap-2">
           <Button
             variant="outline"

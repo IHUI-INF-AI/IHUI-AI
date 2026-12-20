@@ -29,7 +29,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { DataTable } from '@/components/data/DataTable'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import {
   BASE,
   tierLabel,
@@ -362,12 +362,11 @@ export default function PricingConsolePage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <AdminPageTitle>定价管控台</AdminPageTitle>
-          <p className="font-[weight:inherit] text-label text-muted-foreground">
-            价格单位:分/千 token(括号内为 元/百万 token)。零价 = 白送,兜底 = 猜价待复核。
-          </p>
-        </div>
+        <AdminPageHeading
+          title={<>定价管控台</>}
+          subtitle={'价格单位:分/千 token(括号内为 元/百万 token)。零价 = 白送,兜底 = 猜价待复核。'}
+          subtitleClassName="font-[weight:inherit] text-label text-muted-foreground"
+        />
         <div className="flex flex-wrap gap-2">
           <Link
             href="/admin/ai-pricing"

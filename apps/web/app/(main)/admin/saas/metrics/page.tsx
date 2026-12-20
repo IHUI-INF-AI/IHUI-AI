@@ -30,7 +30,8 @@ import {
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { formatBytes } from '@/lib/format'
-import { CenteredText, Skeleton, AdminPageTitle, AdminPageContainer } from '@/components/common'
+import { CenteredText, Skeleton, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { Tooltip } from '@/components/feedback'
 
 import { useMetricsSummaryQuery } from '@/hooks/use-saas-tenants'
@@ -50,15 +51,21 @@ export default function MetricsComparisonPage() {
 
       {/* 标题 + 刷新 */}
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <AdminPageTitle className="flex items-center gap-2">
-            <Activity className="h-6 w-6 text-primary" />
-            <CenteredText>{t('pageTitle')}</CenteredText>
-          </AdminPageTitle>
-          <p className="mt-1 text-label text-muted-foreground">
-            <CenteredText>{t('pageSubtitle')}</CenteredText>
-          </p>
-        </div>
+        <AdminPageHeading
+          title={
+            <>
+              <Activity className="h-6 w-6 text-primary" />
+              <CenteredText>{t('pageTitle')}</CenteredText>
+            </>
+          }
+          subtitle={
+            <>
+              <CenteredText>{t('pageSubtitle')}</CenteredText>
+            </>
+          }
+          subtitleClassName="mt-1 text-label text-muted-foreground"
+          titleClassName="flex items-center gap-2"
+        />
         <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isRefetching}>
           <RefreshCw className={isRefetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
           <CenteredText>{t('refresh')}</CenteredText>
