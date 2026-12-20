@@ -23,7 +23,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterPulseRail } from './MasterPulseRail'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
-import type { MasterTaskStatusGroup } from '@ihui/rn-app'
+import type { WebMasterTaskStatusGroup as MasterTaskStatusGroup } from './WebMasterTasksPanel'
 import type { ConsoleView } from './MasterRegistryConsole'
 import { isMasterOpsView, type MasterOpsView } from './registry-console-shared'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
@@ -170,7 +170,10 @@ export function MasterCockpit({
   }, [initialRunId])
 
   return (
-    <div className="relative isolate flex h-full min-h-0 flex-col overflow-hidden bg-master-soft-2 text-master-ink">
+    // 根节点禁止加 isolate / transform / z-index 等会创建独立堆叠上下文的类：
+    // 工作区抽屉是 fixed + z-modal，必须直接和右侧全局面板的 z-sticky/按钮比层级；
+    // 一旦被驾驶舱根节点圈进局部堆叠上下文，面板里的按钮就会穿透抽屉浮在上面。
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-master-soft-2 text-master-ink">
       {/* 2026-12-16：原页底两团 blur-3xl 装饰光斑移除 —— 驾驶舱只留纯色画布。
           2026-12-18 李总定档：页底回归纯白（亮）/ 纯黑（暗），由 master-soft-2 令牌承载，
           视觉重心交给白/黑页头与卡片描边，不再有墨色顶栏与暖米底色。 */}

@@ -234,6 +234,19 @@ describe('MasterCockpit', () => {
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('health')
   })
 
+  it('工作区抽屉不被驾驶舱局部堆叠上下文圈住：祖先链无 isolate，抽屉保持 z-modal', () => {
+    render(<MasterCockpit />)
+    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+
+    const drawer = screen.getByRole('dialog', { name: '总管工作区' })
+    expect(drawer.className).toContain('z-modal')
+    let current: HTMLElement | null = drawer
+    while (current && current !== document.body) {
+      expect(current.className).not.toMatch(/(^|\s)isolate(\s|$)/)
+      current = current.parentElement
+    }
+  })
+
   it('动态栏的体检 / 账本 / 扩编 / 变现四枚入口落在同一个工作区抽屉的对应页签', () => {
     render(<MasterCockpit />)
     const cases: Array<[string, string]> = [
