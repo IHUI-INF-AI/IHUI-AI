@@ -4,8 +4,7 @@
 
 'use client'
 
-import Link from 'next/link'
-import type { CSSProperties } from 'react'
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 
 export interface PillSubnavItem<K extends string = string> {
   key: K
@@ -20,15 +19,7 @@ interface PillSubnavProps<K extends string> {
   className?: string
 }
 
-const PILL_BASE: CSSProperties = {
-  borderRadius: 'var(--radius-lg)',
-  padding: '6px 16px',
-  fontSize: 13,
-  lineHeight: 1.5,
-  textDecoration: 'none',
-}
-
-/** 二级导航共用的胶囊切换组件：当前项为静态高亮，其余项跳转到对应入口。 */
+/** 二级导航统一复用工作区分类栏 CategoryTabBar（浅灰圆角背景条 + 选中白底小圆角）。 */
 export function PillSubnav<K extends string>({
   items,
   active,
@@ -36,33 +27,15 @@ export function PillSubnav<K extends string>({
   className,
 }: PillSubnavProps<K>) {
   return (
-    <nav aria-label={ariaLabel} className={className ?? 'flex gap-2'}>
-      {items.map((item) => {
-        const isActive = item.key === active
-        const style: CSSProperties = isActive
-          ? {
-              ...PILL_BASE,
-              fontWeight: 600,
-              color: '#fff',
-              background: 'var(--color-brand-accent-deep, #4A7A96)',
-            }
-          : {
-              ...PILL_BASE,
-              fontWeight: 500,
-              color: 'var(--color-text-secondary, #66727d)',
-              background: 'var(--color-surface-card, #fff)',
-              border: '1px solid var(--color-line-container, #e8edf2)',
-            }
-        return isActive ? (
-          <span key={item.key} aria-current="page" style={style}>
-            {item.label}
-          </span>
-        ) : (
-          <Link key={item.key} href={item.href} style={style}>
-            {item.label}
-          </Link>
-        )
-      })}
+    <nav aria-label={ariaLabel} className={className}>
+      <CategoryTabBar
+        items={items.map((item) => ({
+          key: item.key,
+          href: item.href,
+          label: item.label,
+          active: item.key === active,
+        }))}
+      />
     </nav>
   )
 }

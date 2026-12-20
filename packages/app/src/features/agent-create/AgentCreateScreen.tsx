@@ -25,7 +25,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
-import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, cardSurface } from '@ihui/ui-native'
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentCreateScreenProps }
 
@@ -130,23 +130,27 @@ export function AgentCreateScreen({
           textAlignVertical="top"
         />
         {onPressModel ? (
-          <Tappable accessibilityRole="button" style={styles.rowToggle} onPress={onPressModel}>
-            <Text style={styles.rowLabel}>{t('agentCreate.fieldModel')}</Text>
-            <View style={styles.rowValueWrap}>
-              <Text style={styles.rowValue} numberOfLines={1}>
-                {modelLabel || t('agentCreate.modelDefault')}
-              </Text>
-              <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-            </View>
-          </Tappable>
+          <View style={styles.rowToggleCard}>
+            <Button variant="ghost" style={styles.rowToggle} onPress={onPressModel}>
+              <Text style={styles.rowLabel}>{t('agentCreate.fieldModel')}</Text>
+              <View style={styles.rowValueWrap}>
+                <Text style={styles.rowValue} numberOfLines={1}>
+                  {modelLabel || t('agentCreate.modelDefault')}
+                </Text>
+                <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
+              </View>
+            </Button>
+          </View>
         ) : null}
         {variant === 'market' ? (
-          <Tappable accessibilityRole="button" style={styles.rowToggle} onPress={onTogglePublic}>
-            <Text style={styles.rowLabel}>{t('agentCreate.isPublic')}</Text>
-            <Text style={styles.rowValue}>
-              {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
-            </Text>
-          </Tappable>
+          <View style={styles.rowToggleCard}>
+            <Button variant="ghost" style={styles.rowToggle} onPress={onTogglePublic}>
+              <Text style={styles.rowLabel}>{t('agentCreate.isPublic')}</Text>
+              <Text style={styles.rowValue}>
+                {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
+              </Text>
+            </Button>
+          </View>
         ) : null}
         <Button
           variant="default"
@@ -214,14 +218,16 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     inputMultiline: { minHeight: 80, maxHeight: 160 },
-    rowToggle: {
+    rowToggleCard: {
+      ...cardSurface(tk),
       marginTop: rnSpacing.lg,
+      borderRadius: rnRadiusFor.panel,
+    },
+    rowToggle: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      borderRadius: rnRadiusFor.panel,
       padding: rnSpacing['md-loose'],
-      backgroundColor: tk.surface.card,
     },
     rowLabel: {
       fontSize: rnType.title.size,

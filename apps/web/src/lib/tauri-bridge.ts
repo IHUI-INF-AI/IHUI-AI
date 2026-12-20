@@ -1483,6 +1483,47 @@ export async function dockedBrowserReaderMode(options?: {
   }
 }
 
+/** 读取当前站点是否处于移动版网页模式。 */
+export async function getDockedBrowserSiteMode(): Promise<{
+  host: string
+  mobile: boolean
+}> {
+  if (!isTauri()) return { host: '', mobile: false }
+  try {
+    const res = await invokeDockIpc<{ host?: string; mobile?: boolean }>(
+      'embedded_browser_dock_get_site_mode',
+    )
+    return {
+      host: typeof res?.host === 'string' ? res.host : '',
+      mobile: Boolean(res?.mobile),
+    }
+  } catch {
+    return { host: '', mobile: false }
+  }
+}
+
+/** 切换当前站点为移动版/桌面版网页，后端会按站点记住并重载页面。 */
+export async function setDockedBrowserSiteMode(mobile: boolean): Promise<{
+  host: string
+  mobile: boolean
+  error?: string
+}> {
+  if (!isTauri()) return { host: '', mobile, error: '仅桌面端支持切换移动版/桌面版网页' }
+  try {
+    const res = await invokeDockIpc<{ host?: string; mobile?: boolean }>(
+      'embedded_browser_dock_set_site_mode',
+      { mobile },
+    )
+    return {
+      host: typeof res?.host === 'string' ? res.host : '',
+      mobile: Boolean(res?.mobile),
+    }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { host: '', mobile: !mobile, error: err.message }
+  }
+}
+
 /** 按界面语言切换当前页整页翻译：首次调用翻译，再次调用恢复原文。 */
 export async function dockedBrowserTranslatePage(targetLang: string): Promise<{
   state: 'restored' | 'translated' | 'noop'

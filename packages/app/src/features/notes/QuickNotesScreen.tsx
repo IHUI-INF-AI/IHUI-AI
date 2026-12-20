@@ -31,7 +31,7 @@ import { createQuickNotesStyles, formatQuickNoteStamp } from './quick-notes-styl
 import type { QuickNote } from '@ihui/shared/stores'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, OptionChip } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 export interface QuickNoteDraft {
   title: string
@@ -124,15 +124,18 @@ export function QuickNotesScreen({
         </View>
       </View>
 
-      <Tappable
+      <OptionChip
+        role="checkbox"
+        selected={showArchived}
+        variant="soft"
+        bordered={false}
+        inactiveSurface="transparent"
         style={styles.archivedToggle}
         onPress={onToggleShowArchived}
-        accessibilityRole="button"
         accessibilityLabel={t('quickNotes.showArchived')}
-      >
-        <View style={[styles.archivedDot, showArchived && styles.archivedDotOn]} />
-        <Text style={styles.archivedToggleText}>{t('quickNotes.showArchived')}</Text>
-      </Tappable>
+        leading={<View style={[styles.archivedDot, showArchived && styles.archivedDotOn]} />}
+        label={<Text style={styles.archivedToggleText}>{t('quickNotes.showArchived')}</Text>}
+      />
 
       <FlatList
         style={styles.list}

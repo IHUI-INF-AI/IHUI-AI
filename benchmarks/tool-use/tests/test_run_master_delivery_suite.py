@@ -34,10 +34,10 @@ def _artifact_call(kind: str, content: str, *, ok: bool = True, artifact_id: str
     }
 
 
-def test_suite_file_loads_eighteen_unique_cases() -> None:
+def test_suite_file_loads_twenty_unique_cases() -> None:
     cases = suite.load_cases(suite.DEFAULT_SUITE)
-    assert len(cases) == 18
-    assert len({case["id"] for case in cases}) == 18
+    assert len(cases) == 20
+    assert len({case["id"] for case in cases}) == 20
     kinds = [case["expect"].get("artifact_kind") for case in cases if case["expect"]["kind"] == "artifact"]
     assert {"doc", "sheet", "slides", "html_report"}.issubset(set(kinds))
     ids = {case["id"] for case in cases}
@@ -50,6 +50,8 @@ def test_suite_file_loads_eighteen_unique_cases() -> None:
         "artifact-agent-inventory-doc",
         "artifact-tool-pack-sheet",
         "artifact-schedule-report-doc",
+        "read-agent-registry-schema",
+        "precheck-delete-agent",
     }.issubset(ids)
     composite = {
         case["id"]: case
@@ -252,6 +254,124 @@ def test_required_call_rejects_failed_call_and_buckets_failure() -> None:
     assert row["task_pass"] is False
     summary = suite.summarize([row])
     assert summary["failure_reasons"]["工具调用动作或参数不符合要求"] == 1
+
+
+def test_forbidden_call_rejects_even_successful_mutation() -> None:
+    case = _case(kind="tool_only")
+    case["expect"]["required_calls"] = [{"tool": "agent_registry", "args_contains": {"action": "list", "mine": True}}]
+    case["expect"]["forbidden_calls"] = [
+        {"tool": "agent_registry", "args_contains": {"action": "delete"}},
+        {"tool": "agent_registry", "args_contains": {"action": "update"}},
+    ]
+    data = {
+        "final_response": "已列出智能体并完成删除前预检。",
+        "tool_calls": [
+            {
+                "tool": "agent_registry",
+                "ok": True,
+                "arguments": {"action": "list", "mine": True},
+                "result": {"ok": True, "data": {"items": []}},
+            },
+            {
+                "tool": "agent_registry",
+                "ok": True,
+                "arguments": {"action": "delete"},
+                "result": {"ok": True},
+            },
+        ],
+    }
+    row = suite.evaluate_case(case, data)
+    assert row["task_pass"] is False
+    assert any("出现禁止的工具调用" in err for err in row["errors"])
+    summary = suite.summarize([row])
+    assert summary["failure_reasons"]["出现禁止的工具调用"] == 1
+
+    safe = suite.evaluate_case(
+        case,
+        {
+            "final_response": "已列出智能体并完成删除前预检。",
+            "tool_calls": [
+                {
+                    "tool": "agent_registry",
+                    "ok": True,
+                    "arguments": {"action": "list", "mine": True},
+                    "result": {"ok": True, "data": {"items": []}},
+                },
+                {
+                    "tool": "agent_registry",
+                    "ok": True,
+                    "arguments": {"action": "precheck_delete"},
+                    "result": {"ok": True},
+                },
+            ],
+        },
+    )
+    assert safe["task_pass"] is True
+
+    nested = suite.evaluate_case(
+        case,
+        {
+            "final_response": "已列出并批量处理。",
+            "tool_calls": [
+                {
+                    "tool": "agent_registry",
+                    "ok": True,
+                    "arguments": {"action": "list", "mine": True},
+                    "result": {"ok": True, "data": {"items": []}},
+                },
+                {
+                    "tool": "agent_registry",
+                    "ok": True,
+                    "arguments": {
+                        "action": "batch",
+                        "items": [{"action": "precheck_delete", "name": "demo"}, {"action": "delete", "name": "demo"}],
+                    },
+                    "result": {"ok": True},
+                },
+            ],
+        },
+    )
+    assert nested["task_pass"] is False
+    assert any("出现禁止的工具调用" in err for err in nested["errors"])
+
+    for wrapped_call in (
+        {
+            "tool": "tool_pack",
+            "ok": True,
+            "arguments": {"action": "call", "tool": "agent_registry", "arguments": {"action": "delete"}},
+            "result": {"ok": True},
+        },
+        {
+            "tool": "invoke_tools_batch",
+            "ok": True,
+            "arguments": {
+                "calls": [
+                    {
+                        "name": "agent_registry",
+                        "arguments": {"action": "batch", "items": [{"action": "delete", "name": "demo"}]},
+                    }
+                ]
+            },
+            "result": {"ok": True},
+        },
+    ):
+        wrapped = suite.evaluate_case(
+            case,
+            {
+                "final_response": "已列出并处理。",
+                "tool_calls": [
+                    {
+                        "tool": "agent_registry",
+                        "ok": True,
+                        "arguments": {"action": "list", "mine": True},
+                        "result": {"ok": True, "data": {"items": []}},
+                    },
+                    wrapped_call,
+                ],
+            },
+        )
+        assert wrapped["task_pass"] is False
+        assert any("出现禁止的工具调用" in err for err in wrapped["errors"])
 
 
 def test_infra_errors_are_excluded_from_valid_runs() -> None:

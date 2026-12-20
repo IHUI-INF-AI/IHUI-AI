@@ -7,6 +7,7 @@
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, LayoutGrid, Sparkles } from 'lucide-react'
 
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import {
   CHIP,
   HERO_GLOW,
@@ -56,24 +57,15 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
         <span>返回我的公司</span>
       </Link>
 
-      <nav aria-label="切换部门" className="flex gap-2 overflow-x-auto pb-1">
-        {COMPANY_DEPARTMENTS.map((item) => {
-          const active = item.id === dept.id
-          return (
-            <Link
-              key={item.id}
-              href={`/company/departments/${item.id}`}
-              aria-current={active ? 'page' : undefined}
-              className={`shrink-0 rounded-md border border-line-container px-3 py-1.5 text-label transition-colors ${
-                active
-                  ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-line-container bg-card text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {item.name}
-            </Link>
-          )
-        })}
+      <nav aria-label="切换部门">
+        <CategoryTabBar
+          items={COMPANY_DEPARTMENTS.map((item) => ({
+            key: item.id,
+            href: `/company/departments/${item.id}`,
+            label: item.name,
+            active: item.id === dept.id,
+          }))}
+        />
       </nav>
 
       <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>

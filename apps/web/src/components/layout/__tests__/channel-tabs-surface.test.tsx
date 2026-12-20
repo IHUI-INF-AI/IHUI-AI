@@ -113,12 +113,43 @@ describe('频道分类栏背景条与单源回归锁', () => {
       'app/(main)/workflows/[id]/PageClient.tsx',
       'app/(main)/teams/[id]/PageClient.tsx',
       'app/(main)/assets/page.tsx',
+      'src/components/layout/FamilyNavBar.tsx',
+      'src/components/common/pill-subnav.tsx',
+      'src/components/common/page-index-switcher.tsx',
+      'src/components/shared-ai-world-page.tsx',
+      'src/components/company/department-detail.tsx',
     ]
     for (const rel of categoryConsumers) {
       const src = readFileSync(join(webRoot, rel), 'utf8')
       expect(src, rel).toContain("from '@/components/layout/CategoryTabBar'")
       expect(src, rel).not.toMatch(/\bborder-b-2\b/)
     }
+    const familyNav = readFileSync(join(webRoot, 'src/components/layout/FamilyNavBar.tsx'), 'utf8')
+    expect(familyNav).not.toMatch(/\bborder-b\b|\bunderline\b|boxShadow:\s*'inset/)
+    const adminTabs = readFileSync(
+      join(webRoot, 'src/components/layout/admin-workspace-tabs.tsx'),
+      'utf8',
+    )
+    expect(adminTabs).toContain('PageTabBar')
+    expect(adminTabs).toContain('pageTabItemClass')
+    expect(adminTabs).not.toMatch(/\bborder-b\b|\bbg-cta\b/)
+    const indexSwitcher = readFileSync(
+      join(webRoot, 'src/components/common/page-index-switcher.tsx'),
+      'utf8',
+    )
+    expect(indexSwitcher).not.toMatch(/brand-accent-deep|line-container|rnRadius/)
+    const pillSubnav = readFileSync(join(webRoot, 'src/components/common/pill-subnav.tsx'), 'utf8')
+    expect(pillSubnav).not.toMatch(/brand-accent-deep|line-container|PILL_BASE/)
+    const deptDetail = readFileSync(
+      join(webRoot, 'src/components/company/department-detail.tsx'),
+      'utf8',
+    )
+    expect(deptDetail).not.toContain('bg-cta')
+    const zhihuiValue = readFileSync(
+      join(webRoot, 'src/features/assets/views/zhihui-value/index.tsx'),
+      'utf8',
+    )
+    expect(zhihuiValue).not.toContain('data-[state=active]:border-line-selected')
     const tabsSrc = readFileSync(
       join(webRoot, '../../packages/ui-react/src/components/tabs.tsx'),
       'utf8',

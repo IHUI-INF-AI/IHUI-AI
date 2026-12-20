@@ -50,7 +50,7 @@ import {
   type CanvasAiActivityDetail,
   type CanvasNode,
 } from '@ihui/shared/canvas'
-import { Loader2, MousePointer2, Sparkles } from 'lucide-react'
+import { Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -979,20 +979,63 @@ export function InfiniteCanvasWorkbench() {
           </ReactFlow>
 
           {aiCursorPoint && (
-            <div
+            <svg
               data-testid="canvas-ai-cursor"
               aria-hidden="true"
-              className="pointer-events-none absolute z-20 flex items-start transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
+              viewBox="0 0 34 42"
+              className="pointer-events-none absolute z-20 h-11 w-9 shrink-0 overflow-visible text-primary drop-shadow-sm transition-[left,top] duration-300 ease-out motion-reduce:transition-none"
               style={aiCursorPoint}
             >
-              <MousePointer2 className="h-4 w-4 shrink-0 fill-primary text-primary drop-shadow-sm" />
-              <span
+              <defs>
+                <mask
+                  id="canvas-ai-cursor-cutout"
+                  maskUnits="userSpaceOnUse"
+                  x="0"
+                  y="0"
+                  width="34"
+                  height="42"
+                >
+                  <path
+                    d="M0 0 L0 34 L9.2 25.8 L15.4 40 L22.6 37.2 L16.3 24 L31 24 Z"
+                    fill="white"
+                    stroke="white"
+                    strokeWidth="1.2"
+                    strokeLinejoin="round"
+                  />
+                  <text
+                    x="5.5"
+                    y="22.2"
+                    fill="black"
+                    fontSize="12.5"
+                    fontWeight="800"
+                    fontFamily="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif"
+                    letterSpacing="-0.4"
+                  >
+                    AI
+                  </text>
+                </mask>
+              </defs>
+              <path
+                d="M0 0 L0 34 L9.2 25.8 L15.4 40 L22.6 37.2 L16.3 24 L31 24 Z"
+                fill="currentColor"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+                mask="url(#canvas-ai-cursor-cutout)"
+              />
+              <text
                 data-testid="canvas-ai-cursor-label"
-                className="-ml-0.5 mt-2 inline-flex items-center rounded-md bg-primary px-1.5 py-0.5 text-size-badge font-semibold leading-none text-primary-foreground shadow-elevation-sm"
+                x="5.5"
+                y="22.2"
+                fill="transparent"
+                fontSize="12.5"
+                fontWeight="800"
+                fontFamily="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif"
+                letterSpacing="-0.4"
               >
                 AI
-              </span>
-            </div>
+              </text>
+            </svg>
           )}
 
           {(activeLabel || aiLog.length > 0 || generatingSummary) && (

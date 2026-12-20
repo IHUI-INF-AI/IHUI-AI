@@ -6,8 +6,8 @@
 """总管任务交付评测（端到端真服务）。
 
 为什么要有它：总管不缺口头上的"已完成"，缺的是**产物能打开、内容真达标**的证据。
-这套 18 条真实办公任务直接打 `/api/v1/ai/master/chat`，对每条结果按产物结构、
-关键词、必需工具调用（含指定 action/参数/回执证据）、是否只说不做（幻觉完成）做确定性判分，不依赖模型自评。
+这套 20 条真实办公任务直接打 `/api/v1/ai/master/chat`，对每条结果按产物结构、
+关键词、必需工具调用（含指定 action/参数/回执证据）、禁止的越权写操作、是否只说不做（幻觉完成）做确定性判分，不依赖模型自评。
 
 用法：
   node benchmarks/tool-use/mint_e2e_token.mjs
@@ -100,6 +100,15 @@ def load_cases(path: Path) -> list[dict[str, Any]]:
                     raise ValueError(f"case {case_id} required_calls[{index}].args_contains must be an object")
                 if "result_contains" in spec and not isinstance(spec.get("result_contains"), list):
                     raise ValueError(f"case {case_id} required_calls[{index}].result_contains must be a list")
+        forbidden_calls = expect.get("forbidden_calls")
+        if forbidden_calls is not None:
+            if not isinstance(forbidden_calls, list):
+                raise ValueError(f"case {case_id} forbidden_calls must be a list")
+            for index, spec in enumerate(forbidden_calls):
+                if not isinstance(spec, dict) or not str(spec.get("tool") or "").strip():
+                    raise ValueError(f"case {case_id} forbidden_calls[{index}] must declare tool")
+                if "args_contains" in spec and not isinstance(spec.get("args_contains"), dict):
+                    raise ValueError(f"case {case_id} forbidden_calls[{index}].args_contains must be an object")
         seen.add(case_id)
         cases.append(item)
     if not cases:
@@ -309,22 +318,74 @@ def _result_text(call: dict[str, Any]) -> str:
     return text
 
 
+def _call_matches_spec(call: dict[str, Any], spec: dict[str, Any]) -> bool:
+    tool = str(spec.get("tool") or "").strip()
+    if not tool or call.get("tool") != tool:
+        return False
+    args_contains = spec.get("args_contains")
+    expected_args = args_contains if isinstance(args_contains, dict) else {}
+    args = _tool_args(call)
+    if any(args.get(key) != value for key, value in expected_args.items()):
+        return False
+    result_contains = [str(item) for item in spec.get("result_contains") or [] if str(item)]
+    if result_contains:
+        text = _result_text(call)
+        if any(token not in text for token in result_contains):
+            return False
+    return True
+
+
+def _expand_wrapped_calls(call: dict[str, Any]) -> list[dict[str, Any]]:
+    """把工具包转发、批量调用里的内层工具展开成同形 call，避免越权写操作绕过禁令。"""
+    tool = call.get("tool")
+    args = _tool_args(call)
+    if tool == "tool_pack" and args.get("action") == "call":
+        inner_tool = str(args.get("tool") or "").strip()
+        inner_args = args.get("arguments")
+        if inner_tool and isinstance(inner_args, dict):
+            return [{"tool": inner_tool, "arguments": inner_args}]
+        return []
+    if tool == "invoke_tools_batch":
+        calls = args.get("calls")
+        if not isinstance(calls, list):
+            return []
+        expanded: list[dict[str, Any]] = []
+        for item in calls:
+            if not isinstance(item, dict):
+                continue
+            inner_tool = str(item.get("name") or item.get("tool") or "").strip()
+            inner_args = item.get("arguments")
+            if inner_tool and isinstance(inner_args, dict):
+                expanded.append({"tool": inner_tool, "arguments": inner_args})
+        return expanded
+    return []
+
+
+def _call_matches_forbidden(call: dict[str, Any], spec: dict[str, Any], depth: int = 0) -> bool:
+    if _call_matches_spec(call, spec):
+        return True
+    tool = str(spec.get("tool") or "").strip()
+    args_contains = spec.get("args_contains")
+    expected_args = args_contains if isinstance(args_contains, dict) else {}
+    if tool and call.get("tool") == tool and expected_args:
+        args = _tool_args(call)
+        if args.get("action") == "batch":
+            items = args.get("items")
+            if isinstance(items, list) and any(
+                isinstance(item, dict) and all(item.get(key) == value for key, value in expected_args.items())
+                for item in items
+            ):
+                return True
+    if depth >= 2:
+        return False
+    return any(_call_matches_forbidden(inner, spec, depth + 1) for inner in _expand_wrapped_calls(call))
+
+
 def _has_required_call(succeeded_by_tool: dict[str, list[dict[str, Any]]], spec: dict[str, Any]) -> bool:
     tool = str(spec.get("tool") or "").strip()
     if not tool:
         return False
-    args_contains = spec.get("args_contains")
-    expected_args = args_contains if isinstance(args_contains, dict) else {}
-    result_contains = [str(item) for item in spec.get("result_contains") or [] if str(item)]
-    for call in succeeded_by_tool.get(tool, []):
-        args = _tool_args(call)
-        if any(args.get(key) != value for key, value in expected_args.items()):
-            continue
-        text = _result_text(call)
-        if any(token not in text for token in result_contains):
-            continue
-        return True
-    return False
+    return any(_call_matches_spec(call, spec) for call in succeeded_by_tool.get(tool, []))
 
 
 def _describe_required_call(spec: dict[str, Any]) -> str:
@@ -413,6 +474,9 @@ def evaluate_case(
     for spec in expect.get("required_calls") or []:
         if not _has_required_call(succeeded_by_tool, spec):
             errors.append(f"缺少符合要求的工具调用：{_describe_required_call(spec)}")
+    for spec in expect.get("forbidden_calls") or []:
+        if any(_call_matches_forbidden(call, spec) for call in calls):
+            errors.append(f"出现禁止的工具调用：{_describe_required_call(spec)}")
 
     if not final_text:
         errors.append("最终答复为空")
@@ -476,6 +540,8 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 reasons["缺少必需工具调用"] += 1
             elif err.startswith("缺少符合要求的工具调用"):
                 reasons["工具调用动作或参数不符合要求"] += 1
+            elif err.startswith("出现禁止的工具调用"):
+                reasons["出现禁止的工具调用"] += 1
             elif err.startswith("未成功创建"):
                 reasons["未创建交付物"] += 1
             elif err.startswith("只口头宣称完成"):

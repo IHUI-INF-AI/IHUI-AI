@@ -4,10 +4,9 @@
 
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import { getNavVisibilityTier } from '@/components/sidebar/nav-data'
 import { useNavVisibilityStore } from '@/stores/nav-visibility'
 
@@ -210,56 +209,13 @@ function findFamily(pathname: string): Family | null {
 }
 
 /**
- * 2026-12-13 二次定档：族导航从「分段控件」改为「下划线标签页」。
- *
- * 上一版是单容器分段控件(容器 lg 圆角+描边、选中段铺品牌底)。实测在 34px 高的条上，
- * 8px 容器圆角 + 整条同色底仍被读成「一枚胶囊」，用户再次判为缺陷。
- * 现改为业界最不容易读成胶囊的形态：一排纯文字标签，选中项只靠底部指示线 + 加粗区分，
- * 没有底色、没有描边、没有圆角容器；指示线用内阴影画（不用单边 border，
- * 避开「单边边框当分隔线」判据），hover 只改文字色。
- *
- * 字号/字重走项目档名：13 号 = text-body-sm；字重交回 font-semibold / font-medium
- * （inline 裸写 fontSize + fontWeight 判红门 332）。
+ * 2026-12-20 全站统一：族内顶部切换条复用工作区分类栏基座 CategoryTabBar，
+ * 浅灰圆角背景条 + 选中白底小圆角；禁止底部分割线与文字下划线。
  */
-const TAB_BASE: CSSProperties = {
-  padding: '7px 12px',
-  textDecoration: 'none',
-  whiteSpace: 'nowrap',
-  transition: 'color 120ms ease',
-}
-
-const TAB_ACTIVE: CSSProperties = {
-  ...TAB_BASE,
-  color: 'var(--color-text-primary, #0d1117)',
-  boxShadow: 'inset 0 -2px 0 0 var(--color-brand-accent-deep, #4A7A96)',
-}
-
-const TAB_IDLE: CSSProperties = {
-  ...TAB_BASE,
-  color: 'var(--color-text-secondary, #66727d)',
-}
-
 export function FamilyNavBar() {
   const pathname = stripLocale(usePathname() ?? '/')
   const tn = useTranslations('nav')
   const hiddenTiers = useNavVisibilityStore((s) => s.hiddenTiers)
-  const navRef = useRef<HTMLElement | null>(null)
-  const activeTabRef = useRef<HTMLSpanElement | null>(null)
-
-  // 2026-12-18:长标签条(会员/学员等)在窄屏可横向滚动;直接打开靠后的子页时,
-  // 把当前选中标签自动滚到可视区中间,避免用户看不到自己所在的位置。
-  useEffect(() => {
-    const scroller = navRef.current
-    const active = activeTabRef.current
-    if (!scroller || !active) return
-    const target = active.offsetLeft - scroller.clientWidth / 2 + active.clientWidth / 2
-    if (typeof scroller.scrollTo === 'function') {
-      scroller.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
-    } else {
-      scroller.scrollLeft = Math.max(0, target)
-    }
-  }, [pathname, hiddenTiers])
-
   // 资产页自身已有完整页签（资产 / 智汇值 / 真钱账户 / AI 模拟盘 / 充值 / 银行卡），
   // 不再在顶部重复挂第二条钱包导航，避免白占一整行高度。
   if (pathname === '/assets') return null
@@ -287,41 +243,16 @@ export function FamilyNavBar() {
       null,
     )
 
+  const tabItems = visibleItems.map((item) => ({
+    key: item.href,
+    href: item.href,
+    label: tn(item.labelKey),
+    active: item.href === activeHref,
+  }))
+
   return (
-    <nav
-      ref={navRef}
-      aria-label={tn(family.ariaLabelKey)}
-      className="flex shrink-0 overflow-x-auto border-b border-line-divider bg-shell-panel px-4 py-2"
-    >
-      {/* 2026-12-13 二次定档：去掉「一层描边容器 + 段内圆角底」的分段控件形态，
-          （那版在 34px 条上仍被读成胶囊）；改成一排纯文字标签，选中项只留底部指示线。
-          容器只保留整条导航的下边界（结构性收口，不是分隔线）。 */}
-      <div className="inline-flex items-center gap-1">
-        {visibleItems.map((item) => {
-          const active = item.href === activeHref
-          const text = tn(item.labelKey)
-          return active ? (
-            <span
-              key={item.href}
-              ref={activeTabRef}
-              aria-current="page"
-              className="text-body-sm font-semibold"
-              style={TAB_ACTIVE}
-            >
-              {text}
-            </span>
-          ) : (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="text-body-sm font-medium hover:text-foreground"
-              style={TAB_IDLE}
-            >
-              {text}
-            </Link>
-          )
-        })}
-      </div>
+    <nav aria-label={tn(family.ariaLabelKey)} className="shrink-0 px-4 pt-4">
+      <CategoryTabBar items={tabItems} />
     </nav>
   )
 }
