@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Flame } from '@/components/icons/lucide-safe'
 import { useNewsIntelligence } from '@ihui/shared/hooks/use-news-intelligence'
 import { PageShell } from '@/components/common'
@@ -43,7 +43,14 @@ export function NewsHotDesk() {
         onRetry={desk.refresh}
       />
 
-      <div className="flex items-center justify-center pt-2">
+      <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+        <Link
+          href="/news/stories"
+          className="inline-flex items-center gap-1 text-caption font-medium text-foreground transition-colors hover:text-primary"
+        >
+          查看全量 AI 事件库
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+        </Link>
         <Link
           href="/news/ai-news"
           className="inline-flex items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-primary"

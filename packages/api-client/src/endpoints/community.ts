@@ -376,6 +376,20 @@ export async function getNewsStory(id: string): Promise<ApiResult<unknown>> {
   return fetchApi<unknown>(`/news/stories/${encodeURIComponent(id)}`)
 }
 
+/** 全量 AI 事件库（状态/主题/关键词检索 + 排序 + 分页；消费方用 normalizeNewsStoryArchiveResponse 归一） */
+export async function getNewsStories(
+  query: {
+    page?: number
+    pageSize?: number
+    status?: 'all' | 'active' | 'watching' | 'settled'
+    topic?: string
+    q?: string
+    sort?: 'latest' | 'reports' | 'sources'
+  } = {},
+): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>(`/news/stories${buildQs(query)}`)
+}
+
 /** 批量查询资源点赞数 */
 export async function getLikeCounts(
   resourceType: string,

@@ -108,6 +108,83 @@ export interface NewsStoryTopic {
   name: string
 }
 
+export type NewsStoryStatus = 'active' | 'watching' | 'settled' | 'unknown'
+
+export const NEWS_STORY_STATUS_LABELS: Record<NewsStoryStatus, string> = {
+  active: '发酵中',
+  watching: '观察中',
+  settled: '已平息',
+  unknown: '持续追踪',
+}
+
+export interface NewsStoryArchiveEntry {
+  publicId: string
+  title: string
+  summary: string
+  status: NewsStoryStatus
+  sourceCount: number
+  reportCount: number
+  firstReportAt: string | null
+  latestAt: string | null
+  topics: NewsStoryTopic[]
+  /** 与站内资讯库交叉统计：同一事件已入库文章数 / 独立信源数 / 最高 AI 评分。 */
+  coverageCount: number
+  coverageSources: number
+  maxAiScore: number | null
+}
+
+export interface NewsStoryArchiveTopicStat {
+  slug: string
+  name: string
+  count: number
+}
+
+export interface NewsStoryArchiveStatusCounts {
+  active: number
+  watching: number
+  settled: number
+}
+
+export interface NewsStoryArchiveMeta {
+  source: string
+  syncedAt: string | null
+  archivedTotal: number
+}
+
+export interface NewsStoryArchiveResponse {
+  entries: NewsStoryArchiveEntry[]
+  page: number
+  pageCount: number
+  pageSize: number
+  total: number
+  latestAt: string | null
+  statusCounts: NewsStoryArchiveStatusCounts
+  topTopics: NewsStoryArchiveTopicStat[]
+  meta: NewsStoryArchiveMeta
+}
+
+export const EMPTY_NEWS_STORY_ARCHIVE: NewsStoryArchiveResponse = {
+  entries: [],
+  page: 1,
+  pageCount: 1,
+  pageSize: 30,
+  total: 0,
+  latestAt: null,
+  statusCounts: { active: 0, watching: 0, settled: 0 },
+  topTopics: [],
+  meta: { source: 'empty', syncedAt: null, archivedTotal: 0 },
+}
+
+export function normalizeNewsStoryStatus(value: unknown): NewsStoryStatus {
+  const raw = text(value).toLowerCase()
+  if (raw === 'active' || raw === 'watching' || raw === 'settled') return raw
+  return 'unknown'
+}
+
+export function newsStoryStatusLabel(status: unknown): string {
+  return NEWS_STORY_STATUS_LABELS[normalizeNewsStoryStatus(status)]
+}
+
 export interface NewsStoryMention {
   href: string
   names: string[]
@@ -799,6 +876,118 @@ export function normalizeNewsReportResponse(raw: unknown): NewsReportResponse {
         .filter((e): e is NewsReportArchiveEntry => Boolean(e))
     : []
   return { kind, report, archive }
+}
+
+/** 把 `/api/news/stories` 原始响应归一为事件库跨端统一模型（老快照缺字段全部容错）。 */
+export function normalizeNewsStoryArchiveResponse(raw: unknown): NewsStoryArchiveResponse {
+  const row = asRecord(raw) ?? {}
+  const entries: NewsStoryArchiveEntry[] = []
+  if (Array.isArray(row.entries)) {
+    for (const rawEntry of row.entries) {
+      const e = asRecord(rawEntry)
+      if (!e) continue
+      const publicId = text(e.publicId)
+      const title = text(e.title)
+      if (!publicId || !title) continue
+      const topics: NewsStoryTopic[] = Array.isArray(e.topics)
+        ? e.topics
+            .map((rawTopic) => {
+              const t = asRecord(rawTopic)
+              if (!t) return null
+              const slug = text(t.slug)
+              const name = text(t.name)
+              return slug && name ? { slug, name } : null
+            })
+            .filter((x): x is NewsStoryTopic => Boolean(x))
+        : []
+      const rawScore = e.maxAiScore
+      entries.push({
+        publicId,
+        title,
+        summary: text(e.summary),
+        status: normalizeNewsStoryStatus(e.status),
+        sourceCount: finiteNumberOrZero(e.sourceCount),
+        reportCount: finiteNumberOrZero(e.reportCount),
+        firstReportAt: text(e.firstReportAt) || null,
+        latestAt: text(e.latestAt) || null,
+        topics,
+        coverageCount: finiteNumberOrZero(e.coverageCount),
+        coverageSources: finiteNumberOrZero(e.coverageSources),
+        maxAiScore:
+          rawScore === null || rawScore === undefined || !Number.isFinite(Number(rawScore))
+            ? null
+            : Number(rawScore),
+      })
+    }
+  }
+  const statusCountsRaw = asRecord(row.statusCounts)
+  const statusCounts: NewsStoryArchiveStatusCounts = statusCountsRaw
+    ? {
+        active: finiteNumberOrZero(statusCountsRaw.active),
+        watching: finiteNumberOrZero(statusCountsRaw.watching),
+        settled: finiteNumberOrZero(statusCountsRaw.settled),
+      }
+    : entries.reduce<NewsStoryArchiveStatusCounts>(
+        (acc, entry) => {
+          if (entry.status === 'active') acc.active += 1
+          else if (entry.status === 'watching') acc.watching += 1
+          else if (entry.status === 'settled') acc.settled += 1
+          return acc
+        },
+        { active: 0, watching: 0, settled: 0 },
+      )
+  let topTopics: NewsStoryArchiveTopicStat[] = []
+  if (Array.isArray(row.topTopics)) {
+    topTopics = row.topTopics
+      .map((rawTopic) => {
+        const t = asRecord(rawTopic)
+        if (!t) return null
+        const slug = text(t.slug)
+        const name = text(t.name)
+        if (!slug || !name) return null
+        return {
+          slug,
+          name,
+          count: finiteNumberOrZero(t.count),
+        } satisfies NewsStoryArchiveTopicStat
+      })
+      .filter((x): x is NewsStoryArchiveTopicStat => Boolean(x))
+  } else {
+    const counts = new Map<string, NewsStoryArchiveTopicStat>()
+    for (const entry of entries) {
+      for (const topic of entry.topics) {
+        const current = counts.get(topic.slug)
+        if (current) current.count += 1
+        else
+          counts.set(topic.slug, {
+            slug: topic.slug,
+            name: topic.name,
+            count: 1,
+          })
+      }
+    }
+    topTopics = Array.from(counts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 12)
+  }
+  const pageSize = Math.max(1, finiteNumberOrZero(row.pageSize) || 30)
+  const page = Math.max(1, finiteNumberOrZero(row.page) || 1)
+  const metaRow = asRecord(row.meta)
+  return {
+    entries,
+    page,
+    pageCount: Math.max(1, finiteNumberOrZero(row.pageCount) || 1),
+    pageSize,
+    total: Math.max(0, finiteNumberOrZero(row.total)),
+    latestAt: text(row.latestAt) || entries[0]?.latestAt || null,
+    statusCounts,
+    topTopics,
+    meta: {
+      source: text(metaRow?.source) || (entries.length > 0 ? 'snapshot' : 'empty'),
+      syncedAt: text(metaRow?.syncedAt) || null,
+      archivedTotal: finiteNumberOrZero(metaRow?.archivedTotal) || entries.length,
+    },
+  }
 }
 
 /**

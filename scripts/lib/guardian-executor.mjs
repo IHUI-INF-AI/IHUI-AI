@@ -1168,6 +1168,26 @@ export async function runGuardianBatch({
       parLive.delete(child)
       releaseParSlot()
       apply()
+      // 2026-12-20:push 门首败早停必须落在"子进程完成的即时点",不能等 flushParBuffer
+      // 按派发序回放 —— 旧结构会把全部并行门(含 210s 的 T1)都排完才在队尾看结果,早停失效。
+      // 仅 pushGate + stopOnFirst + blocking 门非零退出时立即收口;rc=1 与整批跑完同判,
+      // 退出钩子会收割在飞子进程;warn/info 门不触发。
+      if (
+        pushGate &&
+        stopOnFirst &&
+        check.mode === 'blocking' &&
+        job.status !== 0 &&
+        !job.skipped
+      ) {
+        process.stderr.write(
+          `\n⛔ [stop-on-first] [${check.id}] ${check.label} 未通过(${job.status ?? job.error?.code ?? 'crash'})——立即终止 push 门(判据不变,rc=1;完整失败清单设 GUARDIAN_RUN_ALL_GATES=1)\n`,
+        )
+        if (typeof job.stderr === 'string' && job.stderr.trim()) {
+          process.stderr.write(job.stderr.slice(-4000))
+          if (!job.stderr.endsWith('\n')) process.stderr.write('\n')
+        }
+        process.exit(1)
+      }
       markDone()
     }
     child.on('error', (e) => {
