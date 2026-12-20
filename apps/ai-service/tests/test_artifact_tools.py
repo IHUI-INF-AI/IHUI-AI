@@ -105,6 +105,9 @@ class TestPayloadValidation:
     async def test_sheet_and_video_ref(self):
         sheet = {"columns": ["姓名", "得分"], "rows": [["张三", 95], [None, 60]]}
         assert (await create_artifact(_args(kind="sheet", content=json.dumps(sheet, ensure_ascii=False))))["ok"] is True
+        # 真实评测：模型在完整 JSON 后又写了说明尾巴，不应把合法表格判失败
+        trailing = json.dumps(sheet, ensure_ascii=False) + " 以上是费用明细"
+        assert (await create_artifact(_args(kind="sheet", content=trailing)))["ok"] is True
         assert (await create_artifact(_args(kind="sheet", content='{"columns":[],"rows":[]}')))["errorCode"] == "INVALID_PAYLOAD"
         assert (await create_artifact(_args(kind="video_ref", content='{"url":"https://v/1"}')))["ok"] is True
         assert (await create_artifact(_args(kind="video_ref", content='{"url":""}')))["errorCode"] == "INVALID_PAYLOAD"

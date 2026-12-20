@@ -12,6 +12,7 @@ export interface SafeHtmlProps {
   html: string
   className?: string
   allowedTags?: string[]
+  style?: React.CSSProperties
 }
 
 const DEFAULT_ALLOWED_TAGS = [
@@ -101,6 +102,7 @@ export function SafeHtml({
   html,
   className,
   allowedTags = DEFAULT_ALLOWED_TAGS,
+  style,
 }: SafeHtmlProps): React.ReactElement {
   const [sanitized, setSanitized] = React.useState(() => deterministicFirstFrame(html))
   React.useEffect(() => {
@@ -109,6 +111,7 @@ export function SafeHtml({
   return (
     <div
       className={className}
+      style={style}
       dangerouslySetInnerHTML={{ __html: sanitized }}
       suppressHydrationWarning
     />

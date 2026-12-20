@@ -60,6 +60,7 @@ from ...services.master_notify import DEFAULT_NOTIFY_SESSION, notify_master
 from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
 from ...services.master_tools.registry import AgentRegistryTool
 from ...services.memory import memory_store
+from ...services.tool_display_names import TOOL_CODE_LABELS
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -347,6 +348,7 @@ async def _call_master_once(
             user_role=0,
             system_prompt=system_prompt,
             skip_intent=True,
+            strict_tool_use=True,
         )
     finally:
         reset_current_tier(tier_token)
@@ -881,29 +883,7 @@ _INTERNAL_TROUBLESHOOT_RE = re.compile(
 # 2026-12-13 真实历史：创建回执的“关键配置”把 generate_content / fetch_url /
 # search_web 这类英文工具码名直接抄给用户。工具码名是给工程看的；中文界面
 # 只留功能名，历史读取与流式最终帧共用同一道替换。
-_TOOL_CODE_LABELS = {
-    "generate_content": "生成正文",
-    "fetch_url": "读取网页",
-    "search_web": "联网搜索",
-    "web_search": "联网搜索",
-    "read_file": "读取文件",
-    "write_file": "写文件",
-    "edit_file": "改文件",
-    "run_command": "运行命令",
-    "agent_registry": "智能体管理",
-    "agent_ops": "任务派发",
-    "master_memory": "记忆",
-    "create_artifact": "生成文件",
-    "schedule_task": "定时任务",
-    "image_generation": "生成图片",
-    "image_edit": "编辑图片",
-    "video_generation": "生成视频",
-    "parse_document": "解析文档",
-    "generate_report": "生成报告",
-    "generate_chart": "生成图表",
-    "knowledge_lookup": "查知识库",
-    "context_recall": "回忆上下文",
-}
+_TOOL_CODE_LABELS = TOOL_CODE_LABELS
 _TOOL_CODE_IN_TEXT_RE = re.compile(
     r"`?(?<![A-Za-z0-9_])(?:"
     + "|".join(sorted((re.escape(k) for k in _TOOL_CODE_LABELS), key=len, reverse=True))
@@ -1110,6 +1090,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
                 # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
                 # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
                 skip_intent=True,
+                strict_tool_use=True,
             )
         finally:
             reset_current_tier(tier_token)
@@ -1179,6 +1160,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                             display_name, user_id, stream_memory_query
                         ),
                         skip_intent=True,
+                        strict_tool_use=True,
                         on_event=on_event,
                         on_token=on_token,
                     )

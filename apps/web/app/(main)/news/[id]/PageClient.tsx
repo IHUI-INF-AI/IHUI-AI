@@ -4,7 +4,7 @@
 
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -21,9 +21,25 @@ import {
 
 import { getNewsById } from '@ihui/api-client'
 import { useNewsFavorites } from '@ihui/shared/hooks/use-news-favorites'
-import { normalizeNewsArticleDetail, normalizeNewsStoryContext } from '@ihui/shared/news'
+import {
+  NEWS_READING_PREFERENCES_DEFAULT,
+  normalizeNewsArticleDetail,
+  normalizeNewsStoryContext,
+  type NewsReadingPreferences,
+} from '@ihui/shared/news'
 import { SITE_ORIGIN } from '@ihui/shared/share'
 import { ArticleInsightPanel } from './ArticleInsightPanel'
+import { NewsReaderBar } from './NewsReaderBar'
+import {
+  NEWS_READER_BODY_ID,
+  NEWS_READER_COMMENTS_ID,
+  NEWS_READER_RELATED_ID,
+  NEWS_READER_STORY_ID,
+  NEWS_READER_SUMMARY_ID,
+  loadNewsReaderPreferences,
+  readerFontStyle,
+  saveNewsReaderPreferences,
+} from './news-reader'
 import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import { NEWS_WEB_STORAGE } from '../news-storage'
 import { useAuthStore } from '@/stores/auth'
@@ -62,6 +78,17 @@ export default function NewsDetailPage() {
   const t = useTranslations('news')
   const tc = useTranslations('common')
   const authUserId = useAuthStore((s) => s.user?.id ?? null)
+  const [readerPrefs, setReaderPrefs] = useState<NewsReadingPreferences>({
+    ...NEWS_READING_PREFERENCES_DEFAULT,
+  })
+  const [focusMode, setFocusMode] = useState(false)
+  useEffect(() => {
+    setReaderPrefs(loadNewsReaderPreferences())
+  }, [])
+  const handleReaderPrefsChange = (next: NewsReadingPreferences) => {
+    setReaderPrefs(next)
+    saveNewsReaderPreferences(next)
+  }
   const { favoriteIds, toggleFavorite } = useNewsFavorites(NEWS_WEB_STORAGE, {
     accountId: authUserId,
   })
@@ -128,6 +155,9 @@ export default function NewsDetailPage() {
   const summaryText = (article.summary || '').trim()
   const contentRepeatsSummary =
     summaryText.length > 0 && plainTextOf(article.content) === summaryText
+  const hasFullBody = Boolean(article.content.trim()) && !contentRepeatsSummary
+  const readingHtml = hasFullBody ? article.content : article.summary || article.content
+  const readerStyle = readerFontStyle(readerPrefs, focusMode)
 
   // 2026-08-02 P0-5 GEO 强化:Article JSON-LD 注入(客户端渲染,Googlebot 2024+ 可解析)
   const articleJsonLd = generateArticleSchema({
@@ -144,7 +174,10 @@ export default function NewsDetailPage() {
   })
 
   return (
-    <PageShell backFallbackHref="/news" className="news-desk mx-auto w-full max-w-6xl space-y-4">
+    <PageShell
+      backFallbackHref="/news"
+      className={`news-desk mx-auto w-full ${focusMode ? 'max-w-4xl' : 'max-w-6xl'} space-y-4`}
+    >
       <script
         type="application/ld+json"
         // 安全转义:JSON.stringify 不转义 `<`,含 `</script>` 的输入会提前闭合脚本标签导致 XSS
@@ -155,14 +188,19 @@ export default function NewsDetailPage() {
         separator={<ChevronRight className="h-3.5 w-3.5" />}
       />
 
-      <div className="news-detail-layout">
+      <div
+        className={focusMode ? undefined : 'news-split'}
+        style={{ '--news-aside-w': '292px' } as CSSProperties}
+      >
         <div className="news-detail-main min-w-0 space-y-5">
           <Card>
             <CardContent className="min-[640px]:p-3 p-3">
               <header className="space-y-3 pb-4">
                 <h1 className="page-title">{article.title}</h1>
-                {article.summary && (
-                  <p className="text-label text-muted-foreground">{article.summary}</p>
+                {article.summary && hasFullBody && (
+                  <p id={NEWS_READER_SUMMARY_ID} className="text-label text-muted-foreground">
+                    <span>{article.summary}</span>
+                  </p>
                 )}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
                   {article.authorName && (
@@ -219,12 +257,40 @@ export default function NewsDetailPage() {
                 </div>
               )}
 
-              {!contentRepeatsSummary && article.content && (
-                <SafeHtml
-                  html={article.content}
-                  className="prose prose-sm max-w-none pt-2 dark:prose-invert"
-                />
-              )}
+              <NewsReaderBar
+                article={article}
+                readingHtml={readingHtml}
+                focusMode={focusMode}
+                onFocusModeChange={setFocusMode}
+                prefs={readerPrefs}
+                onPrefsChange={handleReaderPrefsChange}
+              />
+
+              <div
+                id={NEWS_READER_BODY_ID}
+                className="mx-auto w-full scroll-mt-20"
+                style={{
+                  fontSize: `${readerStyle.fontSize}px`,
+                  lineHeight: readerStyle.lineHeight,
+                  maxWidth: `${readerStyle.maxWidth}px`,
+                }}
+              >
+                {hasFullBody ? (
+                  <SafeHtml
+                    html={article.content}
+                    className="prose max-w-none pt-2 dark:prose-invert"
+                    style={{ fontSize: 'inherit', lineHeight: 'inherit' }}
+                  />
+                ) : readingHtml ? (
+                  <p className="whitespace-pre-line pb-2 text-foreground/90">
+                    {article.summary || plainTextOf(article.content)}
+                  </p>
+                ) : (
+                  <p className="rounded-xl bg-muted/50 p-4 text-body-sm text-muted-foreground">
+                    当前资讯暂无正文摘要，可点击上方「查看原文」阅读原始内容。
+                  </p>
+                )}
+              </div>
 
               {tags.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 mt-4 pt-4">
@@ -243,17 +309,27 @@ export default function NewsDetailPage() {
             </CardContent>
           </Card>
 
-          {story && <StoryTracePanel story={story} />}
+          {story && (
+            <div id={NEWS_READER_STORY_ID} className="scroll-mt-20">
+              <StoryTracePanel story={story} />
+            </div>
+          )}
 
-          <NewsComments articleId={id} />
+          {!focusMode && (
+            <div id={NEWS_READER_COMMENTS_ID} className="scroll-mt-20">
+              <NewsComments articleId={id} />
+            </div>
+          )}
         </div>
 
-        <aside className="news-detail-aside min-w-0">
-          <div className="sticky top-4 z-10 space-y-4">
-            <RelatedNewsPanel articleId={article.id} categoryId={article.categoryId} />
-            <HotNews limit={5} />
-          </div>
-        </aside>
+        {!focusMode && (
+          <aside className="news-detail-aside min-w-0">
+            <div id={NEWS_READER_RELATED_ID} className="sticky top-4 z-10 scroll-mt-20 space-y-4">
+              <RelatedNewsPanel articleId={article.id} categoryId={article.categoryId} />
+              <HotNews limit={5} />
+            </div>
+          </aside>
+        )}
       </div>
     </PageShell>
   )

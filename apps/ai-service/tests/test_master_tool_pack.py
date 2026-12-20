@@ -31,6 +31,12 @@ async def test_schema_returns_target_tool_schema() -> None:
     )
     assert result["ok"] is True
     assert result["tool"]["input_schema"]["required"] == ["command"]
+    # 真实评测：模型把中文展示名「智能体管理」填进 tool，应还原成内部工具码
+    localized = await master_tool_pack.handle(
+        {"action": "schema", "tool": "智能体管理"}, user_id="u-1", user_role=1
+    )
+    assert localized["ok"] is True
+    assert localized["tool"]["input_schema"]["required"] == ["action"]
 
 
 @pytest.mark.asyncio

@@ -189,6 +189,30 @@ def _validate_video_ref(obj: Any) -> str | None:
     return None
 
 
+_JSON_FENCE_RE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL | re.IGNORECASE)
+
+
+def _load_structured_text(content: str) -> Any:
+    """解析 sheet/slides/video_ref 的 JSON 文本。
+
+    真实评测（2026-12-21）模型在完整 JSON 对象后又跟了一句说明，`json.loads`
+    报 Extra data 把整份合法表格判失败。这里只对「首个值就是完整合法对象、后面
+    只剩尾巴」的情况收紧：先按 `raw_decode` 取首个 JSON 值，是否合格交给后面的
+    结构校验；其他语法错误照旧报错。
+    """
+    stripped = (content or "").strip()
+    fenced = _JSON_FENCE_RE.match(stripped)
+    if fenced:
+        stripped = fenced.group(1).strip()
+    try:
+        return json.loads(stripped)
+    except json.JSONDecodeError as exc:
+        if exc.msg != "Extra data":
+            raise
+        obj, _ = json.JSONDecoder().raw_decode(stripped)
+        return obj
+
+
 def _normalize_payload(kind: str, content: str) -> tuple[str | None, Any]:
     """按 kind 校验并归一化 payload。
 
@@ -198,7 +222,7 @@ def _normalize_payload(kind: str, content: str) -> tuple[str | None, Any]:
     if kind in ("html_report", "doc"):
         return None, content
     try:
-        obj = json.loads(content)
+        obj = _load_structured_text(content)
     except json.JSONDecodeError as exc:
         return f"{kind} 的 content 必须是合法 JSON: {exc}", None
     validator = {"slides": _validate_deck, "sheet": _validate_sheet, "video_ref": _validate_video_ref}[kind]
