@@ -241,3 +241,42 @@ const SOURCE_LABELS: Record<string, string> = {
 export function zhihuiValueSourceLabel(source: string): string {
   return SOURCE_LABELS[source] ?? '智汇值变动'
 }
+
+/** 统一流水“说明”列的业务中文（不向用户暴露模型名、计费参数等内部技术串）。 */
+const DETAIL_LABELS: Record<string, string> = {
+  ai_chat: 'AI 对话用量结算',
+  llm_chat: 'AI 对话用量结算',
+  pool_chat: 'AI 对话用量结算',
+  ai_media: 'AI 媒体生成用量结算',
+  agent_workflow_chat: '智能体工作流用量结算',
+  workspace_agent: '编程助手用量结算',
+  crew_llm: '智能体团队用量结算',
+  stock_analysis: '股票分析服务结算',
+  ai_career_advice: 'AI 职业建议服务结算',
+  api_call: '接口调用结算',
+  recharge: '充值到账',
+  api_key_topup: '充值到账',
+  credit_purchase: '充值到账',
+  sign_in: '每日签到奖励',
+  signin: '每日签到奖励',
+  daily_grant: '每日赠送',
+  commission: '佣金入账',
+  withdraw: '提现',
+  withdraw_refund: '提现退回',
+  mall_redeem: '智汇值商城兑换',
+  'mall-redeem': '智汇值商城兑换',
+  fiat_exchange: '真钱账户兑换',
+  admin_adjust: '管理员调整',
+}
+
+export function zhihuiValueDetailLabel(source: string, description?: string | null): string {
+  const text = (description ?? '').trim()
+  // 纯中文短句（如管理员备注“活动补发”）可原样展示；带模型名/参数/路径的一律换成业务中文。
+  const cleanChinese =
+    text.length > 0 &&
+    text.length <= 32 &&
+    /[\u4e00-\u9fff]/.test(text) &&
+    /^[\u4e00-\u9fff0-9，。！？、：；（）()·\s+-]+$/.test(text)
+  if (cleanChinese) return text
+  return DETAIL_LABELS[source] ?? zhihuiValueSourceLabel(source)
+}

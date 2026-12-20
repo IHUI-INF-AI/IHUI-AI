@@ -1668,7 +1668,7 @@
     "workflowTab": "工作流"
   },
   "tokenValue": {
-    "balanceLabel": "智汇值余额",
+    "balanceLabel": "可用智汇值",
     "bonus": "奖励",
     "empty": "暂无数据",
     "frozen": "冻结",
@@ -2472,9 +2472,9 @@
     "tabAll": "全部",
     "tabEarn": "获取",
     "tabSpend": "消耗",
-    "balance": "当前智汇值余额",
+    "balance": "当前可用智汇值",
     "empty": "暂无明细记录",
-    "balanceAfter": "变动后智汇值余额",
+    "balanceAfter": "交易后余额",
     "loadFailed": "加载智汇值记录失败",
     "heroSubtitle": "收入与支出明细一目了然，智汇值去向清清楚楚",
     "heroCountLabel": "条记录"
@@ -3033,7 +3033,7 @@
     "title": "智汇值中心",
     "subtitle": "查看智汇值、等级与签到",
     "dailyCreditHint": "每日赠送 {granted} 智汇值，今日剩余 {remaining}；仅当日有效，次日清零",
-    "current": "当前智汇值",
+    "current": "当前可用智汇值",
     "totalEarned": "累计获得",
     "totalSpent": "累计消费",
     "nextLevel": "距离 {name} 还需 {points} 智汇值",
@@ -3059,7 +3059,7 @@
     "txTitle": "智汇值流水",
     "empty": "暂无智汇值记录",
     "loadFailed": "加载智汇值失败",
-    "balance": "智汇值余额",
+    "balance": "交易后余额",
     "loadMore": "加载更多",
     "levelLabel": "等级",
     "mallTitle": "智汇值商城",
@@ -4482,7 +4482,7 @@
     "paidLine3": "专属客服 24 小时在线服务"
   },
   "pointHistory": {
-    "balance": "智汇值余额",
+    "balance": "交易后余额",
     "empty": "暂无智汇值记录",
     "loadFailed": "加载智汇值失败",
     "title": "智汇值记录",

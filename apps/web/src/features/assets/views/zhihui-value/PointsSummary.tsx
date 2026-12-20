@@ -18,12 +18,14 @@ function StatCard({
   icon: Icon,
   label,
   value,
+  hint,
   loading,
   primary,
 }: {
   icon: React.ComponentType<{ className?: string }>
   label: string
   value?: number | string
+  hint?: string
   loading?: boolean
   primary?: boolean
 }) {
@@ -37,7 +39,12 @@ function StatCard({
         {loading ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         ) : (
-          <div className="text-display font-bold tabular-nums tracking-tight">{value ?? '-'}</div>
+          <>
+            <div className="text-display font-bold tabular-nums tracking-tight">{value ?? '-'}</div>
+            {hint ? (
+              <div className="text-label leading-snug text-muted-foreground">{hint}</div>
+            ) : null}
+          </>
         )}
       </CardContent>
     </Card>
@@ -53,13 +60,7 @@ interface Props {
   onOpenSignIn?: () => void
 }
 
-export function PointsSummary({
-  points,
-  level,
-  pointsLoading,
-  levelLoading,
-  onOpenSignIn,
-}: Props) {
+export function PointsSummary({ points, level, pointsLoading, levelLoading, onOpenSignIn }: Props) {
   const t = useTranslations('points')
   const progress =
     level && level.nextLevelPoints
@@ -83,9 +84,7 @@ export function PointsSummary({
               className="h-6 w-6"
               unoptimized
             />
-            <h1 className="page-heading">
-              {t('title')}
-            </h1>
+            <h1 className="page-heading">{t('title')}</h1>
           </div>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
           {points?.dailyGranted ? (
@@ -122,6 +121,15 @@ export function PointsSummary({
           icon={Star}
           label={t('current')}
           value={points ? formatZhihui(points.current) : undefined}
+          hint={
+            points && points.permanentBalance != null
+              ? t('currentBreakdown', {
+                  balance: formatZhihui(points.permanentBalance),
+                  daily: formatZhihui(points.dailyRemaining ?? 0),
+                  reserved: formatZhihui(points.reserved ?? 0),
+                })
+              : undefined
+          }
           loading={pointsLoading}
           primary
         />

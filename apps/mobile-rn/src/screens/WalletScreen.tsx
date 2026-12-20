@@ -10,6 +10,7 @@ import {
   getBalance,
   getZhihuiValueTransactions,
   zhihuiValueSourceLabel,
+  zhihuiValueDetailLabel,
   type ZhihuiValueTransactionItem,
 } from '@ihui/api-client'
 import {
@@ -169,7 +170,7 @@ export function WalletScreen() {
           sourceLabel: zhihuiValueSourceLabel(item.source),
           amountCents: item.amountCents,
           balanceAfterCents: item.balanceAfterCents,
-          description: item.description,
+          description: zhihuiValueDetailLabel(item.source, item.description),
           createdAtText: fmtTime(item.createdAt),
         })),
         total: flowsTotal,

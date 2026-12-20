@@ -89,7 +89,7 @@ export async function getTokenFlows(
     data: {
       list: res.data.list.map((f) => ({
         id: f.id,
-        agentName: f.description ?? zhihuiValueSourceLabel(f.source),
+        agentName: zhihuiValueSourceLabel(f.source),
         modelName: '',
         token: Math.abs(f.amountCents),
         amount: f.amountCents,

@@ -289,11 +289,11 @@ export default function PointsScreen() {
   )
 }
 
-/** 行 → 共享层视图模型:`type !== 'spend'` 即收入,标题 description 优先回落 source。 */
+/** 行 → 共享层视图模型：统一展示业务来源中文，不暴露模型名/计费参数等内部描述。 */
 function txRowsToItems(rows: RawTxRow[], fmt: (iso: string) => string): PointsTransactionItem[] {
   return rows.map((tx) => ({
     id: tx.id,
-    title: tx.description || zhihuiValueSourceLabel(tx.source),
+    title: zhihuiValueSourceLabel(tx.source),
     createdAtText: fmt(tx.createdAt),
     amount: Math.abs(tx.amountCents),
     income: tx.amountCents >= 0,

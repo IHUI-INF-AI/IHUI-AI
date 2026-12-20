@@ -5,7 +5,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
 import { setTransport, type Transport } from '../src/transport.js'
-import { getDailyCreditsUsage } from '../src/endpoints/wallet.js'
+import { getDailyCreditsUsage, zhihuiValueDetailLabel } from '../src/endpoints/wallet.js'
+import { getTokenFlows } from '../src/endpoints/token.js'
 
 describe('getDailyCreditsUsage(GET /api/zhihui-value/usage/daily)', () => {
   afterEach(() => {
@@ -60,6 +61,55 @@ describe('getDailyCreditsUsage(GET /api/zhihui-value/usage/daily)', () => {
     expect(res.success).toBe(true)
     const url = (transport.mock.calls[0] as [string, unknown] | undefined)?.[0]
     expect(url).toBe('/api/zhihui-value/usage/daily')
+  })
+})
+
+describe('zhihuiValueDetailLabel 与流水标题业务中文', () => {
+  afterEach(() => {
+    setTransport(undefined as unknown as Transport)
+  })
+
+  it('技术描述映射为中文，纯中文备注原样保留', () => {
+    expect(
+      zhihuiValueDetailLabel('ai_media', '媒体生成扣分(image, model=gpt-image-2.5, units=1)'),
+    ).toBe('AI 媒体生成用量结算')
+    expect(zhihuiValueDetailLabel('workspace_agent', 'workspace agent fe1f04 iteration 1')).toBe(
+      '编程助手用量结算',
+    )
+    expect(zhihuiValueDetailLabel('admin_adjust', '活动补发')).toBe('活动补发')
+    expect(zhihuiValueDetailLabel('ai_chat', '2026-12-21')).toBe('AI 对话用量结算')
+    expect(zhihuiValueDetailLabel('unknown_source', 'LLM chat x')).toBe('智汇值变动')
+  })
+
+  it('getTokenFlows 记录标题使用业务来源中文，不暴露内部技术描述', async () => {
+    const body = {
+      code: 0,
+      message: 'ok',
+      data: {
+        list: [
+          {
+            id: 'f1',
+            amountCents: -44,
+            description: '媒体生成扣分(image, model=gpt-image-2.5, units=1)',
+            createdAt: '2026-12-14T10:28:00.000Z',
+            source: 'ai_media',
+          },
+        ],
+        total: 1,
+      },
+    }
+    const transport = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      text: async () => JSON.stringify(body),
+      json: async () => body,
+    })) as unknown as Transport
+    setTransport(transport)
+    const res = await getTokenFlows()
+    expect(res.success).toBe(true)
+    expect(res.data?.list[0]?.agentName).toBe('AI 媒体生成')
+    expect(res.data?.list[0]?.amount).toBe(-44)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

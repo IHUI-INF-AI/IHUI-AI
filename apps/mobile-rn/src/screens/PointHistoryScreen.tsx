@@ -50,8 +50,8 @@ function toPointHistoryItem(
 ): PointHistoryItem {
   return {
     id: row.id,
-    // description 可空 ⇒ 回落统一来源业务中文;两端都不读成空串
-    action: row.description ?? zhihuiValueSourceLabel(row.source),
+    // 统一展示业务来源中文，不把模型名/计费参数等内部描述直接暴露给用户。
+    action: zhihuiValueSourceLabel(row.source),
     points: row.amountCents,
     balance: row.balanceAfterCents,
     createdAt: formatTime(row.createdAt),

@@ -15,7 +15,7 @@ import { PointsLeaderboard } from './PointsLeaderboard'
 import { PointsMallTab } from './tabs/PointsMallTab'
 import { PointsTasksTab } from './tabs/PointsTasksTab'
 import { PointsSignInTab } from './tabs/PointsSignInTab'
-import { getCurrentLevel } from '@ihui/api-client'
+import { getCurrentLevel, zhihuiValueDetailLabel } from '@ihui/api-client'
 import { api } from './helpers'
 import { zhihuiSourceLabel } from './format'
 import type { Transaction, LeaderboardUser } from './types'
@@ -67,6 +67,7 @@ export default function PointsPage() {
       api<{
         balanceCents: number
         dailyCents: number
+        reservedCents: number
         availableCents: number
         totalEarnedCents: number
         totalSpentCents: number
@@ -76,6 +77,8 @@ export default function PointsPage() {
         totalSpent: d.totalSpentCents,
         dailyRemaining: d.dailyCents,
         dailyGranted: 0,
+        permanentBalance: d.balanceCents,
+        reserved: d.reservedCents,
       })),
   })
   const txQ = useQuery({
@@ -99,7 +102,7 @@ export default function PointsPage() {
           source: zhihuiSourceLabel(f.source),
           amount: f.amountCents,
           balanceAfter: f.balanceAfterCents,
-          description: f.description ?? undefined,
+          description: zhihuiValueDetailLabel(f.source, f.description),
           createdAt: f.createdAt,
         })),
       ),
