@@ -54,6 +54,7 @@ const integrationBody = z.object({
 
 import { parsePaging } from '../utils/paging.js'
 import { listSystemConfigs, parseJSONValue, rowToConfig } from '../utils/route-config-row.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 /**
  * 归属判据(2026-11-01 安全强化):这两族条目是**用户各自的项目/集成**(调用方 =
@@ -78,7 +79,7 @@ async function configCreate(
   body: Record<string, unknown>,
   userId: string,
 ): Promise<Record<string, unknown>> {
-  const id = crypto.randomUUID()
+  const id = createClientId()
   const value = JSON.stringify(body)
   const rows = await db.execute(
     sql`INSERT INTO "system_configs" (id, key, value, type, category, "updated_by") VALUES (${id}, ${id}, ${value}, ${'json'}, ${category}, ${userId}) RETURNING id, value, created_at, updated_at`,

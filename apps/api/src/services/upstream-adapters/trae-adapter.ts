@@ -70,10 +70,7 @@ import {
   TERMINAL_EVENT_NAMES,
   type OpenAiUsage,
 } from './trae-protocol.js'
-import {
-  fetchTraeUpstreamCatalog,
-  type TraeUpstreamModelEntry,
-} from './trae-upstream-catalog.js'
+import { fetchTraeUpstreamCatalog, type TraeUpstreamModelEntry } from './trae-upstream-catalog.js'
 import {
   buildTraeToolProtocolHint,
   extractTraeToolSpecs,
@@ -82,6 +79,7 @@ import {
 } from './trae-tool-protocol.js'
 import { buildCookieHeader } from '../relay-account-format.js'
 import { getExactModelContextCapacity } from '@ihui/api-client/model-context-capacity'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
 // 上游端点与 web 渠道指纹常量
@@ -312,9 +310,7 @@ function buildCreatePayload(
   // 精确表命中的模型按窗口给字符预算(中文按 1 token≈1 字符保守估),
   // 未登记模型仍守旧的 32K 字符,避免未知上游被大请求打崩。
   const officialContext = getExactModelContextCapacity(req.model ?? '')
-  const maxQueryChars = officialContext
-    ? Math.min(officialContext, 1_000_000)
-    : 32_000
+  const maxQueryChars = officialContext ? Math.min(officialContext, 1_000_000) : 32_000
   const baseQuery = flattenQuery(queryMessages, {
     maxChars: maxQueryChars,
     toolResultMaxChars: 20000,
@@ -809,7 +805,7 @@ export const traeAdapter: RelayUpstreamAdapter = {
           // biz id，绕开旧回合；正常首轮仍用稳定 id，避免无谓的“异常流量”形态。
           const im = createPayload.initial_message as Record<string, unknown>
           const cp = JSON.parse(String(im.common_params)) as Record<string, unknown>
-          cp.biz_session_id = globalThis.crypto.randomUUID()
+          cp.biz_session_id = createClientId()
           im.common_params = JSON.stringify(cp)
         }
         const createRes = await fetchImpl(`${TRAE_REMOTE_BASE}/chat_sessions`, {

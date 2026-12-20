@@ -7,6 +7,7 @@ import { eq, and, type SQL } from 'drizzle-orm'
 import { logger } from './logger.js'
 import { clawdbotSessions, type ClawdbotSession, type Database } from '@ihui/database'
 import { coerceKnownOr } from '@ihui/types'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 export type SessionStatus = 'active' | 'paused' | 'closed'
 export type CliSessionStatus = 'running' | 'completed' | 'failed' | 'cancelled'
@@ -91,7 +92,7 @@ export class SessionManager extends EventEmitter {
     if (!botId?.trim() || !userId?.trim()) {
       throw new SessionManagerError('botId 和 userId 不能为空', 'invalid')
     }
-    const id = `sess_${crypto.randomUUID()}`
+    const id = `sess_${createClientId()}`
     const now = Date.now()
     const session: Session = {
       id,
@@ -150,7 +151,7 @@ export class SessionManager extends EventEmitter {
     if (session.status === 'closed') throw new SessionManagerError('会话已关闭', 'closed')
     const full: SessionMessage = {
       ...message,
-      id: `msg_${crypto.randomUUID()}`,
+      id: `msg_${createClientId()}`,
       timestamp: Date.now(),
     }
     session.context.messages.push(full)
@@ -197,7 +198,7 @@ export class SessionManager extends EventEmitter {
     if (!botId?.trim() || !userId?.trim()) {
       throw new SessionManagerError('botId 和 userId 不能为空', 'invalid')
     }
-    const id = sessionId ?? `sess_${crypto.randomUUID()}`
+    const id = sessionId ?? `sess_${createClientId()}`
     const now = Date.now()
     const session: Session = {
       id,

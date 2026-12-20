@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Trash2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import {
   Button,
   Input,
@@ -17,6 +17,7 @@ import {
   CardDescription,
   CardContent,
 } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   editName: string
@@ -83,16 +84,17 @@ export function TeamSettingsPanel({
         <div className="mt-8 mt-6 pt-6">
           <h3 className="text-body font-semibold text-destructive">{t('dangerZone')}</h3>
           <p className="mt-1 text-label text-muted-foreground">{t('deleteTeamDesc')}</p>
-          <Button
+          <RowDeleteButton
             variant="outline"
+            size="default"
+            tone="default"
             className="mt-3 border-destructive/50 text-destructive hover:bg-destructive/10"
             onClick={onDelete}
             disabled={deletePending}
+            loading={deletePending}
           >
-            {deletePending && <Loader2 className="h-4 w-4 animate-spin" />}
-            <Trash2 className="h-4 w-4" />
             {t('deleteTeam')}
-          </Button>
+          </RowDeleteButton>
         </div>
       </CardContent>
     </Card>

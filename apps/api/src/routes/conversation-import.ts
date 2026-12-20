@@ -46,6 +46,7 @@ import { planRuntimeImport } from '../services/runtime-import-plan.js'
 import { withTurnOrdinals } from '../services/turn-ordinal.js'
 import { success, error } from '../utils/response.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
 // Schemas
@@ -216,7 +217,7 @@ export const conversationImportRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const data = parsed.data
-      const importId = crypto.randomUUID()
+      const importId = createClientId()
 
       // 保留原始时间戳:会话/消息时间缺省或非法时回退导入时刻
       const now = new Date()

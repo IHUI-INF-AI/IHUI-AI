@@ -50,6 +50,7 @@ import {
   deletePreview,
   describeUploadRejection,
 } from '../services/cli-import/index.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
 // Schemas
@@ -374,7 +375,7 @@ export const cliImportRoutes: FastifyPluginAsync = async (server) => {
     const data = parsed.data
     try {
       const preview: ImportPreview = {
-        previewId: crypto.randomUUID(),
+        previewId: createClientId(),
         source: data.source,
         sourcePath: data.sourcePath,
         sourceVersion: data.sourceVersion,
@@ -443,7 +444,7 @@ export const cliImportRoutes: FastifyPluginAsync = async (server) => {
       failed === 0 ? 'success' : imported === 0 ? 'failed' : 'partial'
 
     // 写入 cli_provider_imports 历史记录
-    const importId = crypto.randomUUID()
+    const importId = createClientId()
     try {
       await db.insert(cliProviderImports).values({
         id: importId,

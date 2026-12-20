@@ -4,6 +4,7 @@
 
 import { logger } from '../utils/logger.js'
 import type { PriceBreakdownItem, ResolvedPrice, ResolvePriceInput } from './pricing-engine.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 export interface CostRecord {
   id: string
@@ -180,7 +181,7 @@ export class AICostTracker {
     const full: CostRecord = {
       ...record,
       ...ruleMeta,
-      id: crypto.randomUUID(),
+      id: createClientId(),
       cost,
       timestamp: new Date(),
     }

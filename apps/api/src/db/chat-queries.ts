@@ -42,6 +42,7 @@ import {
   withMessagePermissionStamp,
   type MessagePermissionStamp,
 } from '../services/message-permission-stamp.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
 // 对话
@@ -2227,7 +2228,7 @@ export async function replaceMessages(
         messages.map((m) => {
           if (m.role === 'user') turnCounter += 1
           return {
-            id: m.id ?? crypto.randomUUID(),
+            id: m.id ?? createClientId(),
             conversationId,
             role: m.role,
             content: m.content,
