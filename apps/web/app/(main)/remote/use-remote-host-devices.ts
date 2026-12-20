@@ -4,6 +4,7 @@
 
 'use client'
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { fetchApi } from '@/lib/api'
@@ -37,9 +38,7 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
       })
       const ticket = res.success ? res.data?.wsToken : undefined
       if (!ticket) {
-        throw new Error(
-          res.success ? tr('ticketNeedsLoginHost') : res.error || tr('ticketFailed'),
-        )
+        throw new Error(res.success ? tr('ticketNeedsLoginHost') : res.error || tr('ticketFailed'))
       }
       const me = deviceIdentity()
       const params = new URLSearchParams({
@@ -59,7 +58,7 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
       // 2026-12-04 修: Tauri invoke 的 reject 是字符串不是 Error,原写法一律落到兜底文案,
       // 真实原因(如 ws 连不上 / 票据过期)被吞掉,联调时无法定位。
       if (silent) return
-      const detail = typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
+      const detail = typeof e === 'string' ? e : errorMessageOr(e, String(e))
       setMessage(detail || tr('hostOnlineFailed'))
     }
   }, [])
@@ -91,7 +90,6 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
 
   // 自动挂起待命由全局组件 AutoHostStandby 负责（任何页面登录后都会上线），
   // 这里不再重复触发，否则两处同时 invoke 会让被控端连了又断。
-
 
   // 控制端设备列表：3 秒一轮，展示同账号下正在待命的电脑。
   const [devices, setDevices] = React.useState<OnlineDevice[]>([])
@@ -189,12 +187,10 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
     }
   }, [])
 
-
   const offlineKnown = React.useMemo(
     () => knownDevices.filter((k) => !devices.some((d) => d.deviceId === k.deviceId)).slice(0, 6),
     [knownDevices, devices],
   )
-
 
   const wakeDevice = React.useCallback(async (k: KnownDevice) => {
     setWakingId(k.deviceId)
@@ -212,14 +208,10 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
         if (res.data?.online) {
           setWakeMsg(tr('wakeOnline', { name: k.name }))
         } else {
-          setWakeMsg(
-            tr('wakeBroadcast', { via: res.data?.via ?? tr('sameLanDevice'), mac: k.mac }),
-          )
+          setWakeMsg(tr('wakeBroadcast', { via: res.data?.via ?? tr('sameLanDevice'), mac: k.mac }))
         }
       } else {
-        setWakeMsg(
-          res.error ? friendlyError(res.error) : tr('wakeFailHint'),
-        )
+        setWakeMsg(res.error ? friendlyError(res.error) : tr('wakeFailHint'))
       }
     } catch (e) {
       setWakeMsg(tr('wakeRequestFailed', { error: friendlyError(e) }))
@@ -230,7 +222,6 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
 
   // 手机 App 点某台设备进来时会带 ?device=<id>：列表一拉到就直接连，
   // 不用在手机上再点一次卡片；同一台只自动连一次，避免掉线后被反复重连。
-
 
   return {
     hostState,

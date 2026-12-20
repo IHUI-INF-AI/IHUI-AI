@@ -6,18 +6,14 @@
 
 // 健康板块 · 健康档案编辑（身高/出生年/性别/血型/过敏史/慢性病/用药/家族史）。
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { updateHealthProfile } from '@ihui/api-client'
-import {
-  bmiCategory,
-  computeBmi,
-  type HealthProfile,
-  type HealthRecord,
-} from '@ihui/shared/health'
+import { bmiCategory, computeBmi, type HealthProfile, type HealthRecord } from '@ihui/shared/health'
 
 interface ProfileFormProps {
   profile: HealthProfile
@@ -79,7 +75,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
       toast.success(t('profileSaved'))
       onSaved()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('profileFailed'))
+      toast.error(errorMessageOr(e, t('profileFailed')))
     } finally {
       setSaving(false)
     }
@@ -174,7 +170,11 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
 
         <div className="flex justify-end">
           <Button size="sm" disabled={saving} onClick={() => void save()}>
-            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+            {saving ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="h-3.5 w-3.5" />
+            )}
             {t('profileSave')}
           </Button>
         </div>

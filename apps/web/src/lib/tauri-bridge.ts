@@ -4,6 +4,7 @@
 
 // tauri 桥接依赖:运行时由 Tauri WebView 注入,构建时 next.config.ts transpilePackages 解析。
 // pnpm workspace 已将 @tauri-apps/api 与 @tauri-apps/plugin-dialog 链接到 web node_modules。
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { invoke, Channel } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog'
@@ -1441,9 +1442,7 @@ export async function captureDockedBrowserScreenshot(): Promise<{
 }> {
   if (!isTauri()) return { ok: false, error: '仅桌面端支持页面截图' }
   try {
-    const res = await invokeDockIpc<{ screenshot?: string }>(
-      'embedded_browser_dock_screenshot',
-    )
+    const res = await invokeDockIpc<{ screenshot?: string }>('embedded_browser_dock_screenshot')
     const screenshot = typeof res?.screenshot === 'string' ? res.screenshot : ''
     if (!screenshot) return { ok: false, error: '截图为空' }
     return { ok: true, screenshot }
@@ -1539,7 +1538,14 @@ export async function dockedBrowserTranslatePage(targetLang: string): Promise<{
   error?: string
 }> {
   if (!isTauri()) {
-    return { state: 'noop', count: 0, total: 0, truncated: false, target: targetLang, error: '仅桌面端支持页面翻译' }
+    return {
+      state: 'noop',
+      count: 0,
+      total: 0,
+      truncated: false,
+      target: targetLang,
+      error: '仅桌面端支持页面翻译',
+    }
   }
   try {
     const res = await invokeDockIpc<{
@@ -1559,7 +1565,14 @@ export async function dockedBrowserTranslatePage(targetLang: string): Promise<{
     }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { state: 'noop', count: 0, total: 0, truncated: false, target: targetLang, error: err.message }
+    return {
+      state: 'noop',
+      count: 0,
+      total: 0,
+      truncated: false,
+      target: targetLang,
+      error: err.message,
+    }
   }
 }
 
@@ -2354,7 +2367,7 @@ export async function querySystemNotificationPermission(): Promise<SystemNotific
     const raw: unknown = await invoke(DESKTOP_COMMANDS.queryNotificationPermission)
     return normalizeSystemNotificationPermission(raw)
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err)
+    const detail = errorMessageOr(err, String(err))
     return { state: 'unjudged', reason: `bridge-invoke-failed:${detail}`, source: 'bridge' }
   }
 }

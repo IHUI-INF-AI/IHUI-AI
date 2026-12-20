@@ -7,6 +7,7 @@
  *
  * 只负责取数 + 归一 + 重新加载；筛选、排序、分页参数由调用方按端 UI 传入。
  */
+import { errorMessageOr } from '../utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { getNewsStories } from '@ihui/api-client'
 
@@ -56,7 +57,7 @@ export function useNewsStoriesArchive(query: NewsStoriesArchiveQuery): UseNewsSt
         if (!res.success) throw new Error(res.error || '事件库加载失败')
         if (!cancelled) setData(normalizeNewsStoryArchiveResponse(res.data))
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : '事件库加载失败')
+        if (!cancelled) setError(errorMessageOr(err, '事件库加载失败'))
       } finally {
         if (!cancelled) {
           setIsLoading(false)
