@@ -158,6 +158,45 @@ describe('MasterSessionTasks', () => {
     await waitFor(() => expect(screen.getByText(/话已经带到了/)).toBeTruthy())
   })
 
+  it('在跑的任务可在会话任务坞两步确认停止，不会误触立即停掉', async () => {
+    const posts: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          posts.push(url)
+          return Promise.resolve(jsonResponse({ outcome: 'stopped' }))
+        }
+        return Promise.resolve(jsonResponse({ items: [run({ status: 'running' })] }))
+      }),
+    )
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(screen.getByText('1 个任务')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    fireEvent.click(screen.getByRole('button', { name: '停止' }))
+
+    expect(posts).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: '确认停止' }))
+
+    await waitFor(() => expect(posts).toEqual(['/api/master/runs/run-1/stop']))
+    await waitFor(() => expect(screen.getByText(/已发出停止请求/)).toBeTruthy())
+  })
+
+  it('暂停中的任务同时给继续与停止，不会卡在暂停态只能继续', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse({ items: [run({ status: 'paused' })] }))),
+    )
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(screen.getByText('1 个任务')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+
+    expect(screen.getByRole('button', { name: '继续' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '停止' })).toBeTruthy()
+  })
+
   it('团队协作类任务没有暂停键，只留补一句话并说明原因（2026-12-19）', async () => {
     vi.stubGlobal(
       'fetch',
@@ -171,8 +210,9 @@ describe('MasterSessionTasks', () => {
     fireEvent.click(screen.getByRole('button', { expanded: false }))
 
     expect(screen.queryByRole('button', { name: '暂停' })).toBeNull()
-    expect(screen.getByText('这类任务不能暂停，可补一句话调方向')).toBeTruthy()
+    expect(screen.getByText('这类任务不能暂停，可补一句话调方向或直接停止')).toBeTruthy()
     expect(screen.getByRole('button', { name: '补一句话' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '停止' })).toBeTruthy()
   })
 
   it('取不到任务时不渲染，不拿空数组冒充「没有任务」', async () => {

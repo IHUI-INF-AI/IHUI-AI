@@ -124,11 +124,17 @@ export function useSessionTasks(sessionId?: string) {
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  async function control(runId: string, action: 'pause' | 'resume') {
+  async function control(runId: string, action: 'pause' | 'resume' | 'stop') {
     setBusy(`${runId}:${action}`)
     try {
       await api(`/api/master/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST' }, t)
-      setNotice(action === 'pause' ? t('noticePause') : t('noticeResume'))
+      const notice =
+        action === 'pause'
+          ? t('noticePause')
+          : action === 'resume'
+            ? t('noticeResume')
+            : t('noticeStop')
+      setNotice(notice)
       await load()
     } catch (error) {
       setNotice(describeMasterError(error, t('actionFailed')))

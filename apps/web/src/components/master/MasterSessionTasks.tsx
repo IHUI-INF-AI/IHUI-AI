@@ -12,7 +12,7 @@
  *
  * 全部复用现成接口，不新开后端、不复制执行逻辑：
  *  - GET  /api/agent-registry/runs?sessionId=…     运行账本（按本次总管会话收口）
- *  - POST /api/master/runs/{id}/pause|resume|talk  与「精确控制」同一控制面
+ *  - POST /api/master/runs/{id}/pause|resume|stop|talk  与「精确控制」同一控制面
  *  - GET  /api/agent-registry/runs/{id}/logs       执行明细
  *
  * 只展示顶层任务（有 parentRunId 的子 run 归父任务，避免一条任务拆成十几行）。
