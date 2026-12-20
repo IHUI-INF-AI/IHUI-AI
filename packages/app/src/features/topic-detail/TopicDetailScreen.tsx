@@ -191,18 +191,13 @@ export function TopicDetailScreen({
         </View>
       ) : null}
       {topic.name ? (
-        // publishBar 是通栏行盒 ⇒ 外层不设 style,通栏宽度由父列默认拉伸保持。
-        <Pressable onPress={onPublish} accessibilityRole="button">
-          {({ pressed }) => (
-            <View style={[styles.publishBar, pressed ? styles.cardPressed : null]}>
-              <PenLine size={ICON_SIZES.md} color={tk.text.secondary} />
-              <Text style={styles.publishText} numberOfLines={1}>
-                {t('topic.detail.publishPlaceholder')}
-              </Text>
-              <Text style={styles.publishBtn}>{t('topic.detail.publish')}</Text>
-            </View>
-          )}
-        </Pressable>
+        <Button variant="ghost" size="regular" style={styles.publishBar} onPress={onPublish}>
+          <PenLine size={ICON_SIZES.md} color={tk.text.secondary} />
+          <Text style={styles.publishText} numberOfLines={1}>
+            {t('topic.detail.publishPlaceholder')}
+          </Text>
+          <Text style={styles.publishBtn}>{t('topic.detail.publish')}</Text>
+        </Button>
       ) : null}
       <FlatList
         data={posts}

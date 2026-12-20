@@ -331,6 +331,20 @@ describe('csrf — 双提交 Cookie 模式', () => {
       expect(res.statusCode).toBe(200)
     })
 
+    it('自有信源雷达机器入口 ingest/refresh 豁免(路由 Bearer Token 自证)', async () => {
+      for (const url of ['/api/news/engine/ingest', '/api/news/engine/refresh']) {
+        const res = await server.inject({ method: 'POST', url })
+        // 测试 harness 没挂真实路由,但必须越过 CSRF(403);404 说明已进入路由查找。
+        expect(res.statusCode).not.toBe(403)
+      }
+    })
+
+    it('信源雷达豁免不连带同族:/api/news/engine 其它写路径仍被 CSRF 拦', async () => {
+      const res = await server.inject({ method: 'POST', url: '/api/news/engine/other' })
+      expect(res.statusCode).toBe(403)
+      expect(res.json().message).toContain('CSRF')
+    })
+
     it('D15 GitHub App webhook 豁免(机器投递无 CSRF token,HMAC 验签自证)', async () => {
       const res = await server.inject({
         method: 'POST',

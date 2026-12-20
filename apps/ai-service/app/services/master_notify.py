@@ -83,6 +83,37 @@ async def _bound_chats(user_id: str) -> list[tuple[str, str]]:
     return sorted(set(found))
 
 
+async def list_bound_user_ids() -> list[str]:
+    """列出所有绑定过总管的用户 ID（去重排序）。
+
+    与 `_bound_chats` 共用同一套 key 契约：`im:master:bind:<userId>:<platform>:<chatId>`。
+    """
+    redis = _redis_client()
+    if redis is None:
+        return []
+    users: set[str] = set()
+    try:
+        cursor = 0
+        while True:
+            cursor, keys = await redis.scan(
+                cursor=cursor, match=f"{MASTER_BINDING_PREFIX}*", count=200
+            )
+            for key in keys:
+                raw = str(key)
+                if not raw.startswith(MASTER_BINDING_PREFIX):
+                    continue
+                rest = raw[len(MASTER_BINDING_PREFIX):]
+                user_id, sep, _ = rest.partition(":")
+                if sep and user_id:
+                    users.add(user_id)
+            if cursor == 0:
+                break
+    except Exception as error:  # noqa: BLE001 -- 绑定面读不到不阻断上游
+        logger.warning("[master_notify] 扫描总管绑定用户失败: %s", error)
+        return []
+    return sorted(users)
+
+
 async def _queue_pending_push(
     user_id: str,
     platform: str,

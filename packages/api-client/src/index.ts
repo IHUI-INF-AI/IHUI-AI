@@ -31,6 +31,7 @@ export * from './endpoints/circles-post.js'
 export * from './endpoints/news-category.js'
 export * from './endpoints/news.js'
 export * from './endpoints/news-feeds.js'
+export * from './endpoints/news-engine.js'
 export * from './endpoints/search-history.js'
 export * from './endpoints/super-agent.js'
 // 个人中枢端点(2026-11-30 立,批次 1c):收件箱读/同步 + 统一入口

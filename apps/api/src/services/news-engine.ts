@@ -3,19 +3,1011 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 自有信源雷达采集入口（调度任务 news-engine-ingest 调用）。
+ * 自有信源雷达（News Engine）服务端：采集、清洗、去重、入库与实时聚簇。
  *
- * 2026-12-20：主干调度器引用了本模块但未随提交落库，补齐该导出以恢复构建。
- * 当前主干尚无配套的信源表与页面接口，这里保持安全空跑并返回标准统计结构，
- * 待信源配置与存储表落地后再接入真实采集，避免调度器因模块缺失无法加载。
+ * 全部主动抓取均为公开 HTTP(S) 直连，零付费、无付费 API Key；
+ * 外部推送接口由独立 Token 保护，每次最多 50 条。
  */
-export interface NewsEngineIngestResult {
+import * as cheerio from 'cheerio'
+import Parser from 'rss-parser'
+import { desc, eq, inArray, sql } from 'drizzle-orm'
+import {
+  newsCrawlerArticles,
+  newsCrawlerSources,
+  type NewsCrawlerArticle,
+  type NewsCrawlerSource,
+} from '@ihui/database'
+import { db } from '../db/index.js'
+import {
+  NEWS_ENGINE_SOURCE_TYPES,
+  buildNewsEngineClusters,
+  buildNewsEngineItems,
+  canonicalNewsEngineUrl,
+  cleanNewsEngineSummary,
+  scoreNewsEngineItem,
+  stableNewsEngineHash,
+  stripNewsEngineHtml,
+  type NewsEngineItem,
+  type NewsEngineOverview,
+  type NewsEngineParticipationMode,
+  type NewsEngineRawItem,
+  type NewsEngineSource,
+  type NewsEngineSourceKind,
+  type NewsEngineSourceTier,
+} from '@ihui/shared/news'
+
+export interface NewsEngineSourceConfig {
+  kind?: NewsEngineSourceKind
+  tier?: NewsEngineSourceTier
+  participationMode?: NewsEngineParticipationMode
+  feedUrl?: string
+  itemSelector?: string
+  linkSelector?: string
+  titleSelector?: string
+  summarySelector?: string
+  publishedAtSelector?: string
+  itemsPath?: string
+  titlePaths?: string[]
+  urlTemplate?: string
+  summaryPaths?: string[]
+  publishedAtPath?: string
+  externalIdPath?: string
+  authorPaths?: string[]
+  defaultSummary?: string
+  allowUrlPrefixes?: string[]
+  denyUrlPrefixes?: string[]
+}
+
+export interface NewsEngineSeedSource {
+  name: string
+  url: string
+  kind: NewsEngineSourceKind
+  tier: NewsEngineSourceTier
+  participationMode: NewsEngineParticipationMode
+  config?: NewsEngineSourceConfig
+}
+
+/** 种子信源：公开可达、零付费、覆盖官方一手与中英文行业媒体。 */
+export const NEWS_ENGINE_SEED_SOURCES: readonly NewsEngineSeedSource[] = [
+  {
+    name: 'OpenAI News',
+    url: 'https://openai.com/news/rss.xml',
+    kind: 'rss',
+    tier: 'T1',
+    participationMode: 'editorial',
+  },
+  {
+    name: 'Anthropic News',
+    url: 'https://www.anthropic.com/news',
+    kind: 'web_list',
+    tier: 'T1',
+    participationMode: 'editorial',
+    config: {
+      itemSelector: 'article[class]',
+      linkSelector: 'a:has(h2), a:has(h3)',
+      titleSelector: 'h2, h3',
+      summarySelector: 'p[data-component="Body"], p:not(:has(a))',
+      publishedAtSelector: 'time',
+    },
+  },
+  {
+    name: 'LangChain Blog',
+    url: 'https://www.langchain.com/blog/rss.xml',
+    kind: 'rss',
+    tier: 'T1',
+    participationMode: 'editorial',
+  },
+  {
+    name: 'Google AI Blog',
+    url: 'https://blog.google/technology/ai/rss/',
+    kind: 'rss',
+    tier: 'T1',
+    participationMode: 'editorial',
+  },
+  {
+    name: 'Google DeepMind Blog',
+    url: 'https://deepmind.google/blog/rss.xml',
+    kind: 'rss',
+    tier: 'T1',
+    participationMode: 'editorial',
+  },
+  {
+    name: '量子位',
+    url: 'https://www.qbitai.com/feed',
+    kind: 'rss',
+    tier: 'T2',
+    participationMode: 'editorial',
+  },
+  {
+    name: '雷峰网',
+    url: 'https://www.leiphone.com/feed',
+    kind: 'rss',
+    tier: 'T2',
+    participationMode: 'editorial',
+  },
+  {
+    name: 'InfoQ 中文',
+    url: 'https://www.infoq.cn/feed',
+    kind: 'rss',
+    tier: 'T2',
+    participationMode: 'editorial',
+  },
+  {
+    name: 'TechCrunch AI',
+    url: 'https://techcrunch.com/category/artificial-intelligence/feed/',
+    kind: 'rss',
+    tier: 'T2',
+    participationMode: 'editorial',
+  },
+  {
+    name: '爱范儿',
+    url: 'https://www.ifanr.com/feed',
+    kind: 'rss',
+    tier: 'T2',
+    participationMode: 'editorial',
+  },
+  {
+    name: '钛媒体',
+    url: 'https://www.tmtpost.com/rss.xml',
+    kind: 'rss',
+    tier: 'T2',
+    participationMode: 'editorial',
+  },
+  {
+    name: 'Hacker News AI 讨论',
+    url: 'https://hn.algolia.com/api/v1/search_by_date?query=AI&tags=story&hitsPerPage=20',
+    kind: 'json_list',
+    tier: 'T2',
+    participationMode: 'hot_signal',
+    config: {
+      itemsPath: 'hits',
+      titlePaths: ['title'],
+      urlTemplate: '{raw:url}',
+      summaryPaths: ['story_text'],
+      publishedAtPath: 'created_at',
+      externalIdPath: 'objectID',
+      defaultSummary: 'Hacker News 公开讨论条目，仅作为事件热度信号，不进入精选。',
+    },
+  },
+] as const
+
+const SOURCE_KINDS: NewsEngineSourceKind[] = [
+  'rss',
+  'web_list',
+  'json_list',
+  'x_search',
+  'mp_account',
+  'external',
+]
+
+const USER_AGENT =
+  'Mozilla/5.0 (compatible; IHUI-NewsEngine/1.0; +https://aizhs.top) AppleWebKit/537.36'
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function asStringArray(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const list = value.filter((item): item is string => typeof item === 'string' && item.length > 0)
+  return list.length > 0 ? list : undefined
+}
+
+export function parseNewsEngineConfig(raw: unknown): NewsEngineSourceConfig {
+  const r = asRecord(raw)
+  const config: NewsEngineSourceConfig = {}
+  const kind = asString(r.kind)
+  if (SOURCE_KINDS.includes(kind as NewsEngineSourceKind)) {
+    config.kind = kind as NewsEngineSourceKind
+  }
+  const tier = asString(r.tier)
+  if (tier === 'T1' || tier === 'T1_5' || tier === 'T2') config.tier = tier
+  const mode = asString(r.participationMode)
+  if (mode === 'editorial' || mode === 'hot_signal' || mode === 'isolated') {
+    config.participationMode = mode
+  }
+  const stringKeys: Array<keyof NewsEngineSourceConfig> = [
+    'feedUrl',
+    'itemSelector',
+    'linkSelector',
+    'titleSelector',
+    'summarySelector',
+    'publishedAtSelector',
+    'itemsPath',
+    'urlTemplate',
+    'publishedAtPath',
+    'externalIdPath',
+    'defaultSummary',
+  ]
+  for (const key of stringKeys) {
+    const value = asString(r[key])
+    if (value) (config as Record<string, unknown>)[key] = value
+  }
+  config.titlePaths = asStringArray(r.titlePaths)
+  config.summaryPaths = asStringArray(r.summaryPaths)
+  config.authorPaths = asStringArray(r.authorPaths)
+  config.allowUrlPrefixes = asStringArray(r.allowUrlPrefixes)
+  config.denyUrlPrefixes = asStringArray(r.denyUrlPrefixes)
+  return config
+}
+
+function resolveKind(row: NewsCrawlerSource, config: NewsEngineSourceConfig): NewsEngineSourceKind {
+  if (config.kind) return config.kind
+  return SOURCE_KINDS.includes(row.sourceType as NewsEngineSourceKind)
+    ? (row.sourceType as NewsEngineSourceKind)
+    : 'external'
+}
+
+function resolveParticipationMode(
+  kind: NewsEngineSourceKind,
+  config: NewsEngineSourceConfig,
+): NewsEngineParticipationMode {
+  if (config.participationMode) return config.participationMode
+  return kind === 'x_search' ? 'hot_signal' : 'editorial'
+}
+
+function resolveTier(config: NewsEngineSourceConfig): NewsEngineSourceTier {
+  return config.tier ?? 'T2'
+}
+
+export function isPublicHttpUrl(raw: string): URL | null {
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (!host) return null
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return null
+  if (host.includes(':')) {
+    if (
+      host === '::1' ||
+      host === '::' ||
+      host.startsWith('fc') ||
+      host.startsWith('fd') ||
+      host.startsWith('fe80') ||
+      host.startsWith('::ffff:127.') ||
+      host.startsWith('::ffff:10.')
+    ) {
+      return null
+    }
+  }
+  if (
+    /^127\./.test(host) ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^0\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+  ) {
+    return null
+  }
+  return url
+}
+
+function assertAllowedArticleUrl(raw: string, config: NewsEngineSourceConfig): string | null {
+  const url = isPublicHttpUrl(raw)
+  if (!url) return null
+  const href = url.toString()
+  if (config.denyUrlPrefixes?.some((prefix) => href.startsWith(prefix))) return null
+  if (config.allowUrlPrefixes?.length) {
+    if (!config.allowUrlPrefixes.some((prefix) => href.startsWith(prefix))) return null
+  }
+  return href
+}
+
+async function fetchText(rawUrl: string, timeoutMs = 12_000): Promise<string> {
+  const target = isPublicHttpUrl(rawUrl)
+  if (!target) throw new Error('目标地址不是公网 HTTP(S) URL')
+  const res = await fetch(target, {
+    redirect: 'follow',
+    signal: AbortSignal.timeout(timeoutMs),
+    headers: {
+      'User-Agent': USER_AGENT,
+      Accept:
+        'application/rss+xml, application/atom+xml, application/xml, application/json, text/html;q=0.9, */*;q=0.8',
+    },
+  })
+  if (res.url && !isPublicHttpUrl(res.url)) throw new Error('重定向目标不是公网地址')
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const text = await res.text()
+  if (text.length > 4_000_000) throw new Error('响应内容过大，已拒绝解析')
+  return text
+}
+
+function parseDate(raw: string | null | undefined): Date | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const ms = Date.parse(trimmed)
+  if (Number.isFinite(ms)) return new Date(ms)
+  const cn = trimmed.match(/(\d{4})[-年/](\d{1,2})[-月/](\d{1,2})日?(?:\s+(\d{1,2}):(\d{2}))?/)
+  if (cn) {
+    const d = new Date(
+      Date.UTC(
+        Number(cn[1]),
+        Number(cn[2]) - 1,
+        Number(cn[3]),
+        Number(cn[4] ?? 9),
+        Number(cn[5] ?? 0),
+      ),
+    )
+    if (Number.isFinite(d.getTime())) return d
+  }
+  return null
+}
+
+interface NormalizedCrawledItem {
+  title: string
+  summary: string
+  url: string
+  author: string | null
+  publishedAt: Date | null
+  externalId: string | null
+}
+
+function rssParser(): Parser {
+  return new Parser({
+    customFields: {
+      item: [
+        ['content:encoded', 'contentEncoded'],
+        ['dc:creator', 'dcCreator'],
+        ['media:content', 'mediaContent'],
+      ],
+    },
+  })
+}
+
+async function fetchRssItems(
+  source: NewsCrawlerSource,
+  config: NewsEngineSourceConfig,
+): Promise<NormalizedCrawledItem[]> {
+  const xml = await fetchText(config.feedUrl || source.url)
+  if (!/<(?:rss|feed|rdf:RDF)[\s>]/i.test(xml)) {
+    throw new Error('返回内容不是 RSS / Atom 订阅源（可能是网页或反爬页面）')
+  }
+  const sanitizedXml = xml.replace(/&(?!(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]+);)/g, '&amp;')
+  const parser = rssParser() as unknown as {
+    parseString(xml: string): Promise<{ items?: Array<Record<string, unknown>> }>
+  }
+  const feed = await parser.parseString(sanitizedXml)
+  const feedLink = asString((feed as unknown as Record<string, unknown>).link)
+  const baseUrl = feedLink || config.feedUrl || source.url
+  const items: NormalizedCrawledItem[] = []
+  for (const raw of (feed.items ?? []).slice(0, 40)) {
+    const title = stripNewsEngineHtml(asString(raw.title))
+    const rawLink = asString(raw.link) || asString(raw.guid) || asString(raw.id)
+    if (!title || !rawLink) continue
+    let resolved: string
+    try {
+      resolved = new URL(rawLink, baseUrl).toString()
+    } catch {
+      continue
+    }
+    const articleUrl = assertAllowedArticleUrl(resolved, config)
+    if (!articleUrl) continue
+    const summarySource =
+      asString(raw.contentSnippet) ||
+      asString(raw.contentEncoded) ||
+      asString(raw.content) ||
+      asString(raw.summary) ||
+      asString(raw.description)
+    const publishedRaw =
+      asString(raw.isoDate) ||
+      asString(raw.pubDate) ||
+      asString(raw.published) ||
+      asString(raw.updated)
+    const author = asString(raw.creator) || asString(raw.dcCreator) || asString(raw.author) || null
+    items.push({
+      title: title.slice(0, 500),
+      summary: cleanNewsEngineSummary(summarySource).slice(0, 1200),
+      url: articleUrl,
+      author: author ? author.slice(0, 200) : null,
+      publishedAt: parseDate(publishedRaw),
+      externalId: asString(raw.guid) || asString(raw.id) || null,
+    })
+  }
+  return items
+}
+
+async function fetchWebListItems(
+  source: NewsCrawlerSource,
+  config: NewsEngineSourceConfig,
+): Promise<NormalizedCrawledItem[]> {
+  const html = await fetchText(source.url)
+  const $ = cheerio.load(html)
+  const nodes = config.itemSelector ? $(config.itemSelector).toArray() : $('article, li').toArray()
+  const baseUrl = config.feedUrl || source.url
+  const items: NormalizedCrawledItem[] = []
+  const seen = new Set<string>()
+
+  for (const node of nodes) {
+    const $node = $(node)
+    const linkEl = config.linkSelector
+      ? $node.find(config.linkSelector).first()
+      : $node.find('a').first()
+    const href = (linkEl.attr('href') ?? (($node.is('a') && $node.attr('href')) || '')).trim()
+    if (!href) continue
+    let resolved: string
+    try {
+      resolved = new URL(href, baseUrl).toString()
+    } catch {
+      continue
+    }
+    const articleUrl = assertAllowedArticleUrl(resolved, config)
+    if (!articleUrl) continue
+    const titleEl = config.titleSelector ? $node.find(config.titleSelector).first() : linkEl
+    const title = stripNewsEngineHtml(titleEl.text() || linkEl.text())
+    if (!title) continue
+    const key = canonicalNewsEngineUrl(articleUrl) || title
+    if (seen.has(key)) continue
+    seen.add(key)
+
+    const summaryText = config.summarySelector
+      ? $node.find(config.summarySelector).first().text()
+      : $node.find('p').first().text()
+    const timeEl = config.publishedAtSelector
+      ? $node.find(config.publishedAtSelector).first()
+      : $node.find('time').first()
+    const publishedRaw = timeEl.attr('datetime') || timeEl.text() || ''
+    const author = stripNewsEngineHtml(
+      $node.find('[rel="author"], [class*="author"]').first().text(),
+    )
+
+    items.push({
+      title: title.slice(0, 500),
+      summary: cleanNewsEngineSummary(summaryText || config.defaultSummary || '').slice(0, 1200),
+      url: articleUrl,
+      author: author ? author.slice(0, 200) : null,
+      publishedAt: parseDate(publishedRaw),
+      externalId: null,
+    })
+    if (items.length >= 40) break
+  }
+  return items
+}
+
+function getJsonPath(value: unknown, path: string): unknown {
+  if (!path) return undefined
+  return path.split('.').reduce<unknown>((current, key) => {
+    if (current === null || current === undefined) return undefined
+    if (Array.isArray(current)) {
+      const index = Number(key)
+      return Number.isInteger(index) ? current[index] : undefined
+    }
+    if (typeof current === 'object') return (current as Record<string, unknown>)[key]
+    return undefined
+  }, value)
+}
+
+function pickJsonString(value: unknown, paths: string[] | undefined): string {
+  if (!paths) return ''
+  for (const path of paths) {
+    const found = getJsonPath(value, path)
+    if (typeof found === 'string' && found.trim()) return found.trim()
+    if (typeof found === 'number' && Number.isFinite(found)) return String(found)
+  }
+  return ''
+}
+
+function renderUrlTemplate(template: string, value: unknown): string {
+  return template.replace(/\{(?:raw:)?([^}]+)\}/g, (_match, path: string) => {
+    const found = getJsonPath(value, path.trim())
+    if (found === null || found === undefined) return ''
+    return typeof found === 'string' ? found : String(found)
+  })
+}
+
+async function fetchJsonListItems(
+  source: NewsCrawlerSource,
+  config: NewsEngineSourceConfig,
+): Promise<NormalizedCrawledItem[]> {
+  const text = await fetchText(source.url)
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    throw new Error('JSON 接口返回内容不是合法 JSON')
+  }
+  const listRaw = config.itemsPath ? getJsonPath(parsed, config.itemsPath) : parsed
+  const list = Array.isArray(listRaw) ? listRaw : []
+  const items: NormalizedCrawledItem[] = []
+  for (const raw of list.slice(0, 40)) {
+    if (!raw || typeof raw !== 'object') continue
+    const title = stripNewsEngineHtml(pickJsonString(raw, config.titlePaths ?? ['title']))
+    if (!title) continue
+    const rawUrl = config.urlTemplate
+      ? renderUrlTemplate(config.urlTemplate, raw)
+      : pickJsonString(raw, ['url', 'link', 'html_url'])
+    if (!rawUrl) continue
+    const articleUrl = assertAllowedArticleUrl(rawUrl, config)
+    if (!articleUrl) continue
+    const summary = stripNewsEngineHtml(
+      pickJsonString(raw, config.summaryPaths ?? ['summary', 'description']),
+    )
+    const publishedRaw = pickJsonString(
+      raw,
+      config.publishedAtPath ? [config.publishedAtPath] : ['published_at', 'created_at', 'date'],
+    )
+    const author = stripNewsEngineHtml(
+      pickJsonString(raw, config.authorPaths ?? ['author', 'by', 'creator']),
+    )
+    const externalId = config.externalIdPath ? pickJsonString(raw, [config.externalIdPath]) : ''
+    items.push({
+      title: title.slice(0, 500),
+      summary: (cleanNewsEngineSummary(summary) || config.defaultSummary || '').slice(0, 1200),
+      url: articleUrl,
+      author: author ? author.slice(0, 200) : null,
+      publishedAt: parseDate(publishedRaw),
+      externalId: externalId || null,
+    })
+  }
+  return items
+}
+
+function rowToPublicSource(row: NewsCrawlerSource, counts: Map<string, number>): NewsEngineSource {
+  const config = parseNewsEngineConfig(row.selectorConfig)
+  const kind = resolveKind(row, config)
+  return {
+    id: row.id,
+    name: row.name,
+    url: row.url,
+    kind,
+    tier: resolveTier(config),
+    participationMode: resolveParticipationMode(kind, config),
+    enabled: row.enabled,
+    status: row.status,
+    lastFetchAt: row.lastFetchAt ? row.lastFetchAt.toISOString() : null,
+    lastFetchStatus: row.lastFetchStatus,
+    lastFetchCount: row.lastFetchCount ?? 0,
+    lastError: row.lastError,
+    itemCount: counts.get(row.id) ?? 0,
+  }
+}
+
+export async function ensureNewsEngineSeedSources(): Promise<NewsCrawlerSource[]> {
+  const existing = await db.select().from(newsCrawlerSources).orderBy(newsCrawlerSources.createdAt)
+  const existingNames = new Set(existing.map((row) => row.name))
+  const missing = NEWS_ENGINE_SEED_SOURCES.filter((seed) => !existingNames.has(seed.name))
+  if (missing.length > 0) {
+    await db
+      .insert(newsCrawlerSources)
+      .values(
+        missing.map((seed) => ({
+          name: seed.name,
+          url: seed.url,
+          sourceType: seed.kind,
+          scheduleCron: '*/30 * * * *',
+          selectorConfig: {
+            kind: seed.kind,
+            tier: seed.tier,
+            participationMode: seed.participationMode,
+            ...seed.config,
+          },
+          status: 'active',
+          enabled: true,
+        })),
+      )
+      .onConflictDoNothing()
+  }
+  return db.select().from(newsCrawlerSources).orderBy(newsCrawlerSources.createdAt)
+}
+
+interface IngestSourceResult {
+  sourceId: string
+  sourceName: string
+  status: 'ok' | 'error' | 'skipped'
+  fetched: number
+  inserted: number
+  skipped: number
+  error?: string
+}
+
+export interface NewsEngineIngestSummary {
+  ranAt: string
   sources: number
   fetched: number
   inserted: number
+  skipped: number
   failed: number
+  results: IngestSourceResult[]
 }
 
-export async function runNewsEngineIngest(): Promise<NewsEngineIngestResult> {
-  return { sources: 0, fetched: 0, inserted: 0, failed: 0 }
+async function insertCrawledItems(
+  source: NewsCrawlerSource,
+  items: NormalizedCrawledItem[],
+): Promise<{ inserted: number; skipped: number }> {
+  const config = parseNewsEngineConfig(source.selectorConfig)
+  const kind = resolveKind(source, config)
+  const tier = resolveTier(config)
+  const participationMode = resolveParticipationMode(kind, config)
+  const seenHashes = new Set<string>()
+  const prepared: Array<{
+    title: string
+    summary: string
+    url: string
+    author: string | null
+    publishedAt: Date | null
+    dedupeHash: string
+    rawPayload: Record<string, unknown>
+  }> = []
+
+  let skipped = 0
+  for (const item of items) {
+    const canonical = canonicalNewsEngineUrl(item.url)
+    const hash = stableNewsEngineHash(canonical || item.title)
+    if (seenHashes.has(hash)) {
+      skipped += 1
+      continue
+    }
+    seenHashes.add(hash)
+    const score = scoreNewsEngineItem({
+      title: item.title,
+      summary: item.summary,
+      sourceTier: tier,
+      participationMode,
+    })
+    prepared.push({
+      title: item.title,
+      summary: item.summary,
+      url: item.url.slice(0, 1000),
+      author: item.author,
+      publishedAt: item.publishedAt,
+      dedupeHash: hash,
+      rawPayload: {
+        engineVersion: 1,
+        kind,
+        tier,
+        participationMode,
+        externalId: item.externalId,
+        score: score.score,
+        selected: score.selected,
+        reason: score.reason,
+      },
+    })
+  }
+
+  const hashes = prepared.map((item) => item.dedupeHash)
+  const existing = hashes.length
+    ? await db
+        .select({ dedupeHash: newsCrawlerArticles.dedupeHash })
+        .from(newsCrawlerArticles)
+        .where(inArray(newsCrawlerArticles.dedupeHash, hashes))
+    : []
+  const existingHashes = new Set(
+    existing.map((row) => row.dedupeHash).filter((value): value is string => Boolean(value)),
+  )
+  const fresh = prepared.filter((item) => {
+    if (!existingHashes.has(item.dedupeHash)) return true
+    skipped += 1
+    return false
+  })
+
+  if (fresh.length === 0) return { inserted: 0, skipped }
+  const inserted = await db
+    .insert(newsCrawlerArticles)
+    .values(
+      fresh.map((item) => ({
+        sourceId: source.id,
+        title: item.title,
+        summary: item.summary,
+        originalUrl: item.url,
+        author: item.author,
+        publishedAt: item.publishedAt,
+        tags: [],
+        dedupeHash: item.dedupeHash,
+        status: 'stored',
+        rawPayload: item.rawPayload,
+        fetchedAt: new Date(),
+      })),
+    )
+    .onConflictDoNothing()
+    .returning({ id: newsCrawlerArticles.id })
+  return { inserted: inserted.length, skipped: skipped + (fresh.length - inserted.length) }
+}
+
+async function ingestSingleSource(source: NewsCrawlerSource): Promise<IngestSourceResult> {
+  const config = parseNewsEngineConfig(source.selectorConfig)
+  const kind = resolveKind(source, config)
+  if (kind === 'external' || kind === 'x_search' || kind === 'mp_account') {
+    return {
+      sourceId: source.id,
+      sourceName: source.name,
+      status: 'skipped',
+      fetched: 0,
+      inserted: 0,
+      skipped: 0,
+    }
+  }
+  try {
+    let items: NormalizedCrawledItem[]
+    if (kind === 'rss') items = await fetchRssItems(source, config)
+    else if (kind === 'web_list') items = await fetchWebListItems(source, config)
+    else items = await fetchJsonListItems(source, config)
+
+    const { inserted, skipped } = await insertCrawledItems(source, items)
+    await db
+      .update(newsCrawlerSources)
+      .set({
+        lastFetchAt: new Date(),
+        lastFetchStatus: 'ok',
+        lastFetchCount: items.length,
+        lastError: null,
+        status: 'active',
+        updatedAt: new Date(),
+      })
+      .where(eq(newsCrawlerSources.id, source.id))
+    return {
+      sourceId: source.id,
+      sourceName: source.name,
+      status: 'ok',
+      fetched: items.length,
+      inserted,
+      skipped,
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : '采集失败'
+    await db
+      .update(newsCrawlerSources)
+      .set({
+        lastFetchAt: new Date(),
+        lastFetchStatus: 'error',
+        lastFetchCount: 0,
+        lastError: message.trim().slice(0, 500),
+        status: 'error',
+        updatedAt: new Date(),
+      })
+      .where(eq(newsCrawlerSources.id, source.id))
+    return {
+      sourceId: source.id,
+      sourceName: source.name,
+      status: 'error',
+      fetched: 0,
+      inserted: 0,
+      skipped: 0,
+      error: message,
+    }
+  }
+}
+
+export async function runNewsEngineIngest(
+  options: {
+    sourceNames?: string[]
+    concurrency?: number
+  } = {},
+): Promise<NewsEngineIngestSummary> {
+  const allSources = await ensureNewsEngineSeedSources()
+  const nameFilter = options.sourceNames?.length ? new Set(options.sourceNames) : null
+  // 只主动抓取 rss / web_list / json_list 三类可抓取信源;external(外部推送)、
+  // x_search、mp_account 由各自通道写入,不能被定时采集当成"失败源"反复计错。
+  const targets = allSources.filter((source) => {
+    if (!source.enabled) return false
+    if (nameFilter && !nameFilter.has(source.name)) return false
+    const kind = resolveKind(source, parseNewsEngineConfig(source.selectorConfig))
+    return kind === 'rss' || kind === 'web_list' || kind === 'json_list'
+  })
+  const concurrency = Math.max(1, Math.min(6, options.concurrency ?? 4))
+  const results: IngestSourceResult[] = []
+  let cursor = 0
+
+  async function worker(): Promise<void> {
+    while (cursor < targets.length) {
+      const current = targets[cursor]
+      cursor += 1
+      results.push(await ingestSingleSource(current))
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, () => worker()))
+
+  const ranAt = new Date().toISOString()
+  return {
+    ranAt,
+    sources: results.length,
+    fetched: results.reduce((sum, item) => sum + item.fetched, 0),
+    inserted: results.reduce((sum, item) => sum + item.inserted, 0),
+    skipped: results.reduce((sum, item) => sum + item.skipped, 0),
+    failed: results.filter((item) => item.status === 'error').length,
+    results,
+  }
+}
+
+export interface ExternalNewsIngestItem {
+  title: string
+  url: string
+  summary?: string
+  publishedAt?: string
+  author?: string
+  externalId?: string
+}
+
+export interface ExternalNewsIngestResult {
+  sourceId: string
+  sourceName: string
+  received: number
+  inserted: number
+  skipped: number
+}
+
+export async function ingestExternalNewsItems(input: {
+  sourceName: string
+  items: ExternalNewsIngestItem[]
+  tier?: NewsEngineSourceTier
+  participationMode?: NewsEngineParticipationMode
+}): Promise<ExternalNewsIngestResult> {
+  const sourceName = input.sourceName.trim().slice(0, 200)
+  if (!sourceName) throw new Error('sourceName 不能为空')
+  if (!Array.isArray(input.items) || input.items.length === 0) throw new Error('items 不能为空')
+  if (input.items.length > 50) throw new Error('每次最多推送 50 条')
+
+  let rows = await db
+    .select()
+    .from(newsCrawlerSources)
+    .where(eq(newsCrawlerSources.name, sourceName))
+    .limit(1)
+  let source = rows[0]
+  if (!source) {
+    const inserted = await db
+      .insert(newsCrawlerSources)
+      .values({
+        name: sourceName,
+        url: 'push://external',
+        sourceType: 'external',
+        scheduleCron: 'manual',
+        selectorConfig: {
+          kind: 'external',
+          tier: input.tier ?? 'T2',
+          participationMode: input.participationMode ?? 'editorial',
+        },
+        status: 'active',
+        enabled: true,
+      })
+      .returning()
+    source = inserted[0]
+  }
+  if (!source) throw new Error('外部信源创建失败')
+
+  const normalized: NormalizedCrawledItem[] = []
+  for (const raw of input.items) {
+    const item = asRecord(raw)
+    const title = stripNewsEngineHtml(asString(item.title)).slice(0, 500)
+    const rawUrl = asString(item.url)
+    if (!title || !rawUrl) continue
+    const url = assertAllowedArticleUrl(rawUrl, {})
+    if (!url) continue
+    const author = asString(item.author)
+    normalized.push({
+      title,
+      summary: cleanNewsEngineSummary(asString(item.summary)).slice(0, 1200),
+      url,
+      author: author ? author.slice(0, 200) : null,
+      publishedAt: parseDate(asString(item.publishedAt)),
+      externalId: asString(item.externalId) || null,
+    })
+  }
+  const { inserted, skipped } = await insertCrawledItems(source, normalized)
+  return {
+    sourceId: source.id,
+    sourceName: source.name,
+    received: input.items.length,
+    inserted,
+    skipped: skipped + (input.items.length - normalized.length),
+  }
+}
+
+function rowToRawItem(row: NewsCrawlerArticle, sourceRow: NewsCrawlerSource): NewsEngineRawItem {
+  const config = parseNewsEngineConfig(sourceRow.selectorConfig)
+  const kind = resolveKind(sourceRow, config)
+  const payload = asRecord(row.rawPayload)
+  const payloadTier = asString(payload.tier)
+  const tier: NewsEngineSourceTier =
+    payloadTier === 'T1' || payloadTier === 'T1_5' ? payloadTier : resolveTier(config)
+  const payloadMode = asString(payload.participationMode)
+  const participationMode: NewsEngineParticipationMode =
+    payloadMode === 'hot_signal' || payloadMode === 'isolated'
+      ? payloadMode
+      : resolveParticipationMode(kind, config)
+  return {
+    id: row.id,
+    sourceId: sourceRow.id,
+    sourceName: sourceRow.name,
+    sourceKind: kind,
+    sourceTier: tier,
+    participationMode,
+    title: row.title,
+    summary: row.summary ?? '',
+    url: row.originalUrl,
+    author: row.author,
+    publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+    fetchedAt: row.fetchedAt.toISOString(),
+  }
+}
+
+export async function getNewsEngineOverview(limit = 40): Promise<NewsEngineOverview> {
+  const sourceRows = await db
+    .select()
+    .from(newsCrawlerSources)
+    .orderBy(newsCrawlerSources.createdAt)
+  const countsRows = await db
+    .select({
+      sourceId: newsCrawlerArticles.sourceId,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(newsCrawlerArticles)
+    .groupBy(newsCrawlerArticles.sourceId)
+  const counts = new Map(countsRows.map((row) => [row.sourceId, Number(row.count)]))
+
+  const sourceById = new Map(sourceRows.map((row) => [row.id, row]))
+  const articleRows = await db
+    .select()
+    .from(newsCrawlerArticles)
+    .orderBy(
+      desc(sql`coalesce(${newsCrawlerArticles.publishedAt}, ${newsCrawlerArticles.fetchedAt})`),
+    )
+    .limit(500)
+
+  const rawItems = articleRows
+    .map((article) => {
+      const source = sourceById.get(article.sourceId)
+      if (!source || !source.enabled) return null
+      return rowToRawItem(article, source)
+    })
+    .filter((item): item is NewsEngineRawItem => Boolean(item))
+  const allItems = buildNewsEngineItems(rawItems)
+
+  const nowMs = Date.now()
+  const FOURTEEN_DAYS = 14 * 24 * 3_600_000
+  const SEVEN_DAYS = 7 * 24 * 3_600_000
+  const timestampOf = (item: NewsEngineItem): number => {
+    const source = item.publishedAt || item.fetchedAt
+    const ms = Date.parse(source)
+    return Number.isFinite(ms) ? ms : 0
+  }
+  const recent = allItems
+    .filter((item) => {
+      const ts = timestampOf(item)
+      return ts === 0 || nowMs - ts <= FOURTEEN_DAYS
+    })
+    .sort((a, b) => timestampOf(b) - timestampOf(a))
+  const clusterItems = recent.filter((item) => {
+    const ts = timestampOf(item)
+    return ts === 0 || nowMs - ts <= SEVEN_DAYS
+  })
+  const allClusters = buildNewsEngineClusters(clusterItems, { now: nowMs })
+  const clusters = allClusters.slice(0, 20)
+  const latest = recent
+    .filter((item) => item.participationMode === 'editorial')
+    .slice(0, Math.max(1, Math.min(200, limit)))
+
+  const lastFetchedAt =
+    sourceRows
+      .map((row) => (row.lastFetchAt ? row.lastFetchAt.toISOString() : null))
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1) ?? null
+
+  const editorial = recent.filter((item) => item.participationMode === 'editorial')
+  return {
+    generatedAt: new Date(nowMs).toISOString(),
+    stats: {
+      sources: sourceRows.length,
+      enabledSources: sourceRows.filter((row) => row.enabled).length,
+      items: recent.length,
+      editorialItems: editorial.length,
+      selectedItems: editorial.filter((item) => item.selected).length,
+      clusters: allClusters.length,
+      lastFetchedAt,
+    },
+    clusters,
+    latest,
+    sources: sourceRows.map((row) => rowToPublicSource(row, counts)),
+    sourceTypes: NEWS_ENGINE_SOURCE_TYPES,
+  }
 }

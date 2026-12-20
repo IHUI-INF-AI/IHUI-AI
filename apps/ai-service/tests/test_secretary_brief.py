@@ -10,11 +10,13 @@
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
 
-from app.services import master_notify, secretary_brief
+from app.core.cn_time import CN_TZ
+from app.services import master_notify, news_scheduler, secretary_brief
 
 
 class FakeRedis:
@@ -50,7 +52,7 @@ def test_format_secretary_brief_contains_all_sections() -> None:
     )
     assert text.startswith("【总管秘书简报 · 2026-12-20】")
     assert "【每日 AI 资讯 · 2026-12-20】" in text
-    assert "【二、待您处理】站内通知 5 条（未读 2 条）· 待审批 2 件" in text
+    assert "【二、待您处理】站内通知：过去24小时 5 条，当前未读 2 条 · 待审批 2 件" in text
     assert "• 未读：通知一" in text
     assert "• 审批：测试智能体（delete）" in text
     assert "【三、过去 24 小时值班】共 4 条回报，异常 1 条" in text
@@ -68,6 +70,74 @@ def test_format_secretary_brief_empty_states() -> None:
     )
     assert "• 暂无待处理事项" in text
     assert "• 暂无值班回报" in text
+
+
+def test_format_secretary_brief_dedupes_repeated_titles() -> None:
+    text = secretary_brief.format_secretary_brief(
+        "2026-12-20",
+        news=[],
+        notifications={"total": 0, "unread": 0, "unread_titles": []},
+        approvals=[],
+        duty={
+            "total": 3,
+            "failures": 3,
+            "latest_titles": [],
+            "failure_titles": ["账号保活告警:1 个账号需要处理"] * 3,
+        },
+    )
+    assert text.count("• 异常：账号保活告警:1 个账号需要处理") == 1
+
+
+def test_should_trigger_daily_brief_window_and_retry() -> None:
+    before = datetime(2026, 12, 21, 7, 59, tzinfo=CN_TZ)
+    at_eight = datetime(2026, 12, 21, 8, 0, tzinfo=CN_TZ)
+    assert not news_scheduler.should_trigger_daily_brief(
+        before, last_success_date=None, last_attempt_at=None
+    )
+    assert news_scheduler.should_trigger_daily_brief(
+        at_eight, last_success_date=None, last_attempt_at=None
+    )
+    assert not news_scheduler.should_trigger_daily_brief(
+        at_eight, last_success_date="2026-12-21", last_attempt_at=None
+    )
+    assert not news_scheduler.should_trigger_daily_brief(
+        at_eight + timedelta(minutes=5),
+        last_success_date=None,
+        last_attempt_at=at_eight,
+        retry_seconds=600,
+    )
+    assert news_scheduler.should_trigger_daily_brief(
+        at_eight + timedelta(minutes=10),
+        last_success_date=None,
+        last_attempt_at=at_eight,
+        retry_seconds=600,
+    )
+
+
+@pytest.mark.asyncio
+async def test_run_daily_brief_settles_only_after_delivery(monkeypatch) -> None:
+    scheduler = news_scheduler.NewsScheduler()
+
+    async def no_bindings(label: str) -> dict[str, Any]:
+        return {"ok": True, "skipped": "no_bound_users", "pushed": 0, "suppressed": 0, "failed": 0}
+
+    monkeypatch.setattr(secretary_brief, "push_daily_secretary_brief", no_bindings)
+    await scheduler._run_daily_brief("2026-12-21")
+    assert scheduler._last_brief_date is None
+
+    async def failed(label: str) -> dict[str, Any]:
+        return {"ok": False, "pushed": 0, "suppressed": 0, "failed": 1}
+
+    monkeypatch.setattr(secretary_brief, "push_daily_secretary_brief", failed)
+    await scheduler._run_daily_brief("2026-12-21")
+    assert scheduler._last_brief_date is None
+
+    async def delivered(label: str) -> dict[str, Any]:
+        return {"ok": True, "pushed": 1, "suppressed": 0, "failed": 0}
+
+    monkeypatch.setattr(secretary_brief, "push_daily_secretary_brief", delivered)
+    await scheduler._run_daily_brief("2026-12-21")
+    assert scheduler._last_brief_date == "2026-12-21"
 
 
 def test_format_secretary_brief_caps_length() -> None:
@@ -179,6 +249,40 @@ async def test_push_daily_secretary_brief_releases_dedup_on_failure(monkeypatch)
     assert result["failed"] == 1
     assert result["ok"] is False
     assert "news:digest:sent:2026-12-20" not in redis.store
+
+
+@pytest.mark.asyncio
+async def test_push_daily_secretary_brief_suppressed_is_not_failure(monkeypatch) -> None:
+    redis = FakeRedis(["im:master:bind:user-1:wechat_hub:acc-1:wxid_boss"])
+
+    async def fake_suppressed(**kwargs: Any) -> dict[str, Any]:
+        return {"ok": True, "imPushOk": 0, "imSuppressed": "category_disabled:dailyNews"}
+
+    async def fake_news(now: Any, limit: int = 5) -> list[dict[str, Any]]:
+        return [{"title": "模型 A 发布", "summary": "摘要"}]
+
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+    monkeypatch.setattr(master_notify, "notify_master", fake_suppressed)
+    monkeypatch.setattr(secretary_brief, "_load_news_items", fake_news)
+    monkeypatch.setattr(
+        secretary_brief,
+        "_load_notifications",
+        lambda *a, **k: _async_return({"total": 0, "unread": 0, "unread_titles": []}),
+    )
+    monkeypatch.setattr(secretary_brief, "_load_pending_approvals", lambda *a, **k: _async_return([]))
+    monkeypatch.setattr(
+        secretary_brief,
+        "_load_duty_activity",
+        lambda *a, **k: _async_return(
+            {"total": 0, "failures": 0, "latest_titles": [], "failure_titles": []}
+        ),
+    )
+
+    result = await secretary_brief.push_daily_secretary_brief("2026-12-20")
+    assert result["suppressed"] == 1
+    assert result["failed"] == 0
+    assert result["ok"] is True
+    assert "news:digest:sent:2026-12-20" in redis.store
 
 
 async def _async_return(value: Any) -> Any:

@@ -199,7 +199,7 @@ const ANSI_ESCAPE_RE =
   // 含 \x1b 控制字符(ANSI 转义),源码里 unavoidable —— 移植自 python `_ANSI_ESCAPE_RE`
   /\x1b(?:\[[0-9;?<=>!]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[@-Z\\-_])/g
 
-const EMAIL_RE =
+export const EMAIL_RE =
   /\b([A-Za-z0-9._%+-])([A-Za-z0-9._%+-]*)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b/g
 const IPV4_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g
 

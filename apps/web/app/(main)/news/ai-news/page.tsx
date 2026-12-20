@@ -21,6 +21,7 @@ import { NewsTopicsDesk } from '../desks/NewsTopicsDesk'
 import { NewsDailyDesk } from '../desks/NewsDailyDesk'
 import { NewsSubscriptionsDesk } from '../desks/NewsSubscriptionsDesk'
 import { NewsStoriesDesk } from '../desks/NewsStoriesDesk'
+import { NewsEngineDesk } from '../desks/NewsEngineDesk'
 import { StoryClient } from '../StoryClient'
 import { NewsHashScroll } from './NewsHashScroll'
 
@@ -57,6 +58,13 @@ export async function generateMetadata({
       title: 'AI 订阅中心 — 多格式订阅与 OPML 2.0 一键导入 | 智汇 AI',
       description:
         '6 个内容流与 26 个主题流全部支持 Atom、RSS 与 JSON Feed，附 OPML 2.0 全量包一次导入任意阅读器。',
+    }
+  }
+  if (desk === 'sources') {
+    return {
+      title: '自有信源雷达 — 透明评分与事件聚簇 | 智汇 AI',
+      description:
+        '公开信源直连采集、透明规则评分、事件聚簇与独立来源热度，全部由自有引擎实时计算。',
     }
   }
   if (desk === 'stories') {
@@ -128,6 +136,7 @@ export default async function AiNewsPage({
   if (desk === 'daily') return <NewsDailyDesk />
   if (desk === 'subscriptions') return <NewsSubscriptionsDesk />
   if (desk === 'stories') return <NewsStoriesDesk />
+  if (desk === 'sources') return <NewsEngineDesk />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')
   // allSettled 降级:任一 fetch 失败不阻塞整页,用空数组/默认值降级

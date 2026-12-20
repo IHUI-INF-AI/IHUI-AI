@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppImage, Button } from '@ihui/ui-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -84,16 +84,17 @@ function CoverPicker({
       {/* 上传占位盒带虚线描边与底色 —— 属「整盒下移」那一档:函数形态的 style 落在 Pressable 上会被
           cssInterop 整份丢掉,盒子留外层又会把描边挤到 padding 内圈,所以外层只承接点击与无障碍语义,
           盒子(含按压态)下移到子 View 的数组形态上,并用撑满档把父级 stretch 给的整行宽还给盒子。 */}
-      <Pressable onPress={onPick} accessibilityRole="button" accessibilityLabel={label}>
-        {({ pressed }) => (
-          <View
-            style={[coverStyles.boxFace, coverStyles.box, pressed ? coverStyles.pressed : null]}
-          >
-            <Text style={coverStyles.icon}>+</Text>
-            <Text style={coverStyles.hint}>点击上传</Text>
-          </View>
-        )}
-      </Pressable>
+      <View style={[coverStyles.boxFace, coverStyles.box]}>
+        <Button
+          variant="ghost"
+          style={coverStyles.boxBtn}
+          onPress={onPick}
+          accessibilityLabel={label}
+        >
+          <Text style={coverStyles.icon}>+</Text>
+          <Text style={coverStyles.hint}>点击上传</Text>
+        </Button>
+      </View>
     </View>
   )
 }
@@ -138,16 +139,17 @@ function VideoPicker({
     <View style={fieldStyles.wrap}>
       <Text style={fieldStyles.label}>视频</Text>
       {/* 与封面上传那一处同型:整盒下移 + 撑满档保持整行宽(见封面处的说明)。 */}
-      <Pressable onPress={onPick} accessibilityRole="button" accessibilityLabel="选择视频">
-        {({ pressed }) => (
-          <View
-            style={[coverStyles.boxFace, coverStyles.box, pressed ? coverStyles.pressed : null]}
-          >
-            <Text style={coverStyles.icon}>+</Text>
-            <Text style={coverStyles.hint}>点击上传视频</Text>
-          </View>
-        )}
-      </Pressable>
+      <View style={[coverStyles.boxFace, coverStyles.box]}>
+        <Button
+          variant="ghost"
+          style={coverStyles.boxBtn}
+          onPress={onPick}
+          accessibilityLabel="选择视频"
+        >
+          <Text style={coverStyles.icon}>+</Text>
+          <Text style={coverStyles.hint}>点击上传视频</Text>
+        </Button>
+      </View>
     </View>
   )
 }
@@ -581,10 +583,12 @@ function createCoverStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       borderStyle: 'dashed',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing['xs-loose'],
       backgroundColor: tk.surface.card,
+    },
+    boxBtn: {
+      flex: 1,
+      alignSelf: 'stretch',
+      gap: rnSpacing['xs-loose'],
     },
     previewWrap: {
       position: 'relative',
@@ -613,7 +617,6 @@ function createCoverStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
-    pressed: { opacity: 0.6 },
   })
 }
 

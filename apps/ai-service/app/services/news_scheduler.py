@@ -43,6 +43,8 @@ _DAILY_COUNT = 8
 _RETRY_SECONDS = 600
 # 轮询间隔(秒)
 _POLL_SECONDS = 30
+# 秘书简报失败后的重试间隔(秒)
+_BRIEF_RETRY_SECONDS = 600
 
 
 def should_trigger_daily(
@@ -55,6 +57,36 @@ def should_trigger_daily(
     """是否该跑今天的每日刷新(纯函数,便于单测)。
 
     规则:每天 8:00(UTC+8) 之后即可触发;当天已成功不再跑;失败后按 retry_seconds 冷却重试。
+    """
+    current = now.astimezone(_CN_TZ) if now.tzinfo else now.replace(tzinfo=_CN_TZ)
+    if current.hour < 8:
+        return False
+    today = current.strftime("%Y-%m-%d")
+    if last_success_date == today:
+        return False
+    if last_attempt_at is not None:
+        attempt = (
+            last_attempt_at.astimezone(_CN_TZ)
+            if last_attempt_at.tzinfo
+            else last_attempt_at.replace(tzinfo=_CN_TZ)
+        )
+        if attempt.strftime("%Y-%m-%d") == today:
+            if (current - attempt).total_seconds() < retry_seconds:
+                return False
+    return True
+
+
+def should_trigger_daily_brief(
+    now: datetime,
+    *,
+    last_success_date: str | None,
+    last_attempt_at: datetime | None,
+    retry_seconds: int = _BRIEF_RETRY_SECONDS,
+) -> bool:
+    """是否该推今天的总管秘书简报(纯函数,便于单测)。
+
+    规则与资讯刷新一致:每天 8:00(UTC+8) 后触发;当天已成功不再推;
+    未成功(失败/当时还没绑定微信)按 retry_seconds 冷却重试,避免每 30 秒轰炸。
     """
     current = now.astimezone(_CN_TZ) if now.tzinfo else now.replace(tzinfo=_CN_TZ)
     if current.hour < 8:
@@ -110,6 +142,7 @@ class NewsScheduler:
         self._last_success_date: str | None = None
         self._last_attempt_at: datetime | None = None
         self._last_brief_date: str | None = None
+        self._last_brief_attempt_at: datetime | None = None
         self._history: list[HistoryEntry] = []
         self._running: bool = False
         # 持有 create_task 引用,防止 CPython GC 回收未完成的 task
@@ -166,12 +199,19 @@ class NewsScheduler:
                     self._spawn_task(self._run_daily_refresh())
                     triggered_refresh = True
                 # 每日秘书简报独立于资讯刷新成功与否：刷新结束(成功/失败)后即可推，
-                # 当天只触发一次；新任务启动的那个轮询先跳过，避免和刷新抢跑。
-                if not triggered_refresh and now.hour >= 8 and not self._running:
+                # 成功后当天不再推；失败/当时无绑定则 10 分钟后冷却重试。
+                if (
+                    not triggered_refresh
+                    and not self._running
+                    and should_trigger_daily_brief(
+                        now,
+                        last_success_date=self._last_brief_date,
+                        last_attempt_at=self._last_brief_attempt_at,
+                    )
+                ):
+                    self._last_brief_attempt_at = now
                     label = now.strftime("%Y-%m-%d")
-                    if self._last_brief_date != label:
-                        self._last_brief_date = label
-                        self._spawn_task(self._run_daily_brief(label))
+                    self._spawn_task(self._run_daily_brief(label))
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -244,14 +284,19 @@ class NewsScheduler:
             self._running = False
 
     async def _run_daily_brief(self, label: str) -> None:
-        """推送每日总管秘书简报；失败只记日志，下一轮轮询/重启由去重键决定是否重试。"""
+        """推送每日总管秘书简报；成功(已发过/已推送/用户主动静音)当天收口，失败/无绑定留给冷却重试。"""
         try:
             from .secretary_brief import push_daily_secretary_brief  # noqa: PLC0415
 
             result = await push_daily_secretary_brief(label)
             logger.info("[news_scheduler] 每日秘书简报结果: %s", result)
+            pushed = int(result.get("pushed") or 0)
+            suppressed = int(result.get("suppressed") or 0)
+            if result.get("skipped") == "already_sent" or (
+                result.get("ok") and (pushed > 0 or suppressed > 0)
+            ):
+                self._last_brief_date = label
         except Exception as e:  # noqa: BLE001 -- 简报是可选腿，不能拖垮资讯刷新
-            self._last_brief_date = None
             logger.warning("[news_scheduler] 每日秘书简报推送失败: %s: %s", type(e).__name__, e)
 
     async def _publish_recent(self, hours: int = 24) -> dict[str, Any]:
@@ -368,33 +413,10 @@ async def _load_daily_digest_items(now: datetime) -> list[dict[str, Any]]:
 
 
 async def _master_bound_user_ids() -> list[str]:
-    """从 Redis 总管绑定键里取去重后的用户 ID。
+    """兼容旧调用名：绑定用户扫描唯一定义在 master_notify.list_bound_user_ids。"""
+    from .master_notify import list_bound_user_ids  # noqa: PLC0415
 
-    key 形如 `im:master:bind:<userId>:<platform>:<chatId>`（chatId 可能含冒号），
-    用户 ID 是 UUID（不含冒号），因此取前缀后的第一段即可。
-    """
-    from .master_notify import MASTER_BINDING_PREFIX, _redis_client  # noqa: PLC0415 -- 延迟导入避免循环
-
-    redis = _redis_client()
-    if redis is None:
-        return []
-    users: set[str] = set()
-    cursor = 0
-    while True:
-        cursor, keys = await redis.scan(
-            cursor=cursor, match=f"{MASTER_BINDING_PREFIX}*", count=200
-        )
-        for key in keys:
-            raw = str(key)
-            if not raw.startswith(MASTER_BINDING_PREFIX):
-                continue
-            rest = raw[len(MASTER_BINDING_PREFIX):]
-            user_id, sep, _ = rest.partition(":")
-            if sep and user_id:
-                users.add(user_id)
-        if cursor == 0:
-            break
-    return sorted(users)
+    return await list_bound_user_ids()
 
 
 async def push_daily_news_digest(date_label: str | None = None) -> dict[str, Any]:
