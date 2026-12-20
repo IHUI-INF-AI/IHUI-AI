@@ -5,6 +5,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { createPersistConfig } from '@/stores/persist-helpers'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /**
  * Repo Wiki / 知识卡片(W29,2026-09-14 立,遵循统一工程规范):
@@ -46,7 +47,7 @@ interface RepoWikiState {
 }
 
 function genWikiId(): string {
-  return `wiki-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createPrefixedClientId('wiki')
 }
 
 export const useRepoWikiStore = create<RepoWikiState>()(

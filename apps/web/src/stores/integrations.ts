@@ -8,6 +8,7 @@ import { persist } from 'zustand/middleware'
 import type { AgentHookEvent } from '@/stores/agent-hooks'
 import { createPersistConfig } from '@/stores/persist-helpers'
 import { boundedAppend } from '@/lib/bounded-append'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /**
  * 多入口集成(W30,2026-09-14 立,遵循统一工程规范):
@@ -59,7 +60,7 @@ interface IntegrationsState {
 }
 
 function genLogId(): string {
-  return `int-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createPrefixedClientId('int')
 }
 
 export const useIntegrationsStore = create<IntegrationsState>()(

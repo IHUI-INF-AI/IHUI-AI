@@ -34,6 +34,7 @@ import { useWebSocket } from '@/hooks/use-websocket'
 import { fetchApi } from '@/lib/api'
 import { downloadBlob } from '@/lib/download'
 import { logger } from '@/lib/logger'
+import { createClientId } from '@/lib/client-id'
 
 const DEVICE_ID_STORAGE_KEY = 'ihui-device-id'
 /** 最近一次见到任务的 updatedAt 时间戳(ms),用于 WS 重连后增量补拉 */
@@ -67,11 +68,7 @@ function loadOrCreateDeviceId(): string {
     const stored = window.localStorage?.getItem(DEVICE_ID_STORAGE_KEY)
     if (stored) return stored
     let id: string
-    try {
-      id = crypto.randomUUID()
-    } catch {
-      id = Date.now().toString(36) + Math.random().toString(36).slice(2)
-    }
+    id = createClientId()
     try {
       window.localStorage?.setItem(DEVICE_ID_STORAGE_KEY, id)
     } catch {
@@ -79,7 +76,7 @@ function loadOrCreateDeviceId(): string {
     }
     return id
   } catch {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2)
+    return createClientId()
   }
 }
 

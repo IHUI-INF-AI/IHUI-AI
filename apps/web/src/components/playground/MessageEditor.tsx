@@ -24,6 +24,7 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import type { PlaygroundMessage, PlaygroundRole } from './PlaygroundTypes'
+import { createClientId } from '@/lib/client-id'
 
 interface MessageEditorProps {
   messages: PlaygroundMessage[]
@@ -34,10 +35,7 @@ interface MessageEditorProps {
 const ROLES: PlaygroundRole[] = ['system', 'user', 'assistant']
 
 function genId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  return createClientId('msg')
 }
 
 function createMessage(role: PlaygroundRole = 'user'): PlaygroundMessage {

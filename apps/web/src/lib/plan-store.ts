@@ -18,6 +18,7 @@ import type {
   PlanProgressStats,
 } from '@ihui/shared/plan/index'
 import { createPersistConfig } from '@/stores/persist-helpers'
+import { createClientId as generateId } from '@/lib/client-id'
 
 interface PlanState {
   plans: PlanDocument[]
@@ -31,13 +32,7 @@ interface PlanState {
   getStats: (planId: string) => PlanProgressStats
 }
 
-/** 浏览器安全的 ID 生成器(crypto.randomUUID 优先,fallback 到时间戳+随机) */
-export function generateId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return Math.random().toString(36).slice(2) + Date.now().toString(36)
-}
+export { generateId }
 
 function computeStats(steps: PlanStep[]): PlanProgressStats {
   const total = steps.length

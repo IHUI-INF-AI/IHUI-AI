@@ -11,6 +11,7 @@ import { GlobalErrorBanner } from '@/components/common/GlobalErrorBanner'
 import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
 import { GenAppWorkspaceHost } from '@/gen-app/workspace-host-gate'
 import { FamilyNavBar } from '@/components/layout/FamilyNavBar'
+import { WorkspaceErrorBoundary } from '@/components/layout/workspace-error-boundary'
 
 /**
  * MainShell — (main) 路由组的工作区卡片容器(2026-07-30 第十四次修订:精简)
@@ -42,13 +43,20 @@ export function MainShell({ children }: { children: React.ReactNode }) {
   // 上一页的 scrollTop 会原样带到新页面 → 新页面顶部内容(返回区/标题)被顶出可视区,
   // 看起来就是"工作区整体向上偏移"。Next.js 的 scrollRestoration 只管 window 滚动,
   // 管不到这个自定义容器,所以必须在 pathname 变化时绘制前归零。
-  // 用 useLayoutEffect(同 TabBar 先例):在浏览器绘制前复位,避免旧偏移闪一帧。
+  // 2026-12-20 增强为按路由记忆滚动位置:首次进入仍归零(保持原修法),返回已打开页面时恢复上次位置,
+  // 兼顾"不串页"与"多标签切换不丢阅读进度"。
   const pathname = usePathname()
   const mainRef = React.useRef<HTMLElement | null>(null)
+  const pathnameRef = React.useRef(pathname)
+  const scrollPositionsRef = React.useRef<Map<string, number>>(new Map())
   React.useLayoutEffect(() => {
     const el = mainRef.current
-    if (el && el.scrollTop !== 0) el.scrollTop = 0
+    pathnameRef.current = pathname
+    if (el) el.scrollTop = scrollPositionsRef.current.get(pathname) ?? 0
   }, [pathname])
+  const handleMainScroll = React.useCallback((event: React.UIEvent<HTMLElement>) => {
+    scrollPositionsRef.current.set(pathnameRef.current, event.currentTarget.scrollTop)
+  }, [])
 
   return (
     // 外层 wrapper:底部 + 右侧各 8px 间距(与 GlobalTopBar 顶部 8px + 左右 8px 互补,
@@ -85,6 +93,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
           ref={mainRef}
           id="main"
           tabIndex={-1}
+          onScroll={handleMainScroll}
           // 2026-08-01 用户要求"完全去掉 padding,内容占满工作内容展示区":
           // 原 p-3 → laptop:p-8(桌面 32px 四边留白)导致编辑器等所有页面四边有留白,
           // 用户反馈"为啥不占满啊"。现改为无 padding,内容完全贴工作区卡片边缘。
@@ -113,7 +122,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
           <GlobalErrorBanner />
           <GenAppWorkspaceHost />
           <FamilyNavBar />
-          {children}
+          <WorkspaceErrorBoundary resetKey={pathname}>{children}</WorkspaceErrorBoundary>
         </main>
       </div>
       {/* 连通性浮层:覆盖层形态(顶部滑下胶囊),必须挂在滚动容器与工作区卡片之外,

@@ -34,6 +34,7 @@ import {
 } from './dispatch-subagent-types'
 import type { DispatchPreset, DagNodeInput, DagEdgeInput } from './dispatch-subagent-types'
 import { Field } from './dispatch-subagent-field'
+import { createClientId } from '@/lib/client-id'
 
 // button-exempt-file: 本文件两类按钮都不适合迁 Button 档位体系——
 //   ① 优先级/最大次数选择器（3 处）：外观由数据驱动的 `o.color`、`emerald-500` 运行时拼接，
@@ -106,7 +107,7 @@ export function DispatchForm({
     (!enableDag || dagNodes.length > 0)
 
   const addDagNode = () => {
-    const newId = `node${dagNodes.length + 1}-${Math.random().toString(36).slice(2, 5)}`
+    const newId = `node${dagNodes.length + 1}-${createClientId()}`
     setDagNodes([...dagNodes, { id: newId, agentRole: 'coder', task: '' }])
   }
   const removeDagNode = (id: string) => {
@@ -121,7 +122,7 @@ export function DispatchForm({
     setDagEdges([
       ...dagEdges,
       {
-        uid: Math.random().toString(36).slice(2, 10),
+        uid: createClientId(),
         from: dagNodes[0]!.id,
         to: dagNodes[1]!.id,
         condition: '',

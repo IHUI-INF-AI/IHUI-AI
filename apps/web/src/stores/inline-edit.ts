@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { create } from 'zustand'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /** Inline edit 选区信息(由 Monaco onDidChangeCursorSelection 上报) */
 export interface InlineEditSelection {
@@ -163,7 +164,7 @@ export const useInlineEditStore = create<InlineEditState>((set, get) => ({
     const fullInstruction =
       turns.length > 0 ? turns.map((t) => t.instruction).join(' → ') : instruction
     const historyItem: InlineEditHistoryItem = {
-      id: `ie-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: createPrefixedClientId('ie'),
       selection,
       instruction: fullInstruction,
       patch: generatedPatch,
@@ -190,7 +191,7 @@ export const useInlineEditStore = create<InlineEditState>((set, get) => ({
     const historyItem: InlineEditHistoryItem | null =
       selection && generatedPatch
         ? {
-            id: `ie-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            id: createPrefixedClientId('ie'),
             selection,
             instruction: fullInstruction,
             patch: generatedPatch,

@@ -502,7 +502,7 @@ export function LiveTradingFloor({
   const marqueeItems = tickers.length > 0 ? tickers : []
 
   return (
-    <section className="quant-live-shell relative overflow-hidden rounded-2xl bg-[#030a15] p-3 text-slate-100 sm:p-4">
+    <section className="quant-live-shell relative overflow-hidden rounded-2xl bg-[#030a15] text-slate-100">
       <div className="quant-live-aura pointer-events-none absolute -inset-16" aria-hidden="true" />
       <div className="quant-live-grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="quant-live-streams pointer-events-none absolute inset-0" aria-hidden="true">
@@ -530,7 +530,7 @@ export function LiveTradingFloor({
               {schedulerOnline ? '托管进程在线' : autoOn ? '调度进程重连中' : '托管已停止'}
             </span>
             <span className="tabular-nums text-slate-100">{clockOf(nowMs)}</span>
-            <span className="hidden items-center gap-1.5 rounded bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-slate-400 md:inline-flex">
+            <span className="quant-live-heartbeat items-center gap-1.5 rounded bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-slate-400">
               <span className="quant-live-live-dot h-1 w-1 rounded-full bg-cyan-300" />
               {heartbeatText}
               {scheduler
@@ -543,7 +543,7 @@ export function LiveTradingFloor({
               模拟 USDT · 1 USDT ≈ ¥{fxRate > 0 ? fxRate.toFixed(4) : '—'}
             </span>
             <span>{sourceLabel}</span>
-            {syncedAt ? <span className="hidden sm:inline">同步 {syncedAt}</span> : null}
+            {syncedAt ? <span className="quant-live-sync">同步 {syncedAt}</span> : null}
           </div>
         </div>
 

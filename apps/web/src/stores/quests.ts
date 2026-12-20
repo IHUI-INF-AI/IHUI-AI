@@ -19,6 +19,7 @@ import type { MyGoalAssessment, MyGoalRow } from '@ihui/api-client'
 import { ssrStorage } from './persist-helpers'
 import { createGoalPersistStorage } from '@/lib/chat-persist-crypto'
 import { useGoalStore, type Goal } from './goal'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /** 目标状态:六档,**取自 @ihui/types 的 GOAL_STATUSES**,本端不另写字面量联合 */
 export type QuestStatus = CanonicalGoalStatus
@@ -57,7 +58,7 @@ export interface QuestEntry {
 export const MAX_QUEST_ASSESSMENTS = 20
 
 function genAssessmentId(): string {
-  return `qa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createPrefixedClientId('qa')
 }
 
 /** 服务端引擎轨迹 → 端内轨迹:六档词汇外剔除、按 id 去重、按 at 升序、封顶 */

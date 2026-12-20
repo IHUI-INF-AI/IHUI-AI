@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
+import { createClientId } from '@/lib/client-id'
 
 /**
  * 远程终端常用命令(2026-12-09 立)。
@@ -36,11 +37,7 @@ export interface QuickCommand extends RemoteCommand {
  * 全部只读,不会因为误点改变服务器状态(唯一的写动作是重启,单独标 danger)。
  */
 export type BuiltinCommandLabelKey =
-  | 'cmdHostname'
-  | 'cmdDisk'
-  | 'cmdMemory'
-  | 'cmdServices'
-  | 'cmdReboot'
+  'cmdHostname' | 'cmdDisk' | 'cmdMemory' | 'cmdServices' | 'cmdReboot'
 
 export interface BuiltinCommand {
   id: string
@@ -55,7 +52,7 @@ export const BUILTIN_COMMANDS: BuiltinCommand[] = [
     id: 'builtin-disk',
     labelKey: 'cmdDisk',
     // 直接写 PowerShell 脚本：由被控端 host.py 统一选 pwsh 7 解释器，不再硬编码旧版 powershell。
-    command: "Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free",
+    command: 'Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free',
   },
   {
     id: 'builtin-memory',
@@ -78,8 +75,7 @@ export const BUILTIN_COMMANDS: BuiltinCommand[] = [
 ]
 
 function newCommandId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
-  return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createClientId('c')
 }
 
 function sanitize(input: unknown): RemoteCommand[] {

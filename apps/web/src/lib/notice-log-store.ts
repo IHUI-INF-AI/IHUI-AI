@@ -33,6 +33,7 @@ import {
   type NoticeKind,
   type NoticeLogStorage,
 } from '@ihui/shared/chat/notice-log'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 const EMPTY: readonly ChatNotice[] = Object.freeze([])
 
@@ -104,7 +105,7 @@ export function setNoticeLogSurfaceActive(active: boolean): void {
   emit()
 }
 /** 记录 id 的会话内前缀:避免跨重启与磁盘上的旧记录撞 id(同 RN 侧处理) */
-const sessionNonce = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+const sessionNonce = createPrefixedClientId('s')
 let seq = 0
 
 function emit(): void {

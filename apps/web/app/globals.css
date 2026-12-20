@@ -4112,6 +4112,42 @@ html.high-contrast .ink-scenery {
   scrollbar-width: thin;
   scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
 }
+.workspace-container {
+  container-type: inline-size;
+  container-name: workspace;
+}
+.quant-workspace-header {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.quant-workspace-scroll {
+  padding: 12px;
+}
+.quant-workspace-source {
+  display: none;
+}
+.quant-expanded-shell {
+  padding: 48px 12px 12px;
+}
+@media (min-width: 1024px) {
+  .quant-expanded-shell {
+    padding: 56px 24px 24px;
+  }
+}
+@container workspace (min-width: 520px) {
+  .quant-workspace-source {
+    display: inline;
+  }
+}
+@container workspace (min-width: 1024px) {
+  .quant-workspace-header {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .quant-workspace-scroll {
+    padding: 16px;
+  }
+}
 .quant-bigscreen-content {
   container-type: inline-size;
   container-name: quant-bigscreen;
@@ -4121,8 +4157,23 @@ html.high-contrast .ink-scenery {
 .quant-kpi-grid,
 .quant-stock-movers-grid,
 .quant-charts-grid,
-.quant-detail-grid {
+.quant-detail-grid,
+.quant-decision-grid,
+.quant-detail-agents-grid,
+.quant-bottom-grid,
+.quant-stock-results-grid {
   grid-template-columns: minmax(0, 1fr);
+}
+.quant-live-shell {
+  padding: 12px;
+}
+.quant-live-heartbeat,
+.quant-live-sync,
+.quant-stock-overview {
+  display: none;
+}
+.quant-stock-search-input {
+  width: 9rem;
 }
 .quant-live-col-market {
   order: -1;
@@ -4135,6 +4186,20 @@ html.high-contrast .ink-scenery {
   .quant-kpi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .quant-decision-grid,
+  .quant-detail-agents-grid,
+  .quant-stock-results-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quant-live-sync {
+    display: inline;
+  }
+  .quant-stock-overview {
+    display: inline-flex;
+  }
+  .quant-stock-search-input {
+    width: 11rem;
+  }
 }
 @container quant-bigscreen (min-width: 620px) {
   .quant-live-agents-grid {
@@ -4142,6 +4207,14 @@ html.high-contrast .ink-scenery {
   }
   .quant-stock-movers-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quant-live-shell {
+    padding: 16px;
+  }
+}
+@container quant-bigscreen (min-width: 720px) {
+  .quant-live-heartbeat {
+    display: inline-flex;
   }
 }
 @container quant-bigscreen (min-width: 820px) {
@@ -4159,6 +4232,14 @@ html.high-contrast .ink-scenery {
   .quant-charts-grid {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   }
+  .quant-decision-grid,
+  .quant-detail-agents-grid,
+  .quant-stock-results-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .quant-bottom-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
 }
 @container quant-bigscreen (min-width: 1000px) {
   .quant-detail-grid {
@@ -4166,6 +4247,11 @@ html.high-contrast .ink-scenery {
   }
 }
 @container quant-bigscreen (min-width: 1150px) {
+  .quant-live-agents-grid,
+  .quant-detail-agents-grid,
+  .quant-stock-results-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
   .quant-live-agents-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }

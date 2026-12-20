@@ -45,6 +45,7 @@ import {
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /**
  * UI 控制桥 WS 基址(必须绝对地址:api-client 内部 new URL() 解析,空串会抛错)。
@@ -102,7 +103,7 @@ function getInstanceId(): string {
     id = null
   }
   if (!id || !id.startsWith('web-')) {
-    id = `web-${Math.random().toString(36).slice(2, 10)}`
+    id = createPrefixedClientId('web')
     try {
       window.sessionStorage.setItem(INSTANCE_STORAGE_KEY, id)
     } catch {
@@ -142,7 +143,7 @@ async function reportResult(response: AgentActionResponse): Promise<void> {
   }
 }
 
- function isUiAction(action: unknown): action is UiControlActionType {
+function isUiAction(action: unknown): action is UiControlActionType {
   return typeof action === 'string' && (UI_ACTIONS as string[]).includes(action)
 }
 

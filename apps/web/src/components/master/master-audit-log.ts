@@ -11,6 +11,7 @@
  */
 
 import { notifyListeners, subscribeListener } from '@ihui/shared/utils/listener-set'
+import { createClientId } from '@/lib/client-id'
 
 export type MasterAuditTone = 'default' | 'danger' | 'success'
 
@@ -75,7 +76,7 @@ export function logMasterOperation(input: MasterAuditInput): void {
   if (!action) return
   const detail = input.detail?.trim()
   const entry: MasterAuditEntry = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: createClientId(),
     at: Date.now(),
     action,
     ...(detail ? { detail: detail.slice(0, 120) } : {}),

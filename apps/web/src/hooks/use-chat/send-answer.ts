@@ -103,6 +103,7 @@ import {
 } from './question-response'
 import { applyQuestionResolvedEvent, parseQuestionResolvedPayload } from './question-resolved'
 import { persistQuestionSafe } from './persistence'
+import { createClientId } from '@/lib/client-id'
 
 export function createSendAnswer(
   ctx: ChatActionContext,
@@ -377,7 +378,7 @@ export function createSendAnswer(
             const hasLocalAssistant =
               lastLocal && lastLocal.role === 'assistant' && lastLocal.id === assistantId
             const converted: ChatMessage[] = compressedMessages.map((m) => ({
-              id: crypto.randomUUID(),
+              id: createClientId(),
               role: m.role,
               content: m.content,
               createdAt: Date.now(),
@@ -492,12 +493,8 @@ export function createSendAnswer(
             allowMultiple: q.allowMultiple,
             ...(ext.header ? { header: ext.header } : {}),
             ...(ext.expiresAt !== undefined ? { expiresAt: ext.expiresAt } : {}),
-            ...(ext.recommendedOptionId
-              ? { recommendedOptionId: ext.recommendedOptionId }
-              : {}),
-            ...(ext.recommendedReason
-              ? { recommendedReason: ext.recommendedReason }
-              : {}),
+            ...(ext.recommendedOptionId ? { recommendedOptionId: ext.recommendedOptionId } : {}),
+            ...(ext.recommendedReason ? { recommendedReason: ext.recommendedReason } : {}),
             ...(ext.questions?.length ? { questions: ext.questions } : {}),
             assistantMessageId: assistantId,
           })
@@ -511,12 +508,8 @@ export function createSendAnswer(
               allowMultiple: q.allowMultiple,
               ...(ext.header ? { header: ext.header } : {}),
               ...(ext.expiresAt !== undefined ? { expiresAt: ext.expiresAt } : {}),
-              ...(ext.recommendedOptionId
-                ? { recommendedOptionId: ext.recommendedOptionId }
-                : {}),
-              ...(ext.recommendedReason
-                ? { recommendedReason: ext.recommendedReason }
-                : {}),
+              ...(ext.recommendedOptionId ? { recommendedOptionId: ext.recommendedOptionId } : {}),
+              ...(ext.recommendedReason ? { recommendedReason: ext.recommendedReason } : {}),
               ...(ext.questions?.length ? { questions: ext.questions } : {}),
             })
           }

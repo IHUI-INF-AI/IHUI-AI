@@ -6,6 +6,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { createPersistConfig } from '@/stores/persist-helpers'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /**
  * Typed Memory 记忆库(W25,2026-09-14 立,遵循统一工程规范):
@@ -37,7 +38,7 @@ interface MemoryState {
 }
 
 function genMemoryId(): string {
-  return `mem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createPrefixedClientId('mem')
 }
 
 export const useMemoryStore = create<MemoryState>()(

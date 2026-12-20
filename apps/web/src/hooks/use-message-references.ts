@@ -11,6 +11,7 @@ import { truncateText } from '@ihui/shared/utils/truncate'
 import { fetchApi } from '@/lib/api'
 import { previewExtOf, previewKindOf, UPLOADABLE_EXTS } from '@/lib/file-preview-kind'
 import { rememberChatAttachment } from '@/lib/chat-attachment-registry'
+import { createClientId } from '@/lib/client-id'
 
 /** 引用类型(2026-07-29 从 message-input.tsx 迁移至此) */
 export type ReferenceType = 'file' | 'url' | 'text' | 'image' | 'video'
@@ -159,7 +160,7 @@ export function canSendReferences(refs: readonly ReferenceItem[]): {
   return { canSend: true, blockingReason: null }
 }
 
-const generateId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+const generateId = (): string => createClientId()
 
 /**
  * 消息输入区 references 状态管理 hook(2026-07-29 提取自 message-input.tsx)

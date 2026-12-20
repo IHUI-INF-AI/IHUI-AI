@@ -20,6 +20,7 @@ import {
 } from '@ihui/ui-react'
 import { Plus, Trash2 } from 'lucide-react'
 import type { GenField, GenType, GenTypeMeta } from '@ihui/api-client'
+import { createClientId } from '@/lib/client-id'
 
 interface FieldEditorProps {
   fields: GenField[]
@@ -32,7 +33,7 @@ const FIELD_TYPE_OPTIONS: GenField['type'][] = ['string', 'number', 'boolean', '
 
 /** 生成可变列表项的稳定 uid(仅用于 React key 和 DOM id,不进入 GenField 契约) */
 function genUid(): string {
-  return Math.random().toString(36).slice(2, 10)
+  return createClientId()
 }
 
 export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEditorProps) {

@@ -17,6 +17,7 @@ import { FeedbackList } from './FeedbackList'
 import { FeedbackForm } from './FeedbackForm'
 import { TapTarget } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /** i18n 静态映射表 — 用于消除 `t(\`tab_${var}\`)` 动态拼接 */
 const TAB_KEY: Record<'list' | 'new', string> = {
@@ -92,7 +93,7 @@ export default function FeedbackPage() {
     // G-815964:提交瞬间把整份表单注册进全局作业注册表 —— jobId 冻结快照,
     // 提交在途期间可按 jobId 查询;终态后立即真删(终态删不得就是只进不出的泄漏)。
     // paused-log 守卫在本链路暂无触发点(此处没有"挂起等用户补日志"的分支),留给后续消费点。
-    const jobId = `feedback-submit-${crypto.randomUUID()}`
+    const jobId = createPrefixedClientId('feedback-submit')
     const job = registerSubmissionJob({
       jobId,
       form: {
@@ -168,7 +169,12 @@ export default function FeedbackPage() {
 
       <div key={tab} className="animate-in fade-in-0 duration-(--duration-unified) ease-unified">
         {tab === 'list' ? (
-          <FeedbackList list={list} isLoading={isLoading} error={error as Error | null} onRetry={() => void refetch()} />
+          <FeedbackList
+            list={list}
+            isLoading={isLoading}
+            error={error as Error | null}
+            onRetry={() => void refetch()}
+          />
         ) : (
           <FeedbackForm
             type={type}

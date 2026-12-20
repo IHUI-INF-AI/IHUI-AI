@@ -210,7 +210,7 @@ export default function PaperTradingView() {
 
   return (
     <WorkspaceFrame className="rounded-xl bg-[#07111f] text-slate-100">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2 lg:px-4">
+      <div className="quant-workspace-header flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Link
             href="/assets"
@@ -232,7 +232,7 @@ export default function PaperTradingView() {
             />
             {acc.autoEnabled ? '自动托管中' : '托管已停止'}
           </span>
-          <span className="hidden shrink-0 text-label text-slate-500 sm:inline">
+          <span className="quant-workspace-source shrink-0 text-label text-slate-500">
             · 仅模拟 · {sourceLabel}
           </span>
         </div>

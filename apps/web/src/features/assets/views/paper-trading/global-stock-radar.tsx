@@ -278,7 +278,7 @@ export function GlobalStockRadar() {
               <CyberGlobeIcon className="h-4 w-4" />
             </span>
             <span className="text-label font-semibold text-slate-50">全球真股票 · 实时行情</span>
-            <span className="hidden items-center gap-1 rounded bg-fuchsia-400/10 px-1.5 py-0.5 text-[10px] text-fuchsia-300 sm:inline-flex">
+            <span className="quant-stock-overview items-center gap-1 rounded bg-fuchsia-400/10 px-1.5 py-0.5 text-[10px] text-fuchsia-300">
               <CyberCrystalIcon className="h-3 w-3" />
               {overview
                 ? `${overview.totals.marketCount} 大市场 · ${overview.totals.securityCount.toLocaleString('zh-CN')} 只股票 · ${overview.totals.indexCount} 个全球指数`
@@ -351,7 +351,7 @@ export function GlobalStockRadar() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="搜全球股票：代码或名称"
               aria-label="搜索全球真实股票"
-              className="w-36 bg-transparent text-[11px] text-slate-100 outline-none placeholder:text-slate-500 sm:w-44"
+              className="quant-stock-search-input bg-transparent text-[11px] text-slate-100 outline-none placeholder:text-slate-500"
             />
             {query ? (
               <button
@@ -383,7 +383,7 @@ export function GlobalStockRadar() {
                 {searchError}
               </p>
             ) : results && results.length > 0 ? (
-              <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-5">
+              <div className="quant-stock-results-grid grid gap-1.5">
                 {results.map((quote) => {
                   const up = quote.changePct >= 0
                   return (

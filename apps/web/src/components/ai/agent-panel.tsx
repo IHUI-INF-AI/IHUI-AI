@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { createClientId } from '@/lib/client-id'
 interface AgentRow {
   agentId: string
   name: string
@@ -69,7 +70,7 @@ const EMPTY_AGENT_PUBLIC: AgentPublicCapabilities = {
 }
 
 function newId(prefix: string): string {
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
+  return `${prefix}_${createClientId()}`
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
