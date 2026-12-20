@@ -17,11 +17,11 @@ import {
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
 
-import { cardSurface, AppImage } from '@ihui/ui-native'
+import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 import { formatCompactCount, formatPriceCny } from '@ihui/shared/utils/format'
 export interface AgentCardProps {
   /** 图标组件(AppIcon)/URL(图片)/emoji 字符串 */
@@ -139,16 +139,9 @@ export function AgentCard({
 
   if (onPress) {
     return (
-      // 按压态样式不得写在 Pressable 的 style 上(守门 131 那一型):Pressable 注册过
-      // cssInterop,函数形态声明被展开成空对象,整份内联样式静默消失。
-      // 卡面档(底色/描边/圆角/padding/gap)落到内层 View 的数组形态;gap 仍作用在同一批
-      // 子元素上(内层 View 就是这些子元素的父),外层无档时由父容器给槽位,与下面那条纯
-      // View 分支渲染出逐字节相同的盒子 —— 两条分支本来就同用 styles.card。
-      <Pressable accessibilityRole="button" onPress={onPress}>
-        {({ pressed }) => (
-          <View style={[styles.card, pressed ? styles.pressed : null]}>{inner}</View>
-        )}
-      </Pressable>
+      <Tappable accessibilityRole="button" onPress={onPress} style={styles.card}>
+        {inner}
+      </Tappable>
     )
   }
   return <View style={styles.card}>{inner}</View>
@@ -161,7 +154,6 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing['sm-loose'],
     },
-    pressed: { opacity: 0.6 },
     headRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     iconBox: {
       width: 48,

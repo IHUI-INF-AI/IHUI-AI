@@ -18,7 +18,6 @@ import {
   Animated,
   Easing,
   FlatList,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -54,6 +53,7 @@ import {
   Loading,
   Button,
   Refreshable,
+  Tappable,
 } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
 
@@ -218,10 +218,7 @@ export function StudyIndexScreen({
     const time = item.createdAt ? item.createdAt : ''
     const author = item.teacherName || '智汇社区-官方'
     return (
-      // gridCard 在这份表里是**纯布局档**(flex:1 占双列槽位 + 边距),留在外层作静态对象;
-      // 按压淡出随内层承载 —— 外层无底色,可见像素全在内层里,淡出的范围与改前逐像素相同
-      // (守门 131 那一型:函数形态 style 落在注册过 cssInterop 的 Pressable 上会整份静默失效)。
-      <Pressable
+      <Tappable
         style={styles.gridCard}
         onPress={onVideoClick ? () => onVideoClick(item) : undefined}
         disabled={!onVideoClick}
@@ -229,52 +226,46 @@ export function StudyIndexScreen({
         accessibilityLabel={item.title}
         accessibilityState={{ disabled: !onVideoClick }}
       >
-        {({ pressed }) => (
-          <View style={pressed ? styles.gridCardPressed : null}>
-            <View style={styles.gridCoverWrap}>
-              {item.cover ? (
-                <AppImage
-                  source={{ uri: item.cover }}
-                  style={styles.gridCover}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={styles.gridCoverPlaceholder}>
-                  <Play size={ICON_SIZES['2xl']} color={tk.text.secondary} />
-                </View>
-              )}
-              <View style={styles.gridCoverInfo}>
-                <Text style={styles.gridCoverTitle} numberOfLines={1}>
-                  {item.title}
-                </Text>
-                {time ? (
-                  <Text style={styles.gridCoverDate} numberOfLines={1}>
-                    {time}
-                  </Text>
-                ) : null}
+        <View>
+          <View style={styles.gridCoverWrap}>
+            {item.cover ? (
+              <AppImage source={{ uri: item.cover }} style={styles.gridCover} resizeMode="cover" />
+            ) : (
+              <View style={styles.gridCoverPlaceholder}>
+                <Play size={ICON_SIZES['2xl']} color={tk.text.secondary} />
               </View>
-            </View>
-            {item.name ? (
-              <Text style={styles.gridTitle} numberOfLines={1}>
-                {item.name}
+            )}
+            <View style={styles.gridCoverInfo}>
+              <Text style={styles.gridCoverTitle} numberOfLines={1}>
+                {item.title}
               </Text>
-            ) : null}
-            <View style={styles.gridAuthorRow}>
-              {item.avatar ? (
-                <Avatar
-                  size={'xs'}
-                  name={author}
-                  source={{ uri: item.avatar }}
-                  style={{ marginRight: rnSpacing.sm }}
-                />
+              {time ? (
+                <Text style={styles.gridCoverDate} numberOfLines={1}>
+                  {time}
+                </Text>
               ) : null}
-              <Text style={styles.gridAuthor} numberOfLines={1}>
-                {author}
-              </Text>
             </View>
           </View>
-        )}
-      </Pressable>
+          {item.name ? (
+            <Text style={styles.gridTitle} numberOfLines={1}>
+              {item.name}
+            </Text>
+          ) : null}
+          <View style={styles.gridAuthorRow}>
+            {item.avatar ? (
+              <Avatar
+                size={'xs'}
+                name={author}
+                source={{ uri: item.avatar }}
+                style={{ marginRight: rnSpacing.sm }}
+              />
+            ) : null}
+            <Text style={styles.gridAuthor} numberOfLines={1}>
+              {author}
+            </Text>
+          </View>
+        </View>
+      </Tappable>
     )
   }
 
@@ -621,9 +612,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       marginHorizontal: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
-    } as ViewStyle,
-    gridCardPressed: {
-      opacity: 0.6,
     } as ViewStyle,
     gridCoverWrap: {
       position: 'relative',

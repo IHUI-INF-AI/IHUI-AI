@@ -12,20 +12,12 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  StyleSheet,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { View, Text, ScrollView, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SubPackageIndexScreenProps, SubPackageEntry } from '../../types'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { SubPackageIndexScreenProps, SubPackageEntry }
@@ -67,35 +59,27 @@ export function SubPackageIndexScreen({
             // cssInterop,函数形态声明被展开成空对象,整份内联样式静默消失。
             // 网格槽位档(宽度百分比)留在外层,含绘制的卡面档(底色/描边/圆角/padding/gap)
             // 下移到内层 View 的数组形态,再由面层把宽度显式还给盒子。
-            <Pressable
+            <Tappable
               key={entry.title}
               style={styles.entryCardBox}
               onPress={entry.onPress}
               accessibilityRole="button"
               accessibilityLabel={entry.title}
             >
-              {({ pressed }) => (
-                <View
-                  style={[
-                    styles.entryCardFace,
-                    styles.entryCard,
-                    pressed ? styles.entryCardPressed : null,
-                  ]}
-                >
-                  {typeof entry.icon === 'string' ? (
-                    <Text style={styles.entryIcon}>{entry.icon}</Text>
-                  ) : entry.icon ? (
-                    <entry.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
-                  ) : null}
-                  <Text style={styles.entryTitle} numberOfLines={1}>
-                    {entry.title}
-                  </Text>
-                  <Text style={styles.entryDesc} numberOfLines={2}>
-                    {entry.desc}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
+              <View style={[styles.entryCardFace, styles.entryCard]}>
+                {typeof entry.icon === 'string' ? (
+                  <Text style={styles.entryIcon}>{entry.icon}</Text>
+                ) : entry.icon ? (
+                  <entry.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
+                ) : null}
+                <Text style={styles.entryTitle} numberOfLines={1}>
+                  {entry.title}
+                </Text>
+                <Text style={styles.entryDesc} numberOfLines={2}>
+                  {entry.desc}
+                </Text>
+              </View>
+            </Tappable>
           ))}
         </View>
       </ScrollView>
@@ -125,7 +109,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       alignItems: 'center',
     } as ViewStyle,
-    entryCardPressed: { backgroundColor: tk.surface.muted } as ViewStyle,
     entryIcon: { fontSize: GLYPH_BOX_SIZES.md } as TextStyle,
     entryTitle: {
       fontSize: rnType.title.size,

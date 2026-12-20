@@ -16,7 +16,6 @@ import { usePublishShareIntent } from '@ihui/shared/share'
 
 import { useMemo } from 'react'
 import {
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -263,50 +262,44 @@ export function CourseTabScreen({
                 // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,卡面底色/圆角/overflow
                 // 裁切静默消失。courseCard 在这份表里是纯视觉档(无 margin/flex/width),外层在
                 // courseList(column,默认 alignItems stretch)里横向撑满 ⇒ 整档下移后盒子逐像素不变。
-                <Pressable
-                  accessibilityRole="button"
-                  key={c.id}
-                  onPress={() => onPressCourse(c.id)}
-                >
-                  {({ pressed }) => (
-                    <View style={[styles.courseCard, pressed ? styles.courseCardPressed : null]}>
-                      {c.cover ? (
-                        <AppImage
-                          source={{ uri: c.cover }}
-                          style={styles.courseImage}
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <View style={[styles.courseImage, styles.courseImageFallback]}>
-                          <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
-                        </View>
-                      )}
-                      <View style={styles.courseInfo}>
-                        <Text style={styles.courseTitle} numberOfLines={2}>
-                          {c.title}
+                <Tappable accessibilityRole="button" key={c.id} onPress={() => onPressCourse(c.id)}>
+                  <View style={styles.courseCard}>
+                    {c.cover ? (
+                      <AppImage
+                        source={{ uri: c.cover }}
+                        style={styles.courseImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={[styles.courseImage, styles.courseImageFallback]}>
+                        <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
+                      </View>
+                    )}
+                    <View style={styles.courseInfo}>
+                      <Text style={styles.courseTitle} numberOfLines={2}>
+                        {c.title}
+                      </Text>
+                      {c.description ? (
+                        <Text style={styles.courseDesc} numberOfLines={2}>
+                          {c.description}
                         </Text>
-                        {c.description ? (
-                          <Text style={styles.courseDesc} numberOfLines={2}>
-                            {c.description}
-                          </Text>
+                      ) : null}
+                      <View style={styles.courseMeta}>
+                        {c.level ? (
+                          <View style={styles.levelBadge}>
+                            <Text style={styles.levelText}>{c.level}</Text>
+                          </View>
                         ) : null}
-                        <View style={styles.courseMeta}>
-                          {c.level ? (
-                            <View style={styles.levelBadge}>
-                              <Text style={styles.levelText}>{c.level}</Text>
-                            </View>
-                          ) : null}
-                          <Text style={styles.metaText}>
-                            {c.instructor} · {t('course.studentCount', { count: c.studentCount })}
-                          </Text>
-                        </View>
-                        <Text style={c.isFree ? styles.priceFree : styles.pricePaid}>
-                          {formatYuanOrFree(c.price, c.isFree, t('common.free'))}
+                        <Text style={styles.metaText}>
+                          {c.instructor} · {t('course.studentCount', { count: c.studentCount })}
                         </Text>
                       </View>
+                      <Text style={c.isFree ? styles.priceFree : styles.pricePaid}>
+                        {formatYuanOrFree(c.price, c.isFree, t('common.free'))}
+                      </Text>
                     </View>
-                  )}
-                </Pressable>
+                  </View>
+                </Tappable>
               ))}
               {totalPages > 1 ? (
                 <View style={styles.pagination}>
@@ -513,9 +506,6 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       flexDirection: 'row',
       overflow: 'hidden',
-    } as ViewStyle,
-    courseCardPressed: {
-      backgroundColor: tk.surface.muted,
     } as ViewStyle,
     courseImage: {
       width: 110,

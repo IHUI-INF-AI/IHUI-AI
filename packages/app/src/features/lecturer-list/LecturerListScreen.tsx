@@ -5,7 +5,6 @@
 import { useMemo, useState } from 'react'
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -37,6 +36,7 @@ import {
   Avatar,
   Loading,
   Refreshable,
+  Tappable,
 } from '@ihui/ui-native'
 /** 讲师列表条目(平台无关,由 wrapper 从各端数据源映射) */
 export interface LecturerListItem {
@@ -96,50 +96,44 @@ export function LecturerListScreen({
   const [searchText, setSearchText] = useState('')
 
   const renderItem = ({ item }: { item: LecturerListItem }) => (
-    // 按压态样式**不得写在 Pressable 的 style 上**(守门 131 那一型):Pressable 注册过
-    // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,卡片底色/圆角/内边距静默消失。
-    // marginHorizontal/marginBottom 留在外层(它既定位这张卡、也界定触区边界 —— 下移到内层
-    // 会让整行含边距都可点);面档 + flexDirection row 落内层,内层在外层里默认横向撑满 ⇒ 盒子不变。
-    <Pressable
+    <Tappable
       style={styles.cardBox}
       onPress={() => onOpenLecturer(item.id)}
       accessibilityRole="button"
       accessibilityLabel={item.name}
     >
-      {({ pressed }) => (
-        <View style={[styles.card, pressed ? styles.pressed : null]}>
-          <Avatar
-            size={'xl'}
-            name={item.name}
-            source={item.avatar ? { uri: item.avatar } : undefined}
-          />
-          <View style={styles.cardBody}>
-            <View style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>
-                {item.name}
-              </Text>
-              {item.title ? (
-                <View style={styles.titleBadge}>
-                  <Text style={styles.titleBadgeText} numberOfLines={1}>
-                    {item.title}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            {item.intro ? (
-              <Text style={styles.intro} numberOfLines={2}>
-                {item.intro}
-              </Text>
-            ) : null}
-            <Text style={styles.meta}>
-              {t('teacher.list.courseCount', { n: item.courses })} ·{' '}
-              {t('teacher.list.studentCount', { n: item.students })}
+      <View style={styles.card}>
+        <Avatar
+          size={'xl'}
+          name={item.name}
+          source={item.avatar ? { uri: item.avatar } : undefined}
+        />
+        <View style={styles.cardBody}>
+          <View style={styles.nameRow}>
+            <Text style={styles.name} numberOfLines={1}>
+              {item.name}
             </Text>
+            {item.title ? (
+              <View style={styles.titleBadge}>
+                <Text style={styles.titleBadgeText} numberOfLines={1}>
+                  {item.title}
+                </Text>
+              </View>
+            ) : null}
           </View>
-          <ChevronRight size={ICON_SIZES.lg} color={tk.text.secondary} />
+          {item.intro ? (
+            <Text style={styles.intro} numberOfLines={2}>
+              {item.intro}
+            </Text>
+          ) : null}
+          <Text style={styles.meta}>
+            {t('teacher.list.courseCount', { n: item.courses })} ·{' '}
+            {t('teacher.list.studentCount', { n: item.students })}
+          </Text>
         </View>
-      )}
-    </Pressable>
+        <ChevronRight size={ICON_SIZES.lg} color={tk.text.secondary} />
+      </View>
+    </Tappable>
   )
 
   return (
@@ -207,9 +201,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     listContent: {
       paddingBottom: rnSpacingFor.pageBottom, // rpx(40)
-    },
-    pressed: {
-      opacity: 0.6,
     },
     /* 顶部导航行 */
     /* 搜索框(ListHeader) 外距 */

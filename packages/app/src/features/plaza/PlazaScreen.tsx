@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { scaleText } from '../../hooks/scaled-text'
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -35,7 +34,7 @@ import {
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BrandHero } from '../../components/BrandHero'
-import { Avatar, cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { Avatar, cardSurface, AppImage, Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
 
@@ -165,112 +164,96 @@ export function PlazaScreen({
     })()
 
     return (
-      // 按压态样式**不得写在 Pressable 的 style 上**(守门 131 那一型):Pressable 注册过
-      // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,整张卡的底色/描边/内边距静默消失。
-      // marginBottom 是这张卡在 column 里占槽位的布局档,留在外层;卡面视觉档随 pressed 落内层,
-      // 内层在 column(默认 stretch)里撑满外层宽度 ⇒ 盒子宽高与改前逐像素相同。
-      <Pressable
+      <Tappable
         key={String(item.id)}
         style={styles.cardBox}
         onPress={() => onPressItem(item)}
         accessibilityRole="button"
         accessibilityLabel={item.title}
       >
-        {({ pressed }) => (
-          <View
-            style={[styles.card, pressed ? styles.cardPressed : null]}
-            testID={`plaza-card-${String(item.id)}`}
-          >
-            {coverImage ? (
-              <AppImage source={{ uri: coverImage }} style={styles.cardImage} resizeMode="cover" />
-            ) : null}
-            <Text style={styles.cardTitle} numberOfLines={2}>
-              {item.title}
+        <View style={styles.card} testID={`plaza-card-${String(item.id)}`}>
+          {coverImage ? (
+            <AppImage source={{ uri: coverImage }} style={styles.cardImage} resizeMode="cover" />
+          ) : null}
+          <Text style={styles.cardTitle} numberOfLines={2}>
+            {item.title}
+          </Text>
+          {desc ? (
+            <Text style={styles.cardDesc} numberOfLines={3}>
+              {desc}
             </Text>
-            {desc ? (
-              <Text style={styles.cardDesc} numberOfLines={3}>
-                {desc}
-              </Text>
-            ) : null}
-            <Text style={[styles.cardDate, scaleText(styles.cardDate)]} allowFontScaling={false}>
-              {formatDateRange(createdAt, closingTime)}
+          ) : null}
+          <Text style={[styles.cardDate, scaleText(styles.cardDate)]} allowFontScaling={false}>
+            {formatDateRange(createdAt, closingTime)}
+          </Text>
+          {cycle ? (
+            <Text style={[styles.cardCycle, scaleText(styles.cardCycle)]} allowFontScaling={false}>
+              {`周期时间:${cycle}${CYCLE_UNITS[cycleUnit ?? ''] ?? ''}`}
             </Text>
-            {cycle ? (
-              <Text
-                style={[styles.cardCycle, scaleText(styles.cardCycle)]}
-                allowFontScaling={false}
-              >
-                {`周期时间:${cycle}${CYCLE_UNITS[cycleUnit ?? ''] ?? ''}`}
-              </Text>
-            ) : null}
-            <View style={styles.cardMeta}>
-              <Avatar
-                size={'xs'}
-                name={author}
-                fallback={
-                  author.trim() ? undefined : (
-                    <PLACEHOLDER_AVATAR size={ICON_SIZES.sm} color={tk.text.medium} />
-                  )
-                }
-              />
-              <Text style={styles.author} numberOfLines={1}>
-                {author}
-              </Text>
-            </View>
-            <View style={styles.cardFooter}>
-              <Text
-                style={[
-                  styles.price,
-                  isCompleted ? styles.priceDone : null,
-                  scaleText(styles.price),
-                ]}
-                allowFontScaling={false}
-              >
-                <Text style={styles.priceUnit}>￥</Text>
-                {`${formatPrice(lowestPrice)}-${formatPrice(peakPrice)}`}
-              </Text>
-              {isWaiting ? (
-                // 同上(守门 131):chatBtn 的 padding/底色档随 pressed 落内层;外层在 cardFooter
-                // (row + alignItems center)里 hug 内容 ⇒ 按钮尺寸、位置与淡出范围均不变。
-                <Button
-                  variant="default"
-                  size="mini"
-                  style={styles.chatBtn}
-                  onPress={() => {
-                    if (onChatPress) {
-                      onChatPress(item)
-                    } else {
-                      onPressItem(item)
-                    }
-                  }}
-                  accessibilityLabel="聊一聊"
-                >
-                  <Text
-                    style={[styles.chatBtnText, scaleText(styles.chatBtnText)]}
-                    allowFontScaling={false}
-                  >
-                    聊一聊
-                  </Text>
-                </Button>
-              ) : isCompleted ? (
-                <Text
-                  style={[styles.statusDone, scaleText(styles.statusDone)]}
-                  allowFontScaling={false}
-                >
-                  项目已完成
-                </Text>
-              ) : isDeveloping ? (
-                <Text
-                  style={[styles.statusDev, scaleText(styles.statusDev)]}
-                  allowFontScaling={false}
-                >
-                  开发中...
-                </Text>
-              ) : null}
-            </View>
+          ) : null}
+          <View style={styles.cardMeta}>
+            <Avatar
+              size={'xs'}
+              name={author}
+              fallback={
+                author.trim() ? undefined : (
+                  <PLACEHOLDER_AVATAR size={ICON_SIZES.sm} color={tk.text.medium} />
+                )
+              }
+            />
+            <Text style={styles.author} numberOfLines={1}>
+              {author}
+            </Text>
           </View>
-        )}
-      </Pressable>
+          <View style={styles.cardFooter}>
+            <Text
+              style={[styles.price, isCompleted ? styles.priceDone : null, scaleText(styles.price)]}
+              allowFontScaling={false}
+            >
+              <Text style={styles.priceUnit}>￥</Text>
+              {`${formatPrice(lowestPrice)}-${formatPrice(peakPrice)}`}
+            </Text>
+            {isWaiting ? (
+              // 同上(守门 131):chatBtn 的 padding/底色档随 pressed 落内层;外层在 cardFooter
+              // (row + alignItems center)里 hug 内容 ⇒ 按钮尺寸、位置与淡出范围均不变。
+              <Button
+                variant="default"
+                size="mini"
+                style={styles.chatBtn}
+                onPress={() => {
+                  if (onChatPress) {
+                    onChatPress(item)
+                  } else {
+                    onPressItem(item)
+                  }
+                }}
+                accessibilityLabel="聊一聊"
+              >
+                <Text
+                  style={[styles.chatBtnText, scaleText(styles.chatBtnText)]}
+                  allowFontScaling={false}
+                >
+                  聊一聊
+                </Text>
+              </Button>
+            ) : isCompleted ? (
+              <Text
+                style={[styles.statusDone, scaleText(styles.statusDone)]}
+                allowFontScaling={false}
+              >
+                项目已完成
+              </Text>
+            ) : isDeveloping ? (
+              <Text
+                style={[styles.statusDev, scaleText(styles.statusDev)]}
+                allowFontScaling={false}
+              >
+                开发中...
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </Tappable>
     )
   }
 
@@ -456,11 +439,6 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      // 暗色下 surface.light(#262626) 与页底(#242424)只差 2 阶,卡片融进背景;
-      // surface.card 暗色 #1A1A1A 才有分层。按压态 cardPressed 只换底色,无需透明描边占位。
-    } as ViewStyle,
-    cardPressed: {
-      backgroundColor: tk.surface.muted,
     } as ViewStyle,
     cardTitle: {
       fontSize: rnType.title.size,
