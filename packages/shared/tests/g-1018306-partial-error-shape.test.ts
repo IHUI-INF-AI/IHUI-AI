@@ -28,7 +28,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { parseSseFrameSchema, SSE_FRAME_SCHEMAS } from '../src/sse/contract'
+import { parseSseFrameSchema, SSE_FRAME_SCHEMAS } from '../src/sse/frame-schemas'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '../../..')
