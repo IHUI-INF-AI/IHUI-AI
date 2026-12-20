@@ -15,7 +15,7 @@
  * 匹配口径:关键字**子串**匹配(大小写不敏感,刻意不支持正则以规避 ReDoS);
  * action:log 仅记录 / warn 告警不阻断 / block 直接拒绝本次调用。
  */
-import { openEditFormDialog } from '@/lib/form-dialog'
+import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -194,9 +194,12 @@ export default function PromptAuditPage() {
   })
 
   const openCreate = () => {
-    setEditing(null)
-    setForm(emptyForm)
-    setDialogOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: emptyForm,
+      setOpen: setDialogOpen,
+    })
   }
   const openEdit = (rule: AuditRule) => {
     openEditFormDialog({

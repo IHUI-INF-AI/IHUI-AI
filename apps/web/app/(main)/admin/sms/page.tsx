@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { toast } from 'sonner'
 import { MessageSquare, Plus, Search, Send } from 'lucide-react'
 
@@ -89,9 +89,12 @@ export default function SmsTemplatesPage() {
   })
 
   const openCreate = () => {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: EMPTY_FORM,
+      setOpen,
+    })
   }
 
   const openEdit = (row: SmsTemplate) => {

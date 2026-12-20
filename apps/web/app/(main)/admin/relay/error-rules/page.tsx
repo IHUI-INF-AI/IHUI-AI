@@ -14,7 +14,7 @@
  * 规则命中口径:上游返回 upstreamStatus(可叠加 keyword 子串)时,改写为 downstreamStatus +
  * messageTemplate;priority 高者先命中;exposeUpstreamMessage 决定是否把上游原文透给调用方。
  */
-import { openEditFormDialog } from '@/lib/form-dialog'
+import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -166,9 +166,12 @@ export default function ErrorRulesPage() {
   })
 
   const openCreate = () => {
-    setEditing(null)
-    setForm(emptyForm)
-    setDialogOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: emptyForm,
+      setOpen: setDialogOpen,
+    })
   }
   const openEdit = (rule: ErrorRule) => {
     openEditFormDialog({

@@ -14,7 +14,7 @@
  * 数据源 /api/admin/relay/peak-pricing/rules(CRUD)+ /preview(只读解析)。
  * 时段一律按 UTC+8 判定(后端口径);前端仅做 HH:MM ↔ 分钟互转,不重复判定时区。
  */
-import { openEditFormDialog } from '@/lib/form-dialog'
+import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -234,9 +234,12 @@ export default function PeakPricingPage() {
   })
 
   const openCreate = () => {
-    setEditing(null)
-    setForm(emptyForm)
-    setDialogOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: emptyForm,
+      setOpen: setDialogOpen,
+    })
   }
   const openEdit = (rule: PeakRule) => {
     openEditFormDialog({

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
@@ -59,9 +59,12 @@ export default function AgreementsPage() {
   })
 
   function openCreate() {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setOpen(true)
+    openFormDialog({
+      setEditing,
+      setForm,
+      form: EMPTY_FORM,
+      setOpen,
+    })
   }
   function openEdit(item: Agreement) {
     openEditFormDialog({

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { createRequiredFormSubmit } from '@/lib/form-dialog'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 
@@ -109,11 +110,10 @@ function RefundList({
     setAction(null)
     setErr(null)
   }
-  function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    mut.mutate()
-  }
+  const submit = createRequiredFormSubmit({
+    setErr,
+    onSubmit: () => mut.mutate(),
+  })
   function doSearch(e: React.FormEvent) {
     e.preventDefault()
     setSearch(searchInput)

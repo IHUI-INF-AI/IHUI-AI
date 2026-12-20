@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { createRequiredFormSubmit } from '@/lib/form-dialog'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
@@ -126,11 +127,10 @@ export default function AdminInvoiceApplicationsPage() {
     setTarget(null)
     setErr(null)
   }
-  function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    mut.mutate()
-  }
+  const submit = createRequiredFormSubmit({
+    setErr,
+    onSubmit: () => mut.mutate(),
+  })
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
