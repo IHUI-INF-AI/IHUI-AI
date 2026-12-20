@@ -12,7 +12,6 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createPlanStyles } from './plan-styles'
 import { PageShell } from '../../components/PageShell'
@@ -134,15 +133,14 @@ export function PlanFormScreen({
     })
   }
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{heading}</Text>
-    </PageShell.Header>
-  )
-
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={heading}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

@@ -7,7 +7,6 @@ import { AlertTriangle, Clock, Server } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { createStatusStyles, STATUS_PALETTE } from './status-styles'
 import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -158,16 +157,15 @@ export function StatusScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStatusStyles(tk), [tk])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('statusPage.title')}</Text>
-    </PageShell.Header>
-  )
-
   if (error && !loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('statusPage.title')}
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={`${error}\n${t('statusPage.willAutoRetry')}`}
           onRetry={onRefresh}
@@ -180,7 +178,13 @@ export function StatusScreen({
 
   if (loading && !data) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('statusPage.title')}
+        colorScheme={colorScheme}
+      >
         <ScrollView contentContainerStyle={styles.scroll}>
           <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
         </ScrollView>
@@ -209,7 +213,13 @@ export function StatusScreen({
   const incidentsDegraded = data!.incidentsDegraded
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('statusPage.title')}
+      colorScheme={colorScheme}
+    >
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={

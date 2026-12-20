@@ -21,7 +21,6 @@ import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
@@ -150,21 +149,22 @@ export function WorkflowListScreen({
     }
   }
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('workflowsPage.title')}</Text>
-      <HeaderIconButton
-        icon={Plus}
-        onPress={() => setCreateOpen((o) => !o)}
-        accessibilityLabel={t('workflowsPage.create')}
-        colorScheme={colorScheme}
-      />
-    </PageShell.Header>
-  )
-
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('workflowsPage.title')}
+      actions={
+        <HeaderIconButton
+          icon={Plus}
+          onPress={() => setCreateOpen((o) => !o)}
+          accessibilityLabel={t('workflowsPage.create')}
+          colorScheme={colorScheme}
+        />
+      }
+      colorScheme={colorScheme}
+    >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}

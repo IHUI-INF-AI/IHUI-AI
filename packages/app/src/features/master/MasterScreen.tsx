@@ -18,7 +18,7 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, ScrollView, Text, View } from 'react-native'
+import { FlatList, ScrollView, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { getTokens } from '../../theme/tokens'

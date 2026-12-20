@@ -15,7 +15,6 @@ import type {
 } from '../../types'
 
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
@@ -50,15 +49,15 @@ export function NotificationSettingsScreen({
 }: NotificationSettingsScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const header = showHeader ? (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-    </PageShell.Header>
-  ) : null
-
   if (loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        hideHeader={!showHeader}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         {showHeader ? (
           <BrandHero
             colorScheme={colorScheme}
@@ -75,7 +74,13 @@ export function NotificationSettingsScreen({
 
   if (error || items.length === 0) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        hideHeader={!showHeader}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         {showHeader ? (
           <BrandHero
             colorScheme={colorScheme}
@@ -96,7 +101,13 @@ export function NotificationSettingsScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      hideHeader={!showHeader}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       {showHeader ? (
         <BrandHero
           colorScheme={colorScheme}

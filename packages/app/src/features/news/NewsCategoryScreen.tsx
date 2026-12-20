@@ -16,7 +16,6 @@ import {
 } from '@ihui/design-tokens'
 import type { NewsCategoryArticle, NewsCategoryScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import {
   EmptyState,
   ErrorState,
@@ -110,22 +109,16 @@ export function NewsCategoryScreen({
   /** 分类已解析出来却查无此项 ⇒ 与 web 的 notFound 分支一致(接口失败不算「不存在」) */
   const showNotFound = !loading && !showError && !categoryName && items.length === 0
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron
-        onPress={onBack}
-        label={t('news.categoryBackToList')}
-        colorScheme={colorScheme}
-      />
-      <Text numberOfLines={1}>{categoryName || t('news.title')}</Text>
-      {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
-      <View style={styles.headerSpacer} />
-    </PageShell.Header>
-  )
-
   if (showSkeleton) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('news.categoryBackToList')}
+        title={categoryName || t('news.title')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -140,7 +133,14 @@ export function NewsCategoryScreen({
 
   if (showError) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('news.categoryBackToList')}
+        title={categoryName || t('news.title')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -160,7 +160,14 @@ export function NewsCategoryScreen({
 
   if (showNotFound) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('news.categoryBackToList')}
+        title={categoryName || t('news.title')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -180,7 +187,14 @@ export function NewsCategoryScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('news.categoryBackToList')}
+      title={categoryName || t('news.title')}
+      actions={<View style={styles.headerSpacer} />}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

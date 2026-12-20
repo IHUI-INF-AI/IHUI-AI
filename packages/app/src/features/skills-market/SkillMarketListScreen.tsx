@@ -17,7 +17,6 @@ import {
 } from '@ihui/design-tokens'
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -79,43 +78,6 @@ export function SkillMarketListScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const header = (
-    <PageShell.Header colorScheme={colorScheme}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title} numberOfLines={1}>
-        {t('skillsMarket.title')}
-      </Text>
-      <Text style={styles.subtitle}>{t('skillsMarket.subtitle')}</Text>
-      <View style={styles.headerActions}>
-        {!loading && !error ? (
-          <View style={styles.countBadge}>
-            <Text style={styles.countText}>{t('skillsMarket.count', { count: total })}</Text>
-          </View>
-        ) : null}
-        {tags.length > 0 ? (
-          <CategoryMenu
-            items={[
-              { id: '', label: t('skillsMarket.allTags') },
-              ...tags.map((item) => ({ id: item, label: item })),
-            ]}
-            selectedId={tag}
-            onSelect={(v) => onTagChange(v)}
-            colorScheme={colorScheme}
-            testID="skills-market-tag-filter"
-          />
-        ) : null}
-        {onOpenPurchases ? (
-          <HeaderIconButton
-            icon={ShoppingBag}
-            onPress={onOpenPurchases}
-            accessibilityLabel={t('skillsMarket.myPurchases')}
-            colorScheme={colorScheme}
-          />
-        ) : null}
-      </View>
-    </PageShell.Header>
-  )
-
   const filters = (
     <View>
       <View style={styles.searchRow}>
@@ -137,7 +99,43 @@ export function SkillMarketListScreen({
 
   if (loading && items.length === 0) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('skillsMarket.title')}
+        subtitle={t('skillsMarket.subtitle')}
+        actions={
+          <View style={styles.headerActions}>
+            {!loading && !error ? (
+              <View style={styles.countBadge}>
+                <Text style={styles.countText}>{t('skillsMarket.count', { count: total })}</Text>
+              </View>
+            ) : null}
+            {tags.length > 0 ? (
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('skillsMarket.allTags') },
+                  ...tags.map((item) => ({ id: item, label: item })),
+                ]}
+                selectedId={tag}
+                onSelect={(v) => onTagChange(v)}
+                colorScheme={colorScheme}
+                testID="skills-market-tag-filter"
+              />
+            ) : null}
+            {onOpenPurchases ? (
+              <HeaderIconButton
+                icon={ShoppingBag}
+                onPress={onOpenPurchases}
+                accessibilityLabel={t('skillsMarket.myPurchases')}
+                colorScheme={colorScheme}
+              />
+            ) : null}
+          </View>
+        }
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -152,7 +150,43 @@ export function SkillMarketListScreen({
 
   if (error && items.length === 0) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('skillsMarket.title')}
+        subtitle={t('skillsMarket.subtitle')}
+        actions={
+          <View style={styles.headerActions}>
+            {!loading && !error ? (
+              <View style={styles.countBadge}>
+                <Text style={styles.countText}>{t('skillsMarket.count', { count: total })}</Text>
+              </View>
+            ) : null}
+            {tags.length > 0 ? (
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('skillsMarket.allTags') },
+                  ...tags.map((item) => ({ id: item, label: item })),
+                ]}
+                selectedId={tag}
+                onSelect={(v) => onTagChange(v)}
+                colorScheme={colorScheme}
+                testID="skills-market-tag-filter"
+              />
+            ) : null}
+            {onOpenPurchases ? (
+              <HeaderIconButton
+                icon={ShoppingBag}
+                onPress={onOpenPurchases}
+                accessibilityLabel={t('skillsMarket.myPurchases')}
+                colorScheme={colorScheme}
+              />
+            ) : null}
+          </View>
+        }
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -171,7 +205,43 @@ export function SkillMarketListScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('skillsMarket.title')}
+      subtitle={t('skillsMarket.subtitle')}
+      actions={
+        <View style={styles.headerActions}>
+          {!loading && !error ? (
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>{t('skillsMarket.count', { count: total })}</Text>
+            </View>
+          ) : null}
+          {tags.length > 0 ? (
+            <CategoryMenu
+              items={[
+                { id: '', label: t('skillsMarket.allTags') },
+                ...tags.map((item) => ({ id: item, label: item })),
+              ]}
+              selectedId={tag}
+              onSelect={(v) => onTagChange(v)}
+              colorScheme={colorScheme}
+              testID="skills-market-tag-filter"
+            />
+          ) : null}
+          {onOpenPurchases ? (
+            <HeaderIconButton
+              icon={ShoppingBag}
+              onPress={onOpenPurchases}
+              accessibilityLabel={t('skillsMarket.myPurchases')}
+              colorScheme={colorScheme}
+            />
+          ) : null}
+        </View>
+      }
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

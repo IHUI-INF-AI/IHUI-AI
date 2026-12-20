@@ -24,7 +24,6 @@ import type {
   EduTeacherTerm,
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
@@ -188,18 +187,16 @@ export function EduTeacherStudyPlanScreen({
   const rangeText = (plan: EduTeacherStudyPlan): string =>
     `${dayOf(plan.startDate)} ~ ${dayOf(plan.endDate)}`
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('eduTeacherStudyPlan.title')}</Text>
-      {/* 右侧占位:与返回键等宽,标题才是真居中 */}
-      <View style={styles.headerSpacer} />
-    </PageShell.Header>
-  )
-
   if (loading && terms.length === 0) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('eduTeacherStudyPlan.title')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -214,7 +211,14 @@ export function EduTeacherStudyPlanScreen({
 
   if (error && terms.length === 0) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('eduTeacherStudyPlan.title')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -235,7 +239,14 @@ export function EduTeacherStudyPlanScreen({
   const formOpen = form !== null
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('eduTeacherStudyPlan.title')}
+      actions={<View style={styles.headerSpacer} />}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

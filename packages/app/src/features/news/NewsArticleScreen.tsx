@@ -15,7 +15,6 @@ import {
 } from '@ihui/design-tokens'
 import type { NewsArticleItem, NewsArticleScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { htmlToParagraphs } from '../agreement/agreement-type'
 import { PageShell } from '../../components/PageShell'
@@ -85,18 +84,16 @@ export function NewsArticleScreen({
     [content],
   )
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('news.detailTitle')}</Text>
-      {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
-      <View style={styles.headerSpacer} />
-    </PageShell.Header>
-  )
-
   if (loading && !article) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('news.detailTitle')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -111,7 +108,14 @@ export function NewsArticleScreen({
 
   if (error && !article) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('news.detailTitle')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -131,7 +135,14 @@ export function NewsArticleScreen({
 
   if (!article) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('news.detailTitle')}
+        actions={<View style={styles.headerSpacer} />}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -156,7 +167,14 @@ export function NewsArticleScreen({
     typeof article.commentCount === 'number'
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('news.detailTitle')}
+      actions={<View style={styles.headerSpacer} />}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

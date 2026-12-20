@@ -15,7 +15,6 @@ import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
 import { ListPager } from './ListPager'
 import { PageShell } from '../../components/PageShell'
@@ -91,16 +90,15 @@ export function MyResourcesScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('myResourcesPage.title')}</Text>
-    </PageShell.Header>
-  )
-
   if (error && !loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('myResourcesPage.title')}
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={error}
           onRetry={onRefresh}
@@ -112,7 +110,13 @@ export function MyResourcesScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('myResourcesPage.title')}
+      colorScheme={colorScheme}
+    >
       <ScrollView contentContainerStyle={styles.scroll}>
         <BrandHero
           colorScheme={colorScheme}

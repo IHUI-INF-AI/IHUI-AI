@@ -17,7 +17,6 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
@@ -102,22 +101,23 @@ export function OfflineRecordsScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('offlineRecordsPage.title')}</Text>
-      <HeaderIconButton
-        icon={Plus}
-        onPress={() => onCreate?.()}
-        accessibilityLabel={t('offlineRecordsPage.create')}
-        colorScheme={colorScheme}
-      />
-    </PageShell.Header>
-  )
-
   if (error && !loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('offlineRecordsPage.title')}
+        actions={
+          <HeaderIconButton
+            icon={Plus}
+            onPress={() => onCreate?.()}
+            accessibilityLabel={t('offlineRecordsPage.create')}
+            colorScheme={colorScheme}
+          />
+        }
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={error}
           onRetry={onRefresh}
@@ -129,7 +129,21 @@ export function OfflineRecordsScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('offlineRecordsPage.title')}
+      actions={
+        <HeaderIconButton
+          icon={Plus}
+          onPress={() => onCreate?.()}
+          accessibilityLabel={t('offlineRecordsPage.create')}
+          colorScheme={colorScheme}
+        />
+      }
+      colorScheme={colorScheme}
+    >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <BrandHero
           colorScheme={colorScheme}

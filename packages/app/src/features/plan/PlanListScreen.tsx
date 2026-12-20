@@ -10,7 +10,6 @@ import type { PlanDocument, PlanProgressStats } from '@ihui/shared/plan'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PageShell } from '../../components/PageShell'
@@ -147,34 +146,37 @@ export function PlanListScreen({
     [rows, filter],
   )
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('planPage.title')}</Text>
-      <CategoryMenu
-        items={FILTER_OPTIONS.map((f) => ({
-          id: f.value,
-          label: `${t(f.labelKey)} ${
-            f.value === 'all' ? rows.length : rows.filter((r) => r.plan.status === f.value).length
-          }`,
-        }))}
-        selectedId={filter}
-        onSelect={(v) => onFilterChange(v as PlanFilterValue)}
-        colorScheme={colorScheme}
-        testID="plan-list-filter-bar"
-      />
-      <HeaderIconButton
-        icon={Plus}
-        onPress={onCreate}
-        accessibilityLabel={t('planPage.create')}
-        colorScheme={colorScheme}
-      />
-    </PageShell.Header>
-  )
-
   if (loading && rows.length === 0) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('planPage.title')}
+        actions={[
+          <CategoryMenu
+            items={FILTER_OPTIONS.map((f) => ({
+              id: f.value,
+              label: `${t(f.labelKey)} ${
+                f.value === 'all'
+                  ? rows.length
+                  : rows.filter((r) => r.plan.status === f.value).length
+              }`,
+            }))}
+            selectedId={filter}
+            onSelect={(v) => onFilterChange(v as PlanFilterValue)}
+            colorScheme={colorScheme}
+            testID="plan-list-filter-bar"
+          />,
+          <HeaderIconButton
+            icon={Plus}
+            onPress={onCreate}
+            accessibilityLabel={t('planPage.create')}
+            colorScheme={colorScheme}
+          />,
+        ]}
+        colorScheme={colorScheme}
+      >
         <ScrollView contentContainerStyle={styles.scroll}>
           <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
         </ScrollView>
@@ -183,7 +185,33 @@ export function PlanListScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('planPage.title')}
+      actions={[
+        <CategoryMenu
+          items={FILTER_OPTIONS.map((f) => ({
+            id: f.value,
+            label: `${t(f.labelKey)} ${
+              f.value === 'all' ? rows.length : rows.filter((r) => r.plan.status === f.value).length
+            }`,
+          }))}
+          selectedId={filter}
+          onSelect={(v) => onFilterChange(v as PlanFilterValue)}
+          colorScheme={colorScheme}
+          testID="plan-list-filter-bar"
+        />,
+        <HeaderIconButton
+          icon={Plus}
+          onPress={onCreate}
+          accessibilityLabel={t('planPage.create')}
+          colorScheme={colorScheme}
+        />,
+      ]}
+      colorScheme={colorScheme}
+    >
       <ScrollView contentContainerStyle={styles.scroll}>
         <BrandHero
           colorScheme={colorScheme}

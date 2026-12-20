@@ -17,7 +17,6 @@ import { PLAN_PRIORITY_OPTIONS, PLAN_STEP_STATUS_OPTIONS } from '@ihui/shared/pl
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PlanProgressBlock, formatDate } from './PlanListScreen'
@@ -145,32 +144,33 @@ export function PlanDetailScreen({
 
   const headerTitle = plan ? plan.title : t('planPage.title')
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text numberOfLines={1}>{headerTitle}</Text>
-      {plan ? (
-        <>
-          <HeaderIconButton
-            icon={Pencil}
-            accessibilityLabel={t('planPage.edit')}
-            onPress={() => setEditing(true)}
-            colorScheme={colorScheme}
-          />
-          <HeaderIconButton
-            icon={Trash2}
-            accessibilityLabel={t('planPage.delete')}
-            onPress={() => setConfirmOpen(true)}
-            colorScheme={colorScheme}
-          />
-        </>
-      ) : null}
-    </PageShell.Header>
-  )
-
   if (loading && !plan) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={headerTitle}
+        actions={
+          plan ? (
+            <>
+              <HeaderIconButton
+                icon={Pencil}
+                accessibilityLabel={t('planPage.edit')}
+                onPress={() => setEditing(true)}
+                colorScheme={colorScheme}
+              />
+              <HeaderIconButton
+                icon={Trash2}
+                accessibilityLabel={t('planPage.delete')}
+                onPress={() => setConfirmOpen(true)}
+                colorScheme={colorScheme}
+              />
+            </>
+          ) : null
+        }
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -187,7 +187,31 @@ export function PlanDetailScreen({
 
   if (!plan) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={headerTitle}
+        actions={
+          plan ? (
+            <>
+              <HeaderIconButton
+                icon={Pencil}
+                accessibilityLabel={t('planPage.edit')}
+                onPress={() => setEditing(true)}
+                colorScheme={colorScheme}
+              />
+              <HeaderIconButton
+                icon={Trash2}
+                accessibilityLabel={t('planPage.delete')}
+                onPress={() => setConfirmOpen(true)}
+                colorScheme={colorScheme}
+              />
+            </>
+          ) : null
+        }
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -263,7 +287,31 @@ export function PlanDetailScreen({
   const diffSameVersion = effectiveFromVersion === effectiveToVersion && diffFromSnap !== null
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={headerTitle}
+      actions={
+        plan ? (
+          <>
+            <HeaderIconButton
+              icon={Pencil}
+              accessibilityLabel={t('planPage.edit')}
+              onPress={() => setEditing(true)}
+              colorScheme={colorScheme}
+            />
+            <HeaderIconButton
+              icon={Trash2}
+              accessibilityLabel={t('planPage.delete')}
+              onPress={() => setConfirmOpen(true)}
+              colorScheme={colorScheme}
+            />
+          </>
+        ) : null
+      }
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

@@ -15,8 +15,9 @@ import {
 import { FileText, Music, Video } from 'lucide-react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { PageHeader } from '../../components/PageHeader'
+import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
@@ -296,15 +297,10 @@ export function ChatRoomScreen({
   return (
     <PageShell
       style={styles.shell}
-      header={
-        <Header
-          title="消息"
-          onBack={onExit}
-          backLabel="返回"
-          colorScheme={colorScheme}
-          styles={styles}
-        />
-      }
+      onBack={onExit}
+      backLabel="返回"
+      title="消息"
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -362,7 +358,7 @@ export function ChatRoomScreen({
   )
 }
 
-// ── 私有:顶部导航行(返回箭头 + 标题,替代 RN 端 NavBar) ──
+// ── 样式 ──
 
 function Header({
   title,
@@ -378,11 +374,11 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <PageShell.Header>
+    <PageHeader colorScheme={colorScheme}>
       <BackChevron onPress={onBack} label={backLabel} colorScheme={colorScheme} />
       <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
-    </PageShell.Header>
+    </PageHeader>
   )
 }
 

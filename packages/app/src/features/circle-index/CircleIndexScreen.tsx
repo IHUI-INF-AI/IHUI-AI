@@ -18,7 +18,6 @@ import { Button, badgeBox, cardSurface, AppImage, Loading, Refreshable } from '@
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleListItem, CircleListScreenProps } from '../../types'
 
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -119,14 +118,11 @@ export function CircleIndexScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        !hideHeader ? (
-          <PageShell.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{title}</Text>
-          </PageShell.Header>
-        ) : null
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title}
+      colorScheme={colorScheme}
+      hideHeader={hideHeader}
     >
       <BrandHero
         colorScheme={colorScheme}

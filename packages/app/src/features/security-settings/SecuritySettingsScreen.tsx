@@ -8,7 +8,6 @@ import { View, Text, StyleSheet } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SecuritySettingsScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -32,15 +31,15 @@ export function SecuritySettingsScreen(
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const header = showHeader ? (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-    </PageShell.Header>
-  ) : null
-
   if (loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        hideHeader={!showHeader}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         {showHeader ? (
           <BrandHero
             colorScheme={colorScheme}
@@ -57,7 +56,13 @@ export function SecuritySettingsScreen(
 
   if (error || !sections || sections.length === 0) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        hideHeader={!showHeader}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         {showHeader ? (
           <BrandHero
             colorScheme={colorScheme}
@@ -77,7 +82,13 @@ export function SecuritySettingsScreen(
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      hideHeader={!showHeader}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       {showHeader ? (
         <BrandHero
           colorScheme={colorScheme}

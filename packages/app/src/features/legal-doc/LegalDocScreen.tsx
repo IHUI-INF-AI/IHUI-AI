@@ -15,7 +15,6 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LegalDocSection, LegalDocScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { cardSurface } from '@ihui/ui-native'
@@ -127,14 +126,11 @@ export function LegalDocScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        !headerless ? (
-          <PageShell.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{title}</Text>
-          </PageShell.Header>
-        ) : null
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title}
+      colorScheme={colorScheme}
+      hideHeader={headerless}
     >
       <BrandHero
         colorScheme={colorScheme}
