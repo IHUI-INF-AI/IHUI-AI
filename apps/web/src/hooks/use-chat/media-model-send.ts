@@ -24,6 +24,7 @@ import { sleep } from '@ihui/shared/utils/async'
 import { fetchApi } from '@/lib/api'
 import type { ToolCall } from '@ihui/types/chat'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 export type MediaModelKind = 'image' | 'video' | 'speech' | 'ocr'
 
@@ -132,7 +133,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
   }
 
   const toolName = kind === 'image' ? 'image_generation' : 'video_generation'
-  const toolCallId = `media-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  const toolCallId = createPrefixedClientId('media')
   const assistantId = deps.addMessage({
     role: 'assistant',
     content: '',

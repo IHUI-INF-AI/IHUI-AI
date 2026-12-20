@@ -31,6 +31,7 @@ import type { PersistStorage } from 'zustand/middleware'
 
 import { createCoalescedPersistStorage, createPersistConfig, ssrStorage } from './persist-helpers'
 import { createWorkPanelPersistStorage } from '@/lib/chat-persist-crypto'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /** 工作展示区默认宽度(右侧面板) */
 export const WORK_PANEL_DEFAULT_WIDTH = 480
@@ -141,7 +142,7 @@ function isSameOriginUrl(href: string): boolean {
 function createTab(url: string, title?: string): WorkPanelTab {
   const now = Date.now()
   return {
-    id: `tab-${now}-${Math.random().toString(36).slice(2, 8)}`,
+    id: createPrefixedClientId(`tab-${now}`),
     type: 'browser',
     title: title ?? url,
     url,

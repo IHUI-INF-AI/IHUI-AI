@@ -215,6 +215,7 @@ import {
   createSendAdmissionTracker,
 } from '@ihui/shared/chat'
 import type { ChatActionContext } from './types'
+import { createClientId } from '@/lib/client-id'
 
 // =============================================================================
 // CustomEvent 触发面的注册(票60 步序三,2026-10-18 实例化)
@@ -821,7 +822,7 @@ export function createSendMessage(
     // 没有 siblingIndex 伴随,判族只认 siblingIndex 非 null(见 message-version-family.ts)。
     let assistantId: string
     if (version) {
-      assistantId = crypto.randomUUID()
+      assistantId = createClientId()
       store.mergeVersionMessage(
         {
           id: assistantId,
@@ -951,7 +952,12 @@ export function createSendMessage(
           }
           if (text.length === 0 && livePromptTokens <= 0) return
           chatStore.getState().updateMessageMeta(assistantId, {
-            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated, msg?.reasoning ?? ''),
+            usage: estimateLiveUsage(
+              text,
+              livePromptTokens,
+              livePromptCalibrated,
+              msg?.reasoning ?? '',
+            ),
           })
         },
       },
@@ -1089,12 +1095,7 @@ export function createSendMessage(
       // 模型应当也说英文 —— 界面是他选的、回答不能是他看不懂的。
       const appearanceStyleDirective = buildAiStyleDirective(
         getAppearanceConfig(),
-        useLanguageStore.getState().locale as
-          | 'zh-CN'
-          | 'zh-TW'
-          | 'en'
-          | 'ja'
-          | 'ko',
+        useLanguageStore.getState().locale as 'zh-CN' | 'zh-TW' | 'en' | 'ja' | 'ko',
       )
       // 文档修订意图(2026-11-28):仅带工具不够,模型还需要知道"用哪条命令、参数叫什么"。
       // 指令只在本轮命中"文档名词 + 修订动词"时追加,普通问答的 systemPrompt 逐字不变。
@@ -1279,7 +1280,7 @@ export function createSendMessage(
             const hasLocalAssistant =
               lastLocal && lastLocal.role === 'assistant' && lastLocal.id === assistantId
             const converted: ChatMessage[] = compressedMessages.map((m) => ({
-              id: crypto.randomUUID(),
+              id: createClientId(),
               role: m.role,
               content: m.content,
               createdAt: Date.now(),
@@ -1429,7 +1430,12 @@ export function createSendMessage(
           const msg = chatStore.getState().messages.find((m) => m.id === assistantId)
           const text = msg?.content ?? ''
           chatStore.getState().updateMessageMeta(assistantId, {
-            usage: estimateLiveUsage(text, livePromptTokens, livePromptCalibrated, msg?.reasoning ?? ''),
+            usage: estimateLiveUsage(
+              text,
+              livePromptTokens,
+              livePromptCalibrated,
+              msg?.reasoning ?? '',
+            ),
           })
         },
         onUsage: (usage) => {
@@ -1750,8 +1756,7 @@ export function createSendMessage(
           // 批次 3:带上会话归属,stopped 终态只在该会话的消息区展示。
           setBudgetEvent(evt, conversationId)
           // token 数格式化:≥1 万用「X.X 万」缩写,否则原样展示
-          const fmtTokens = (n: number | undefined) =>
-            n === undefined ? '?' : String(n)
+          const fmtTokens = (n: number | undefined) => (n === undefined ? '?' : String(n))
           const parts: string[] = []
           if (evt.usedTokens !== undefined && evt.limitTokens !== undefined) {
             parts.push(
@@ -2312,7 +2317,8 @@ export async function regenerateMessage(
     if (!res.success || !res.data) {
       toast.error(t('regenerateFailed'), {
         description:
-          res.error || t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
+          res.error ||
+          t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
       })
       return false
     }
@@ -2423,7 +2429,8 @@ export async function editMessageAndRerun(
     if (!res.success) {
       toast.error(t('editRerunFailed'), {
         description:
-          res.error || t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
+          res.error ||
+          t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
       })
       return false
     }
@@ -2473,7 +2480,8 @@ export async function editAiMessageAsVersion(
     if (!res.success || !res.data) {
       toast.error(t('editFailed'), {
         description:
-          res.error || t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
+          res.error ||
+          t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
       })
       return false
     }
@@ -2512,7 +2520,8 @@ export async function branchMessage(
     if (!res.success) {
       toast.error(t('createBranchFailed'), {
         description:
-          res.error || t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
+          res.error ||
+          t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
       })
       return false
     }

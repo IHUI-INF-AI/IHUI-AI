@@ -68,6 +68,7 @@ import {
 } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 // ===== Constants =====
 
@@ -145,7 +146,7 @@ let arrivalOrdinal = 0
 let cachedInstanceId: string | null = null
 function getInstanceId(): string {
   if (!cachedInstanceId) {
-    cachedInstanceId = `desktop-${crypto.randomUUID()}`
+    cachedInstanceId = createPrefixedClientId('desktop')
   }
   return cachedInstanceId
 }

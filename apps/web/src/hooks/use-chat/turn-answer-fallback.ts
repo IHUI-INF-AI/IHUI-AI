@@ -39,6 +39,7 @@ import {
 } from '@ihui/shared/chat/turn-answer-integrity'
 import type { ChatMessage } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
+import { createClientId } from '@/lib/client-id'
 
 /** 新建兜底答案行时宿主必须补齐的平台字段(共享层刻意不生成 id) */
 export interface TurnFallbackHostFields {
@@ -71,10 +72,7 @@ export interface ApplyTurnAnswerFallbackResult {
 
 /** 生成本地消息 id:与 chat store 的 genId 同源语义(crypto.randomUUID) */
 function newAnswerRow(content: string, host: TurnFallbackHostFields): ChatMessage {
-  const id =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `fallback-${Date.now().toString(36)}`
+  const id = createClientId('fallback')
   return {
     id,
     role: 'assistant',

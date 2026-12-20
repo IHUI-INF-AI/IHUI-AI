@@ -26,6 +26,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { createSecureClientId } from '@/lib/client-id'
 
 /**
  * 前端 UI 层 tier(带 id 用于 React key),保存时剥离 id 字段以对齐后端 TopupTier schema。
@@ -55,7 +56,7 @@ interface PreviewResult {
   actualCredit: number
 }
 
-const uid = (): string => crypto.randomUUID()
+const uid = (): string => createSecureClientId()
 
 /** 将字符串解析为有限非负数;非法返回 null。 */
 const parseNum = (value: string): number | null => {

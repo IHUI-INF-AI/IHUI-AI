@@ -50,6 +50,7 @@ import { masterApi } from './master-api'
 // 未读归属与派单失败两条判据直接取共享层(不经过 `@/lib/agent-team` 的 HTTP 门):
 // 这样测试 mock 掉 HTTP 模块时判据仍是真实实现,也不会被端内复制第二份。
 import { isDispatchFailed, isOwnUnread } from '@ihui/shared/agent-teams'
+import { createClientId } from '@/lib/client-id'
 
 const TIME_FORMAT = new Intl.DateTimeFormat('zh-CN', {
   month: 'numeric',
@@ -264,7 +265,7 @@ export function MasterTeamsPanel({
         toMemberId: msgPick,
         text,
         // 幂等键一次点击一个：重试同一请求不会在团队里复制出第二条。
-        idempotencyKey: `web_${crypto.randomUUID()}`,
+        idempotencyKey: `web_${createClientId()}`,
         dispatch: msgDispatch,
       })
       setMsgText('')
@@ -308,7 +309,7 @@ export function MasterTeamsPanel({
     try {
       const result = await discussTeam(selected.team.id, {
         text,
-        idempotencyKey: `web_discuss_${crypto.randomUUID()}`,
+        idempotencyKey: `web_discuss_${createClientId()}`,
       })
       const state = result.discussion?.state
       if (state === 'failed') {

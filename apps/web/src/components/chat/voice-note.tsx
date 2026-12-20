@@ -66,6 +66,7 @@ import {
   type VoiceNotePhase,
   type VoiceNoteRecord,
 } from '@ihui/shared/chat/voice-note'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 // STT 端点策略与 voice-input.tsx 逐字一致(同源代理优先)
 const STT_ENDPOINT =
@@ -203,7 +204,7 @@ export function VoiceNote({
    */
   const persistNote = React.useCallback(
     async (text: string | null) => {
-      const pendingId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      const pendingId = createPrefixedClientId('pending')
       const durationMs = durationSecRef.current * 1000
       const optimistic: VoiceNoteRecord = {
         id: pendingId,
