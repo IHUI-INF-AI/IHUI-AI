@@ -32,7 +32,7 @@ import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { fetchApi } from '@/lib/api'
 import { buildQs, type PageData } from '@/lib/edu'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface SessionInfo {
   id: string
@@ -113,12 +113,6 @@ export default function AuthorizationsPage() {
       return a > b ? s : latest
     }).id
   }, [sessions])
-
-  const formatTime = (iso: string | null): string => {
-    if (!iso) return '-'
-    const d = new Date(iso)
-    return Number.isNaN(d.getTime()) ? '-' : dateFormatter.format(d)
-  }
 
   const handleConfirmRevoke = async () => {
     if (!confirmId || revoking) return
@@ -218,10 +212,10 @@ export default function AuthorizationsPage() {
                     return (
                       <TableRow key={s.id}>
                         <TableCell className="whitespace-nowrap text-label">
-                          {formatTime(s.createdAt)}
+                          {formatWithDateFormatter(s.createdAt, dateFormatter)}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-label">
-                          {formatTime(s.expiresAt)}
+                          {formatWithDateFormatter(s.expiresAt, dateFormatter)}
                         </TableCell>
                         <TableCell>
                           {isCurrent ? (

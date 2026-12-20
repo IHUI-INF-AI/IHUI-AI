@@ -32,7 +32,7 @@ import { CenteredText } from '@/components/common/CenteredText'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { PLATFORM_KEY } from '../helpers'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 export interface StyleCheck {
   readonly checked_at: string
@@ -77,12 +77,6 @@ const STATUS_STYLE: Record<string, string> = {
 }
 
 const TIME_FMT = createDateFormatter('zh-CN', 'monthDayTime24', { timeZone: 'Asia/Shanghai' })
-
-function fmtTime(s?: string | null): string {
-  if (!s) return '-'
-  const d = new Date(s)
-  return Number.isNaN(d.getTime()) ? '-' : TIME_FMT.format(d)
-}
 
 function Block({
   icon: Icon,
@@ -224,8 +218,8 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
           <Block icon={AlertTriangle} label={t('blockStatus')}>
             <Row label={t('platform')}>{platformName}</Row>
             <Row label={t('status')}>{statusLabel[item.status] ?? item.status}</Row>
-            <Row label={t('publishedAt')}>{fmtTime(item.created_at)}</Row>
-            <Row label={t('finishedAt')}>{fmtTime(item.finished_at)}</Row>
+            <Row label={t('publishedAt')}>{formatWithDateFormatter(item.created_at, TIME_FMT)}</Row>
+            <Row label={t('finishedAt')}>{formatWithDateFormatter(item.finished_at, TIME_FMT)}</Row>
           </Block>
 
           <Block
@@ -306,7 +300,9 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
                   <Metric label={t('metricsComments')} value={metrics.comments} />
                   <Metric label={t('metricsShares')} value={metrics.shares} />
                 </div>
-                <Row label={t('metricsCollectedAt')}>{fmtTime(metrics.collected_at)}</Row>
+                <Row label={t('metricsCollectedAt')}>
+                  {formatWithDateFormatter(metrics.collected_at, TIME_FMT)}
+                </Row>
               </>
             ) : (
               <div className="text-label text-muted-foreground">{t('verifyPending')}</div>

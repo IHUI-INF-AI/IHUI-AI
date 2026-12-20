@@ -15,7 +15,7 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface ChannelDetail {
   id: string
@@ -50,11 +50,6 @@ export default function LiveDetailPage() {
   const channel = data?.channel ?? null
 
   const dateFmt = createDateFormatter(locale, 'yearMonthLongDayTime')
-  const fmt = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const backLink = (
     <Link
@@ -172,11 +167,11 @@ export default function LiveDetailPage() {
             </span>
             <span className="flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" />
-              {t('startTime')}: {fmt(channel.startTime)}
+              {t('startTime')}: {formatWithDateFormatter(channel.startTime, dateFmt)}
             </span>
             <span className="flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" />
-              {t('endTime')}: {fmt(channel.endTime)}
+              {t('endTime')}: {formatWithDateFormatter(channel.endTime, dateFmt)}
             </span>
           </div>
           {channel.intro ? (

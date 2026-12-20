@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { formatLocalDateTime } from '@/lib/date-utils'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -70,11 +70,7 @@ export default function ExamResultPage() {
   const result = data?.list?.[0] ?? null
   const details = result?.details ?? []
 
-  const fmt = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : formatLocalDateTime(d, locale)
-  }
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
 
   const backLink = (
     <Link
@@ -173,7 +169,9 @@ export default function ExamResultPage() {
           </div>
           <div className="flex items-center gap-2 text-label text-muted-foreground">
             <Award className="h-3.5 w-3.5" />
-            {t('result.submittedAt', { time: fmt(result.submittedAt) })}
+            {t('result.submittedAt', {
+              time: formatWithDateFormatter(result.submittedAt, dateFmt),
+            })}
           </div>
         </CardContent>
       </Card>

@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { formatLocalDateTime } from '@/lib/date-utils'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { Loader2, ArrowLeft, History } from 'lucide-react'
@@ -45,10 +45,7 @@ export default function ImageGenHistoryPage() {
     enabled: allow,
   })
 
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : formatLocalDateTime(d, locale)
-  }
+  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
 
   const items = data?.list ?? []
 
@@ -96,7 +93,9 @@ export default function ImageGenHistoryPage() {
               </div>
               <CardContent className="min-[640px]:p-3 space-y-1 p-3">
                 <p className="line-clamp-2 text-label font-medium">{item.prompt}</p>
-                <p className="text-label text-muted-foreground">{fmt(item.createdAt)}</p>
+                <p className="text-label text-muted-foreground">
+                  {formatWithDateFormatter(item.createdAt, dateFmt)}
+                </p>
               </CardContent>
             </Card>
           ))}

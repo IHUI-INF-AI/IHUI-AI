@@ -16,19 +16,11 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useClipboard } from '../hooks/use-clipboard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 与 web 同参 Intl.DateTimeFormat(page.tsx:99-105);web 用 next-intl locale,RN 用 useI18n locale */
-function makeFormatter(locale: string) {
-  const fmt = createDateFormatter(locale, 'yearMonthDayTime')
-  return (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : fmt.format(d)
-  }
-}
 
 /**
  * RN 端「邀请奖励」薄壳 —— 承载 web /invitations。渲染全部委托共享屏,本文件只管:
@@ -54,7 +46,7 @@ export function InvitationsScreen() {
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { copy: copyToClipboard } = useClipboard()
 
-  const fmt = useMemo(() => makeFormatter(locale), [locale])
+  const fmt = useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
 
   const loadCodes = useCallback(async () => {
     setCodesLoading(true)
@@ -74,7 +66,7 @@ export function InvitationsScreen() {
             inviter: c.rewardInviter,
             invitee: c.rewardInvitee,
           }),
-          expiresText: `${t('invitationsPage.expiresAt')}: ${fmt(c.expiresAt)}`,
+          expiresText: `${t('invitationsPage.expiresAt')}: ${formatWithDateFormatter(c.expiresAt, fmt)}`,
         })),
       )
     } catch {
@@ -97,7 +89,7 @@ export function InvitationsScreen() {
         (res.data.list ?? []).map((u) => ({
           id: u.invitationId,
           name: u.inviteeNickname ?? u.inviteeEmail ?? '-',
-          registeredText: fmt(u.usedAt ?? u.createdAt),
+          registeredText: formatWithDateFormatter(u.usedAt ?? u.createdAt, fmt),
           rewardText: String(u.rewardInvitee),
         })),
       )

@@ -16,7 +16,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { api, type Announcement, ANN_TYPE_BADGE, ANN_TYPE_KEY } from '@/lib/content'
 import { cn } from '@/lib/utils'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 type AnnTypeKey =
   'types.info' | 'types.warning' | 'types.maintenance' | 'types.update' | 'types.unknown'
@@ -31,14 +31,7 @@ export default function AnnouncementsPage() {
     queryFn: () => api<{ list: Announcement[] }>('/api/announcements').then((d) => d.list ?? []),
   })
 
-  const fmt = useMemo(() => {
-    const f = createDateFormatter(locale, 'yearMonthDay')
-    return (v?: string) => {
-      if (!v) return '-'
-      const d = new Date(v)
-      return Number.isNaN(d.getTime()) ? '-' : f.format(d)
-    }
-  }, [locale])
+  const dateFmt = useMemo(() => createDateFormatter(locale, 'yearMonthDay'), [locale])
 
   const list = useMemo(
     () =>
@@ -87,7 +80,7 @@ export default function AnnouncementsPage() {
                       </Badge>
                     ) : null}
                     <span className="ml-auto text-label text-muted-foreground">
-                      {fmt(a.publishedAt)}
+                      {formatWithDateFormatter(a.publishedAt, dateFmt)}
                     </span>
                   </div>
                   <h2 className="line-clamp-1 text-title font-semibold group-hover:text-primary">

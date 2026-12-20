@@ -16,7 +16,7 @@ import { BookOpen, Search, FileText, ChevronLeft, ChevronRight, Loader2 } from '
 import { getKnowledgeBaseCategories, listKnowledgeBases } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Input } from '@ihui/ui-react'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface KBCategory {
   id: string
@@ -80,11 +80,6 @@ export default function KnowledgeBasePageClient() {
   })
 
   const dateFmt = createDateFormatter(locale, 'monthShortDay')
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -199,7 +194,7 @@ export default function KnowledgeBasePageClient() {
                         )}
                         {item.authorName && <span>{item.authorName}</span>}
                       </div>
-                      <span>{fmt(item.updatedAt)}</span>
+                      <span>{formatWithDateFormatter(item.updatedAt, dateFmt)}</span>
                     </CardFooter>
                   </Card>
                 </Link>
